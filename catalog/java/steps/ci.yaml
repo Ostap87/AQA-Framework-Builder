@@ -1,0 +1,7 @@
+id: ci
+order: 8
+title:
+  en: CI/CD
+  uk: CI/CD
+select: single
+required: false

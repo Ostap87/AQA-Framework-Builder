@@ -1,0 +1,43 @@
+id: testng
+step: runner
+name: TestNG
+summary:
+  en: >-
+    TestNG 7.12, an alternative test runner. The generated project gets testng-*.xml suite files
+    instead of junit-platform.properties.
+  uk: >-
+    TestNG 7.12 — альтернативний тест-раннер. Згенерований проєкт отримує XML-набори testng-*.xml
+    замість junit-platform.properties.
+details:
+  en: >-
+    Why chosen: teams that already organise tests in TestNG XML suites and data providers can keep
+    that style; it needs only Java 11. When not: releases are rare (one in 2026), Java 25 support is
+    not officially declared, and some catalog options do not work with TestNG — Selenium-Jupiter is a
+    JUnit extension, and Cucumber's cucumber-testng module is deprecated for removal. For a new
+    project, JUnit 6 is the default.
+  uk: >-
+    Чому обирають: команди, які вже організовують тести в XML-набори TestNG і data providers, можуть
+    зберегти цей підхід; потрібна лише Java 11. Коли не підходить: релізи рідкісні (один за 2026 р.),
+    підтримку Java 25 офіційно не заявлено, а частина опцій каталогу з TestNG не працює —
+    Selenium-Jupiter є JUnit-розширенням, а модуль Cucumber cucumber-testng позначено як
+    deprecated for removal. Для нового проєкту за замовчуванням — JUnit 6.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: root
+versions:
+  - label: current
+    version: 7.12.0
+    artifacts:
+      - groupId: org.testng
+        artifactId: testng
+        scope: test
+templates:
+  - runner-testng
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/testng/testng/maven-metadata.xml
+  - https://github.com/testng-team/testng/releases

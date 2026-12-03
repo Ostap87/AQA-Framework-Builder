@@ -1,0 +1,40 @@
+id: java-17
+step: build
+name: Java 17 LTS
+summary:
+  en: >-
+    Java 17 LTS, built with Maven and the Maven Wrapper. The previous widely used LTS release:
+    39 % of developers in the JetBrains "State of Java 2025" survey.
+  uk: >-
+    Java 17 LTS зі збиранням через Maven і Maven Wrapper. Попередній масовий LTS-реліз: 39 %
+    розробників в опитуванні JetBrains «The State of Java 2025».
+details:
+  en: >-
+    Why chosen: many teams still run Java 17, and it is the minimum version for JUnit 6,
+    REST Assured 6 and Allure Java 3, so the whole slice works on it. When not: its share is falling
+    (46 % in 2024, 39 % in 2025) and Java 21 has overtaken it; for a new project without a Java 17
+    constraint, pick Java 21.
+  uk: >-
+    Чому обирають: багато команд досі працюють на Java 17, і це мінімальна версія для JUnit 6,
+    REST Assured 6 та Allure Java 3, тож увесь зріз каталогу на ній працює. Коли не підходить:
+    її частка падає (46 % у 2024 р., 39 % у 2025 р.), і Java 21 її вже випередила; для нового
+    проєкту без прив'язки до Java 17 беріть Java 21.
+status: active
+pricing:
+  model: free
+license:
+  spdx: GPL-2.0-only WITH Classpath-exception-2.0
+  note:
+    en: License of OpenJDK builds; the generated README recommends Temurin / OpenJDK.
+    uk: Ліцензія збірок OpenJDK; згенерований README рекомендує Temurin / OpenJDK.
+depth: full
+module: root
+versions:
+  - label: current
+    version: "17"
+    artifacts: []
+templates:
+  - core
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://lp.jetbrains.com/the-state-of-java-2025

@@ -1,0 +1,36 @@
+id: aspectj
+step: reports
+name: AspectJ Weaver
+summary:
+  en: >-
+    AspectJ weaver, loaded as a Surefire -javaagent as Allure's Java integration requires.
+    Added automatically together with Allure.
+  uk: >-
+    AspectJ weaver, що підключається до Surefire як -javaagent, як того вимагає Java-інтеграція
+    Allure. Додається автоматично разом з Allure.
+details:
+  en: >-
+    Why chosen: Allure's Java integration needs the weaver at test runtime. Version 1.9.27 is the
+    default because Java 25 requires 1.9.25 or newer; the weaver itself only needs Java 8.
+    When not: it is only needed together with Allure.
+  uk: >-
+    Чому обирають: Java-інтеграції Allure потрібен weaver під час виконання тестів. За замовчуванням —
+    1.9.27, бо Java 25 потребує версії 1.9.25 або новішої; сам weaver потребує лише Java 8.
+    Коли не підходить: потрібен лише разом з Allure.
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 1.9.27
+    artifacts:
+      - groupId: org.aspectj
+        artifactId: aspectjweaver
+        scope: test
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://github.com/eclipse-aspectj/aspectj/blob/master/docs/release/JavaVersionCompatibility.adoc

@@ -1,0 +1,41 @@
+id: java-21
+step: build
+name: Java 21 LTS
+summary:
+  en: >-
+    Java 21 LTS, built with Maven and the Maven Wrapper. The default: in the JetBrains
+    "State of Java 2025" survey it is the most used version (40 %), just ahead of Java 17 (39 %).
+  uk: >-
+    Java 21 LTS зі збиранням через Maven і Maven Wrapper. Варіант за замовчуванням: в опитуванні
+    JetBrains «The State of Java 2025» це найуживаніша версія (40 %), трохи попереду Java 17 (39 %).
+details:
+  en: >-
+    Why chosen: the most widely used LTS release today, and every library in this catalog slice
+    runs on it. Better than Java 17: its share grew from 28 % to 40 % in a year and has now overtaken
+    Java 17. When not: pick Java 17 if your runtime or CI agents cannot move past 17 yet; pick
+    Java 25 to start on the newest LTS release.
+  uk: >-
+    Чому обирають: це найпоширеніший LTS-реліз на сьогодні, і всі бібліотеки цього зрізу каталогу
+    з ним працюють. Чим краща за Java 17: за рік її частка зросла з 28 % до 40 % і вже випередила
+    Java 17. Коли не підходить: беріть Java 17, якщо середовище запуску чи CI-агенти ще не можуть
+    перейти з 17; беріть Java 25, щоб одразу стартувати на найновішому LTS.
+status: active
+pricing:
+  model: free
+license:
+  spdx: GPL-2.0-only WITH Classpath-exception-2.0
+  note:
+    en: License of OpenJDK builds; the generated README recommends Temurin / OpenJDK.
+    uk: Ліцензія збірок OpenJDK; згенерований README рекомендує Temurin / OpenJDK.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: "21"
+    artifacts: []
+templates:
+  - core
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://lp.jetbrains.com/the-state-of-java-2025

@@ -1,0 +1,47 @@
+id: playwright
+step: web
+name: Playwright for Java
+summary:
+  en: >-
+    Playwright for Java, the default web UI engine. Actively developed with monthly releases;
+    built-in locator assertions (assertThat(locator)) come with it.
+  uk: >-
+    Playwright for Java — рушій для Web UI за замовчуванням. Активно розвивається, релізи щомісяця;
+    вбудовані перевірки локаторів (assertThat(locator)) ідуть у комплекті.
+details:
+  en: >-
+    Why chosen: default engine of the web step, Apache-2.0, runs on Java 8 and newer. Runner
+    integration: the official @UsePlaywright annotation is built against JUnit 5 and has no declared
+    JUnit 6 support, so the generator uses its own JUnit extension; TestNG has no built-in integration,
+    so the browser lifecycle lives in BaseTest. When not: you need Selenium Grid (it serves Selenium
+    and Selenide only) or mobile tests with Appium, whose Java client builds on Selenium.
+  uk: >-
+    Чому обирають: рушій за замовчуванням на кроці Web UI, ліцензія Apache-2.0, працює на Java 8
+    і новіших. Інтеграція з раннером: офіційна анотація @UsePlaywright зібрана під JUnit 5 і не має
+    заявленої підтримки JUnit 6, тому генератор використовує власне JUnit-розширення; для TestNG
+    вбудованої інтеграції немає, тож життєвий цикл браузера керується в BaseTest. Коли не підходить:
+    потрібен Selenium Grid (він працює лише із Selenium і Selenide) або мобільні тести через Appium,
+    Java-клієнт якого побудований на Selenium.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts:
+      - groupId: com.microsoft.playwright
+        artifactId: playwright
+        scope: compile
+templates:
+  - web-playwright
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://playwright.dev/java/docs/intro
+  - https://playwright.dev/java/docs/junit
+  - https://github.com/microsoft/playwright-java/pull/2031
+docsUrl: https://playwright.dev/java/docs/intro

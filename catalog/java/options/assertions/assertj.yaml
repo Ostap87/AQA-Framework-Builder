@@ -1,0 +1,39 @@
+id: assertj
+step: assertions
+name: AssertJ
+summary:
+  en: >-
+    AssertJ, the default assertion library: fluent assertions with soft assertions and recursive
+    comparison. The runner's built-in assertions stay available as well.
+  uk: >-
+    AssertJ — бібліотека перевірок за замовчуванням: fluent-перевірки, soft assertions і рекурсивне
+    порівняння об'єктів. Вбудовані перевірки раннера теж лишаються доступними.
+details:
+  en: >-
+    Why chosen: soft assertions and recursive comparison out of the box, Apache-2.0, works with any
+    runner and on Java 8 and newer. The 4.0.0-M1 milestone is binary incompatible and is not offered;
+    3.27.7 is the current stable release. When not: your team already standardised on Google Truth.
+    Hamcrest is not needed separately: it comes with REST Assured.
+  uk: >-
+    Чому обирають: soft assertions і рекурсивне порівняння «з коробки», ліцензія Apache-2.0, працює
+    з будь-яким раннером і на Java 8 та новіших. Milestone 4.0.0-M1 бінарно несумісний і не
+    пропонується; поточний стабільний реліз — 3.27.7. Коли не підходить: команда вже стандартизувалася
+    на Google Truth. Hamcrest окремо не потрібен — він приходить разом із REST Assured.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.27.7
+    artifacts:
+      - groupId: org.assertj
+        artifactId: assertj-core
+        scope: test
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://github.com/assertj/assertj/releases

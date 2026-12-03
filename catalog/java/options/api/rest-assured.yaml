@@ -1,0 +1,59 @@
+id: rest-assured
+step: api
+name: REST Assured
+summary:
+  en: >-
+    REST Assured, the default API client. The generator creates an ApiClient with a base
+    RequestSpecification plus models and services packages; Jackson 2 is added automatically.
+  uk: >-
+    REST Assured — API-клієнт за замовчуванням. Генератор створює ApiClient з базовою
+    RequestSpecification, пакети models і services; Jackson 2 додається автоматично.
+details:
+  en: >-
+    Why chosen: actively developed, Apache-2.0, and HTTP requests and responses can be attached to
+    the Allure report through the AllureRestAssured filter. Version 6.3.0 is the default because
+    7.0.0 (GA on 27 Nov 2026) has many breaking changes: Groovy and the path engines are no longer
+    bundled and Apache HttpClient 4 was removed. 7.0.0 is offered as the newer variant and 5.5.7 (last
+    5.x, Java 8) as the previous one. When not: if you move to 7.x right away, pick the newer variant
+    and follow the UpgradeToRestAssured7 OpenRewrite recipe.
+  uk: >-
+    Чому обирають: активно розвивається, ліцензія Apache-2.0, а HTTP-запити й відповіді можна
+    прикріплювати до звіту Allure через фільтр AllureRestAssured. За замовчуванням — 6.3.0, бо
+    у 7.0.0 (GA 27.11.2026) багато несумісних змін: Groovy і path-рушії більше не входять у
+    залежності, Apache HttpClient 4 видалено. 7.0.0 доступна як новіша версія, 5.5.7 (остання 5.x,
+    Java 8) — як попередня. Коли не підходить: якщо одразу переходите на 7.x, оберіть новішу версію
+    й скористайтеся OpenRewrite-рецептом UpgradeToRestAssured7.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: api
+autoInclude: [jackson2]
+versions:
+  - label: current
+    version: 6.3.0
+    artifacts:
+      - groupId: io.rest-assured
+        artifactId: rest-assured
+        scope: compile
+  - label: newer
+    version: 7.0.0
+    artifacts:
+      - groupId: io.rest-assured
+        artifactId: rest-assured
+        scope: compile
+  - label: previous
+    version: 5.5.7
+    artifacts:
+      - groupId: io.rest-assured
+        artifactId: rest-assured
+        scope: compile
+templates:
+  - api-rest-assured
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/rest-assured/rest-assured/
+  - https://github.com/rest-assured/rest-assured/blob/master/changelog.txt

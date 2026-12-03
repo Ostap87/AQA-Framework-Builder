@@ -2,6 +2,8 @@
 node_modules/
 dist/
 build/
+# ...but the catalog's "build" wizard step is source, not build output
+!catalog/*/options/build/
 target/
 coverage/
 

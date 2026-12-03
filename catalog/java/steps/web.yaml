@@ -1,0 +1,7 @@
+id: web
+order: 3
+title:
+  en: Web UI
+  uk: Web UI
+select: multi
+required: false

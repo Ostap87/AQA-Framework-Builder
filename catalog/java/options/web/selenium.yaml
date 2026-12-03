@@ -1,0 +1,42 @@
+id: selenium
+step: web
+name: Selenium WebDriver 4
+summary:
+  en: >-
+    Selenium WebDriver 4, the alternative web UI engine. Selenium Manager is built in, so a separate
+    WebDriverManager is optional.
+  uk: >-
+    Selenium WebDriver 4 — альтернативний рушій для Web UI. Selenium Manager уже вбудований, тому
+    окремий WebDriverManager не обов'язковий.
+details:
+  en: >-
+    Why chosen: works with Selenium Grid 4 and cloud browser farms, does not depend on the test
+    runner, and the Appium Java client for mobile tests builds on it. Actively developed, Apache-2.0,
+    Java 11 or newer. When not: for a new web project without Grid or Appium needs, Playwright is the
+    default. If both engines are selected, the generator adds a shared interface and a DriverFactory.
+  uk: >-
+    Чому обирають: працює із Selenium Grid 4 і хмарними фермами браузерів, не залежить від
+    тест-раннера, а Java-клієнт Appium для мобільних тестів побудований саме на ньому. Активно
+    розвивається, ліцензія Apache-2.0, потрібна Java 11 або новіша. Коли не підходить: для нового
+    вебпроєкту без потреби в Grid чи Appium за замовчуванням — Playwright. Якщо обрано обидва
+    рушії, генератор додає спільний інтерфейс і DriverFactory.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.54.0
+    artifacts:
+      - groupId: org.seleniumhq.selenium
+        artifactId: selenium-java
+        scope: compile
+templates:
+  - web-selenium
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-java/maven-metadata.xml
+  - https://www.selenium.dev/blog/2023/java-8-support/
