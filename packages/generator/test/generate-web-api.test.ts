@@ -3,7 +3,7 @@ import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { XMLParser } from 'fast-xml-parser';
 import { parse as parseYaml } from 'yaml';
-import { defaultSelection, resolve } from '@fb/engine';
+import { defaultSelection, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
@@ -296,11 +296,12 @@ describe('TestNG + Selenium, Java 17, single module', () => {
 });
 
 describe('option combinations', () => {
-  it('Playwright and Selenium together do not collide', () => {
-    const tree = generate(resolveWith('multi', { web: ['playwright', 'selenium'] }), templates, META);
-    expect(tree.has(`${UI_TESTS}/${TEST}/tests/ui/playwright/LoginSmokeTest.java`)).toBe(true);
-    expect(tree.has(`${UI_TESTS}/${TEST}/tests/ui/selenium/LoginSmokeTest.java`)).toBe(true);
-    expectPackagesMatchDirectories(tree);
+  it('Playwright and Selenium together are rejected: the web step is single-select in Plan 1 (R15)', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, choices: { ...base.choices, web: ['playwright', 'selenium'] } };
+    expect(validateSelection(catalog, selection)).toContainEqual(
+      expect.objectContaining({ code: 'SINGLE_SELECT_MULTIPLE', stepId: 'web' }),
+    );
   });
 
   it('API only, multi-module: no UI code, api-tests promoted to the root', () => {

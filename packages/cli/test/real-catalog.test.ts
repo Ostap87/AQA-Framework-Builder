@@ -49,7 +49,7 @@ describe('real java catalog slice', () => {
     expect(catalog.steps.map((s) => [s.id, s.select, s.required])).toEqual([
       ['build', 'single', true],
       ['runner', 'single', true],
-      ['web', 'multi', false],
+      ['web', 'single', false],
       ['api', 'multi', false],
       ['assertions', 'multi', false],
       ['logging', 'single', false],
