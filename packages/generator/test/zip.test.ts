@@ -29,13 +29,13 @@ beforeAll(async () => {
 });
 
 describe('toZip', () => {
-  it('puts entries under the root dir with unix permissions and CRLF in mvnw.cmd', async () => {
+  it('puts entries under the root dir as regular files with unix permissions and CRLF in mvnw.cmd', async () => {
     const zip = await JSZip.loadAsync(await toZip(tree, 'demo-tests'));
     const mvnw = zip.file('demo-tests/mvnw');
     expect(mvnw).not.toBeNull();
-    expect((mvnw!.unixPermissions as number) & 0o777).toBe(0o755);
+    expect(mvnw!.unixPermissions).toBe(0o100755);
     const pom = zip.file('demo-tests/pom.xml');
-    expect((pom!.unixPermissions as number) & 0o777).toBe(0o644);
+    expect(pom!.unixPermissions).toBe(0o100644);
     const cmd = await zip.file('demo-tests/mvnw.cmd')!.async('string');
     expect(cmd).toContain('\r\n');
     const files = Object.values(zip.files).filter((f) => !f.dir);
