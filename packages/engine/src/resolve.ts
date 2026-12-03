@@ -1,0 +1,83 @@
+import type { Catalog, Option, OptionId, ProjectInfo, ResolvedOption, Selection } from './types.ts';
+import { validateSelection } from './evaluate.ts';
+import type { SelectionIssue } from './evaluate.ts';
+import { buildModuleTree } from './modules.ts';
+import type { ModuleNode } from './modules.ts';
+import { pickVariant } from './versions.ts';
+
+export interface ResolvedProject {
+  project: ProjectInfo;
+  structure: 'single' | 'multi';
+  javaVersion: 17 | 21 | 25;
+  runner: 'junit6' | 'testng';
+  options: ResolvedOption[];
+  modules: ModuleNode;
+  catalogVersion: string;
+  selection: Selection;
+}
+
+export class ResolveError extends Error {
+  issues: SelectionIssue[];
+  constructor(issues: SelectionIssue[]) {
+    super(`Invalid selection: ${issues.map((i) => `${i.code}(${i.optionId ?? i.stepId})`).join(', ')}`);
+    this.name = 'ResolveError';
+    this.issues = issues;
+  }
+}
+
+export function resolve(
+  catalog: Catalog,
+  selection: Selection,
+  versionPrefs: Record<OptionId, 'current' | 'previous' | 'newer'> = {},
+): ResolvedProject {
+  const issues = validateSelection(catalog, selection);
+  if (issues.length > 0) throw new ResolveError(issues);
+
+  const byId = new Map(catalog.options.map((o) => [o.id, o]));
+  const selectedIds: OptionId[] = [];
+  for (const step of [...catalog.steps].sort((a, b) => a.order - b.order)) {
+    const chosen = selection.choices[step.id] ?? [];
+    for (const option of catalog.options) {
+      if (option.step === step.id && chosen.includes(option.id)) selectedIds.push(option.id);
+    }
+  }
+
+  const explicit = new Set(selectedIds);
+  const ordered: { option: Option; auto: boolean }[] = [];
+  const seen = new Set<OptionId>();
+  const add = (id: OptionId, auto: boolean): void => {
+    if (seen.has(id)) return;
+    const option = byId.get(id);
+    if (!option) throw new Error(`Unknown option "${id}"`);
+    seen.add(id);
+    ordered.push({ option, auto });
+    for (const target of option.autoInclude ?? []) add(target, !explicit.has(target));
+  };
+  for (const id of selectedIds) add(id, false);
+
+  const allIds = new Set(ordered.map((o) => o.option.id));
+  const options: ResolvedOption[] = ordered.map(({ option, auto }) => ({
+    option,
+    auto,
+    variant: pickVariant(option, allIds, versionPrefs[option.id]),
+  }));
+
+  const build = options.find((o) => o.option.step === 'build');
+  const runnerOpt = options.find((o) => o.option.step === 'runner');
+  if (!build) throw new Error('Resolved project has no build option');
+  if (!runnerOpt) throw new Error('Resolved project has no runner option');
+  const javaVersion = Number.parseInt(build.variant.version, 10) as 17 | 21 | 25;
+  const runner = runnerOpt.option.id as 'junit6' | 'testng';
+
+  const modules = buildModuleTree(selection.project.artifactId, options, selection.structure, selection.moduleRenames);
+  return {
+    project: selection.project,
+    structure: selection.structure,
+    javaVersion,
+    runner,
+    options,
+    modules,
+    catalogVersion: catalog.catalogVersion,
+    selection,
+  };
+}
