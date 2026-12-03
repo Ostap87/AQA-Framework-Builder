@@ -70,6 +70,7 @@
    - Остання 6.x — **6.3.0** (2026-10-23), остання 5.x — **5.5.7**.
    - 6.x і 7.x вимагають **Java 17**. Для цільових Java 17/21/25 це нормально.
    - 7.0 має несумісні зміни: потрібні окремі `json-path-gpath`/`xml-path-gpath`, Groovy більше не входить, HttpClient 4 видалено. Це **впливає на крок 7 «SOAP: REST Assured + XmlPath»**: у 7.x потрібно явно додавати `xml-path-gpath`.
+     Координати (перевірено 2026-12-04): `io.rest-assured:json-path-gpath:7.0.0` і `io.rest-assured:xml-path-gpath:7.0.0` — є в https://repo1.maven.org/maven2/io/rest-assured/json-path-gpath/maven-metadata.xml і https://repo1.maven.org/maven2/io/rest-assured/xml-path-gpath/maven-metadata.xml; у POM `rest-assured` 7.0.0 обидва позначено `optional`. Changelog 7.0.0-RC1 (https://github.com/rest-assured/rest-assured/blob/master/changelog.txt): «REST Assured no longer includes a path engine or Groovy» — щоб зберегти поведінку 6.x, додати `json-path-gpath` (і `xml-path-gpath` для XML/HTML); альтернатива для JSON — `io.rest-assured:json-path-jayway` (JSONPath). Старі `json-path`/`xml-path` 7.x — relocation-POM на нові назви.
    - Пропоную обрати за замовчуванням 6.3.0 (масова) чи 7.0.0 (новіша). Це потребує рішення.
 6. **Крок 6. Karate v2 (2.1.4) вимагає Java 21+** і має окремий `karate-junit6`. Через це:
    - На цільовій **Java 17** Karate 2 не працює. Потрібне правило: для Java 17 — Karate 1.5.2 (`karate-junit5`), для 21/25 — Karate 2.x.
