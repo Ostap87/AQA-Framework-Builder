@@ -1,0 +1,25 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+target/
+coverage/
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json

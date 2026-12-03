@@ -1,0 +1,257 @@
+# Framework Builder — журнал рішень
+
+Тут фіксуються узгоджені рішення по кроках. Статуси: ✅ узгоджено · 🟡 на обговоренні · ⏳ ще не розглядали.
+
+## Загальні правила
+
+| # | Рішення | Статус |
+|---|---------|--------|
+| G1 | Застосунок-майстер: користувач крок за кроком обирає мету, домен, мову, бібліотеки, патерни, CI; кнопка **Build** генерує готовий скелет проєкту (структура, Maven/Gradle, конфіги, resources, page objects, README). Тривалість для користувача — 15–60 хв. | ✅ |
+| G2 | Перша мова — **Java**. Інші мови — пізніше. | ✅ |
+| G3 | Кожна опція має короткий опис: навіщо її обирають, у чому краща за аналоги. Без «води». | ✅ |
+| G4 | Кількість рекомендованих аналогів пропорційна ринку: ~4–5 реально вживаних → показуємо всі; ~20 → ~10; ~100 → 25–30. Відбір — за фактичним використанням у галузі, не за кількістю відгуків. | ✅ |
+| G5 | Доменні пресети (medical, insurance, finance, automotive, sport, health тощо) — рекомендація, не обов'язкова умова. | ✅ |
+| G6 | Під час розробки код перевіряється агентами-рецензентами (один пише, інший перевіряє). Усередині застосунку AI-агенти не працюють. | ✅ |
+| G7 | Порядок роботи: спершу узгоджуємо каталог по кроках → дизайн → план → реалізація. | ✅ |
+| G8 | **Сумісність:** якщо опція несумісна з уже зробленим вибором (версія Java, тест-раннер, інша бібліотека), вона показується **disabled** з поясненням: з чим саме не працює, до якого кроку повернутися й що змінити, і який сумісний аналог можна взяти замість неї. Для цього кожна бібліотека в каталозі має дані про сумісність (версії Java, раннери, конфлікти). | ✅ |
+| G9 | Перед реалізацією — окремий прохід перевірки каталогу: актуальні версії й сумісність кожної бібліотеки з Java 21/25 та обраними раннерами за офіційними джерелами. | ✅ |
+| G10 | Інструменти, які більше не підтримуються (архівовані, без релізів і розвитку), **не пропонуються взагалі**. (Відрізняється від G8: несумісне — disabled; непідтримуване — приховане.) | ✅ |
+| G11 | **Версії:** за замовчуванням — найпопулярніша на сьогодні версія; додатково — попередня, якою ще масово користуються, і новіша, якщо вона є. | ✅ |
+| G12 | **Платність:** кожна опція має позначку моделі ліцензування, видиму одразу (не лише в tooltip): **💲 Платна** (лише комерційна), **🆓💲 Freemium** (безкоштовний рівень з обмеженнями; в tooltip — які саме), без позначки — безкоштовна / open source. Умови перевіряються в G9. | ✅ |
+| G13 | Винятки з G10 за рішенням користувача: непідтримувані опції показуються з ⚠ і tooltip — Owner, ExtentReports, Reflections, uchagani/stagehand, ChainTest, Apache JMeter + jmeter-maven-plugin, Guice. | ✅ |
+| G14 | **Ліцензії:** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту (jPOS — AGPL, Liquibase 5 — FSL, Gatling charts — пропрієтарна безкоштовна). | ✅ |
+
+## Кроки майстра
+
+| Крок | Тема | Статус |
+|------|------|--------|
+| 1 | Мова, версія Java, система збирання | ✅ |
+| 2 | Тест-раннер (JUnit / TestNG) | ✅ |
+| 3 | Підхід: TDD / BDD (Cucumber, Serenity, …) | ✅ |
+| 4 | Web UI (Playwright, Selenium, Selenide, …) | ✅ |
+| 5 | Mobile: Android / iOS | ✅ |
+| 6 | API (REST Assured, …) + серіалізація JSON | ✅ |
+| 7 | Інші протоколи: GraphQL, gRPC, SOAP, WebSocket, Kafka, RabbitMQ, MQTT + формати Protobuf, Avro | ✅ |
+| 8 | Database (JDBC, ORM, драйвери, Testcontainers) | ✅ |
+| 9 | Assertions | ✅ |
+| 10 | Тестові дані | ✅ |
+| 11 | Конфігурація та DI | ✅ |
+| 12 | Логування | ✅ |
+| 13 | Звіти | ✅ |
+| 14 | Утиліти (Lombok, Guava, Commons, Awaitility, PDFBox, JSoup, AWS SDK, MinIO, Bouncy Castle, …) | ✅ |
+| 15 | Нефункціональне тестування: accessibility (axe-core), visual, performance (Gatling/JMeter), security (OWASP ZAP) | ✅ |
+| 16 | Патерни проєктування та архітектура | ✅ |
+| 17 | CI/CD і VCS (GitHub, GitLab, Jenkins, TeamCity, Bitbucket, …) | ✅ |
+| 18 | Інфраструктура (Docker, Selenium Grid, Keycloak, WireMock, device farms, …) | ✅ |
+| 19 | Доменні пресети | ✅ |
+| 20 | Дані проєкту (назва, groupId, package) + підсумок і Build | ✅ |
+
+## Деталі узгоджених кроків
+
+### Крок 1 — Мова, версія, збирання ✅
+- За замовчуванням: **Java 21 LTS + Maven** з Maven Wrapper (`mvnw`).
+- За G11: попередня масова — **Java 17 LTS**; новіша — **Java 25 LTS** (несумісні з нею бібліотеки стають disabled, G8).
+- Примітка: найсвіжіші знайдені публічні дані (New Relic, 2024) показували Java 17 як найпоширенішу в production; новіших даних не знайдено. Дефолт 21 — ваше рішення, перевіримо в G9.
+- Альтернатива збирання: Gradle (Kotlin DSL).
+
+### Крок 2 — Тест-раннер ✅
+- За замовчуванням: **JUnit 6** (Jupiter API). Альтернативи: **TestNG**, **JUnit 5** (для сумісності).
+- Генератор: `junit-platform.properties` для JUnit або `testng.xml` для TestNG.
+
+### Крок 3 — Підхід ✅
+- Перемикач **Classic / BDD**. За замовчуванням: **Classic (code-first)**.
+- BDD: основний — **Cucumber-JVM**; альтернатива — **Serenity BDD**.
+- JBehave **прибрано** за G10: останній реліз core — 5.2.0 (вересень 2023), активного розвитку немає.
+- Karate — розглядаємо на кроці 6 (API).
+- Для BDD генератор створює `src/test/resources/features`, пакети `steps`, `hooks` і runner-клас під обраний раннер.
+
+### Крок 4 — Web UI ✅
+- Основні (можна обрати один або кілька): **Playwright for Java** (за замовчуванням), **Selenium WebDriver 4**, **Selenide**.
+- Якщо обрано кілька — спільний інтерфейс + `DriverFactory` з реалізацією під кожен рушій.
+- Додаткові (вимкнені за замовчуванням): WebDriverManager, Selenium-Jupiter (сумісність з JUnit 6 — G9), `io.github.uchagani:stagehand` (Page Objects для Playwright), Browserbase Stagehand Java (AI; лише Java ≤ 21 → disabled на Java 25).
+- Selenoid — не пропонується (G10, архівовано 17.12.2024).
+
+### Крок 5 — Mobile ✅
+- Необов'язковий крок (за замовчуванням вимкнений); користувач обирає Android / iOS / обидва.
+- За замовчуванням: **Appium 3 + java-client 10** (потребує Selenium ≥ 4.35 — зв'язок із кроком 4, G8).
+- Альтернативи: **Appium 2 + java-client 9** (попередня, G11; новіші iOS-драйвери вимагають Appium 3), **Espresso** (лише Android, потрібен код застосунку).
+- Додатково: Selenide-Appium (якщо обрано Selenide; підтримку перевірити в G9).
+- Не Java → не пропонуються: XCUITest (Swift), Maestro, Detox.
+- iOS запускається лише на macOS + Xcode; на Windows — через хмарні ферми (крок 17). README попереджає про це.
+
+### Крок 6 — API + JSON ✅
+- **6.1 API-клієнти** (multi-select), усі в каталозі: **REST Assured** (за замовчуванням; 6.x, попередня 5.x; 7.0 — після GA), **Karate**, **Retrofit** (3.x, попередня 2.x), **OkHttp** (5.x, попередня 4.12), **Java HttpClient**, **Playwright APIRequestContext** (лише якщо обрано Playwright, G8).
+- **6.2 JSON:** **Jackson 2.x** (за замовчуванням), **Jackson 3.x**, **Gson** (maintenance mode — з позначкою). Jakarta JSON-B — **не включаємо**.
+- **6.3 Додаткові**, усі в каталозі: JSON Schema validation (REST Assured module), JsonUnit / JSONAssert, Pact JVM. За замовчуванням вимкнені — моє рішення, можна змінити.
+- Генератор: `ApiClient` (базові `RequestSpecification`), пакети `models` (DTO), `services`, `resources/schemas`.
+- Номер актуальної версії REST Assured 6.x — уточнити в G9 (джерела розходяться).
+
+### Крок 7 — Інші протоколи та формати ✅
+- Необов'язковий; користувач позначає лише наявні в продукті протоколи. За замовчуванням для кожного — варіант із ⭐.
+- **GraphQL:** REST Assured ⭐ (`.graphql` файли), Spring `HttpGraphQlTester` (лише Spring).
+- **gRPC:** grpc-java ⭐ + генерація з `.proto` (Maven-плагін — G9), WireMock gRPC extension.
+- **Protobuf:** protobuf-java ⭐ + protobuf-java-util. **Avro:** Apache Avro + avro-maven-plugin (ліцензії Confluent-серіалізаторів — G9).
+- **SOAP:** REST Assured + XmlPath ⭐, Apache CXF (WSDL → клієнт), Spring-WS (лише Spring).
+- **WebSocket:** OkHttp ⭐, Jakarta WebSocket (Tyrus), Playwright `routeWebSocket` (лише Playwright).
+- **Kafka:** kafka-clients ⭐, Spring Kafka (лише Spring), Testcontainers Kafka. **RabbitMQ:** RabbitMQ Java Client. **MQTT:** HiveMQ MQTT Client.
+- Генератор: `resources/graphql/`, `src/test/proto/`, `resources/wsdl/`, пакети `messaging/` (producer/consumer + Awaitility) і `grpc/`, брокери в compose.
+
+### Крок 8 — Database ✅
+- **8.1 Доступ** (multi-select): **JDBC** (за замовчуванням, з обгорткою `DbClient`), **Spring JdbcTemplate** (без Spring Boot), **Jdbi 3**, **Hibernate ORM** (7.x, попередня 6.x), **MyBatis**. jOOQ — **не включаємо**.
+- **8.2 Драйвери** (multi-select): **PostgreSQL** (за замовчуванням), MySQL, MariaDB, Oracle (`ojdbc` — артефакт уточнити в G9), MS SQL Server, **SQLite** (xerial `sqlite-jdbc`), MongoDB, Redis (Jedis / Lettuce), H2.
+- **8.3 Пул:** HikariCP — автоматично для JDBC / JdbcTemplate / Jdbi.
+- **8.4 Тестове середовище БД** (за замовчуванням вимкнено): Testcontainers (2.x, попередня 1.x; потрібен Docker; JUnit 6 — G9), Flyway, Liquibase.
+- Генератор: `DbClient`, `ConnectionManager`, `src/test/resources/db/`, налаштування БД для кожного середовища.
+
+### Крок 9 — Assertions ✅
+- За замовчуванням: **AssertJ** (soft assertions, recursive comparison). Альтернатива: **Google Truth**. Вбудовані JUnit / TestNG — завжди доступні.
+- Hamcrest — автоматично лише разом із REST Assured.
+- Автоматично з інструментами: Playwright `assertThat(locator)`, Selenide `shouldHave/shouldBe`.
+- Генератор: приклад soft assertions у `BaseTest` під обраний раннер.
+
+### Крок 10 — Тестові дані ✅
+- **10.1 Генерація** (multi-select): **Datafaker 2.x** (за замовчуванням), **Instancio** (підтримка — G9), **EasyRandom**. Java Faker (DiUS) — не пропонується (G10), Datafaker 1.x — не пропонується.
+- **10.2 Джерела даних:** **JSON** (Jackson, за замовчуванням), YAML (Jackson YAML), CSV (Apache Commons CSV), Excel (Apache POI); інтеграція з `@ParameterizedTest` / `@DataProvider`.
+- Генератор: `TestDataFactory`, `src/test/resources/testdata/{env}/`, приклад data-driven тесту.
+- Protobuf — додано до кроку 7 (разом із gRPC / Kafka).
+
+### Крок 11 — Конфігурація та DI ✅
+- **11.1 Конфігурація** (усі в каталозі): **власний `ConfigLoader`** (YAML/properties + `-D` + env; за замовчуванням), Typesafe Config, SmallRye Config, Spring `@ConfigurationProperties` (лише зі Spring, G8), **Owner (aeonbits)** — **виняток із G10 за рішенням користувача**: показується з підказкою при наведенні «⚠ Давно не підтримується (останній реліз 1.0.12)».
+- Секрети: `.env` (dotenv-java) локально, CI secrets — крок 16; `.env` у `.gitignore`.
+- **11.2 DI** (усі в каталозі): **без DI-контейнера** (за замовчуванням), Spring, Guice (статус — G9), PicoContainer (лише з BDD; автоматично пропонується при BDD).
+- Генератор: `src/test/resources/config/{dev,stage,prod}.yaml`, `ConfigLoader`, `Config`, `.env.example`.
+- UI-правило: опції з позначкою «не підтримується» мають іконку ⚠ і tooltip з поясненням.
+
+### Крок 12 — Логування ✅
+- **SLF4J** (завжди) + **Logback** (за замовчуванням) або **Log4j 2** (≥ 2.17.1). Log4j 1.x — не пропонується.
+- Генератор: консоль + файл `target/logs/`, MDC з назвою тесту, лог тесту прикріплюється до звіту, рівні логування по середовищах через конфіг.
+
+### Крок 13 — Звіти ✅
+- **13.1** (multi-select): **Allure Report 2** (за замовчуванням), Allure Report 3 (новіша; Node.js; Java-сумісність — G9), ReportPortal (сервер — крок 17), ChainTest (статус — G9), **ExtentReports ⚠** (згортається автором; tooltip).
+- **13.2 Автоматично:** Surefire JUnit XML (завжди), Cucumber HTML/JSON (BDD), Serenity reports (Serenity), Playwright trace/video (лише для падінь).
+- Вкладення при падінні: скриншот, page source, лог тесту, HTTP request/response (Allure REST Assured filter).
+- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9.
+
+### Крок 14 — Утиліти ✅
+За замовчуванням увімкнено: **Lombok, Apache Commons Lang3, Awaitility**; AspectJ — автоматично з Allure. Решта — опції:
+- A: Manifold (Java 21/25 — G9), MapStruct
+- B: Commons IO, Commons Text, Guava
+- C: JUnit Pioneer (лише JUnit); для TestNG — `IRetryAnalyzer`; Surefire `rerunFailingTestsCount`
+- D: Reflections ⚠ (tooltip: останній реліз 0.10.2, >4 роки), ClassGraph
+- E: PDFBox, JSoup, Apache POI
+- F: AWS SDK v2 (v1 — не пропонується, EOS 31.12.2025), Azure SDK, Google Cloud, MinIO
+- G: Bouncy Castle, Nimbus JOSE + JWT
+- H: Jakarta Mail (Angus), GreenMail, Hibernate Validator, Mockito, JSch (mwiede)
+
+### Крок 15 — Нефункціональне тестування ✅
+- Необов'язковий, за замовчуванням вимкнено. Не-Java інструменти (k6, Locust, Lighthouse) — не включаємо.
+- **15.1 A11y:** axe-core (Deque) Selenium / Playwright ⭐ + `AccessibilityChecker` → Allure.
+- **15.2 Visual:** власний `VisualComparator` ⭐ (у Playwright Java немає `toHaveScreenshot`), Applitools Eyes 💲, Percy 💲.
+- **15.3 Perf:** Gatling ⭐ (Gatling Enterprise — 💲), JMeter DSL (Abstracta), JMeter + `jmeter-maven-plugin`.
+- **15.4 Security:** ZAP by Checkmarx ⭐ (Docker + Java API client — G9), OWASP Dependency-Check.
+- **15.5 Resilience:** Toxiproxy (Testcontainers).
+- Maven-профілі `-Pa11y`, `-Pperf`, `-Psecurity`; окремі нічні/щотижневі запуски в CI.
+
+### Позначки платності (G12) — попередній перелік, перевірити в G9
+- **💲 Платні:** Applitools Eyes, Percy, Moon (Aerokube), Allure TestOps, TestRail, Xray, Zephyr, Gatling Enterprise.
+- **🆓💲 Freemium / залежить від умов:** BrowserStack, Sauce Labs, TestMu AI, AWS Device Farm, Firebase Test Lab, Azure Playwright Workspaces, Browserbase Stagehand, Qase, SonarCloud / SonarQube (платні редакції), TeamCity, CircleCI, GitHub Actions / Azure Pipelines (ліміти хвилин), Okta, Auth0, Microsoft Entra ID, **Docker Desktop** (безкоштовний для малого бізнесу, освіти й особистого використання; платний для великих компаній).
+
+### Крок 16 — Патерни та архітектура ✅
+- Шари: `tests → steps → pages / api / db → core`, плюс `data`; кожен шар викликає лише нижчий.
+- За замовчуванням: POM, Page Component, Fluent, Builder, Factory, ThreadLocal, Strategy, Service Object, Facade (steps), Template Method (`BaseTest`), Singleton лише для `Config`, Decorator/Listener.
+- Опції: Page Factory, Screenplay (авто-пропозиція з Serenity), Object Mother, Repository/DAO.
+- Принципи в коді та README: SOLID, DRY, KISS, незалежні тести, без `Thread.sleep`.
+- UI майстра: tooltip з поясненням і прикладом коду 5–10 рядків для кожного патерну.
+
+### Крок 17 — CI/CD і VCS ✅
+- **17.1 Хостинг** (один): **GitHub** (за замовчуванням), GitLab, Bitbucket, Azure DevOps Repos; + шаблони PR/MR, `CODEOWNERS`.
+- **17.2 CI** (multi-select): **GitHub Actions** (за замовчуванням), GitLab CI, Jenkins (declarative), TeamCity (Kotlin DSL), Azure Pipelines, Bitbucket Pipelines, CircleCI.
+- У кожному конфігу: smoke на PR, нічний regression, ручний запуск з вибором середовища; теги + Maven-профілі (`mvnw test -Psmoke -Denv=stage`); паралель і матриця; кеш Maven; секрети з CI; артефакти (Allure, логи, trace, скриншоти); публікація Allure.
+- **17.3 Якість коду:** за замовчуванням `.editorconfig`, `.gitignore`, Spotless; опції — Checkstyle, PMD/SpotBugs, SonarQube/SonarCloud, Dependabot/Renovate.
+
+### Крок 18 — Інфраструктура ✅
+- **18.1:** **Docker** (`Dockerfile` + `docker-compose.yml`, за замовчуванням), Podman.
+- **18.2 Браузери:** **локально** (за замовчуванням), Selenium Grid 4 (лише Selenium/Selenide), Playwright у Docker, Moon, BrowserStack, Sauce Labs, TestMu AI (ex-LambdaTest), Azure Playwright Workspaces (Java — G9; інакше disabled).
+- **18.3 Mobile:** локальний Appium + Android Emulator (за замовчуванням), iOS Simulator (macOS), BrowserStack App Automate, Sauce Labs, TestMu AI, AWS Device Farm, Firebase Test Lab (Espresso).
+- **18.4 Моки:** **WireMock** (за замовчуванням), MockServer.
+- **18.5 Auth:** `AuthClient` (токени + кеш); провайдери: **Keycloak** (за замовчуванням, Testcontainers + realm у compose), Entra ID, Okta, Auth0, generic OIDC.
+- **18.6 Сервіси в compose:** Kafka, RabbitMQ, ReportPortal, SonarQube — за потреби.
+- **18.7 Secrets vault** (опція): HashiCorp Vault, Azure Key Vault, AWS Secrets Manager.
+
+### Крок 19 — Доменні пресети ✅
+- За замовчуванням: **Generic** (без пресету). Пресет лише попередньо позначає опції (💡 «рекомендовано для …» з поясненням) і додає в README розділ «Domain notes».
+- 10 доменів: Medical/Healthcare (HAPI FHIR, Synthea, dcm4che, TMS), Health & Fitness, Finance/Banking/FinTech (Prowide, jPOS, Bouncy Castle + mTLS), Insurance (Excel/CSV, PDFBox, SOAP), Automotive (Appium AAOS, HiveMQ MQTT; ⚠ HIL/CAN — не Java), Sport/Betting (WebSocket, Kafka, Gatling), E-commerce/Retail, Telecom (gRPC, Kafka, SNMP4J), Logistics, EdTech (axe-core, WCAG).
+- Пізніше за потреби: Government, Media/Streaming, Gaming, Travel.
+- Версії доменних бібліотек — G9.
+
+### Крок 20 — Дані проєкту, підсумок, Build ✅
+- **20.1 Поля:** назва; `artifactId` (kebab-case з назви); `groupId` (перевірка формату); базовий package (перевірка зарезервованих слів); версія `1.0.0-SNAPSHOT`; опис; автор/команда; ліцензія (**Proprietary** / MIT / Apache-2.0); середовища `dev/stage/prod` з базовими URL; приклади тестів (**так**).
+- **20.2 Підсумок:** усі вибори з кнопкою «змінити»; перевірка G8 блокує Build; список залежностей з версіями; попередній перегляд дерева файлів.
+- **20.3 Build:** **ZIP**; опція `git init` + перший коміт; **експорт/імпорт налаштувань у JSON**.
+- Критерій якості: `.\mvnw.cmd test -Psmoke -Denv=dev` проходить одразу на прикладах (з WireMock).
+
+> Примітка: номери кроків після 14 зсунулися (додано крок 15). Посилання вище: «CI secrets — крок 16» → тепер **17**; «інфраструктура / хмарні ферми / сервер ReportPortal — крок 17» → тепер **18**.
+- Генератор: `MobileDriverFactory`, capabilities у `src/test/resources/mobile/` (android/ios), базовий mobile page object (`@AndroidFindBy` / `@iOSXCUITFindBy`).
+
+## Результати G9 (2026-12-03)
+
+Джерела й таблиці: [catalog-verification.md](catalog-verification.md). Пункти з 🔵 застосовано автоматично за вже узгодженими правилами; пункти з ✅ затверджено користувачем 2026-12-03.
+
+**Крок 1–4**
+- 🔵 Java 21 за замовчуванням підтверджено: JetBrains 2025 — Java 21 ≈ 40 %, Java 17 ≈ 39 %.
+- 🔵 Cucumber 8.x / Serenity 5.x — для JUnit 6 (Java 17+); Cucumber 7.34.x / Serenity 4.x — для JUnit 5 (G8 — версія підбирається автоматично).
+- 🔵 `cucumber-testng` у Cucumber 8 позначено «deprecated for removal» → BDD + TestNG показується з ⚠.
+- 🔵 Playwright `@UsePlaywright` зібрано під JUnit 5; офіційного переходу на JUnit 6 немає → генератор використовує **власне JUnit-розширення** для Playwright (моє рішення — безпечніше).
+- 🔵 Selenium-Jupiter: Java 17+, не працює з TestNG → disabled з TestNG (G8).
+- ✅ Browserbase `stagehand-java` — репозиторій **архівовано 22.10.2026** → приховано (G10).
+- ✅ `io.github.uchagani:stagehand` — останній реліз і коміт 20.06.2022 → ⚠ (G13, як Owner).
+
+**Крок 5–7**
+- 🔵 Mobile: за замовчуванням **Appium 4 + java-client 11.x** (потрібен Selenium ≥ 4.50); попередня — Appium 3 + java-client 10.x (Selenium ≥ 4.35…4.42 залежно від мінорної версії). **Appium 2 — приховано** (G10).
+- 🔵 REST Assured: **7.0.0 GA вийшла 27.11.2026** з несумісними змінами → за G11 за замовчуванням **6.3.0** (найпоширеніша), новіша — 7.0.0, попередня — 5.x.
+- 🔵 Karate 2.x (`karate-junit6`) — Java 21+; Karate 1.5.2 — для Java 17; позначка 🆓💲.
+- 🔵 Pact JVM: модулів для JUnit 6 і TestNG немає → disabled з ними (G8), доступний з JUnit 5.
+- 🔵 JSONAssert — без розвитку з 2024 → приховано (G10); залишається JsonUnit.
+- 🔵 Protobuf Maven-плагін: `xolstice` архівовано → **`io.github.ascopes:protobuf-maven-plugin`**.
+- 🔵 WireMock gRPC extension — лише beta на WireMock 4 beta → не пропонується до стабільного релізу (G11).
+- 🔵 Testcontainers 2.x: нові координати модулів (`testcontainers-kafka`, `testcontainers-toxiproxy` тощо).
+- 🔵 Confluent `kafka-avro-serializer` — Apache 2.0 (окремий Maven-репозиторій Confluent).
+
+**Крок 8–12**
+- 🔵 Spring Framework 7 `SpringExtension` вимагає JUnit 6; Spring 6.2 — OSS-підтримка завершилась у червні 2026 → Spring + JUnit 5 — disabled (G8).
+- 🔵 Instancio 6 — JUnit 6 (Java 17); для JUnit 5 — 5.6.0. EasyRandom 6.0.1 (Java 17), artifactId змінено на `easy-random`. Datafaker 3.0.0 — «новіша».
+- 🔵 Hibernate: за замовчуванням 7.4, попередня 6.6; 8.0 (CR) — не пропонується.
+- 🔵 Oracle — `ojdbc17`; MS SQL — варіант `jre11` (варіанту `jre17` немає).
+- 🔵 Flyway Enterprise — 💲. Liquibase 5 — ліцензія **FSL** (source-available, не open source) — див. G14.
+- 🔵 PicoContainer відновив розвиток (2.16) — позначку «перевірити» знято.
+- ✅ Guice — релізів після 7.0.0 немає, але розробка в репозиторії триває → ⚠ замість приховування.
+- 🔵 Log4j 2.26.x (попередня 2.25 LTS); Logback 1.6.x.
+
+**Крок 13–14**
+- 🔵 Allure Java 3.x (Java 17+) підтримує JUnit 6 через `allure-jupiter` (`allure-junit5` у 3.x немає). Allure Report 3 офіційно сумісний з allure-java, потрібен Node.js ≥ 22.18. Allure Report 2 лишається за замовчуванням (G11).
+- 🔵 ClassGraph 6.x — лише JDK 25; для Java 17/21 — 5.0.2 (G8).
+- 🔵 JUnit Pioneer: для JUnit 6 лише 3.0.0-RC1 → disabled з JUnit 6 до стабільного релізу; з JUnit 5 — 2.3.0.
+- 🔵 ReportPortal, GreenMail, Qase: підтримку JUnit 6 не задокументовано → ⚠ з JUnit 6.
+- 🔵 Zephyr: Java-інтеграція лише для JUnit 4 → передавання результатів через JUnit XML / REST API.
+- 🔵 Azure DevOps Test Plans — 💲 (≈ $52 за користувача на місяць).
+- 🔵 Apache POI 6.0.0 (Java 17+) — за замовчуванням; MapStruct 1.6.3; Angus Mail 2.0.5.
+- 🔵 Tooltip Reflections: «останній реліз 0.10.2, понад 5 років тому».
+- ✅ ChainTest — останній реліз і коміт 28.03.2025, JUnit 6 не підтримує → ⚠ (як ExtentReports).
+
+**Крок 15, 17–19**
+- ✅ **jPOS — ліцензія AGPL-3.0** (жорсткий copyleft); 3.x потребує Java 22/24, для Java 17/21 — 2.1.10 → див. G14.
+- 🔵 Percy і Moon мають безкоштовні плани → 🆓💲 (не 💲).
+- 🔵 Gatling: бандл звітів `gatling-charts-highcharts` — пропрієтарна безкоштовна ліцензія → примітка в tooltip.
+- ✅ Apache JMeter — без релізів з 2024, `jmeter-maven-plugin` — з 2023 → ⚠ (JMeter досі масово використовується, на ньому працює JMeter DSL).
+- 🔵 WireMock: за замовчуванням 3.13.2 (4.x — beta, не пропонується); JUnit 6 офіційно не заявлено → ⚠ з JUnit 6.
+- 🔵 MockServer 9.x — Java 17+.
+- 🔵 Vault: BetterCloud-драйвер мертвий з 2019 → **`io.github.jopenlibs:vault-java-driver`**.
+- 🔵 dcm4che — не на Maven Central; генератор додасть репозиторій dcm4che у `pom.xml`.
+- 🔵 Dependabot — повноцінно лише на GitHub; для GitLab / Bitbucket / Azure DevOps — Renovate (G8).
+- 🔵 Azure Playwright Workspaces — Java не підтримує → **приховано** (як не-Java інструменти).
+
+**✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
+
+## Відкриті уточнення
+
+- ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
