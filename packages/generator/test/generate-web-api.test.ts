@@ -241,6 +241,21 @@ describe('GitHub Actions workflow', () => {
     for (const u of uploads) expect(u.if).toBe('always()');
   });
 
+  it('installs the OS libraries for Playwright of the same minor version before the tests', () => {
+    const [major, minor] = catalog.options.find((o) => o.id === 'playwright')!.versions[0]!.version.split('.');
+    const steps = workflow.jobs.tests.steps as { run?: string }[];
+    const deps = steps.findIndex((s) => s.run === `npx --yes playwright@${major}.${minor} install-deps chromium`);
+    expect(deps).toBeGreaterThan(-1);
+    expect(deps).toBeLessThan(steps.findIndex((s) => s.run?.startsWith('./mvnw')));
+  });
+
+  it('installs no Playwright libraries without Playwright', () => {
+    for (const web of [['selenium'], []]) {
+      const yml = text(generate(resolveWith('single', { web }), templates, META), '.github/workflows/tests.yml');
+      expect(yml).not.toContain('install-deps');
+    }
+  });
+
   it('uses Java 17 when Java 17 is selected and drops the Allure upload without Allure', () => {
     const tree = generate(resolveWith('single', { build: ['java-17'], reports: [] }), templates, META);
     const yml = text(tree, '.github/workflows/tests.yml');

@@ -77,6 +77,10 @@ describe('renderTemplate', () => {
     expect(renderTemplate(template, ctx)).toBe('a');
   });
 
+  it('minorVersion helper keeps major.minor of a version', () => {
+    expect(renderTemplate('{{minorVersion (lookup versions "junit.version")}}', ctx)).toBe('6.1');
+  });
+
   it('helpers are not registered globally', async () => {
     const { default: Handlebars } = await import('handlebars');
     expect(Handlebars.helpers['xml']).toBeUndefined();
