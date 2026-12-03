@@ -1,0 +1,16 @@
+{
+  "name": "@fb/generator",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fb/engine": "*",
+    "handlebars": "^4.7.10"
+  },
+  "devDependencies": {
+    "fast-xml-parser": "^5.12.1"
+  }
+}

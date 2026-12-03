@@ -1,0 +1,338 @@
+import type { MavenArtifact, ModuleNode, Option, ResolvedOption, ResolvedProject } from '@fb/engine';
+import { escapeXml } from './render.ts';
+
+/** Rendered XML snippets added to a module's POM, each a complete element (`<plugin>`, `<profile>`, `<dependency>`). */
+export interface PomFragments {
+  plugins: string[];
+  profiles: string[];
+  dependencies: string[];
+}
+
+const MAVEN_PLUGINS = 'org.apache.maven.plugins';
+const PLUGIN_VERSIONS = {
+  compiler: '3.16.0',
+  surefire: '3.6.1',
+  enforcer: '3.7.0',
+  resources: '3.5.0',
+  allureMaven: '3.2.0',
+} as const;
+const MIN_MAVEN = '[3.9.0,)';
+/** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
+const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
+
+// ---------------------------------------------------------------- tiny XML writer
+
+type XmlNode = { tag: string; attrs?: [string, string][]; text?: string; children?: XmlNode[] } | { raw: string };
+type Child = XmlNode | false | undefined;
+
+function el(tag: string, content?: string | Child[]): XmlNode {
+  if (typeof content === 'string') return { tag, text: content };
+  return { tag, children: (content ?? []).filter((c): c is XmlNode => Boolean(c)) };
+}
+
+/** Like `el`, but omitted entirely when it would have no children. */
+function section(tag: string, content: Child[]): XmlNode | undefined {
+  const node = el(tag, content);
+  return 'children' in node && node.children?.length ? node : undefined;
+}
+
+const raw = (xml: string): XmlNode => ({ raw: xml });
+
+/** Element text only needs `&`, `<` and `>` escaped; quotes stay readable (e.g. in `argLine`). */
+const escapeText = (value: string): string => value.replace(/[&<>]/g, (c) => escapeXml(c));
+
+/** Re-indents a fragment: trims blank edges, removes the common indentation, then prefixes `indent`. */
+function reindent(xml: string, indent: string): string[] {
+  const lines = xml.replace(/\r\n?/g, '\n').split('\n');
+  while (lines.length && lines[0]!.trim() === '') lines.shift();
+  while (lines.length && lines[lines.length - 1]!.trim() === '') lines.pop();
+  const common = Math.min(...lines.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length));
+  return lines.map((l) => (l.trim() ? indent + l.slice(common).trimEnd() : ''));
+}
+
+function serialize(node: XmlNode, depth: number): string[] {
+  const indent = '  '.repeat(depth);
+  if ('raw' in node) return reindent(node.raw, indent);
+  const attrs = (node.attrs ?? []).map(([k, v]) => ` ${k}="${escapeXml(v)}"`).join('');
+  if (node.text !== undefined) return [`${indent}<${node.tag}${attrs}>${escapeText(node.text)}</${node.tag}>`];
+  if (!node.children?.length) return [`${indent}<${node.tag}${attrs}/>`];
+  return [
+    `${indent}<${node.tag}${attrs}>`,
+    ...node.children.flatMap((c) => serialize(c, depth + 1)),
+    `${indent}</${node.tag}>`,
+  ];
+}
+
+// ---------------------------------------------------------------- versions
+
+function propertyName(option: Option, artifact: MavenArtifact): string {
+  // A per-artifact version gets its own property; otherwise one property per option (junit6 -> junit.version).
+  return artifact.version ? `${artifact.artifactId}.version` : `${option.id.replace(/-?\d+$/, '')}.version`;
+}
+
+/** Version property name → version, one per distinct library version (the root POM `<properties>`). */
+export function versionProperties(resolved: ResolvedProject): Record<string, string> {
+  const props: Record<string, string> = {};
+  for (const { option, variant } of resolved.options) {
+    for (const artifact of variant.artifacts) {
+      const name = propertyName(option, artifact);
+      const version = artifact.version ?? variant.version;
+      const existing = props[name];
+      if (existing !== undefined && existing !== version) {
+        throw new Error(`Version property "${name}" would hold both ${existing} and ${version}.`);
+      }
+      props[name] = version;
+    }
+  }
+  return props;
+}
+
+// ---------------------------------------------------------------- dependencies
+
+interface Placed {
+  resolved: ResolvedOption;
+  artifact: MavenArtifact;
+}
+
+function allArtifacts(resolved: ResolvedProject): Placed[] {
+  const seen = new Set<string>();
+  const out: Placed[] = [];
+  for (const r of resolved.options) {
+    for (const artifact of r.variant.artifacts) {
+      const key = `${artifact.groupId}:${artifact.artifactId}:${artifact.type ?? 'jar'}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ resolved: r, artifact });
+    }
+  }
+  return out;
+}
+
+function walk(node: ModuleNode): ModuleNode[] {
+  return [node, ...node.children.flatMap(walk)];
+}
+
+const isTestsModule = (m: ModuleNode): boolean => m.kind.startsWith('tests-');
+const isAgent = (a: MavenArtifact): boolean =>
+  a.groupId === ASPECTJ_WEAVER.groupId && a.artifactId === ASPECTJ_WEAVER.artifactId;
+
+/**
+ * Artifacts declared by `module` (R6): test-scoped ones in every tests module (single: the root;
+ * multi without tests modules: framework-core); others in the module owning the option, with
+ * root-kind options going to framework-core. BOM imports and the AspectJ agent are never declared.
+ */
+function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[] {
+  if (module.packaging !== 'jar') return [];
+  const root = resolved.modules;
+  let takesTestScope: boolean;
+  let owned: Set<string>;
+  if (resolved.structure === 'single') {
+    takesTestScope = true;
+    owned = new Set(resolved.options.map((o) => o.option.id));
+  } else {
+    takesTestScope = isTestsModule(module) || (module.kind === 'core' && !walk(root).some(isTestsModule));
+    owned = new Set(module.kind === 'core' ? [...module.optionIds, ...root.optionIds] : module.optionIds);
+  }
+  return allArtifacts(resolved).filter(({ resolved: r, artifact }) => {
+    if (artifact.scope === 'import' || isAgent(artifact)) return false;
+    return artifact.scope === 'test' ? takesTestScope : owned.has(r.option.id);
+  });
+}
+
+function dependency(a: MavenArtifact, extra: { version?: string } = {}): XmlNode {
+  return el('dependency', [
+    el('groupId', a.groupId),
+    el('artifactId', a.artifactId),
+    extra.version !== undefined && el('version', extra.version),
+    a.type !== undefined && a.type !== 'jar' && el('type', a.type),
+    a.scope !== undefined && a.scope !== 'compile' && el('scope', a.scope),
+  ]);
+}
+
+function dependenciesSection(resolved: ResolvedProject, module: ModuleNode, fragments: string[]): XmlNode | undefined {
+  // Reactor modules: the only <version> inside child <dependencies>, and it is the project's own version.
+  const reactor = module.dependsOn.map((name) =>
+    dependency({ groupId: '${project.groupId}', artifactId: name }, { version: '${project.version}' }),
+  );
+  const libraries = moduleArtifacts(resolved, module).map(({ artifact }) => dependency(artifact));
+  return section('dependencies', [...reactor, ...libraries, ...fragments.map(raw)]);
+}
+
+function dependencyManagement(resolved: ResolvedProject): XmlNode {
+  const placed = allArtifacts(resolved);
+  const ordered = [...placed.filter((p) => p.artifact.scope === 'import'), ...placed.filter((p) => p.artifact.scope !== 'import')];
+  return el('dependencyManagement', [
+    el(
+      'dependencies',
+      ordered.map(({ resolved: r, artifact }) =>
+        dependency(
+          { ...artifact, scope: artifact.scope === 'import' ? 'import' : undefined },
+          { version: `\${${propertyName(r.option, artifact)}}` },
+        ),
+      ),
+    ),
+  ]);
+}
+
+// ---------------------------------------------------------------- plugins & profiles
+
+function plugin(groupId: string, artifactId: string, content: Child[] = []): XmlNode {
+  return el('plugin', [el('groupId', groupId), el('artifactId', artifactId), ...content]);
+}
+
+function pluginManagement(resolved: ResolvedProject): XmlNode {
+  const has = (id: string): ResolvedOption | undefined => resolved.options.find((o) => o.option.id === id);
+  const aspectj = has('aspectj');
+  const agent = aspectj?.variant.artifacts.find(isAgent);
+  const agentVersion = aspectj && agent ? `\${${propertyName(aspectj.option, agent)}}` : undefined;
+
+  const surefire = plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [
+    el('version', PLUGIN_VERSIONS.surefire),
+    agentVersion !== undefined &&
+      el('configuration', [
+        el(
+          'argLine',
+          `-javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
+        ),
+      ]),
+    agentVersion !== undefined &&
+      el('dependencies', [dependency({ ...ASPECTJ_WEAVER }, { version: agentVersion })]),
+  ]);
+
+  return el('pluginManagement', [
+    el('plugins', [
+      plugin(MAVEN_PLUGINS, 'maven-compiler-plugin', [
+        el('version', PLUGIN_VERSIONS.compiler),
+        el('configuration', [el('release', '${maven.compiler.release}')]),
+      ]),
+      plugin(MAVEN_PLUGINS, 'maven-resources-plugin', [el('version', PLUGIN_VERSIONS.resources)]),
+      surefire,
+      plugin(MAVEN_PLUGINS, 'maven-enforcer-plugin', [el('version', PLUGIN_VERSIONS.enforcer)]),
+      has('allure') && plugin('io.qameta.allure', 'allure-maven', [el('version', PLUGIN_VERSIONS.allureMaven)]),
+    ]),
+  ]);
+}
+
+function enforcer(javaVersion: number): XmlNode {
+  return plugin(MAVEN_PLUGINS, 'maven-enforcer-plugin', [
+    el('executions', [
+      el('execution', [
+        el('id', 'enforce'),
+        el('goals', [el('goal', 'enforce')]),
+        el('configuration', [
+          el('rules', [
+            el('requireJavaVersion', [el('version', `[${javaVersion},)`)]),
+            el('requireMavenVersion', [el('version', MIN_MAVEN)]),
+            el('dependencyConvergence'),
+            el('banDuplicatePomDependencyVersions'),
+          ]),
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+/** `smoke` runs tests tagged (JUnit) / grouped (TestNG) `smoke`; `regression` and no profile run everything. */
+function standardProfiles(): XmlNode[] {
+  const smoke = el('profile', [
+    el('id', 'smoke'),
+    el('build', [
+      el('pluginManagement', [
+        el('plugins', [
+          plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [el('configuration', [el('groups', 'smoke')])]),
+        ]),
+      ]),
+    ]),
+  ]);
+  return [smoke, el('profile', [el('id', 'regression')])];
+}
+
+// ---------------------------------------------------------------- POM assembly
+
+function parentOf(root: ModuleNode, target: ModuleNode): ModuleNode | undefined {
+  for (const child of root.children) {
+    if (child === target) return root;
+    const found = parentOf(child, target);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** `to` relative to `from` (both POSIX dirs relative to the project root, '' = root). */
+function relativeDir(from: string, to: string): string {
+  const a = from ? from.split('/') : [];
+  const b = to ? to.split('/') : [];
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return [...a.slice(i).map(() => '..'), ...b.slice(i)].join('/');
+}
+
+function modulesSection(module: ModuleNode): XmlNode | undefined {
+  return section('modules', module.children.map((c) => el('module', relativeDir(module.dir, c.dir))));
+}
+
+function document(children: Child[]): string {
+  const project: XmlNode = {
+    tag: 'project',
+    attrs: [
+      ['xmlns', 'http://maven.apache.org/POM/4.0.0'],
+      ['xmlns:xsi', 'http://www.w3.org/2001/XMLSchema-instance'],
+      ['xsi:schemaLocation', 'http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd'],
+    ],
+    children: [el('modelVersion', '4.0.0'), ...children.filter((c): c is XmlNode => Boolean(c))],
+  };
+  return ['<?xml version="1.0" encoding="UTF-8"?>', ...serialize(project, 0), ''].join('\n');
+}
+
+/**
+ * Assembles the `pom.xml` of `module`. The root POM holds every version (properties,
+ * dependencyManagement, pluginManagement), the enforcer and the standard profiles; child POMs
+ * reference their direct parent and declare dependencies without library versions.
+ */
+export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragments: PomFragments): string {
+  const { project } = resolved;
+  const pluginFragments = fragments.plugins.map(raw);
+  const profileFragments = fragments.profiles.map(raw);
+  const dependencies = dependenciesSection(resolved, module, fragments.dependencies);
+
+  if (module === resolved.modules) {
+    const properties = el('properties', [
+      el('maven.compiler.release', String(resolved.javaVersion)),
+      el('project.build.sourceEncoding', 'UTF-8'),
+      ...Object.entries(versionProperties(resolved)).map(([k, v]) => el(k, v)),
+    ]);
+    return document([
+      el('groupId', project.groupId),
+      el('artifactId', project.artifactId),
+      el('version', project.version),
+      el('packaging', module.packaging),
+      el('name', project.name),
+      el('description', project.description),
+      properties,
+      modulesSection(module),
+      dependencyManagement(resolved),
+      dependencies,
+      el('build', [pluginManagement(resolved), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
+      el('profiles', [...standardProfiles(), ...profileFragments]),
+    ]);
+  }
+
+  const parent = parentOf(resolved.modules, module);
+  if (!parent) throw new Error(`Module "${module.name}" is not part of the resolved module tree.`);
+  const parentArtifactId = parent === resolved.modules ? project.artifactId : parent.name;
+  const relativePath = relativeDir(module.dir, parent.dir);
+  return document([
+    el('parent', [
+      el('groupId', project.groupId),
+      el('artifactId', parentArtifactId),
+      el('version', project.version),
+      relativePath !== '..' && el('relativePath', relativePath ? `${relativePath}/pom.xml` : 'pom.xml'),
+    ]),
+    el('artifactId', module.name),
+    module.packaging === 'pom' && el('packaging', 'pom'),
+    modulesSection(module),
+    dependencies,
+    section('build', [section('plugins', pluginFragments)]),
+    section('profiles', profileFragments),
+  ]);
+}

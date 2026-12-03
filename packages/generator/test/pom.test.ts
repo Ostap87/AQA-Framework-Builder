@@ -1,0 +1,330 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { defaultSelection, resolve } from '@fb/engine';
+import type { Catalog, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { buildPom, versionProperties } from '../src/pom.ts';
+
+const project: ProjectInfo = {
+  name: 'Demo & <Tests>',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Tests for "demo" & friends',
+  environments: ['dev'],
+  includeExamples: true,
+};
+
+const NO_FRAGMENTS = { plugins: [], profiles: [], dependencies: [] };
+const ARRAYS = new Set(['dependency', 'module', 'plugin', 'profile', 'execution', 'exclusion']);
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  parseTagValue: false,
+  isArray: (name) => ARRAYS.has(name),
+});
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type X = any;
+
+function parse(xml: string): X {
+  expect(XMLValidator.validate(xml)).toBe(true);
+  return parser.parse(xml).project;
+}
+
+let catalog: Catalog;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+});
+
+function resolveWith(structure: 'single' | 'multi', choices: Record<string, string[]> = {}): ResolvedProject {
+  const base = defaultSelection(catalog, project);
+  const selection: Selection = { ...base, structure, choices: { ...base.choices, ...choices } };
+  return resolve(catalog, selection);
+}
+
+function walk(node: ModuleNode): ModuleNode[] {
+  return [node, ...node.children.flatMap(walk)];
+}
+
+function moduleNamed(r: ResolvedProject, name: string): ModuleNode {
+  const m = walk(r.modules).find((n) => n.name === name);
+  if (!m) throw new Error(`no module ${name}`);
+  return m;
+}
+
+const deps = (pom: X): X[] => pom.dependencies?.dependency ?? [];
+const managed = (pom: X): X[] => pom.dependencyManagement?.dependencies?.dependency ?? [];
+const plugin = (plugins: X[] | undefined, artifactId: string): X =>
+  (plugins ?? []).find((p: X) => p.artifactId === artifactId);
+const profile = (pom: X, id: string): X => (pom.profiles?.profile ?? []).find((p: X) => p.id === id);
+
+describe('buildPom — single module, catalog defaults', () => {
+  let resolved: ResolvedProject;
+  let xml: string;
+  let pom: X;
+  beforeAll(() => {
+    resolved = resolveWith('single');
+    xml = buildPom(resolved, resolved.modules, NO_FRAGMENTS);
+    pom = parse(xml);
+  });
+
+  it('starts with an XML declaration and uses the 4.0.0 schema', () => {
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<project ')).toBe(true);
+    expect(pom['@_xsi:schemaLocation']).toBe(
+      'http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd',
+    );
+    expect(pom.modelVersion).toBe('4.0.0');
+    expect(xml).toMatch(/\n  <modelVersion>4\.0\.0<\/modelVersion>\n/);
+  });
+
+  it('declares project coordinates with escaped name and description', () => {
+    expect(pom.groupId).toBe('com.example');
+    expect(pom.artifactId).toBe('demo-tests');
+    expect(pom.version).toBe('0.1.0-SNAPSHOT');
+    expect(pom.packaging).toBe('jar');
+    expect(pom.name).toBe('Demo & <Tests>');
+    expect(xml).toContain('<name>Demo &amp; &lt;Tests&gt;</name>');
+    expect(xml).toContain('<description>Tests for "demo" &amp; friends</description>');
+  });
+
+  it('sets maven.compiler.release, encoding and one property per library version', () => {
+    expect(pom.properties['maven.compiler.release']).toBe('21');
+    expect(pom.properties['project.build.sourceEncoding']).toBe('UTF-8');
+    expect(pom.properties['junit.version']).toBe('6.1.3');
+    expect(pom.properties['aspectj.version']).toBe('1.9.27');
+    expect(pom.properties['allure.version']).toBe('3.1.1');
+    expect(pom.properties['slf4j-logback.version']).toBe('1.6.8');
+    expect(pom.properties['slf4j-api.version']).toBe('2.0.20');
+  });
+
+  it('imports junit-bom in dependencyManagement and manages every artifact via a property', () => {
+    const bom = managed(pom).find((d: X) => d.artifactId === 'junit-bom');
+    expect(bom).toMatchObject({ groupId: 'org.junit', version: '${junit.version}', type: 'pom', scope: 'import' });
+    const allureBom = managed(pom).find((d: X) => d.artifactId === 'allure-bom');
+    expect(allureBom).toMatchObject({ scope: 'import', type: 'pom' });
+    const ids = managed(pom).map((d: X) => d.artifactId);
+    for (const a of ['junit-jupiter', 'playwright', 'rest-assured', 'jackson-databind', 'assertj-core',
+      'slf4j-api', 'logback-classic', 'allure-jupiter', 'aspectjweaver']) {
+      expect(ids).toContain(a);
+    }
+    for (const d of managed(pom)) expect(d.version).toMatch(/^\$\{[\w.-]+\.version\}$/);
+    expect(managed(pom).find((d: X) => d.artifactId === 'slf4j-api').version).toBe('${slf4j-api.version}');
+    expect(managed(pom).find((d: X) => d.artifactId === 'junit-jupiter').scope).toBeUndefined();
+  });
+
+  it('declares project dependencies without versions; test-scoped ones with scope test', () => {
+    const byId = Object.fromEntries(deps(pom).map((d: X) => [d.artifactId, d]));
+    for (const d of deps(pom)) expect(d.version).toBeUndefined();
+    expect(byId['junit-jupiter'].scope).toBe('test');
+    expect(byId['assertj-core'].scope).toBe('test');
+    expect(byId['allure-jupiter'].scope).toBe('test');
+    expect(byId['playwright'].scope).toBeUndefined();
+    expect(byId['rest-assured']).toBeDefined();
+    expect(byId['logback-classic']).toBeDefined();
+    expect(byId['junit-bom']).toBeUndefined();
+    expect(byId['allure-bom']).toBeUndefined();
+    expect(byId['aspectjweaver']).toBeUndefined();
+  });
+
+  it('configures compiler, surefire (aspectj agent), resources and allure-maven in pluginManagement', () => {
+    const pm = pom.build.pluginManagement.plugins.plugin;
+    expect(plugin(pm, 'maven-compiler-plugin')).toMatchObject({
+      groupId: 'org.apache.maven.plugins', version: '3.16.0', configuration: { release: '${maven.compiler.release}' },
+    });
+    expect(plugin(pm, 'maven-resources-plugin').version).toBe('3.5.0');
+    expect(plugin(pm, 'allure-maven')).toMatchObject({ groupId: 'io.qameta.allure', version: '3.2.0' });
+    const surefire = plugin(pm, 'maven-surefire-plugin');
+    expect(surefire.version).toBe('3.6.1');
+    expect(xml).toContain('<argLine>-javaagent:"${settings.localRepository}/');
+    expect(surefire.configuration.argLine).toBe(
+      '-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"',
+    );
+    expect(surefire.dependencies.dependency[0]).toMatchObject({
+      groupId: 'org.aspectj', artifactId: 'aspectjweaver', version: '${aspectj.version}',
+    });
+  });
+
+  it('binds the enforcer with the global-constraint rules', () => {
+    expect(plugin(pom.build.pluginManagement.plugins.plugin, 'maven-enforcer-plugin').version).toBe('3.7.0');
+    const enforcer = plugin(pom.build.plugins.plugin, 'maven-enforcer-plugin');
+    expect(enforcer.version).toBeUndefined();
+    const exec = enforcer.executions.execution[0];
+    expect(exec.goals.goal).toBe('enforce');
+    const rules = exec.configuration.rules;
+    expect(rules.requireJavaVersion.version).toBe('[21,)');
+    expect(rules.requireMavenVersion.version).toBe('[3.9.0,)');
+    expect(rules).toHaveProperty('dependencyConvergence');
+    expect(rules).toHaveProperty('banDuplicatePomDependencyVersions');
+  });
+
+  it('has a smoke profile filtering by group/tag and a regression profile running everything', () => {
+    const smoke = profile(pom, 'smoke');
+    expect(plugin(smoke.build.pluginManagement.plugins.plugin, 'maven-surefire-plugin').configuration.groups)
+      .toBe('smoke');
+    const regression = profile(pom, 'regression');
+    expect(regression).toBeDefined();
+    expect(JSON.stringify(regression)).not.toContain('groups');
+  });
+
+  it('has no modules and no parent', () => {
+    expect(pom.modules).toBeUndefined();
+    expect(pom.parent).toBeUndefined();
+  });
+});
+
+describe('buildPom — variants', () => {
+  it('java 17 sets release and requireJavaVersion to 17', () => {
+    const r = resolveWith('single', { build: ['java-17'] });
+    const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    expect(pom.properties['maven.compiler.release']).toBe('17');
+    const enforcer = plugin(pom.build.plugins.plugin, 'maven-enforcer-plugin');
+    expect(enforcer.executions.execution[0].configuration.rules.requireJavaVersion.version).toBe('[17,)');
+  });
+
+  it('testng manages testng, uses allure-testng and has no junit-bom', () => {
+    const r = resolveWith('single', { runner: ['testng'] });
+    const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    const ids = managed(pom).map((d: X) => d.artifactId);
+    expect(ids).toContain('testng');
+    expect(ids).not.toContain('junit-bom');
+    expect(pom.properties['testng.version']).toBe('7.12.0');
+    const testng = deps(pom).find((d: X) => d.artifactId === 'testng');
+    expect(testng.scope).toBe('test');
+    expect(deps(pom).map((d: X) => d.artifactId)).toContain('allure-testng');
+  });
+
+  it('without allure there is no aspectj agent and no allure-maven', () => {
+    const r = resolveWith('single', { reports: [] });
+    const xml = buildPom(r, r.modules, NO_FRAGMENTS);
+    expect(xml).not.toContain('aspectj');
+    expect(xml).not.toContain('allure-maven');
+    const surefire = plugin(parse(xml).build.pluginManagement.plugins.plugin, 'maven-surefire-plugin');
+    expect(surefire.configuration?.argLine).toBeUndefined();
+  });
+
+  it('inserts fragments into plugins, profiles and dependencies', () => {
+    const r = resolveWith('single');
+    const xml = buildPom(r, r.modules, {
+      plugins: ['<plugin>\n  <groupId>org.example</groupId>\n  <artifactId>frag-plugin</artifactId>\n</plugin>'],
+      profiles: ['<profile>\n  <id>frag-profile</id>\n</profile>'],
+      dependencies: ['<dependency>\n  <groupId>org.example</groupId>\n  <artifactId>frag-dep</artifactId>\n</dependency>'],
+    });
+    const pom = parse(xml);
+    expect(plugin(pom.build.plugins.plugin, 'frag-plugin')).toBeDefined();
+    expect(profile(pom, 'frag-profile')).toBeDefined();
+    expect(deps(pom).map((d: X) => d.artifactId)).toContain('frag-dep');
+    expect(xml).toContain('\n      <artifactId>frag-dep</artifactId>\n'); // re-indented to its level
+  });
+});
+
+describe('buildPom — multi module, catalog defaults', () => {
+  let r: ResolvedProject;
+  const poms = new Map<string, X>();
+  const xmls = new Map<string, string>();
+  beforeAll(() => {
+    r = resolveWith('multi');
+    for (const m of walk(r.modules)) {
+      const xml = buildPom(r, m, NO_FRAGMENTS);
+      xmls.set(m.name, xml);
+      poms.set(m.name, parse(xml));
+    }
+  });
+
+  it('root is a pom aggregator listing the group dirs and holding no dependencies', () => {
+    const root = poms.get('demo-tests');
+    expect(root.packaging).toBe('pom');
+    expect(root.modules.module).toEqual(['framework', 'tests']);
+    expect(root.dependencies).toBeUndefined();
+    expect(managed(root).length).toBeGreaterThan(0);
+    expect(poms.get('framework').modules.module).toEqual(['framework-core', 'framework-ui', 'framework-api']);
+    expect(poms.get('tests').modules.module).toEqual(['ui-tests', 'api-tests', 'e2e-tests']);
+  });
+
+  it('children reference their direct parent and inherit groupId/version', () => {
+    expect(poms.get('framework').parent).toEqual({
+      groupId: 'com.example', artifactId: 'demo-tests', version: '0.1.0-SNAPSHOT',
+    });
+    expect(poms.get('api-tests').parent).toEqual({
+      groupId: 'com.example', artifactId: 'tests', version: '0.1.0-SNAPSHOT',
+    });
+    for (const m of walk(r.modules).slice(1)) {
+      const pom = poms.get(m.name);
+      expect(pom.artifactId).toBe(m.name);
+      expect(pom.groupId).toBeUndefined();
+      expect(pom.version).toBeUndefined();
+      expect(pom.dependencyManagement).toBeUndefined();
+      expect(pom.build?.pluginManagement).toBeUndefined();
+      expect(pom.properties).toBeUndefined();
+    }
+  });
+
+  it('child POMs hard-code no library version inside <dependencies>', () => {
+    for (const m of walk(r.modules).slice(1)) {
+      for (const d of deps(poms.get(m.name))) {
+        if (d.version !== undefined) {
+          expect(d).toMatchObject({ groupId: '${project.groupId}', version: '${project.version}' });
+        }
+      }
+    }
+  });
+
+  it('api-tests depends on framework-api; e2e-tests on framework-ui and framework-api', () => {
+    const reactor = (name: string) =>
+      deps(poms.get(name)).filter((d: X) => d.groupId === '${project.groupId}').map((d: X) => d.artifactId);
+    expect(reactor('api-tests')).toEqual(['framework-api']);
+    expect(reactor('ui-tests')).toEqual(['framework-ui']);
+    expect(reactor('e2e-tests')).toEqual(['framework-ui', 'framework-api']);
+    expect(reactor('framework-ui')).toEqual(['framework-core']);
+  });
+
+  it('places artifacts per R6', () => {
+    const ids = (name: string) => deps(poms.get(name)).map((d: X) => d.artifactId);
+    expect(ids('framework-ui')).toContain('playwright');
+    expect(ids('framework-api')).toContain('rest-assured');
+    expect(ids('framework-core')).toEqual(expect.arrayContaining(['jackson-databind', 'slf4j-api', 'logback-classic']));
+    for (const t of ['ui-tests', 'api-tests', 'e2e-tests']) {
+      const testDeps = deps(poms.get(t)).filter((d: X) => d.scope === 'test').map((d: X) => d.artifactId);
+      expect(testDeps).toEqual(expect.arrayContaining(['junit-jupiter', 'assertj-core', 'allure-jupiter']));
+      expect(ids(t)).not.toContain('playwright');
+    }
+    for (const f of ['framework-core', 'framework-ui', 'framework-api']) {
+      expect(ids(f)).not.toContain('junit-jupiter');
+    }
+    for (const m of walk(r.modules)) expect(ids(m.name)).not.toContain('aspectjweaver');
+  });
+
+  it('only the root binds the enforcer and declares profiles', () => {
+    expect(plugin(poms.get('demo-tests').build.plugins.plugin, 'maven-enforcer-plugin')).toBeDefined();
+    for (const m of walk(r.modules).slice(1)) {
+      expect(poms.get(m.name).build).toBeUndefined();
+      expect(poms.get(m.name).profiles).toBeUndefined();
+    }
+  });
+
+  it('jar children omit <packaging>, pom children declare it', () => {
+    expect(poms.get('framework').packaging).toBe('pom');
+    expect(poms.get('framework-core').packaging).toBeUndefined();
+  });
+
+  it('a collapsed tree (api only) keeps parent links correct', () => {
+    const api = resolveWith('multi', { web: [] });
+    const apiTests = moduleNamed(api, 'api-tests');
+    const pom = parse(buildPom(api, apiTests, NO_FRAGMENTS));
+    expect(pom.parent.artifactId).toBe('demo-tests');
+    expect(parse(buildPom(api, api.modules, NO_FRAGMENTS)).modules.module).toEqual(['framework', 'api-tests']);
+  });
+
+  it('without any tests module, test-scoped artifacts go to framework-core', () => {
+    const bare = resolveWith('multi', { web: [], api: [] });
+    expect(bare.modules.children.map((c) => c.name)).toEqual(['framework-core']);
+    const core = parse(buildPom(bare, moduleNamed(bare, 'framework-core'), NO_FRAGMENTS));
+    expect(deps(core).find((d: X) => d.artifactId === 'junit-jupiter').scope).toBe('test');
+    expect(deps(core).map((d: X) => d.artifactId)).toContain('logback-classic');
+  });
+
+  it('exposes the version properties used by the root POM', () => {
+    expect(versionProperties(r)).toMatchObject({ 'junit.version': '6.1.3', 'rest-assured.version': '6.3.0' });
+  });
+});

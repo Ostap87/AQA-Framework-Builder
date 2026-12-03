@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import type { ModuleNode, ProjectInfo } from '@fb/engine';
+import { renderTemplate } from '../src/render.ts';
+import type { TemplateContext } from '../src/render.ts';
+
+const project: ProjectInfo = {
+  name: 'Demo & Co',
+  artifactId: 'demo',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0',
+  description: 'Say "hi" <now>',
+  environments: ['dev'],
+  includeExamples: true,
+};
+
+const root: ModuleNode = {
+  name: 'demo', dir: '', packaging: 'jar', kind: 'root', children: [], dependsOn: [], optionIds: ['junit6'],
+};
+
+const ctx: TemplateContext = {
+  project,
+  javaVersion: 21,
+  runner: 'junit6',
+  has: { junit6: true },
+  module: root,
+  root,
+  versions: { 'junit.version': '6.1.3' },
+  packagePath: 'com/example/demo',
+};
+
+describe('renderTemplate', () => {
+  it('renders context values', () => {
+    expect(renderTemplate('package {{project.basePackage}}; // Java {{javaVersion}}, {{versions.[junit.version]}}', ctx))
+      .toBe('package com.example.demo; // Java 21, 6.1.3');
+  });
+
+  it('does not HTML-escape by default (noEscape)', () => {
+    expect(renderTemplate('{{project.name}}', ctx)).toBe('Demo & Co');
+  });
+
+  it('throws on a missing variable (strict mode)', () => {
+    expect(() => renderTemplate('{{project.missing}}', ctx)).toThrow(/missing/);
+    expect(() => renderTemplate('{{nothing}}', ctx)).toThrow(/nothing/);
+  });
+
+  it('treats an absent option in `has` as false inside #if', () => {
+    expect(renderTemplate('{{#if has.junit6}}J{{/if}}{{#if has.testng}}T{{else}}-{{/if}}', ctx)).toBe('J-');
+  });
+
+  it('xml helper escapes XML special characters', () => {
+    expect(renderTemplate('<d>{{xml project.description}}</d>', ctx)).toBe('<d>Say &quot;hi&quot; &lt;now&gt;</d>');
+    expect(renderTemplate('{{xml project.name}}', ctx)).toBe('Demo &amp; Co');
+  });
+
+  it('java helper escapes for a Java string literal', () => {
+    const c = { ...ctx, project: { ...project, description: 'a "b" \\ c\nd' } };
+    expect(renderTemplate('"{{java project.description}}"', c)).toBe('"a \\"b\\" \\\\ c\\nd"');
+  });
+
+  it('helpers are not registered globally', async () => {
+    const { default: Handlebars } = await import('handlebars');
+    expect(Handlebars.helpers['xml']).toBeUndefined();
+  });
+});
