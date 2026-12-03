@@ -192,7 +192,7 @@ function pluginManagement(resolved: ResolvedProject): XmlNode {
       el('configuration', [
         el(
           'argLine',
-          `-javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
+          `@{argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
         ),
       ]),
     agentVersion !== undefined &&
@@ -232,7 +232,11 @@ function enforcer(javaVersion: number): XmlNode {
   ]);
 }
 
-/** `smoke` runs tests tagged (JUnit) / grouped (TestNG) `smoke`; `regression` and no profile run everything. */
+/**
+ * `smoke` runs tests tagged (JUnit) / grouped (TestNG) `smoke`; `regression` and no profile run everything.
+ * The same `<groups>` filter serves both runners: since Surefire 3.6.0 TestNG runs on the JUnit Platform
+ * (TestNG engine), where groups are tags, and `<suiteXmlFiles>` is rejected.
+ */
 function standardProfiles(): XmlNode[] {
   const smoke = el('profile', [
     el('id', 'smoke'),
@@ -299,6 +303,8 @@ export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragment
     const properties = el('properties', [
       el('maven.compiler.release', String(resolved.javaVersion)),
       el('project.build.sourceEncoding', 'UTF-8'),
+      // Empty default so Surefire's late-bound `@{argLine}` resolves when nothing else sets it (R13).
+      el('argLine', ''),
       ...Object.entries(versionProperties(resolved)).map(([k, v]) => el(k, v)),
     ]);
     return document([

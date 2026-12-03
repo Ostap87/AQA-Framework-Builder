@@ -1,0 +1,46 @@
+package {{project.basePackage}}.core.config;
+
+/** Typed access to the settings used by the framework. Values come from {@link ConfigLoader}. */
+public final class Config {
+
+    private Config() {
+    }
+
+    /** The selected environment ({@code -Denv}). */
+    public static String env() {
+        return ConfigLoader.env();
+    }
+
+    /** Base URL of the application under test (UI). */
+    public static String baseUrl() {
+        return ConfigLoader.get("base.url");
+    }
+
+    /** Base URL of the API under test. */
+    public static String apiBaseUrl() {
+        return ConfigLoader.get("api.base.url");
+    }
+
+    /** {@code true}: tests run against the embedded demo SUT and local stubs instead of the URLs above. */
+    public static boolean demoSutEnabled() {
+        return ConfigLoader.getBoolean("demo.sut.enabled", true);
+    }
+
+    public static boolean browserHeadless() {
+        return ConfigLoader.getBoolean("browser.headless", true);
+    }
+
+    public static int timeoutSeconds() {
+        return ConfigLoader.getInt("timeout.seconds", 10);
+    }
+
+    /** Test user name: provide it as the environment variable {@code APP_USERNAME}, not in a properties file. */
+    public static String appUsername() {
+        return ConfigLoader.get("app.username", "");
+    }
+
+    /** Test user password: provide it as the environment variable {@code APP_PASSWORD}, not in a properties file. */
+    public static String appPassword() {
+        return ConfigLoader.get("app.password", "");
+    }
+}

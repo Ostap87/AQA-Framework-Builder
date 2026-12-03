@@ -1,0 +1,111 @@
+package {{project.basePackage}}.core;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * A small web application for smoke tests: an embedded JDK HTTP server on a free local port that
+ * serves the pages under {@code demo-sut/} on the classpath. No external product or Docker is needed.
+ */
+public final class DemoSut implements AutoCloseable {
+
+    private static final String PAGES = "demo-sut/";
+    private static DemoSut shared;
+
+    private final HttpServer server;
+
+    private DemoSut(HttpServer server) {
+        this.server = server;
+    }
+
+    /** Starts a new server on a free port of the loopback interface. */
+    public static DemoSut start() {
+        try {
+            HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            server.createContext("/", DemoSut::handle);
+            server.start();
+            return new DemoSut(server);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot start the demo SUT", e);
+        }
+    }
+
+    /** One server per JVM: started on first use, stopped when the JVM exits. */
+    public static synchronized DemoSut shared() {
+        if (shared == null) {
+            shared = start();
+            Runtime.getRuntime().addShutdownHook(new Thread(shared::close, "demo-sut-stop"));
+        }
+        return shared;
+    }
+
+    /** For example {@code http://127.0.0.1:54321}, without a trailing slash. */
+    public String baseUrl() {
+        InetSocketAddress address = server.getAddress();
+        return "http://" + address.getAddress().getHostAddress() + ":" + address.getPort();
+    }
+
+    @Override
+    public void close() {
+        server.stop(0);
+    }
+
+    private static void handle(HttpExchange exchange) throws IOException {
+        try {
+            String method = exchange.getRequestMethod();
+            if (!"GET".equals(method) && !"HEAD".equals(method)) {
+                send(exchange, 405, "text/plain; charset=utf-8", "Method not allowed".getBytes(StandardCharsets.UTF_8));
+                return;
+            }
+            String path = exchange.getRequestURI().getPath();
+            if (path.equals("/")) {
+                path = "/index.html";
+            }
+            byte[] body = path.contains("..") ? null : page(path.substring(1));
+            if (body == null) {
+                send(exchange, 404, "text/plain; charset=utf-8", "Not found".getBytes(StandardCharsets.UTF_8));
+            } else {
+                send(exchange, 200, contentType(path), body);
+            }
+        } finally {
+            exchange.close();
+        }
+    }
+
+    private static byte[] page(String name) throws IOException {
+        try (InputStream in = DemoSut.class.getClassLoader().getResourceAsStream(PAGES + name)) {
+            return in == null ? null : in.readAllBytes();
+        }
+    }
+
+    private static String contentType(String path) {
+        if (path.endsWith(".html")) {
+            return "text/html; charset=utf-8";
+        }
+        if (path.endsWith(".css")) {
+            return "text/css; charset=utf-8";
+        }
+        if (path.endsWith(".js")) {
+            return "text/javascript; charset=utf-8";
+        }
+        return "application/octet-stream";
+    }
+
+    private static void send(HttpExchange exchange, int status, String contentType, byte[] body) throws IOException {
+        exchange.getResponseHeaders().set("Content-Type", contentType);
+        boolean head = "HEAD".equals(exchange.getRequestMethod());
+        exchange.sendResponseHeaders(status, head ? -1 : body.length);
+        if (!head) {
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        }
+    }
+}

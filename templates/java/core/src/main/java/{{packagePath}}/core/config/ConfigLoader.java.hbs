@@ -1,0 +1,105 @@
+package {{project.basePackage}}.core.config;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Reads configuration values. For a key such as {@code base.url} the first non-blank value wins:
+ * <ol>
+ *   <li>the JVM system property {@code -Dbase.url=...};</li>
+ *   <li>the environment variable {@code BASE_URL} (upper case, dots and dashes become underscores);</li>
+ *   <li>{@code config/<env>.properties} on the classpath, where {@code <env>} is {@code -Denv}
+ *       (default {@value #DEFAULT_ENV}).</li>
+ * </ol>
+ */
+public final class ConfigLoader {
+
+    /** The environment used when {@code -Denv} is not set. */
+    public static final String DEFAULT_ENV = "{{java defaultEnv}}";
+
+    private static final Map<String, Properties> FILES = new ConcurrentHashMap<>();
+
+    private ConfigLoader() {
+    }
+
+    /** The selected environment: {@code -Denv}, or {@value #DEFAULT_ENV}. */
+    public static String env() {
+        String env = System.getProperty("env");
+        return isBlank(env) ? DEFAULT_ENV : env.trim();
+    }
+
+    /** The value of {@code key}, or empty when no source defines it. */
+    public static Optional<String> find(String key) {
+        String value = System.getProperty(key);
+        if (isBlank(value)) {
+            value = System.getenv(envVarName(key));
+        }
+        if (isBlank(value)) {
+            value = properties(env()).getProperty(key);
+        }
+        return isBlank(value) ? Optional.empty() : Optional.of(value.trim());
+    }
+
+    /** The value of {@code key}; fails with a message naming every source when it is missing. */
+    public static String get(String key) {
+        return find(key).orElseThrow(() -> new IllegalStateException(
+                "Missing configuration value '" + key + "': set -D" + key + "=..., the environment variable "
+                        + envVarName(key) + " or add it to config/" + env() + ".properties"));
+    }
+
+    public static String get(String key, String defaultValue) {
+        return find(key).orElse(defaultValue);
+    }
+
+    public static int getInt(String key, int defaultValue) {
+        Optional<String> value = find(key);
+        if (value.isEmpty()) {
+            return defaultValue;
+        }
+        try {
+            return Integer.parseInt(value.get());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Configuration value '" + key + "' is not a number: " + value.get(), e);
+        }
+    }
+
+    public static boolean getBoolean(String key, boolean defaultValue) {
+        return find(key).map(Boolean::parseBoolean).orElse(defaultValue);
+    }
+
+    /** The environment variable that overrides {@code key}: {@code base.url} becomes {@code BASE_URL}. */
+    public static String envVarName(String key) {
+        return key.replace('.', '_').replace('-', '_').toUpperCase(Locale.ROOT);
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static Properties properties(String env) {
+        return FILES.computeIfAbsent(env, ConfigLoader::load);
+    }
+
+    private static Properties load(String env) {
+        String resource = "config/" + env + ".properties";
+        try (InputStream in = ConfigLoader.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IllegalStateException("Unknown environment '" + env + "': " + resource
+                        + " is not on the classpath. Known environments: {{#each project.environments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}");
+            }
+            Properties properties = new Properties();
+            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return properties;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + resource, e);
+        }
+    }
+}

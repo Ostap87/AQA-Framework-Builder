@@ -1,0 +1,24 @@
+{{#if has.slf4j-logback}}
+package {{project.basePackage}}.tests.support;
+
+import org.junit.jupiter.api.extension.AfterEachCallback;
+import org.junit.jupiter.api.extension.BeforeEachCallback;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.slf4j.MDC;
+
+/** Puts {@code ClassName.method} into the MDC key {@value #KEY} while a test runs (see logback-test.xml). */
+public class TestNameMdcExtension implements BeforeEachCallback, AfterEachCallback {
+
+    public static final String KEY = "testName";
+
+    @Override
+    public void beforeEach(ExtensionContext context) {
+        MDC.put(KEY, context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName());
+    }
+
+    @Override
+    public void afterEach(ExtensionContext context) {
+        MDC.remove(KEY);
+    }
+}
+{{/if}}

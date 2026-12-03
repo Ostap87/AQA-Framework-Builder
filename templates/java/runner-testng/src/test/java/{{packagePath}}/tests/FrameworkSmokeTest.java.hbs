@@ -1,0 +1,35 @@
+package {{project.basePackage}}.tests;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.config.ConfigLoader;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.testng.annotations.Test;
+
+/** Checks the framework itself: configuration and the embedded demo SUT. */
+public class FrameworkSmokeTest extends BaseTest {
+
+    @Test(groups = "smoke", description = "reads the selected environment's configuration file")
+    public void readsSelectedEnvironmentFile() {
+        assertEquals(ConfigLoader.get("env.name"), Config.env());
+        assertFalse(Config.baseUrl().isBlank());
+    }
+
+    @Test(groups = "smoke", description = "demo SUT serves the index page")
+    public void demoSutServesIndexPage() throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(demoSut.baseUrl() + "/")).GET().build();
+        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+{{#if has.slf4j-logback}}
+        log.info("GET {} -> {}", request.uri(), response.statusCode());
+{{/if}}
+        assertEquals(response.statusCode(), 200);
+        assertTrue(response.body().contains("<h1 id=\"title\">Demo SUT</h1>"));
+    }
+}

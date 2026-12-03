@@ -27,6 +27,13 @@ const ctx: TemplateContext = {
   root,
   versions: { 'junit.version': '6.1.3' },
   packagePath: 'com/example/demo',
+  env: 'dev',
+  defaultEnv: 'dev',
+  generatorVersion: '0.1.0',
+  catalogVersion: '2026.12.0',
+  selection: { project, structure: 'single', choices: { runner: ['junit6'] } },
+  stack: [],
+  structureTree: 'demo/',
 };
 
 describe('renderTemplate', () => {
@@ -56,6 +63,13 @@ describe('renderTemplate', () => {
   it('java helper escapes for a Java string literal', () => {
     const c = { ...ctx, project: { ...project, description: 'a "b" \\ c\nd' } };
     expect(renderTemplate('"{{java project.description}}"', c)).toBe('"a \\"b\\" \\\\ c\\nd"');
+  });
+
+  it('json helper pretty-prints and can indent continuation lines', () => {
+    expect(renderTemplate('{{json selection.choices}}', ctx)).toBe('{\n  "runner": [\n    "junit6"\n  ]\n}');
+    expect(renderTemplate('{ "a": {{json selection.choices 1}} }', ctx)).toBe(
+      '{ "a": {\n    "runner": [\n      "junit6"\n    ]\n  } }',
+    );
   });
 
   it('helpers are not registered globally', async () => {

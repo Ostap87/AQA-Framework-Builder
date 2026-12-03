@@ -1,5 +1,5 @@
 import Handlebars from 'handlebars';
-import type { ModuleNode, OptionId, ProjectInfo } from '@fb/engine';
+import type { ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
 
 export interface TemplateContext {
   project: ProjectInfo;
@@ -13,6 +13,25 @@ export interface TemplateContext {
   versions: Record<string, string>;
   /** `project.basePackage` with `/` separators. */
   packagePath: string;
+  /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
+  env: string;
+  /** The first configured environment, used when `-Denv` is not given. */
+  defaultEnv: string;
+  generatorVersion: string;
+  catalogVersion: string;
+  /** The selection the project was generated from (recorded in `framework-builder.json`). */
+  selection: Selection;
+  /** Resolved options in catalog order, for documentation; `summary` is safe inside a Markdown table cell. */
+  stack: StackEntry[];
+  /** The project layout as a text tree with a short note per entry (README). */
+  structureTree: string;
+}
+
+export interface StackEntry {
+  id: OptionId;
+  name: string;
+  summary: string;
+  version: string;
 }
 
 const XML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
@@ -33,6 +52,11 @@ export function escapeJava(value: string): string {
 const hbs = Handlebars.create();
 hbs.registerHelper('xml', (value: unknown) => escapeXml(String(value)));
 hbs.registerHelper('java', (value: unknown) => escapeJava(String(value)));
+// `{{json value}}` pretty-prints JSON; `{{json value 1}}` also indents continuation lines one level (2 spaces).
+hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
+  const level = typeof rest[0] === 'number' ? rest[0] : 0;
+  return JSON.stringify(value, null, 2).replace(/\n/g, `\n${'  '.repeat(level)}`);
+});
 
 /**
  * Renders a Handlebars template. Strict mode: a missing variable throws. No automatic escaping:

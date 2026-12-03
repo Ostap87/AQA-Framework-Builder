@@ -99,6 +99,11 @@ describe('buildPom — single module, catalog defaults', () => {
     expect(pom.properties['slf4j-api.version']).toBe('2.0.20');
   });
 
+  it('declares an empty argLine property so @{argLine} always resolves (R13)', () => {
+    expect(pom.properties.argLine).toBe('');
+    expect(xml).toContain('<argLine></argLine>');
+  });
+
   it('imports junit-bom in dependencyManagement and manages every artifact via a property', () => {
     const bom = managed(pom).find((d: X) => d.artifactId === 'junit-bom');
     expect(bom).toMatchObject({ groupId: 'org.junit', version: '${junit.version}', type: 'pom', scope: 'import' });
@@ -137,9 +142,9 @@ describe('buildPom — single module, catalog defaults', () => {
     expect(plugin(pm, 'allure-maven')).toMatchObject({ groupId: 'io.qameta.allure', version: '3.2.0' });
     const surefire = plugin(pm, 'maven-surefire-plugin');
     expect(surefire.version).toBe('3.6.1');
-    expect(xml).toContain('<argLine>-javaagent:"${settings.localRepository}/');
+    expect(xml).toContain('<argLine>@{argLine} -javaagent:"${settings.localRepository}/');
     expect(surefire.configuration.argLine).toBe(
-      '-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"',
+      '@{argLine} -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"',
     );
     expect(surefire.dependencies.dependency[0]).toMatchObject({
       groupId: 'org.aspectj', artifactId: 'aspectjweaver', version: '${aspectj.version}',
@@ -193,6 +198,15 @@ describe('buildPom — variants', () => {
     const testng = deps(pom).find((d: X) => d.artifactId === 'testng');
     expect(testng.scope).toBe('test');
     expect(deps(pom).map((d: X) => d.artifactId)).toContain('allure-testng');
+  });
+
+  it('testng uses the same smoke group filter (Surefire 3.6 rejects suiteXmlFiles)', () => {
+    const r = resolveWith('single', { runner: ['testng'] });
+    const xml = buildPom(r, r.modules, NO_FRAGMENTS);
+    const smoke = profile(parse(xml), 'smoke');
+    expect(plugin(smoke.build.pluginManagement.plugins.plugin, 'maven-surefire-plugin').configuration.groups)
+      .toBe('smoke');
+    expect(xml).not.toContain('suiteXmlFile');
   });
 
   it('without allure there is no aspectj agent and no allure-maven', () => {

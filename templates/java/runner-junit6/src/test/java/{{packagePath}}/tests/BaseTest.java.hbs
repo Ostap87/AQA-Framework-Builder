@@ -1,0 +1,32 @@
+package {{project.basePackage}}.tests;
+
+import {{project.basePackage}}.core.DemoSut;
+import org.junit.jupiter.api.BeforeAll;
+{{#if has.slf4j-logback}}
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import {{project.basePackage}}.tests.support.TestNameMdcExtension;
+{{/if}}
+
+/**
+ * Base class for tests: starts the shared demo SUT{{#if has.slf4j-logback}} and puts the running test's name into the
+ * logging context{{/if}}.
+ */
+{{#if has.slf4j-logback}}
+@ExtendWith(TestNameMdcExtension.class)
+{{/if}}
+public abstract class BaseTest {
+
+    /** The embedded demo application, shared by all tests of this JVM. */
+    protected static DemoSut demoSut;
+{{#if has.slf4j-logback}}
+
+    protected final Logger log = LoggerFactory.getLogger(getClass());
+{{/if}}
+
+    @BeforeAll
+    static void startDemoSut() {
+        demoSut = DemoSut.shared();
+    }
+}
