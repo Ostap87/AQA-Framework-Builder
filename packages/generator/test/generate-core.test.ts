@@ -117,6 +117,12 @@ describe('generate — single module, JUnit 6 (core defaults)', () => {
     }
   });
 
+  it('mvnw.cmd works with a hidden ~/.m2 (Get-Item -Force, backported from upstream maven-wrapper)', () => {
+    const getItems = text(tree, 'mvnw.cmd').match(/\(Get-Item [^)]*\)/g) ?? [];
+    expect(getItems).toHaveLength(2);
+    for (const call of getItems) expect(call).toBe('(Get-Item -Path $MAVEN_M2_PATH -Force)');
+  });
+
   it('pins Maven 3.9.16 and wrapper 3.3.4 (only-script)', () => {
     const props = text(tree, '.mvn/wrapper/maven-wrapper.properties');
     expect(props).toContain('wrapperVersion=3.3.4');
