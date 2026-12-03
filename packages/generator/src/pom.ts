@@ -190,9 +190,11 @@ function pluginManagement(resolved: ResolvedProject): XmlNode {
     el('version', PLUGIN_VERSIONS.surefire),
     agentVersion !== undefined &&
       el('configuration', [
+        // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
+        // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
         el(
           'argLine',
-          `@{argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
+          `@{argLine} \${argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
         ),
       ]),
     agentVersion !== undefined &&

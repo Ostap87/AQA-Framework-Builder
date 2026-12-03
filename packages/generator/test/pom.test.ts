@@ -142,9 +142,9 @@ describe('buildPom — single module, catalog defaults', () => {
     expect(plugin(pm, 'allure-maven')).toMatchObject({ groupId: 'io.qameta.allure', version: '3.2.0' });
     const surefire = plugin(pm, 'maven-surefire-plugin');
     expect(surefire.version).toBe('3.6.1');
-    expect(xml).toContain('<argLine>@{argLine} -javaagent:"${settings.localRepository}/');
+    expect(xml).toContain('<argLine>@{argLine} ${argLine} -javaagent:"${settings.localRepository}/');
     expect(surefire.configuration.argLine).toBe(
-      '@{argLine} -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"',
+      '@{argLine} ${argLine} -javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"',
     );
     expect(surefire.dependencies.dependency[0]).toMatchObject({
       groupId: 'org.aspectj', artifactId: 'aspectjweaver', version: '${aspectj.version}',
