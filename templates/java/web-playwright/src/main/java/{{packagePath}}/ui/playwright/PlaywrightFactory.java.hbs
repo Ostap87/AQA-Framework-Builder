@@ -1,0 +1,76 @@
+package {{project.basePackage}}.ui.playwright;
+
+import {{project.basePackage}}.core.config.Config;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.BrowserType;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Playwright;
+
+/**
+ * Playwright, browser and browser context per thread, so that tests can later run in parallel.
+ * The browser is Chromium, headless unless {@code browser.headless=false}. Playwright downloads its
+ * browsers on the first run.
+ */
+public final class PlaywrightFactory {
+
+    private static final ThreadLocal<Playwright> PLAYWRIGHT = new ThreadLocal<>();
+    private static final ThreadLocal<Browser> BROWSER = new ThreadLocal<>();
+    private static final ThreadLocal<BrowserContext> CONTEXT = new ThreadLocal<>();
+    private static final ThreadLocal<Page> PAGE = new ThreadLocal<>();
+
+    private PlaywrightFactory() {
+    }
+
+    /** Opens a fresh browser context with one page for the current thread, closing the previous context. */
+    public static Page newPage() {
+        closeContext();
+        BrowserContext context = browser().newContext();
+        context.setDefaultTimeout(Config.timeoutSeconds() * 1000.0);
+        CONTEXT.set(context);
+        Page page = context.newPage();
+        PAGE.set(page);
+        return page;
+    }
+
+    /** The current thread's page, or {@code null} when none is open. */
+    public static Page currentPage() {
+        return PAGE.get();
+    }
+
+    /** Closes the current thread's browser context (and its pages). */
+    public static void closeContext() {
+        BrowserContext context = CONTEXT.get();
+        CONTEXT.remove();
+        PAGE.remove();
+        if (context != null) {
+            context.close();
+        }
+    }
+
+    /** Closes the context, the browser and Playwright of the current thread. */
+    public static void close() {
+        closeContext();
+        Browser browser = BROWSER.get();
+        BROWSER.remove();
+        if (browser != null) {
+            browser.close();
+        }
+        Playwright playwright = PLAYWRIGHT.get();
+        PLAYWRIGHT.remove();
+        if (playwright != null) {
+            playwright.close();
+        }
+    }
+
+    private static Browser browser() {
+        Browser browser = BROWSER.get();
+        if (browser == null) {
+            Playwright playwright = Playwright.create();
+            PLAYWRIGHT.set(playwright);
+            browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(Config.browserHeadless()));
+            BROWSER.set(browser);
+        }
+        return browser;
+    }
+}

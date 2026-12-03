@@ -1,0 +1,26 @@
+package {{project.basePackage}}.api.services;
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.models.User;
+
+/** Calls of the users API ({@code /users}). */
+public final class UserService {
+
+    private final ApiClient client;
+
+    public UserService(ApiClient client) {
+        this.client = client;
+    }
+
+    /** {@code GET /users/{id}}; fails unless the status is 200. */
+    public User getUser(long id) {
+        return client.request()
+                .pathParam("id", id)
+                .when()
+                .get("/users/{id}")
+                .then()
+                .statusCode(200)
+                .extract()
+                .as(User.class);
+    }
+}

@@ -1,0 +1,10 @@
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-surefire-plugin</artifactId>
+  <configuration>
+    <systemPropertyVariables>
+      <!-- One results directory for all modules, so a single report covers the whole project. -->
+      <allure.results.directory>${maven.multiModuleProjectDirectory}/target/allure-results</allure.results.directory>
+    </systemPropertyVariables>
+  </configuration>
+</plugin>

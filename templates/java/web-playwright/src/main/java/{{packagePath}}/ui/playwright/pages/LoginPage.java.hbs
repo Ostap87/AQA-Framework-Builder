@@ -1,0 +1,38 @@
+package {{project.basePackage}}.ui.playwright.pages;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+
+/** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
+public final class LoginPage extends BasePage {
+
+    private final Locator username;
+    private final Locator password;
+    private final Locator loginButton;
+    private final Locator message;
+
+    public LoginPage(Page page) {
+        super(page);
+        this.username = page.locator("#username");
+        this.password = page.locator("#password");
+        this.loginButton = page.locator("#login-button");
+        this.message = page.locator("#message");
+    }
+
+    public LoginPage open() {
+        navigate("/login.html");
+        return this;
+    }
+
+    public LoginPage loginAs(String user, String secret) {
+        username.fill(user);
+        password.fill(secret);
+        loginButton.click();
+        return this;
+    }
+
+    /** The status message shown after a login attempt. */
+    public Locator message() {
+        return message;
+    }
+}

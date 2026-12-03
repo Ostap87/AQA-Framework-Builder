@@ -6,12 +6,14 @@
  * - `src/main/**` goes to the option's library module: multi-module → `framework-ui` for ui options,
  *   `framework-api` for api options, `framework-core` for all others (core-, root- and tests-kind);
  *   single-module → the project root.
- * - `src/test/**` goes to every tests module (`*-tests`); multi-module without tests modules →
- *   `framework-core`; single-module → the project root.
+ * - `src/test/**` goes to the tests modules of the option: for ui / api options the tests modules of that
+ *   kind (`ui-tests` / `api-tests`, so UI and API examples are not duplicated into `e2e-tests`), for all
+ *   other options every tests module (`*-tests`); multi-module without tests modules → `framework-core`;
+ *   single-module → the project root.
  * - `pom/<target>/<section>.xml[.hbs]` is a POM fragment, never emitted as a file. `<section>` is
  *   `plugins` (→ `<build><plugins>`), `profiles` (→ `<profiles>`) or `dependencies` (→ `<dependencies>`);
  *   `<target>` is `root` (the project root POM), `library` (the option's library module, as for
- *   `src/main`) or `tests` (every tests module, as for `src/test`). In single-module all targets are
+ *   `src/main`) or `tests` (the option's tests modules, as for `src/test`). In single-module all targets are
  *   the root POM. Fragments are appended in option order.
  * - Everything else (README.md, mvnw*, .mvn/, dotfiles, .github/, ...) goes to the project root only.
  *
@@ -48,21 +50,26 @@ const isTestsModule = (m: ModuleNode): boolean => m.kind.startsWith('tests-');
 interface Placement {
   root: ModuleNode;
   library(option: Option): ModuleNode;
-  tests: ModuleNode[];
+  tests(option: Option): ModuleNode[];
 }
 
 function placement(resolved: ResolvedProject): Placement {
   const root = resolved.modules;
-  if (resolved.structure === 'single') return { root, library: () => root, tests: [root] };
+  if (resolved.structure === 'single') return { root, library: () => root, tests: () => [root] };
   const all = walk(root);
   const core = all.find((m) => m.kind === 'core');
   if (!core) throw new Error('Multi-module project has no core module.');
   const byKind = (kind: ModuleNode['kind']): ModuleNode => all.find((m) => m.kind === kind) ?? core;
   const tests = all.filter(isTestsModule);
+  const everyTests = tests.length ? tests : [core];
   return {
     root,
     library: (option) => (option.module === 'ui' || option.module === 'api' ? byKind(option.module) : core),
-    tests: tests.length ? tests : [core],
+    tests: (option) => {
+      const domain = option.module === 'ui' || option.module === 'api' ? `tests-${option.module}` : undefined;
+      const own = tests.filter((m) => m.kind === domain);
+      return own.length ? own : everyTests;
+    },
   };
 }
 
@@ -199,7 +206,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
             );
           }
           const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof PomFragments];
-          const modules = target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests;
+          const modules =
+            target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);
           for (const module of modules) {
             const xml = render(module);
             if (xml.trim() !== '') fragmentsOf(module)[section].push(xml);
@@ -212,7 +220,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
         const modules = rel.startsWith('src/main/')
           ? [where.library(option)]
           : rel.startsWith('src/test/')
-            ? where.tests
+            ? where.tests(option)
             : [where.root];
         const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
         for (const module of modules) {

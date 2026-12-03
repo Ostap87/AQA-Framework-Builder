@@ -4,7 +4,8 @@
 env.name={{env}}
 base.url=https://{{env}}.example.com
 api.base.url=https://api.{{env}}.example.com
-# true: smoke tests use the embedded demo SUT and local stubs instead of the URLs above.
+# true: the example UI tests open the embedded demo SUT and the example API tests call local
+# stubs; false: they use base.url / api.base.url above.
 demo.sut.enabled=true
 browser.headless=true
 timeout.seconds=10

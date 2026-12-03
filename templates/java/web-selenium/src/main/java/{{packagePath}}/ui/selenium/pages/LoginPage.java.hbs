@@ -1,0 +1,34 @@
+package {{project.basePackage}}.ui.selenium.pages;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+
+/** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
+public final class LoginPage extends BasePage {
+
+    private static final By USERNAME = By.id("username");
+    private static final By PASSWORD = By.id("password");
+    private static final By LOGIN_BUTTON = By.id("login-button");
+    private static final By MESSAGE = By.id("message");
+
+    public LoginPage(WebDriver driver) {
+        super(driver);
+    }
+
+    public LoginPage open() {
+        navigate("/login.html");
+        return this;
+    }
+
+    public LoginPage loginAs(String user, String secret) {
+        visible(USERNAME).sendKeys(user);
+        visible(PASSWORD).sendKeys(secret);
+        visible(LOGIN_BUTTON).click();
+        return this;
+    }
+
+    /** Waits for the status message shown after a login attempt and returns its text. */
+    public String message() {
+        return visible(MESSAGE).getText();
+    }
+}

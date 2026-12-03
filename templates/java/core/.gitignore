@@ -1,6 +1,9 @@
 # Build output (reports, logs and test results live under target/)
 target/
 
+# Allure Maven plugin cache (private Node.js and Allure runtime)
+.allure/
+
 # Local environment and secrets: never commit
 .env
 .env.*

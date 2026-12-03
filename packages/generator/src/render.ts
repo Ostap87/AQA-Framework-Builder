@@ -52,6 +52,8 @@ export function escapeJava(value: string): string {
 const hbs = Handlebars.create();
 hbs.registerHelper('xml', (value: unknown) => escapeXml(String(value)));
 hbs.registerHelper('java', (value: unknown) => escapeJava(String(value)));
+// `{{#if (or has.a has.b)}}`: true when any argument is truthy (the last argument is Handlebars' options object).
+hbs.registerHelper('or', (...args: unknown[]) => args.slice(0, -1).some(Boolean));
 // `{{json value}}` pretty-prints JSON; `{{json value 1}}` also indents continuation lines one level (2 spaces).
 hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
   const level = typeof rest[0] === 'number' ? rest[0] : 0;

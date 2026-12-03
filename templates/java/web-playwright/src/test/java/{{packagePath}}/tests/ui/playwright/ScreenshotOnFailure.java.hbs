@@ -1,0 +1,73 @@
+package {{project.basePackage}}.tests.ui.playwright;
+
+import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
+import com.microsoft.playwright.Page;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+import io.qameta.allure.AttachmentOptions;
+import java.io.ByteArrayInputStream;
+{{/if}}
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+{{#if has.testng}}
+import org.testng.IInvokedMethod;
+import org.testng.IInvokedMethodListener;
+import org.testng.ITestResult;
+{{else}}
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
+{{/if}}
+
+/**
+ * Takes a full-page screenshot when a Playwright test fails, before the page is closed, and saves it as
+ * {@code target/screenshots/<Class>.<method>.png}{{#if has.allure}}; it is also attached to the Allure report{{/if}}.
+{{#if has.testng}}
+ * A method listener runs right after the test method, before {@code @AfterMethod} closes the page.
+{{/if}}
+ */
+{{#if has.testng}}
+public class ScreenshotOnFailure implements IInvokedMethodListener {
+
+    @Override
+    public void afterInvocation(IInvokedMethod method, ITestResult result) {
+        Page page = PlaywrightFactory.currentPage();
+        if (!method.isTestMethod() || result.getThrowable() == null || page == null) {
+            return;
+        }
+        String name = result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName();
+        try {
+            save(name, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+        } catch (RuntimeException | IOException e) {
+            result.getThrowable().addSuppressed(e);
+        }
+    }
+{{else}}
+public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
+
+    @Override
+    public void handleTestExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
+        Page page = PlaywrightFactory.currentPage();
+        if (page != null) {
+            String name = context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName();
+            try {
+                save(name, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+            } catch (RuntimeException | IOException e) {
+                throwable.addSuppressed(e);
+            }
+        }
+        throw throwable;
+    }
+{{/if}}
+
+    private static void save(String name, byte[] png) throws IOException {
+        Path file = Paths.get("target", "screenshots", name + ".png");
+        Files.createDirectories(file.getParent());
+        Files.write(file, png);
+{{#if has.allure}}
+        Allure.attachment("Screenshot on failure", "image/png", new ByteArrayInputStream(png),
+                AttachmentOptions.withFileExtension("png"));
+{{/if}}
+    }
+}

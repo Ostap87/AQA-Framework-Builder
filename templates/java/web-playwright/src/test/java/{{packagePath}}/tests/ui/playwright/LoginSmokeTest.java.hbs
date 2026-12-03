@@ -1,0 +1,39 @@
+package {{project.basePackage}}.tests.ui.playwright;
+
+import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Logs in to the demo application with Playwright. */
+{{#if has.testng}}
+public class LoginSmokeTest extends PlaywrightTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Login (Playwright)")
+class LoginSmokeTest extends PlaywrightTest {
+{{/if}}
+
+    /** Fake demo credentials: the demo SUT accepts any non-empty pair. Real ones belong in environment variables. */
+    private static final String DEMO_USERNAME = "demo-user";
+    private static final String DEMO_PASSWORD = "demo-pass";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a user can log in to the demo application")
+    public void userCanLogIn() {
+{{else}}
+    @Test
+    @DisplayName("a user can log in to the demo application")
+    void userCanLogIn() {
+{{/if}}
+        LoginPage login = new LoginPage(page).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        PlaywrightAssertions.assertThat(login.message()).isVisible();
+        PlaywrightAssertions.assertThat(login.message()).hasText("Welcome, " + DEMO_USERNAME + "!");
+    }
+}

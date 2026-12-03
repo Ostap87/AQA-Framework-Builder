@@ -1,0 +1,46 @@
+package {{project.basePackage}}.ui.selenium;
+
+import {{project.basePackage}}.core.config.Config;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+
+/**
+ * One {@link WebDriver} per thread, so that tests can later run in parallel. The browser is Chrome, headless
+ * unless {@code browser.headless=false}. Selenium Manager (built into Selenium) finds or downloads a matching
+ * driver and, when Chrome is not installed, Chrome for Testing.
+ */
+public final class DriverFactory {
+
+    private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
+
+    private DriverFactory() {
+    }
+
+    /** Starts a new browser for the current thread, quitting the previous one. */
+    public static WebDriver start() {
+        quit();
+        ChromeOptions options = new ChromeOptions();
+        if (Config.browserHeadless()) {
+            options.addArguments("--headless=new");
+        }
+        options.addArguments("--window-size=1280,800");
+        WebDriver driver = new ChromeDriver(options);
+        DRIVER.set(driver);
+        return driver;
+    }
+
+    /** The current thread's driver, or {@code null} when none is running. */
+    public static WebDriver current() {
+        return DRIVER.get();
+    }
+
+    /** Quits the current thread's browser. */
+    public static void quit() {
+        WebDriver driver = DRIVER.get();
+        DRIVER.remove();
+        if (driver != null) {
+            driver.quit();
+        }
+    }
+}

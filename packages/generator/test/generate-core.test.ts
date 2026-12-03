@@ -40,14 +40,13 @@ function fsSource(root: string): TemplateSource {
   };
 }
 
-/** `base` plus in-memory files (path → content), e.g. a stand-in for a template folder of a later task. */
+/** `base` without the files of the `hidden` folders, plus in-memory files (path → content). */
 function withFiles(base: TemplateSource, files: Record<string, string>, hidden: string[] = []): TemplateSource {
   const hiddenFolder = (p: string): boolean => hidden.some((h) => p === h || p.startsWith(`${h}/`));
   return {
     list(folder) {
-      if (hiddenFolder(folder)) return [];
       const extra = Object.keys(files).filter((p) => p.startsWith(`${folder}/`));
-      return [...base.list(folder), ...extra].sort();
+      return [...(hiddenFolder(folder) ? [] : base.list(folder)), ...extra].sort();
     },
     read(path) {
       return files[path] ?? base.read(path);
@@ -62,7 +61,7 @@ beforeAll(async () => {
   templates = fsSource(TEMPLATES);
 });
 
-/** Catalog defaults without the steps whose templates arrive in Task 10, plus `choices` overrides. */
+/** Catalog defaults without web, api, reports and ci (those are covered by generate-web-api.test.ts), plus `choices` overrides. */
 function resolveWith(structure: 'single' | 'multi', choices: Record<string, string[]> = {}): ResolvedProject {
   const base = defaultSelection(catalog, project);
   const selection: Selection = {
@@ -260,11 +259,7 @@ describe('generate — options toggle content', () => {
   });
 
   it('README mentions reports and CI only when those options are chosen', () => {
-    const source = withFiles(templates, {
-      'reports-allure/src/test/resources/allure.properties': 'allure.results.directory=target/allure-results\n',
-      'ci-github-actions/.github/workflows/tests.yml': 'name: tests\n',
-    });
-    const tree = generate(resolveWith('single', { reports: ['allure'], ci: ['github-actions'] }), source, META);
+    const tree = generate(resolveWith('single', { reports: ['allure'], ci: ['github-actions'] }), templates, META);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Allure');
     expect(readme).toContain('GitHub Actions');
@@ -310,6 +305,7 @@ describe('generate — multi module', () => {
   });
 
   it('with an api module: src/main to framework-api, src/test and tests fragments to api-tests', () => {
+    // Stand-ins replace the real api-rest-assured folder, so the routing rules are checked in isolation.
     const source = withFiles(templates, {
       'api-rest-assured/src/main/java/{{packagePath}}/api/ApiClient.java.hbs':
         'package {{project.basePackage}}.api;\n\npublic final class ApiClient {}\n',
@@ -319,7 +315,7 @@ describe('generate — multi module', () => {
         '<dependency>\n  <groupId>org.example</groupId>\n  <artifactId>library-fragment</artifactId>\n</dependency>\n',
       'api-rest-assured/pom/tests/dependencies.xml.hbs':
         '{{#if has.allure}}<dependency><groupId>x</groupId><artifactId>never</artifactId></dependency>{{/if}}\n',
-    });
+    }, ['api-rest-assured']);
     const tree = generate(resolveWith('multi', { api: ['rest-assured'] }), source, META);
     // framework-core + framework-api keep their `framework` group; the lone api-tests is promoted.
     expect(tree.has(`framework/framework-api/${SRC_MAIN}/api/ApiClient.java`)).toBe(true);

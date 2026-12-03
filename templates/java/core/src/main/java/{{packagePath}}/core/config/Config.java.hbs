@@ -21,7 +21,10 @@ public final class Config {
         return ConfigLoader.get("api.base.url");
     }
 
-    /** {@code true}: tests run against the embedded demo SUT and local stubs instead of the URLs above. */
+    /**
+     * {@code true} (default): the example page objects open the embedded demo SUT and {@code ApiClient.create()} calls
+     * the local API stubs; {@code false}: they use {@link #baseUrl()} and {@link #apiBaseUrl()}.
+     */
     public static boolean demoSutEnabled() {
         return ConfigLoader.getBoolean("demo.sut.enabled", true);
     }

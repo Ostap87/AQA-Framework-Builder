@@ -72,6 +72,11 @@ describe('renderTemplate', () => {
     );
   });
 
+  it('or helper is true when any argument is truthy, also for absent option ids', () => {
+    const template = '{{#if (or has.playwright has.junit6)}}a{{/if}}{{#if (or has.playwright has.selenium)}}b{{/if}}';
+    expect(renderTemplate(template, ctx)).toBe('a');
+  });
+
   it('helpers are not registered globally', async () => {
     const { default: Handlebars } = await import('handlebars');
     expect(Handlebars.helpers['xml']).toBeUndefined();
