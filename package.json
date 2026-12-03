@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "fb": "node packages/cli/src/main.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

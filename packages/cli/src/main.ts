@@ -1,0 +1,165 @@
+#!/usr/bin/env node
+import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
+import { parseArgs } from 'node:util';
+import { resolve, ResolveError, validateProject } from '@fb/engine';
+import type { SelectionIssue, Selection } from '@fb/engine';
+import { generate, toZip } from '@fb/generator';
+import type { FileTree } from '@fb/generator';
+import { loadCatalogFromDir } from './fs-catalog.ts';
+import { fsTemplateSource } from './fs-templates.ts';
+
+export interface Io {
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+}
+
+const EXIT_OK = 0;
+const EXIT_ERROR = 1;
+const EXIT_INVALID_SELECTION = 2;
+const EXIT_USAGE = 64;
+
+const CLI_DIR = import.meta.dirname;
+const REPO_ROOT = join(CLI_DIR, '..', '..', '..');
+
+const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [--catalog <dir>] [--templates <dir>]
+
+  --selection  JSON file with the selection (project, structure, choices)
+  --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
+  --zip        write a ZIP archive instead of a directory tree
+  --catalog    catalog directory (default: catalog/java in the repository)
+  --templates  template directory (default: templates/java in the repository)
+`;
+
+export function formatIssue(issue: SelectionIssue): string {
+  const target = issue.optionId ? `${issue.stepId}/${issue.optionId}` : issue.stepId;
+  const reasons = issue.reasons?.map((r) => r.en).join('; ');
+  const fix = issue.fixStep ? ` (fix: ${issue.fixStep})` : '';
+  return `[${issue.code}] ${target}${reasons ? `: ${reasons}` : ''}${fix}`;
+}
+
+class UsageError extends Error {}
+
+/** Resolves `path` below `root`; throws if it would land outside. */
+function safeJoin(root: string, path: string): string {
+  const target = resolvePath(root, ...path.split('/'));
+  const rel = relative(root, target);
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+    throw new Error(`Refusing to write outside the target directory: "${path}".`);
+  }
+  return target;
+}
+
+async function writeTree(tree: FileTree, targetDir: string): Promise<void> {
+  const root = resolvePath(targetDir);
+  for (const [path, file] of tree) {
+    const target = safeJoin(root, path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, file.content);
+    if (file.mode !== undefined) {
+      try {
+        await chmod(target, file.mode);
+      } catch {
+        // The platform does not support unix modes.
+      }
+    }
+  }
+}
+
+async function pathKind(path: string): Promise<'missing' | 'file' | 'dir'> {
+  try {
+    return (await stat(path)).isDirectory() ? 'dir' : 'file';
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return 'missing';
+    throw error;
+  }
+}
+
+async function generateCommand(argv: string[], io: Io): Promise<number> {
+  let values;
+  try {
+    ({ values } = parseArgs({
+      args: argv,
+      options: {
+        selection: { type: 'string' },
+        out: { type: 'string' },
+        zip: { type: 'boolean', default: false },
+        catalog: { type: 'string' },
+        templates: { type: 'string' },
+      },
+      strict: true,
+    }));
+  } catch (error) {
+    throw new UsageError((error as Error).message);
+  }
+  if (!values.selection) throw new UsageError('Missing --selection.');
+  if (!values.out) throw new UsageError('Missing --out.');
+
+  const selection = JSON.parse(await readFile(values.selection, 'utf8')) as Selection;
+  if (typeof selection.project !== 'object' || selection.project === null) {
+    throw new Error('The selection file has no "project" object.');
+  }
+  const projectErrors = validateProject(selection.project);
+  if (projectErrors.length > 0) {
+    for (const e of projectErrors) io.stderr(`[project] ${e.field}: ${e.message.en}\n`);
+    return EXIT_INVALID_SELECTION;
+  }
+
+  const catalog = await loadCatalogFromDir(values.catalog ?? join(REPO_ROOT, 'catalog', 'java'));
+  const templates = fsTemplateSource(values.templates ?? join(REPO_ROOT, 'templates', 'java'));
+  const pkg = JSON.parse(await readFile(join(CLI_DIR, '..', 'package.json'), 'utf8')) as { version: string };
+
+  let tree: FileTree;
+  const artifactId = selection.project.artifactId;
+  try {
+    tree = generate(resolve(catalog, selection), templates, { generatorVersion: pkg.version });
+  } catch (error) {
+    if (error instanceof ResolveError) {
+      for (const issue of error.issues) io.stderr(`${formatIssue(issue)}\n`);
+      return EXIT_INVALID_SELECTION;
+    }
+    throw error;
+  }
+
+  const out = resolvePath(values.out);
+  if (values.zip) {
+    const zipPath = join(out, `${artifactId}.zip`);
+    if ((await pathKind(zipPath)) !== 'missing') throw new Error(`Target "${zipPath}" already exists.`);
+    const bytes = await toZip(tree, artifactId);
+    await mkdir(out, { recursive: true });
+    await writeFile(zipPath, bytes);
+    io.stdout(`${zipPath}\n`);
+  } else {
+    const target = join(out, artifactId);
+    const kind = await pathKind(target);
+    if (kind === 'file' || (kind === 'dir' && (await readdir(target)).length > 0)) {
+      throw new Error(`Target "${target}" exists and is not empty.`);
+    }
+    await writeTree(tree, target);
+    io.stdout(`${target}\n`);
+  }
+  return EXIT_OK;
+}
+
+/** Runs the CLI and returns the process exit code (0 ok, 1 error, 2 invalid selection, 64 usage). */
+export async function run(
+  argv: string[],
+  io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) },
+): Promise<number> {
+  try {
+    const [command, ...rest] = argv;
+    if (command !== 'generate') throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');
+    return await generateCommand(rest, io);
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.stderr(`${error.message}\n${USAGE}`);
+      return EXIT_USAGE;
+    }
+    io.stderr(`Error: ${(error as Error).message}\n`);
+    return EXIT_ERROR;
+  }
+}
+
+if (import.meta.main) {
+  process.exitCode = await run(process.argv.slice(2));
+}

@@ -1,0 +1,157 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import JSZip from 'jszip';
+import { defaultSelection } from '@fb/engine';
+import type { ProjectInfo, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../src/fs-catalog.ts';
+import { run } from '../src/main.ts';
+
+const REPO = join(import.meta.dirname, '..', '..', '..');
+const project: ProjectInfo = {
+  name: 'Demo Tests',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Automated tests for the demo product',
+  environments: ['dev'],
+  includeExamples: true,
+};
+
+let tmp: string;
+let selectionFile: string;
+beforeAll(async () => {
+  tmp = mkdtempSync(join(tmpdir(), 'fb-cli-'));
+  const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+  selectionFile = join(tmp, 'selection.json');
+  writeFileSync(selectionFile, JSON.stringify(defaultSelection(catalog, project)));
+});
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+function capture() {
+  let out = '';
+  let err = '';
+  return {
+    io: {
+      stdout: (s: string) => {
+        out += s;
+      },
+      stderr: (s: string) => {
+        err += s;
+      },
+    },
+    out: () => out,
+    err: () => err,
+  };
+}
+
+/** A tiny catalog whose `testng` runner requires Java 25, so selecting it with Java 17 is invalid. */
+function writeFixtureCatalog(dir: string): void {
+  mkdirSync(join(dir, 'steps'), { recursive: true });
+  mkdirSync(join(dir, 'options'), { recursive: true });
+  writeFileSync(join(dir, 'catalog.json'), JSON.stringify({ catalogVersion: 'test', language: 'java' }));
+  const step = (id: string, order: number) =>
+    `id: ${id}\norder: ${order}\ntitle: { en: ${id}, uk: ${id} }\nselect: single\nrequired: true\n`;
+  writeFileSync(join(dir, 'steps', 'build.yaml'), step('build', 1));
+  writeFileSync(join(dir, 'steps', 'runner.yaml'), step('runner', 2));
+  const option = (id: string, stepId: string, extra = '') =>
+    `id: ${id}\nstep: ${stepId}\nname: ${id}\nstatus: active\nmodule: root\nversions: []\n${extra}`;
+  writeFileSync(join(dir, 'options', 'java-17.yaml'), option('java-17', 'build'));
+  const constraint =
+    'constraints:\n  - type: requiresAnyOf\n    options: [java-25]\n    reason: { en: Needs Java 25, uk: Needs Java 25 }\n    fixStep: build\n';
+  writeFileSync(join(dir, 'options', 'testng.yaml'), option('testng', 'runner', constraint));
+}
+
+describe('fb generate (run)', () => {
+  it('writes the project tree into <out>/<artifactId> with defaults', async () => {
+    const out = join(tmp, 'out-tree');
+    const c = capture();
+    const code = await run(['generate', '--selection', selectionFile, '--out', out], c.io);
+    expect(c.err()).toBe('');
+    expect(code).toBe(0);
+    expect(existsSync(join(out, 'demo-tests', 'pom.xml'))).toBe(true);
+    expect(c.out()).toContain(join(out, 'demo-tests'));
+    if (process.platform !== 'win32') {
+      expect(statSync(join(out, 'demo-tests', 'mvnw')).mode & 0o777).toBe(0o755);
+    }
+  });
+
+  it('refuses a non-empty target directory with exit 1', async () => {
+    const out = join(tmp, 'out-tree');
+    const c = capture();
+    expect(await run(['generate', '--selection', selectionFile, '--out', out], c.io)).toBe(1);
+    expect(c.err()).toMatch(/not empty/i);
+  });
+
+  it('writes <out>/<artifactId>.zip with --zip', async () => {
+    const out = join(tmp, 'out-zip');
+    const c = capture();
+    expect(await run(['generate', '--selection', selectionFile, '--out', out, '--zip'], c.io)).toBe(0);
+    const zipPath = join(out, 'demo-tests.zip');
+    expect(c.out()).toContain(zipPath);
+    const zip = await JSZip.loadAsync(readFileSync(zipPath));
+    expect(zip.file('demo-tests/pom.xml')).not.toBeNull();
+    expect(readdirSync(out)).toEqual(['demo-tests.zip']);
+  });
+
+  it('exits 2 and prints SELECTED_DISABLED for an invalid selection', async () => {
+    const catalogDir = join(tmp, 'fixture-catalog');
+    writeFixtureCatalog(catalogDir);
+    const selection: Selection = {
+      project,
+      structure: 'single',
+      choices: { build: ['java-17'], runner: ['testng'] },
+    };
+    const file = join(tmp, 'bad-selection.json');
+    writeFileSync(file, JSON.stringify(selection));
+    const c = capture();
+    const code = await run(
+      ['generate', '--selection', file, '--out', join(tmp, 'out-bad'), '--catalog', catalogDir],
+      c.io,
+    );
+    expect(code).toBe(2);
+    expect(c.err()).toContain('[SELECTED_DISABLED] runner/testng: Needs Java 25 (fix: build)');
+    expect(existsSync(join(tmp, 'out-bad'))).toBe(false);
+  });
+
+  it('exits 2 and prints project errors', async () => {
+    const file = join(tmp, 'bad-project.json');
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    writeFileSync(file, JSON.stringify(defaultSelection(catalog, { ...project, name: '' })));
+    const c = capture();
+    expect(await run(['generate', '--selection', file, '--out', join(tmp, 'out-bad2')], c.io)).toBe(2);
+    expect(c.err()).toContain('[project] name: Project name must not be empty.');
+  });
+
+  it('exits 64 with usage on missing flags or unknown command', async () => {
+    const cases = [['generate', '--out', 'x'], ['generate', '--selection', 'x'], ['bogus'], []];
+    for (const argv of cases) {
+      const c = capture();
+      expect(await run(argv, c.io)).toBe(64);
+      expect(c.err()).toContain('Usage:');
+    }
+  });
+
+  it('exits 1 when the selection file is missing', async () => {
+    const c = capture();
+    expect(await run(['generate', '--selection', join(tmp, 'nope.json'), '--out', join(tmp, 'o')], c.io)).toBe(1);
+    expect(c.err()).not.toBe('');
+  });
+});
+
+describe('fb CLI process', () => {
+  it('runs end to end via node native type stripping', () => {
+    const out = join(tmp, 'out-spawn');
+    const r = spawnSync(
+      process.execPath,
+      [join(REPO, 'packages', 'cli', 'src', 'main.ts'), 'generate', '--selection', selectionFile, '--out', out],
+      { encoding: 'utf8', cwd: tmp },
+    );
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+    expect(existsSync(join(out, 'demo-tests', 'pom.xml'))).toBe(true);
+  });
+});
