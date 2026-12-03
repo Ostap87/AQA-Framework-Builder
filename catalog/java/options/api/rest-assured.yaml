@@ -5,9 +5,13 @@ summary:
   en: >-
     REST Assured, the default API client. The generator creates an ApiClient with a base
     RequestSpecification plus models and services packages; Jackson 2 is added automatically.
+    WireMock 3.13.2 (standalone JAR, dependencies shaded) serves local API stubs, so the example
+    tests need no real backend.
   uk: >-
     REST Assured — API-клієнт за замовчуванням. Генератор створює ApiClient з базовою
     RequestSpecification, пакети models і services; Jackson 2 додається автоматично.
+    WireMock 3.13.2 (standalone JAR із вбудованими залежностями) піднімає локальні заглушки API, тож
+    приклади тестів не потребують справжнього бекенду.
 details:
   en: >-
     Why chosen: actively developed, Apache-2.0, and HTTP requests and responses can be attached to
@@ -41,6 +45,10 @@ versions:
       - groupId: io.rest-assured
         artifactId: rest-assured
         scope: compile
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
   - label: newer
     version: 7.0.0
     artifacts:
@@ -53,11 +61,19 @@ versions:
       - groupId: io.rest-assured
         artifactId: xml-path-gpath
         scope: compile
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
   - label: previous
     version: 5.5.7
     artifacts:
       - groupId: io.rest-assured
         artifactId: rest-assured
+        scope: compile
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
         scope: compile
 templates:
   - api-rest-assured
@@ -67,3 +83,5 @@ sourceUrls:
   - https://github.com/rest-assured/rest-assured/blob/master/changelog.txt
   - https://repo1.maven.org/maven2/io/rest-assured/json-path-gpath/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/rest-assured/xml-path-gpath/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
