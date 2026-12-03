@@ -1,0 +1,155 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import type { Catalog, Option, Step } from '../src/types.ts';
+import { validateCatalog } from '../src/catalog-validate.ts';
+
+const schemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java', 'schema');
+const schemas = {
+  option: JSON.parse(readFileSync(join(schemaDir, 'option.schema.json'), 'utf8')) as object,
+  step: JSON.parse(readFileSync(join(schemaDir, 'step.schema.json'), 'utf8')) as object,
+};
+
+const i18n = (s: string) => ({ en: s, uk: s });
+
+function step(over: Partial<Step> = {}): Step {
+  return { id: 'build', order: 1, title: i18n('Build'), select: 'single', required: true, ...over };
+}
+
+function option(over: Partial<Option> = {}): Option {
+  return {
+    id: 'java-21',
+    step: 'build',
+    name: 'Java 21',
+    summary: i18n('summary'),
+    details: i18n('details'),
+    status: 'active',
+    pricing: { model: 'free' },
+    license: { spdx: 'GPL-2.0-only' },
+    default: true,
+    depth: 'full',
+    module: 'root',
+    versions: [{ label: 'current', version: '21', artifacts: [] }],
+    verifiedAt: '2026-12-03',
+    sourceUrls: ['https://example.com/java'],
+    ...over,
+  };
+}
+
+function catalog(over: Partial<Catalog> = {}): Catalog {
+  return {
+    catalogVersion: '1.0.0',
+    language: 'java',
+    steps: [step()],
+    options: [option()],
+    ...over,
+  };
+}
+
+const messages = (c: Catalog) => validateCatalog(c, schemas).map((i) => i.message).join('\n');
+
+describe('validateCatalog', () => {
+  it('accepts a valid minimal catalog', () => {
+    expect(validateCatalog(catalog(), schemas)).toEqual([]);
+  });
+
+  it('reports an option missing summary.uk', () => {
+    const o = option();
+    delete (o.summary as Partial<Record<string, string>>).uk;
+    const issues = validateCatalog(catalog({ options: [o] }), schemas);
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues[0]?.optionId).toBe('java-21');
+    expect(issues.map((i) => i.message).join('\n')).toContain('summary');
+  });
+
+  it('reports an invalid step shape', () => {
+    const bad = { ...step(), select: 'both' } as unknown as Step;
+    const issues = validateCatalog(catalog({ steps: [bad] }), schemas);
+    expect(issues.some((i) => i.stepId === 'build')).toBe(true);
+  });
+
+  it('reports unknown ids in constraints.options', () => {
+    const o = option({
+      constraints: [
+        { type: 'conflictsWith', options: ['ghost-opt'], reason: i18n('r'), fixStep: 'build' },
+      ],
+    });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-opt');
+  });
+
+  it('reports unknown ids in constraints.alternatives', () => {
+    const o = option({
+      constraints: [
+        {
+          type: 'requiresAnyOf',
+          options: ['java-21'],
+          reason: i18n('r'),
+          fixStep: 'build',
+          alternatives: ['ghost-alt'],
+        },
+      ],
+    });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-alt');
+  });
+
+  it('reports unknown constraint fixStep', () => {
+    const o = option({
+      constraints: [
+        { type: 'conflictsWith', options: ['java-21'], reason: i18n('r'), fixStep: 'ghost-step' },
+      ],
+    });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-step');
+  });
+
+  it('reports unknown ids in autoInclude', () => {
+    const o = option({ autoInclude: ['ghost-auto'] });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-auto');
+  });
+
+  it('reports unknown ids in versions[].requiresAnyOf', () => {
+    const o = option({
+      versions: [{ label: 'current', version: '21', requiresAnyOf: ['ghost-req'], artifacts: [] }],
+    });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-req');
+  });
+
+  it('reports an option whose step is not in steps', () => {
+    const o = option({ step: 'nowhere' });
+    expect(messages(catalog({ options: [o] }))).toContain('nowhere');
+  });
+
+  it('reports duplicate option ids', () => {
+    expect(messages(catalog({ options: [option(), option()] }))).toContain('Duplicate option id');
+  });
+
+  it('reports a single-select step with two default options', () => {
+    const c = catalog({
+      options: [option(), option({ id: 'java-17', name: 'Java 17', default: true })],
+    });
+    const issues = validateCatalog(c, schemas);
+    expect(issues.some((i) => i.stepId === 'build' && /default/.test(i.message))).toBe(true);
+  });
+
+  it('reports a required step with no default among non-hidden options', () => {
+    const c = catalog({
+      options: [option({ default: false }), option({ id: 'java-17', default: true, status: 'hidden' })],
+    });
+    const issues = validateCatalog(c, schemas);
+    expect(issues.some((i) => i.stepId === 'build' && /default/.test(i.message))).toBe(true);
+  });
+
+  it('reports empty sourceUrls', () => {
+    expect(messages(catalog({ options: [option({ sourceUrls: [] })] }))).toContain('sourceUrls');
+  });
+
+  it('reports verifiedAt not in YYYY-MM-DD format', () => {
+    expect(messages(catalog({ options: [option({ verifiedAt: '03.12.2026' })] }))).toContain(
+      'verifiedAt',
+    );
+  });
+
+  it('reports an option with no current version', () => {
+    const o = option({ versions: [{ label: 'previous', version: '17', artifacts: [] }] });
+    expect(messages(catalog({ options: [o] }))).toContain('current');
+  });
+});

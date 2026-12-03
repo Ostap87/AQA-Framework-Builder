@@ -1,0 +1,113 @@
+import Ajv2020Module from 'ajv/dist/2020.js';
+import type { Catalog, Option, OptionId, StepId } from './types.ts';
+
+// ajv ships CommonJS; under NodeNext the class is the module's `default` property.
+const Ajv2020 = Ajv2020Module.default;
+
+export interface CatalogIssue {
+  optionId?: string;
+  stepId?: string;
+  message: string;
+}
+
+export interface CatalogSchemas {
+  option: object;
+  step: object;
+}
+
+export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): CatalogIssue[] {
+  const issues: CatalogIssue[] = [];
+  const ajv = new Ajv2020({ allErrors: true });
+  const checkOption = ajv.compile(schemas.option);
+  const checkStep = ajv.compile(schemas.step);
+
+  // 1. JSON Schema shape checks.
+  for (const step of catalog.steps) {
+    if (!checkStep(step as unknown)) {
+      for (const e of checkStep.errors ?? []) {
+        issues.push({ stepId: step?.id, message: `step ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+      }
+    }
+  }
+  for (const option of catalog.options) {
+    if (!checkOption(option as unknown)) {
+      for (const e of checkOption.errors ?? []) {
+        issues.push({
+          optionId: option?.id,
+          message: `option ${e.instancePath || '/'} ${e.message ?? 'invalid'}`,
+        });
+      }
+    }
+  }
+
+  // 2. Cross-reference and consistency rules.
+  const stepIds = new Set<StepId>(catalog.steps.map((s) => s.id));
+  const optionIds = new Set<OptionId>();
+  for (const option of catalog.options) {
+    if (optionIds.has(option.id)) {
+      issues.push({ optionId: option.id, message: `Duplicate option id '${option.id}'` });
+    }
+    optionIds.add(option.id);
+  }
+  const seenSteps = new Set<StepId>();
+  for (const step of catalog.steps) {
+    if (seenSteps.has(step.id)) {
+      issues.push({ stepId: step.id, message: `Duplicate step id '${step.id}'` });
+    }
+    seenSteps.add(step.id);
+  }
+
+  const unknownOption = (option: Option, where: string, id: OptionId) => {
+    if (!optionIds.has(id)) {
+      issues.push({ optionId: option.id, message: `${where} references unknown option '${id}'` });
+    }
+  };
+
+  for (const option of catalog.options) {
+    if (!stepIds.has(option.step)) {
+      issues.push({ optionId: option.id, message: `step '${option.step}' is not defined in steps` });
+    }
+    for (const c of option.constraints ?? []) {
+      for (const id of c.options ?? []) unknownOption(option, 'constraints[].options', id);
+      for (const id of c.alternatives ?? []) unknownOption(option, 'constraints[].alternatives', id);
+      if (!stepIds.has(c.fixStep)) {
+        issues.push({
+          optionId: option.id,
+          message: `constraints[].fixStep references unknown step '${c.fixStep}'`,
+        });
+      }
+    }
+    for (const id of option.autoInclude ?? []) unknownOption(option, 'autoInclude', id);
+    for (const v of option.versions ?? []) {
+      for (const id of v.requiresAnyOf ?? []) unknownOption(option, 'versions[].requiresAnyOf', id);
+    }
+    if (!(option.versions ?? []).some((v) => v.label === 'current')) {
+      issues.push({ optionId: option.id, message: `no version labelled 'current'` });
+    }
+    if (!Array.isArray(option.sourceUrls) || option.sourceUrls.length === 0) {
+      issues.push({ optionId: option.id, message: 'sourceUrls must contain at least one URL' });
+    }
+    if (typeof option.verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(option.verifiedAt)) {
+      issues.push({ optionId: option.id, message: 'verifiedAt must be formatted YYYY-MM-DD' });
+    }
+  }
+
+  for (const step of catalog.steps) {
+    const inStep = catalog.options.filter((o) => o.step === step.id);
+    const defaults = inStep.filter((o) => o.default === true);
+    if (step.select === 'single' && defaults.length > 1) {
+      issues.push({
+        stepId: step.id,
+        message: `single-select step has ${defaults.length} default options (${defaults.map((o) => o.id).join(', ')})`,
+      });
+    }
+    if (step.required && !inStep.some((o) => o.status !== 'hidden' && o.default === true)) {
+      issues.push({
+        stepId: step.id,
+        message: 'required step has no default among non-hidden options',
+      });
+    }
+  }
+
+  return issues;
+}

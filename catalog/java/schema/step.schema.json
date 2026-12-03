@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/step.schema.json",
+  "title": "Catalog step",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "order", "title", "select", "required"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "order": { "type": "integer", "minimum": 0 },
+    "title": { "$ref": "#/$defs/i18n" },
+    "select": { "enum": ["single", "multi"] },
+    "required": { "type": "boolean" }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "uk": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

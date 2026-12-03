@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/option.schema.json",
+  "title": "Catalog option",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "step", "name", "summary", "details", "status", "pricing", "license",
+    "depth", "module", "versions", "verifiedAt", "sourceUrls"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "step": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "summary": { "$ref": "#/$defs/i18n" },
+    "details": { "$ref": "#/$defs/i18n" },
+    "status": { "enum": ["active", "deprecated", "hidden"] },
+    "deprecatedNote": { "$ref": "#/$defs/i18n" },
+    "pricing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": { "enum": ["free", "freemium", "paid"] },
+        "note": { "$ref": "#/$defs/i18n" }
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx"],
+      "properties": {
+        "spdx": { "type": "string", "minLength": 1 },
+        "restrictive": { "type": "boolean" },
+        "note": { "$ref": "#/$defs/i18n" }
+      }
+    },
+    "default": { "type": "boolean" },
+    "depth": { "enum": ["full", "wired", "dependency"] },
+    "module": { "enum": ["core", "ui", "api", "tests-ui", "tests-api", "root"] },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "options", "reason", "fixStep"],
+        "properties": {
+          "type": { "enum": ["requiresAnyOf", "conflictsWith"] },
+          "options": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+          "reason": { "$ref": "#/$defs/i18n" },
+          "fixStep": { "type": "string", "minLength": 1 },
+          "alternatives": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        }
+      }
+    },
+    "autoInclude": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "version", "artifacts"],
+        "properties": {
+          "label": { "enum": ["current", "previous", "newer"] },
+          "version": { "type": "string", "minLength": 1 },
+          "requiresAnyOf": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["groupId", "artifactId"],
+              "properties": {
+                "groupId": { "type": "string", "minLength": 1 },
+                "artifactId": { "type": "string", "minLength": 1 },
+                "version": { "type": "string" },
+                "scope": { "enum": ["compile", "test", "runtime", "provided", "import"] },
+                "type": { "enum": ["pom", "jar"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templates": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "verifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "sourceUrls": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "docsUrl": { "type": "string", "minLength": 1 }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "uk": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
