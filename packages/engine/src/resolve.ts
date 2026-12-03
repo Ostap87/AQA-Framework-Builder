@@ -51,7 +51,8 @@ export function resolve(
     if (!option) throw new Error(`Unknown option "${id}"`);
     seen.add(id);
     ordered.push({ option, auto });
-    for (const target of option.autoInclude ?? []) add(target, !explicit.has(target));
+    // Explicitly selected targets are added at their own catalog position, with auto:false.
+    for (const target of option.autoInclude ?? []) if (!explicit.has(target)) add(target, true);
   };
   for (const id of selectedIds) add(id, false);
 

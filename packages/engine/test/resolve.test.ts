@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Catalog, ProjectInfo, Selection } from '../src/types.ts';
+import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
 import { defaultSelection } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
@@ -99,5 +99,52 @@ describe('pickVariant', () => {
       versions: [{ label: 'current', version: '1', artifacts: [], requiresAnyOf: ['a'] }],
     } as unknown as typeof option;
     expect(() => pickVariant(none, new Set())).toThrow(/y/);
+  });
+});
+
+describe('resolve auto-include rules', () => {
+  const o = (id: string, step: string, autoInclude?: string[]) =>
+    ({
+      id,
+      step,
+      status: 'active',
+      module: 'core',
+      autoInclude,
+      versions: [{ label: 'current', version: id === 'java-21' ? '21' : '1', artifacts: [] }],
+    }) as unknown as Option;
+  const synthetic: Catalog = {
+    catalogVersion: 't',
+    language: 'java',
+    steps: [
+      { id: 'build', order: 1, select: 'single', required: true },
+      { id: 'runner', order: 2, select: 'single', required: true },
+      { id: 's1', order: 3, select: 'multi', required: false },
+      { id: 's2', order: 4, select: 'multi', required: false },
+    ] as Catalog['steps'],
+    options: [
+      o('java-21', 'build'),
+      o('junit6', 'runner'),
+      o('A', 's1', ['E', 'B']),
+      o('E', 's2'),
+      o('B', 's2', ['C', 'A']),
+      o('C', 's2'),
+    ],
+  };
+
+  it('transitive, no duplicates, selected target keeps its own position with auto:false', () => {
+    const s: Selection = {
+      project,
+      structure: 'single',
+      choices: { build: ['java-21'], runner: ['junit6'], s1: ['A'], s2: ['E'] },
+    };
+    const r = resolve(synthetic, s);
+    expect(r.options.map((x) => [x.option.id, x.auto])).toEqual([
+      ['java-21', false],
+      ['junit6', false],
+      ['A', false],
+      ['B', true],
+      ['C', true],
+      ['E', false],
+    ]);
   });
 });
