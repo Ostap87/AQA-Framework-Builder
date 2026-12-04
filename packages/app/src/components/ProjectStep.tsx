@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
 import type { Catalog, I18n, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
@@ -40,6 +40,8 @@ export function ProjectStep({
   const t = useT();
   const [build, setBuild] = useState<BuildState>('idle');
   const { resolved, defaultModules, problem } = resolution;
+  // A failure belongs to the selection it was built from; any change clears it.
+  useEffect(() => setBuild((b) => (b === 'failed' ? 'idle' : b)), [selection]);
   const fieldErrors = useMemo(() => {
     const errors: Partial<Record<keyof ProjectInfo, I18n[]>> = {};
     for (const issue of issues) {

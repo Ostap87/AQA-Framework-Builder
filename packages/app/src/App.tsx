@@ -75,7 +75,13 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
   const reducer = useMemo(() => createReducer(catalog), [catalog]);
   const [initial] = useState(() => boot(catalog));
   const [state, dispatch] = useReducer(reducer, initial.state);
-  const [notice, setNotice] = useState(initial.notice);
+  const [notice, setNoticeData] = useState(initial.notice);
+  // Bumped on every new notice, so the live region announces a repeated, identical message again.
+  const [noticeRevision, setNoticeRevision] = useState(0);
+  const setNotice = (next: NoticeData | null) => {
+    setNoticeData(next);
+    setNoticeRevision((r) => r + 1);
+  };
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(state.stepIndex);
   const { lang, selection, stepIndex } = state;
@@ -135,7 +141,11 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
         }
         nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
       >
-        <Notice message={notice !== null ? noticeMessage(lang, notice) : null} onDismiss={() => setNotice(null)}>
+        <Notice
+          message={notice !== null ? noticeMessage(lang, notice) : null}
+          revision={noticeRevision}
+          onDismiss={() => setNotice(null)}
+        >
           {notice?.link !== undefined && (
             <input
               className="share-link"

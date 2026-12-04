@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Selection } from '@fb/engine';
 import { App } from '../../src/App.tsx';
 import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { buildZip } from '../../src/model/build.ts';
 import { downloadBytes } from '../../src/model/download.ts';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { toShareHash } from '../../src/model/share.ts';
@@ -13,6 +14,11 @@ import { exportJson } from '../../src/model/transfer.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
 
 vi.mock('../../src/model/download.ts', () => ({ downloadBytes: vi.fn() }));
+// The real buildZip, wrapped so a test can make one call fail. ProjectStep loads it with import().
+vi.mock('../../src/model/build.ts', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../src/model/build.ts')>();
+  return { buildZip: vi.fn(real.buildZip) };
+});
 
 const PROJECT_INDEX = bundledCatalog.steps.length;
 const stored = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
@@ -195,6 +201,17 @@ describe('Project step', () => {
     expect(within(files).getByRole('status').textContent).toBe('');
   });
 
+  it('clears a failed build message when the selection changes', async () => {
+    seed();
+    const { user } = renderApp();
+    vi.mocked(buildZip).mockRejectedValueOnce(new Error('boom'));
+    await user.click(buildButton());
+    const status = screen.getByText('The project could not be built. Try again or change the selection.');
+    expect(downloadBytes).not.toHaveBeenCalled();
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), '!');
+    expect(status.textContent).toBe('');
+  });
+
   it('flags a duplicate module name', async () => {
     seed((s) => ({ ...s, structure: 'multi' }));
     const { user } = renderApp();
@@ -267,15 +284,20 @@ describe('Project step', () => {
 });
 
 describe('Transfer bar', () => {
+  let clipboard: PropertyDescriptor | undefined;
   beforeEach(() => {
     localStorage.clear();
     vi.mocked(downloadBytes).mockClear();
+    clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   });
   afterEach(() => {
     cleanup();
     localStorage.clear();
     vi.restoreAllMocks();
     history.replaceState(null, '', '/');
+    // Tests replace navigator.clipboard; put back whatever was there before (or nothing).
+    if (clipboard !== undefined) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else delete (navigator as { clipboard?: unknown }).clipboard;
   });
 
   const fileInput = () => screen.getByLabelText('Selection file to import') as HTMLInputElement;
@@ -325,6 +347,25 @@ describe('Transfer bar', () => {
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
     await waitFor(() => expect(notice().textContent).toContain('The link to this selection was copied.'));
     expect(writeText).toHaveBeenCalledWith(`${location.origin}/${toShareHash(stored().selection)}`);
+  });
+
+  it('announces a repeated, identical message again', async () => {
+    seed(undefined, 0);
+    const { user } = renderApp();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+    const copied = 'The link to this selection was copied.';
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(notice().textContent).toContain(copied));
+    const region = notice();
+    const contents: string[] = [];
+    const observer = new MutationObserver(() => contents.push(region.textContent ?? ''));
+    observer.observe(region, { childList: true, subtree: true, characterData: true });
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(contents.at(-1)).toContain(copied));
+    observer.disconnect();
+    // Emptied first, then filled again with the same text.
+    expect(contents).toContain('');
+    expect(notice()).toBe(region);
   });
 
   it('shows the link in a read-only field when copying fails', async () => {
