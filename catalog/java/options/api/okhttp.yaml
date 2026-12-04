@@ -55,6 +55,14 @@ versions:
         version: 2.3.21
         scope: compile
         managedOnly: true
+      # Selenium (via its own dependencies) uses org.jetbrains:annotations 26.1.0 while kotlin-stdlib 2.3.21 brings 13.0; the
+      # enforcer's convergence rule fails on that. This pin (managedOnly) keeps the tree on 26.1.0, the version Selenium brings.
+      # OkHttp and every Retrofit variant declare the same pin (identical coordinates are written once).
+      - groupId: org.jetbrains
+        artifactId: annotations
+        version: 26.1.0
+        scope: compile
+        managedOnly: true
       - groupId: org.wiremock
         artifactId: wiremock-standalone
         version: 3.13.2

@@ -43,6 +43,14 @@ versions:
       - groupId: com.google.code.gson
         artifactId: gson
         scope: compile
+      # Gson 2.15.0 brings error_prone_annotations 2.50.0 while Selenium (via Guava) brings 2.52.0 and Selenide 2.53.0; the
+      # enforcer's convergence rule fails on that. This pin (managedOnly) is the same 2.53.0 that Selenide and WebDriverManager
+      # pin. Gson and Playwright declare the same pin (identical coordinates are written once).
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
 verifiedAt: "2026-12-04"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/google/code/gson/gson/maven-metadata.xml
