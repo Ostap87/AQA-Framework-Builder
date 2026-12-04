@@ -10,9 +10,12 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json",
     "fb": "node packages/cli/src/main.ts",
-    "harness": "node harness/run-harness.mjs"
+    "harness": "node harness/run-harness.mjs",
+    "app:dev": "npm run dev -w @fb/app",
+    "app:build": "npm run build -w @fb/app",
+    "app:preview": "npm run preview -w @fb/app"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

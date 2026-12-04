@@ -4,6 +4,7 @@ dist/
 build/
 # ...but the catalog's "build" wizard step is source, not build output
 !catalog/*/options/build/
+packages/app/dist/
 target/
 coverage/
 
