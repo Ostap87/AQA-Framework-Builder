@@ -239,4 +239,16 @@ describe('Node.js version guard', () => {
     const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { engines: { node: string } };
     expect(pkg.engines.node).toBe(SUPPORTED_NODE);
   });
+
+  it('applies the default of a required step missing from --selection instead of failing', async () => {
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    const { runner: _runner, ...choices } = defaultSelection(catalog, project).choices;
+    const file = join(tmp, 'no-runner.json');
+    writeFileSync(file, JSON.stringify({ project, structure: 'single', choices }));
+    const out = join(tmp, 'out-no-runner');
+    const c = capture();
+    expect(await run(['generate', '--selection', file, '--out', out], c.io)).toBe(0);
+    expect(c.err()).toBe('');
+    expect(existsSync(join(out, 'demo-tests', 'pom.xml'))).toBe(true);
+  });
 });

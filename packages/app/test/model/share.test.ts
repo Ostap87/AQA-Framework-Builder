@@ -60,4 +60,10 @@ describe('share link', () => {
     expect(JSON.parse(decompressFromEncodedURIComponent(body))).toEqual(big);
     expect(fromShareHash(hash, smallCatalog)).toEqual({ ok: false, error: uiMessage('error.share.invalid') });
   });
+
+  it('applies the default of a required step missing from the shared selection', () => {
+    const shared = { ...selection, choices: { web: ['selenide'] } };
+    const r = fromShareHash(toShareHash(shared), smallCatalog);
+    expect(r).toEqual({ ok: true, selection: { ...shared, choices: { build: ['maven'], web: ['selenide'] } }, dropped: [] });
+  });
 });

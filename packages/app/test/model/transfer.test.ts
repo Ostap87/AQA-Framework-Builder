@@ -100,4 +100,20 @@ describe('exportJson / importJson', () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.selection.project).toEqual(DEFAULT_PROJECT);
   });
+
+describe('importJson: missing required step', () => {
+  const noBuild = { project: DEFAULT_PROJECT, structure: 'single' as const, choices: { logging: ['slf4j'] } };
+
+  it('applies the default for the envelope, a bare selection and a framework-builder.json stamp', () => {
+    const texts = [
+      exportJson(noBuild, 'test-1'),
+      JSON.stringify(noBuild),
+      JSON.stringify({ generatorVersion: '0.1.0', catalogVersion: 'test-1', selection: noBuild }),
+    ];
+    for (const text of texts) {
+      const r = importJson(text, smallCatalog);
+      expect(r).toEqual({ ok: true, selection: { ...noBuild, choices: { build: ['maven'], logging: ['slf4j'] } }, dropped: [] });
+    }
+  });
+});
 });

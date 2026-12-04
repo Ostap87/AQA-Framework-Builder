@@ -263,23 +263,16 @@ describe('Project step', () => {
     expect(stored().selection.project.includeExamples).toBe(false);
   });
 
-  it('lists a step issue with a control that opens its step', async () => {
-    // Only reachable through stored or imported data: the UI cannot clear a required single step.
+  it('falls back to the default for a required step missing from stored data, without listing an issue', () => {
+    // A selection saved before a step existed (or edited by hand) has no choice for it.
     seed((s) => {
       const { build: _build, ...choices } = s.choices;
       return { ...s, choices };
     });
-    const { user } = renderApp();
-    const issues = issueList()!;
-    const title = bundledCatalog.steps.find((s) => s.id === 'build')!.title.en;
-    expect(issues.textContent).toContain(`${title}: Nothing is chosen, but this step is required.`);
-    // The runner that needs a Java version is disabled now; its fix is in the same step.
-    expect(issues.textContent).toContain('JUnit 6 is not available: JUnit 6 requires Java 17 or higher at runtime.');
-    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
-    const links = within(issues).getAllByRole('button', { name: `Go to step ${title}` });
-    expect(links).toHaveLength(2);
-    await user.click(links[0]!);
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: title }));
+    renderApp();
+    expect(issueList()).toBeNull();
+    expect(buildButton().getAttribute('aria-disabled')).not.toBe('true');
+    expect(stored().selection.choices['build']).toEqual(initialState(bundledCatalog).selection.choices['build']);
   });
 });
 

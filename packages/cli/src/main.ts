@@ -2,7 +2,7 @@
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
+import { applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
 import type { SelectionIssue } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
@@ -115,7 +115,7 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   let tree: FileTree;
   const artifactId = selection.project.artifactId;
   try {
-    tree = generate(resolve(catalog, selection), templates, { generatorVersion: GENERATOR_VERSION });
+    tree = generate(resolve(catalog, applyRequiredDefaults(catalog, selection)), templates, { generatorVersion: GENERATOR_VERSION });
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) io.stderr(`${formatIssue(issue)}\n`);
