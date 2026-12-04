@@ -3,10 +3,11 @@ import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { XMLParser } from 'fast-xml-parser';
 import { resolve, validateSelection } from '@fb/engine';
-import type { Catalog, Selection } from '@fb/engine';
+import type { Catalog } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
 import type { TemplateSource } from '../src/template-source.ts';
+import { readCombo } from '../../../harness/combo.mjs';
 
 const REPO = join(import.meta.dirname, '../../..');
 const COMBOS = join(REPO, 'harness/combos');
@@ -85,7 +86,8 @@ describe('generated POMs have unique plugin and dependency keys (Maven warns "mu
   });
 
   it.each(comboNames)('%s', (name) => {
-    const selection = JSON.parse(readFileSync(join(COMBOS, `${name}.json`), 'utf8')) as Selection;
+    // Without the harness-only `expect` block: the selection the harness generates from.
+    const { selection } = readCombo(join(COMBOS, `${name}.json`));
     expect(validateSelection(catalog, selection)).toEqual([]);
     const tree = generate(resolve(catalog, selection), templates, { generatorVersion: '0.1.0' });
     const poms = [...tree.keys()].filter((p) => p === 'pom.xml' || p.endsWith('/pom.xml'));

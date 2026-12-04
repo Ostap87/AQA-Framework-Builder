@@ -137,6 +137,27 @@ describe('real java catalog slice', () => {
     expect(urls('serenity')).toContain('https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml');
   });
 
+  it('pins every explicit Jackson 2 version (e.g. the Cucumber jackson-bom) to the jackson2 option version', async () => {
+    // Two version properties (jackson.version, jackson-bom.version) end up in one POM next to REST Assured: if they
+    // drifted, the explicit jackson-databind entry would override the BOM and mix Jackson lines on one classpath.
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const jackson2 = catalog.options.find((o) => o.id === 'jackson2');
+    const jackson2Versions = new Set(jackson2?.versions.map((v) => v.version));
+    expect(jackson2Versions.size).toBe(1);
+    const pinned = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) =>
+        v.artifacts
+          .filter((a) => a.groupId.startsWith('com.fasterxml.jackson') && a.version !== undefined)
+          .map((a) => [o.id, v.version, `${a.groupId}:${a.artifactId}`, a.version]),
+      ),
+    );
+    // The Cucumber 8 variants (JUnit 6 and TestNG) carry the jackson-bom import.
+    expect(pinned.filter(([id, , ga]) => id === 'cucumber' && ga === 'com.fasterxml.jackson:jackson-bom')).toHaveLength(2);
+    for (const [id, variant, ga, version] of pinned) {
+      expect(jackson2Versions.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
+    }
+  });
+
   describe('option texts describe only what is generated', () => {
     const textOf = async (id: string, field: 'summary' | 'details'): Promise<{ en: string; uk: string }> => {
       const option = (await loadCatalogFromDir(catalogDir)).options.find((o) => o.id === id);

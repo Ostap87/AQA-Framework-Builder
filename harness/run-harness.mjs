@@ -12,12 +12,13 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true }
-//   The smoke run must execute more than 0, at least `smokeTestsMin` and at most `smokeTestsMax` tests (Surefire
-//   XML reports of every module; skipped tests do not count). With `fullRunExceedsSmoke`, a second run without a
+//   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
+//   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve as resolvePath } from 'node:path';
+import { readCombo } from './combo.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -79,7 +80,7 @@ function logTail(logPath) {
 }
 
 async function runCombo(name) {
-  const { expect, ...selection } = JSON.parse(readFileSync(join(COMBOS_DIR, `${name}.json`), 'utf8'));
+  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
   const problems = expectProblems(expect);
   if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   const buildOption = selection.choices?.build?.[0] ?? '';
@@ -125,11 +126,12 @@ async function runCombo(name) {
 
   const maven = await mvnw(MAVEN_GOALS);
   if (maven.code !== 0) return mavenFailure(maven, 'smoke run');
-  if (expect === undefined) return { result: 'PASS' };
-
+  // Every combo: a smoke run that passes because it ran nothing proves nothing.
   const smoke = executedTests(projectDir);
-  const counts = [`smoke: ${smoke} tests`];
   if (smoke === 0) return fail('the smoke run executed no tests');
+  const counts = [`smoke: ${smoke} tests`];
+  if (expect === undefined) return { result: 'PASS', note: counts.join(', ') };
+
   if (expect.smokeTestsMin !== undefined && smoke < expect.smokeTestsMin) {
     return fail(`the smoke run executed ${smoke} tests, expected at least ${expect.smokeTestsMin}`);
   }
