@@ -1,0 +1,138 @@
+import type { I18n, ProjectInfo } from './types.ts';
+
+// Ukrainian transliteration: KMU resolution No. 55 (2010-01-27).
+const UK_SIMPLE: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'y', і: 'i',
+  к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f',
+  х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch',
+  // Russian-only letters, so mixed input does not vanish.
+  ы: 'y', э: 'e', ъ: '',
+};
+// Letters with a word-initial form and a form elsewhere: [initial, other].
+const UK_POSITIONAL: Record<string, [string, string]> = {
+  є: ['ye', 'ie'], ї: ['yi', 'i'], й: ['y', 'i'], ю: ['yu', 'iu'], я: ['ya', 'ia'],
+};
+const APOSTROPHES = new Set(["'", '\u2019', '\u02BC', 'ь']);
+
+function transliterate(input: string): string {
+  const s = Array.from(input.normalize('NFC').toLowerCase());
+  let out = '';
+  let prevLetter = false; // apostrophes and soft sign do not break a word
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i] as string;
+    if (APOSTROPHES.has(ch)) continue;
+    if (ch === 'з' && s[i + 1] === 'г') {
+      out += 'zgh';
+      i++;
+      prevLetter = true;
+      continue;
+    }
+    const positional = UK_POSITIONAL[ch];
+    if (positional) {
+      out += positional[prevLetter ? 1 : 0];
+      prevLetter = true;
+    } else if (ch in UK_SIMPLE) {
+      out += UK_SIMPLE[ch];
+      prevLetter = true;
+    } else {
+      const ascii = ch.normalize('NFKD').replace(/[^\x00-\x7f]/g, '');
+      out += ascii;
+      prevLetter = /\p{L}/u.test(ch);
+    }
+  }
+  return out;
+}
+
+export function deriveArtifactId(name: string): string {
+  return transliterate(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^[^a-z]+/, '')
+    .slice(0, 64)
+    .replace(/-+$/, '');
+}
+
+const JAVA_KEYWORDS = new Set([
+  'abstract', 'assert', 'boolean', 'break', 'byte', 'case', 'catch', 'char', 'class', 'const',
+  'continue', 'default', 'do', 'double', 'else', 'enum', 'extends', 'final', 'finally', 'float',
+  'for', 'goto', 'if', 'implements', 'import', 'instanceof', 'int', 'interface', 'long', 'native',
+  'new', 'package', 'private', 'protected', 'public', 'return', 'short', 'static', 'strictfp',
+  'super', 'switch', 'synchronized', 'this', 'throw', 'throws', 'transient', 'try', 'void',
+  'volatile', 'while', '_', 'true', 'false', 'null',
+]);
+
+export function derivePackage(groupId: string, artifactId: string): string {
+  const segments = [...groupId.split('.'), artifactId.replace(/-/g, '')].filter((s) => s !== '');
+  return segments.map((s) => (JAVA_KEYWORDS.has(s) || /^[0-9]/.test(s) ? `_${s}` : s)).join('.');
+}
+
+const GROUP_ID = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+const ARTIFACT_ID = /^[a-z][a-z0-9-]{1,63}$/;
+const JAVA_IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
+const ENVIRONMENT = /^[a-z][a-z0-9-]*$/;
+
+export function validateProject(p: ProjectInfo): { field: keyof ProjectInfo; message: I18n }[] {
+  const errors: { field: keyof ProjectInfo; message: I18n }[] = [];
+  const add = (field: keyof ProjectInfo, en: string, uk: string) =>
+    errors.push({ field, message: { en, uk } });
+
+  if (p.name.trim() === '') {
+    add('name', 'Project name must not be empty.', 'Назва проєкту не може бути порожньою.');
+  }
+  if (!ARTIFACT_ID.test(p.artifactId)) {
+    add(
+      'artifactId',
+      'Artifact ID must be 2-64 characters: lowercase letters, digits and dashes, starting with a letter.',
+      'Artifact ID має містити 2-64 символи: малі латинські літери, цифри та дефіси, починатися з літери.',
+    );
+  }
+  if (!GROUP_ID.test(p.groupId)) {
+    add(
+      'groupId',
+      'Group ID must be a dotted lowercase name with at least two segments, for example com.example.',
+      'Group ID має бути іменем з малих літер, розділеним крапками, щонайменше з двох частин, наприклад com.example.',
+    );
+  }
+  const segments = p.basePackage.split('.');
+  const badSegment = segments.find((s) => !JAVA_IDENT.test(s) || JAVA_KEYWORDS.has(s));
+  if (badSegment !== undefined) {
+    add(
+      'basePackage',
+      badSegment === ''
+        ? 'Base package must be a dotted list of valid Java identifiers.'
+        : `Base package segment "${badSegment}" is not a valid Java identifier or is a reserved word.`,
+      badSegment === ''
+        ? 'Базовий пакет має бути списком коректних Java-ідентифікаторів через крапку.'
+        : `Частина базового пакета "${badSegment}" не є коректним Java-ідентифікатором або є зарезервованим словом.`,
+    );
+  }
+  if (!SEMVER.test(p.version)) {
+    add(
+      'version',
+      'Version must follow semantic versioning, for example 1.0.0 or 1.0.0-SNAPSHOT.',
+      'Версія має відповідати семантичному версіюванню, наприклад 1.0.0 або 1.0.0-SNAPSHOT.',
+    );
+  }
+  if (p.environments.length === 0) {
+    add(
+      'environments',
+      'At least one environment is required.',
+      'Потрібне щонайменше одне середовище.',
+    );
+  } else {
+    const bad = p.environments.find((e) => !ENVIRONMENT.test(e));
+    if (bad !== undefined) {
+      add(
+        'environments',
+        `Environment "${bad}" must use lowercase letters, digits and dashes, starting with a letter.`,
+        `Середовище "${bad}" має містити малі літери, цифри та дефіси і починатися з літери.`,
+      );
+    }
+    const dup = p.environments.find((e, i) => p.environments.indexOf(e) !== i);
+    if (dup !== undefined) {
+      add('environments', `Environment "${dup}" is listed more than once.`, `Середовище "${dup}" вказано більше одного разу.`);
+    }
+  }
+  return errors;
+}

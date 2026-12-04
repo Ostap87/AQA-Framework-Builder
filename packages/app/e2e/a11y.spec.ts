@@ -1,0 +1,38 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { navButton, openApp, STEP_TITLES, stepHeading } from './helpers.ts';
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function violations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  // Only the fields that identify a violation, so a failure prints a readable diff.
+  return results.violations.map((v) => ({
+    id: v.id,
+    impact: v.impact,
+    help: v.help,
+    targets: v.nodes.map((n) => n.target.join(' ')),
+  }));
+}
+
+for (const [index, title] of [...STEP_TITLES, 'Project'].entries()) {
+  test(`step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
+    await openApp(page);
+    await navButton(page, title).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    // The Project step's file tree loads on demand; check the page once it is there.
+    if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+}
+
+test('the Project step (uk) has no axe violations', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await navButton(page, 'Проєкт', 'Кроки майстра').click();
+  await expect(stepHeading(page)).toHaveText('Проєкт');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.locator('.file-tree')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});

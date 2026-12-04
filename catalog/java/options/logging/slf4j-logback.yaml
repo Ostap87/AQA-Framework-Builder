@@ -1,0 +1,49 @@
+id: slf4j-logback
+step: logging
+name: SLF4J + Logback
+summary:
+  en: >-
+    SLF4J 2 as the logging API with Logback 1.6 as the implementation, the default logging setup.
+    Logs go to the console and to target/logs, with the test name in the MDC.
+  uk: >-
+    SLF4J 2 як API логування і Logback 1.6 як реалізація — налаштування логування за замовчуванням.
+    Логи пишуться в консоль і в target/logs, назва тесту передається через MDC.
+details:
+  en: >-
+    Why chosen: SLF4J is the common logging facade, and Logback 1.6 is the current line (1.5 is
+    legacy; 1.6.0 is a drop-in replacement for 1.5.x). Both are actively maintained and free:
+    SLF4J under MIT, Logback dual-licensed under EPL-2.0 / LGPL-2.1. Logback needs Java 11 or newer.
+    When not: your organisation has standardised on Log4j 2 (2.26.x) as the logging backend.
+  uk: >-
+    Чому обирають: SLF4J — загальноприйнятий фасад логування, а Logback 1.6 — актуальна лінія (1.5 —
+    legacy; 1.6.0 замінює 1.5.x без змін у коді). Обидві бібліотеки активно підтримуються й безкоштовні:
+    SLF4J — під MIT, Logback — під подвійною ліцензією EPL-2.0 / LGPL-2.1. Logback потребує Java 11
+    або новішої. Коли не підходить: у вашій організації стандартом є Log4j 2 (2.26.x).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT AND (EPL-2.0 OR LGPL-2.1-only)
+  note:
+    en: SLF4J is MIT-licensed; Logback is dual-licensed under EPL-2.0 or LGPL-2.1.
+    uk: SLF4J має ліцензію MIT; Logback — подвійну ліцензію EPL-2.0 або LGPL-2.1.
+default: true
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.6.8
+    artifacts:
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+      - groupId: ch.qos.logback
+        artifactId: logback-classic
+        scope: compile
+templates:
+  - logging-logback
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://www.slf4j.org/news.html
+  - https://logback.qos.ch/news.html

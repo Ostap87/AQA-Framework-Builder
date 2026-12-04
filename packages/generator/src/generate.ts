@@ -1,0 +1,255 @@
+/**
+ * Turns a `ResolvedProject` plus a template tree into the files of the generated project.
+ *
+ * Template folders are the `templates` of every resolved option (catalog order, each folder once).
+ * Inside a folder:
+ * - `src/main/**` goes to the option's library module: multi-module → `framework-ui` for ui options,
+ *   `framework-api` for api options, `framework-core` for all others (core-, root- and tests-kind);
+ *   single-module → the project root.
+ * - `src/test/**` goes to the tests modules of the option: for ui / api options the tests modules of that
+ *   kind (`ui-tests` / `api-tests`, so UI and API examples are not duplicated into `e2e-tests`), for all
+ *   other options every tests module (`*-tests`); multi-module without tests modules → `framework-core`;
+ *   single-module → the project root.
+ * - `pom/<target>/<section>.xml[.hbs]` is a POM fragment, never emitted as a file. `<section>` is
+ *   `plugins` (→ `<build><plugins>`), `profiles` (→ `<profiles>`) or `dependencies` (→ `<dependencies>`);
+ *   `<target>` is `root` (the project root POM), `library` (the option's library module, as for
+ *   `src/main`) or `tests` (the option's tests modules, as for `src/test`). In single-module all targets are
+ *   the root POM. Fragments are appended in option order.
+ * - Everything else (README.md, mvnw*, .mvn/, dotfiles, .github/, ...) goes to the project root only.
+ *
+ * File names may contain the tokens `{{packagePath}}` (base package as a path) and `{{env}}` (one file
+ * per environment). `*.hbs` files are rendered with a `TemplateContext` (the target module as `module`)
+ * and lose the suffix; a rendered file or fragment that is blank is skipped, so whole files can be made
+ * conditional with `{{#if}}`. Other files are copied verbatim. Line endings are normalized: CRLF for
+ * `*.cmd` / `*.bat`, LF otherwise, whatever the template checkout uses. `mvnw` and `*.sh` get mode 0755.
+ * Every module's `pom.xml` comes from `buildPom`. Output paths are POSIX, relative to the project root.
+ */
+import type { ModuleNode, Option, ResolvedProject } from '@fb/engine';
+import { buildPom, versionProperties } from './pom.ts';
+import type { PomFragments } from './pom.ts';
+import { renderTemplate } from './render.ts';
+import type { StackEntry, TemplateContext } from './render.ts';
+import type { TemplateSource } from './template-source.ts';
+
+export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
+
+export interface GeneratorMeta {
+  generatorVersion: string;
+}
+
+const EXECUTABLE = 0o755;
+const PATH_TOKENS = new Set(['packagePath', 'env']);
+const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies)\.xml(?:\.hbs)?$/;
+
+function walk(node: ModuleNode): ModuleNode[] {
+  return [node, ...node.children.flatMap(walk)];
+}
+
+const isTestsModule = (m: ModuleNode): boolean => m.kind.startsWith('tests-');
+
+interface Placement {
+  root: ModuleNode;
+  library(option: Option): ModuleNode;
+  tests(option: Option): ModuleNode[];
+}
+
+function placement(resolved: ResolvedProject): Placement {
+  const root = resolved.modules;
+  if (resolved.structure === 'single') return { root, library: () => root, tests: () => [root] };
+  const all = walk(root);
+  const core = all.find((m) => m.kind === 'core');
+  if (!core) throw new Error('Multi-module project has no core module.');
+  const byKind = (kind: ModuleNode['kind']): ModuleNode => all.find((m) => m.kind === kind) ?? core;
+  const tests = all.filter(isTestsModule);
+  const everyTests = tests.length ? tests : [core];
+  return {
+    root,
+    library: (option) => (option.module === 'ui' || option.module === 'api' ? byKind(option.module) : core),
+    tests: (option) => {
+      const domain = option.module === 'ui' || option.module === 'api' ? `tests-${option.module}` : undefined;
+      const own = tests.filter((m) => m.kind === domain);
+      return own.length ? own : everyTests;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- README helpers
+
+const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
+  root: 'parent POM: versions, plugins, profiles',
+  group: 'aggregator POM',
+  core: 'configuration, demo SUT, shared code',
+  ui: 'UI library: browser setup, page objects',
+  api: 'API library: client, services, models, stubs',
+  'tests-ui': 'UI tests',
+  'tests-api': 'API tests',
+  'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
+};
+
+/** Notes that differ when the example layer (demo SUT, API stubs, example tests) is omitted. */
+const NO_EXAMPLES_NOTES: Partial<Record<ModuleNode['kind'], string>> = {
+  core: 'configuration, shared code',
+  api: 'API library: client',
+};
+
+function structureTree(resolved: ResolvedProject): string {
+  const root = resolved.modules;
+  const single = resolved.structure === 'single';
+  const examples = resolved.project.includeExamples;
+  const note = (kind: ModuleNode['kind']): string => (examples ? undefined : NO_EXAMPLES_NOTES[kind]) ?? MODULE_NOTES[kind];
+  const rows: [string, string][] = [[`${root.name}/`, single ? 'pom.xml, Maven Wrapper' : MODULE_NOTES.root]];
+  if (single) {
+    const entries: [string, string][] = [
+      ['src/main/java/', examples ? 'framework code: configuration, demo SUT' : 'framework code: configuration'],
+      ['src/main/resources/', examples ? 'config/<env>.properties, demo SUT pages' : 'config/<env>.properties'],
+      ['src/test/java/', 'tests and runner integration'],
+      ['src/test/resources/', 'runner and logging configuration'],
+    ];
+    entries.forEach(([name, note], i) => rows.push([`${i === entries.length - 1 ? '└── ' : '├── '}${name}`, note]));
+  } else {
+    const visit = (node: ModuleNode, prefix: string): void => {
+      node.children.forEach((child, i) => {
+        const last = i === node.children.length - 1;
+        rows.push([`${prefix}${last ? '└── ' : '├── '}${child.name}/`, note(child.kind)]);
+        visit(child, `${prefix}${last ? '    ' : '│   '}`);
+      });
+    };
+    visit(root, '');
+  }
+  const width = Math.max(...rows.map(([name]) => name.length)) + 2;
+  return rows.map(([name, note]) => `${name.padEnd(width)}${note}`.trimEnd()).join('\n');
+}
+
+function stack(resolved: ResolvedProject): StackEntry[] {
+  return resolved.options.map(({ option, variant }) => ({
+    id: option.id,
+    name: option.name,
+    summary: option.summary.en.replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|'),
+    version: variant.version,
+  }));
+}
+
+// ---------------------------------------------------------------- generation
+
+function expandPath(path: string, sourcePath: string): (values: Record<string, string>) => string {
+  for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
+    if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
+  }
+  return (values) => path.replace(/\{\{(\w+)\}\}/g, (_, name: string) => values[name]!);
+}
+
+function normalizeLineEndings(path: string, content: string): string {
+  const lf = content.replace(/\r\n?/g, '\n');
+  return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
+}
+
+const join = (dir: string, path: string): string => (dir ? `${dir}/${path}` : path);
+
+export function generate(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
+  const { project } = resolved;
+  const where = placement(resolved);
+  const defaultEnv = project.environments[0];
+  if (defaultEnv === undefined) throw new Error('Project has no environments.');
+
+  const base: Omit<TemplateContext, 'module' | 'env'> = {
+    project,
+    javaVersion: resolved.javaVersion,
+    runner: resolved.runner,
+    has: Object.fromEntries(resolved.options.map((o) => [o.option.id, true])),
+    root: resolved.modules,
+    versions: versionProperties(resolved),
+    packagePath: project.basePackage.replace(/\./g, '/'),
+    defaultEnv,
+    generatorVersion: meta.generatorVersion,
+    catalogVersion: resolved.catalogVersion,
+    selection: resolved.selection,
+    stack: stack(resolved),
+    structureTree: structureTree(resolved),
+  };
+  const context = (module: ModuleNode, env = defaultEnv): TemplateContext => ({ ...base, module, env });
+
+  const files: FileTree = new Map();
+  const fragments = new Map<ModuleNode, PomFragments>();
+  const fragmentsOf = (m: ModuleNode): PomFragments => {
+    let f = fragments.get(m);
+    if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [] }));
+    return f;
+  };
+
+  const emit = (path: string, content: string, source: string): void => {
+    if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
+    const name = path.slice(path.lastIndexOf('/') + 1);
+    const mode = name === 'mvnw' || name.endsWith('.sh') ? EXECUTABLE : undefined;
+    files.set(path, mode === undefined ? { content } : { content, mode });
+  };
+
+  const seen = new Set<string>();
+  for (const { option } of resolved.options) {
+    for (const folder of option.templates ?? []) {
+      if (seen.has(folder)) continue;
+      seen.add(folder);
+      let paths: string[];
+      try {
+        paths = templates.list(folder);
+      } catch {
+        paths = [];
+      }
+      if (paths.length === 0) {
+        throw new Error(`Template folder "${folder}" required by option "${option.id}" does not exist or is empty.`);
+      }
+
+      for (const source of [...paths].sort()) {
+        const rel = source.slice(folder.length + 1);
+        const isTemplate = rel.endsWith('.hbs');
+        const render = (module: ModuleNode, env?: string): string => {
+          const raw = templates.read(source);
+          return isTemplate ? renderTemplate(raw, context(module, env)) : raw;
+        };
+
+        if (rel.startsWith('pom/')) {
+          const match = FRAGMENT.exec(rel);
+          if (!match) {
+            throw new Error(
+              `Unknown POM fragment "${source}": expected pom/<root|library|tests>/<plugins|profiles|dependencies>.xml[.hbs].`,
+            );
+          }
+          const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof PomFragments];
+          const modules =
+            target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);
+          for (const module of modules) {
+            const xml = render(module);
+            if (xml.trim() !== '') fragmentsOf(module)[section].push(xml);
+          }
+          continue;
+        }
+
+        const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
+        const expand = expandPath(outRel, source);
+        const modules = rel.startsWith('src/main/')
+          ? [where.library(option)]
+          : rel.startsWith('src/test/')
+            ? where.tests(option)
+            : [where.root];
+        const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+        for (const module of modules) {
+          for (const env of envs) {
+            const content = render(module, env);
+            if (isTemplate && content.trim() === '') continue;
+            const path = join(module.dir, expand({ packagePath: base.packagePath, env }));
+            emit(path, normalizeLineEndings(path, content), source);
+          }
+        }
+      }
+    }
+  }
+
+  const poms: FileTree = new Map();
+  for (const module of walk(resolved.modules)) {
+    const xml = buildPom(resolved, module, fragments.get(module) ?? { plugins: [], profiles: [], dependencies: [] });
+    poms.set(join(module.dir, 'pom.xml'), { content: xml });
+  }
+  for (const path of files.keys()) {
+    if (poms.has(path)) throw new Error(`A template produces "${path}", which is generated from the module tree.`);
+  }
+  return new Map([...poms, ...files]);
+}

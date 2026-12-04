@@ -1,0 +1,7 @@
+id: logging
+order: 6
+title:
+  en: Logging
+  uk: Логування
+select: single
+required: false

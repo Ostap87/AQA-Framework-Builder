@@ -1,0 +1,187 @@
+# {{project.name}}
+
+{{project.description}}
+
+Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else}}JUnit 6{{/if}}.
+Group `{{project.groupId}}`, artifact `{{project.artifactId}}`, version `{{project.version}}`, base package `{{project.basePackage}}`.
+
+## Prerequisites
+
+- **JDK {{javaVersion}}** or newer on the `PATH` or in `JAVA_HOME` (check with `java -version`). The build stops
+  with a clear message on an older JDK (Maven Enforcer).
+- **No Maven installation needed**: the Maven Wrapper (`mvnw`, `mvnw.cmd`) downloads Maven 3.9.16 on the first run.
+- Internet access on the first run, to download Maven and the dependencies (cached afterwards).
+
+## Quick start
+
+macOS, Linux, Git Bash:
+
+```bash
+./mvnw test -Psmoke -Denv={{defaultEnv}}
+```
+
+Windows (PowerShell or Command Prompt):
+
+```bat
+.\mvnw.cmd test -Psmoke -Denv={{defaultEnv}}
+```
+
+{{#if project.includeExamples}}
+The smoke tests need no external system: they run against an embedded demo application (`DemoSut`, a JDK HTTP
+server on a free local port){{#if has.rest-assured}} and local API stubs (WireMock){{/if}}.
+{{else}}
+The project was generated without example tests: the smoke suite checks the framework configuration
+(`FrameworkSmokeTest`) and needs no external system. Add your own tests as described under "Project structure".
+{{/if}}
+{{#if has.playwright}}
+Playwright downloads its browsers on the first run.
+{{/if}}
+{{#if has.selenium}}
+Selenium tests use Chrome; if Chrome is not installed, Selenium Manager downloads Chrome for Testing on the first run.
+{{/if}}
+
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
+
+## Project structure
+
+```text
+{{structureTree}}
+```
+
+{{#if project.includeExamples}}
+Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, the demo
+application in `core`, tests and the runner integration (`BaseTest`) in `tests`.
+{{#if has.playwright}}
+Playwright browser setup (`PlaywrightFactory`) and page objects are in `ui.playwright`, its tests in `tests.ui.playwright`.
+{{/if}}
+{{#if has.selenium}}
+Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`, its tests in `tests.ui.selenium`.
+{{/if}}
+{{#if has.rest-assured}}
+The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`, the API
+tests in `tests.api`.
+{{/if}}
+{{else}}
+Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, tests and the
+runner integration (`BaseTest`, extend it in your tests) in `tests`.
+{{#if has.playwright}}
+Playwright browser setup (`PlaywrightFactory`) and the page object base class (`BasePage`) are in `ui.playwright`;
+put your page objects next to it and UI tests, extending `PlaywrightTest`, in `tests.ui.playwright`.
+{{/if}}
+{{#if has.selenium}}
+Selenium WebDriver setup (`DriverFactory`) and the page object base class (`BasePage`) are in `ui.selenium`; put
+your page objects next to it and UI tests, extending `SeleniumTest`, in `tests.ui.selenium`.
+{{/if}}
+{{#if has.rest-assured}}
+The API client (`ApiClient`, built with `ApiClient.create()`) is in `api`; put services and models next to it and
+API tests in `tests.api`.
+{{/if}}
+{{/if}}
+
+## Technology stack
+
+| Component | What it does | Version |
+| --- | --- | --- |
+{{#each stack}}
+| {{name}} | {{summary}} | {{version}} |
+{{/each}}
+
+All versions are defined once, in the root `pom.xml` (`<properties>`, `<dependencyManagement>`,
+`<pluginManagement>`); module POMs declare dependencies without versions.
+
+## Environments and configuration
+
+Each environment has its own file under `src/main/resources/config/`{{#if root.children.length}} of the framework core module{{/if}}:
+
+{{#each project.environments}}
+- `{{this}}`: `config/{{this}}.properties`
+{{/each}}
+
+Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in this order, the first
+non-blank one wins:
+
+1. JVM system property: `-Dbase.url=https://...`
+2. Environment variable, upper case with underscores: `BASE_URL`
+3. The selected `config/<env>.properties` file
+
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
+`Config` / `ConfigLoader`.
+{{#if project.includeExamples}}
+{{#if (or has.playwright has.selenium)}}
+
+`demo.sut.enabled` chooses the target of the example tests. With `true` (the default) the page objects open the
+embedded demo application{{#if has.rest-assured}} and `ApiClient.create()` calls the local API stubs{{/if}}; with `false`
+they use `base.url`{{#if has.rest-assured}} and `api.base.url`{{/if}} of the selected environment (adapt the page objects
+{{#if has.rest-assured}}and services {{/if}}to your product first). `FrameworkSmokeTest` always checks the embedded demo
+application itself.
+{{else if has.rest-assured}}
+
+`demo.sut.enabled` chooses the target of the example API tests. With `true` (the default) `ApiClient.create()` calls
+the local API stubs; with `false` it uses `api.base.url` of the selected environment (adapt the services to your
+product first). `FrameworkSmokeTest` always checks the embedded demo application itself.
+{{else}}
+
+`demo.sut.enabled` is reserved for UI and API examples, which this project does not include; `FrameworkSmokeTest`
+always checks the embedded demo application.
+{{/if}}
+{{/if}}
+
+Never put secrets into the properties files or the repository. Provide them as environment variables (locally,
+for example from a git-ignored `.env` file based on `.env.example`; in CI from the secret store).
+
+## Test suites (Maven profiles)
+
+| Command | Runs |
+| --- | --- |
+| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}} |
+| `./mvnw test -Pregression` | All tests |
+| `./mvnw test` | All tests |
+
+Run a single test class with `./mvnw test -Dtest=FrameworkSmokeTest`.
+{{#if has.testng}}
+The suite files `src/test/resources/testng-smoke.xml` and `testng-regression.xml` run the same selections from
+the IDE. Parallel execution is off.
+{{else}}
+Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
+{{/if}}
+{{#if has.slf4j-logback}}
+
+## Logging
+
+SLF4J with Logback. Test logs go to the console and to `target/logs/run.log` of the module that runs the tests,
+each line with the name of the running test (MDC key `testName`). Configure it in
+`src/test/resources/logback-test.xml`.
+{{/if}}
+{{#if has.allure}}
+
+## Reports
+
+Allure Report collects the results of {{#if root.children.length}}all modules{{else}}the tests{{/if}} in `target/allure-results` of the project root
+(set by the root `pom.xml`). After a test run, build and open the report from the project root:
+
+```bash
+./mvnw -N allure:serve
+```
+
+`./mvnw -N allure:report` writes a static report to `target/site/allure-maven-plugin/index.html` instead. `-N` runs the
+goal only in the project root, where the results are. On the first run the Allure Maven plugin downloads its own
+Node.js and Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed.
+{{/if}}
+{{#if has.github-actions}}
+
+## Continuous integration
+
+GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JDK {{javaVersion}} and a Maven cache:
+
+- every pull request: the smoke suite against `{{defaultEnv}}`;
+- nightly at 02:00 UTC: the regression suite against `{{defaultEnv}}`;
+- manually (Actions tab, "Run workflow"): the chosen suite (`smoke` or `regression`) against the chosen environment.
+
+Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports and
+failure screenshots (`test-logs`) as artifacts.
+{{/if}}
+
+---
+
+Generated by AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}. The complete selection is
+recorded in `framework-builder.json`.

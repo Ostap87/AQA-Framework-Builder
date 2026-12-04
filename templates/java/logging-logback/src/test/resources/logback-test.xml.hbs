@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Test logging: the console and target/logs/run.log (overwritten on each run).
+  %X{testName} is the running test, put into the MDC by the runner integration (BaseTest).
+-->
+<configuration>
+  <property name="PATTERN" value="%d{HH:mm:ss.SSS} %-5level [%thread] [%X{testName}] %logger{36} - %msg%n"/>
+
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>${PATTERN}</pattern>
+    </encoder>
+  </appender>
+
+  <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+    <file>target/logs/run.log</file>
+    <append>false</append>
+    <encoder>
+      <pattern>${PATTERN}</pattern>
+    </encoder>
+  </appender>
+
+  <logger name="{{project.basePackage}}" level="DEBUG"/>
+
+  <root level="INFO">
+    <appender-ref ref="CONSOLE"/>
+    <appender-ref ref="FILE"/>
+  </root>
+</configuration>

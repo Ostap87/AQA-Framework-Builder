@@ -1,0 +1,26 @@
+{
+  "name": "aqa-framework-builder",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.3.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json",
+    "fb": "node packages/cli/src/main.ts",
+    "harness": "node harness/run-harness.mjs",
+    "app:dev": "npm run dev -w @fb/app",
+    "app:build": "npm run build -w @fb/app",
+    "app:preview": "npm run preview -w @fb/app --",
+    "app:e2e": "npm run e2e -w @fb/app --"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

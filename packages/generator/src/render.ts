@@ -1,0 +1,71 @@
+import Handlebars from 'handlebars';
+import type { ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
+
+export interface TemplateContext {
+  project: ProjectInfo;
+  javaVersion: number;
+  runner: string;
+  /** Resolved option ids map to `true`; an absent id is falsy in `{{#if has.x}}`. */
+  has: Record<OptionId, boolean>;
+  module: ModuleNode;
+  root: ModuleNode;
+  /** Version property name (as in the root POM `<properties>`, see `versionProperties`) → version. */
+  versions: Record<string, string>;
+  /** `project.basePackage` with `/` separators. */
+  packagePath: string;
+  /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
+  env: string;
+  /** The first configured environment, used when `-Denv` is not given. */
+  defaultEnv: string;
+  generatorVersion: string;
+  catalogVersion: string;
+  /** The selection the project was generated from (recorded in `framework-builder.json`). */
+  selection: Selection;
+  /** Resolved options in catalog order, for documentation; `summary` is safe inside a Markdown table cell. */
+  stack: StackEntry[];
+  /** The project layout as a text tree with a short note per entry (README). */
+  structureTree: string;
+}
+
+export interface StackEntry {
+  id: OptionId;
+  name: string;
+  summary: string;
+  version: string;
+}
+
+const XML_ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
+
+/** Escapes a value for XML text or attribute content. */
+export function escapeXml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => XML_ENTITIES[c] ?? c);
+}
+
+const JAVA_ESCAPES: Record<string, string> = { '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+
+/** Escapes a value for use inside a Java string literal. */
+export function escapeJava(value: string): string {
+  return value.replace(/[\\"\n\r\t]/g, (c) => JAVA_ESCAPES[c] ?? c);
+}
+
+// An isolated instance so the helpers never leak into the global Handlebars object.
+const hbs = Handlebars.create();
+hbs.registerHelper('xml', (value: unknown) => escapeXml(String(value)));
+hbs.registerHelper('java', (value: unknown) => escapeJava(String(value)));
+// `{{#if (or has.a has.b)}}`: true when any argument is truthy (the last argument is Handlebars' options object).
+hbs.registerHelper('or', (...args: unknown[]) => args.slice(0, -1).some(Boolean));
+// `{{minorVersion "1.65.2"}}` -> `1.65`.
+hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
+// `{{json value}}` pretty-prints JSON; `{{json value 1}}` also indents continuation lines one level (2 spaces).
+hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
+  const level = typeof rest[0] === 'number' ? rest[0] : 0;
+  return JSON.stringify(value, null, 2).replace(/\n/g, `\n${'  '.repeat(level)}`);
+});
+
+/**
+ * Renders a Handlebars template. Strict mode: a missing variable throws. No automatic escaping:
+ * use the `xml` / `java` helpers where a value needs it.
+ */
+export function renderTemplate(source: string, ctx: TemplateContext): string {
+  return hbs.compile(source, { strict: true, noEscape: true })(ctx);
+}

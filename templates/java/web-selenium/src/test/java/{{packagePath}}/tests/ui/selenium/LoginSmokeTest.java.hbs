@@ -1,0 +1,49 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.selenium;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.ui.selenium.pages.LoginPage;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Logs in to the demo application with Selenium WebDriver. */
+{{#if has.testng}}
+public class LoginSmokeTest extends SeleniumTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Login (Selenium)")
+class LoginSmokeTest extends SeleniumTest {
+{{/if}}
+
+    /** Fake demo credentials: the demo SUT accepts any non-empty pair. Real ones belong in environment variables. */
+    private static final String DEMO_USERNAME = "demo-user";
+    private static final String DEMO_PASSWORD = "demo-pass";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a user can log in to the demo application")
+    public void userCanLogIn() {
+        LoginPage login = new LoginPage(driver).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        assertEquals(login.message(), "Welcome, " + DEMO_USERNAME + "!");
+    }
+{{else}}
+    @Test
+    @DisplayName("a user can log in to the demo application")
+    void userCanLogIn() {
+        LoginPage login = new LoginPage(driver).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        assertEquals("Welcome, " + DEMO_USERNAME + "!", login.message());
+    }
+{{/if}}
+}
+{{/if}}

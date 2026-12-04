@@ -1,0 +1,89 @@
+export type Lang = 'en' | 'uk';
+export type I18n = Record<Lang, string>;
+export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
+export type OptionId = string; // e.g. 'java-21','junit6','playwright'
+export type ModuleKind = 'core' | 'ui' | 'api' | 'tests-ui' | 'tests-api' | 'tests-e2e' | 'root';
+
+export interface MavenArtifact {
+  groupId: string;
+  artifactId: string;
+  version?: string;
+  scope?: 'compile' | 'test' | 'runtime' | 'provided' | 'import';
+  type?: 'pom' | 'jar';
+}
+
+export interface VersionVariant {
+  label: 'current' | 'previous' | 'newer';
+  version: string;
+  requiresAnyOf?: OptionId[];
+  artifacts: MavenArtifact[];
+}
+
+export interface Constraint {
+  type: 'requiresAnyOf' | 'conflictsWith';
+  options: OptionId[];
+  reason: I18n;
+  fixStep: StepId;
+  alternatives?: OptionId[];
+}
+
+export interface Option {
+  id: OptionId;
+  step: StepId;
+  name: string;
+  summary: I18n;
+  details: I18n;
+  status: 'active' | 'deprecated' | 'hidden';
+  deprecatedNote?: I18n;
+  pricing: { model: 'free' | 'freemium' | 'paid'; note?: I18n };
+  license: { spdx: string; restrictive?: boolean; note?: I18n };
+  default?: boolean;
+  depth: 'full' | 'wired' | 'dependency';
+  module: ModuleKind;
+  constraints?: Constraint[];
+  autoInclude?: OptionId[];
+  versions: VersionVariant[];
+  templates?: string[]; // template folder names under templates/java/
+  verifiedAt: string;
+  sourceUrls: string[];
+  docsUrl?: string;
+}
+
+export interface Step {
+  id: StepId;
+  order: number;
+  title: I18n;
+  select: 'single' | 'multi';
+  required: boolean;
+}
+
+export interface Catalog {
+  catalogVersion: string;
+  language: 'java';
+  steps: Step[];
+  options: Option[];
+}
+
+export interface ProjectInfo {
+  name: string;
+  artifactId: string;
+  groupId: string;
+  basePackage: string;
+  version: string;
+  description: string;
+  environments: string[];
+  includeExamples: boolean;
+}
+
+export interface Selection {
+  project: ProjectInfo;
+  structure: 'single' | 'multi';
+  choices: Record<StepId, OptionId[]>;
+  moduleRenames?: Record<string, string>;
+}
+
+export interface ResolvedOption {
+  option: Option;
+  variant: VersionVariant;
+  auto: boolean;
+}

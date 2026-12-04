@@ -1,0 +1,7 @@
+id: assertions
+order: 5
+title:
+  en: Assertions
+  uk: Assertions
+select: multi
+required: false

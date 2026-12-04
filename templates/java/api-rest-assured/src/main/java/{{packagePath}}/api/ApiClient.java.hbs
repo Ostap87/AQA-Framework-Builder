@@ -1,0 +1,58 @@
+package {{project.basePackage}}.api;
+
+import static io.restassured.RestAssured.given;
+
+{{#if project.includeExamples}}
+import {{project.basePackage}}.core.ApiStubs;
+{{/if}}
+import {{project.basePackage}}.core.config.Config;
+{{#if has.allure}}
+import io.qameta.allure.restassured.AllureRestAssured;
+{{/if}}
+import io.restassured.builder.RequestSpecBuilder;
+import io.restassured.http.ContentType;
+import io.restassured.specification.RequestSpecification;
+
+/**
+ * Entry point for API calls: every request starts from the same base {@link RequestSpecification}
+ * (base URI, JSON{{#if has.allure}}, requests and responses attached to the Allure report{{/if}}). Services build on it.
+ */
+public final class ApiClient {
+
+    private final String baseUri;
+
+    public ApiClient(String baseUri) {
+        this.baseUri = baseUri;
+    }
+
+{{#if project.includeExamples}}
+    /**
+     * A client for the configured target: the local API stubs when {@code demo.sut.enabled=true},
+     * otherwise {@code api.base.url} of the selected environment.
+     */
+    public static ApiClient create() {
+        return new ApiClient(Config.demoSutEnabled() ? ApiStubs.shared().baseUrl() : Config.apiBaseUrl());
+    }
+{{else}}
+    /** A client for {@code api.base.url} of the selected environment. */
+    public static ApiClient create() {
+        return new ApiClient(Config.apiBaseUrl());
+    }
+{{/if}}
+
+    public String baseUri() {
+        return baseUri;
+    }
+
+    /** A new request with the base specification applied. */
+    public RequestSpecification request() {
+        RequestSpecBuilder spec = new RequestSpecBuilder()
+                .setBaseUri(baseUri)
+                .setContentType(ContentType.JSON)
+                .setAccept(ContentType.JSON);
+{{#if has.allure}}
+        spec.addFilter(new AllureRestAssured());
+{{/if}}
+        return given().spec(spec.build());
+    }
+}

@@ -1,0 +1,13 @@
+# Configuration of the "{{env}}" environment, selected with -Denv={{env}}.
+# Any key can be overridden with -D<key>=<value> or an environment variable
+# (base.url -> BASE_URL). Keep secrets out of this file: use environment variables.
+env.name={{env}}
+base.url=https://{{env}}.example.com
+api.base.url=https://api.{{env}}.example.com
+{{#if project.includeExamples}}
+# true: the example UI tests open the embedded demo SUT and the example API tests call local
+# stubs; false: they use base.url / api.base.url above.
+demo.sut.enabled=true
+{{/if}}
+browser.headless=true
+timeout.seconds=10

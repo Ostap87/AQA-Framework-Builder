@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import type { ProjectInfo } from '../src/types.ts';
+import { deriveArtifactId, derivePackage, validateProject } from '../src/project.ts';
+
+const valid: ProjectInfo = {
+  name: 'Insurance Portal Tests',
+  artifactId: 'insurance-portal-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.insurance',
+  version: '1.0.0-SNAPSHOT',
+  description: '',
+  environments: ['dev', 'staging'],
+  includeExamples: true,
+};
+
+const fields = (p: ProjectInfo) => validateProject(p).map((e) => e.field);
+
+describe('deriveArtifactId', () => {
+  it('kebab-cases latin names', () => {
+    expect(deriveArtifactId('Insurance Portal Tests')).toBe('insurance-portal-tests');
+  });
+  it('transliterates Ukrainian (KMU 2010)', () => {
+    expect(deriveArtifactId('Тести Порталу')).toBe('testy-portalu');
+    expect(deriveArtifactId('Єнот')).toBe('yenot');
+    expect(deriveArtifactId('Алушта')).toBe('alushta');
+    expect(deriveArtifactId('Борщ')).toBe('borshch');
+    expect(deriveArtifactId('Згорани')).toBe('zghorany');
+    expect(deriveArtifactId('Гадяч')).toBe('hadiach');
+    expect(deriveArtifactId('Ґанок')).toBe('ganok');
+    expect(deriveArtifactId('Юрій')).toBe('yurii');
+    expect(deriveArtifactId('Київ')).toBe('kyiv');
+    expect(deriveArtifactId('Йосип')).toBe('yosyp');
+    expect(deriveArtifactId('Мар\u02BCяна')).toBe('mariana');
+    expect(deriveArtifactId("Лук'ян")).toBe('lukian');
+    expect(deriveArtifactId('Мілієво')).toBe('miliievo');
+    expect(deriveArtifactId('Харків Цвіт Чай Щука Жук')).toBe('kharkiv-tsvit-chai-shchuka-zhuk');
+  });
+  it('maps Russian-only letters instead of dropping them', () => {
+    expect(deriveArtifactId('Объем экран цены')).toBe('obem-ekran-tseny');
+  });
+  it('strips diacritics and drops other non-ascii', () => {
+    expect(deriveArtifactId('Café Münster')).toBe('cafe-munster');
+    expect(deriveArtifactId('日本 tests')).toBe('tests');
+  });
+  it('collapses dashes and strips leading digits/dashes', () => {
+    expect(deriveArtifactId('2024 class!')).toBe('class');
+    expect(deriveArtifactId('  --My   __ App--  ')).toBe('my-app');
+    expect(deriveArtifactId('a---b')).toBe('a-b');
+  });
+  it('returns empty when nothing is left', () => {
+    expect(deriveArtifactId('')).toBe('');
+    expect(deriveArtifactId('123 !!!')).toBe('');
+  });
+  it('keeps digits after the first letter and caps length at 64', () => {
+    expect(deriveArtifactId('Api v2 tests')).toBe('api-v2-tests');
+    const id = deriveArtifactId('a'.repeat(80));
+    expect(id).toHaveLength(64);
+  });
+});
+
+describe('derivePackage', () => {
+  it('joins group and artifact without dashes', () => {
+    expect(derivePackage('com.example', 'insurance-portal-tests')).toBe('com.example.insuranceportaltests');
+  });
+  it('prefixes keywords and digit-leading segments with underscore', () => {
+    expect(derivePackage('com.acme', 'class')).toBe('com.acme._class');
+    expect(derivePackage('com.int', 'app')).toBe('com._int.app');
+    expect(derivePackage('com.acme', 'a-1')).toBe('com.acme.a1');
+    expect(derivePackage('com.acme', '9x')).toBe('com.acme._9x');
+  });
+});
+
+describe('validateProject', () => {
+  it('accepts a valid project', () => {
+    expect(validateProject(valid)).toEqual([]);
+  });
+  it('flags invalid groupId', () => {
+    expect(fields({ ...valid, groupId: 'Com.Acme' })).toEqual(['groupId']);
+    expect(fields({ ...valid, groupId: 'acme' })).toEqual(['groupId']);
+  });
+  it('flags basePackage with a keyword segment', () => {
+    expect(fields({ ...valid, basePackage: 'com.int.x' })).toEqual(['basePackage']);
+    expect(fields({ ...valid, basePackage: 'com.1x' })).toEqual(['basePackage']);
+    expect(fields({ ...valid, basePackage: '' })).toEqual(['basePackage']);
+  });
+  it('flags non-semver version and accepts SNAPSHOT', () => {
+    expect(fields({ ...valid, version: '1.0' })).toEqual(['version']);
+    expect(validateProject({ ...valid, version: '2.3.4' })).toEqual([]);
+  });
+  it('flags empty, duplicate and malformed environments', () => {
+    expect(fields({ ...valid, environments: [] })).toEqual(['environments']);
+    expect(fields({ ...valid, environments: ['dev', 'dev'] })).toEqual(['environments']);
+    expect(fields({ ...valid, environments: ['Dev'] })).toEqual(['environments']);
+  });
+  it('flags bad artifactId and blank name; description may be empty', () => {
+    expect(fields({ ...valid, artifactId: 'A' })).toEqual(['artifactId']);
+    expect(fields({ ...valid, artifactId: '1abc' })).toEqual(['artifactId']);
+    expect(fields({ ...valid, name: '   ' })).toEqual(['name']);
+    expect(validateProject({ ...valid, description: '' })).toEqual([]);
+  });
+  it('gives natural en and uk messages', () => {
+    const e = validateProject({ ...valid, groupId: 'X' })[0]!;
+    expect(e.message.en).toMatch(/group/i);
+    expect(e.message.uk).toMatch(/[іїєа-я]/);
+    expect(e.message.uk).not.toBe(e.message.en);
+  });
+});

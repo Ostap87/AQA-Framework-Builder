@@ -1,0 +1,67 @@
+id: allure
+step: reports
+name: Allure Report
+summary:
+  en: >-
+    Allure Report, the default test report. When a UI test fails, its screenshot is attached to the
+    report; with REST Assured, every HTTP request and response is attached as well. AspectJ is added
+    automatically.
+  uk: >-
+    Allure Report — звіт за замовчуванням. Коли UI-тест падає, до звіту прикріплюється його скриншот;
+    з REST Assured до звіту потрапляють також усі HTTP-запити й відповіді. AspectJ додається
+    автоматично.
+details:
+  en: >-
+    Why chosen: Allure Java 3.1.1 officially supports both runners of the catalog — JUnit 6 through
+    allure-jupiter and TestNG through allure-testng — and adapter versions are managed through
+    allure-bom. Apache-2.0, monthly releases. Allure Report 3 (Node.js 22.18 or newer) reads the same
+    result files. When not: you already use another reporting system, such as ReportPortal. Allure
+    Java 3 needs Java 17 or newer; the old allure-junit5 artifact does not exist in 3.x.
+  uk: >-
+    Чому обирають: Allure Java 3.1.1 офіційно підтримує обидва раннери каталогу — JUnit 6 через
+    allure-jupiter і TestNG через allure-testng, — а версії адаптерів керуються через allure-bom.
+    Ліцензія Apache-2.0, релізи щомісяця. Allure Report 3 (потрібен Node.js 22.18 або новіший) читає
+    ті самі файли результатів. Коли не підходить: ви вже користуєтеся іншою системою звітів,
+    наприклад ReportPortal. Allure Java 3 потребує Java 17+; старого артефакту allure-junit5 у 3.x немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: core
+autoInclude: [aspectj]
+versions:
+  - label: current
+    version: 3.1.1
+    requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: io.qameta.allure
+        artifactId: allure-bom
+        scope: import
+        type: pom
+      - groupId: io.qameta.allure
+        artifactId: allure-jupiter
+        scope: test
+  - label: current
+    version: 3.1.1
+    requiresAnyOf: [testng]
+    artifacts:
+      - groupId: io.qameta.allure
+        artifactId: allure-bom
+        scope: import
+        type: pom
+      - groupId: io.qameta.allure
+        artifactId: allure-testng
+        scope: test
+templates:
+  - reports-allure
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://github.com/allure-framework/allure-java
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-jupiter/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-testng/maven-metadata.xml
+  - https://allurereport.org/docs/v3/migrate/
+docsUrl: https://github.com/allure-framework/allure-java

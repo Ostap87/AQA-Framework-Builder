@@ -1,0 +1,111 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # Builds the wizard with the GitHub Pages base path and runs the Playwright E2E, axe and privacy checks.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run app:e2e
+
+      - name: Upload the Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            packages/app/playwright-report
+            packages/app/test-results
+          if-no-files-found: ignore
+
+  # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper.
+  harness:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Every JDK gets JAVA_HOME_<N>_X64 (the harness picks the one a combo needs);
+      # the last one listed becomes the default JAVA_HOME.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+          cache: maven
+          # The Maven repository depends on the catalog versions and the POM templates (there is no pom.xml in the repo).
+          cache-dependency-path: |
+            catalog/java/**/*.yaml
+            templates/java/**
+
+      - run: npm ci
+
+      - name: Check that the ZIP keeps mvnw executable and mvnw.cmd in CRLF
+        if: runner.os == 'Linux'
+        run: |
+          node packages/cli/src/main.ts generate --selection harness/combos/defaults-multi.json --out zipcheck --zip
+          cd zipcheck
+          unzip -q defaults-multi.zip
+          test -x defaults-multi/mvnw
+          grep -c $'\r' defaults-multi/mvnw.cmd
+
+      # Playwright for Java downloads browsers on the first run but not the Linux libraries they need.
+      # The npm package of the catalog's Playwright minor version installs them; npx runs it without
+      # adding a dependency to this repository.
+      - name: Install the OS libraries for the Playwright browser
+        if: runner.os == 'Linux'
+        run: |
+          version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
+          npx --yes "playwright@${version}" install-deps chromium
+
+      - run: npm run harness
+        env:
+          # A combo whose JDK is missing fails instead of being skipped.
+          HARNESS_REQUIRE_ALL: '1'
+
+      - name: Upload the harness Maven logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harness-logs-${{ matrix.os }}
+          path: harness/.out/*.log
+          if-no-files-found: ignore

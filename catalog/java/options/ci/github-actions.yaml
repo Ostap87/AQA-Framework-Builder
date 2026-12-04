@@ -1,0 +1,49 @@
+id: github-actions
+step: ci
+name: GitHub Actions
+summary:
+  en: >-
+    GitHub Actions workflow, the default CI: smoke tests on pull requests, a nightly regression run
+    and a manual run with a choice of environment. Maven cache and report artifacts included.
+  uk: >-
+    Workflow GitHub Actions — CI за замовчуванням: smoke-тести на pull request, нічний regression і
+    ручний запуск з вибором середовища. Кеш Maven і артефакти звітів уже налаштовані.
+details:
+  en: >-
+    Why chosen: GitHub is the default code hosting in the wizard, and the workflow lives next to the code.
+    Standard runners are free for public repositories. When not: your code lives on GitLab, Bitbucket
+    or Azure DevOps, or private-repository usage would exceed the free allowance — for private
+    repositories it is now set in dollars ($12 on Free, $18 on Pro/Team per month), not in minutes.
+  uk: >-
+    Чому обирають: GitHub — хостинг коду за замовчуванням у майстрі, і workflow зберігається поруч
+    із кодом. Стандартні runners безкоштовні для публічних репозиторіїв. Коли не підходить: код
+    зберігається в GitLab, Bitbucket чи Azure DevOps, або використання в приватних репозиторіях
+    перевищить безкоштовний ліміт — для них він тепер у доларах ($12 на Free, $18 на Pro/Team
+    щомісяця), а не у хвилинах.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: >-
+      Free standard runners for public repositories; private repositories get a monthly allowance
+      ($12 on Free, $18 on Pro/Team).
+    uk: >-
+      Стандартні runners безкоштовні для публічних репозиторіїв; для приватних діє місячний ліміт
+      ($12 на Free, $18 на Pro/Team).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted GitHub service; the generated workflow file belongs to your project.
+    uk: Хмарний сервіс GitHub; згенерований файл workflow належить вашому проєкту.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - ci-github-actions
+verifiedAt: "2026-12-03"
+sourceUrls:
+  - https://docs.github.com/en/billing/concepts/product-billing/github-actions

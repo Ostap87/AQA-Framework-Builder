@@ -1,0 +1,61 @@
+package {{project.basePackage}}.tests;
+
+{{#if project.includeExamples}}
+import {{project.basePackage}}.core.DemoSut;
+{{/if}}
+{{#if has.slf4j-logback}}
+import java.lang.reflect.Method;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+{{/if}}
+{{#if project.includeExamples}}
+import org.testng.annotations.BeforeClass;
+{{/if}}
+{{#if (or project.includeExamples has.slf4j-logback)}}
+
+{{/if}}
+/**
+{{#if project.includeExamples}}
+ * Base class for tests: starts the shared demo SUT{{#if has.slf4j-logback}} and puts the running test's name into the
+ * logging context{{/if}}. Configuration methods use {@code alwaysRun = true} so that they also run when a suite
+ * selects tests by group.
+{{else}}
+ * Base class for tests{{#if has.slf4j-logback}}: puts the running test's name into the logging context{{/if}}.
+ * Shared setup of your tests goes here; give configuration methods {@code alwaysRun = true} so that they also run
+ * when a suite selects tests by group.
+{{/if}}
+ */
+public abstract class BaseTest {
+{{#if has.slf4j-logback}}
+
+    /** MDC key read by logback-test.xml. */
+    public static final String TEST_NAME_KEY = "testName";
+
+    protected final Logger log = LoggerFactory.getLogger(getClass());
+{{/if}}
+{{#if project.includeExamples}}
+
+    /** The embedded demo application, shared by all tests of this JVM. */
+    protected DemoSut demoSut;
+
+    @BeforeClass(alwaysRun = true)
+    public void startDemoSut() {
+        demoSut = DemoSut.shared();
+    }
+{{/if}}
+{{#if has.slf4j-logback}}
+
+    @BeforeMethod(alwaysRun = true)
+    public void putTestName(Method method) {
+        MDC.put(TEST_NAME_KEY, getClass().getSimpleName() + "." + method.getName());
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void removeTestName() {
+        MDC.remove(TEST_NAME_KEY);
+    }
+{{/if}}
+}

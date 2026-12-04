@@ -1,0 +1,64 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.core;
+
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+
+/**
+ * Local stubs of the API under test: a WireMock server on a free port of the loopback interface, so that the
+ * API smoke tests need no real backend. Add stubs for your own endpoints with {@link #server()}.
+ */
+public final class ApiStubs implements AutoCloseable {
+
+    private static final String LOOPBACK = "127.0.0.1";
+    private static ApiStubs shared;
+
+    private final WireMockServer server;
+
+    private ApiStubs(WireMockServer server) {
+        this.server = server;
+    }
+
+    /** Starts a new stub server with the default stubs. */
+    public static ApiStubs start() {
+        WireMockServer server = new WireMockServer(options().bindAddress(LOOPBACK).dynamicPort());
+        server.start();
+        ApiStubs stubs = new ApiStubs(server);
+        stubs.stubDefaults();
+        return stubs;
+    }
+
+    /** One stub server per JVM: started on first use, stopped when the JVM exits. */
+    public static synchronized ApiStubs shared() {
+        if (shared == null) {
+            shared = start();
+            Runtime.getRuntime().addShutdownHook(new Thread(shared::close, "api-stubs-stop"));
+        }
+        return shared;
+    }
+
+    /** For example {@code http://127.0.0.1:54321}, without a trailing slash. */
+    public String baseUrl() {
+        return "http://" + LOOPBACK + ":" + server.port();
+    }
+
+    /** The WireMock server, for registering more stubs. */
+    public WireMockServer server() {
+        return server;
+    }
+
+    @Override
+    public void close() {
+        server.stop();
+    }
+
+    private void stubDefaults() {
+        server.stubFor(get(urlEqualTo("/users/1"))
+                .willReturn(okJson("{\"id\": 1, \"username\": \"demo-user\", \"displayName\": \"Demo User\", \"active\": true}")));
+    }
+}
+{{/if}}

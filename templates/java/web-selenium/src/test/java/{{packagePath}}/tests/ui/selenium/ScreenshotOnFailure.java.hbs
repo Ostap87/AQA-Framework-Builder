@@ -1,0 +1,75 @@
+package {{project.basePackage}}.tests.ui.selenium;
+
+import {{project.basePackage}}.ui.selenium.DriverFactory;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+import io.qameta.allure.AttachmentOptions;
+import java.io.ByteArrayInputStream;
+{{/if}}
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+{{#if has.testng}}
+import org.testng.IInvokedMethod;
+import org.testng.IInvokedMethodListener;
+import org.testng.ITestResult;
+{{else}}
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
+{{/if}}
+
+/**
+ * Takes a screenshot when a Selenium test fails, before the browser is closed, and saves it as
+ * {@code target/screenshots/<Class>.<method>.png}{{#if has.allure}}; it is also attached to the Allure report{{/if}}.
+{{#if has.testng}}
+ * A method listener runs right after the test method, before {@code @AfterMethod} quits the browser.
+{{/if}}
+ */
+{{#if has.testng}}
+public class ScreenshotOnFailure implements IInvokedMethodListener {
+
+    @Override
+    public void afterInvocation(IInvokedMethod method, ITestResult result) {
+        WebDriver driver = DriverFactory.current();
+        if (!method.isTestMethod() || result.getThrowable() == null || !(driver instanceof TakesScreenshot)) {
+            return;
+        }
+        String name = result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName();
+        try {
+            save(name, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+        } catch (RuntimeException | IOException e) {
+            result.getThrowable().addSuppressed(e);
+        }
+    }
+{{else}}
+public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
+
+    @Override
+    public void handleTestExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
+        WebDriver driver = DriverFactory.current();
+        if (driver instanceof TakesScreenshot) {
+            String name = context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName();
+            try {
+                save(name, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+            } catch (RuntimeException | IOException e) {
+                throwable.addSuppressed(e);
+            }
+        }
+        throw throwable;
+    }
+{{/if}}
+
+    private static void save(String name, byte[] png) throws IOException {
+        Path file = Paths.get("target", "screenshots", name + ".png");
+        Files.createDirectories(file.getParent());
+        Files.write(file, png);
+{{#if has.allure}}
+        Allure.attachment("Screenshot on failure", "image/png", new ByteArrayInputStream(png),
+                AttachmentOptions.withFileExtension("png"));
+{{/if}}
+    }
+}

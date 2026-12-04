@@ -1,0 +1,49 @@
+package {{project.basePackage}}.tests.ui.selenium;
+
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.ui.selenium.DriverFactory;
+import org.openqa.selenium.WebDriver;
+{{#if has.testng}}
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Listeners;
+{{else}}
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+{{/if}}
+
+/** Base of the Selenium tests: a fresh browser per test, and a screenshot when a test fails. */
+{{#if has.testng}}
+@Listeners(ScreenshotOnFailure.class)
+public abstract class SeleniumTest extends BaseTest {
+
+    protected WebDriver driver;
+
+    @BeforeMethod(alwaysRun = true)
+    public void startBrowser() {
+        driver = DriverFactory.start();
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void quitBrowser() {
+        DriverFactory.quit();
+    }
+}
+{{else}}
+@ExtendWith(ScreenshotOnFailure.class)
+public abstract class SeleniumTest extends BaseTest {
+
+    protected WebDriver driver;
+
+    @BeforeEach
+    void startBrowser() {
+        driver = DriverFactory.start();
+    }
+
+    @AfterEach
+    void quitBrowser() {
+        DriverFactory.quit();
+    }
+}
+{{/if}}

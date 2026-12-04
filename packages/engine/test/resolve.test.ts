@@ -1,0 +1,150 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
+import { defaultSelection } from '../src/evaluate.ts';
+import { pickVariant } from '../src/versions.ts';
+import { ResolveError, resolve } from '../src/resolve.ts';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+
+const project: ProjectInfo = {
+  name: 'Demo',
+  artifactId: 'demo',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0',
+  description: 'demo',
+  environments: ['dev'],
+  includeExamples: true,
+};
+
+let catalog: Catalog;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+});
+
+function sel(runner: string, extra: Record<string, string[]> = {}, structure: 'single' | 'multi' = 'single'): Selection {
+  const base = defaultSelection(catalog, project);
+  return { ...base, structure, choices: { ...base.choices, runner: [runner], ...extra } };
+}
+
+const find = (r: ReturnType<typeof resolve>, id: string) => r.options.find((o) => o.option.id === id);
+
+describe('resolve', () => {
+  it('allure with testng picks the allure-testng variant', () => {
+    const r = resolve(catalog, sel('testng', { reports: ['allure'] }));
+    expect(find(r, 'allure')?.variant.artifacts.some((a) => a.artifactId === 'allure-testng')).toBe(true);
+    expect(r.runner).toBe('testng');
+  });
+
+  it('allure with junit6 picks the allure-jupiter variant', () => {
+    const r = resolve(catalog, sel('junit6', { reports: ['allure'] }));
+    expect(find(r, 'allure')?.variant.artifacts.some((a) => a.artifactId === 'allure-jupiter')).toBe(true);
+  });
+
+  it('rest-assured: default 6.3.0, newer 7.0.0', () => {
+    const s = sel('junit6', { api: ['rest-assured'] });
+    expect(find(resolve(catalog, s), 'rest-assured')?.variant.version).toBe('6.3.0');
+    expect(find(resolve(catalog, s, { 'rest-assured': 'newer' }), 'rest-assured')?.variant.version).toBe('7.0.0');
+  });
+
+  it('auto-includes aspectj for allure and jackson2 for rest-assured', () => {
+    const r = resolve(catalog, sel('junit6', { reports: ['allure'], api: ['rest-assured'] }));
+    expect(find(r, 'aspectj')?.auto).toBe(true);
+    expect(find(r, 'jackson2')?.auto).toBe(true);
+    expect(find(r, 'allure')?.auto).toBe(false);
+  });
+
+  it('invalid selection throws ResolveError carrying issues', () => {
+    const s = sel('junit6');
+    s.choices.runner = [];
+    try {
+      resolve(catalog, s);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ResolveError);
+      expect((e as ResolveError).issues[0]?.code).toBe('REQUIRED_STEP_EMPTY');
+    }
+  });
+
+  it('defaults resolve to java 21 with a module tree', () => {
+    const r = resolve(catalog, defaultSelection(catalog, project));
+    expect(r.javaVersion).toBe(21);
+    expect(r.catalogVersion).toBe(catalog.catalogVersion);
+    expect(r.modules.name).toBe('demo');
+  });
+
+  it('works with structure multi', () => {
+    const r = resolve(catalog, sel('junit6', { web: ['playwright'] }, 'multi'));
+    expect(r.modules.packaging).toBe('pom');
+  });
+});
+
+describe('pickVariant', () => {
+  const option = {
+    id: 'x',
+    versions: [
+      { label: 'current', version: '2', artifacts: [], requiresAnyOf: ['a'] },
+      { label: 'previous', version: '1', artifacts: [] },
+    ],
+  } as unknown as Parameters<typeof pickVariant>[0];
+
+  it('falls back when preferred label is unsatisfied', () => {
+    expect(pickVariant(option, new Set()).version).toBe('1');
+    expect(pickVariant(option, new Set(['a'])).version).toBe('2');
+  });
+
+  it('throws naming the option when nothing matches', () => {
+    const none = {
+      id: 'y',
+      versions: [{ label: 'current', version: '1', artifacts: [], requiresAnyOf: ['a'] }],
+    } as unknown as typeof option;
+    expect(() => pickVariant(none, new Set())).toThrow(/y/);
+  });
+});
+
+describe('resolve auto-include rules', () => {
+  const o = (id: string, step: string, autoInclude?: string[]) =>
+    ({
+      id,
+      step,
+      status: 'active',
+      module: 'core',
+      autoInclude,
+      versions: [{ label: 'current', version: id === 'java-21' ? '21' : '1', artifacts: [] }],
+    }) as unknown as Option;
+  const synthetic: Catalog = {
+    catalogVersion: 't',
+    language: 'java',
+    steps: [
+      { id: 'build', order: 1, select: 'single', required: true },
+      { id: 'runner', order: 2, select: 'single', required: true },
+      { id: 's1', order: 3, select: 'multi', required: false },
+      { id: 's2', order: 4, select: 'multi', required: false },
+    ] as Catalog['steps'],
+    options: [
+      o('java-21', 'build'),
+      o('junit6', 'runner'),
+      o('A', 's1', ['E', 'B']),
+      o('E', 's2'),
+      o('B', 's2', ['C', 'A']),
+      o('C', 's2'),
+    ],
+  };
+
+  it('transitive, no duplicates, selected target keeps its own position with auto:false', () => {
+    const s: Selection = {
+      project,
+      structure: 'single',
+      choices: { build: ['java-21'], runner: ['junit6'], s1: ['A'], s2: ['E'] },
+    };
+    const r = resolve(synthetic, s);
+    expect(r.options.map((x) => [x.option.id, x.auto])).toEqual([
+      ['java-21', false],
+      ['junit6', false],
+      ['A', false],
+      ['B', true],
+      ['C', true],
+      ['E', false],
+    ]);
+  });
+});

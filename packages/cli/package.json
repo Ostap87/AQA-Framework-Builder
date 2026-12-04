@@ -1,0 +1,17 @@
+{
+  "name": "@fb/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "fb": "./src/main.ts"
+  },
+  "dependencies": {
+    "@fb/engine": "*",
+    "@fb/generator": "*",
+    "yaml": "^2.9.1"
+  }
+}

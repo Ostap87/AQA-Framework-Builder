@@ -1,0 +1,11 @@
+# Line endings are fixed per file type, independent of core.autocrlf.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+mvnw text eol=lf
+
+# Binary files: never convert.
+*.jar -text
+*.png -text
+*.jpg -text
+*.zip -text

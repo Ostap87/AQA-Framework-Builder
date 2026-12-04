@@ -1,0 +1,7 @@
+id: runner
+order: 2
+title:
+  en: Test runner
+  uk: Тест-раннер
+select: single
+required: true

@@ -1,0 +1,7 @@
+id: build
+order: 1
+title:
+  en: Java version
+  uk: Версія Java
+select: single
+required: true

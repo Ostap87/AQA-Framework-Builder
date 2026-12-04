@@ -1,0 +1,34 @@
+# Dependencies & build output
+node_modules/
+dist/
+build/
+# ...but the catalog's "build" wizard step is source, not build output
+!catalog/*/options/build/
+packages/app/dist/
+# Playwright output
+packages/app/playwright-report/
+packages/app/test-results/
+target/
+coverage/
+
+# Environment & secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Harness output (generated projects and Maven logs)
+harness/.out/
