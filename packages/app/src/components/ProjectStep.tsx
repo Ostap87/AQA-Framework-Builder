@@ -1,41 +1,16 @@
 import { useMemo, useState } from 'react';
 import type { Ref } from 'react';
-import { resolve } from '@fb/engine';
-import type { Catalog, I18n, ProjectInfo, ResolvedProject, Selection, SelectionIssue, StepId } from '@fb/engine';
+import type { Catalog, I18n, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import { buildZip } from '../model/build.ts';
 import { downloadBytes } from '../model/download.ts';
+import type { Resolution } from '../model/resolution.ts';
 import type { Action } from '../model/state.ts';
 import { FileTreePreview } from './FileTreePreview.tsx';
 import { IssueList } from './IssueList.tsx';
 import { ModuleEditor, MODULES_ID } from './ModuleEditor.tsx';
 import { ProjectFields } from './ProjectFields.tsx';
 import { Summary } from './Summary.tsx';
-
-export interface Resolution {
-  /** The project Build would generate; `null` while there are issues or the module names are unusable. */
-  resolved: ResolvedProject | null;
-  /** The project with default module names, for the module editor; `null` while there are issues. */
-  withDefaultModules: ResolvedProject | null;
-  /** The selection has no issues, but its module renames are rejected by the engine. */
-  modulesInvalid: boolean;
-}
-
-const tryResolve = (catalog: Catalog, selection: Selection): ResolvedProject | null => {
-  try {
-    return resolve(catalog, selection);
-  } catch {
-    return null;
-  }
-};
-
-export function resolution(catalog: Catalog, selection: Selection, issues: SelectionIssue[]): Resolution {
-  if (issues.length > 0) return { resolved: null, withDefaultModules: null, modulesInvalid: false };
-  const { moduleRenames: _renames, ...withoutRenames } = selection;
-  const withDefaultModules = tryResolve(catalog, withoutRenames);
-  const resolved = tryResolve(catalog, selection);
-  return { resolved, withDefaultModules, modulesInvalid: resolved === null && withDefaultModules !== null };
-}
 
 /** Both a web UI tool and an API tool are chosen, so a multi-module layout is recommended. */
 export const hasWebAndApi = (selection: Selection): boolean =>
@@ -45,6 +20,8 @@ export interface ProjectStepProps {
   catalog: Catalog;
   selection: Selection;
   issues: SelectionIssue[];
+  /** `resolution(catalog, selection, issues)`, computed by the App (the step nav needs it too). */
+  resolution: Resolution;
   headingRef: Ref<HTMLHeadingElement>;
   dispatch: (action: Action) => void;
   stepTitle: (stepId: StepId) => string;
@@ -54,13 +31,19 @@ export interface ProjectStepProps {
 type BuildState = 'idle' | 'working' | 'failed';
 
 /** The last step: project fields, structure and modules, a summary, a file preview and Build. */
-export function ProjectStep({ catalog, selection, issues, headingRef, dispatch, stepTitle, onGoToStep }: ProjectStepProps) {
+export function ProjectStep({
+  catalog,
+  selection,
+  issues,
+  resolution,
+  headingRef,
+  dispatch,
+  stepTitle,
+  onGoToStep,
+}: ProjectStepProps) {
   const t = useT();
   const [build, setBuild] = useState<BuildState>('idle');
-  const { resolved, withDefaultModules, modulesInvalid } = useMemo(
-    () => resolution(catalog, selection, issues),
-    [catalog, selection, issues],
-  );
+  const { resolved, defaultModules, problem } = resolution;
   const fieldErrors = useMemo(() => {
     const errors: Partial<Record<keyof ProjectInfo, I18n[]>> = {};
     for (const issue of issues) {
@@ -95,7 +78,7 @@ export function ProjectStep({ catalog, selection, issues, headingRef, dispatch, 
       <IssueList
         catalog={catalog}
         issues={issues}
-        modulesInvalid={modulesInvalid}
+        problem={problem}
         stepTitle={stepTitle}
         onGoToStep={onGoToStep}
       />
@@ -141,9 +124,10 @@ export function ProjectStep({ catalog, selection, issues, headingRef, dispatch, 
           <h3 id={MODULES_ID} tabIndex={-1}>
             {t('modules.title')}
           </h3>
-          {withDefaultModules !== null ? (
+          {defaultModules !== null ? (
             <ModuleEditor
-              tree={withDefaultModules.modules}
+              tree={defaultModules}
+              rootName={selection.project.artifactId}
               renames={renames}
               onRename={(from, to) => dispatch({ type: 'renameModule', from, to })}
             />

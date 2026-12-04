@@ -42,6 +42,8 @@ export function moduleKeys(tree: ModuleNode): string[] {
 export interface ModuleEditorProps {
   /** The module tree with default names (no renames applied); default names are the rename keys. */
   tree: ModuleNode;
+  /** The root module's name: the project's artifact ID. */
+  rootName: string;
   renames: Record<string, string>;
   onRename: (from: string, to: string) => void;
 }
@@ -52,12 +54,12 @@ export interface ModuleEditorProps {
  * An emptied field is the exception: it stays local (the reducer would reset the name to its default
  * on every keystroke) and shows the stored name again on blur.
  */
-export function ModuleEditor({ tree, renames, onRename }: ModuleEditorProps) {
+export function ModuleEditor({ tree, rootName, renames, onRename }: ModuleEditorProps) {
   const t = useT();
   const [empty, setEmpty] = useState<string | null>(null);
   const keys = moduleKeys(tree);
   const stored = (key: string) => renames[key] ?? key;
-  const taken = (key: string) => [tree.name, ...keys.filter((k) => k !== key).map(stored)];
+  const taken = (key: string) => [rootName, ...keys.filter((k) => k !== key).map(stored)];
 
   const renderNode = (node: ModuleNode) => {
     const key = node.name;
@@ -99,7 +101,7 @@ export function ModuleEditor({ tree, renames, onRename }: ModuleEditorProps) {
       <p className="field-hint">{t('modules.hint')}</p>
       <ul className="module-tree">
         <li>
-          <span className="module-root">{t('modules.root', { name: tree.name })}</span>
+          <span className="module-root">{t('modules.root', { name: rootName })}</span>
           <ul>{tree.children.map(renderNode)}</ul>
         </li>
       </ul>

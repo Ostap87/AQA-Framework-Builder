@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { evaluate, validateSelection } from '@fb/engine';
-import type { Catalog, Lang, StepId } from '@fb/engine';
+import type { Catalog, Lang, SelectionIssue, StepId } from '@fb/engine';
 import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { loadState, save } from './model/persist.ts';
+import { resolution } from './model/resolution.ts';
 import { fromShareHash } from './model/share.ts';
 import { createReducer, initialState } from './model/state.ts';
 import type { AppState } from './model/state.ts';
@@ -81,6 +82,12 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
 
   const states = useMemo(() => evaluate(catalog, selection), [catalog, selection]);
   const issues = useMemo(() => validateSelection(catalog, selection), [catalog, selection]);
+  const resolved = useMemo(() => resolution(catalog, selection, issues), [catalog, selection, issues]);
+  // A resolve problem without issues (e.g. module names) still marks the Project step in the nav.
+  const navIssues = useMemo<SelectionIssue[]>(
+    () => (resolved.problem !== null ? [...issues, { code: 'PROJECT_INVALID', stepId: 'project' }] : issues),
+    [issues, resolved.problem],
+  );
 
   useEffect(() => save(state), [state]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
@@ -126,7 +133,7 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
             <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
           </>
         }
-        nav={<StepNav items={navItems} current={stepIndex} issues={issues} onGo={goTo} />}
+        nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
       >
         <Notice message={notice !== null ? noticeMessage(lang, notice) : null} onDismiss={() => setNotice(null)}>
           {notice?.link !== undefined && (
@@ -156,6 +163,7 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
             catalog={catalog}
             selection={selection}
             issues={issues}
+            resolution={resolved}
             headingRef={headingRef}
             dispatch={dispatch}
             stepTitle={stepTitle}

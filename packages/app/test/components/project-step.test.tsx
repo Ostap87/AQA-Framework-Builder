@@ -10,6 +10,7 @@ import { toShareHash } from '../../src/model/share.ts';
 import { initialState } from '../../src/model/state.ts';
 import type { AppState } from '../../src/model/state.ts';
 import { exportJson } from '../../src/model/transfer.ts';
+import { fixtureCatalog } from '../fixtures/catalog.ts';
 
 vi.mock('../../src/model/download.ts', () => ({ downloadBytes: vi.fn() }));
 
@@ -130,17 +131,59 @@ describe('Project step', () => {
     );
     expect(within(issueList()!).getByText(/Some module names cannot be used/)).toBeTruthy();
     expect(buildButton().getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('The file preview could not be built for this selection.')).toBeTruthy();
+    // The module problem marks the Project step even though validateSelection reports nothing.
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
+    expect(await screen.findByText('The file preview could not be built for this selection.')).toBeTruthy();
 
     await retype(user, uiTests, 'web-tests');
     expect(uiTests.getAttribute('aria-invalid')).toBeNull();
     expect(stored().selection.moduleRenames).toEqual({ 'ui-tests': 'web-tests' });
     expect(buildButton().getAttribute('aria-disabled')).toBe('false');
-    expect(screen.getByText('web-tests/', { selector: 'summary' })).toBeTruthy();
+    expect(await screen.findByText('web-tests/', { selector: 'summary' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Reset module names' }));
     expect(stored().selection.moduleRenames).toBeUndefined();
     expect((screen.getByRole('textbox', { name: 'ui-tests' }) as HTMLInputElement).value).toBe('ui-tests');
+  });
+
+  it('an artifact ID equal to a module name is listed, links to the field and blocks Build', async () => {
+    seed((s) => ({ ...s, structure: 'multi' }));
+    const { user } = renderApp();
+    const artifactId = screen.getByRole('textbox', { name: 'Artifact ID' });
+    await retype(user, artifactId, 'tests');
+
+    const issues = issueList()!;
+    expect(issues.textContent).toContain('Artifact ID "tests" is also the name of a module');
+    expect(document.getElementById(artifactId.getAttribute('aria-describedby')!)!.textContent).toContain(
+      'Artifact ID "tests" is also the name of a module',
+    );
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
+    // The module editor stays available, so the clash can also be fixed by renaming the module.
+    expect(screen.getByRole('textbox', { name: 'tests' })).toBeTruthy();
+
+    artifactId.blur();
+    await user.click(within(issues).getByRole('button', { name: 'Go to field Artifact ID' }));
+    expect(document.activeElement).toBe(artifactId);
+
+    await retype(user, screen.getByRole('textbox', { name: 'tests' }), 'checks');
+    expect(issueList()).toBeNull();
+    expect(buildButton().getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('lists any other resolve failure as a generation issue and marks the Project step', () => {
+    // The fixture catalog's options have no version variants, so resolve throws although
+    // validateSelection finds nothing to report.
+    const state = initialState(fixtureCatalog);
+    const { reports: _reports, ...choices } = state.selection.choices; // drop the disabled default
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ ...state, lang: 'en', stepIndex: fixtureCatalog.steps.length, selection: { ...state.selection, choices } }),
+    );
+    render(<App catalog={fixtureCatalog} />);
+    expect(issueList()!.textContent).toContain('Generation: The project cannot be generated: No version variant of option');
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
   });
 
   it('flags a duplicate module name', async () => {

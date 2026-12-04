@@ -3,14 +3,15 @@ import type { Catalog, ProjectInfo, SelectionIssue, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { fieldId, fieldLabelKey } from './ProjectFields.tsx';
 import { MODULES_ID } from './ModuleEditor.tsx';
+import type { ResolveProblem } from '../model/resolution.ts';
 
 export const ISSUES_ID = 'project-issues';
 
 export interface IssueListProps {
   catalog: Catalog;
   issues: SelectionIssue[];
-  /** The selection is valid, but the module names cannot be used. */
-  modulesInvalid: boolean;
+  /** No issues, yet the project cannot be resolved (module names, or anything else the engine rejects). */
+  problem: ResolveProblem | null;
   stepTitle: (stepId: StepId) => string;
   onGoToStep: (stepId: StepId) => void;
 }
@@ -18,10 +19,10 @@ export interface IssueListProps {
 const focusById = (id: string) => document.getElementById(id)?.focus();
 
 /** Every problem that blocks Build, in the active language, each with a control that leads to its fix. */
-export function IssueList({ catalog, issues, modulesInvalid, stepTitle, onGoToStep }: IssueListProps) {
+export function IssueList({ catalog, issues, problem, stepTitle, onGoToStep }: IssueListProps) {
   const t = useT();
   const lang = useContext(LangContext);
-  const count = issues.length + (modulesInvalid ? 1 : 0);
+  const count = issues.length + (problem !== null ? 1 : 0);
   if (count === 0) return null;
   const optionName = (id: string | undefined) => catalog.options.find((o) => o.id === id)?.name ?? id ?? '';
 
@@ -59,12 +60,17 @@ export function IssueList({ catalog, issues, modulesInvalid, stepTitle, onGoToSt
         {issues.map((issue, index) => (
           <li key={`${issue.code}:${issue.stepId}:${issue.optionId ?? issue.field ?? ''}:${index}`}>{item(issue)}</li>
         ))}
-        {modulesInvalid && (
+        {problem?.kind === 'modules' && (
           <li>
             <strong>{t('modules.title')}:</strong> {t('issue.modules')}{' '}
             <button type="button" className="link-button" onClick={() => focusById(MODULES_ID)}>
               {t('issues.goToModules')}
             </button>
+          </li>
+        )}
+        {problem?.kind === 'generate' && (
+          <li>
+            <strong>{t('issues.generateTitle')}:</strong> {t('issue.generate', { message: problem.message })}
           </li>
         )}
       </ul>
