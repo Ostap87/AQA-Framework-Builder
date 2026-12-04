@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
@@ -68,5 +68,56 @@ describe('real java catalog slice', () => {
       [['junit6'], ['allure-bom', 'allure-jupiter']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
+  });
+
+  describe('option texts describe only what is generated', () => {
+    const textOf = async (id: string, field: 'summary' | 'details'): Promise<{ en: string; uk: string }> => {
+      const option = (await loadCatalogFromDir(catalogDir)).options.find((o) => o.id === id);
+      if (!option) throw new Error(`no option ${id}`);
+      return option[field] as { en: string; uk: string };
+    };
+
+    it('names only generated classes (tests, factories, pages, ApiClient)', async () => {
+      const templateDir = join(catalogDir, '..', '..', 'templates', 'java');
+      const generated = new Set(
+        (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
+      );
+      const catalog = await loadCatalogFromDir(catalogDir);
+      for (const option of catalog.options) {
+        for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {
+          for (const name of text.match(/\b[A-Z][A-Za-z]*(?:Test|Factory|Page)\b|\bApiClient\b/g) ?? []) {
+            expect(generated.has(name), `${option.id} mentions ${name}`).toBe(true);
+          }
+        }
+      }
+    });
+
+    it('allure: only the UI failure screenshot and REST Assured HTTP exchanges are attached', async () => {
+      const { en, uk } = await textOf('allure', 'summary');
+      expect(en).not.toMatch(/page source|test log/i);
+      expect(uk).not.toMatch(/код сторінки|лог тесту/i);
+      expect(en).toMatch(/screenshot/);
+      expect(uk).toMatch(/скриншот/);
+    });
+
+    it('junit6: BaseTest does not take screenshots', async () => {
+      const { en, uk } = await textOf('junit6', 'summary');
+      expect(en).not.toMatch(/screenshot/i);
+      expect(uk).not.toMatch(/скриншот/i);
+    });
+
+    it('testng: says that Maven runs do not use the suite XML files', async () => {
+      const { en, uk } = await textOf('testng', 'details');
+      expect(en).toContain('generated testng-*.xml suites are for running from the IDE');
+      expect(uk).toContain('згенеровані testng-*.xml призначені для запуску з IDE');
+    });
+
+    it('playwright: the TestNG browser lifecycle lives in PlaywrightTest', async () => {
+      const { en, uk } = await textOf('playwright', 'details');
+      for (const text of [en, uk]) {
+        expect(text).not.toContain('BaseTest');
+        expect(text).toContain('PlaywrightTest');
+      }
+    });
   });
 });

@@ -12,14 +12,16 @@ details:
   en: >-
     Why chosen: default engine of the web step, Apache-2.0, runs on Java 8 and newer. Runner
     integration: the official @UsePlaywright annotation is built against JUnit 5 and has no declared
-    JUnit 6 support, so the generator uses its own JUnit extension; TestNG has no built-in integration,
-    so the browser lifecycle lives in BaseTest. When not: you need Selenium Grid (it serves Selenium
+    JUnit 6 support, and TestNG has no built-in integration, so for both runners the generator creates
+    its own base class PlaywrightTest: it manages the browser lifecycle and takes a screenshot when a
+    test fails (a JUnit extension or a TestNG listener). When not: you need Selenium Grid (it serves Selenium
     and Selenide only) or mobile tests with Appium, whose Java client builds on Selenium.
   uk: >-
     Чому обирають: рушій за замовчуванням на кроці Web UI, ліцензія Apache-2.0, працює на Java 8
     і новіших. Інтеграція з раннером: офіційна анотація @UsePlaywright зібрана під JUnit 5 і не має
-    заявленої підтримки JUnit 6, тому генератор використовує власне JUnit-розширення; для TestNG
-    вбудованої інтеграції немає, тож життєвий цикл браузера керується в BaseTest. Коли не підходить:
+    заявленої підтримки JUnit 6, а для TestNG вбудованої інтеграції немає, тому для обох раннерів
+    генератор створює власний базовий клас PlaywrightTest: він керує життєвим циклом браузера й
+    робить скриншот, коли тест падає (через JUnit-розширення або TestNG-listener). Коли не підходить:
     потрібен Selenium Grid (він працює лише із Selenium і Selenide) або мобільні тести через Appium,
     Java-клієнт якого побудований на Selenium.
 status: active
