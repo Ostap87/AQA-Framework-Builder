@@ -3,7 +3,9 @@ package {{project.basePackage}}.tests.ui.selenium;
 import {{project.basePackage}}.ui.selenium.DriverFactory;
 {{#if has.allure}}
 import io.qameta.allure.Allure;
+{{#unless has.junit5}}
 import io.qameta.allure.AttachmentOptions;
+{{/unless}}
 import java.io.ByteArrayInputStream;
 {{/if}}
 import java.io.IOException;
@@ -68,8 +70,12 @@ public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
         Files.createDirectories(file.getParent());
         Files.write(file, png);
 {{#if has.allure}}
+{{#if has.junit5}}
+        Allure.addAttachment("Screenshot on failure", "image/png", new ByteArrayInputStream(png), "png");
+{{else}}
         Allure.attachment("Screenshot on failure", "image/png", new ByteArrayInputStream(png),
                 AttachmentOptions.withFileExtension("png"));
+{{/if}}
 {{/if}}
     }
 }

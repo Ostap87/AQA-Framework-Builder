@@ -151,11 +151,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
 
+  const has: Record<string, boolean> = Object.fromEntries(resolved.options.map((o) => [o.option.id, true]));
+  // Derived flag: the Jupiter API runners (JUnit 5 and JUnit 6) share one set of templates.
+  if (has['junit5'] || has['junit6']) has['jupiter'] = true;
+
   const base: Omit<TemplateContext, 'module' | 'env'> = {
     project,
     javaVersion: resolved.javaVersion,
     runner: resolved.runner,
-    has: Object.fromEntries(resolved.options.map((o) => [o.option.id, true])),
+    has,
     root: resolved.modules,
     versions: versionProperties(resolved),
     packagePath: project.basePackage.replace(/\./g, '/'),

@@ -15,6 +15,7 @@ const SLICE_IDS = [
   'java-17',
   'java-21',
   'java-25',
+  'junit5',
   'junit6',
   'playwright',
   'rest-assured',
@@ -30,7 +31,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 14 slice options', async () => {
+  it('contains exactly the 15 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -60,12 +61,22 @@ describe('real java catalog slice', () => {
     expect(catalog.language).toBe('java');
   });
 
+  it('allure with junit5 resolves to the 2.35.x line, junit6 to 3.x', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const allure = catalog.options.find((o) => o.id === 'allure');
+    const versionFor = (runner: string) =>
+      allure?.versions.find((v) => v.label === 'current' && v.requiresAnyOf?.includes(runner))?.version;
+    expect(versionFor('junit5')).toMatch(/^2\.35\./);
+    expect(versionFor('junit6')).toBe('3.1.1');
+  });
+
   it('offers runner-specific allure variants', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const allure = catalog.options.find((o) => o.id === 'allure');
     const current = allure?.versions.filter((v) => v.label === 'current') ?? [];
     expect(current.map((v) => [v.requiresAnyOf, v.artifacts.map((a) => a.artifactId)])).toEqual([
       [['junit6'], ['allure-bom', 'allure-jupiter']],
+      [['junit5'], ['allure-bom', 'allure-jupiter']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
   });

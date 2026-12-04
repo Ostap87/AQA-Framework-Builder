@@ -51,7 +51,7 @@ versions:
         artifactId: junit-jupiter
         scope: test
 templates:
-  - runner-junit6
+  - runner-jupiter
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://docs.junit.org/current/user-guide/

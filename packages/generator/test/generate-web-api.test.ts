@@ -179,6 +179,15 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
     expect(text(tree, `${API}/${MAIN}/api/ApiClient.java`)).toContain('new AllureRestAssured()');
   });
 
+  it('attaches the screenshot with the Allure 2.x API (no AttachmentOptions) when JUnit 5 is selected', () => {
+    for (const web of ['playwright', 'selenium']) {
+      const t = generate(resolveWith('single', { runner: ['junit5'], web: [web] }), templates, META);
+      const shot = text(t, `src/test/java/com/example/demo/tests/ui/${web}/ScreenshotOnFailure.java`);
+      expect(shot, web).toContain('Allure.addAttachment(');
+      expect(shot, web).not.toContain('AttachmentOptions');
+    }
+  });
+
   it('uses Playwright assertions, the smoke tag and fake demo credentials in the login test', () => {
     const test = text(tree, `${UI_TESTS}/${TEST}/tests/ui/playwright/LoginSmokeTest.java`);
     expect(test).toContain('@Tag("smoke")');

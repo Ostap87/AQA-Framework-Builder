@@ -357,3 +357,20 @@ describe('buildPom — multi module, catalog defaults', () => {
     expect(versionProperties(r)).toMatchObject({ 'junit.version': '6.1.3', 'rest-assured.version': '6.3.0' });
   });
 });
+
+describe('buildPom — JUnit 5 runner with Allure', () => {
+  it('imports junit-bom 5.14.5 with the Allure 2.35.x adapter and no JUnit 6 anywhere', () => {
+    const resolved = resolveWith('single', { runner: ['junit5'], reports: ['allure'] });
+    const xml = buildPom(resolved, resolved.modules, NO_FRAGMENTS);
+    const pom = parse(xml);
+    expect(pom.properties['junit.version']).toBe('5.14.5');
+    expect(pom.properties['allure.version']).toMatch(/^2\.35\./);
+    const bom = managed(pom).find((d: X) => d.artifactId === 'junit-bom');
+    expect(bom).toMatchObject({ groupId: 'org.junit', version: '${junit.version}', type: 'pom', scope: 'import' });
+    const allure = deps(pom).find((d: X) => d.artifactId === 'allure-jupiter');
+    expect(allure.scope).toBe('test');
+    expect(xml).not.toMatch(/allure-junit5/);
+    expect(xml.match(/<junit[\w.-]*\.version>[^<]*</g)).toEqual(['<junit.version>5.14.5<']);
+    expect(xml).not.toMatch(/3\.1\.1/);
+  });
+});

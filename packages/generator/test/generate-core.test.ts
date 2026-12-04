@@ -286,9 +286,19 @@ describe('generate — options toggle content', () => {
     expect(tree.has('.github/workflows/tests.yml')).toBe(true);
   });
 
+  it('sets has.jupiter for junit5 and junit6 but not for testng; junit5 shares the Jupiter templates', () => {
+    for (const runner of ['junit5', 'junit6']) {
+      const tree = generate(resolveWith('single', { runner: [runner] }), templates, META);
+      expect(tree.has('src/test/resources/junit-platform.properties'), runner).toBe(true);
+      expect(text(tree, 'README.md'), runner).toContain(runner === 'junit5' ? 'JUnit 5' : 'JUnit 6');
+    }
+    const testng = generate(resolveWith('single', { runner: ['testng'] }), templates, META);
+    expect(testng.has('src/test/resources/junit-platform.properties')).toBe(false);
+  });
+
   it('throws a clear error when a template folder is missing', () => {
-    expect(() => generate(resolveWith('single'), withFiles(templates, {}, ['runner-junit6']), META)).toThrow(
-      /Template folder "runner-junit6".*"junit6"/,
+    expect(() => generate(resolveWith('single'), withFiles(templates, {}, ['runner-jupiter']), META)).toThrow(
+      /Template folder "runner-jupiter".*"junit6"/,
     );
   });
 

@@ -2,7 +2,7 @@
 
 {{project.description}}
 
-Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else}}JUnit 6{{/if}}.
+Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}.
 Group `{{project.groupId}}`, artifact `{{project.artifactId}}`, version `{{project.version}}`, base package `{{project.basePackage}}`.
 
 ## Prerequisites

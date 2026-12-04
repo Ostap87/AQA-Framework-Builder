@@ -232,6 +232,14 @@ describe('defaultSelection', () => {
     expect(s.choices).toEqual({ build: ['java-21'] });
   });
 
+  it('enables the junit5 runner on java-17, java-21 and java-25 in the real catalog', async () => {
+    const real = await loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'));
+    for (const build of ['java-17', 'java-21', 'java-25']) {
+      const r = evaluate(real, { ...defaultSelection(real, project), choices: { build: [build], runner: ['junit5'] } });
+      expect(r['junit5'], build).toEqual({ state: 'enabled' });
+    }
+  });
+
   it('is valid for the real catalog', async () => {
     const real = await loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'));
     expect(validateSelection(real, defaultSelection(real, project))).toEqual([]);
