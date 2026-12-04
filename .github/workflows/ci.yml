@@ -22,6 +22,29 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # Builds the wizard with the GitHub Pages base path and runs the Playwright E2E, axe and privacy checks.
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run app:e2e
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: packages/app/playwright-report
+          if-no-files-found: ignore
+
   # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper.
   harness:
     strategy:
