@@ -57,7 +57,9 @@ export type Action =
   | { type: 'setStructure'; structure: Selection['structure'] }
   | { type: 'renameModule'; from: string; to: string }
   | { type: 'setLang'; lang: Lang }
-  | { type: 'replaceSelection'; selection: Selection };
+  | { type: 'replaceSelection'; selection: Selection }
+  /** Replaces the whole state (opening a share link in an open tab, restoring the state a link replaced). */
+  | { type: 'replaceState'; state: AppState };
 
 function withProject(state: AppState, project: ProjectInfo, touched = state.touched): AppState {
   return { ...state, touched, selection: { ...state.selection, project } };
@@ -119,6 +121,8 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
         return renameModule(state, action.from, action.to);
       case 'setLang':
         return { ...state, lang: action.lang };
+      case 'replaceState':
+        return action.state;
       case 'replaceSelection': {
         const p = action.selection.project;
         return {

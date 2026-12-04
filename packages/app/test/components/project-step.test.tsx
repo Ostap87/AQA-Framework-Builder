@@ -415,6 +415,50 @@ describe('Share link on load', () => {
     expect(stored().selection.project.artifactId).toBe('shared');
   });
 
+  it('offers to restore the saved selection the link replaced (en)', async () => {
+    const saved = seed(undefined, 2);
+    const shared: Selection = { ...saved.selection, project: { ...saved.selection.project, name: 'Shared', artifactId: 'shared' } };
+    history.replaceState(null, '', `/${toShareHash(shared)}`);
+    const { user } = renderApp();
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
+    expect(stored().selection.project.artifactId).toBe('shared');
+
+    await user.click(within(notice()).getByRole('button', { name: 'Restore my previous selection' }));
+    expect(screen.getByRole('heading', { level: 2, name: bundledCatalog.steps[2]!.title.en })).toBeTruthy();
+    expect(stored().selection).toEqual(saved.selection);
+    expect(stored().stepIndex).toBe(2);
+    await waitFor(() => expect(notice().textContent).toContain('Your previous selection was restored.'));
+    expect(within(notice()).queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+  });
+
+  it('labels the restore button in Ukrainian and keeps the current language on restore', async () => {
+    const saved = seed(undefined, 2);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...saved, lang: 'uk' }));
+    const shared: Selection = { ...saved.selection, project: { ...saved.selection.project, name: 'Shared', artifactId: 'shared' } };
+    history.replaceState(null, '', `/${toShareHash(shared)}`);
+    const { user } = renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Відновити мій попередній вибір' }));
+    expect(stored().selection).toEqual(saved.selection);
+    expect(stored().lang).toBe('uk');
+    await waitFor(() => expect(notice().textContent).toContain('Ваш попередній вибір відновлено.'));
+  });
+
+  it('offers no restore without saved progress or when the link holds the saved selection', async () => {
+    const shared = initialState(bundledCatalog).selection;
+    history.replaceState(null, '', `/${toShareHash({ ...shared, project: { ...shared.project, artifactId: 'x' } })}`);
+    renderApp();
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
+    cleanup();
+
+    const saved = seed(undefined, 2);
+    history.replaceState(null, '', `/${toShareHash(saved.selection)}`);
+    renderApp();
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
+  });
+
   it('keeps saved progress and reports a damaged link', async () => {
     const saved = seed(undefined, 1);
     history.replaceState(null, '', '/#cfg=%%%damaged');

@@ -125,6 +125,12 @@ describe('other actions', () => {
     expect(s.selection.moduleRenames).toBeUndefined();
   });
 
+  it('replaceState replaces the whole state', () => {
+    const s0 = initialState(smallCatalog);
+    const next = { ...s0, lang: 'en' as const, stepIndex: 2, touched: { artifactId: true, basePackage: false } };
+    expect(reduce(s0, { type: 'replaceState', state: next })).toBe(next);
+  });
+
   it('replaceSelection swaps the selection and marks diverging derived fields as touched', () => {
     const s0 = initialState(smallCatalog);
     const selection = {
