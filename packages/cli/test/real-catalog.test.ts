@@ -137,11 +137,15 @@ describe('real java catalog slice', () => {
     expect(urls('serenity')).toContain('https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml');
   });
 
-  it('pins Groovy for REST Assured 6.3.0 only, to the version of its own POM', async () => {
-    // The true source is groovy.version (range [5.0,6.0)) in
-    // https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom, which
-    // cannot be read offline: when the REST Assured variant or this BOM changes, re-check that POM and update both.
+  it('pins Groovy for REST Assured 6.3.0 and 7.0.0 to the version of their own POMs', async () => {
+    // The true sources cannot be read offline: when a REST Assured variant or its groovy-bom changes, re-check the
+    // POM and update both. groovy.version 5.0.8 (range [5.0,6.0)) in
+    // https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom
     const REST_ASSURED_6_3_0_GROOVY = '5.0.8';
+    // groovy.version 5.1.3 (range [4.0,7.0)) in
+    // https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/7.0.0/rest-assured-parent-7.0.0.pom
+    const REST_ASSURED_7_0_0_GROOVY = '5.1.3';
+    // 5.5.7 needs Groovy [4.0,5.0) (4.0.22 in its POM): Serenity's 4.0.29 is on the same line, so no BOM there.
     const catalog = await loadCatalogFromDir(catalogDir);
     const groovyBoms = catalog.options.flatMap((o) =>
       o.versions.flatMap((v) =>
@@ -150,10 +154,16 @@ describe('real java catalog slice', () => {
           .map((a) => ({ option: o.id, variant: v.version, scope: a.scope, version: a.version })),
       ),
     );
-    expect(groovyBoms).toEqual([{ option: 'rest-assured', variant: '6.3.0', scope: 'import', version: REST_ASSURED_6_3_0_GROOVY }]);
-    expect(catalog.options.find((o) => o.id === 'rest-assured')?.sourceUrls).toContain(
-      'https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom',
-    );
+    expect(groovyBoms).toEqual([
+      { option: 'rest-assured', variant: '6.3.0', scope: 'import', version: REST_ASSURED_6_3_0_GROOVY },
+      { option: 'rest-assured', variant: '7.0.0', scope: 'import', version: REST_ASSURED_7_0_0_GROOVY },
+    ]);
+    const urls = catalog.options.find((o) => o.id === 'rest-assured')?.sourceUrls;
+    for (const version of ['6.3.0', '7.0.0']) {
+      expect(urls).toContain(
+        `https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/${version}/rest-assured-parent-${version}.pom`,
+      );
+    }
   });
 
   it('pins every explicit Jackson 2 version (e.g. the Cucumber jackson-bom) to the jackson2 option version', async () => {

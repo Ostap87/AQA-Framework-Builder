@@ -437,6 +437,9 @@ describe('Serenity BDD, JUnit 6, single module (Selenium + REST Assured)', () =>
     expect(readme).toMatch(/scenarios tagged `@smoke`/);
     expect(readme).not.toContain('## BDD with Cucumber');
     expect(readme).not.toMatch(/DriverFactory|SeleniumTest|LoginSmokeTest/);
+    // The smoke row names no engine; headless is a serenity.conf setting, browser.headless is not read.
+    expect(readme).not.toMatch(/Cucumber scenarios tagged/);
+    expect(readme).toMatch(/`browser\.headless` is not read with Serenity BDD[^.]*src\/test\/resources\/serenity\.conf/);
   });
 
   it('CI uploads the Serenity results with the test logs', () => {

@@ -114,7 +114,8 @@ non-blank one wins:
 3. The selected `config/<env>.properties` file
 
 Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
-`Config` / `ConfigLoader`.
+`Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
+by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
 {{#if (or has.playwright has.selenium)}}
 
@@ -142,7 +143,7 @@ for example from a git-ignored `.env` file based on `.env.example`; in CI from t
 
 | Command | Runs |
 | --- | --- |
-| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}}{{#if has.bdd}} and Cucumber scenarios tagged `@smoke`{{/if}} |
+| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}}{{#if has.cucumber}} and Cucumber scenarios tagged `@smoke`{{/if}}{{#if has.serenity}} and scenarios tagged `@smoke`{{/if}} |
 | `./mvnw test -Pregression` | All tests |
 | `./mvnw test` | All tests |
 
