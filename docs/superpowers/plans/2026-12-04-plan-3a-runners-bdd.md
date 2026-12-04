@@ -1,0 +1,147 @@
+# Plan 3a — Runners & BDD Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add JUnit 5 as a runner, a new wizard step "Approach" (Classic / Cucumber / Serenity BDD) with automatic version selection per runner, and a generic "works but with a caveat" (⚠) compatibility state — so that every allowed runner × approach combination generates a project whose `mvnw test -Psmoke -Denv=dev` passes.
+
+**Architecture:** Catalog data drives everything: new option YAML files and version variants with `requiresAnyOf` let the existing engine pick Cucumber 8 for JUnit 6 and Cucumber 7 for JUnit 5. The engine gains one new constraint type, `warnWith`, which keeps an option enabled but attaches a reason (shown as ⚠ in the UI, listed in README). New template modules (`bdd-cucumber`, `bdd-serenity`) follow the existing per-module layout; the app needs no new code paths beyond rendering warnings, because steps and options are catalog-driven.
+
+**Tech Stack:** unchanged (TypeScript 7, Vitest 5, Handlebars, React 19, Playwright). Java side: JUnit 5.14.5, Cucumber-JVM 8.1.0 / 7.34.9, Serenity BDD 5.4.2 / 4.2.34, Allure Java 3.1.1 / 2.35.6 (verified 2026-12-03, `docs/verification/part-1-steps-1-4.md`, `part-4-steps-13-14.md`). Re-check each version in `https://repo1.maven.org/maven2/<group>/<artifact>/maven-metadata.xml` before writing it into the catalog; never take `<latest>`/`<release>` blindly (betas).
+
+**Spec:** `docs/superpowers/specs/2026-12-03-framework-builder-design.md` (§2 goals incl. automatic version selection, §5.2–5.4, §6, §8). Catalog decisions: `docs/decisions.md` steps 2–3, G8, G11, G13 and "Результати G9 → Крок 1–4". Earlier plans: `docs/superpowers/plans/2026-12-03-plan-1-foundation-generator.md`, `docs/superpowers/plans/2026-12-04-plan-2-wizard-ui.md`.
+
+## Plan 3 roadmap (split decided 2026-12-04)
+
+Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is too large for one plan. It is split into independently shippable sub-plans, each ending with green unit, E2E and harness runs:
+
+- **3a (this plan):** steps 2–3 — JUnit 5, Approach step, Cucumber, Serenity; `warnWith` constraint.
+- **3b:** step 4 multi-select (shared driver interface) + Selenide and web extras; step 6 API clients + JSON + extras.
+- **3c:** step 8 Database, step 10 test data, step 11 configuration & DI (incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
+- **3d:** steps 9, 12, 13, 14, 16 — assertions, Log4j 2, report options, utilities, patterns.
+- **3e:** step 17 — VCS hosting, Jenkins and code-quality options.
+- **3f:** wizard features A1 ADRs, A2 starters, A3 comparison, A5 complexity, C1 freshness badge.
+
+## Global Constraints
+
+- `packages/engine` and `packages/generator` stay pure (no `fs`, `path`, `process`, DOM); the purity test keeps passing.
+- Catalog is data: no option id may appear in engine logic. Templates may test `has.<flag>` flags only; any new flag is derived generically or added to the generator's flag map in one place.
+- Every option YAML has `summary` (≤ 3 sentences) and `details` in `en` and `uk`, `verifiedAt`, `sourceUrls` (Maven Central metadata URL at minimum), `license.spdx`, `pricing`.
+- Versions: Cucumber 8.1.0 only with JUnit 6 (and TestNG, see ⚠ below); Cucumber 7.34.9 only with JUnit 5. Serenity BDD 5.4.2 only with JUnit 6; 4.2.34 only with JUnit 5. Allure with JUnit 5 uses the 2.35.x line (verify the exact artifact: `allure-junit5` 2.35.6 is a relocation — follow it to its target and use that coordinate). JUnit 5 = 5.14.5 via `org.junit:junit-bom`.
+- G8/G13 rules: Cucumber + TestNG is **allowed with ⚠** ("`cucumber-testng` is deprecated for removal in Cucumber 8"). Serenity + TestNG is **disabled** (support not confirmed), alternatives: Cucumber. Serenity + Playwright is **disabled** (Serenity drives browsers through its own Selenium integration), alternatives: Cucumber.
+- Generated projects: English only; BDD layers follow `features → steps → pages / api → core` (steps call page objects and services, never raw drivers). Cucumber also writes `target/cucumber-report.html` and `target/cucumber.json` (decisions 13.2).
+- Quality bar (unchanged): for every harness combo `.\mvnw.cmd test -Psmoke -Denv=dev` and `./mvnw test -Psmoke -Denv=dev` pass with no external services; `-Psmoke` runs only `@smoke` scenarios/tests on every runner; no profile runs everything.
+- The browser ZIP stays byte-identical to the CLI ZIP for every harness combo (existing parity tests cover new combos automatically — keep it so).
+- Local Maven on this Windows host needs `$env:MAVEN_ARGS='-DargLine=-Djdk.net.unixdomain.tmpdir=C:\no-such-dir-for-uds'`; Java 17 combos need a process-local `JAVA_HOME_17_X64` or are SKIPPED locally (CI runs them). Local E2E: `$env:PW_CHANNEL='msedge'`; never run `npx playwright install` locally.
+- Commits: author is the repo-local git identity (Alex); never change git config.
+
+## Review Focus
+
+1. A selection saved before this plan (localStorage, share link, `framework-builder.json`, CLI JSON) has no `approach` key → it must load as Classic, with no validation issue and no "dropped" notice. (Task 2 test `missing required step falls back to its default`.)
+2. User picks Cucumber with JUnit 6, then switches runner to JUnit 5 → Cucumber silently moves to 7.34.9 and Allure to the 2.35 line; summary, dependency table and POM never show a stale 8.x/3.x artifact, and Maven Enforcer `dependencyConvergence` passes. (Task 3 generator test + Task 6 harness combo `bdd-cucumber-junit5-selenium-java17-single`.)
+3. `-Psmoke` with Cucumber on **TestNG** must still run only `@smoke` scenarios (TestNG groups do not see Cucumber tags). (Task 4 harness combo `bdd-cucumber-testng-api-single`, asserting test counts.)
+4. `includeExamples: false` with BDD → no example features/steps, and `mvnw test -Psmoke` must not fail on "no tests"/"no features found". (Task 4 combo `bdd-cucumber-no-examples-single`.)
+5. Multi-module + Cucumber: each `*-tests` module has its own features, glue and runner; no module gets a runner without features or features without glue. (Task 4 generator test + combo `bdd-cucumber-junit6-playwright-multi`.)
+
+---
+
+### Task 1: JUnit 5 runner
+
+**Files:**
+- Create: `catalog/java/options/runner/junit5.yaml`
+- Modify: `catalog/java/options/reports/allure.yaml` (variant for JUnit 5), other options whose variants list `junit6` in `requiresAnyOf` where JUnit 5 also works (check `logging`, `web`, `api` options), `templates/java/runner-junit6/**` → rename folder to `runner-jupiter` and point both `junit5.yaml` and `junit6.yaml` at it
+- Create: `harness/combos/junit5-selenium-java17-single.json`
+- Test: `packages/engine/test/evaluate.test.ts`, `packages/generator/test/pom.test.ts`, `packages/cli/test/real-catalog.test.ts`
+
+**Interfaces:**
+- Produces: option id `junit5` (step `runner`, not default, version 5.14.5, artifacts `org.junit:junit-bom` import + `org.junit.jupiter:junit-jupiter` test). Template folder `runner-jupiter` used by `junit5` and `junit6`. Generator flag `has.jupiter` true when either is selected (templates that today test the JUnit-6 path switch to `has.jupiter`).
+
+- [ ] Write failing tests: real catalog evaluates `junit5` as enabled for java-17/21/25; with `{runner:[junit5], reports:[allure]}` the resolved Allure variant is the 2.35.x one and its artifacts contain no `allure-jupiter` 3.x; generated POM for that selection imports `junit-bom` 5.14.5 and no `6.` JUnit version appears anywhere in it.
+- [ ] Run `npm test` — the new tests fail.
+- [ ] Implement catalog + template rename + flag. Summary/details in en/uk: JUnit 5 is for compatibility with libraries still built against JUnit 5 (e.g. Pact JVM); JUnit 6 stays the default.
+- [ ] `npm test`, `npm run typecheck` green; harness combo `junit5-selenium-java17-single` (Java 17, JUnit 5, Selenium, REST Assured, Allure, Logback) and `defaults-multi` pass locally (`node harness/run-harness.mjs <combo>`; Java 17 needs the process-local override or is SKIP — then record it and rely on CI).
+- [ ] Commit `feat(catalog): add JUnit 5 runner sharing the Jupiter templates`.
+
+### Task 2: Engine — `warnWith` constraint and default for missing required steps
+
+**Files:**
+- Modify: `packages/engine/src/types.ts`, `packages/engine/src/evaluate.ts`, `packages/engine/src/catalog-validate.ts`, `catalog/java/schema/option.schema.json`, `packages/app/src/model/sanitize.ts` (if defaults are applied there), `packages/app/src/components/OptionCard.tsx`, `packages/app/src/components/Badges.tsx`, `packages/app/src/i18n/ui.ts`, `packages/generator/src/generate.ts` (README caveats)
+- Test: `packages/engine/test/evaluate.test.ts`, `packages/engine/test/catalog-validate.test.ts`, `packages/app/test/components/option-card.test.tsx`, `packages/app/test/model/sanitize.test.ts`, `packages/generator/test/generate-core.test.ts`
+
+**Interfaces:**
+- Produces: `Constraint.type` gains `'warnWith'` (fields: `options`, `reason`; `fixStep`/`alternatives` optional). Evaluated option state gains `warnings: I18n[]` (empty when none): a `warnWith` constraint whose `options` intersect the selection adds its `reason`; the option stays `enabled`. `validateSelection` never reports warnings as issues. The generated README gets a "Known caveats" section listing every warning of the selected options (English text), omitted when there are none.
+- Produces: when a **required** single-select step has no choice in a loaded selection (any source), its `default: true` option is applied; no issue, no "dropped ids" notice.
+
+- [ ] Write failing tests: `evaluate` with a fixture option `warnWith: [testng]` returns `state: 'enabled'` + one warning when `testng` is chosen and none otherwise; `catalog-validate` rejects a `warnWith` that references an unknown option; `OptionCard` renders a ⚠ badge whose accessible name contains the warning text in the active language; README contains `## Known caveats` only when a warning applies; test `missing required step falls back to its default` (selection without `choices.approach`, using a fixture catalog with an `approach` step) yields the default and no issues.
+- [ ] Run tests — fail.
+- [ ] Implement. Keep `deprecated` (option-wide ⚠) and `warnWith` (combination ⚠) visually the same badge, with distinct texts.
+- [ ] `npm test`, `npm run typecheck` green. Commit `feat(engine): warnWith constraint for allowed-with-caveat combinations` and `fix(app): apply defaults for required steps missing from a loaded selection` (if a separate change was needed).
+
+### Task 3: Approach step, Cucumber and Serenity in the catalog
+
+**Files:**
+- Create: `catalog/java/steps/approach.yaml` (`order: 3`, `select: single`, `required: true`; renumber later steps' `order` by +1), `catalog/java/options/approach/classic.yaml`, `catalog/java/options/approach/cucumber.yaml`, `catalog/java/options/approach/serenity.yaml`
+- Modify: `catalog/java/options/reports/allure.yaml` (auto-include the right Cucumber adapter when Cucumber is chosen — via variants or a separate auto option `allure-cucumber`, implementer's call, but no option id in engine code), `catalog/java/catalog.json` (`catalogVersion` → `2026.12.1`)
+- Test: `packages/cli/test/real-catalog.test.ts`, `packages/engine/test/resolve.test.ts`, `packages/generator/test/pom.test.ts`
+
+**Interfaces:**
+- Produces: step id `approach`; option ids `classic` (default, depth `full`, no artifacts, no templates), `cucumber` (module `root`, templates `[bdd-cucumber]`), `serenity` (module `root`, templates `[bdd-serenity]`).
+- `cucumber` variants: current 8.1.0 `requiresAnyOf: [junit6, testng]` (BOM `io.cucumber:cucumber-bom` import; `cucumber-java`; `cucumber-junit-platform-engine` + `org.junit.platform:junit-platform-suite` for JUnit, `cucumber-testng` for TestNG — split into two variants if artifacts differ); previous 7.34.9 `requiresAnyOf: [junit5]`. Constraint `warnWith: [testng]` with the deprecation reason.
+- `serenity` variants: current 5.4.2 `requiresAnyOf: [junit6]`, previous 4.2.34 `requiresAnyOf: [junit5]` (artifacts: `serenity-core`, `serenity-junit5`, `serenity-cucumber`; plugin `serenity-maven-plugin` for the aggregate report). Constraints: `conflictsWith [testng]` (fixStep `runner`, alternatives `[cucumber]`), `conflictsWith [playwright]` (fixStep `web`, alternatives `[cucumber]`).
+- Allure + Cucumber 8 → `allure-cucumber8-jvm`; Allure (2.35 line) + Cucumber 7 → `allure-cucumber7-jvm` of that line.
+
+- [ ] Write failing tests: real catalog has step order build(1), runner(2), approach(3), web(4)…; resolve `{runner:[junit6], approach:[cucumber]}` → Cucumber 8.1.0 with `cucumber-junit-platform-engine`; `{runner:[junit5], approach:[cucumber]}` → 7.34.9; `{runner:[testng], approach:[cucumber]}` → enabled with one warning; `serenity` disabled with TestNG and with Playwright, each with the right `fixStep` and alternative; Allure + Cucumber 8 pulls `allure-cucumber8-jvm`.
+- [ ] Run tests — fail. Implement catalog files (en/uk texts per Global Constraints). Tests green; commit `feat(catalog): approach step with Cucumber and Serenity BDD`.
+
+### Task 4: Cucumber templates
+
+**Files:**
+- Create: `templates/java/bdd-cucumber/**`
+- Modify: `packages/generator/src/generate.ts` / `pom.ts` only where a template module needs a new POM fragment kind; `harness/combos/*` (new combos below)
+- Test: `packages/generator/test/generate-bdd.test.ts` (new), snapshot updates
+
+**Interfaces:**
+- Consumes: flags `has.jupiter`, `has.testng`, `has.playwright`, `has.selenium`, `has.rest`, `has.allure`, `project.includeExamples`; module tree from `buildModuleTree`.
+- Produces (per tests module that has examples): `src/test/resources/features/<area>/*.feature`, `src/test/java/<pkg>/tests/steps/*Steps.java`, `src/test/java/<pkg>/tests/hooks/Hooks.java`, runner `src/test/java/<pkg>/tests/CucumberTest.java` (JUnit: `@Suite @IncludeEngines("cucumber") @SelectClasspathResource("features")` + glue configuration parameter; TestNG: extends `AbstractTestNGCucumberTests`), `src/test/resources/junit-platform.properties` or `cucumber.properties` with `cucumber.plugin` = pretty, html, json (+ Allure adapter when Allure is selected).
+- Example scenarios: always `config.feature` (`@smoke`, checks config loading via `ConfigLoader`); with a web engine `login.feature` (`@smoke` + one `@regression`) using the engine's `LoginPage` against the demo SUT; with REST Assured `users.feature` (`@smoke`) using `UserService` against the WireMock stubs. Hooks take a screenshot on failure for web and attach it to Allure when selected.
+
+- [ ] Write failing generator tests: file list for `{junit6, cucumber, playwright, rest-assured, allure}` single-module contains the files above and no classic example tests that duplicate the scenarios (classic `LoginSmokeTest`/`UserSmokeTest` are replaced by scenarios when Cucumber is selected; `FrameworkSmokeTest`/`ConfigPrecedenceTest` stay); TestNG variant generates `AbstractTestNGCucumberTests` runner; multi-module: `ui-tests` gets only `login.feature`+its steps, `api-tests` only `users.feature`, each with its own runner and glue; `includeExamples:false` → no `.feature`/`*Steps.java`, runner still present.
+- [ ] Run — fail. Implement templates.
+- [ ] Smoke filtering: JUnit — Cucumber tags map to JUnit tags, so the existing `<groups>smoke</groups>` profile works (prove it with the harness test counts). TestNG — make `-Psmoke` restrict scenarios to `@smoke` (e.g. `cucumber.filter.tags` set by the smoke profile); no profile runs all.
+- [ ] "No features" must not fail the build (`includeExamples:false`): configure the runner/engine so an empty feature set passes (e.g. `cucumber.features` default + Surefire `failIfNoSpecifiedTests=false` / JUnit `junit.platform.discovery.issue` settings — implementer verifies with the harness).
+- [ ] Create combos: `bdd-cucumber-junit6-playwright-multi.json` (Java 21, Playwright + REST Assured + Allure, multi), `bdd-cucumber-junit5-selenium-java17-single.json`, `bdd-cucumber-testng-api-single.json` (Java 25, REST Assured only), `bdd-cucumber-no-examples-single.json`. Harness must also assert that the smoke run executed > 0 tests and fewer tests than an unprofiled run where the combo has `@regression` scenarios (extend `run-harness.mjs` with an optional `expect` block in the combo JSON: `{ "smokeTestsMin": n, "fullRunExceedsSmoke": true }`).
+- [ ] `npm test`, typecheck, all harness combos green locally (Java 17 → SKIP allowed locally, note it). Commit `feat(generator): Cucumber BDD templates for JUnit and TestNG` and `test(harness): BDD combos with smoke-count expectations`.
+
+### Task 5: Serenity BDD templates
+
+**Files:**
+- Create: `templates/java/bdd-serenity/**`, `harness/combos/bdd-serenity-junit6-selenium-single.json`
+- Test: `packages/generator/test/generate-bdd.test.ts`
+
+**Interfaces:**
+- Consumes: as Task 4. Produces: Serenity + Cucumber runner (`@Suite` + `@IncludeEngines("cucumber")` with `io.cucumber.core.plugin.SerenityReporterParallel` or the plugin the verified Serenity version documents), `serenity.conf` (headless Chrome, `webdriver.driver=chrome`), feature files as in Task 4; web steps use Serenity-managed WebDriver through the existing Selenium `LoginPage` pattern (Serenity `PageObject` allowed); `serenity-maven-plugin` `aggregate` bound to `post-integration-test` is NOT required for smoke — bind report aggregation so `mvnw test` alone does not fail.
+
+- [ ] Failing generator test: Serenity selection produces `serenity.conf`, runner, features, and no Playwright/Selenium `DriverFactory` usage in steps. Run — fail. Implement.
+- [ ] Harness combo `bdd-serenity-junit6-selenium-single` (Java 21, Selenium + REST Assured) green locally (needs Chrome/Edge headless — if the local host cannot run it, record SKIP reason and rely on CI Linux).
+- [ ] `npm test`, typecheck green. Commit `feat(generator): Serenity BDD templates`.
+
+### Task 6: App — Approach step, warnings and E2E
+
+**Files:**
+- Modify: `packages/app/src/i18n/ui.ts` (any new UI strings), `packages/app/e2e/wizard.spec.ts`, `packages/app/e2e/a11y.spec.ts` (new step covered), `packages/app/test/components/wizard.test.tsx`
+- Test: as listed
+
+**Interfaces:**
+- Consumes: catalog-driven steps (no per-step code expected); `warnings` from Task 2.
+
+- [ ] Write failing tests: component — choosing TestNG then Cucumber shows the ⚠ warning text in the card and the summary; switching JUnit 6 → JUnit 5 with Cucumber chosen updates the dependency table to Cucumber 7.34.9 (no 8.1.0 left). E2E — walk the wizard with Approach = Cucumber, download ZIP, assert it contains `features/` and equals the CLI ZIP for the same exported selection (existing parity helper); axe has zero violations on the Approach step.
+- [ ] Run — fail; implement whatever the tests reveal (expected: little or nothing beyond strings).
+- [ ] `npm test`, typecheck, `npm run app:build`, E2E (`$env:PW_CHANNEL='msedge'; npm run e2e -w @fb/app` or the existing script) green. Commit `feat(app): approach step and compatibility warnings in the wizard`.
+
+### Task 7: Docs and CI sweep
+
+**Files:**
+- Modify: `README.md` (supported runners/approaches), `docs/decisions.md` only if a G9 fact changed during re-verification (add a dated line under "Результати G9"), `.github/workflows/ci.yml` (only if new combos need Chrome/Java setup they do not already get)
+- Test: none new; full verification
+
+- [ ] Re-run the whole suite: `npm test`, `npm run typecheck`, `npm run app:build`, E2E, every harness combo. Record results (incl. SKIPs and why) in the task report.
+- [ ] Commit `docs: runners and BDD approaches in README`.
