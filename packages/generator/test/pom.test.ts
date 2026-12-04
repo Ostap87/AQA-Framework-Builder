@@ -209,13 +209,21 @@ describe('buildPom — variants', () => {
     expect(xml).not.toContain('suiteXmlFile');
   });
 
-  it('without allure there is no aspectj agent and no allure-maven', () => {
+  it('without allure there is no aspectj agent, no allure-maven and no Surefire configuration', () => {
     const r = resolveWith('single', { reports: [] });
     const xml = buildPom(r, r.modules, NO_FRAGMENTS);
     expect(xml).not.toContain('aspectj');
-    expect(xml).not.toContain('allure-maven');
+    expect(xml).not.toContain('allure');
     const surefire = plugin(parse(xml).build.pluginManagement.plugins.plugin, 'maven-surefire-plugin');
-    expect(surefire.configuration?.argLine).toBeUndefined();
+    expect(surefire.configuration).toBeUndefined();
+  });
+
+  it('with allure, Surefire (pluginManagement) points every module at the root allure-results', () => {
+    const r = resolveWith('single');
+    const surefire = plugin(parse(buildPom(r, r.modules, NO_FRAGMENTS)).build.pluginManagement.plugins.plugin, 'maven-surefire-plugin');
+    expect(surefire.configuration.systemPropertyVariables).toEqual({
+      'allure.results.directory': '${maven.multiModuleProjectDirectory}/target/allure-results',
+    });
   });
 
   it('inserts fragments into plugins, profiles and dependencies', () => {

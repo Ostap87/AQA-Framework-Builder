@@ -186,17 +186,25 @@ function pluginManagement(resolved: ResolvedProject): XmlNode {
   const agent = aspectj?.variant.artifacts.find(isAgent);
   const agentVersion = aspectj && agent ? `\${${propertyName(aspectj.option, agent)}}` : undefined;
 
+  // Project-wide Surefire settings belong here, not in a root `plugins` fragment: in a single-module project
+  // the runner's Surefire fragment also lands on the root, and two `<plugin>`s with one key make Maven warn
+  // that plugin keys "must be unique".
   const surefire = plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [
     el('version', PLUGIN_VERSIONS.surefire),
-    agentVersion !== undefined &&
-      el('configuration', [
+    section('configuration', [
+      agentVersion !== undefined &&
         // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
         // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
         el(
           'argLine',
           `@{argLine} \${argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
         ),
-      ]),
+      has('allure') &&
+        el('systemPropertyVariables', [
+          // One results directory for all modules, so a single report covers the whole project.
+          el('allure.results.directory', '${maven.multiModuleProjectDirectory}/target/allure-results'),
+        ]),
+    ]),
     agentVersion !== undefined &&
       el('dependencies', [dependency({ ...ASPECTJ_WEAVER }, { version: agentVersion })]),
   ]);

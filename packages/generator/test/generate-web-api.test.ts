@@ -157,7 +157,9 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
 
   it('collects Allure results of every module in the root target/allure-results', () => {
     const root = pomXml(text(tree, 'pom.xml'));
-    const surefire = root.build.plugins.plugin.find((p: { artifactId: string }) => p.artifactId === 'maven-surefire-plugin');
+    const surefire = root.build.pluginManagement.plugins.plugin.find(
+      (p: { artifactId: string }) => p.artifactId === 'maven-surefire-plugin',
+    );
     expect(surefire.configuration.systemPropertyVariables['allure.results.directory']).toBe(
       '${maven.multiModuleProjectDirectory}/target/allure-results',
     );
