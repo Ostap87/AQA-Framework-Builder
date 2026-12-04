@@ -27,12 +27,17 @@ public final class PlaywrightUserService implements AutoCloseable {
         this.context = context;
     }
 
-    /** A service for the configured target (see {@link ApiTarget#baseUrl()}). */
+    /**
+     * A service for the configured target (see {@link ApiTarget#baseUrl()}). Playwright resolves a request path against the
+     * base URL like a browser does: the base URL must end with a slash and the path must be relative (no leading slash),
+     * or a path prefix of the base URL (for example {@code /api/v1}) is dropped.
+     */
     public static PlaywrightUserService create() {
+        String baseUrl = ApiTarget.baseUrl();
         Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(NO_BROWSER_DOWNLOAD));
         try {
             APIRequestContext context = playwright.request()
-                    .newContext(new APIRequest.NewContextOptions().setBaseURL(ApiTarget.baseUrl()));
+                    .newContext(new APIRequest.NewContextOptions().setBaseURL(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/"));
             return new PlaywrightUserService(playwright, context);
         } catch (RuntimeException e) {
             playwright.close();
@@ -42,7 +47,7 @@ public final class PlaywrightUserService implements AutoCloseable {
 
     /** {@code GET /users/{id}}; fails unless the status is 200. */
     public User getUser(long id) {
-        APIResponse response = context.get("/users/" + id);
+        APIResponse response = context.get("users/" + id);
         if (response.status() != 200) {
             throw new IllegalStateException("GET /users/" + id + " returned status " + response.status());
         }
