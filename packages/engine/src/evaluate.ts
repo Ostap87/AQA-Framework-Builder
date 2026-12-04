@@ -1,3 +1,4 @@
+import { validateProject } from './project.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
 
 export type OptionState =
@@ -6,9 +7,11 @@ export type OptionState =
   | { state: 'hidden' };
 
 export interface SelectionIssue {
-  code: 'REQUIRED_STEP_EMPTY' | 'SINGLE_SELECT_MULTIPLE' | 'SELECTED_DISABLED' | 'SELECTED_HIDDEN' | 'UNKNOWN_OPTION';
+  code: 'REQUIRED_STEP_EMPTY' | 'SINGLE_SELECT_MULTIPLE' | 'SELECTED_DISABLED' | 'SELECTED_HIDDEN' | 'UNKNOWN_OPTION' | 'PROJECT_INVALID';
   stepId: StepId;
   optionId?: OptionId;
+  /** Set for `PROJECT_INVALID`: the offending project field. */
+  field?: keyof ProjectInfo;
   reasons?: I18n[];
   fixStep?: StepId;
 }
@@ -90,6 +93,9 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   // Choices listed under a step that does not exist in the catalog.
   for (const [stepId, chosen] of Object.entries(selection.choices)) {
     if (!stepIds.has(stepId)) issues.push(...optionIssues(stepId, chosen, byId, states));
+  }
+  for (const e of validateProject(selection.project)) {
+    issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: e.field, reasons: [e.message] });
   }
   return issues;
 }

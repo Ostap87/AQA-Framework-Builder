@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection, Step } from '../src/types.ts';
 import { defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
+import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
 const i18n = (s: string) => ({ en: s, uk: s });
@@ -161,6 +162,28 @@ describe('validateSelection', () => {
     expect(issues).toContainEqual({ code: 'UNKNOWN_OPTION', stepId: 'build', optionId: 'nope' });
     expect(issues).toContainEqual({ code: 'UNKNOWN_OPTION', stepId: 'web', optionId: 'java-17' });
     expect(issues.every((i) => i.code === 'UNKNOWN_OPTION')).toBe(true);
+  });
+
+  it('flags PROJECT_INVALID per project error, after the choice issues', () => {
+    const bad: Selection = { ...sel({}), project: { ...project, groupId: 'Com.Bad' } };
+    const issues = validateSelection(catalog, bad);
+    expect(issues.map((i) => i.code)).toEqual(['REQUIRED_STEP_EMPTY', 'PROJECT_INVALID']);
+    expect(issues[1]).toMatchObject({ code: 'PROJECT_INVALID', stepId: 'project', field: 'groupId' });
+    expect(issues[1]?.reasons).toHaveLength(1);
+    expect(issues[1]?.reasons?.[0]?.en).toBeTruthy();
+  });
+
+  it('resolve throws ResolveError containing PROJECT_INVALID', () => {
+    const bad: Selection = { ...sel({ build: ['java-21'] }), project: { ...project, groupId: 'Com.Bad' } };
+    try {
+      resolve(catalog, bad);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(ResolveError);
+      expect((e as ResolveError).issues).toContainEqual(
+        expect.objectContaining({ code: 'PROJECT_INVALID', stepId: 'project', field: 'groupId' }),
+      );
+    }
   });
 });
 

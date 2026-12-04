@@ -2,9 +2,9 @@
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { resolve, ResolveError, validateProject } from '@fb/engine';
+import { resolve, ResolveError } from '@fb/engine';
 import type { SelectionIssue, Selection } from '@fb/engine';
-import { generate, toZip } from '@fb/generator';
+import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
@@ -32,7 +32,12 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [-
 `;
 
 export function formatIssue(issue: SelectionIssue): string {
-  const target = issue.optionId ? `${issue.stepId}/${issue.optionId}` : issue.stepId;
+  const target =
+    issue.code === 'PROJECT_INVALID'
+      ? `project.${issue.field}`
+      : issue.optionId
+        ? `${issue.stepId}/${issue.optionId}`
+        : issue.stepId;
   const reasons = issue.reasons?.map((r) => r.en).join('; ');
   const fix = issue.fixStep ? ` (fix: ${issue.fixStep})` : '';
   return `[${issue.code}] ${target}${reasons ? `: ${reasons}` : ''}${fix}`;
@@ -99,20 +104,14 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   if (typeof selection.project !== 'object' || selection.project === null) {
     throw new Error('The selection file has no "project" object.');
   }
-  const projectErrors = validateProject(selection.project);
-  if (projectErrors.length > 0) {
-    for (const e of projectErrors) io.stderr(`[project] ${e.field}: ${e.message.en}\n`);
-    return EXIT_INVALID_SELECTION;
-  }
 
   const catalog = await loadCatalogFromDir(values.catalog ?? join(REPO_ROOT, 'catalog', 'java'));
   const templates = fsTemplateSource(values.templates ?? join(REPO_ROOT, 'templates', 'java'));
-  const pkg = JSON.parse(await readFile(join(CLI_DIR, '..', 'package.json'), 'utf8')) as { version: string };
 
   let tree: FileTree;
   const artifactId = selection.project.artifactId;
   try {
-    tree = generate(resolve(catalog, selection), templates, { generatorVersion: pkg.version });
+    tree = generate(resolve(catalog, selection), templates, { generatorVersion: GENERATOR_VERSION });
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) io.stderr(`${formatIssue(issue)}\n`);

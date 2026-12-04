@@ -123,7 +123,7 @@ describe('fb generate (run)', () => {
     writeFileSync(file, JSON.stringify(defaultSelection(catalog, { ...project, name: '' })));
     const c = capture();
     expect(await run(['generate', '--selection', file, '--out', join(tmp, 'out-bad2')], c.io)).toBe(2);
-    expect(c.err()).toContain('[project] name: Project name must not be empty.');
+    expect(c.err()).toContain('[PROJECT_INVALID] project.name: Project name must not be empty.');
   });
 
   it('exits 64 with usage on missing flags or unknown command', async () => {
