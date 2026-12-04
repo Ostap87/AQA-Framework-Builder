@@ -195,6 +195,13 @@ describe('generate — single module, JUnit 6 (core defaults)', () => {
     );
   });
 
+  it('checks env.name in the environment file itself, so a host ENV_NAME variable cannot break the smoke test', () => {
+    const smoke = text(tree, `${SRC_TEST}/tests/FrameworkSmokeTest.java`);
+    expect(smoke).not.toContain('ConfigLoader.get("env.name")');
+    expect(smoke).toContain('assertEquals(Config.env(), selectedEnvironmentFile().getProperty("env.name"));');
+    expect(smoke).toContain('String resource = "config/" + Config.env() + ".properties";');
+  });
+
   it('feeds the JUnit runner POM fragment into the project POM', () => {
     const pom = text(tree, 'pom.xml');
     expect(pom).toContain('JUnit5StatelessTestsetInfoReporter');
@@ -253,6 +260,12 @@ describe('generate — TestNG', () => {
   it('uses TestNG groups in the smoke test', () => {
     expect(text(tree, `${SRC_TEST}/tests/FrameworkSmokeTest.java`)).toContain('groups = "smoke"');
     expect(text(tree, `${SRC_TEST}/tests/BaseTest.java`)).toContain('alwaysRun = true');
+  });
+
+  it('checks env.name in the environment file itself, so a host ENV_NAME variable cannot break the smoke test', () => {
+    const smoke = text(tree, `${SRC_TEST}/tests/FrameworkSmokeTest.java`);
+    expect(smoke).not.toContain('ConfigLoader.get("env.name")');
+    expect(smoke).toContain('assertEquals(selectedEnvironmentFile().getProperty("env.name"), Config.env());');
   });
 });
 

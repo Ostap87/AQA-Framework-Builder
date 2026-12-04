@@ -2,15 +2,20 @@ package {{project.basePackage}}.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.config.ConfigLoader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.Properties;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -22,8 +27,8 @@ class FrameworkSmokeTest extends BaseTest {
 
     @Test
     @DisplayName("reads the selected environment's configuration file")
-    void readsSelectedEnvironmentFile() {
-        assertEquals(Config.env(), ConfigLoader.get("env.name"));
+    void readsSelectedEnvironmentFile() throws IOException {
+        assertEquals(Config.env(), selectedEnvironmentFile().getProperty("env.name"));
         assertFalse(Config.baseUrl().isBlank());
     }
 
@@ -37,5 +42,19 @@ class FrameworkSmokeTest extends BaseTest {
 {{/if}}
         assertEquals(200, response.statusCode());
         assertTrue(response.body().contains("<h1 id=\"title\">Demo SUT</h1>"));
+    }
+
+    /**
+     * The selected environment's file, read directly: {@link ConfigLoader} would let a JVM property or an
+     * environment variable such as {@code ENV_NAME} on the host override the value checked here.
+     */
+    private static Properties selectedEnvironmentFile() throws IOException {
+        String resource = "config/" + Config.env() + ".properties";
+        try (InputStream in = FrameworkSmokeTest.class.getClassLoader().getResourceAsStream(resource)) {
+            assertNotNull(in, resource + " is not on the classpath");
+            Properties properties = new Properties();
+            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return properties;
+        }
     }
 }
