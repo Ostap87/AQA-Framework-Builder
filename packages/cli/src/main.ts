@@ -2,8 +2,8 @@
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { resolve, ResolveError } from '@fb/engine';
-import type { SelectionIssue, Selection } from '@fb/engine';
+import { parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
+import type { SelectionIssue } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
@@ -24,7 +24,8 @@ const REPO_ROOT = join(CLI_DIR, '..', '..', '..');
 
 const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [--catalog <dir>] [--templates <dir>]
 
-  --selection  JSON file with the selection (project, structure, choices)
+  --selection  JSON file with the selection: the wizard's export, a bare selection (project, structure, choices)
+               or a generated project's framework-builder.json
   --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
   --zip        write a ZIP archive instead of a directory tree
   --catalog    catalog directory (default: catalog/java in the repository)
@@ -100,7 +101,10 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   if (!values.selection) throw new UsageError('Missing --selection.');
   if (!values.out) throw new UsageError('Missing --out.');
 
-  const selection = JSON.parse(await readFile(values.selection, 'utf8')) as Selection;
+  // Same reader as the wizard's import: export envelope, bare selection or framework-builder.json; BOM ignored.
+  const parsed = parseSelectionDocument(await readFile(values.selection, 'utf8'));
+  if (!parsed.ok) throw new Error(`${values.selection}: ${parsed.error.en}`);
+  const { selection } = parsed;
   if (typeof selection.project !== 'object' || selection.project === null) {
     throw new Error('The selection file has no "project" object.');
   }

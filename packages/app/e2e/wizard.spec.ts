@@ -21,12 +21,12 @@ const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const STORAGE_KEY = 'fb.state.v1';
 
-/** The ZIP the CLI writes for `selection`, generated in a fresh temporary directory. */
-async function cliZip(selection: unknown, artifactId: string): Promise<Buffer> {
+/** The ZIP the CLI writes for the selection file `fileBytes` (passed on unchanged), in a fresh temporary directory. */
+async function cliZip(fileBytes: Buffer, artifactId: string): Promise<Buffer> {
   const dir = await mkdtemp(join(tmpdir(), 'fb-e2e-'));
   try {
     const selectionFile = join(dir, 'selection.json');
-    await writeFile(selectionFile, JSON.stringify(selection));
+    await writeFile(selectionFile, fileBytes);
     const out = join(dir, 'out');
     execFileSync(process.execPath, [CLI, 'generate', '--selection', selectionFile, '--out', out, '--zip'], {
       cwd: REPO_ROOT,
@@ -57,9 +57,10 @@ test('the default flow builds a ZIP that is byte-identical to the CLI output', a
   expect(zip.suggestedFilename()).toBe('my-test-framework.zip');
   const uiBytes = await downloadBytes(zip);
 
+  // The exported file goes to the CLI exactly as downloaded (export envelope, no unwrapping).
   const exported = await exportSelection(page);
   expect(exported.fileName).toBe('my-test-framework-selection.json');
-  const cliBytes = await cliZip(exported.selection, 'my-test-framework');
+  const cliBytes = await cliZip(exported.bytes, 'my-test-framework');
 
   expect(uiBytes.length).toBeGreaterThan(0);
   expect(uiBytes.equals(cliBytes)).toBe(true);

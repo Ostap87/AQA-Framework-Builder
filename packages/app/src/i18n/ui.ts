@@ -105,9 +105,6 @@ const en = {
   'notice.more': 'and {count} more',
   'notice.dismiss': 'Dismiss',
   'notice.dropped': 'Skipped {count} item(s) that this catalog does not know: {items}',
-  'error.import.invalidJson': 'The file is not valid JSON.',
-  'error.import.notSelection': 'The file does not contain a framework selection (the "choices" object is missing).',
-  'error.import.unsupportedFormat': 'The file has an unsupported format or a newer format version.',
   'error.share.noConfig': 'The link does not contain a configuration.',
   'error.share.invalid': 'The link is damaged or cannot be read.',
 } as const;
@@ -215,9 +212,6 @@ const uk: Record<UiKey, string> = {
   'notice.more': 'і ще {count}',
   'notice.dismiss': 'Закрити',
   'notice.dropped': 'Пропущено елементів, невідомих цьому каталогу: {count}. Це: {items}',
-  'error.import.invalidJson': 'Файл не є коректним JSON.',
-  'error.import.notSelection': 'У файлі немає вибору фреймворку (відсутній об’єкт "choices").',
-  'error.import.unsupportedFormat': 'Файл має непідтримуваний формат або новішу версію формату.',
   'error.share.noConfig': 'У посиланні немає конфігурації.',
   'error.share.invalid': 'Посилання пошкоджене або його неможливо прочитати.',
 };

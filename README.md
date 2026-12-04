@@ -24,7 +24,8 @@ What the app offers:
   (`npm run fb -- generate --selection <file> --out <dir> --zip`).
 - **Saved progress.** Your progress is kept in the browser's local storage.
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
-  that contains the selection.
+  that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
+  the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
 - **Languages.** English and Ukrainian; the generated project is always in English.
 
 ### Privacy

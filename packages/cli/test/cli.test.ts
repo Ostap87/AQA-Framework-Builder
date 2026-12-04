@@ -142,6 +142,76 @@ describe('fb generate (run)', () => {
   });
 });
 
+describe('fb generate (selection file formats)', () => {
+  /** Generates a ZIP from `content` written to a fresh file; returns the exit code, stderr and the ZIP bytes. */
+  async function zipFrom(name: string, content: string) {
+    const file = join(tmp, `${name}.json`);
+    writeFileSync(file, content);
+    const out = join(tmp, `formats-${name}`);
+    const c = capture();
+    const code = await run(['generate', '--selection', file, '--out', out, '--zip'], c.io);
+    const zipPath = join(out, 'demo-tests.zip');
+    return { code, err: c.err(), bytes: existsSync(zipPath) ? readFileSync(zipPath) : undefined };
+  }
+
+  const bare = () => readFileSync(selectionFile, 'utf8');
+  const envelope = (formatVersion: unknown = 1, format = 'aqa-framework-builder/selection') =>
+    JSON.stringify({ format, formatVersion, catalogVersion: 'x', selection: JSON.parse(bare()) }, null, 2);
+
+  it('accepts the wizard export envelope and writes the same bytes as the bare selection', async () => {
+    const expected = await zipFrom('bare', bare());
+    const actual = await zipFrom('envelope', envelope());
+    expect(expected.code).toBe(0);
+    expect(actual.err).toBe('');
+    expect(actual.code).toBe(0);
+    expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
+  });
+
+  it('ignores a leading UTF-8 BOM (Windows PowerShell 5.1)', async () => {
+    const expected = await zipFrom('bare-2', bare());
+    for (const [name, text] of [['bom-envelope', envelope()], ['bom-bare', bare()]] as const) {
+      const actual = await zipFrom(name, '\uFEFF' + text);
+      expect(actual.err, name).toBe('');
+      expect(actual.code, name).toBe(0);
+      expect(actual.bytes?.equals(expected.bytes as Buffer), name).toBe(true);
+    }
+  });
+
+  it("accepts a generated project's framework-builder.json", async () => {
+    const out = join(tmp, 'formats-stamp-tree');
+    expect(await run(['generate', '--selection', selectionFile, '--out', out], capture().io)).toBe(0);
+    const stamp = readFileSync(join(out, 'demo-tests', 'framework-builder.json'), 'utf8');
+    expect(Object.keys(JSON.parse(stamp))).toEqual(['generatorVersion', 'catalogVersion', 'selection']);
+    const expected = await zipFrom('bare-3', bare());
+    const actual = await zipFrom('stamp', stamp);
+    expect(actual.err).toBe('');
+    expect(actual.code).toBe(0);
+    expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
+  });
+
+  it('exits 1 for an unsupported format or format version', async () => {
+    for (const [name, text] of [
+      ['v2', envelope(2)],
+      ['v0', envelope(0)],
+      ['foreign', envelope(1, 'something-else')],
+    ] as const) {
+      const r = await zipFrom(name, text);
+      expect(r.code, name).toBe(1);
+      expect(r.err, name).toContain('unsupported format or format version');
+      expect(r.bytes, name).toBeUndefined();
+    }
+  });
+
+  it('exits 1 for invalid JSON or an unknown shape', async () => {
+    const invalid = await zipFrom('invalid', '{not json');
+    expect(invalid.code).toBe(1);
+    expect(invalid.err).toContain('not valid JSON');
+    const shape = await zipFrom('shape', '{"hello":"world"}');
+    expect(shape.code).toBe(1);
+    expect(shape.err).toContain('does not contain a framework selection');
+  });
+});
+
 describe('fb CLI process', () => {
   it('runs end to end via node native type stripping', () => {
     const out = join(tmp, 'out-spawn');

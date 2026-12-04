@@ -1,10 +1,15 @@
-import type { Catalog, I18n, Selection } from '@fb/engine';
-import { uiMessage } from '../i18n/ui.ts';
-import type { UiKey } from '../i18n/ui.ts';
+import {
+  parseSelectionDocument,
+  parseSelectionValue,
+  SELECTION_FILE_ERRORS,
+  SELECTION_FORMAT,
+  SELECTION_FORMAT_VERSION,
+} from '@fb/engine';
+import type { Catalog, I18n, Selection, SelectionDocumentResult } from '@fb/engine';
 import { sanitize } from './sanitize.ts';
 
-export const EXPORT_FORMAT = 'aqa-framework-builder/selection';
-export const EXPORT_FORMAT_VERSION = 1;
+export const EXPORT_FORMAT = SELECTION_FORMAT;
+export const EXPORT_FORMAT_VERSION = SELECTION_FORMAT_VERSION;
 
 export type ImportResult =
   | { ok: true; selection: Selection; dropped: string[] }
@@ -18,39 +23,29 @@ export function exportJson(selection: Selection, catalogVersion: string): string
   );
 }
 
-const fail = (key: UiKey): ImportResult => ({ ok: false, error: uiMessage(key) });
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/**
- * Turns an already parsed value (envelope or bare selection) into a sanitized selection.
- * Shared by JSON import and share links; never throws.
- */
-export function selectionFromValue(value: unknown, catalog: Catalog): ImportResult {
-  if (!isRecord(value)) return fail('error.import.notSelection');
-  let candidate: unknown = value;
-  const isEnvelope = 'format' in value || ('selection' in value && !('choices' in value));
-  if (isEnvelope) {
-    if (value['format'] !== EXPORT_FORMAT) return fail('error.import.unsupportedFormat');
-    const version = value['formatVersion'];
-    if (typeof version !== 'number' || version > EXPORT_FORMAT_VERSION) return fail('error.import.unsupportedFormat');
-    candidate = value['selection'];
-  }
-  if (!isRecord(candidate) || !isRecord(candidate['choices'])) return fail('error.import.notSelection');
+/** Sanitizes a shape-checked selection against the catalog; never throws. */
+function sanitized(parsed: SelectionDocumentResult, catalog: Catalog): ImportResult {
+  if (!parsed.ok) return { ok: false, error: parsed.error };
   try {
-    const { selection, dropped } = sanitize(catalog, candidate as unknown as Selection);
+    const { selection, dropped } = sanitize(catalog, parsed.selection);
     return { ok: true, selection, dropped };
   } catch {
-    return fail('error.import.notSelection');
+    return { ok: false, error: SELECTION_FILE_ERRORS.NOT_SELECTION };
   }
 }
 
-/** Accepts the export envelope or a bare `Selection`; a leading UTF-8 BOM is ignored. */
+/**
+ * Turns an already parsed value (envelope, bare selection or `framework-builder.json` stamp) into a
+ * sanitized selection. Used by share links; never throws.
+ */
+export function selectionFromValue(value: unknown, catalog: Catalog): ImportResult {
+  return sanitized(parseSelectionValue(value), catalog);
+}
+
+/**
+ * Reads an imported file with the same parser as the CLI (`parseSelectionDocument`: envelope, bare
+ * selection or `framework-builder.json`; a leading UTF-8 BOM is ignored), then sanitizes it. Never throws.
+ */
 export function importJson(text: string, catalog: Catalog): ImportResult {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
-  } catch {
-    return fail('error.import.invalidJson');
-  }
-  return selectionFromValue(parsed, catalog);
+  return sanitized(parseSelectionDocument(text), catalog);
 }

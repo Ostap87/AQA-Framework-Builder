@@ -49,9 +49,10 @@ export async function downloadBytes(file: Download): Promise<Buffer> {
   return readFile(await file.path());
 }
 
-/** The selection inside an exported `<artifactId>-selection.json` envelope. */
-export async function exportSelection(page: Page): Promise<{ selection: unknown; fileName: string }> {
+/** An exported `<artifactId>-selection.json`: the file as downloaded, and the selection inside its envelope. */
+export async function exportSelection(page: Page): Promise<{ bytes: Buffer; selection: unknown; fileName: string }> {
   const file = await download(page, page.getByRole('button', { name: 'Export', exact: true }));
-  const envelope = JSON.parse((await downloadBytes(file)).toString('utf8')) as { selection: unknown };
-  return { selection: envelope.selection, fileName: file.suggestedFilename() };
+  const bytes = await downloadBytes(file);
+  const envelope = JSON.parse(bytes.toString('utf8')) as { selection: unknown };
+  return { bytes, selection: envelope.selection, fileName: file.suggestedFilename() };
 }
