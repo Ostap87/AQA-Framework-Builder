@@ -298,3 +298,78 @@ describe('applyRequiredDefaults', () => {
     expect(input.choices).toEqual({ build: [] });
   });
 });
+
+describe('web step in the real catalog (several engines and extras)', () => {
+  const realCatalog = () => loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'));
+  const pick = async (choices: Record<string, string[]>) => {
+    const real = await realCatalog();
+    const selection = { ...defaultSelection(real, project), choices: { ...defaultSelection(real, project).choices, ...choices } };
+    return { real, selection, states: evaluate(real, selection) };
+  };
+
+  it('webdrivermanager needs Selenium', async () => {
+    const { real, states } = await pick({ web: ['playwright'] });
+    const state = states['webdrivermanager'];
+    expect(state?.state).toBe('disabled');
+    if (state?.state !== 'disabled') return;
+    expect(state.reasons[0]?.reason.en).toMatch(/Selenium/);
+    expect(state.reasons[0]?.fixStep).toBe('web');
+    expect(real.options.find((o) => o.id === 'webdrivermanager')?.constraints).toMatchObject([
+      { type: 'requiresAnyOf', options: ['selenium'] },
+    ]);
+    expect((await pick({ web: ['selenium'] })).states['webdrivermanager']?.state).toBe('enabled');
+  });
+
+  it('selenium-jupiter is disabled with JUnit 5 and TestNG, with one reason that names JUnit 6', async () => {
+    for (const runner of ['junit5', 'testng']) {
+      const { states } = await pick({ runner: [runner], web: ['selenium'] });
+      const state = states['selenium-jupiter'];
+      expect(state?.state, runner).toBe('disabled');
+      if (state?.state !== 'disabled') continue;
+      expect(state.reasons, runner).toHaveLength(1);
+      expect(state.reasons[0]?.reason.en).toContain('JUnit 6');
+      expect(state.reasons[0]?.fixStep).toBe('runner');
+    }
+    expect((await pick({ runner: ['junit6'], web: ['selenium'] })).states['selenium-jupiter']?.state).toBe('enabled');
+  });
+
+  it('selenium-jupiter also needs Selenium', async () => {
+    const { states } = await pick({ runner: ['junit6'], web: ['playwright'] });
+    const state = states['selenium-jupiter'];
+    expect(state?.state).toBe('disabled');
+    if (state?.state !== 'disabled') return;
+    expect(state.reasons).toHaveLength(1);
+    expect(state.reasons[0]?.fixStep).toBe('web');
+  });
+
+  it('stagehand needs Playwright and is shown as deprecated', async () => {
+    const { real, states } = await pick({ web: ['selenium'] });
+    const state = states['stagehand'];
+    expect(state?.state).toBe('disabled');
+    if (state?.state === 'disabled') expect(state.reasons[0]?.fixStep).toBe('web');
+    expect((await pick({ web: ['playwright'] })).states['stagehand']?.state).toBe('enabled');
+    const option = real.options.find((o) => o.id === 'stagehand');
+    expect(option?.status).toBe('deprecated');
+    expect(option?.deprecatedNote?.en).toBe('No release or commit since June 2022.');
+  });
+
+  it('selects Playwright and Selenium together', async () => {
+    const { real, selection, states } = await pick({ web: ['playwright', 'selenium'] });
+    expect(states['playwright']?.state).toBe('enabled');
+    expect(states['selenium']?.state).toBe('enabled');
+    expect(validateSelection(real, selection)).toEqual([]);
+  });
+
+  it('keeps an old single-engine selection valid; flags an option that is no longer enabled', async () => {
+    const real = await realCatalog();
+    for (const web of ['playwright', 'selenium']) {
+      const old = { ...defaultSelection(real, project), choices: { ...defaultSelection(real, project).choices, web: [web] } };
+      expect(validateSelection(real, old), web).toEqual([]);
+    }
+    const stale = await pick({ runner: ['testng'], web: ['selenium'], extras: [] });
+    const withJupiter = { ...stale.selection, choices: { ...stale.selection.choices, web: ['selenium', 'selenium-jupiter'] } };
+    const issues = validateSelection(real, withJupiter);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ code: 'SELECTED_DISABLED', stepId: 'web', optionId: 'selenium-jupiter' });
+  });
+});

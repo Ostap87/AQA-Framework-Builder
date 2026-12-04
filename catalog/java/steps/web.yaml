@@ -3,5 +3,5 @@ order: 4
 title:
   en: Web UI
   uk: Web UI
-select: single
+select: multi
 required: false

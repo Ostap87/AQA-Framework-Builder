@@ -23,9 +23,12 @@ const SLICE_IDS = [
   'playwright',
   'rest-assured',
   'selenium',
+  'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'stagehand',
   'testng',
+  'webdrivermanager',
 ];
 
 describe('real java catalog slice', () => {
@@ -35,7 +38,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 19 slice options', async () => {
+  it('contains exactly the 22 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -55,14 +58,14 @@ describe('real java catalog slice', () => {
       ['build', 'single', true],
       ['runner', 'single', true],
       ['approach', 'single', true],
-      ['web', 'single', false],
+      ['web', 'multi', false],
       ['api', 'multi', false],
       ['assertions', 'multi', false],
       ['logging', 'single', false],
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.1');
+    expect(catalog.catalogVersion).toBe('2026.12.2');
     expect(catalog.language).toBe('java');
   });
 

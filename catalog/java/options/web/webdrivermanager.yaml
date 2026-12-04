@@ -1,0 +1,50 @@
+id: webdrivermanager
+step: web
+name: WebDriverManager
+summary:
+  en: >-
+    WebDriverManager downloads and sets up the browser driver before Selenium starts the browser.
+    The generated Selenium DriverFactory calls it for Chrome.
+  uk: >-
+    WebDriverManager завантажує й налаштовує драйвер браузера перед стартом браузера в Selenium.
+    Згенерований Selenium DriverFactory викликає його для Chrome.
+details:
+  en: >-
+    Why chosen: Selenium Manager, built into Selenium, already resolves drivers on its own, so this
+    library is for teams that pin driver versions, need a driver cache or proxy settings, or use its
+    Docker and remote browser features. Apache-2.0, runs on Java 8 and newer. When not: a regular
+    project needs no extra driver setup because Selenium Manager covers it; the library works only
+    together with Selenium.
+  uk: >-
+    Чому обирають: Selenium Manager, вбудований у Selenium, уже сам підбирає драйвери, тому
+    бібліотека потрібна командам, які фіксують версії драйверів, потребують кешу драйверів чи
+    налаштувань проксі або користуються її можливостями Docker і віддалених браузерів.
+    Apache-2.0, працює на Java 8 і новіших. Коли не підходить: звичайному проєкту додаткове
+    налаштування драйвера не потрібне, бо його покриває Selenium Manager; бібліотека працює лише
+    разом із Selenium.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: ui
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: WebDriverManager sets up drivers for Selenium, so it needs Selenium as a web engine.
+      uk: WebDriverManager налаштовує драйвери для Selenium, тому йому потрібен Selenium як вебрушій.
+    fixStep: web
+versions:
+  - label: current
+    version: 6.4.1
+    artifacts:
+      - groupId: io.github.bonigarcia
+        artifactId: webdrivermanager
+        scope: compile
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/github/bonigarcia/webdrivermanager/maven-metadata.xml
+  - https://bonigarcia.dev/webdrivermanager/
+docsUrl: https://bonigarcia.dev/webdrivermanager/

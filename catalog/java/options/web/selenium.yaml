@@ -13,13 +13,13 @@ details:
     Why chosen: works with Selenium Grid 4 and cloud browser farms, does not depend on the test
     runner, and the Appium Java client for mobile tests builds on it. Actively developed, Apache-2.0,
     Java 11 or newer. When not: for a new web project without Grid or Appium needs, Playwright is the
-    default. Only one web engine can be selected per project.
+    default. Several web engines can be combined in one project.
   uk: >-
     Чому обирають: працює із Selenium Grid 4 і хмарними фермами браузерів, не залежить від
     тест-раннера, а Java-клієнт Appium для мобільних тестів побудований саме на ньому. Активно
     розвивається, ліцензія Apache-2.0, потрібна Java 11 або новіша. Коли не підходить: для нового
-    вебпроєкту без потреби в Grid чи Appium за замовчуванням — Playwright. У проєкті можна обрати
-    лише один вебрушій.
+    вебпроєкту без потреби в Grid чи Appium за замовчуванням — Playwright. У проєкті можна поєднувати кілька
+    вебрушіїв.
 status: active
 pricing:
   model: free

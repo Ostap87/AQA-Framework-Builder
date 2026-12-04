@@ -252,7 +252,7 @@ describe('Project step', () => {
     expect(screen.getByRole('textbox', { name: 'ui-tests' })).toBeTruthy();
 
     await user.click(within(stepNav()).getByRole('button', { name: /Web UI/ }));
-    await user.click(screen.getByRole('radio', { name: /None/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Playwright/ })); // the web step is multi-select: untick the default engine
     await user.click(within(stepNav()).getByRole('button', { name: /Project/ }));
     expect(screen.queryByText(tip)).toBeNull();
   });

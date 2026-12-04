@@ -263,3 +263,17 @@ test('TestNG with Cucumber shows the deprecation warning on the card and in the 
   await expect(summaryRow(page, 'Cucumber (BDD)').getByRole('img', { name: /cucumber-testng module is deprecated/ })).toBeVisible();
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
+
+test('the web step takes several engines; both show in the Summary dependency table', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /Playwright for Java/ })).toBeChecked();
+  await page.locator('label.card-label', { hasText: 'Selenium WebDriver 4' }).click();
+  await expect(page.getByRole('checkbox', { name: /Selenium WebDriver 4/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Playwright for Java/ })).toBeChecked();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Playwright for Java')).toContainText('com.microsoft.playwright:playwright:');
+  await expect(summaryRow(page, 'Selenium WebDriver 4')).toContainText('org.seleniumhq.selenium:selenium-java:');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
