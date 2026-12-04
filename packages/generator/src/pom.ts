@@ -94,6 +94,8 @@ export function versionProperties(resolved: ResolvedProject): Record<string, str
 interface Placed {
   resolved: ResolvedOption;
   artifact: MavenArtifact;
+  /** Every option that requests this coordinate; the artifact is declared in each owner's module. */
+  owners: string[];
 }
 
 function allArtifacts(resolved: ResolvedProject): Placed[] {
@@ -101,7 +103,7 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
     optionId: string;
     version: string | undefined;
     scope: string;
-    module: string;
+    placed: Placed;
   }
   const seen = new Map<string, Seen>();
   const out: Placed[] = [];
@@ -114,8 +116,9 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
       const scope = artifact.scope ?? 'compile';
       const earlier = seen.get(key);
       if (earlier !== undefined) {
-        // The same library from two options (e.g. selenium-bom of Selenium and Selenide) is declared once, but only
-        // when both ask for the same version, scope and module: a drift must not silently pick one of them.
+        // The same library from two options (e.g. selenium-bom of Selenium and Selenide) has one entry, but only
+        // when both ask for the same version and scope: a drift must not silently pick one of them. Options in
+        // different modules (e.g. the Playwright jar for the UI and for the API client) each declare it in their own.
         if (earlier.version !== undefined && version !== undefined && earlier.version !== version) {
           throw new Error(`${key} is requested in versions ${earlier.version} and ${version}.`);
         }
@@ -124,15 +127,22 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
             `${key} is requested with scope ${earlier.scope} by ${earlier.optionId} and ${scope} by ${r.option.id}.`,
           );
         }
-        if (earlier.module !== r.option.module) {
-          throw new Error(
-            `${key} is requested in module ${earlier.module} by ${earlier.optionId} and ${r.option.module} by ${r.option.id}.`,
-          );
+        const placed = earlier.placed;
+        placed.owners.push(r.option.id);
+        // A pin is management-only unless some option also needs the library itself.
+        const managedOnly = placed.artifact.managedOnly === true && artifact.managedOnly === true;
+        if (placed.artifact.bomManaged && !artifact.bomManaged) {
+          // The version-bearing request owns the version property.
+          placed.resolved = r;
+          placed.artifact = { ...artifact, managedOnly };
+        } else if (placed.artifact.managedOnly !== managedOnly) {
+          placed.artifact = { ...placed.artifact, managedOnly };
         }
         continue;
       }
-      seen.set(key, { optionId: r.option.id, version, scope, module: r.option.module });
-      out.push({ resolved: r, artifact });
+      const placed: Placed = { resolved: r, artifact, owners: [r.option.id] };
+      seen.set(key, { optionId: r.option.id, version, scope, placed });
+      out.push(placed);
     }
   }
   return out;
@@ -148,8 +158,9 @@ const isAgent = (a: MavenArtifact): boolean =>
 
 /**
  * Artifacts declared by `module` (R6): test-scoped ones in every tests module (single: the root;
- * multi without tests modules: framework-core); others in the module owning the option, with
- * root-kind options going to framework-core. BOM imports and the AspectJ agent are never declared.
+ * multi without tests modules: framework-core); others in every module owning one of the options that
+ * request them, with root-kind options going to framework-core. BOM imports, version pins (`managedOnly`)
+ * and the AspectJ agent are never declared.
  */
 function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[] {
   if (module.packaging !== 'jar') return [];
@@ -163,9 +174,9 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
     takesTestScope = isTestsModule(module) || (module.kind === 'core' && !walk(root).some(isTestsModule));
     owned = new Set(module.kind === 'core' ? [...module.optionIds, ...root.optionIds] : module.optionIds);
   }
-  return allArtifacts(resolved).filter(({ resolved: r, artifact }) => {
-    if (artifact.scope === 'import' || isAgent(artifact)) return false;
-    return artifact.scope === 'test' ? takesTestScope : owned.has(r.option.id);
+  return allArtifacts(resolved).filter(({ owners, artifact }) => {
+    if (artifact.scope === 'import' || artifact.managedOnly || isAgent(artifact)) return false;
+    return artifact.scope === 'test' ? takesTestScope : owners.some((id) => owned.has(id));
   });
 }
 

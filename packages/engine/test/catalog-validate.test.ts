@@ -141,6 +141,19 @@ describe('validateCatalog', () => {
     expect(validateCatalog(catalog({ options: [bad] }), schemas).length).toBeGreaterThan(0);
   });
 
+  it('accepts unlessSelected, reports its unknown ids, and requires at least one condition list', () => {
+    const ok = option({ autoInclude: [{ option: 'java-21', unlessSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [ok] }), schemas)).toEqual([]);
+    const both = option({ autoInclude: [{ option: 'java-21', ifSelected: ['java-21'], unlessSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [both] }), schemas)).toEqual([]);
+    const ghost = option({ autoInclude: [{ option: 'java-21', unlessSelected: ['ghost-unless'] }] });
+    expect(messages(catalog({ options: [ghost] }))).toContain('ghost-unless');
+    const neither = option({ autoInclude: [{ option: 'java-21' }] as unknown as Option['autoInclude'] });
+    expect(validateCatalog(catalog({ options: [neither] }), schemas).length).toBeGreaterThan(0);
+    const empty = option({ autoInclude: [{ option: 'java-21', unlessSelected: [] }] });
+    expect(validateCatalog(catalog({ options: [empty] }), schemas).length).toBeGreaterThan(0);
+  });
+
   it('reports unknown ids in versions[].requiresAnyOf', () => {
     const o = option({
       versions: [{ label: 'current', version: '21', requiresAnyOf: ['ghost-req'], artifacts: [] }],

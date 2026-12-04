@@ -412,9 +412,64 @@ describe('buildPom — shared coordinates between options', () => {
     expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested with scope test by selen\w+ and compile by selen\w+/);
   });
 
-  it('throws when the same coordinate is placed in different modules', () => {
-    const r = withShared(shared(), shared(), 'api');
-    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in module ui by selen\w+ and api by selen\w+/);
+  it('declares a coordinate requested from different modules in each of them, with one managed entry and property', () => {
+    const both = resolveWith('multi', { web: ['playwright', 'selenide'] });
+    const [a, b] = both.options.filter((o) => o.option.id === 'playwright' || o.option.id === 'selenide');
+    const lib = (over: Partial<MavenArtifact> = {}): MavenArtifact => ({
+      groupId: 'org.example',
+      artifactId: 'shared-lib',
+      version: '1.0.0',
+      ...over,
+    });
+    const patch = (o: typeof a, artifact: MavenArtifact, module: ModuleKind) => ({
+      ...o!,
+      option: { ...o!.option, module },
+      variant: { ...o!.variant, artifacts: [artifact] },
+    });
+    // The second request is bomManaged (no version of its own), like the Playwright API client next to the UI option.
+    const r: ResolvedProject = {
+      ...both,
+      options: both.options.map((o) =>
+        o === a ? patch(a, lib(), 'ui') : o === b ? patch(b, lib({ version: undefined, bomManaged: true }), 'api') : o,
+      ),
+    };
+    // The module tree was built for the unpatched options: move Selenide's id from the UI to the API module.
+    const ui = moduleNamed(r, 'framework-ui');
+    ui.optionIds = ui.optionIds.filter((id) => id !== 'selenide');
+    moduleNamed(r, 'framework-api').optionIds.push('selenide');
+    const rootPom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    expect(managed(rootPom).filter((d: X) => d.artifactId === 'shared-lib')).toHaveLength(1);
+    expect(Object.keys(versionProperties(r)).filter((k) => k === 'shared-lib.version')).toHaveLength(1);
+    for (const name of ['framework-ui', 'framework-api']) {
+      const pom = parse(buildPom(r, moduleNamed(r, name), NO_FRAGMENTS));
+      const dep = deps(pom).filter((d: X) => d.artifactId === 'shared-lib');
+      expect(dep, name).toHaveLength(1);
+      expect(dep[0].version, name).toBeUndefined();
+    }
+    expect(deps(parse(buildPom(r, moduleNamed(r, 'framework-core'), NO_FRAGMENTS))).map((d: X) => d.artifactId)).not.toContain('shared-lib');
+  });
+
+  it('still throws when the same coordinate is placed with different versions', () => {
+    const r = withShared(shared({ bomManaged: false, version: '1.0.0' }), shared({ bomManaged: false, version: '2.0.0' }));
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in versions 1\.0\.0 and 2\.0\.0/);
+  });
+
+  it('a managedOnly artifact is managed with a version property and declared by no module', () => {
+    const base = resolveWith('single', { web: ['selenium'] });
+    const pin: MavenArtifact = { groupId: 'org.example', artifactId: 'pinned-lib', version: '9.9.9', managedOnly: true };
+    const r: ResolvedProject = {
+      ...base,
+      options: base.options.map((o) =>
+        o.option.id === 'selenium' ? { ...o, variant: { ...o.variant, artifacts: [...o.variant.artifacts, pin] } } : o,
+      ),
+    };
+    const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    expect(managed(pom).find((d: X) => d.artifactId === 'pinned-lib')).toMatchObject({
+      groupId: 'org.example',
+      version: '${pinned-lib.version}',
+    });
+    expect(versionProperties(r)['pinned-lib.version']).toBe('9.9.9');
+    expect(deps(pom).map((d: X) => d.artifactId)).not.toContain('pinned-lib');
   });
 });
 

@@ -48,16 +48,18 @@ versions:
         scope: compile
       # Selenide 7.19.3 itself uses commons-lang3 3.22.0 and error_prone_annotations 2.53.0, while Selenium (via Guava)
       # and REST Assured bring other versions of them; the enforcer's convergence rule fails on that. These two pins
-      # (declared dependencies, which also fixes their version in dependencyManagement) keep the tree on Selenide's
+      # (managedOnly: only a dependencyManagement entry, never a direct dependency) keep the tree on Selenide's
       # versions. Re-check both when Selenide is updated.
       - groupId: org.apache.commons
         artifactId: commons-lang3
         version: 3.22.0
         scope: compile
+        managedOnly: true
       - groupId: com.google.errorprone
         artifactId: error_prone_annotations
         version: 2.53.0
         scope: compile
+        managedOnly: true
 templates:
   - web-selenide
   - web-shared
