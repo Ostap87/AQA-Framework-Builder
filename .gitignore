@@ -5,6 +5,9 @@ build/
 # ...but the catalog's "build" wizard step is source, not build output
 !catalog/*/options/build/
 packages/app/dist/
+# Playwright output
+packages/app/playwright-report/
+packages/app/test-results/
 target/
 coverage/
 

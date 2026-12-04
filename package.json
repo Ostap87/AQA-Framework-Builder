@@ -15,7 +15,8 @@
     "harness": "node harness/run-harness.mjs",
     "app:dev": "npm run dev -w @fb/app",
     "app:build": "npm run build -w @fb/app",
-    "app:preview": "npm run preview -w @fb/app"
+    "app:preview": "npm run preview -w @fb/app --",
+    "app:e2e": "npm run e2e -w @fb/app --"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
