@@ -29,7 +29,7 @@
 | Опція | Версія в каталозі | Перевірено |
 |---|---|---|
 | `jackson2` | 2.21.9 (LTS) | `com.fasterxml.jackson.core:jackson-databind`; конфліктує з `jackson3`, `gson` |
-| `jackson3` | 3.1.9 (LTS); 3.3.0 не пропонується | `tools.jackson.core:jackson-databind`, анотації `com.fasterxml.jackson.core` 2.21; Java 17 |
+| `jackson3` | 3.1.9 (LTS, за замовчуванням); 3.3.0 (non-LTS) — новіша | `tools.jackson.core:jackson-databind`, анотації `com.fasterxml.jackson.core` 2.21; Java 17 |
 | `gson` | 2.15.0, deprecated | README: «Gson is currently in maintenance mode» |
 | `java-httpclient` | JDK 11+ | артефакту немає |
 | `okhttp` | 4.12.0 | 5.x у Maven потребує `okhttp-jvm`; Retrofit 3.0.0 залежить від `okhttp` 4.12.0 |

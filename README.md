@@ -81,10 +81,14 @@ carry an `expect` block that the harness removes before generating:
 
 `fullRunExceedsSmoke` adds a run without the `smoke` profile, which must pass and execute more tests than the smoke
 run. Web combos include `selenide-junit6-single`, `bdd-cucumber-selenide-testng-single`, `multi-web-junit6-multi`,
-`bdd-cucumber-multiweb-testng-single`, `wdm-selenium-junit6-single` and `bdd-serenity-junit6-selenium-single`. API combos include `api-only-multi`, `api-clients-junit6-multi`,
+`bdd-cucumber-multiweb-testng-single`, `wdm-selenium-junit6-single` and `bdd-serenity-junit6-selenium-single`.
+
+API combos include `api-only-multi`, `api-clients-junit6-multi`,
 `api-jackson3-junit5-single`, `api-gson-testng-single`, `api-extras-junit5-single`, `karate-junit6-single`,
 `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi` and
-`bdd-cucumber-testng-api-single`. Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
+`bdd-cucumber-testng-api-single`.
+
+Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
 

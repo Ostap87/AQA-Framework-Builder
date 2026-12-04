@@ -268,7 +268,7 @@
 **Повторна перевірка (2026-12-04, план 3b2: API + JSON)**
 
 Джерела: Maven Central (`maven-metadata.xml` і POM кожного артефакту), README та changelog проєктів; повний перелік — у `.superpowers/research-3b2-versions.md`.
-- 🔵 Jackson: LTS-лінії — 2.21.9 (`jackson2`, без змін) і 3.1.9 (`jackson3`); 3.3.0 (non-LTS) існує, але не пропонується. У Jackson 3 `jackson-databind` має координати `tools.jackson.core`, а анотації лишаються `com.fasterxml.jackson.core` (2.21 для 3.1.9). Gson 2.15.0: README — «Gson is currently in maintenance mode» → `status: deprecated` із приміткою про режим підтримки.
+- 🔵 Jackson: LTS-лінії — 2.21.9 (`jackson2`, без змін) і 3.1.9 (`jackson3`); 3.1.9 LTS — за замовчуванням, 3.3.0 (non-LTS) пропонується як новіша. У Jackson 3 `jackson-databind` має координати `tools.jackson.core`, а анотації лишаються `com.fasterxml.jackson.core` (2.21 для 3.1.9). Gson 2.15.0: README — «Gson is currently in maintenance mode» → `status: deprecated` із приміткою про режим підтримки.
 - 🔵 REST Assured 6.x / 7.x підтримують Jackson 2, Jackson 3 і Gson; 5.5.7 — Jackson 3 не підтримує (`requiresAnyOf [jackson2, gson]`). Кожен варіант додає `rest-assured-bom`. 7.0.0 за наявності Jackson 3 віддає йому перевагу, а `json-schema-validator` 7.0.0 (networknt 3.0.9) сам приносить Jackson 3.
 - 🔵 Retrofit 3.0.0 (попередня 2.12.0) залежить від OkHttp 4.12.0; конвертери — `converter-jackson` (Jackson 2) і `converter-gson`. Конвертера для Jackson 3 немає.
 - 🔵 OkHttp 5.5.1: у Maven артефакт `okhttp` порожній, потрібен `okhttp-jvm`; разом із Retrofit 3.0.0 це дало б дублікати класів (`okhttp` 4.12.0 + `okhttp-jvm`).
@@ -293,7 +293,7 @@
 
 ## Відкладені відомі обмеження (план 3b2)
 
-- Karate: помилка шляхів `classpath:` у Windows — в самому Karate (upstream); вирішення очікується від проєкту.
+- Karate: шляхи `classpath:` у Windows працюють некоректно; причину не відтворено окремо від генератора, ймовірно, це помилка в Karate (upstream).
 - Абсолютний шлях `/users` у клієнтах відкидає будь-який префікс шляху в базовому URL (наприклад `http://host/api`); префікс слід тримати в шляхах запитів або змінити клієнт.
 - Harness не покриває: Jackson 3.3.0; REST Assured 7 разом з Jackson 3; REST Assured 7 разом із `json-schema-validator`.
 - Karate локально не перевірено на Linux і Java 25 (перевірка — у CI).
