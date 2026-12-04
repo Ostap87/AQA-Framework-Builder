@@ -28,6 +28,14 @@ What the app offers:
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
 - **Languages.** English and Ukrainian; the generated project is always in English.
 
+What the generated project can use:
+
+- **Runners.** JUnit 6 (default), JUnit 5 or TestNG.
+- **Approaches** (step "Approach"). Classic (default); Cucumber (8.1.0 with JUnit 6 and TestNG, 7.34.9 with JUnit 5;
+  with TestNG it is allowed with a ⚠, because `cucumber-testng` is deprecated for removal); Serenity BDD (5.4.2,
+  JUnit 6 only; not available with Playwright). Cucumber also writes `target/cucumber-report.html` and
+  `target/cucumber.json`.
+
 ### Privacy
 
 The app runs entirely in your browser; nothing you enter leaves it; no trackers. It has no analytics,
@@ -45,6 +53,21 @@ npm run app:e2e     # end-to-end, accessibility (axe, WCAG 2.2 AA) and privacy c
 `npm run app:e2e` uses Playwright. On a machine without Playwright's browsers, run it against an
 installed browser channel instead, for example Microsoft Edge: set `PW_CHANNEL=msedge`
 (PowerShell: `$env:PW_CHANNEL='msedge'; npm run app:e2e`).
+
+### Harness
+
+The harness generates a project for every `harness/combos/*.json` and runs its smoke suite with the Maven
+Wrapper (`npm run harness`, or `npm run harness -- <combo>`). A smoke run that executes no tests fails. A combo can
+carry an `expect` block that the harness removes before generating:
+
+```json
+"expect": { "smokeTestsMin": 11, "smokeTestsMax": 11, "fullRunExceedsSmoke": true }
+```
+
+`fullRunExceedsSmoke` adds a run without the `smoke` profile, which must pass and execute more tests than the smoke
+run. Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
+cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
+`$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
 
 ### Publishing to GitHub Pages
 

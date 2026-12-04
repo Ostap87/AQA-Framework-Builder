@@ -250,6 +250,11 @@
 - 🔵 Dependabot — повноцінно лише на GitHub; для GitLab / Bitbucket / Azure DevOps — Renovate (G8).
 - 🔵 Azure Playwright Workspaces — Java не підтримує → **приховано** (як не-Java інструменти).
 
+**Повторна перевірка (2026-12-04, план 3a: раннери й BDD)**
+- 🔵 Serenity BDD 4.2.34 (лінія для JUnit 5) падає під час виконання з Selenium 4.54 → Serenity пропонується лише з JUnit 6 (5.4.2); з JUnit 5 — disabled.
+- 🔵 Cucumber 8: html- і json-звіти потребують Jackson → у каталозі додано `jackson-bom`.
+- 🔵 Maven Enforcer `dependencyConvergence` за замовчуванням пропускає scope `test` → вирівнювання Selenium і Groovy (REST Assured) забезпечують BOM (`selenium-bom`, `groovy-bom`).
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення
