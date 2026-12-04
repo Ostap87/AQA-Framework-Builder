@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import type { Ref } from 'react';
 import type { Catalog, I18n, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
-import { buildZip } from '../model/build.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
 import type { Action } from '../model/state.ts';
@@ -61,6 +60,8 @@ export function ProjectStep({
     if (blocked || build === 'working') return;
     setBuild('working');
     try {
+      // The generator and templates load on first use, outside the initial chunk.
+      const { buildZip } = await import('../model/build.ts');
       const bytes = await buildZip(selection, catalog);
       downloadBytes(bytes, zipName, 'application/zip');
       setBuild('idle');
@@ -174,7 +175,7 @@ export function ProjectStep({
 
       <section aria-labelledby="project-files-title">
         <h3 id="project-files-title">{t('preview.title')}</h3>
-        <FileTreePreview catalog={catalog} selection={selection} />
+        <FileTreePreview catalog={catalog} selection={selection} unavailable={issues.length > 0} />
       </section>
     </section>
   );

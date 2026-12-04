@@ -186,6 +186,15 @@ describe('Project step', () => {
     expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
   });
 
+  it('says the preview is being prepared until the generator has loaded', async () => {
+    seed();
+    renderApp();
+    const files = screen.getByRole('region', { name: 'Files' });
+    expect(within(files).getByRole('status').textContent).toBe('Preparing the file preview…');
+    expect(await within(files).findByText(/^\d+ files$/)).toBeTruthy();
+    expect(within(files).getByRole('status').textContent).toBe('');
+  });
+
   it('flags a duplicate module name', async () => {
     seed((s) => ({ ...s, structure: 'multi' }));
     const { user } = renderApp();

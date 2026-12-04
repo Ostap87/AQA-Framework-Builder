@@ -1,8 +1,5 @@
-import { useDeferredValue, useMemo } from 'react';
-import { resolve, validateSelection } from '@fb/engine';
+import { useDeferredValue, useEffect, useState } from 'react';
 import type { Catalog, Selection } from '@fb/engine';
-import { generate, GENERATOR_VERSION } from '@fb/generator';
-import { bundledTemplates } from '../data/template-bundle.ts';
 import { useT } from '../i18n/useT.ts';
 
 export interface DirNode {
@@ -37,18 +34,7 @@ export function toDirTree(paths: Iterable<string>): DirNode {
   return root;
 }
 
-type Preview = { kind: 'tree'; root: DirNode; count: number } | { kind: 'unavailable' } | { kind: 'failed' };
-
-function preview(catalog: Catalog, selection: Selection): Preview {
-  if (validateSelection(catalog, selection).length > 0) return { kind: 'unavailable' };
-  try {
-    const tree = generate(resolve(catalog, selection), bundledTemplates, { generatorVersion: GENERATOR_VERSION });
-    return { kind: 'tree', root: toDirTree(tree.keys()), count: tree.size };
-  } catch {
-    // e.g. module renames the engine rejects; the issue list explains it, the preview must not crash
-    return { kind: 'failed' };
-  }
-}
+type Preview = { kind: 'tree'; root: DirNode; count: number } | { kind: 'failed' };
 
 function Dir({ node }: { node: DirNode }) {
   return (
@@ -70,20 +56,58 @@ function Dir({ node }: { node: DirNode }) {
   );
 }
 
+export interface FileTreePreviewProps {
+  catalog: Catalog;
+  selection: Selection;
+  /** The selection has issues, so there is nothing to preview. */
+  unavailable: boolean;
+}
+
 /**
- * Paths of the project that Build would download. It is generated from a deferred copy of the
- * selection, so typing in the fields stays responsive while the preview catches up.
+ * Paths of the project that Build would download. The generator and templates are loaded on first
+ * use (`import()`), and the tree follows a deferred copy of the selection, so typing in the fields
+ * stays responsive while the preview catches up. Generation errors become a message, never a crash.
  */
-export function FileTreePreview({ catalog, selection }: { catalog: Catalog; selection: Selection }) {
+export function FileTreePreview({ catalog, selection, unavailable }: FileTreePreviewProps) {
   const t = useT();
   const deferred = useDeferredValue(selection);
-  const result = useMemo(() => preview(catalog, deferred), [catalog, deferred]);
-  if (result.kind === 'unavailable') return <p className="field-hint">{t('preview.unavailable')}</p>;
-  if (result.kind === 'failed') return <p className="field-hint">{t('preview.failed')}</p>;
+  const [preview, setPreview] = useState<{ for: Selection; result: Preview } | null>(null);
+
+  useEffect(() => {
+    if (unavailable) return;
+    let current = true;
+    import('../model/preview.ts')
+      .then(({ previewPaths }) => {
+        const paths = previewPaths(catalog, deferred);
+        return { kind: 'tree', root: toDirTree(paths), count: paths.length } as const;
+      })
+      .catch((): Preview => ({ kind: 'failed' }))
+      .then((result) => {
+        if (current) setPreview({ for: deferred, result });
+      });
+    return () => {
+      current = false;
+    };
+  }, [catalog, deferred, unavailable]);
+
+  const preparing = !unavailable && preview === null;
+  let body = null;
+  if (unavailable) body = <p className="field-hint">{t('preview.unavailable')}</p>;
+  else if (preview?.result.kind === 'failed') body = <p className="field-hint">{t('preview.failed')}</p>;
+  else if (preview?.result.kind === 'tree') {
+    body = (
+      <div className="file-tree" aria-busy={preview.for !== selection || undefined}>
+        <p className="field-hint">{t('preview.count', { count: preview.result.count })}</p>
+        <Dir node={preview.result.root} />
+      </div>
+    );
+  }
   return (
-    <div className="file-tree" aria-busy={deferred !== selection || undefined}>
-      <p className="field-hint">{t('preview.count', { count: result.count })}</p>
-      <Dir node={result.root} />
-    </div>
+    <>
+      <p role="status" className="field-hint">
+        {preparing ? t('preview.preparing') : ''}
+      </p>
+      {body}
+    </>
   );
 }
