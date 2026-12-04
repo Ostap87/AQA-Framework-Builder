@@ -102,4 +102,24 @@ describe('option cards', () => {
     expect(allure.disabled).toBe(true);
     expect(reports().textContent).toContain('Complete');
   });
+
+  it('shows a warnWith caveat as an accessible warning badge, in the active language, and keeps the option usable', async () => {
+    const { user } = renderWizard();
+    await openStep(user, /Assertions/);
+    expect(screen.queryByRole('img', { name: /Caveat/ })).toBeNull();
+
+    await openStep(user, /Test runner/);
+    await user.click(screen.getByRole('radio', { name: /TestNG/ }));
+    await openStep(user, /Assertions/);
+    const hamcrest = screen.getByRole('checkbox', { name: /Hamcrest/ }) as HTMLInputElement;
+    expect(hamcrest.disabled).toBe(false);
+    expect(screen.getByRole('img', { name: 'Caveat: Not verified with TestNG in this fixture.' }).textContent).toContain('⚠');
+    expect(screen.queryByText('Not available right now:')).toBeNull();
+    await user.click(hamcrest);
+    expect(hamcrest.checked).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: /Українська/ }));
+    expect(screen.getByRole('img', { name: 'Застереження: Не перевірено з TestNG у цій фікстурі.' })).toBeTruthy();
+  });
 });
+

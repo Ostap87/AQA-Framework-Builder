@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import type { Option } from '@fb/engine';
+import type { I18n, Option } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
 
@@ -15,7 +15,7 @@ interface BadgeSpec {
  * Each badge is `role="img"` with a full text name in the active language, and shows its short
  * label next to the icon so meaning never depends on the icon alone.
  */
-export function Badges({ option }: { option: Option }) {
+export function Badges({ option, warnings = [] }: { option: Option; warnings?: I18n[] }) {
   const t = useT();
   const lang = useContext(LangContext);
   const badges: BadgeSpec[] = [];
@@ -25,6 +25,10 @@ export function Badges({ option }: { option: Option }) {
   if (option.status === 'deprecated') {
     badges.push({ kind: 'deprecated', icon: '⚠', key: 'badge.deprecated', note: option.deprecatedNote?.[lang] });
   }
+  // Looks like `deprecated` (a warning that does not block) but has its own text and the combination's reason.
+  warnings.forEach((w) => {
+    badges.push({ kind: 'caveat', icon: '⚠', key: 'badge.caveat', note: w[lang] });
+  });
   if (option.license.restrictive === true) {
     badges.push({ kind: 'restrictive', icon: '⚖', key: 'badge.restrictive', note: option.license.note?.[lang] });
   }
@@ -32,11 +36,11 @@ export function Badges({ option }: { option: Option }) {
 
   return (
     <span className="badges">
-      {badges.map((b) => {
+      {badges.map((b, i) => {
         const label = t(b.key);
         const name = b.note ? `${label}: ${b.note}` : label;
         return (
-          <span key={b.kind} className={`badge badge-${b.kind}`} role="img" aria-label={name}>
+          <span key={`${b.kind}-${i}`} className={`badge badge-${b.kind}`} role="img" aria-label={name}>
             <span className="badge-icon">{b.icon}</span> {label}
           </span>
         );

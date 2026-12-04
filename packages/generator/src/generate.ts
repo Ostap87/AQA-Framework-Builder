@@ -24,11 +24,12 @@
  * `*.cmd` / `*.bat`, LF otherwise, whatever the template checkout uses. `mvnw` and `*.sh` get mode 0755.
  * Every module's `pom.xml` comes from `buildPom`. Output paths are POSIX, relative to the project root.
  */
+import { optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject } from '@fb/engine';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
-import type { StackEntry, TemplateContext } from './render.ts';
+import type { Caveat, StackEntry, TemplateContext } from './render.ts';
 import type { TemplateSource } from './template-source.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
@@ -129,6 +130,14 @@ function stack(resolved: ResolvedProject): StackEntry[] {
   }));
 }
 
+/** `warnWith` warnings of the resolved options (selected plus auto-included), for the README. */
+function caveats(resolved: ResolvedProject): Caveat[] {
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  return resolved.options.flatMap(({ option }) =>
+    optionWarnings(option, selected).map((w) => ({ name: option.name, reason: w.en.replace(/\s+/g, ' ').trim() })),
+  );
+}
+
 // ---------------------------------------------------------------- generation
 
 function expandPath(path: string, sourcePath: string): (values: Record<string, string>) => string {
@@ -169,6 +178,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     selection: resolved.selection,
     stack: stack(resolved),
     structureTree: structureTree(resolved),
+    caveats: caveats(resolved),
   };
   const context = (module: ModuleNode, env = defaultEnv): TemplateContext => ({ ...base, module, env });
 

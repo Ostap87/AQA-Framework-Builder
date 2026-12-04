@@ -25,6 +25,14 @@ export interface TemplateContext {
   stack: StackEntry[];
   /** The project layout as a text tree with a short note per entry (README). */
   structureTree: string;
+  /** Warnings of the selected options (`warnWith`); empty when there are none. */
+  caveats: Caveat[];
+}
+
+/** A `warnWith` warning of a selected option (English), for the README "Known caveats" section. */
+export interface Caveat {
+  name: string;
+  reason: string;
 }
 
 export interface StackEntry {

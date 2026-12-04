@@ -34,7 +34,7 @@ export function OptionCard(props: OptionCardProps) {
   const unavailable = state.state === 'disabled';
   // A selected option that became unavailable stays operable so the user can remove it.
   const locked = unavailable && !selected;
-  const notes = [option.deprecatedNote?.[lang], option.license.note?.[lang], option.pricing.note?.[lang]].filter(
+  const notes = [option.deprecatedNote?.[lang], ...state.warnings.map((w) => w[lang]), option.license.note?.[lang], option.pricing.note?.[lang]].filter(
     (n): n is string => n !== undefined && n !== '',
   );
 
@@ -52,7 +52,7 @@ export function OptionCard(props: OptionCardProps) {
           aria-describedby={unavailable ? `${summaryId} ${reasonsId}` : summaryId}
         />
         <span className="card-name">{option.name}</span>
-        <Badges option={option} />
+        <Badges option={option} warnings={state.warnings} />
       </label>
       <p className="card-summary" id={summaryId}>
         {option.summary[lang]}

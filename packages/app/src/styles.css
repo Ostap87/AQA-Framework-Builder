@@ -439,6 +439,7 @@ a {
 }
 
 .badge-deprecated,
+.badge-caveat,
 .badge-restrictive {
   color: var(--warn);
   border-color: currentColor;

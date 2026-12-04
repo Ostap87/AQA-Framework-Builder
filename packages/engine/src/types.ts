@@ -19,13 +19,27 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
 }
 
-export interface Constraint {
-  type: 'requiresAnyOf' | 'conflictsWith';
-  options: OptionId[];
-  reason: I18n;
-  fixStep: StepId;
-  alternatives?: OptionId[];
-}
+/**
+ * - `requiresAnyOf`: the option is disabled unless one of `options` is selected.
+ * - `conflictsWith`: the option is disabled while one of `options` is selected.
+ * - `warnWith`: the combination stays allowed; while one of `options` is selected the option carries
+ *   `reason` as a warning (a badge in the wizard, "Known caveats" in the generated README).
+ */
+export type Constraint =
+  | {
+      type: 'requiresAnyOf' | 'conflictsWith';
+      options: OptionId[];
+      reason: I18n;
+      fixStep: StepId;
+      alternatives?: OptionId[];
+    }
+  | {
+      type: 'warnWith';
+      options: OptionId[];
+      reason: I18n;
+      fixStep?: StepId;
+      alternatives?: OptionId[];
+    };
 
 export interface Option {
   id: OptionId;

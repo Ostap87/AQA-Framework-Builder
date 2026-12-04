@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection, Step } from '../src/types.ts';
-import { defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
+import { applyRequiredDefaults, defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
@@ -75,6 +75,9 @@ const catalog: Catalog = {
     opt('needs-auto', 'logging', {
       constraints: [{ type: 'requiresAnyOf', options: ['auto-target'], reason: i18n('needs auto'), fixStep: 'web' }],
     }),
+    opt('careful', 'logging', {
+      constraints: [{ type: 'warnWith', options: ['java-17'], reason: i18n('careful with 17') }],
+    }),
     opt('auto-source', 'web', { autoInclude: ['mid'] }),
     opt('mid', 'web', { autoInclude: ['auto-target'] }),
     opt('auto-target', 'web'),
@@ -89,11 +92,12 @@ describe('evaluate', () => {
     expect(r['modern']).toEqual({
       state: 'disabled',
       reasons: [{ reason: i18n('needs 21+'), fixStep: 'build', alternatives: [] }],
+      warnings: [],
     });
   });
 
   it('enables it with java-21', () => {
-    expect(evaluate(catalog, sel({ build: ['java-21'] }))['modern']).toEqual({ state: 'enabled' });
+    expect(evaluate(catalog, sel({ build: ['java-21'] }))['modern']).toEqual({ state: 'enabled', warnings: [] });
   });
 
   it('disables it when nothing is selected', () => {
@@ -105,8 +109,9 @@ describe('evaluate', () => {
     expect(r['legacy']).toEqual({
       state: 'disabled',
       reasons: [{ reason: i18n('conflicts'), fixStep: 'web', alternatives: ['other'] }],
+      warnings: [],
     });
-    expect(r['other']).toEqual({ state: 'enabled' });
+    expect(r['other']).toEqual({ state: 'enabled', warnings: [] });
   });
 
   it('returns hidden regardless of constraints', () => {
@@ -116,7 +121,16 @@ describe('evaluate', () => {
 
   it('counts autoInclude targets (transitively) as selected for requiresAnyOf', () => {
     expect(evaluate(catalog, sel({ web: [] }))['needs-auto']?.state).toBe('disabled');
-    expect(evaluate(catalog, sel({ web: ['auto-source'] }))['needs-auto']).toEqual({ state: 'enabled' });
+    expect(evaluate(catalog, sel({ web: ['auto-source'] }))['needs-auto']).toEqual({ state: 'enabled', warnings: [] });
+  });
+
+  it('keeps a warnWith option enabled and adds its reason when a listed option is selected', () => {
+    expect(evaluate(catalog, sel({ build: ['java-17'] }))['careful']).toEqual({
+      state: 'enabled',
+      warnings: [i18n('careful with 17')],
+    });
+    expect(evaluate(catalog, sel({ build: ['java-21'] }))['careful']).toEqual({ state: 'enabled', warnings: [] });
+    expect(evaluate(catalog, sel({}))['careful']).toEqual({ state: 'enabled', warnings: [] });
   });
 
   it('has an entry for every option', () => {
@@ -125,6 +139,10 @@ describe('evaluate', () => {
 });
 
 describe('validateSelection', () => {
+  it('never reports a warnWith warning as an issue', () => {
+    expect(validateSelection(catalog, sel({ build: ['java-17'], logging: ['careful'] }))).toEqual([]);
+  });
+
   it('returns no issues for a valid selection', () => {
     expect(validateSelection(catalog, sel({ build: ['java-21'], web: ['modern'] }))).toEqual([]);
   });
@@ -236,12 +254,35 @@ describe('defaultSelection', () => {
     const real = await loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'));
     for (const build of ['java-17', 'java-21', 'java-25']) {
       const r = evaluate(real, { ...defaultSelection(real, project), choices: { build: [build], runner: ['junit5'] } });
-      expect(r['junit5'], build).toEqual({ state: 'enabled' });
+      expect(r['junit5'], build).toEqual({ state: 'enabled', warnings: [] });
     }
   });
 
   it('is valid for the real catalog', async () => {
     const real = await loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'));
     expect(validateSelection(real, defaultSelection(real, project))).toEqual([]);
+  });
+});
+
+describe('applyRequiredDefaults', () => {
+  it('fills a required single-select step that has no choice with its default option', () => {
+    const s = applyRequiredDefaults(catalog, sel({ web: ['other'] }));
+    expect(s.choices).toEqual({ build: ['java-21'], web: ['other'] });
+    expect(validateSelection(catalog, s)).toEqual([]);
+  });
+
+  it('keeps an existing choice, an empty optional step and the other fields', () => {
+    const input = sel({ build: ['java-17'] });
+    const s = applyRequiredDefaults(catalog, input);
+    expect(s.choices).toEqual({ build: ['java-17'] });
+    expect(s.project).toBe(project);
+    expect(s.structure).toBe('single');
+    expect(input.choices).toEqual({ build: ['java-17'] });
+  });
+
+  it('treats an empty list as missing and does not mutate the input', () => {
+    const input = sel({ build: [] });
+    expect(applyRequiredDefaults(catalog, input).choices).toEqual({ build: ['java-21'] });
+    expect(input.choices).toEqual({ build: [] });
   });
 });

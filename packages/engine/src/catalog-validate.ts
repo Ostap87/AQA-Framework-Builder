@@ -70,7 +70,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const c of option.constraints ?? []) {
       for (const id of c.options ?? []) unknownOption(option, 'constraints[].options', id);
       for (const id of c.alternatives ?? []) unknownOption(option, 'constraints[].alternatives', id);
-      if (!stepIds.has(c.fixStep)) {
+      if (c.fixStep !== undefined && !stepIds.has(c.fixStep)) {
         issues.push({
           optionId: option.id,
           message: `constraints[].fixStep references unknown step '${c.fixStep}'`,

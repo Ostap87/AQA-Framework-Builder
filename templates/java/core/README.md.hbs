@@ -180,6 +180,14 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports and
 failure screenshots (`test-logs`) as artifacts.
 {{/if}}
+{{#if caveats.length}}
+
+## Known caveats
+
+{{#each caveats}}
+- {{name}}: {{reason}}
+{{/each}}
+{{/if}}
 
 ---
 

@@ -34,6 +34,7 @@ const ctx: TemplateContext = {
   selection: { project, structure: 'single', choices: { runner: ['junit6'] } },
   stack: [],
   structureTree: 'demo/',
+  caveats: [],
 };
 
 describe('renderTemplate', () => {

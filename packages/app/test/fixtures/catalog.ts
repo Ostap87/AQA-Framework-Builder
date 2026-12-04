@@ -31,6 +31,7 @@ function option(id: string, stepId: string, name: string, extra: Partial<Option>
  * Wizard fixture. With the defaults selected:
  * - `allure` is disabled (conflicts with the default `junit`; fix in `runner`, alternative `extent`);
  * - `extent` is enabled (requiresAnyOf `java-21`, which is a default);
+ * - `hamcrest` stays enabled but carries a warning once `testng` is the runner (`warnWith`);
  * - `java-17` is deprecated, `ranorex` paid, `extent` freemium, `chaintest` restrictive, `legacy-web` hidden.
  */
 export const fixtureCatalog: Catalog = {
@@ -55,7 +56,15 @@ export const fixtureCatalog: Catalog = {
     option('ranorex', 'web', 'Ranorex', { pricing: { model: 'paid' }, license: { spdx: 'LicenseRef-Proprietary' } }),
     option('legacy-web', 'web', 'Legacy Web', { status: 'hidden' }),
     option('assertj', 'assertions', 'AssertJ', { default: true }),
-    option('hamcrest', 'assertions', 'Hamcrest'),
+    option('hamcrest', 'assertions', 'Hamcrest', {
+      constraints: [
+        {
+          type: 'warnWith',
+          options: ['testng'],
+          reason: { en: 'Not verified with TestNG in this fixture.', uk: 'Не перевірено з TestNG у цій фікстурі.' },
+        },
+      ],
+    }),
     option('allure', 'reports', 'Allure', {
       constraints: [
         {

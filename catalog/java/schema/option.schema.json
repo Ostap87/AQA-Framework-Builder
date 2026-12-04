@@ -43,9 +43,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["type", "options", "reason", "fixStep"],
+        "required": ["type", "options", "reason"],
+        "if": { "properties": { "type": { "enum": ["requiresAnyOf", "conflictsWith"] } }, "required": ["type"] },
+        "then": { "required": ["fixStep"] },
         "properties": {
-          "type": { "enum": ["requiresAnyOf", "conflictsWith"] },
+          "type": { "enum": ["requiresAnyOf", "conflictsWith", "warnWith"] },
           "options": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
           "reason": { "$ref": "#/$defs/i18n" },
           "fixStep": { "type": "string", "minLength": 1 },
