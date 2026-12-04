@@ -7,7 +7,7 @@ import JSZip from 'jszip';
 import { defaultSelection } from '@fb/engine';
 import type { ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../src/fs-catalog.ts';
-import { run } from '../src/main.ts';
+import { isEntryPoint, run, SUPPORTED_NODE } from '../src/main.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const project: ProjectInfo = {
@@ -153,5 +153,20 @@ describe('fb CLI process', () => {
     expect(r.stderr).toBe('');
     expect(r.status).toBe(0);
     expect(existsSync(join(out, 'demo-tests', 'pom.xml'))).toBe(true);
+  });
+});
+
+describe('Node.js version guard', () => {
+  it('fails loudly when import.meta.main is not provided (older Node.js)', () => {
+    expect(() => isEntryPoint(undefined, 'v22.12.0')).toThrow(
+      'fb needs Node.js ^22.18.0 || >=24.3.0; v22.12.0 does not provide import.meta.main.',
+    );
+    expect(isEntryPoint(true)).toBe(true);
+    expect(isEntryPoint(false)).toBe(false);
+  });
+
+  it('matches the engines range of the root package.json', () => {
+    const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { engines: { node: string } };
+    expect(pkg.engines.node).toBe(SUPPORTED_NODE);
   });
 });

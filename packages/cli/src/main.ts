@@ -160,6 +160,20 @@ export async function run(
   }
 }
 
-if (import.meta.main) {
+/** Node.js versions with unflagged type stripping and `import.meta.main` in .ts files (root package.json `engines`). */
+export const SUPPORTED_NODE = '^22.18.0 || >=24.3.0';
+
+/**
+ * Whether this module is the process entry point. Older Node.js versions leave `import.meta.main` undefined,
+ * which would make the CLI exit 0 without doing anything, so that fails loudly instead.
+ */
+export function isEntryPoint(main: boolean | undefined, nodeVersion: string = process.version): boolean {
+  if (typeof main !== 'boolean') {
+    throw new Error(`fb needs Node.js ${SUPPORTED_NODE}; ${nodeVersion} does not provide import.meta.main.`);
+  }
+  return main;
+}
+
+if (isEntryPoint(import.meta.main)) {
   process.exitCode = await run(process.argv.slice(2));
 }
