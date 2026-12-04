@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
-import type { Catalog, I18n, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
+import { evaluate } from '@fb/engine';
+import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
@@ -50,6 +51,14 @@ export function ProjectStep({
     }
     return errors;
   }, [issues]);
+
+  const warnings = useMemo(() => {
+    const result: Record<OptionId, I18n[]> = {};
+    for (const [id, state] of Object.entries(evaluate(catalog, selection))) {
+      if (state.state !== 'hidden' && state.warnings.length > 0) result[id] = state.warnings;
+    }
+    return result;
+  }, [catalog, selection]);
 
   const blocked = resolved === null;
   const zipName = `${selection.project.artifactId}.zip`;
@@ -148,7 +157,7 @@ export function ProjectStep({
       <section aria-labelledby="project-summary-title">
         <h3 id="project-summary-title">{t('summary.title')}</h3>
         {resolved !== null ? (
-          <Summary options={resolved.options} />
+          <Summary options={resolved.options} warnings={warnings} />
         ) : (
           <p className="field-hint">{t('summary.unavailable')}</p>
         )}

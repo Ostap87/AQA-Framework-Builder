@@ -44,9 +44,11 @@ async function chooseOption(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('radio', { name: new RegExp(name) })).toBeChecked();
 }
 
-/** The Summary row of an option on the Project step. */
+/** The Summary row of an option on the Project step (its row header may carry caveat badges after the name). */
 const summaryRow = (page: Page, option: string) =>
-  page.locator('table.summary tr', { has: page.getByRole('rowheader', { name: option, exact: true }) });
+  page.locator('table.summary tr', {
+    has: page.getByRole('rowheader', { name: new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }),
+  });
 
 test('the default flow builds a ZIP that is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
@@ -210,15 +212,56 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   for (let i = 0; i < 40 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
   await expect(testng).toBeFocused();
 
-  await page.keyboard.press('ArrowUp'); // moves to the previous radio and selects it
+  // The runner radios are JUnit 5, JUnit 6, TestNG: ArrowUp from TestNG moves to JUnit 6 and selects it.
+  const junit6 = page.getByRole('radio', { name: /JUnit 6/ });
+  await page.keyboard.press('ArrowUp');
   await expect(testng).not.toBeChecked();
-  await expect(page.getByRole('radio', { checked: true })).toBeFocused();
+  await expect(junit6).toBeChecked();
+  await expect(junit6).toBeFocused();
   await expect(navButton(page, 'Test runner')).toContainText('Complete');
 
   const next = nextButton(page);
   for (let i = 0; i < 40 && !(await isFocused(next)); i++) await page.keyboard.press('Tab');
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(stepHeading(page)).toHaveText('Web UI');
+  await expect(stepHeading(page)).toHaveText('Test approach');
   await expect(stepHeading(page)).toBeFocused();
+});
+
+test('Approach = Cucumber builds a ZIP with features/ that is byte-identical to the CLI output', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Test approach').click();
+  await expect(stepHeading(page)).toHaveText('Test approach');
+  await expect(page.getByRole('radio', { name: /Classic tests/ })).toBeChecked();
+  await chooseOption(page, 'Cucumber');
+  await expect(navButton(page, 'Test approach')).toContainText('Complete');
+
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(summaryRow(page, 'Cucumber (BDD)')).toContainText('io.cucumber:cucumber-java:8.1.0');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+
+  // Entry names are stored uncompressed in the ZIP headers.
+  const text = uiBytes.toString('latin1');
+  expect(text).toContain('src/test/resources/features/');
+  expect(text).toContain('.feature');
+
+  const exported = await exportSelection(page);
+  const cliBytes = await cliZip(exported.bytes, 'my-test-framework');
+  expect(uiBytes.equals(cliBytes)).toBe(true);
+});
+
+test('TestNG with Cucumber shows the deprecation warning on the card and in the Summary, and stays buildable', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'TestNG');
+  await navButton(page, 'Test approach').click();
+  await chooseOption(page, 'Cucumber');
+  const warning = page.getByRole('img', { name: /^Caveat: .*cucumber-testng module is deprecated for removal/ });
+  await expect(warning).toBeVisible();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Cucumber (BDD)').getByRole('img', { name: /cucumber-testng module is deprecated/ })).toBeVisible();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });

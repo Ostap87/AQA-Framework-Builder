@@ -36,15 +36,33 @@ export function Badges({ option, warnings = [] }: { option: Option; warnings?: I
 
   return (
     <span className="badges">
-      {badges.map((b, i) => {
-        const label = t(b.key);
-        const name = b.note ? `${label}: ${b.note}` : label;
-        return (
-          <span key={`${b.kind}-${i}`} className={`badge badge-${b.kind}`} role="img" aria-label={name}>
-            <span className="badge-icon">{b.icon}</span> {label}
-          </span>
-        );
-      })}
+      {badges.map((b, i) => (
+        <BadgeView key={`${b.kind}-${i}`} spec={b} />
+      ))}
+    </span>
+  );
+}
+
+function BadgeView({ spec }: { spec: BadgeSpec }) {
+  const t = useT();
+  const label = t(spec.key);
+  const name = spec.note ? `${label}: ${spec.note}` : label;
+  return (
+    <span className={`badge badge-${spec.kind}`} role="img" aria-label={name}>
+      <span className="badge-icon">{spec.icon}</span> {label}
+    </span>
+  );
+}
+
+/** The ⚠ caveat badges (one per `warnWith` reason) of an option, e.g. in the Summary. */
+export function CaveatBadges({ warnings }: { warnings: I18n[] }) {
+  const lang = useContext(LangContext);
+  if (warnings.length === 0) return null;
+  return (
+    <span className="badges">
+      {warnings.map((w, i) => (
+        <BadgeView key={i} spec={{ kind: 'caveat', icon: '⚠', key: 'badge.caveat', note: w[lang] }} />
+      ))}
     </span>
   );
 }

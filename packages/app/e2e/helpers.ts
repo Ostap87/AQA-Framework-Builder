@@ -1,18 +1,21 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
+import { parse } from 'yaml';
 import type { Download, Locator, Page } from '@playwright/test';
 
-/** Catalog steps in wizard order (catalog/java/steps/*.yaml `order`), followed by the Project step. */
-export const STEP_TITLES = [
-  'Java version',
-  'Test runner',
-  'Web UI',
-  'API client',
-  'Assertions',
-  'Logging',
-  'Reports',
-  'CI/CD',
-] as const;
+const STEPS_DIR = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java', 'steps');
+
+/**
+ * Catalog step titles (`en`) in wizard order, read from catalog/java/steps/*.yaml (sorted by `order`),
+ * so that adding or renumbering a step needs no change here. The Project step comes after them.
+ */
+export const STEP_TITLES: readonly string[] = readdirSync(STEPS_DIR)
+  .filter((file) => file.endsWith('.yaml'))
+  .map((file) => parse(readFileSync(join(STEPS_DIR, file), 'utf8')) as { order: number; title: { en: string } })
+  .sort((a, b) => a.order - b.order)
+  .map((step) => step.title.en);
 
 export const stepHeading = (page: Page): Locator => page.locator('main h2');
 export const nextButton = (page: Page): Locator => page.getByRole('button', { name: 'Next', exact: true });
@@ -25,12 +28,13 @@ export const navButton = (page: Page, title: string, navName?: string): Locator 
 
 /**
  * Opens the app on a fresh profile (each test has its own browser context). The step count is checked so
- * that a new catalog step cannot be skipped silently by the loops over `STEP_TITLES` (e.g. the a11y scan).
+ * that the loops over `STEP_TITLES` (e.g. the a11y scan) cover every step the wizard shows.
  */
 export async function openApp(page: Page): Promise<void> {
   await page.goto('./');
-  await expect(stepHeading(page)).toHaveText(STEP_TITLES[0]);
-  await expect(stepNav(page).locator('ol > li')).toHaveCount(STEP_TITLES.length + 1);
+  await expect(stepHeading(page)).toHaveText(STEP_TITLES[0]!);
+  // The UI lists exactly the catalog steps, in the catalog order, then Project.
+  await expect(stepNav(page).locator('ol > li .step-title')).toHaveText([...STEP_TITLES, 'Project']);
 }
 
 /** Walks from the first step to the Project step with Next, checking each heading on the way. */

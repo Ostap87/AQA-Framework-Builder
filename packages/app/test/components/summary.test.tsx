@@ -42,7 +42,7 @@ describe('Summary: BOM-managed artifacts', () => {
     expect(row.textContent).toBe('org.junit.platform:junit-platform-suite (test, version from BOM)');
     expect(row.textContent).not.toContain(cucumber);
     // The artifacts with their own version keep it.
-    expect(screen.getByText(new RegExp(`io\.cucumber:cucumber-java:${cucumber.replace(/\./g, '\.')}`))).toBeTruthy();
+    expect(screen.getByText((text) => text.includes(`io.cucumber:cucumber-java:${cucumber}`))).toBeTruthy();
   });
 
   it('the note is localized', () => {
