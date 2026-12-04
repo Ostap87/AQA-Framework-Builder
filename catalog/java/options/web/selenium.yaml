@@ -41,6 +41,7 @@ versions:
         scope: compile
 templates:
   - web-selenium
+  - web-shared
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-java/maven-metadata.xml

@@ -186,8 +186,11 @@ describe('real java catalog slice', () => {
     );
     // The Cucumber 8 variants (JUnit 6 and TestNG) carry the jackson-bom import.
     expect(pinned.filter(([id, , ga]) => id === 'cucumber' && ga === 'com.fasterxml.jackson:jackson-bom')).toHaveLength(2);
+    // jackson-annotations is released per minor line only (2.21, not 2.21.9), so it matches the minor of jackson2.
+    const jackson2Minors = new Set([...jackson2Versions].map((v) => v.split('.').slice(0, 2).join('.')));
     for (const [id, variant, ga, version] of pinned) {
-      expect(jackson2Versions.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
+      const allowed = ga === 'com.fasterxml.jackson.core:jackson-annotations' ? jackson2Minors : jackson2Versions;
+      expect(allowed.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
     }
   });
 

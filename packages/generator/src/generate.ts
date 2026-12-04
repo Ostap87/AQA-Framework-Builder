@@ -167,6 +167,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['junit5'] || has['junit6']) has['jupiter'] = true;
   // Derived flag: Cucumber and Serenity BDD both run Gherkin scenarios (they replace the classic example tests).
   if (has['cucumber'] || has['serenity']) has['bdd'] = true;
+  // Derived flag: at least two web UI engines are selected, so the shared engine layer (ui.Ui) is generated.
+  if ((['playwright', 'selenium', 'selenide'] as const).filter((id) => has[id]).length >= 2) has['multiWeb'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

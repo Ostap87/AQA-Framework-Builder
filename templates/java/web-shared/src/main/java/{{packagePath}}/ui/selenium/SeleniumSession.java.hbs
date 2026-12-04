@@ -1,0 +1,30 @@
+{{#if has.multiWeb}}
+{{#if has.selenium}}
+package {{project.basePackage}}.ui.selenium;
+
+import {{project.basePackage}}.ui.BrowserSession;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+
+/** {@link BrowserSession} on Selenium WebDriver: one browser per test. */
+public final class SeleniumSession implements BrowserSession {
+
+    @Override
+    public void start() {
+        DriverFactory.start();
+    }
+
+    @Override
+    public void stop() {
+        DriverFactory.quit();
+    }
+
+    @Override
+    public byte[] screenshot() {
+        WebDriver driver = DriverFactory.current();
+        return driver instanceof TakesScreenshot ? ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES) : null;
+    }
+}
+{{/if}}
+{{/if}}

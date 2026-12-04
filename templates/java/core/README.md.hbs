@@ -149,6 +149,19 @@ always checks the embedded demo application.
 Never put secrets into the properties files or the repository. Provide them as environment variables (locally,
 for example from a git-ignored `.env` file based on `.env.example`; in CI from the secret store).
 
+{{#if has.multiWeb}}
+## Several web engines
+
+You selected more than one web engine (the list is in `ui.engine` of the properties file). Each engine keeps its own
+page objects, base classes and tests (`ui.<engine>` and `tests.ui.<engine>`), so every engine's smoke test always runs on that
+engine. {{#if has.bdd}}Code that is shared between engines runs on the one engine named by the setting `ui.engine`: the
+`@ui` Cucumber scenarios start the browser through `Ui.session()` and use the page objects of that engine
+(`Ui.loginScreen()`). {{/if}}The default is `{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}`; switch it per run, for example
+`./mvnw test -Dui.engine=selenide`, or set it in `src/main/resources/config/<env>.properties`. A value that is not one of
+the selected engines fails the first `@ui` scenario with a message that lists the allowed values. `Ui` (package `ui`)
+is the only class that names the engine classes; add new shared steps to it rather than to the engine packages.
+
+{{/if}}
 ## Test suites (Maven profiles)
 
 | Command | Runs |
@@ -170,7 +183,7 @@ Parallel execution is off; enable it in `src/test/resources/junit-platform.prope
 
 Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
 folder per area. Step definitions (`tests.steps`) call page objects and services; browser interactions and HTTP calls live there, not in the
-steps{{#if has.selenium}}; a web step only passes the driver from `DriverFactory.current()` to a page object{{/if}}{{#if has.playwright}}; a web step only passes the page from `PlaywrightFactory.currentPage()` to a page object{{/if}}{{#if has.selenide}}; a web step only calls page objects, Selenide finds its browser itself{{/if}}. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium has.selenide)}} give scenarios tagged `@ui` a browser and attach a screenshot
+steps{{#if has.multiWeb}}; a web step gets its page objects from `Ui.loginScreen()`, which builds them for the engine set in `ui.engine`{{else}}{{#if has.selenium}}; a web step only passes the driver from `DriverFactory.current()` to a page object{{/if}}{{#if has.playwright}}; a web step only passes the page from `PlaywrightFactory.currentPage()` to a page object{{/if}}{{#if has.selenide}}; a web step only calls page objects, Selenide finds its browser itself{{/if}}{{/if}}. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium has.selenide)}} give scenarios tagged `@ui` a browser and attach a screenshot
 when one fails{{else}} prepare and clean up around each scenario{{/if}}. The runner `CucumberTest` {{#if has.testng}}runs each scenario as a TestNG test;
 its `@CucumberOptions` set the features, the glue and the report plugins{{else}}is a JUnit Platform suite for the
 Cucumber engine; the glue and the report plugins are set in `src/test/resources/junit-platform.properties`{{/if}}.

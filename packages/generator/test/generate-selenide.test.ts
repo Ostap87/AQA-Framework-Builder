@@ -216,7 +216,7 @@ describe('Selenium + Selenide in one project', () => {
 });
 
 describe('Cucumber with Selenium and Selenide together', () => {
-  it('Hooks declares every hook method once (the intermediate state compiles)', () => {
+  it('Hooks declares every hook method once and starts one browser, through the shared session', () => {
     const tree = generate(
       resolveWith('single', { approach: ['cucumber'], web: ['selenium', 'selenide'] }),
       templates,
@@ -226,7 +226,9 @@ describe('Cucumber with Selenium and Selenide together', () => {
     const names = [...hooks.matchAll(/^    public (?:static )?\w+ (\w+)\(/gm)].map((m) => m[1]);
     expect(names.length).toBeGreaterThan(2);
     expect(new Set(names).size).toBe(names.length);
-    expect(names).toEqual(expect.arrayContaining(['startBrowser', 'quitBrowser', 'startSelenide', 'quitSelenide']));
+    expect(names).toEqual(expect.arrayContaining(['startBrowser', 'stopBrowser']));
+    expect(names).not.toContain('startSelenide');
+    expect(hooks.match(/@Before\("@ui"\)/g)).toHaveLength(1);
   });
 });
 

@@ -60,6 +60,7 @@ versions:
         scope: compile
 templates:
   - web-selenide
+  - web-shared
 verifiedAt: "2026-12-04"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/codeborne/selenide/maven-metadata.xml

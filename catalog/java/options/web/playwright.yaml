@@ -42,6 +42,7 @@ versions:
         scope: compile
 templates:
   - web-playwright
+  - web-shared
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://playwright.dev/java/docs/intro

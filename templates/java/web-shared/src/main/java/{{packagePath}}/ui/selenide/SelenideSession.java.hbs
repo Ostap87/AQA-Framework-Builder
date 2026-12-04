@@ -1,0 +1,26 @@
+{{#if has.multiWeb}}
+{{#if has.selenide}}
+package {{project.basePackage}}.ui.selenide;
+
+import {{project.basePackage}}.ui.BrowserSession;
+
+/** {@link BrowserSession} on Selenide: the browser opens on the first page the test opens. */
+public final class SelenideSession implements BrowserSession {
+
+    @Override
+    public void start() {
+        SelenideFactory.start();
+    }
+
+    @Override
+    public void stop() {
+        SelenideFactory.quit();
+    }
+
+    @Override
+    public byte[] screenshot() {
+        return SelenideFactory.screenshot();
+    }
+}
+{{/if}}
+{{/if}}

@@ -1,0 +1,16 @@
+{{#if has.multiWeb}}
+package {{project.basePackage}}.ui;
+
+/** The browser of one test on the selected web engine; the same calls work on every engine. */
+public interface BrowserSession {
+
+    /** Opens a fresh browser (or browser context) for the current thread, closing the previous one. */
+    void start();
+
+    /** Closes the current thread's browser (or browser context). */
+    void stop();
+
+    /** A PNG screenshot of the current page, or {@code null} when no browser is open. */
+    byte[] screenshot();
+}
+{{/if}}

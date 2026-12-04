@@ -1,0 +1,16 @@
+{{#if has.multiWeb}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui;
+
+/** The login page of the demo application as every web engine's page object offers it. */
+public interface LoginScreen {
+
+    LoginScreen open();
+
+    LoginScreen loginAs(String user, String secret);
+
+    /** Waits for the status message shown after a login attempt and returns its text. */
+    String messageText();
+}
+{{/if}}
+{{/if}}

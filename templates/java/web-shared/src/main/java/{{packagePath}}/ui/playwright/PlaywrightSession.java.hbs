@@ -1,0 +1,28 @@
+{{#if has.multiWeb}}
+{{#if has.playwright}}
+package {{project.basePackage}}.ui.playwright;
+
+import {{project.basePackage}}.ui.BrowserSession;
+import com.microsoft.playwright.Page;
+
+/** {@link BrowserSession} on Playwright: one browser context with one page per test. */
+public final class PlaywrightSession implements BrowserSession {
+
+    @Override
+    public void start() {
+        PlaywrightFactory.newPage();
+    }
+
+    @Override
+    public void stop() {
+        PlaywrightFactory.closeContext();
+    }
+
+    @Override
+    public byte[] screenshot() {
+        Page page = PlaywrightFactory.currentPage();
+        return page == null ? null : page.screenshot(new Page.ScreenshotOptions().setFullPage(true));
+    }
+}
+{{/if}}
+{{/if}}
