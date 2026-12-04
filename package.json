@@ -11,7 +11,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "fb": "node packages/cli/src/main.ts"
+    "fb": "node packages/cli/src/main.ts",
+    "harness": "node harness/run-harness.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

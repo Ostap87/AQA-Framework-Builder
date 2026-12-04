@@ -25,3 +25,6 @@ Thumbs.db
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Harness output (generated projects and Maven logs)
+harness/.out/
