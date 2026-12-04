@@ -159,8 +159,8 @@ Parallel execution is off; enable it in `src/test/resources/junit-platform.prope
 ## BDD with Cucumber
 
 Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
-folder per area. Step definitions (`tests.steps`) call page objects and services, never a browser driver or an HTTP
-client directly. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium)}} give scenarios tagged `@ui` a browser and attach a screenshot
+folder per area. Step definitions (`tests.steps`) call page objects and services; browser interactions and HTTP calls live there, not in the
+steps{{#if has.selenium}}; a web step only passes the driver from `DriverFactory.current()` to a page object{{/if}}{{#if has.playwright}}; a web step only passes the page from `PlaywrightFactory.currentPage()` to a page object{{/if}}. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium)}} give scenarios tagged `@ui` a browser and attach a screenshot
 when one fails{{else}} prepare and clean up around each scenario{{/if}}. The runner `CucumberTest` {{#if has.testng}}runs each scenario as a TestNG test;
 its `@CucumberOptions` set the features, the glue and the report plugins{{else}}is a JUnit Platform suite for the
 Cucumber engine; the glue and the report plugins are set in `src/test/resources/junit-platform.properties`{{/if}}.
@@ -187,8 +187,8 @@ scenarios also appear in the Allure report{{/if}}.
 
 Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
 folder per area, and run by Serenity BDD on the Cucumber engine. Step definitions (`tests.steps`) call page objects and
-services, never a browser driver or an HTTP client directly{{#if has.selenium}}; the web steps hand Serenity's browser
-(`Serenity.getDriver()`) to the page objects{{/if}}. The runner `CucumberTest` is a JUnit Platform suite for the Cucumber
+services; browser interactions and HTTP calls live there, not in the steps{{#if has.selenium}}; a web step only passes Serenity's browser
+(`Serenity.getDriver()`) to a page object{{/if}}. The runner `CucumberTest` is a JUnit Platform suite for the Cucumber
 engine; the glue and the Serenity reporter are set in `src/test/resources/junit-platform.properties`, the browser and
 the report in `src/test/resources/serenity.conf`.
 {{#if project.includeExamples}}

@@ -182,6 +182,12 @@ describe('Cucumber, JUnit 6, single module (Playwright + REST Assured + Allure)'
     expect(readme).not.toContain('LoginSmokeTest');
     expect(readme).not.toMatch(/its tests in `tests\.ui\.playwright`/);
   });
+
+  it('README says what the web steps do with the browser: only pass the page to page objects', () => {
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('only passes the page from `PlaywrightFactory.currentPage()` to a page object');
+    expect(readme).not.toContain('never a browser driver');
+  });
 });
 
 describe('classic approach', () => {
