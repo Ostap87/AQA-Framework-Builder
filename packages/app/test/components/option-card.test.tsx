@@ -1,9 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { openStep, renderWizard, stepNav, useCleanWizard } from './helpers.tsx';
+import { openStep, renderWizard, stepNav, setupCleanWizard } from './helpers.tsx';
 
 describe('option cards', () => {
-  useCleanWizard();
+  setupCleanWizard();
 
   it('uses radios in a radiogroup for a single step and checkboxes for a multi step', async () => {
     const { user } = renderWizard();
@@ -59,6 +59,16 @@ describe('option cards', () => {
     expect(document.activeElement).toBe(heading);
     const current = within(stepNav()).getByRole('button', { name: /Test runner/ });
     expect(current.getAttribute('aria-current')).toBe('step');
+  });
+
+  it('shows an unmet requiresAnyOf reason with a working "Go to step"', async () => {
+    const { user } = renderWizard();
+    await user.click(screen.getByRole('radio', { name: /Java 17/ }));
+    await openStep(user, /Reports/);
+    expect((screen.getByRole('checkbox', { name: /Extent/ }) as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText('Needs Java 21.')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Go to step Java version' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Java version' }));
   });
 
   it('enables the option once the conflict is resolved', async () => {

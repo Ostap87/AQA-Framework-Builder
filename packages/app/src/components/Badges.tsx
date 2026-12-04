@@ -36,7 +36,7 @@ export function Badges({ option }: { option: Option }) {
         const label = t(b.key);
         const name = b.note ? `${label}: ${b.note}` : label;
         return (
-          <span key={b.kind} className={`badge badge-${b.kind}`} role="img" aria-label={name} title={name}>
+          <span key={b.kind} className={`badge badge-${b.kind}`} role="img" aria-label={name}>
             <span className="badge-icon">{b.icon}</span> {label}
           </span>
         );

@@ -1,3 +1,4 @@
+import { useId, useState } from 'react';
 import type { SelectionIssue } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
@@ -31,39 +32,77 @@ export interface StepNavProps {
   onGo: (index: number) => void;
 }
 
-/** Ordered step list. Status is shown as an icon plus visible text, never by colour alone. */
-export function StepNav({ items, current, issues, onGo }: StepNavProps) {
+function StatusText({ status }: { status: StepStatus }) {
   const t = useT();
   return (
-    <nav className="step-nav" aria-label={t('nav.steps')}>
-      <ol>
-        {items.map((item, index) => {
-          const status = stepStatus(item.id, issues);
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`step-link status-${status}`}
-                aria-current={index === current ? 'step' : undefined}
-                onClick={() => onGo(index)}
-              >
-                <span className="step-number" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className="step-text">
-                  <span className="step-title">{item.title}</span>
-                  <span className="step-status">
-                    <span className="step-status-icon" aria-hidden="true">
-                      {STATUS[status].icon}
-                    </span>{' '}
-                    {t(STATUS[status].key)}
+    <span className="step-status">
+      <span className="step-status-icon" aria-hidden="true">
+        {STATUS[status].icon}
+      </span>{' '}
+      {t(STATUS[status].key)}
+    </span>
+  );
+}
+
+/**
+ * Ordered step list. Status is shown as an icon plus visible text, never by colour alone.
+ * On narrow screens (CSS) the list is collapsed behind a "Step N of M" toggle button with
+ * `aria-expanded`; on wide screens the toggle is hidden and the list is always shown.
+ */
+export function StepNav({ items, current, issues, onGo }: StepNavProps) {
+  const t = useT();
+  const navId = useId();
+  const [open, setOpen] = useState(false);
+  const currentItem = items[current];
+  return (
+    <div className={open ? 'step-nav-wrap is-open' : 'step-nav-wrap'}>
+      {currentItem !== undefined && (
+        <button
+          type="button"
+          className={`step-nav-toggle status-${stepStatus(currentItem.id, issues)}`}
+          aria-expanded={open}
+          aria-controls={navId}
+          onClick={() => setOpen(!open)}
+        >
+          <span className="step-text">
+            <span className="step-title">
+              {t('nav.compact', { current: current + 1, total: items.length, title: currentItem.title })}
+            </span>
+            <StatusText status={stepStatus(currentItem.id, issues)} />
+          </span>
+          <span className="step-nav-chevron" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+      )}
+      <nav className="step-nav" id={navId} aria-label={t('nav.steps')}>
+        <ol>
+          {items.map((item, index) => {
+            const status = stepStatus(item.id, issues);
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`step-link status-${status}`}
+                  aria-current={index === current ? 'step' : undefined}
+                  onClick={() => {
+                    setOpen(false);
+                    onGo(index);
+                  }}
+                >
+                  <span className="step-number" aria-hidden="true">
+                    {index + 1}
                   </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+                  <span className="step-text">
+                    <span className="step-title">{item.title}</span>
+                    <StatusText status={status} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    </div>
   );
 }

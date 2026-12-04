@@ -59,6 +59,15 @@ describe('persist', () => {
     expect(loaded?.touched).toEqual({ artifactId: false, basePackage: false });
   });
 
+  it('uses the given fallback language when the saved one is missing or invalid', () => {
+    const { lang: _lang, ...state } = initialState(smallCatalog);
+    const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(state) });
+    expect(loadState(smallCatalog, storage, 'en')?.state.lang).toBe('en');
+    expect(loadState(smallCatalog, storage, 'uk')?.state.lang).toBe('uk');
+    const saved = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...state, lang: 'uk' }) });
+    expect(loadState(smallCatalog, saved, 'en')?.state.lang).toBe('uk');
+  });
+
   it('does not throw when storage is unavailable or full', () => {
     const broken = {
       getItem: () => {

@@ -26,10 +26,14 @@ export function save(state: AppState, storage: StorageLike | undefined = default
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Like `load`, but also reports what had to be dropped from stale state. */
+/**
+ * Like `load`, but also reports what had to be dropped from stale state. `fallbackLang` is used when
+ * the saved state has no valid language (the app passes the browser-derived one).
+ */
 export function loadState(
   catalog: Catalog,
   storage: StorageLike | undefined = defaultStorage(),
+  fallbackLang: Lang = DEFAULT_LANG,
 ): { state: AppState; dropped: string[] } | null {
   let parsed: unknown;
   try {
@@ -42,7 +46,7 @@ export function loadState(
   if (!isRecord(parsed) || !isRecord(parsed['selection'])) return null;
 
   const { selection, dropped } = sanitize(catalog, parsed['selection'] as never);
-  const lang: Lang = parsed['lang'] === 'en' || parsed['lang'] === 'uk' ? parsed['lang'] : DEFAULT_LANG;
+  const lang: Lang = parsed['lang'] === 'en' || parsed['lang'] === 'uk' ? parsed['lang'] : fallbackLang;
   const idx = parsed['stepIndex'];
   const stepIndex = typeof idx === 'number' && Number.isFinite(idx) ? Math.min(Math.max(Math.trunc(idx), 0), catalog.steps.length) : 0;
   const t = isRecord(parsed['touched']) ? parsed['touched'] : {};

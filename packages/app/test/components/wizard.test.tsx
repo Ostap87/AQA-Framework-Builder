@@ -1,14 +1,47 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
-import { openStep, renderWizard, stepNav, useCleanWizard } from './helpers.tsx';
+import { openStep, renderWizard, stepNav, setupCleanWizard } from './helpers.tsx';
 
 const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
 
 describe('wizard', () => {
-  useCleanWizard();
+  setupCleanWizard();
+  afterEach(() => vi.restoreAllMocks());
+
+  it('collapses the step list behind a "Step N of M" toggle', async () => {
+    const { user } = renderWizard();
+    const toggle = screen.getByRole('button', { name: /Step 1 of 6: Java version/ });
+    expect(toggle.textContent).toContain('Complete');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(stepNav().id);
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await openStep(user, /Reports/);
+    const after = screen.getByRole('button', { name: /Step 5 of 6: Reports/ });
+    expect(after.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it.each([
+    ['uk-UA', 'uk', 'Версія Java'],
+    ['en-US', 'en', 'Java version'],
+  ])('starts in the browser language %s when nothing is saved', (browser, lang, heading) => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue(browser);
+    renderWizard();
+    expect(screen.getByRole('heading', { level: 2, name: heading })).toBeTruthy();
+    expect(document.documentElement.lang).toBe(lang);
+  });
+
+  it('falls back to the browser language when the saved state has no language', () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-GB');
+    const { lang: _lang, ...state } = initialState(fixtureCatalog);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, stepIndex: 1 }));
+    renderWizard();
+    expect(screen.getByRole('heading', { level: 2, name: 'Test runner' })).toBeTruthy();
+    expect(document.documentElement.lang).toBe('en');
+  });
 
   it('lists every step plus Project and marks the current one', () => {
     renderWizard();
@@ -89,5 +122,8 @@ describe('wizard', () => {
     expect(notice.textContent).toContain('and 5 more');
     await user.click(within(notice).getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText(/reports\/ghost-1/)).toBeNull();
+    // The live region stays in the DOM, empty, ready for the next message.
+    expect(screen.getByRole('status')).toBe(notice);
+    expect(notice.textContent).toBe('');
   });
 });

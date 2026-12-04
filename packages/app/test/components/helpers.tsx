@@ -5,7 +5,7 @@ import { App } from '../../src/App.tsx';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
 
 /** Fresh storage and DOM for every test in the calling file. */
-export function useCleanWizard(): void {
+export function setupCleanWizard(): void {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
     cleanup();

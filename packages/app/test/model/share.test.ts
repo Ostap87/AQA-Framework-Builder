@@ -1,3 +1,4 @@
+import { decompressFromEncodedURIComponent } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { fromShareHash, toShareHash } from '../../src/model/share.ts';
@@ -43,7 +44,10 @@ describe('share link', () => {
     }).join('');
     const big = { ...selection, project: { ...DEFAULT_PROJECT, description: noise } };
     const hash = toShareHash(big);
-    expect(hash.length - '#cfg='.length).toBeGreaterThan(100_000);
+    const body = hash.slice('#cfg='.length);
+    expect(body.length).toBeGreaterThan(100_000);
+    // Without the cap this body would decode to the selection.
+    expect(JSON.parse(decompressFromEncodedURIComponent(body))).toEqual(big);
     expect(fromShareHash(hash, smallCatalog)).toEqual({ ok: false, error: uiMessage('error.share.invalid') });
   });
 });

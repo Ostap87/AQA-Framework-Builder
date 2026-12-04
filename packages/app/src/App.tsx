@@ -8,6 +8,7 @@ import { createReducer, initialState } from './model/state.ts';
 import type { AppState } from './model/state.ts';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
+import { Notice } from './components/Notice.tsx';
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
 import './styles.css';
@@ -20,25 +21,23 @@ function browserLang(): Lang {
   return language.toLowerCase().startsWith('uk') ? 'uk' : 'en';
 }
 
-/** Saved progress if there is any (the saved language wins), otherwise defaults in the browser language. */
+/**
+ * Saved progress if there is any, otherwise defaults. The saved language wins; the browser language
+ * is used when nothing (or no valid language) is saved.
+ */
 function boot(catalog: Catalog): { state: AppState; dropped: string[] } {
-  const loaded = loadState(catalog);
+  const lang = browserLang();
+  const loaded = loadState(catalog, undefined, lang);
   if (loaded !== null) return loaded;
-  return { state: { ...initialState(catalog), lang: browserLang() }, dropped: [] };
+  return { state: { ...initialState(catalog), lang }, dropped: [] };
 }
 
-function DroppedNotice({ lang, dropped, onDismiss }: { lang: Lang; dropped: string[]; onDismiss: () => void }) {
+/** The dropped-ids message: at most `MAX_DROPPED_SHOWN` ids, then "and N more". */
+function droppedMessage(lang: Lang, dropped: string[]): string {
   const shown = dropped.slice(0, MAX_DROPPED_SHOWN).join(', ');
   const rest = dropped.length - MAX_DROPPED_SHOWN;
   const items = rest > 0 ? `${shown} ${translate(lang, 'notice.more', { count: rest })}` : shown;
-  return (
-    <div className="notice" role="status">
-      <p>{translate(lang, 'notice.dropped', { count: dropped.length, items })}</p>
-      <button type="button" onClick={onDismiss}>
-        {translate(lang, 'notice.dismiss')}
-      </button>
-    </div>
-  );
+  return translate(lang, 'notice.dropped', { count: dropped.length, items });
 }
 
 export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
@@ -85,7 +84,7 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
         headerEnd={<LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />}
         nav={<StepNav items={navItems} current={stepIndex} issues={issues} onGo={goTo} />}
       >
-        {dropped.length > 0 && <DroppedNotice lang={lang} dropped={dropped} onDismiss={() => setDropped([])} />}
+        <Notice message={dropped.length > 0 ? droppedMessage(lang, dropped) : null} onDismiss={() => setDropped([])} />
         {step !== undefined ? (
           <StepView
             catalog={catalog}

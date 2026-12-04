@@ -136,8 +136,8 @@ a {
 .app-body {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
-  padding-top: 1.5rem;
+  gap: 1rem;
+  padding-top: 1rem;
 }
 
 @media (min-width: 52rem) {
@@ -146,10 +146,44 @@ a {
     align-items: start;
   }
 
-  .step-nav {
+  .step-nav-wrap {
     position: sticky;
     top: 1rem;
   }
+
+  /* Higher specificity than the base .step-nav-toggle rule further down. */
+  .step-nav-wrap .step-nav-toggle {
+    display: none;
+  }
+}
+
+/* Narrow screens: the list is collapsed behind the "Step N of M" toggle so the step content stays on the first screen. */
+@media (max-width: 51.99rem) {
+  .step-nav-wrap:not(.is-open) .step-nav {
+    display: none;
+  }
+
+  .step-nav-wrap.is-open .step-nav {
+    margin-top: 0.5rem;
+  }
+}
+
+.step-nav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+}
+
+.step-nav-toggle .step-status {
+  display: block;
+}
+
+.is-open .step-nav-chevron {
+  transform: rotate(180deg);
 }
 
 .lang-switch {
@@ -395,6 +429,7 @@ a {
 
 /* Notice and actions */
 
+/* The empty live region stays rendered (no box styles) so screen readers track it. */
 .notice {
   display: flex;
   gap: var(--gap);
