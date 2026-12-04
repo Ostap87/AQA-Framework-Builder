@@ -83,7 +83,7 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   api: 'API library: client, services, models, stubs',
   'tests-ui': 'UI tests',
   'tests-api': 'API tests',
-  'tests-e2e': 'end-to-end tests (UI + API)',
+  'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
 function structureTree(resolved: ResolvedProject): string {

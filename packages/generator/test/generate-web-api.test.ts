@@ -195,6 +195,9 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
     expect(readme).toContain('pull request');
     expect(readme).toContain('02:00 UTC');
     expect(readme).toMatch(/demo\.sut\.enabled/);
+    // e2e-tests ships no UI + API example, only the framework smoke checks.
+    expect(readme).not.toContain('end-to-end tests (UI + API)');
+    expect(readme).toMatch(/e2e-tests\/\s+tests that combine UI and API; ships with the framework smoke checks/);
   });
 
   it('declares packages matching directories, without secrets or TODOs', () => {
