@@ -73,6 +73,9 @@ jobs:
           npx --yes "playwright@${version}" install-deps chromium
 
       - run: npm run harness
+        env:
+          # A combo whose JDK is missing fails instead of being skipped.
+          HARNESS_REQUIRE_ALL: '1'
 
       - name: Upload the harness Maven logs
         if: failure()

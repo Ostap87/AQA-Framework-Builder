@@ -7,7 +7,7 @@
 // - The JDK must match the combo's build option (java-17 -> 17). The current JDK (JAVA_HOME, else `java`
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
-// - Exit code 1 if any combo FAILs.
+// - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
@@ -20,6 +20,7 @@ const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
 const LOG_TAIL_LINES = 80;
+const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 
 /** Major version printed by `<javaBin> -version`, or undefined if it cannot run. */
 function javaMajor(javaBin) {
@@ -81,7 +82,11 @@ async function runCombo(name) {
   }
 
   const java = javaEnvFor(needed);
-  if (java.skip) return { result: 'SKIP', note: java.skip };
+  if (java.skip) {
+    return REQUIRE_ALL
+      ? { result: 'FAIL', note: `would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${java.skip}` }
+      : { result: 'SKIP', note: java.skip };
+  }
 
   const projectDir = join(OUT_DIR, name);
   const logPath = join(OUT_DIR, `${name}.log`);
