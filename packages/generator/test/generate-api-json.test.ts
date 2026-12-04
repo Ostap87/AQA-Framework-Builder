@@ -180,6 +180,24 @@ describe('no JSON library selected', () => {
   });
 });
 
+describe('no JSON library selected (real catalog: Karate only)', () => {
+  // Karate has its own JSON, so it auto-includes no JSON library (ruling R5).
+  const karate = (): FileTree =>
+    build({ build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'] });
+
+  it('emits no Json.java, and User is a plain record without any com.fasterxml import', () => {
+    const t = karate();
+    expect(t.has(JSON_FILE)).toBe(false);
+    const user = text(t, USER);
+    expect(user).toContain('public record User(');
+    expect(user).not.toContain('com.fasterxml');
+    expect(user).not.toMatch(/^@/m);
+    expect(text(t, TARGET)).toContain('public static String baseUrl()');
+    expect(text(t, 'README.md')).not.toContain('JSON library:');
+    expect(text(t, 'pom.xml')).not.toContain('jackson');
+  });
+});
+
 describe('without example tests', () => {
   it('ApiTarget reads api.base.url only; no stubs, no User', () => {
     const r = resolveWith('single', { api: ['rest-assured'] }, { ...project, includeExamples: false });

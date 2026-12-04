@@ -98,6 +98,12 @@ tests in `tests.api` (one package per client){{/unless}}. `api.ApiTarget` gives 
 {{/unless}}
 - Playwright API: `api.playwright.PlaywrightUserService`.
 {{/if}}
+{{#if has.karate}}
+{{#unless (or has.rest-assured has.retrofit has.okhttp has.java-httpclient has.playwright-api)}}
+
+{{/unless}}
+- Karate: {{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` runs `src/test/resources/karate/users.feature`{{else}}`.feature` files in `src/test/resources/karate`{{/if}}.
+{{/if}}
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 
 JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON.
@@ -243,6 +249,12 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 ### Playwright API
 
 {{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)`, read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
+{{/if}}
+{{#if has.karate}}
+
+### Karate
+
+{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
 {{/if}}
 
 ### Adding a service

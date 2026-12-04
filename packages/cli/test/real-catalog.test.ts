@@ -23,6 +23,7 @@ const SLICE_IDS = [
   'java-httpclient',
   'junit5',
   'junit6',
+  'karate',
   'okhttp',
   'playwright',
   'playwright-api',
@@ -45,7 +46,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 29 slice options', async () => {
+  it('contains exactly the 30 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

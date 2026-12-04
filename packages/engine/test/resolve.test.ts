@@ -211,6 +211,77 @@ describe('resolve', () => {
     });
   });
 
+  describe('Karate', () => {
+    const karate = (runner: string, extra: Record<string, string[]> = {}) =>
+      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], ...extra }))['karate'];
+    const disabledReasons = (state: ReturnType<typeof karate>) => {
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') throw new Error('unreachable');
+      return state.reasons;
+    };
+
+    it('is enabled with JUnit 6 and Java 21', () => {
+      expect(karate('junit6')?.state).toBe('enabled');
+      expect(evaluate(catalog, sel('junit6', { build: ['java-25'], api: ['karate'] }))['karate']?.state).toBe('enabled');
+    });
+
+    it('is disabled with TestNG, with the runner fix step', () => {
+      const reasons = disabledReasons(karate('testng'));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'runner' });
+      expect(reasons[0]?.reason.en).toMatch(/JUnit 6 only/);
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with JUnit 5, with the runner fix step', () => {
+      const reasons = disabledReasons(karate('junit5'));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'runner' });
+    });
+
+    it('is disabled with Java 17, with the build fix step', () => {
+      const reasons = disabledReasons(
+        evaluate(catalog, sel('junit6', { build: ['java-17'], api: ['karate'] }))['karate'],
+      );
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'build' });
+      expect(reasons[0]?.reason.en).toMatch(/Java 21 or newer/);
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with Cucumber, with the approach fix step', () => {
+      const reasons = disabledReasons(karate('junit6', { approach: ['cucumber'] }));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'approach' });
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with Serenity, with the approach fix step', () => {
+      const reasons = disabledReasons(karate('junit6', { web: ['selenium'], approach: ['serenity'] }));
+      expect(reasons.map((r) => r.fixStep)).toContain('approach');
+    });
+
+    it('resolves to 2.1.4 with karate-junit6 and WireMock, and auto-includes no JSON library', () => {
+      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'] }));
+      const k = find(r, 'karate');
+      expect(k?.variant.version).toBe('2.1.4');
+      expect(k?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual(
+        expect.arrayContaining([
+          ['io.karatelabs', 'karate-junit6', 'test'],
+          ['org.wiremock', 'wiremock-standalone', 'compile'],
+        ]),
+      );
+      for (const id of ['jackson2', 'jackson3', 'gson']) expect(find(r, id), id).toBeUndefined();
+    });
+
+    it('is a full-depth freemium API option with the api-common and api-karate templates', () => {
+      const o = catalog.options.find((x) => x.id === 'karate')!;
+      expect(o).toMatchObject({ step: 'api', depth: 'full', module: 'api', pricing: { model: 'freemium' } });
+      expect(o.license.spdx).toBe('MIT');
+      expect(o.templates).toEqual(['api-common', 'api-karate']);
+    });
+  });
+
   describe('approach step (BDD)', () => {
     const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
 

@@ -1,0 +1,25 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api.karate;
+
+import io.karatelabs.junit6.Karate;
+import {{project.basePackage}}.api.ApiTarget;
+import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.Tag;
+
+/**
+ * Runs the Karate features of the users API (local stubs unless {@code demo.sut.enabled=false}). The feature path
+ * is relative to the module directory (the working directory of the test run), not a {@code classpath:} path: Karate
+ * 2.1.4 throws on {@code classpath:} feature paths on Windows, and {@code Karate.run(...)} hides that error and runs
+ * zero tests. The base URL reaches them as the system property {@code baseUrl}
+ * ({@code karate.properties['baseUrl']}), which each feature turns into a variable.
+ */
+@Tag("smoke")
+class UsersKarateTest {
+
+    @Karate.Test
+    Iterable<DynamicNode> users() {
+        return Karate.run("src/test/resources/karate/users.feature")
+                .systemProperty("baseUrl", ApiTarget.baseUrl());
+    }
+}
+{{/if}}

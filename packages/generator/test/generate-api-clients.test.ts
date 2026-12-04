@@ -376,3 +376,76 @@ describe('Playwright APIRequestContext', () => {
     expect(t.has(`${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`)).toBe(false);
   });
 });
+
+describe('Karate', () => {
+  const KARATE = { build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'] };
+  const RUNNER = `${TEST}/tests/api/karate/UsersKarateTest.java`;
+  const FEATURE_FILE = 'src/test/resources/karate/users.feature';
+
+  it('generates the tagged runner, the @smoke feature and the shared stubs, but no client service', () => {
+    const tree = build(KARATE);
+    for (const path of [RUNNER, FEATURE_FILE, `${MAIN}/core/ApiStubs.java`, `${MAIN}/api/ApiTarget.java`, `${MAIN}/api/models/User.java`]) {
+      expect(tree.has(path), path).toBe(true);
+    }
+    expect(tree.has(`${MAIN}/api/Json.java`)).toBe(false);
+    expect(tree.has(`${MAIN}/api/ApiClient.java`)).toBe(false);
+  });
+
+  it('the runner is tagged smoke, uses the Karate 2 API and passes ApiTarget.baseUrl() as baseUrl', () => {
+    const t = text(build(KARATE), RUNNER);
+    expect(t).toContain('package com.example.demo.tests.api.karate;');
+    expect(t).toContain('import io.karatelabs.junit6.Karate;');
+    expect(t).toContain('@Tag("smoke")');
+    expect(t).toContain('@Karate.Test');
+    expect(t).toContain('Iterable<DynamicNode>');
+    expect(t).toContain('Karate.run("src/test/resources/karate/users.feature")')
+    expect(t).not.toContain('classpath:karate/users.feature")');
+    expect(t).toContain('.systemProperty("baseUrl", ApiTarget.baseUrl())');
+  });
+
+  it('the feature is tagged @smoke, uses the base URL and checks status and username', () => {
+    const f = text(build(KARATE), FEATURE_FILE);
+    expect(f).toContain('@smoke');
+    expect(f).toContain('url baseUrl');
+    expect(f).toContain("path 'users', '1'");
+    expect(f).toContain('status 200');
+    expect(f).toContain("username == 'demo-user'");
+  });
+
+  it('the POM has karate-junit6 2.1.4 with test scope and the JUnit Jupiter runner', () => {
+    const xml = text(build(KARATE), 'pom.xml');
+    const pom = pomXml(xml);
+    expect(pom.properties['karate.version']).toBe('2.1.4');
+    const karate = pom.dependencies.dependency.filter((d: { artifactId: string }) => d.artifactId === 'karate-junit6');
+    expect(karate).toHaveLength(1);
+    expect(karate[0].groupId).toBe('io.karatelabs');
+    expect(karate[0].scope).toBe('test');
+    expect(xml).toContain('<artifactId>junit-jupiter</artifactId>');
+    expect(xml).toContain('<artifactId>wiremock-standalone</artifactId>');
+  });
+
+  it('the README has a Karate section with the freemium note and no Allure integration', () => {
+    const readme = text(build(KARATE), 'README.md');
+    expect(readme).toContain('### Karate');
+    expect(readme).toContain('UsersKarateTest');
+    expect(readme).toMatch(/IDE plugins/);
+  });
+
+  it('with Allure the README says Karate has no Allure integration', () => {
+    const readme = text(build({ ...KARATE, reports: ['allure'] }), 'README.md');
+    expect(readme).toMatch(/Karate[^\n]*Allure/);
+  });
+
+  it('multi-module: the runner and feature are in api-tests, the stubs in framework-api', () => {
+    const t = build(KARATE, 'multi');
+    expect(t.has(`api-tests/${RUNNER}`) || t.has(`tests/api-tests/${RUNNER}`)).toBe(true);
+    expect(t.has(`framework/framework-api/${MAIN}/core/ApiStubs.java`)).toBe(true);
+  });
+
+  it('without example tests it adds only the dependency', () => {
+    const t = build(KARATE, 'single', { ...project, includeExamples: false });
+    expect(t.has(RUNNER)).toBe(false);
+    expect(t.has(FEATURE_FILE)).toBe(false);
+    expect(text(t, 'pom.xml')).toContain('<artifactId>karate-junit6</artifactId>');
+  });
+});
