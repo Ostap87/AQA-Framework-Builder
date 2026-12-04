@@ -37,15 +37,8 @@ constraints:
   - type: requiresAnyOf
     options: [junit6]
     reason:
-      en: Serenity BDD 4.x, the line built for JUnit 5, fails with current Selenium 4.5x; Serenity 5 requires JUnit 6.
-      uk: Serenity BDD 4.x — лінійка, зібрана під JUnit 5, — не працює з поточним Selenium 4.5x; Serenity 5 потребує JUnit 6.
-    fixStep: runner
-    alternatives: [cucumber]
-  - type: conflictsWith
-    options: [testng]
-    reason:
-      en: Serenity BDD support for TestNG is not confirmed, so it is offered with JUnit 6 only.
-      uk: Підтримку TestNG у Serenity BDD не підтверджено, тому її пропонують лише з JUnit 6.
+      en: Serenity 5 requires JUnit 6; Serenity BDD 4.x, the line built for JUnit 5, fails with current Selenium 4.5x, and support for TestNG is not confirmed.
+      uk: Serenity 5 потребує JUnit 6; Serenity BDD 4.x — лінійка, зібрана під JUnit 5, — не працює з поточним Selenium 4.5x, а підтримку TestNG не підтверджено.
     fixStep: runner
     alternatives: [cucumber]
   - type: conflictsWith

@@ -114,6 +114,10 @@ describe('resolve', () => {
           expect(reason, runner).toMatchObject({ fixStep: 'runner', alternatives: ['cucumber'] });
         }
       }
+      // One card, one reason per runner: TestNG used to get the requiresAnyOf and a separate conflictsWith reason.
+      const testng = evaluate(catalog, sel('testng', { web: ['selenium'] }))['serenity'];
+      if (testng?.state !== 'disabled') throw new Error('unreachable');
+      expect(testng.reasons).toHaveLength(1);
       const junit5 = evaluate(catalog, sel('junit5', { web: ['selenium'] }))['serenity'];
       if (junit5?.state !== 'disabled') throw new Error('unreachable');
       expect(junit5.reasons.map((r) => r.reason.en)).toEqual([expect.stringMatching(/Serenity 5 requires JUnit 6/)]);
