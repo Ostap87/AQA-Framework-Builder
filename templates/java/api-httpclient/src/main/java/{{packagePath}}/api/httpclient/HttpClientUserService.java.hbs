@@ -1,0 +1,50 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.api.httpclient;
+
+import {{project.basePackage}}.api.ApiTarget;
+import {{project.basePackage}}.api.Json;
+import {{project.basePackage}}.api.models.User;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+/** Calls of the users API ({@code /users}) with the JDK's {@link HttpClient}. */
+public final class HttpClientUserService {
+
+    private final HttpClient client = HttpClient.newHttpClient();
+    private final String baseUrl;
+
+    private HttpClientUserService(String baseUrl) {
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+    }
+
+    /** A service for the configured target (see {@link ApiTarget#baseUrl()}). */
+    public static HttpClientUserService create() {
+        return new HttpClientUserService(ApiTarget.baseUrl());
+    }
+
+    /** {@code GET /users/{id}}; fails unless the status is 200. */
+    public User getUser(long id) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/users/" + id))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+        HttpResponse<String> response;
+        try {
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new UncheckedIOException("GET /users/" + id + " failed", e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("GET /users/" + id + " was interrupted", e);
+        }
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("GET /users/" + id + " returned status " + response.statusCode());
+        }
+        return Json.fromJson(response.body(), User.class);
+    }
+}
+{{/if}}

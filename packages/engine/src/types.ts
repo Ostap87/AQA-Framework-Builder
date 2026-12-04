@@ -12,6 +12,11 @@ export interface MavenArtifact {
   type?: 'pom' | 'jar';
   /** The version comes from a BOM imported by another option: no version property and no `dependencyManagement` entry. */
   bomManaged?: boolean;
+  /**
+   * A version pin only: written to the root `dependencyManagement` (with its version property) and never as a
+   * `<dependency>`, so it fixes the version of a transitive library without making it a direct dependency.
+   */
+  managedOnly?: boolean;
 }
 
 export interface VersionVariant {
@@ -58,10 +63,12 @@ export interface Option {
   module: ModuleKind;
   constraints?: Constraint[];
   /**
-   * Options added automatically: an id always, or `{ option, ifSelected }` only when any of `ifSelected` is
-   * selected (explicitly, or auto-included itself).
+   * Options added automatically: an id always, or `{ option, ifSelected?, unlessSelected? }` (at least one list)
+   * only when `ifSelected` is absent or any of it is selected (explicitly, or auto-included itself), and none of
+   * `unlessSelected` is selected explicitly by the user (auto-included options do not count, so the outcome does
+   * not depend on the order of evaluation).
    */
-  autoInclude?: (OptionId | { option: OptionId; ifSelected: OptionId[] })[];
+  autoInclude?: (OptionId | { option: OptionId; ifSelected?: OptionId[]; unlessSelected?: OptionId[] })[];
   versions: VersionVariant[];
   templates?: string[]; // template folder names under templates/java/
   verifiedAt: string;

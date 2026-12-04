@@ -1,0 +1,28 @@
+package {{project.basePackage}}.api;
+
+{{#if project.includeExamples}}
+import {{project.basePackage}}.core.ApiStubs;
+{{/if}}
+import {{project.basePackage}}.core.config.Config;
+
+/** Where the API under test is: every API client starts from {@link #baseUrl()}. */
+public final class ApiTarget {
+
+    private ApiTarget() {
+    }
+
+{{#if project.includeExamples}}
+    /**
+     * The base URL of the configured target: the local API stubs when {@code demo.sut.enabled=true},
+     * otherwise {@code api.base.url} of the selected environment.
+     */
+    public static String baseUrl() {
+        return Config.demoSutEnabled() ? ApiStubs.shared().baseUrl() : Config.apiBaseUrl();
+    }
+{{else}}
+    /** The base URL: {@code api.base.url} of the selected environment. */
+    public static String baseUrl() {
+        return Config.apiBaseUrl();
+    }
+{{/if}}
+}

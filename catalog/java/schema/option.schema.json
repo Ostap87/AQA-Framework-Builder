@@ -63,10 +63,12 @@
           {
             "type": "object",
             "additionalProperties": false,
-            "required": ["option", "ifSelected"],
+            "required": ["option"],
+            "anyOf": [{ "required": ["ifSelected"] }, { "required": ["unlessSelected"] }],
             "properties": {
               "option": { "type": "string", "minLength": 1 },
-              "ifSelected": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+              "ifSelected": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              "unlessSelected": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
             }
           }
         ]
@@ -95,7 +97,8 @@
                 "version": { "type": "string" },
                 "scope": { "enum": ["compile", "test", "runtime", "provided", "import"] },
                 "type": { "enum": ["pom", "jar"] },
-                "bomManaged": { "type": "boolean" }
+                "bomManaged": { "type": "boolean" },
+                "managedOnly": { "type": "boolean" }
               }
             }
           }

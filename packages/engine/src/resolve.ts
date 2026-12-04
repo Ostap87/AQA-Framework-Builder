@@ -54,14 +54,14 @@ export function resolve(
     seen.add(id);
     ordered.push({ option, auto });
     // Explicitly selected targets are added at their own catalog position, with auto:false.
-    for (const target of autoIncludeTargets(option, seen)) if (!explicit.has(target)) add(target, true);
+    for (const target of autoIncludeTargets(option, seen, explicit)) if (!explicit.has(target)) add(target, true);
   };
   for (const id of selectedIds) add(id, false);
   // Conditional entries may be satisfied by options added after their owner: repeat until stable.
   for (let changed = true; changed; ) {
     changed = false;
     for (const { option } of [...ordered]) {
-      for (const target of autoIncludeTargets(option, seen)) {
+      for (const target of autoIncludeTargets(option, seen, explicit)) {
         if (!seen.has(target)) {
           add(target, true);
           changed = true;

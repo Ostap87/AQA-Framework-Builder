@@ -141,6 +141,19 @@ describe('validateCatalog', () => {
     expect(validateCatalog(catalog({ options: [bad] }), schemas).length).toBeGreaterThan(0);
   });
 
+  it('accepts unlessSelected, reports its unknown ids, and requires at least one condition list', () => {
+    const ok = option({ autoInclude: [{ option: 'java-21', unlessSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [ok] }), schemas)).toEqual([]);
+    const both = option({ autoInclude: [{ option: 'java-21', ifSelected: ['java-21'], unlessSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [both] }), schemas)).toEqual([]);
+    const ghost = option({ autoInclude: [{ option: 'java-21', unlessSelected: ['ghost-unless'] }] });
+    expect(messages(catalog({ options: [ghost] }))).toContain('ghost-unless');
+    const neither = option({ autoInclude: [{ option: 'java-21' }] as unknown as Option['autoInclude'] });
+    expect(validateCatalog(catalog({ options: [neither] }), schemas).length).toBeGreaterThan(0);
+    const empty = option({ autoInclude: [{ option: 'java-21', unlessSelected: [] }] });
+    expect(validateCatalog(catalog({ options: [empty] }), schemas).length).toBeGreaterThan(0);
+  });
+
   it('reports unknown ids in versions[].requiresAnyOf', () => {
     const o = option({
       versions: [{ label: 'current', version: '21', requiresAnyOf: ['ghost-req'], artifacts: [] }],
@@ -181,6 +194,51 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [option({ verifiedAt: '03.12.2026' })] }))).toContain(
       'verifiedAt',
     );
+  });
+
+  describe('one version per pinned coordinate', () => {
+    const lib = (id: string, version: string, over: Record<string, unknown> = {}, label: 'current' | 'previous' = 'current') =>
+      option({
+        id,
+        default: false,
+        versions: [
+          {
+            label,
+            version: '1.0.0',
+            artifacts: [{ groupId: 'org.example', artifactId: 'pinned', version, scope: 'compile', managedOnly: true, ...over }],
+          },
+          ...(label === 'current' ? [] : [{ label: 'current' as const, version: '2.0.0', artifacts: [] }]),
+        ],
+      });
+
+    it('reports a managedOnly pin with different versions in two options and names both options', () => {
+      const text = messages(catalog({ options: [option(), lib('lib-a', '1.0.0'), lib('lib-b', '2.0.0')] }));
+      expect(text).toContain('org.example:pinned');
+      expect(text).toContain("'lib-a'");
+      expect(text).toContain("'lib-b'");
+    });
+
+    it('reports a managedOnly pin that drifts in a non-current variant of another option', () => {
+      const text = messages(catalog({ options: [option(), lib('lib-a', '1.0.0'), lib('lib-b', '2.0.0', {}, 'previous')] }));
+      expect(text).toContain('org.example:pinned');
+    });
+
+    it('reports a pin and a direct dependency with different versions', () => {
+      const text = messages(catalog({ options: [option(), lib('lib-a', '1.0.0'), lib('lib-b', '2.0.0', { managedOnly: false })] }));
+      expect(text).toContain('org.example:pinned');
+    });
+
+    it('reports a pin with different scopes in two options', () => {
+      const text = messages(catalog({ options: [option(), lib('lib-a', '1.0.0'), lib('lib-b', '1.0.0', { scope: 'test' })] }));
+      expect(text).toContain('scope');
+    });
+
+    it('accepts the same pin with the same version in two options, and bomManaged requests without a version', () => {
+      const c = catalog({
+        options: [option(), lib('lib-a', '1.0.0'), lib('lib-b', '1.0.0'), lib('lib-c', '9.9.9', { managedOnly: false, bomManaged: true, version: undefined })],
+      });
+      expect(messages(c)).not.toContain('org.example:pinned');
+    });
   });
 
   it('reports an option with no current version', () => {

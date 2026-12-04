@@ -1,0 +1,64 @@
+id: json-schema-validator
+step: api
+name: JSON Schema Validator (REST Assured)
+summary:
+  en: >-
+    The REST Assured JSON Schema Validator module: a response body is checked against a JSON Schema file with
+    matchesJsonSchemaInClasspath. The generator adds a schema for the user object and a smoke test that validates the
+    users API response against it.
+  uk: >-
+    Модуль JSON Schema Validator для REST Assured: тіло відповіді перевіряється за файлом JSON Schema через
+    matchesJsonSchemaInClasspath. Генератор додає схему об'єкта користувача і smoke-тест, який перевіряє відповідь
+    users API за цією схемою.
+details:
+  en: >-
+    Why chosen: a schema checks the structure of the whole response (required fields and their types) in one line,
+    so a renamed or retyped field fails the test even when no test reads it. The artifact takes its version from the
+    REST Assured BOM, so it always matches the selected REST Assured variant. In REST Assured 6.3.0 the module uses two
+    validators (networknt 2.0.8 and java-json-tools 2.2.14) and needs Guava; in 7.0.0 it uses networknt 3.0.9, which
+    is built on Jackson 3, so a project with Jackson 2 then has both Jackson generations on the classpath (the generated
+    ApiClient sets the object mapper explicitly, so REST Assured does not switch to Jackson 3 on its own). When not:
+    the API client is not REST Assured (the module belongs to REST Assured), or response contracts are already checked
+    on the provider side (see Pact JVM).
+  uk: >-
+    Чому обирають: схема перевіряє структуру всієї відповіді (обов'язкові поля та їхні типи) одним рядком, тож
+    перейменоване чи змінене за типом поле валить тест, навіть якщо жоден тест його не читає. Артефакт бере версію з
+    BOM REST Assured, тому завжди збігається з обраною версією REST Assured. У REST Assured 6.3.0 модуль використовує
+    два валідатори (networknt 2.0.8 і java-json-tools 2.2.14) та потребує Guava; у 7.0.0 — networknt 3.0.9, зібраний
+    на Jackson 3, тому у проєкті з Jackson 2 на classpath опиняються обидва покоління Jackson (згенерований ApiClient
+    явно задає object mapper, тож REST Assured сам не перемикається на Jackson 3). Коли не підходить: API-клієнт не
+    REST Assured (модуль належить REST Assured) або контракти відповідей уже перевіряються на боці провайдера
+    (див. Pact JVM).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [rest-assured]
+    reason:
+      en: The JSON Schema Validator is a REST Assured module; it needs REST Assured as an API client.
+      uk: JSON Schema Validator — модуль REST Assured; йому потрібен REST Assured як API-клієнт.
+    fixStep: api
+depth: wired
+module: tests-api
+versions:
+  # The displayed version is REST Assured's current one: the artifact is bomManaged, so the POM takes its version from
+  # the rest-assured-bom import (the version of the selected REST Assured variant) and declares it without a version.
+  - label: current
+    version: 6.3.0
+    artifacts:
+      - groupId: io.rest-assured
+        artifactId: json-schema-validator
+        scope: test
+        bomManaged: true
+templates:
+  - api-json-schema
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/rest-assured/json-schema-validator/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/rest-assured/json-schema-validator/6.3.0/json-schema-validator-6.3.0.pom
+  - https://repo1.maven.org/maven2/io/rest-assured/json-schema-validator/7.0.0/json-schema-validator-7.0.0.pom
+  - https://github.com/rest-assured/rest-assured/blob/master/changelog.txt
+docsUrl: https://github.com/rest-assured/rest-assured/wiki/Usage#json-schema-validation

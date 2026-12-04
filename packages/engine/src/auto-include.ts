@@ -1,19 +1,29 @@
 import type { Option, OptionId } from './types.ts';
 
 /**
- * Option ids that `option` auto-includes, given the ids `selected` so far. A plain `autoInclude`
- * entry always applies; an `{ option, ifSelected }` entry applies only when any of `ifSelected` is in
- * `selected`. Callers pass the explicit selection plus targets auto-included so far and repeat until
- * nothing changes, so a condition is met by an option that is itself auto-included.
+ * Option ids that `option` auto-includes. A plain `autoInclude` entry always applies. An
+ * `{ option, ifSelected, unlessSelected }` entry applies when `ifSelected` is absent or any of it is in `selected`,
+ * and none of `unlessSelected` is in `explicit`.
+ *
+ * - `selected`: the explicit selection plus the targets auto-included so far. Callers repeat until nothing changes,
+ *   so an `ifSelected` condition is met by an option that is itself auto-included.
+ * - `explicit`: only the options the user chose. `unlessSelected` looks at these alone, so it does not depend on the
+ *   order in which options are auto-included (the result only ever grows).
  */
-export function autoIncludeTargets(option: Option, selected: ReadonlySet<OptionId>): OptionId[] {
+export function autoIncludeTargets(
+  option: Option,
+  selected: ReadonlySet<OptionId>,
+  explicit: ReadonlySet<OptionId>,
+): OptionId[] {
   return (option.autoInclude ?? []).flatMap((entry) => {
     if (typeof entry === 'string') return [entry];
-    return entry.ifSelected.some((id) => selected.has(id)) ? [entry.option] : [];
+    const wanted = entry.ifSelected === undefined || entry.ifSelected.some((id) => selected.has(id));
+    const blocked = (entry.unlessSelected ?? []).some((id) => explicit.has(id));
+    return wanted && !blocked ? [entry.option] : [];
   });
 }
 
 /** Every option id an `autoInclude` entry refers to (target and conditions), for validation. */
 export function autoIncludeRefs(option: Option): OptionId[] {
-  return (option.autoInclude ?? []).flatMap((entry) => (typeof entry === 'string' ? [entry] : [entry.option, ...(entry.ifSelected ?? [])]));
+  return (option.autoInclude ?? []).flatMap((entry) => (typeof entry === 'string' ? [entry] : [entry.option, ...(entry.ifSelected ?? []), ...(entry.unlessSelected ?? [])]));
 }

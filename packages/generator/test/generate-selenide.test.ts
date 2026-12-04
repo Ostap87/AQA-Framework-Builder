@@ -116,6 +116,16 @@ describe('Selenide, classic JUnit 6, single module', () => {
     expect(property ? pom.properties[property] : version).toBe('4.54.0');
   });
 
+  it('POM: the Selenide convergence pins are managed, not declared as dependencies', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const declared = (pom.dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
+    const managed = (pom.dependencyManagement.dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
+    for (const id of ['commons-lang3', 'error_prone_annotations']) {
+      expect(declared, id).not.toContain(id);
+      expect(managed, id).toContain(id);
+    }
+  });
+
   it('attaches the screenshot to Allure with the 3.x API (JUnit 6)', () => {
     const shot = text(tree, `${TEST}/tests/ui/selenide/ScreenshotOnFailure.java`);
     expect(shot).toContain('Allure.attachment(');

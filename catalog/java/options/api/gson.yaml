@@ -1,0 +1,58 @@
+id: gson
+step: api
+name: Gson
+summary:
+  en: >-
+    Gson (Google) for JSON serialization of API models. Chosen instead of Jackson; one JSON library
+    per project.
+  uk: >-
+    Gson (Google) для серіалізації API-моделей у JSON. Обирається замість Jackson; у проєкті одна
+    бібліотека JSON.
+details:
+  en: >-
+    Why chosen: a small library without annotations or modules to configure, and Java records are
+    supported since Gson 2.10. Apache-2.0, 2.15.0 needs Java 8 or newer. When not: Gson is currently
+    in maintenance mode (bugs are fixed, large new features are not planned), so for a new project
+    Jackson is the more actively developed choice.
+  uk: >-
+    Чому обирають: невелика бібліотека без анотацій і модулів для налаштування, а Java records
+    підтримуються з Gson 2.10. Apache-2.0, 2.15.0 потребує Java 8 або новішої. Коли не підходить:
+    Gson зараз у режимі підтримки (помилки виправляють, великих нових можливостей не планують), тож
+    для нового проєкту Jackson розвивається активніше.
+status: deprecated
+deprecatedNote:
+  en: "In maintenance mode: bugs are fixed, large new features are not planned."
+  uk: "У режимі підтримки: помилки виправляють, великих нових можливостей не планують."
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [jackson3]
+    reason:
+      en: A project uses one JSON library; Gson and Jackson 3 cannot be combined.
+      uk: У проєкті одна бібліотека JSON; Gson і Jackson 3 не поєднуються.
+    fixStep: api
+depth: dependency
+module: api
+versions:
+  - label: current
+    version: 2.15.0
+    artifacts:
+      - groupId: com.google.code.gson
+        artifactId: gson
+        scope: compile
+      # Gson 2.15.0 brings error_prone_annotations 2.50.0 while Selenium (via Guava) brings 2.52.0 and Selenide 2.53.0; the
+      # enforcer's convergence rule fails on that. This pin (managedOnly) is the same 2.53.0 that Selenide and WebDriverManager
+      # pin. Gson and Playwright declare the same pin (identical coordinates are written once).
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/google/code/gson/gson/maven-metadata.xml
+  - https://raw.githubusercontent.com/google/gson/main/README.md
+docsUrl: https://github.com/google/gson

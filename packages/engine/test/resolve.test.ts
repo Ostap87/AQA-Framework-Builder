@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
-import { defaultSelection, evaluate } from '../src/evaluate.ts';
+import { defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -52,6 +52,303 @@ describe('resolve', () => {
     expect(find(r, 'aspectj')?.auto).toBe(true);
     expect(find(r, 'jackson2')?.auto).toBe(true);
     expect(find(r, 'allure')?.auto).toBe(false);
+  });
+
+  describe('JSON libraries', () => {
+    it('Gson replaces the automatic Jackson 2', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['rest-assured', 'gson'] }));
+      expect(find(r, 'gson')?.auto).toBe(false);
+      expect(find(r, 'jackson2')).toBeUndefined();
+      expect(find(r, 'jackson3')).toBeUndefined();
+    });
+
+    it('Jackson 3 replaces the automatic Jackson 2', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['rest-assured', 'jackson3'] }));
+      expect(find(r, 'jackson3')?.variant.version).toBe('3.1.9');
+      expect(find(r, 'jackson2')).toBeUndefined();
+    });
+
+    it('REST Assured 5.5.7 has no Jackson 3, so Jackson 3 keeps the current variant even when previous is preferred', () => {
+      const s = sel('junit6', { api: ['rest-assured', 'jackson3'] });
+      expect(find(resolve(catalog, s, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('6.3.0');
+      const withGson = sel('junit6', { api: ['rest-assured', 'gson'] });
+      expect(find(resolve(catalog, withGson, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('5.5.7');
+      const withJackson2 = sel('junit6', { api: ['rest-assured'] });
+      expect(find(resolve(catalog, withJackson2, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('5.5.7');
+    });
+
+    it('every REST Assured variant imports rest-assured-bom with its own version', () => {
+      const ra = catalog.options.find((o) => o.id === 'rest-assured')!;
+      expect(ra.versions.map((v) => v.version)).toEqual(['6.3.0', '7.0.0', '5.5.7']);
+      for (const v of ra.versions) {
+        const bom = v.artifacts.find((a) => a.artifactId === 'rest-assured-bom');
+        expect(bom, v.version).toMatchObject({ groupId: 'io.rest-assured', scope: 'import', type: 'pom' });
+        expect(bom?.version, v.version).toBeUndefined();
+      }
+    });
+
+    it('Jackson 2 together with Gson or Jackson 3 is a selection error; Jackson 3 with Gson too', () => {
+      const issues = (api: string[]) =>
+        validateSelection(catalog, sel('junit6', { api })).filter((i) => i.code === 'SELECTED_DISABLED');
+      expect(issues(['rest-assured', 'jackson2', 'gson']).map((i) => i.optionId)).toContain('jackson2');
+      expect(issues(['rest-assured', 'jackson2', 'jackson3']).map((i) => i.optionId)).toContain('jackson2');
+      expect(issues(['rest-assured', 'jackson3', 'gson']).map((i) => i.optionId).sort()).toEqual(['gson', 'jackson3']);
+      expect(issues(['rest-assured', 'jackson2'])).toEqual([]);
+      expect(issues(['rest-assured', 'jackson3'])).toEqual([]);
+    });
+
+    it('Gson is deprecated (maintenance mode); the others are active', () => {
+      const states = evaluate(catalog, sel('junit6', { api: ['rest-assured'] }));
+      expect(states['gson']?.state).toBe('enabled');
+      const gson = catalog.options.find((o) => o.id === 'gson')!;
+      expect(gson.status).toBe('deprecated');
+      expect(gson.deprecatedNote?.en).toBe('In maintenance mode: bugs are fixed, large new features are not planned.');
+      expect(gson.deprecatedNote?.uk).toBe('У режимі підтримки: помилки виправляють, великих нових можливостей не планують.');
+      expect(catalog.options.find((o) => o.id === 'jackson3')!.status).toBe('active');
+    });
+  });
+
+  describe('HTTP clients (java-httpclient, okhttp, retrofit)', () => {
+    const artifactIds = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
+
+    it('Jackson 2 is auto-included with each client; Gson or Jackson 3 replaces it', () => {
+      for (const client of ['java-httpclient', 'okhttp', 'retrofit']) {
+        expect(find(resolve(catalog, sel('junit6', { api: [client] })), 'jackson2')?.auto, client).toBe(true);
+      }
+      expect(find(resolve(catalog, sel('junit6', { api: ['okhttp', 'gson'] })), 'jackson2')).toBeUndefined();
+      expect(find(resolve(catalog, sel('junit6', { api: ['java-httpclient', 'jackson3'] })), 'jackson2')).toBeUndefined();
+    });
+
+    it('java-httpclient is the JDK client: version JDK, only WireMock as artifact', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['java-httpclient'] }));
+      expect(find(r, 'java-httpclient')?.variant.version).toBe('JDK');
+      expect(artifactIds(r, 'java-httpclient')).toEqual(['wiremock-standalone']);
+    });
+
+    it('okhttp is 4.12.0 (the 4.x line Retrofit uses)', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['okhttp'] }));
+      expect(find(r, 'okhttp')?.variant.version).toBe('4.12.0');
+      expect(artifactIds(r, 'okhttp')).toEqual(expect.arrayContaining(['okhttp', 'wiremock-standalone']));
+    });
+
+    it('retrofit with Gson uses converter-gson, with Jackson 2 converter-jackson', () => {
+      const gson = resolve(catalog, sel('junit6', { api: ['retrofit', 'gson'] }));
+      expect(find(gson, 'retrofit')?.variant.version).toBe('3.0.0');
+      expect(artifactIds(gson, 'retrofit')).toContain('converter-gson');
+      expect(artifactIds(gson, 'retrofit')).not.toContain('converter-jackson');
+      const jackson = resolve(catalog, sel('junit6', { api: ['retrofit'] }));
+      expect(artifactIds(jackson, 'retrofit')).toContain('converter-jackson');
+      expect(artifactIds(jackson, 'retrofit')).not.toContain('converter-gson');
+      const previous = resolve(catalog, sel('junit6', { api: ['retrofit', 'gson'] }), { retrofit: 'previous' });
+      expect(find(previous, 'retrofit')?.variant.version).toBe('2.12.0');
+      expect(artifactIds(previous, 'retrofit')).toContain('converter-gson');
+    });
+
+    it('retrofit with Jackson 3 is disabled (no Jackson 3 converter), with alternatives', () => {
+      const states = evaluate(catalog, sel('junit6', { api: ['retrofit', 'jackson3'] }));
+      const state = states['retrofit'];
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') return;
+      expect(state.reasons).toHaveLength(1);
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'api', alternatives: ['okhttp', 'java-httpclient', 'rest-assured'] });
+      expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+      expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+      expect(states['okhttp']?.state).toBe('enabled');
+      expect(
+        validateSelection(catalog, sel('junit6', { api: ['retrofit', 'jackson3'] })).map((i) => [i.code, i.optionId]),
+      ).toContainEqual(['SELECTED_DISABLED', 'retrofit']);
+    });
+
+    it('every client is a full-depth API option', () => {
+      for (const id of ['java-httpclient', 'okhttp', 'retrofit']) {
+        const o = catalog.options.find((x) => x.id === id)!;
+        expect(o, id).toMatchObject({ step: 'api', depth: 'full', module: 'api' });
+        expect(o.templates, id).toEqual(['api-common', `api-${id === 'java-httpclient' ? 'httpclient' : id}`]);
+      }
+    });
+  });
+
+  describe('playwright-api (Playwright APIRequestContext)', () => {
+    it('is disabled without Playwright: reason names Playwright, fixStep web, alternatives', () => {
+      const states = evaluate(catalog, sel('junit6', { web: [], api: ['playwright-api'] }));
+      const state = states['playwright-api'];
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') return;
+      expect(state.reasons).toHaveLength(1);
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'web', alternatives: ['java-httpclient', 'rest-assured'] });
+      expect(state.reasons[0]?.reason.en).toContain('Playwright');
+      expect(state.reasons[0]?.reason.uk).toContain('Playwright');
+      expect(
+        validateSelection(catalog, sel('junit6', { web: [], api: ['playwright-api'] })).map((i) => [i.code, i.optionId]),
+      ).toContainEqual(['SELECTED_DISABLED', 'playwright-api']);
+    });
+
+    it('is enabled next to Playwright and takes the version from the playwright option (bomManaged)', () => {
+      const states = evaluate(catalog, sel('junit6', { web: ['playwright'], api: ['playwright-api'] }));
+      expect(states['playwright-api']?.state).toBe('enabled');
+      const r = resolve(catalog, sel('junit6', { web: ['playwright'], api: ['playwright-api'] }, 'multi'));
+      const api = find(r, 'playwright-api')!;
+      expect(api.variant.version).toBe('1.65.2');
+      expect(api.variant.artifacts.find((a) => a.artifactId === 'playwright')).toMatchObject({
+        groupId: 'com.microsoft.playwright',
+        bomManaged: true,
+      });
+      expect(find(r, 'playwright')?.variant.version).toBe('1.65.2');
+    });
+
+    it('auto-includes Jackson 2 unless Jackson 3 or Gson is chosen, and ships WireMock', () => {
+      const web = { web: ['playwright'] };
+      expect(find(resolve(catalog, sel('junit6', { ...web, api: ['playwright-api'] })), 'jackson2')?.auto).toBe(true);
+      expect(find(resolve(catalog, sel('junit6', { ...web, api: ['playwright-api', 'gson'] })), 'jackson2')).toBeUndefined();
+      const r = resolve(catalog, sel('junit6', { ...web, api: ['playwright-api'] }));
+      expect(find(r, 'playwright-api')?.variant.artifacts.map((a) => a.artifactId)).toContain('wiremock-standalone');
+    });
+
+    it('is a full-depth API option with the api-common and api-playwright templates', () => {
+      const o = catalog.options.find((x) => x.id === 'playwright-api')!;
+      expect(o).toMatchObject({ step: 'api', depth: 'full', module: 'api' });
+      expect(o.templates).toEqual(['api-common', 'api-playwright']);
+    });
+  });
+
+  describe('Karate', () => {
+    const karate = (runner: string, extra: Record<string, string[]> = {}) =>
+      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], ...extra }))['karate'];
+    const disabledReasons = (state: ReturnType<typeof karate>) => {
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') throw new Error('unreachable');
+      return state.reasons;
+    };
+
+    it('is enabled with JUnit 6 and Java 21', () => {
+      expect(karate('junit6')?.state).toBe('enabled');
+      expect(evaluate(catalog, sel('junit6', { build: ['java-25'], api: ['karate'] }))['karate']?.state).toBe('enabled');
+    });
+
+    it('is disabled with TestNG, with the runner fix step', () => {
+      const reasons = disabledReasons(karate('testng'));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'runner' });
+      expect(reasons[0]?.reason.en).toMatch(/JUnit 6 only/);
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with JUnit 5, with the runner fix step', () => {
+      const reasons = disabledReasons(karate('junit5'));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'runner' });
+    });
+
+    it('is disabled with Java 17, with the build fix step', () => {
+      const reasons = disabledReasons(
+        evaluate(catalog, sel('junit6', { build: ['java-17'], api: ['karate'] }))['karate'],
+      );
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'build' });
+      expect(reasons[0]?.reason.en).toMatch(/Java 21 or newer/);
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with Cucumber, with the approach fix step', () => {
+      const reasons = disabledReasons(karate('junit6', { approach: ['cucumber'] }));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'approach' });
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('is disabled with Serenity, with the approach fix step', () => {
+      const reasons = disabledReasons(karate('junit6', { web: ['selenium'], approach: ['serenity'] }));
+      expect(reasons.map((r) => r.fixStep)).toContain('approach');
+    });
+
+    it('resolves to 2.1.4 with karate-junit6 and WireMock, and auto-includes no JSON library', () => {
+      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'] }));
+      const k = find(r, 'karate');
+      expect(k?.variant.version).toBe('2.1.4');
+      expect(k?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual(
+        expect.arrayContaining([
+          ['io.karatelabs', 'karate-junit6', 'test'],
+          ['org.wiremock', 'wiremock-standalone', 'compile'],
+        ]),
+      );
+      for (const id of ['jackson2', 'jackson3', 'gson']) expect(find(r, id), id).toBeUndefined();
+    });
+
+    it('is a full-depth freemium API option with the api-common and api-karate templates', () => {
+      const o = catalog.options.find((x) => x.id === 'karate')!;
+      expect(o).toMatchObject({ step: 'api', depth: 'full', module: 'api', pricing: { model: 'freemium' } });
+      expect(o.license.spdx).toBe('MIT');
+      expect(o.templates).toEqual(['api-common', 'api-karate']);
+    });
+  });
+
+  describe('API extras (JSON Schema Validator, JsonUnit, Pact JVM)', () => {
+    const state = (id: string, runner: string, api: string[], extra: Record<string, string[]> = {}) =>
+      evaluate(catalog, sel(runner, { build: ['java-21'], api, ...extra }))[id];
+    const reasonsOf = (s: ReturnType<typeof state>) => {
+      expect(s?.state).toBe('disabled');
+      if (s?.state !== 'disabled') throw new Error('unreachable');
+      return s.reasons;
+    };
+
+    it('json-schema-validator is disabled without REST Assured (fixStep api) and enabled with it', () => {
+      const reasons = reasonsOf(state('json-schema-validator', 'junit5', ['okhttp']));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'api' });
+      expect(reasons[0]?.reason.en).toContain('REST Assured');
+      expect(reasons[0]?.reason.uk).toContain('REST Assured');
+      expect(state('json-schema-validator', 'junit5', ['rest-assured'])?.state).toBe('enabled');
+    });
+
+    it('json-schema-validator is a bomManaged test artifact that follows the REST Assured BOM', () => {
+      const r = resolve(catalog, sel('junit5', { api: ['rest-assured', 'json-schema-validator'] }));
+      const v = find(r, 'json-schema-validator')!;
+      expect(v.variant.artifacts).toEqual([
+        { groupId: 'io.rest-assured', artifactId: 'json-schema-validator', scope: 'test', bomManaged: true },
+      ]);
+      expect(v.option).toMatchObject({ depth: 'wired', module: 'tests-api', templates: ['api-json-schema'] });
+    });
+
+    it('jsonunit is disabled when no JSON library is present (Karate only), fixStep api', () => {
+      const reasons = reasonsOf(state('jsonunit', 'junit6', ['karate']));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'api' });
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('jsonunit is enabled with an auto-included Jackson 2, with Jackson 3 and with Gson', () => {
+      expect(state('jsonunit', 'junit5', ['java-httpclient'])?.state).toBe('enabled');
+      expect(state('jsonunit', 'junit5', ['java-httpclient', 'jackson3'])?.state).toBe('enabled');
+      expect(state('jsonunit', 'junit5', ['okhttp', 'gson'])?.state).toBe('enabled');
+      const r = resolve(catalog, sel('junit5', { api: ['java-httpclient', 'jsonunit'] }));
+      expect(find(r, 'jsonunit')?.variant.version).toBe('6.4.1');
+      expect(find(r, 'jsonunit')?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual([
+        ['net.javacrumbs.json-unit', 'json-unit-assertj', 'test'],
+      ]);
+      expect(find(r, 'jsonunit')?.option).toMatchObject({ depth: 'dependency', module: 'tests-api' });
+    });
+
+    it('pact is disabled with JUnit 6 and with TestNG (fixStep runner) and enabled with JUnit 5', () => {
+      for (const runner of ['junit6', 'testng']) {
+        const reasons = reasonsOf(state('pact', runner, ['java-httpclient']));
+        expect(reasons, runner).toHaveLength(1);
+        expect(reasons[0], runner).toMatchObject({ fixStep: 'runner' });
+        expect(reasons[0]?.reason.en).toMatch(/JUnit 5 only/);
+        expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+      }
+      expect(state('pact', 'junit5', ['java-httpclient'])?.state).toBe('enabled');
+    });
+
+    it('pact resolves to 4.7.7 with the consumer junit5 test artifact', () => {
+      const r = resolve(catalog, sel('junit5', { api: ['java-httpclient', 'pact'] }));
+      const p = find(r, 'pact')!;
+      expect(p.variant.version).toBe('4.7.7');
+      expect(p.variant.artifacts.find((a) => a.artifactId === 'junit5')).toMatchObject({
+        groupId: 'au.com.dius.pact.consumer',
+        scope: 'test',
+      });
+      expect(p.option).toMatchObject({ depth: 'wired', module: 'tests-api', templates: ['api-pact'] });
+    });
   });
 
   describe('approach step (BDD)', () => {
@@ -233,6 +530,10 @@ describe('resolve auto-include rules', () => {
       o('K', 's2', ['L']),
       o('L', 's2'),
       o('M', 's2', ['K']),
+      o('U', 's2', [{ option: 'V', unlessSelected: ['W'] }]),
+      o('V', 's2'),
+      o('W', 's2'),
+      o('X', 's2', ['W']),
     ],
   };
 
@@ -251,6 +552,29 @@ describe('resolve auto-include rules', () => {
       ['C', true],
       ['E', false],
     ]);
+  });
+
+  describe('conditional autoInclude { option, unlessSelected } looks at the explicit selection only', () => {
+    const ids = (s2: string[]) =>
+      resolve(synthetic, { project, structure: 'single', choices: { build: ['java-21'], runner: ['junit6'], s2 } }).options.map(
+        (x) => x.option.id,
+      );
+
+    it('includes the target when the blocker is absent', () => {
+      expect(ids(['U'])).toContain('V');
+    });
+
+    it('excludes the target when the blocker is selected explicitly', () => {
+      expect(ids(['U', 'W'])).not.toContain('V');
+    });
+
+    it('keeps the target when the blocker is only auto-included, whatever the order', () => {
+      for (const s2 of [['U', 'X'], ['X', 'U']]) {
+        const r = ids(s2);
+        expect(r, s2.join()).toContain('V');
+        expect(r, s2.join()).toContain('W');
+      }
+    });
   });
 
   describe('conditional autoInclude { option, ifSelected }', () => {

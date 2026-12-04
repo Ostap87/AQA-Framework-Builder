@@ -69,7 +69,13 @@ function placement(resolved: ResolvedProject): Placement {
     root,
     library: (option) => (option.module === 'ui' || option.module === 'api' ? byKind(option.module) : core),
     tests: (option) => {
-      const domain = option.module === 'ui' || option.module === 'api' ? `tests-${option.module}` : undefined;
+      // An option of a tests-<kind> module (for example the API extras: tests-api) is written to that module only.
+      const domain =
+        option.module === 'ui' || option.module === 'api'
+          ? `tests-${option.module}`
+          : option.module.startsWith('tests-')
+            ? option.module
+            : undefined;
       const own = tests.filter((m) => m.kind === domain);
       return own.length ? own : everyTests;
     },
@@ -169,6 +175,11 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['cucumber'] || has['serenity']) has['bdd'] = true;
   // Derived flag: at least two web UI engines are selected, so the shared engine layer (ui.Ui) is generated.
   if ((['playwright', 'selenium', 'selenide'] as const).filter((id) => has[id]).length >= 2) has['multiWeb'] = true;
+
+  // Derived flag: at least one HTTP API client (or Karate) is selected (the shared API layer, stubs and BDD API steps exist).
+  if ((['rest-assured', 'retrofit', 'okhttp', 'java-httpclient', 'playwright-api', 'karate'] as const).some((id) => has[id])) {
+    has['httpApi'] = true;
+  }
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

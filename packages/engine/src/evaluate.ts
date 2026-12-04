@@ -26,13 +26,14 @@ function effectiveSelected(byId: Map<OptionId, Option>, selection: Selection): S
     .flat()
     .filter((id) => byId.has(id));
   for (const id of explicit) result.add(id);
+  const chosen: ReadonlySet<OptionId> = new Set(explicit);
   // Conditional `autoInclude` entries can depend on auto-included options: repeat until stable.
   for (let changed = true; changed; ) {
     changed = false;
     for (const id of [...result]) {
       const option = byId.get(id);
       if (!option) continue;
-      for (const target of autoIncludeTargets(option, result)) {
+      for (const target of autoIncludeTargets(option, result, chosen)) {
         if (!result.has(target)) {
           result.add(target);
           changed = true;

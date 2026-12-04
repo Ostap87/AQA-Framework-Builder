@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api.karate;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.karatelabs.junit6.Karate;
+import {{project.basePackage}}.api.ApiTarget;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.DynamicNode;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Runs the Karate features of the users API (local stubs unless {@code demo.sut.enabled=false}). The feature path
+ * is relative to the module directory (the working directory of the test run), not a {@code classpath:} path: Karate
+ * 2.1.4 throws on {@code classpath:} feature paths on Windows. {@code Karate.run(...)} hides such errors (and a
+ * missing feature file): it runs zero tests and the build stays green, so {@link #featureFileExists()} fails the run
+ * when the file is missing. The base URL reaches the feature as the system property {@code baseUrl}
+ * ({@code karate.properties['baseUrl']}), which the feature turns into a variable.
+ */
+@Tag("smoke")
+class UsersKarateTest {
+
+    private static final String FEATURE = "src/test/resources/karate/users.feature";
+
+    @Test
+    void featureFileExists() {
+        assertTrue(Files.isRegularFile(Path.of(FEATURE)),
+                "Karate feature not found at " + Path.of(FEATURE).toAbsolutePath()
+                        + "; run the tests from the module directory or fix FEATURE"
+                        + " - Karate would otherwise report 0 tests and pass.");
+    }
+
+    @Karate.Test
+    Iterable<DynamicNode> users() {
+        return Karate.run(FEATURE)
+                .systemProperty("baseUrl", ApiTarget.baseUrl());
+    }
+}
+{{/if}}

@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+@smoke
+Feature: Users API
+
+  Background:
+    * def baseUrl = karate.properties['baseUrl']
+    * url baseUrl
+
+  Scenario: returns the user by id
+    Given path 'users', '1'
+    When method get
+    Then status 200
+    And match response.username == 'demo-user'
+    And match response.displayName == 'Demo User'
+    And match response.active == true
+{{/if}}

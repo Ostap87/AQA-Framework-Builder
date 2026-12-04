@@ -1,0 +1,66 @@
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+package {{project.basePackage}}.api;
+
+{{#if has.jackson2}}
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+{{/if}}
+{{#if has.jackson3}}
+import tools.jackson.databind.json.JsonMapper;
+{{/if}}
+{{#if has.gson}}
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+{{/if}}
+
+/** JSON conversion with the project's JSON library ({{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson{{/if}}), one shared mapper instance. */
+public final class Json {
+
+{{#if has.jackson2}}
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+{{/if}}
+{{#if has.jackson3}}
+    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+{{/if}}
+{{#if has.gson}}
+    private static final Gson GSON = new GsonBuilder().create();
+{{/if}}
+
+    private Json() {
+    }
+
+    /** The JSON text of {@code value}. */
+    public static String toJson(Object value) {
+{{#if has.jackson2}}
+        try {
+            return MAPPER.writeValueAsString(value);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Cannot convert to JSON: " + e.getOriginalMessage(), e);
+        }
+{{/if}}
+{{#if has.jackson3}}
+        return MAPPER.writeValueAsString(value);
+{{/if}}
+{{#if has.gson}}
+        return GSON.toJson(value);
+{{/if}}
+    }
+
+    /** The object of type {@code type} read from {@code json}. */
+    public static <T> T fromJson(String json, Class<T> type) {
+{{#if has.jackson2}}
+        try {
+            return MAPPER.readValue(json, type);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Cannot read JSON as " + type.getSimpleName() + ": " + e.getOriginalMessage(), e);
+        }
+{{/if}}
+{{#if has.jackson3}}
+        return MAPPER.readValue(json, type);
+{{/if}}
+{{#if has.gson}}
+        return GSON.fromJson(json, type);
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.api.retrofit;
+
+import {{project.basePackage}}.api.ApiTarget;
+import {{project.basePackage}}.api.models.User;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import retrofit2.Response;
+import retrofit2.Retrofit;
+{{#if has.gson}}
+import retrofit2.converter.gson.GsonConverterFactory;
+{{else}}
+import retrofit2.converter.jackson.JacksonConverterFactory;
+{{/if}}
+
+/** Calls of the users API ({@code /users}) through the Retrofit interface {@link UsersApi}. */
+public final class RetrofitUserService {
+
+    private final UsersApi api;
+
+    private RetrofitUserService(UsersApi api) {
+        this.api = api;
+    }
+
+    /** A service for the configured target (see {@link ApiTarget#baseUrl()}); Retrofit needs a base URL that ends with a slash. */
+    public static RetrofitUserService create() {
+        String baseUrl = ApiTarget.baseUrl();
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")
+{{#if has.gson}}
+                .addConverterFactory(GsonConverterFactory.create())
+{{else}}
+                .addConverterFactory(JacksonConverterFactory.create())
+{{/if}}
+                .build();
+        return new RetrofitUserService(retrofit.create(UsersApi.class));
+    }
+
+    /** {@code GET /users/{id}}; fails unless the status is 200. */
+    public User getUser(long id) {
+        Response<User> response;
+        try {
+            response = api.getUser(id).execute();
+        } catch (IOException e) {
+            throw new UncheckedIOException("GET /users/" + id + " failed", e);
+        }
+        if (response.code() != 200) {
+            throw new IllegalStateException("GET /users/" + id + " returned status " + response.code());
+        }
+        return response.body();
+    }
+}
+{{/if}}

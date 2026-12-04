@@ -90,6 +90,15 @@ describe('two engines (playwright, selenide), classic JUnit 6, single module', (
     expect(tree.has(`${MAIN}/ui/selenium/SeleniumSession.java`)).toBe(false);
   });
 
+  it('classic: the UiEngine Javadoc does not claim that it runs shared tests', () => {
+    const src = text(tree, `${MAIN}/ui/UiEngine.java`);
+    const javadoc = src.slice(src.indexOf('/**'), src.indexOf('*/'));
+    const first = javadoc.replace(/\r?\n \* ?/g, ' ').split(/\.\s/)[0] ?? '';
+    expect(first).toContain('The web UI engines of this project');
+    expect(first).not.toContain('shared tests');
+    expect(first).toContain('engine-neutral tests');
+  });
+
   it('the UiEngine error message is the pinned text', () => {
     const src = text(tree, `${MAIN}/ui/UiEngine.java`);
     expect(src).toContain('"Unknown ui.engine \\"" + value + "\\"; use one of: " + allowed');

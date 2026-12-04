@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "BDD Cucumber Playwright API Multi",
+    "artifactId": "bdd-cucumber-junit6-playwright-api-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.bddpwapi",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Cucumber on JUnit 6 with Playwright and the Playwright API client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

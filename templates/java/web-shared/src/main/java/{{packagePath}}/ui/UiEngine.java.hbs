@@ -6,13 +6,14 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
+{{#if has.bdd}}
  * The web UI engines of this project. The setting {@code ui.engine} (properties file, {@code -Dui.engine=...} or the
  * environment variable {@code UI_ENGINE}) picks the one that runs the shared tests.
-{{#if has.bdd}}
  * The Cucumber scenarios tagged {@code @ui} use it. Each engine keeps its own tests in {@code tests.ui.<engine>}.
 {{else}}
- * {@code ui.Ui} reads it for your own engine-neutral tests; the generated tests are per engine, live in
- * {@code tests.ui.<engine>} and do not read it.
+ * The web UI engines of this project; the setting {@code ui.engine} (properties file, {@code -Dui.engine=...} or the
+ * environment variable {@code UI_ENGINE}) names one of them for your own engine-neutral tests.
+ * {@code ui.Ui} reads it; the generated tests are per engine, live in {@code tests.ui.<engine>} and do not read it.
 {{/if}}
  */
 public enum UiEngine {

@@ -1,0 +1,43 @@
+{{!-- With Cucumber or Serenity BDD the same check is a scenario (bdd-scenarios). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api;
+
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Checks the users API response against a JSON Schema (local stubs unless {@code demo.sut.enabled=false}). */
+{{#if has.testng}}
+public class UserSchemaSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Users API schema")
+class UserSchemaSmokeTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the user response matches the JSON Schema")
+    public void userMatchesSchema() {
+{{else}}
+    @Test
+    @DisplayName("the user response matches the JSON Schema")
+    void userMatchesSchema() {
+{{/if}}
+        ApiClient.create().request()
+                .get("/users/1")
+                .then()
+                .statusCode(200)
+                .body(matchesJsonSchemaInClasspath("schemas/user.schema.json"));
+    }
+}
+{{/if}}
+{{/unless}}

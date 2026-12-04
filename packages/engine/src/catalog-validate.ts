@@ -93,6 +93,49 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
+  // 3. One version and scope per coordinate. The generated POM throws when two selected options request the same
+  // coordinate in different versions, so a drift between two catalog files must fail here and not at a user's generation.
+  // A pin (managedOnly) is compared in every variant, other artifacts in the current variant only (the variants of one
+  // option are alternatives and may differ). Artifacts of one option are never compared with each other, except pins.
+  interface Request {
+    optionId: string;
+    version: string | undefined;
+    scope: string;
+    pin: boolean;
+  }
+  const requests = new Map<string, Request[]>();
+  for (const option of catalog.options) {
+    for (const variant of option.versions ?? []) {
+      for (const a of variant.artifacts ?? []) {
+        const pin = a.managedOnly === true;
+        if (a.bomManaged === true || (!pin && variant.label !== 'current')) continue;
+        const key = `${a.groupId}:${a.artifactId}:${a.type ?? 'jar'}`;
+        const list = requests.get(key) ?? [];
+        list.push({ optionId: option.id, version: a.version, scope: a.scope ?? 'compile', pin });
+        requests.set(key, list);
+      }
+    }
+  }
+  for (const [key, list] of requests) {
+    const first = list[0];
+    if (first === undefined) continue;
+    for (const other of list.slice(1)) {
+      // Two requests of the same option are only compared when both are pins (the pin of every variant must agree).
+      if (other.optionId === first.optionId && !(first.pin && other.pin)) continue;
+      if (first.version !== undefined && other.version !== undefined && first.version !== other.version) {
+        issues.push({
+          optionId: other.optionId,
+          message: `${key} is requested in version ${first.version} by '${first.optionId}' and ${other.version} by '${other.optionId}'; every option must use one version`,
+        });
+      } else if (first.scope !== other.scope) {
+        issues.push({
+          optionId: other.optionId,
+          message: `${key} is requested with scope ${first.scope} by '${first.optionId}' and ${other.scope} by '${other.optionId}'; every option must use one scope`,
+        });
+      }
+    }
+  }
+
   for (const step of catalog.steps) {
     const inStep = catalog.options.filter((o) => o.step === step.id);
     const defaults = inStep.filter((o) => o.default === true);

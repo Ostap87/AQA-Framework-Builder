@@ -1,0 +1,60 @@
+id: pact
+step: api
+name: Pact JVM
+summary:
+  en: >-
+    Pact JVM 4.7.7 (consumer, JUnit 5): consumer-driven contract tests. The generator creates a consumer test that
+    defines the expected GET /users/1 interaction, runs it against the Pact mock server and writes the pact file to
+    target/pacts for the provider to verify.
+  uk: >-
+    Pact JVM 4.7.7 (consumer, JUnit 5): контрактні тести, кероване споживачем. Генератор створює consumer-тест, що описує
+    очікувану взаємодію GET /users/1, запускає його проти mock-сервера Pact і пише pact-файл у target/pacts для
+    перевірки провайдером.
+details:
+  en: >-
+    Why chosen: the consumer states what it needs from the API, and the generated pact file lets the provider team
+    verify that the API still delivers it, so a breaking change is found before integration. The example test calls the
+    Pact mock server with java.net.http.HttpClient, so it needs no JSON library. Pact JVM 4.7.x has a consumer module
+    for JUnit 5 only (au.com.dius.pact.consumer:junit5): there is none for JUnit 6 or TestNG, so the option needs
+    JUnit 5. It requires Java 17 or newer and brings Groovy 4.0.33, Kotlin 2.3.21, Netty, Guava and Apache HttpClient 5
+    (the enforcer's convergence check passes with the REST Assured Groovy BOM; Kotlin is pinned to 2.3.21 when OkHttp or Retrofit is selected, the Netty versions are not aligned). When not: you do not control or cannot reach the provider (a
+    contract that nobody verifies gives no protection), or the project is on JUnit 6 or TestNG.
+  uk: >-
+    Чому обирають: споживач описує, що йому потрібно від API, а згенерований pact-файл дає змогу команді провайдера
+    перевірити, що API це досі віддає, тож несумісну зміну помічають до інтеграції. Приклад тесту викликає mock-сервер
+    Pact через java.net.http.HttpClient, тому бібліотека JSON не потрібна. У Pact JVM 4.7.x є consumer-модуль лише для
+    JUnit 5 (au.com.dius.pact.consumer:junit5): для JUnit 6 чи TestNG його немає, тож опція потребує JUnit 5. Потребує
+    Java 17 або новішої та приносить Groovy 4.0.33, Kotlin 2.3.21, Netty, Guava і Apache HttpClient 5 (перевірка
+    збіжності enforcer проходить з Groovy BOM REST Assured; Kotlin закріплено на 2.3.21, коли обрано OkHttp або Retrofit,
+    версії Netty не вирівняно). Коли не підходить: ви не керуєте провайдером або не маєте до нього доступу (контракт, який
+    ніхто не перевіряє, нічого не захищає), або проєкт на JUnit 6 чи TestNG.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [junit5]
+    reason:
+      en: Pact JVM has a consumer module for JUnit 5 only; there is none for JUnit 6 or TestNG.
+      uk: У Pact JVM є consumer-модуль лише для JUnit 5; для JUnit 6 чи TestNG його немає.
+    fixStep: runner
+depth: wired
+module: tests-api
+versions:
+  - label: current
+    version: 4.7.7
+    artifacts:
+      - groupId: au.com.dius.pact.consumer
+        artifactId: junit5
+        scope: test
+templates:
+  - api-pact
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/au/com/dius/pact/consumer/junit5/maven-metadata.xml
+  - https://repo1.maven.org/maven2/au/com/dius/pact/consumer/junit5/4.7.7/junit5-4.7.7.pom
+  - https://raw.githubusercontent.com/pact-foundation/pact-jvm/master/README.md
+  - https://docs.pact.io/implementation_guides/jvm/consumer/junit5
+docsUrl: https://docs.pact.io/implementation_guides/jvm/consumer/junit5

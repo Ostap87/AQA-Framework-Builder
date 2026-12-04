@@ -1,0 +1,53 @@
+id: jsonunit
+step: api
+name: JsonUnit
+summary:
+  en: >-
+    JsonUnit 6.4.1 (json-unit-assertj): AssertJ assertions for JSON, such as assertThatJson(body).node("id").isEqualTo(1)
+    or a comparison of two documents that ignores field order. Only the dependency is added; the README shows an example.
+  uk: >-
+    JsonUnit 6.4.1 (json-unit-assertj): AssertJ-перевірки для JSON, наприклад assertThatJson(body).node("id").isEqualTo(1)
+    або порівняння двох документів без урахування порядку полів. Додається лише залежність; приклад є у README.
+details:
+  en: >-
+    Why chosen: it compares JSON as data (ignoring field order and whitespace, with placeholders such as
+    ${json-unit.any-string} and tolerance for numbers) and gives readable diffs, which a plain string comparison
+    does not. It fits next to AssertJ, which the project already uses. JsonUnit needs one JSON library, which is the
+    one you chose (Jackson 2, Jackson 3 or Gson); with the HTTP clients Jackson 2 is added automatically. Requires
+    Java 17 or newer. When not: the checks are structural only (a JSON Schema is shorter) or the API client already
+    gives enough JSON assertions (REST Assured body matchers).
+  uk: >-
+    Чому обирають: порівнює JSON як дані (без урахування порядку полів і пробілів, з плейсхолдерами на кшталт
+    ${json-unit.any-string} та допуском для чисел) і дає зрозумілі відмінності, чого не дає порівняння рядків. Добре
+    поєднується з AssertJ, який проєкт уже використовує. JsonUnit потребує однієї бібліотеки JSON — тієї, яку ви
+    обрали (Jackson 2, Jackson 3 або Gson); з HTTP-клієнтами Jackson 2 додається автоматично. Потребує Java 17 або
+    новішої. Коли не підходить: перевірки лише структурні (коротша JSON Schema) або API-клієнт уже має достатньо
+    JSON-перевірок (matchers тіла у REST Assured).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [jackson2, jackson3, gson]
+    reason:
+      en: JsonUnit needs a JSON library (Jackson 2, Jackson 3 or Gson); choose an HTTP API client, which adds Jackson 2, or pick the library yourself.
+      uk: JsonUnit потребує бібліотеки JSON (Jackson 2, Jackson 3 або Gson); оберіть HTTP API-клієнт, який додасть Jackson 2, або виберіть бібліотеку самі.
+    fixStep: api
+depth: dependency
+module: tests-api
+versions:
+  - label: current
+    version: 6.4.1
+    artifacts:
+      - groupId: net.javacrumbs.json-unit
+        artifactId: json-unit-assertj
+        scope: test
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/net/javacrumbs/json-unit/json-unit-assertj/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/javacrumbs/json-unit/json-unit-assertj/6.4.1/json-unit-assertj-6.4.1.pom
+  - https://repo1.maven.org/maven2/net/javacrumbs/json-unit/json-unit-parent/6.4.1/json-unit-parent-6.4.1.pom
+  - https://raw.githubusercontent.com/lukas-krecan/JsonUnit/master/README.md
+docsUrl: https://github.com/lukas-krecan/JsonUnit

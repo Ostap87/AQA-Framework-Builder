@@ -412,9 +412,96 @@ describe('buildPom — shared coordinates between options', () => {
     expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested with scope test by selen\w+ and compile by selen\w+/);
   });
 
-  it('throws when the same coordinate is placed in different modules', () => {
-    const r = withShared(shared(), shared(), 'api');
-    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in module ui by selen\w+ and api by selen\w+/);
+  it('declares a coordinate requested from different modules in each of them, with one managed entry and property (real catalog)', () => {
+    // Playwright (web, ui module, versioned) next to the Playwright API client (api module, bomManaged).
+    const r = resolveWith('multi', { web: ['playwright'], api: ['playwright-api'] });
+    const rootPom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    const isPlaywright = (d: X) => d.groupId === 'com.microsoft.playwright' && d.artifactId === 'playwright';
+    expect(managed(rootPom).filter(isPlaywright)).toHaveLength(1);
+    expect(managed(rootPom).find(isPlaywright).version).toBe('${playwright.version}');
+    expect(Object.keys(versionProperties(r)).filter((k) => k === 'playwright.version')).toHaveLength(1);
+    expect(Object.keys(rootPom.properties).filter((k) => k === 'playwright.version')).toHaveLength(1);
+    for (const name of ['framework-ui', 'framework-api']) {
+      const pom = parse(buildPom(r, moduleNamed(r, name), NO_FRAGMENTS));
+      const dep = deps(pom).filter(isPlaywright);
+      expect(dep, name).toHaveLength(1);
+      expect(dep[0].version, name).toBeUndefined();
+    }
+    expect(deps(parse(buildPom(r, moduleNamed(r, 'framework-core'), NO_FRAGMENTS))).filter(isPlaywright)).toHaveLength(0);
+  });
+
+  describe('merging several requests of one coordinate', () => {
+    const lib = (over: Partial<MavenArtifact> = {}): MavenArtifact => ({
+      groupId: 'org.example',
+      artifactId: 'merged-lib',
+      ...over,
+    });
+    const IDS = ['playwright', 'selenium', 'selenide'];
+    function requests(...artifacts: MavenArtifact[]): ResolvedProject {
+      const base = resolveWith('single', { web: IDS });
+      let i = 0;
+      const options = base.options.map((o) => {
+        if (!IDS.includes(o.option.id)) return o;
+        const artifact = artifacts[IDS.indexOf(o.option.id)];
+        return artifact ? { ...o, variant: { ...o.variant, version: `${++i}.0.0`, artifacts: [artifact] } } : o;
+      });
+      return { ...base, options };
+    }
+
+    it('a bomManaged request first, then a versioned one: the versioned request owns the property', () => {
+      const r = requests(lib({ bomManaged: true }), lib({ version: '3.2.1' }));
+      const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+      expect(pom.properties['merged-lib.version']).toBe('3.2.1');
+      expect(managed(pom).find((d: X) => d.artifactId === 'merged-lib')).toMatchObject({ version: '${merged-lib.version}' });
+      expect(deps(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+    });
+
+    it('a bomManaged request first does not hide a later version drift', () => {
+      const r = requests(lib({ bomManaged: true }), lib({ version: '1.0.0' }), lib({ version: '2.0.0' }));
+      expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/merged-lib:jar is requested in versions (1\.0\.0 and 2\.0\.0|2\.0\.0 and 1\.0\.0)/);
+    });
+
+    it('a managedOnly pin merged with a regular request is declared as a dependency', () => {
+      for (const pair of [
+        [lib({ version: '1.0.0', managedOnly: true }), lib({ version: '1.0.0' })],
+        [lib({ version: '1.0.0' }), lib({ version: '1.0.0', managedOnly: true })],
+      ]) {
+        const r = requests(...pair);
+        const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+        expect(deps(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+        expect(managed(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+      }
+    });
+
+    it('two managedOnly pins stay management-only', () => {
+      const r = requests(lib({ version: '1.0.0', managedOnly: true }), lib({ version: '1.0.0', managedOnly: true }));
+      const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+      expect(deps(pom).map((d: X) => d.artifactId)).not.toContain('merged-lib');
+      expect(managed(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+    });
+  });
+
+  it('still throws when the same coordinate is placed with different versions', () => {
+    const r = withShared(shared({ bomManaged: false, version: '1.0.0' }), shared({ bomManaged: false, version: '2.0.0' }));
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in versions 1\.0\.0 and 2\.0\.0/);
+  });
+
+  it('a managedOnly artifact is managed with a version property and declared by no module', () => {
+    const base = resolveWith('single', { web: ['selenium'] });
+    const pin: MavenArtifact = { groupId: 'org.example', artifactId: 'pinned-lib', version: '9.9.9', managedOnly: true };
+    const r: ResolvedProject = {
+      ...base,
+      options: base.options.map((o) =>
+        o.option.id === 'selenium' ? { ...o, variant: { ...o.variant, artifacts: [...o.variant.artifacts, pin] } } : o,
+      ),
+    };
+    const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    expect(managed(pom).find((d: X) => d.artifactId === 'pinned-lib')).toMatchObject({
+      groupId: 'org.example',
+      version: '${pinned-lib.version}',
+    });
+    expect(versionProperties(r)['pinned-lib.version']).toBe('9.9.9');
+    expect(deps(pom).map((d: X) => d.artifactId)).not.toContain('pinned-lib');
   });
 });
 

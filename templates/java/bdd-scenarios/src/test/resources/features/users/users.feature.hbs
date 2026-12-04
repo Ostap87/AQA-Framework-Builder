@@ -1,5 +1,6 @@
 {{#if project.includeExamples}}
-{{#if here.rest-assured}}
+{{!-- A client of the API tests module; the steps call the first of them (UserSteps). Order: rest-assured, retrofit, okhttp, java-httpclient, playwright-api. --}}
+{{#if (or here.rest-assured here.retrofit here.okhttp here.java-httpclient here.playwright-api)}}
 @api
 Feature: Users API
   Users are read through the users API (local stubs unless demo.sut.enabled=false).

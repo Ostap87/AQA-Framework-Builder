@@ -1,0 +1,79 @@
+{{!-- With Cucumber or Serenity BDD the classic example tests are replaced by scenarios. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api.pact;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import au.com.dius.pact.consumer.MockServer;
+import au.com.dius.pact.consumer.dsl.PactDslJsonBody;
+import au.com.dius.pact.consumer.dsl.PactDslWithProvider;
+import au.com.dius.pact.consumer.junit5.PactConsumerTestExt;
+import au.com.dius.pact.consumer.junit5.PactTestFor;
+import au.com.dius.pact.core.model.PactSpecVersion;
+import au.com.dius.pact.core.model.V4Pact;
+import au.com.dius.pact.core.model.annotations.Pact;
+import {{project.basePackage}}.tests.BaseTest;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+/**
+ * Consumer side of the users API contract: the pact below states what this project needs from {@code GET /users/1},
+ * the test runs a client against the Pact mock server, and the pact file is written to {@code target/pacts} for the
+ * provider to verify. The mock server answers only the interaction defined here, so the test needs no real backend.
+ */
+@Tag("smoke")
+@DisplayName("Users API contract")
+@ExtendWith(PactConsumerTestExt.class)
+@PactTestFor(providerName = "users-api", pactVersion = PactSpecVersion.V4)
+class UserConsumerPactTest extends BaseTest {
+
+    static {
+        // Pact JVM reports anonymous usage statistics after a test unless this property (or the PACT_DO_NOT_TRACK
+        // environment variable) is true. Tests should not send data; remove this block to allow it.
+        if (System.getProperty("pact_do_not_track") == null) {
+            System.setProperty("pact_do_not_track", "true");
+        }
+    }
+
+    @Pact(consumer = "{{project.artifactId}}")
+    V4Pact userById(PactDslWithProvider builder) {
+        return builder
+                .given("user 1 exists")
+                .uponReceiving("a request for user 1")
+                .path("/users/1")
+                .method("GET")
+                .willRespondWith()
+                .status(200)
+                .body(new PactDslJsonBody()
+                        .integerType("id", 1)
+                        .stringType("username", "demo-user")
+                        .stringType("displayName", "Demo User")
+                        .booleanType("active", true))
+                .toPact(V4Pact.class);
+    }
+
+    @Test
+    @PactTestFor(pactMethod = "userById")
+    @DisplayName("returns the user the pact describes")
+    void returnsUserById(MockServer mockServer) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(mockServer.getUrl() + "/users/1")).GET().build();
+
+        HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"id\":1"));
+        assertTrue(response.body().contains("demo-user"));
+        assertTrue(response.body().contains("\"displayName\":\"Demo User\""));
+    }
+}
+{{/if}}
+{{/unless}}

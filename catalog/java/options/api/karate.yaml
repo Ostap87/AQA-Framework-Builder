@@ -1,0 +1,86 @@
+id: karate
+step: api
+name: Karate
+summary:
+  en: >-
+    Karate 2.1.4, a framework that describes API tests in plain-text .feature files with its own HTTP client and JSON
+    support. The generator creates a JUnit 6 runner and a users.feature scenario that reads the base URL from
+    ApiTarget. WireMock 3.13.2 serves local API stubs, so the example test needs no real backend.
+  uk: >-
+    Karate 2.1.4 — фреймворк, що описує API-тести у текстових .feature-файлах із власним HTTP-клієнтом і підтримкою
+    JSON. Генератор створює раннер JUnit 6 і сценарій users.feature, який бере базову адресу з ApiTarget. WireMock
+    3.13.2 піднімає локальні заглушки API, тож приклад тесту не потребує справжнього бекенду.
+details:
+  en: >-
+    Why chosen: tests are readable by non-programmers, request, response and JSON checks need no Java classes, and
+    Karate brings its own HTTP client and JSON engine, so no JSON library is added to the project. The core framework
+    is MIT-licensed and free; the paid parts are the Xplorer app, the IDE plugins (IntelliJ and VS Code) and the
+    Enterprise add-ons, none of which the generated project needs. Karate 2 needs Java 21 or newer and runs on JUnit 6
+    only (karate-junit6; there is no TestNG or JUnit 5 module for Karate 2). It declares JUnit as a provided
+    dependency, so the project's own junit-jupiter is used. Karate runs its own .feature files, so it does not combine
+    with Cucumber or Serenity BDD, and it has no Allure integration (its own HTML report is written to target/karate-reports).
+    When not: you want typed Java clients and assertions in code (REST Assured, Retrofit, OkHttp), or the team already
+    writes Gherkin with Cucumber.
+  uk: >-
+    Чому обирають: тести зрозумілі й тим, хто не програмує, запити, відповіді та перевірки JSON не потребують
+    Java-класів, а Karate має власні HTTP-клієнт і рушій JSON, тому бібліотека JSON до проєкту не додається. Ядро
+    фреймворку має ліцензію MIT і безкоштовне; платні — застосунок Xplorer, плагіни для IDE (IntelliJ і VS Code) та
+    додатки Enterprise, жоден з яких згенерованому проєкту не потрібен. Karate 2 потребує Java 21 або новішої та
+    працює лише на JUnit 6 (karate-junit6; модуля для TestNG чи JUnit 5 у Karate 2 немає). JUnit там оголошено як
+    provided-залежність, тож використовується junit-jupiter самого проєкту. Karate запускає власні .feature-файли,
+    тому не поєднується з Cucumber чи Serenity BDD, і не має інтеграції з Allure (власний HTML-звіт пишеться у
+    target/karate-reports). Коли не підходить: потрібні типізовані Java-клієнти й перевірки в коді (REST Assured,
+    Retrofit, OkHttp) або команда вже пише Gherkin у Cucumber.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The Karate framework is free (MIT). Karate Labs sells the Xplorer app, the IntelliJ and VS Code IDE plugins and Enterprise add-ons (async protocols, API coverage and governance); the generated project uses none of them.
+    uk: Фреймворк Karate безкоштовний (MIT). Karate Labs продає застосунок Xplorer, плагіни IntelliJ і VS Code та додатки Enterprise (асинхронні протоколи, покриття й governance API); згенерований проєкт нічого з цього не використовує.
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [junit6]
+    reason:
+      en: Karate 2 runs on JUnit 6 only (karate-junit6); there is no TestNG or JUnit 5 module for Karate 2.
+      uk: Karate 2 працює лише на JUnit 6 (karate-junit6); модуля для TestNG чи JUnit 5 у Karate 2 немає.
+    fixStep: runner
+  - type: requiresAnyOf
+    options: [java-21, java-25]
+    reason:
+      en: Karate 2 needs Java 21 or newer.
+      uk: Karate 2 потребує Java 21 або новішої.
+    fixStep: build
+  - type: conflictsWith
+    options: [cucumber, serenity]
+    reason:
+      en: Karate runs its own .feature files; with Cucumber or Serenity BDD both would pick up the same feature files.
+      uk: Karate запускає власні .feature-файли; з Cucumber чи Serenity BDD обидва підхопили б одні й ті самі feature-файли.
+    fixStep: approach
+depth: full
+module: api
+versions:
+  - label: current
+    version: 2.1.4
+    artifacts:
+      # JUnit is a provided dependency of karate-junit6: the project's junit-jupiter (runner option) is on the classpath.
+      - groupId: io.karatelabs
+        artifactId: karate-junit6
+        scope: test
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+templates:
+  - api-common
+  - api-karate
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/karatelabs/karate-junit6/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/karatelabs/karate-core/2.1.4/karate-core-2.1.4.pom
+  - https://raw.githubusercontent.com/karatelabs/karate/master/docs/MIGRATION_GUIDE.md
+  - https://raw.githubusercontent.com/karatelabs/karate/master/README_V2.md
+  - https://karatelabs.io/pricing
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+docsUrl: https://github.com/karatelabs/karate

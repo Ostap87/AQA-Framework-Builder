@@ -21,3 +21,22 @@
 - Цифра Azul «~18 % на JDK 25» знайдена лише у вторинному джерелі (InfoWorld).
 
 Зміни до рішень — у [decisions.md](decisions.md), розділ «Результати G9».
+
+## План 3b2: API + JSON (повторна перевірка 2026-12-04)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM), README і changelog проєктів; докладно — у розділі «Повторна перевірка (2026-12-04, план 3b2: API + JSON)» у [decisions.md](decisions.md).
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `jackson2` | 2.21.9 (LTS) | `com.fasterxml.jackson.core:jackson-databind`; конфліктує з `jackson3`, `gson` |
+| `jackson3` | 3.1.9 (LTS, за замовчуванням); 3.3.0 (non-LTS) — новіша | `tools.jackson.core:jackson-databind`, анотації `com.fasterxml.jackson.core` 2.21; Java 17 |
+| `gson` | 2.15.0, deprecated | README: «Gson is currently in maintenance mode» |
+| `java-httpclient` | JDK 11+ | артефакту немає |
+| `okhttp` | 4.12.0 | 5.x у Maven потребує `okhttp-jvm`; Retrofit 3.0.0 залежить від `okhttp` 4.12.0 |
+| `retrofit` | 3.0.0, 2.12.0 | `converter-jackson` (Jackson 2) або `converter-gson`; конвертера для Jackson 3 немає |
+| `playwright-api` | 1.65.2 (з опції `playwright`) | `APIRequestContext`, окремого артефакту немає |
+| `karate` | 2.1.4 | `io.karatelabs:karate-junit6`; Java 21+; JUnit `provided`; MIT, платні плагіни → freemium |
+| `json-schema-validator` | за версією REST Assured | `rest-assured-bom`; 7.0.0 приносить Jackson 3 (networknt 3.0.9) |
+| `jsonunit` | 6.4.1 | `json-unit-assertj`; Java 17; потрібна одна JSON-бібліотека |
+| `pact` | 4.7.7 | `au.com.dius.pact.consumer:junit5`; лише JUnit 5; Groovy 4.0.33, Kotlin 2.3.21, netty 4.2.19.Final |
+| `rest-assured` | 6.3.0 / 7.0.0 / 5.5.7 | кожен варіант додає `rest-assured-bom`; 5.5.7 — `requiresAnyOf [jackson2, gson]` |
