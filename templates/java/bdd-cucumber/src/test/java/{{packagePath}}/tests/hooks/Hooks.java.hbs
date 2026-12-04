@@ -1,4 +1,4 @@
-{{#if (or has.slf4j-logback here.playwright here.selenium)}}
+{{#if (or has.slf4j-logback here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.hooks;
 
 {{#if here.playwright}}
@@ -8,13 +8,16 @@ import com.microsoft.playwright.Page;
 {{#if here.selenium}}
 import {{project.basePackage}}.ui.selenium.DriverFactory;
 {{/if}}
+{{#if here.selenide}}
+import {{project.basePackage}}.ui.selenide.SelenideFactory;
+{{/if}}
 import io.cucumber.java.After;
 {{#if here.playwright}}
 import io.cucumber.java.AfterAll;
 {{/if}}
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
-{{#if (or here.playwright here.selenium)}}
+{{#if (or here.playwright here.selenium here.selenide)}}
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +37,7 @@ import org.slf4j.MDC;
 {{#if has.slf4j-logback}}
  * The running scenario's name goes into the logging context (see logback-test.xml).
 {{/if}}
-{{#if (or here.playwright here.selenium)}}
+{{#if (or here.playwright here.selenium here.selenide)}}
  * Scenarios tagged {@code @ui} get a fresh {{#if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
  * saved as {@code target/screenshots/<scenario>.png} and attached to the scenario, so it appears in the Cucumber
  * HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
@@ -99,7 +102,26 @@ public class Hooks {
         }
     }
 {{/if}}
-{{#if (or here.playwright here.selenium)}}
+{{#if here.selenide}}
+
+    @Before("@ui")
+    public void startBrowser() {
+        SelenideFactory.start();
+    }
+
+    @After("@ui")
+    public void quitBrowser(Scenario scenario) {
+        try {
+            byte[] png = scenario.isFailed() ? SelenideFactory.screenshot() : null;
+            if (png != null) {
+                screenshot(scenario, png);
+            }
+        } finally {
+            SelenideFactory.quit();
+        }
+    }
+{{/if}}
+{{#if (or here.playwright here.selenium here.selenide)}}
 
     private static void screenshot(Scenario scenario, byte[] png) {
         scenario.attach(png, "image/png", "Screenshot on failure");

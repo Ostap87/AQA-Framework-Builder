@@ -1,0 +1,71 @@
+id: selenide
+step: web
+name: Selenide
+summary:
+  en: >-
+    Selenide, a concise wrapper around Selenium WebDriver with built-in waits and its own browser
+    start and shutdown. The generated SelenideFactory configures it from the project settings.
+  uk: >-
+    Selenide — стисла обгортка над Selenium WebDriver із вбудованими очікуваннями та власним запуском
+    і закриттям браузера. Згенерований SelenideFactory налаштовує її за параметрами проєкту.
+details:
+  en: >-
+    Why chosen: short tests (the $ and $$ element finders with conditions such as shouldBe(visible)
+    wait for the element on their own), no manual WebDriver or wait code, and failed checks save a screenshot
+    and the page source. MIT, runs on Java 17 or newer, built on Selenium 4.54.0, which the
+    project keeps on one line with the Selenium option. When not: teams that run Selenium Grid
+    infrastructure or Appium mobile tests build on Selenium directly and need its full WebDriver API in
+    their own code; Serenity BDD cannot be combined with it, and the Playwright option has no
+    dependency on Selenium at all. Several web engines can be combined in one project.
+  uk: >-
+    Чому обирають: короткі тести (пошук елементів через $ і $$ з умовами на кшталт shouldBe(visible)
+    сам чекає на елемент), жодного ручного коду WebDriver чи очікувань, скриншоти й код сторінки при
+    падінні із коробки. MIT, потрібна Java 17 або новіша, побудована на Selenium 4.54.0, який проєкт
+    тримає на одній лінії з опцією Selenium. Коли не підходить: команди, що працюють із
+    інфраструктурою Selenium Grid або мобільними тестами Appium, будують усе на Selenium напряму й
+    потребують повного API WebDriver у власному коді; Serenity BDD із нею не поєднується, а
+    Playwright взагалі не залежить від Selenium. У проєкті можна поєднувати кілька вебрушіїв.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 7.19.3
+    artifacts:
+      # Selenide 7.19.3 depends on selenium-java 4.54.0: the same line as the selenium option. When both options
+      # are selected the generator writes one import (keep this version equal to selenium.yaml; a test checks it).
+      - groupId: org.seleniumhq.selenium
+        artifactId: selenium-bom
+        version: 4.54.0
+        scope: import
+        type: pom
+      - groupId: com.codeborne
+        artifactId: selenide
+        scope: compile
+      # Selenide 7.19.3 itself uses commons-lang3 3.22.0 and error_prone_annotations 2.53.0, while Selenium (via Guava)
+      # and REST Assured bring other versions of them; the enforcer's convergence rule fails on that. These two pins
+      # (declared dependencies, which also fixes their version in dependencyManagement) keep the tree on Selenide's
+      # versions. Re-check both when Selenide is updated.
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+templates:
+  - web-selenide
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/codeborne/selenide/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/codeborne/selenide/7.19.3/selenide-7.19.3.pom
+  - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/maven-metadata.xml
+  - https://selenide.org/documentation.html
+docsUrl: https://selenide.org/documentation.html

@@ -315,9 +315,31 @@ describe('web step in the real catalog (several engines and extras)', () => {
     expect(state.reasons[0]?.reason.en).toMatch(/Selenium/);
     expect(state.reasons[0]?.fixStep).toBe('web');
     expect(real.options.find((o) => o.id === 'webdrivermanager')?.constraints).toMatchObject([
-      { type: 'requiresAnyOf', options: ['selenium'] },
+      { type: 'requiresAnyOf', options: ['selenium', 'selenide'] },
+      { type: 'warnWith', options: ['serenity'] },
     ]);
     expect((await pick({ web: ['selenium'] })).states['webdrivermanager']?.state).toBe('enabled');
+    expect((await pick({ web: ['selenide'] })).states['webdrivermanager']?.state).toBe('enabled');
+  });
+
+  it('webdrivermanager warns, but stays enabled, with Serenity BDD (Serenity manages the driver itself)', async () => {
+    const { states } = await pick({ web: ['selenium', 'webdrivermanager'], approach: ['serenity'] });
+    const state = states['webdrivermanager'];
+    expect(state?.state).toBe('enabled');
+    if (state?.state !== 'enabled') return;
+    expect(state.warnings).toHaveLength(1);
+    expect(state.warnings[0]?.en).toContain('Serenity');
+    expect(state.warnings[0]?.uk).toContain('Serenity');
+    const plain = (await pick({ web: ['selenium', 'webdrivermanager'] })).states['webdrivermanager'];
+    expect(plain).toMatchObject({ state: 'enabled', warnings: [] });
+  });
+
+  it('serenity is disabled next to Selenide, with a reason that names Selenide and fixStep web', async () => {
+    const { states } = await pick({ web: ['selenium', 'selenide'], approach: ['serenity'] });
+    const state = states['serenity'];
+    expect(state?.state).toBe('disabled');
+    if (state?.state !== 'disabled') return;
+    expect(state.reasons.some((r) => r.reason.en.includes('Selenide') && r.fixStep === 'web')).toBe(true);
   });
 
   it('selenium-jupiter is disabled with JUnit 5 and TestNG, with one reason that names JUnit 6', async () => {

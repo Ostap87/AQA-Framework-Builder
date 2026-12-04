@@ -16,8 +16,8 @@ details:
     though the module is still called serenity-junit5 (a conclusion from the published POMs, not an
     official statement), so it needs the JUnit 6 runner and Java 17 or higher. The 4.x line, built for
     JUnit 5, fails with current Selenium 4.5x, so Serenity is not offered with JUnit 5. When not: with
-    JUnit 5 or TestNG (Serenity's TestNG support was not confirmed), or with Playwright (Serenity drives
-    browsers through Selenium), pick Cucumber. A simpler setup without a reporting framework is the
+    JUnit 5 or TestNG (Serenity's TestNG support was not confirmed), or with Playwright or Selenide (Serenity drives
+    browsers through its own Selenium integration), pick Cucumber. A simpler setup without a reporting framework is the
     classic approach.
   uk: >-
     Чому обирають: перетворює сценарії на докладні звіти (кроки, скриншоти, покриття вимог) і керує
@@ -26,8 +26,8 @@ details:
     досі називається serenity-junit5 (висновок з опублікованих POM, а не офіційна заява), тому
     потрібні раннер JUnit 6 і Java 17+. Лінійка 4.x, зібрана під JUnit 5, не працює з поточним
     Selenium 4.5x, тому з JUnit 5 Serenity не пропонується. Коли не підходить: з JUnit 5 чи TestNG
-    (підтримку TestNG у Serenity не підтверджено) або з Playwright (Serenity керує браузерами через
-    Selenium) оберіть Cucumber. Простіший варіант без фреймворку звітності — класичний підхід.
+    (підтримку TestNG у Serenity не підтверджено) або з Playwright чи Selenide (Serenity керує браузерами через
+    власну інтеграцію із Selenium) оберіть Cucumber. Простіший варіант без фреймворку звітності — класичний підхід.
 status: active
 pricing:
   model: free
@@ -42,10 +42,10 @@ constraints:
     fixStep: runner
     alternatives: [cucumber]
   - type: conflictsWith
-    options: [playwright]
+    options: [playwright, selenide]
     reason:
-      en: Serenity BDD drives browsers through its own Selenium integration and does not work with Playwright.
-      uk: Serenity BDD керує браузерами через власну інтеграцію із Selenium і не працює з Playwright.
+      en: Serenity BDD drives browsers through its own Selenium integration and does not work with Playwright or Selenide.
+      uk: Serenity BDD керує браузерами через власну інтеграцію із Selenium і не працює з Playwright чи Selenide.
     fixStep: web
     alternatives: [cucumber]
 depth: full

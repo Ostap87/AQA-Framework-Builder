@@ -22,6 +22,7 @@ const SLICE_IDS = [
   'junit6',
   'playwright',
   'rest-assured',
+  'selenide',
   'selenium',
   'selenium-jupiter',
   'serenity',
@@ -38,7 +39,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 22 slice options', async () => {
+  it('contains exactly the 23 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -188,6 +189,22 @@ describe('real java catalog slice', () => {
     for (const [id, variant, ga, version] of pinned) {
       expect(jackson2Versions.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
     }
+  });
+
+  it('keeps one Selenium line: every selenium-bom import is on the version of the selenium option', async () => {
+    // Selenide (and Serenity) set the selenium-bom version per artifact, Selenium takes the variant version; the
+    // generator writes one import, so a drift would silently pick one of them.
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const selenium = catalog.options.find((o) => o.id === 'selenium');
+    const seleniumVersions = new Set(selenium?.versions.map((v) => v.version));
+    expect(seleniumVersions.size).toBe(1);
+    const boms = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) =>
+        v.artifacts.filter((a) => a.artifactId === 'selenium-bom').map((a) => [o.id, a.version ?? v.version] as const),
+      ),
+    );
+    expect(boms.map(([id]) => id).sort()).toEqual(['selenide', 'selenium']);
+    for (const [id, version] of boms) expect(seleniumVersions.has(version), `${id} ${version}`).toBe(true);
   });
 
   describe('option texts describe only what is generated', () => {

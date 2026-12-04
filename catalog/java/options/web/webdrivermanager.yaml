@@ -3,25 +3,27 @@ step: web
 name: WebDriverManager
 summary:
   en: >-
-    WebDriverManager downloads and sets up the browser driver before Selenium starts the browser.
-    The generated Selenium DriverFactory calls it for Chrome.
+    WebDriverManager downloads and sets up the browser driver before Selenium or Selenide starts the browser.
+    The generated Selenium DriverFactory and SelenideFactory call it for Chrome; with Serenity BDD, which starts the
+    browser itself, the generated project does not call it.
   uk: >-
-    WebDriverManager завантажує й налаштовує драйвер браузера перед стартом браузера в Selenium.
-    Згенерований Selenium DriverFactory викликає його для Chrome.
+    WebDriverManager завантажує й налаштовує драйвер браузера перед стартом браузера в Selenium чи Selenide.
+    Згенеровані Selenium DriverFactory і SelenideFactory викликають його для Chrome; із Serenity BDD, яка сама запускає
+    браузер, згенерований проєкт його не викликає.
 details:
   en: >-
     Why chosen: Selenium Manager, built into Selenium, already resolves drivers on its own, so this
     library is for teams that pin driver versions, need a driver cache or proxy settings, or use its
     Docker and remote browser features. Apache-2.0, runs on Java 8 and newer. When not: a regular
     project needs no extra driver setup because Selenium Manager covers it; the library works only
-    together with Selenium.
+    together with Selenium or Selenide.
   uk: >-
     Чому обирають: Selenium Manager, вбудований у Selenium, уже сам підбирає драйвери, тому
     бібліотека потрібна командам, які фіксують версії драйверів, потребують кешу драйверів чи
     налаштувань проксі або користуються її можливостями Docker і віддалених браузерів.
     Apache-2.0, працює на Java 8 і новіших. Коли не підходить: звичайному проєкту додаткове
     налаштування драйвера не потрібне, бо його покриває Selenium Manager; бібліотека працює лише
-    разом із Selenium.
+    разом із Selenium чи Selenide.
 status: active
 pricing:
   model: free
@@ -31,11 +33,16 @@ depth: wired
 module: ui
 constraints:
   - type: requiresAnyOf
-    options: [selenium]
+    options: [selenium, selenide]
     reason:
-      en: WebDriverManager sets up drivers for Selenium, so it needs Selenium as a web engine.
-      uk: WebDriverManager налаштовує драйвери для Selenium, тому йому потрібен Selenium як вебрушій.
+      en: WebDriverManager sets up drivers for Selenium, so it needs Selenium or Selenide (built on it) as a web engine.
+      uk: WebDriverManager налаштовує драйвери для Selenium, тому йому потрібен Selenium або Selenide (побудований на ньому) як вебрушій.
     fixStep: web
+  - type: warnWith
+    options: [serenity]
+    reason:
+      en: With Serenity BDD, Serenity manages the browser driver itself and the generated project does not call WebDriverManager.
+      uk: У разі Serenity BDD драйвером браузера керує сама Serenity, а згенерований проєкт не викликає WebDriverManager.
 versions:
   - label: current
     version: 6.4.1
