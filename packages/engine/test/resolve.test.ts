@@ -1,10 +1,9 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
-import { defaultSelection } from '../src/evaluate.ts';
+import { defaultSelection, evaluate } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
-import { evaluate } from '../src/evaluate.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
 const project: ProjectInfo = {
@@ -107,6 +106,19 @@ describe('resolve', () => {
       expect(evaluate(catalog, sel('junit6', { web: ['selenium'] }))['serenity']?.state).toBe('enabled');
     });
 
+    it('allure-cucumber is auto-included only with both Allure and Cucumber, matching the runner line', () => {
+      const adapter = (runner: string, approach: string, reports: string[]) =>
+        find(resolve(catalog, sel(runner, { approach: [approach], reports })), 'allure-cucumber');
+      const six = adapter('junit6', 'cucumber', ['allure']);
+      expect(six?.auto).toBe(true);
+      expect([six?.variant.version, six?.variant.artifacts.map((a) => a.artifactId)]).toEqual(['3.1.1', ['allure-cucumber8-jvm']]);
+      expect(adapter('testng', 'cucumber', ['allure'])?.variant.artifacts[0]?.artifactId).toBe('allure-cucumber8-jvm');
+      const five = adapter('junit5', 'cucumber', ['allure']);
+      expect([five?.variant.version, five?.variant.artifacts.map((a) => a.artifactId)]).toEqual(['2.35.6', ['allure-cucumber7-jvm']]);
+      expect(adapter('junit6', 'classic', ['allure'])).toBeUndefined();
+      expect(adapter('junit6', 'cucumber', [])).toBeUndefined();
+    });
+
     it('switching the runner moves cucumber and allure to the matching lines', () => {
       const pick = (runner: string) => {
         const r = resolve(catalog, sel(runner, { approach: ['cucumber'], reports: ['allure'] }));
@@ -166,7 +178,7 @@ describe('pickVariant', () => {
 });
 
 describe('resolve auto-include rules', () => {
-  const o = (id: string, step: string, autoInclude?: string[]) =>
+  const o = (id: string, step: string, autoInclude?: Option['autoInclude']) =>
     ({
       id,
       step,
@@ -191,6 +203,13 @@ describe('resolve auto-include rules', () => {
       o('E', 's2'),
       o('B', 's2', ['C', 'A']),
       o('C', 's2'),
+      o('G', 's2', [{ option: 'H', ifSelected: ['A'] }]),
+      o('H', 's2'),
+      o('I', 's2', [{ option: 'J', ifSelected: ['K'] }]),
+      o('J', 's2'),
+      o('K', 's2', ['L']),
+      o('L', 's2'),
+      o('M', 's2', ['K']),
     ],
   };
 
@@ -209,5 +228,30 @@ describe('resolve auto-include rules', () => {
       ['C', true],
       ['E', false],
     ]);
+  });
+
+  describe('conditional autoInclude { option, ifSelected }', () => {
+    const pick = (s1: string[], s2: string[]) =>
+      resolve(synthetic, { project, structure: 'single', choices: { build: ['java-21'], runner: ['junit6'], s1, s2 } }).options.map(
+        (x) => [x.option.id, x.auto],
+      );
+
+    it('includes the target when a listed option is selected, even if the owner comes first', () => {
+      expect(pick(['A'], ['G'])).toContainEqual(['H', true]);
+    });
+
+    it('does not include the target when no listed option is selected', () => {
+      expect(pick([], ['G']).map(([id]) => id)).toEqual(['java-21', 'junit6', 'G']);
+    });
+
+    it('counts options that are themselves auto-included as selected', () => {
+      // M (explicit) auto-includes K, and K satisfies I's condition for J.
+      const ids = pick([], ['I', 'M']).map(([id]) => id);
+      expect(ids).toEqual(expect.arrayContaining(['K', 'L', 'J']));
+    });
+
+    it('does not include a conditional target when only its owner is auto-included without the trigger', () => {
+      expect(pick([], ['I']).map(([id]) => id)).not.toContain('J');
+    });
   });
 });

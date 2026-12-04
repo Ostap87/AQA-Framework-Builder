@@ -75,6 +75,7 @@ export function versionProperties(resolved: ResolvedProject): Record<string, str
   const props: Record<string, string> = {};
   for (const { option, variant } of resolved.options) {
     for (const artifact of variant.artifacts) {
+      if (artifact.bomManaged) continue;
       const name = propertyName(option, artifact);
       const version = artifact.version ?? variant.version;
       const existing = props[name];
@@ -173,7 +174,7 @@ function dependenciesSection(resolved: ResolvedProject, module: ModuleNode, frag
 }
 
 function dependencyManagement(resolved: ResolvedProject): XmlNode {
-  const placed = allArtifacts(resolved);
+  const placed = allArtifacts(resolved).filter((p) => !p.artifact.bomManaged);
   const ordered = [...placed.filter((p) => p.artifact.scope === 'import'), ...placed.filter((p) => p.artifact.scope !== 'import')];
   return el('dependencyManagement', [
     el(

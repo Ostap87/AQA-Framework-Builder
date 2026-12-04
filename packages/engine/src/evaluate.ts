@@ -1,5 +1,6 @@
 import { multiModuleNames } from './modules.ts';
 import { validateProject } from './project.ts';
+import { autoIncludeTargets } from './auto-include.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
 
 /** `warnings` are the reasons of the option's `warnWith` constraints that apply; empty when none. */
@@ -21,13 +22,23 @@ export interface SelectionIssue {
 /** All selected option ids (any step, known options only) plus their transitive `autoInclude` targets. */
 function effectiveSelected(byId: Map<OptionId, Option>, selection: Selection): Set<OptionId> {
   const result = new Set<OptionId>();
-  const queue: OptionId[] = Object.values(selection.choices)
+  const explicit = Object.values(selection.choices)
     .flat()
     .filter((id) => byId.has(id));
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-    if (result.has(id)) continue;
-    result.add(id);
-    queue.push(...(byId.get(id)?.autoInclude ?? []));
+  for (const id of explicit) result.add(id);
+  // Conditional `autoInclude` entries can depend on auto-included options: repeat until stable.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const id of [...result]) {
+      const option = byId.get(id);
+      if (!option) continue;
+      for (const target of autoIncludeTargets(option, result)) {
+        if (!result.has(target)) {
+          result.add(target);
+          changed = true;
+        }
+      }
+    }
   }
   return result;
 }

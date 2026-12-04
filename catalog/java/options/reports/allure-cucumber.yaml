@@ -1,0 +1,48 @@
+id: allure-cucumber
+step: reports
+name: Allure adapter for Cucumber
+summary:
+  en: >-
+    The Allure adapter for Cucumber, added automatically when both Allure and Cucumber are selected.
+    It sends Cucumber scenarios and steps to the Allure report.
+  uk: >-
+    Адаптер Allure для Cucumber — додається автоматично, коли обрано і Allure, і Cucumber.
+    Він передає сценарії та кроки Cucumber у звіт Allure.
+details:
+  en: >-
+    Added automatically, not selectable. Cucumber 8 (JUnit 6 and TestNG) uses allure-cucumber8-jvm
+    from the Allure Java 3.1.1 line; Cucumber 7 (JUnit 5) uses allure-cucumber7-jvm from the 2.35.6
+    line, matching the Allure variant chosen for the runner. License Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Cucumber 8 (JUnit 6 і TestNG) використовує
+    allure-cucumber8-jvm з лінійки Allure Java 3.1.1; Cucumber 7 (JUnit 5) — allure-cucumber7-jvm з
+    лінійки 2.35.6, що збігається з варіантом Allure, обраним для раннера. Ліцензія Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 3.1.1
+    requiresAnyOf: [junit6, testng]
+    artifacts:
+      - groupId: io.qameta.allure
+        artifactId: allure-cucumber8-jvm
+        bomManaged: true
+        scope: test
+  - label: current
+    version: 2.35.6
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: io.qameta.allure
+        artifactId: allure-cucumber7-jvm
+        bomManaged: true
+        scope: test
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber8-jvm/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber7-jvm/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml

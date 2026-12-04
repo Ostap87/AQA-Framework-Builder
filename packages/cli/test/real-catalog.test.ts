@@ -8,6 +8,7 @@ const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'
 
 const SLICE_IDS = [
   'allure',
+  'allure-cucumber',
   'aspectj',
   'assertj',
   'classic',
@@ -34,7 +35,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 18 slice options', async () => {
+  it('contains exactly the 19 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -83,6 +84,19 @@ describe('real java catalog slice', () => {
       [['junit5'], ['allure-bom', 'allure-jupiter']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
+  });
+
+  it('allure-cucumber is a hidden auto option whose versions follow the Allure lines', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const allure = catalog.options.find((o) => o.id === 'allure');
+    const adapter = catalog.options.find((o) => o.id === 'allure-cucumber');
+    expect(adapter).toMatchObject({ step: 'reports', status: 'hidden', module: allure?.module });
+    expect(adapter?.default).toBeUndefined();
+    expect(allure?.autoInclude).toEqual(['aspectj', { option: 'allure-cucumber', ifSelected: ['cucumber'] }]);
+    const lineOf = (o: typeof allure, runner: string) => o?.versions.find((v) => v.requiresAnyOf?.includes(runner))?.version;
+    for (const runner of ['junit6', 'testng', 'junit5']) {
+      expect(lineOf(adapter, runner), runner).toBe(lineOf(allure, runner));
+    }
   });
 
   it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {

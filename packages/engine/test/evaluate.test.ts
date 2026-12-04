@@ -81,6 +81,12 @@ const catalog: Catalog = {
     opt('auto-source', 'web', { autoInclude: ['mid'] }),
     opt('mid', 'web', { autoInclude: ['auto-target'] }),
     opt('auto-target', 'web'),
+    opt('cond-source', 'web', { autoInclude: [{ option: 'cond-target', ifSelected: ['trigger'] }] }),
+    opt('trigger', 'web'),
+    opt('cond-target', 'web'),
+    opt('needs-cond', 'logging', {
+      constraints: [{ type: 'requiresAnyOf', options: ['cond-target'], reason: i18n('needs cond'), fixStep: 'web' }],
+    }),
   ],
 };
 
@@ -122,6 +128,12 @@ describe('evaluate', () => {
   it('counts autoInclude targets (transitively) as selected for requiresAnyOf', () => {
     expect(evaluate(catalog, sel({ web: [] }))['needs-auto']?.state).toBe('disabled');
     expect(evaluate(catalog, sel({ web: ['auto-source'] }))['needs-auto']).toEqual({ state: 'enabled', warnings: [] });
+  });
+
+  it('counts a conditional autoInclude target as selected only when its condition holds', () => {
+    expect(evaluate(catalog, sel({ web: ['cond-source'] }))['needs-cond']?.state).toBe('disabled');
+    expect(evaluate(catalog, sel({ web: ['trigger'] }))['needs-cond']?.state).toBe('disabled');
+    expect(evaluate(catalog, sel({ web: ['cond-source', 'trigger'] }))['needs-cond']?.state).toBe('enabled');
   });
 
   it('keeps a warnWith option enabled and adds its reason when a listed option is selected', () => {

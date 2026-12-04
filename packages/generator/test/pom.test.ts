@@ -391,7 +391,10 @@ describe('buildPom — BDD approach (Cucumber, Serenity)', () => {
   it('cucumber with JUnit 6: BOM 8.1.0, JUnit Platform engine and the suite engine from the JUnit line', () => {
     const { pom } = pomOf({ approach: ['cucumber'] });
     expect(pom.properties['cucumber.version']).toBe('8.1.0');
-    expect(pom.properties['junit-platform-suite.version']).toBe('6.1.3');
+    expect(pom.properties['junit-platform-suite.version']).toBeUndefined();
+    // Version comes from the junit-bom the runner imports: no managed entry of its own.
+    expect(managed(pom).find((d: X) => d.artifactId === 'junit-platform-suite')).toBeUndefined();
+    expect(deps(pom).find((d: X) => d.artifactId === 'junit-platform-suite').version).toBeUndefined();
     expect(managed(pom).find((d: X) => d.artifactId === 'cucumber-bom')).toMatchObject({
       groupId: 'io.cucumber', version: '${cucumber.version}', type: 'pom', scope: 'import',
     });
@@ -405,9 +408,21 @@ describe('buildPom — BDD approach (Cucumber, Serenity)', () => {
   it('cucumber with JUnit 5: 7.34.9 with the Platform 1.14.5 suite, Allure on 2.35.6, no 8.x/3.x artifact', () => {
     const { xml, pom } = pomOf({ runner: ['junit5'], approach: ['cucumber'], reports: ['allure'] });
     expect(pom.properties['cucumber.version']).toBe('7.34.9');
-    expect(pom.properties['junit-platform-suite.version']).toBe('1.14.5');
+    expect(pom.properties['junit-platform-suite.version']).toBeUndefined();
     expect(pom.properties['allure.version']).toBe('2.35.6');
     expect(xml).not.toMatch(/8\.1\.0|3\.1\.1|6\.1\.3/);
+    expect(depIds(pom).filter((id: string) => id.startsWith('allure-cucumber'))).toEqual(['allure-cucumber7-jvm']);
+    // The adapter version comes from allure-bom: no managed entry and no property of its own.
+    expect(managed(pom).find((d: X) => d.artifactId === 'allure-cucumber7-jvm')).toBeUndefined();
+    expect(pom.properties['allure-cucumber.version']).toBeUndefined();
+  });
+
+  it('cucumber 8 with Allure: exactly one adapter, allure-cucumber8-jvm, managed by allure-bom 3.1.1', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const { pom } = pomOf({ runner: [runner], approach: ['cucumber'], reports: ['allure'] });
+      expect(depIds(pom).filter((id: string) => id.startsWith('allure-cucumber')), runner).toEqual(['allure-cucumber8-jvm']);
+      expect(pom.properties['allure.version'], runner).toBe('3.1.1');
+    }
   });
 
   it('cucumber with TestNG: cucumber-testng instead of the JUnit Platform engine', () => {

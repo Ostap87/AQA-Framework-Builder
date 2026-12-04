@@ -10,6 +10,8 @@ export interface MavenArtifact {
   version?: string;
   scope?: 'compile' | 'test' | 'runtime' | 'provided' | 'import';
   type?: 'pom' | 'jar';
+  /** The version comes from a BOM imported by another option: no version property and no `dependencyManagement` entry. */
+  bomManaged?: boolean;
 }
 
 export interface VersionVariant {
@@ -55,7 +57,11 @@ export interface Option {
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
   constraints?: Constraint[];
-  autoInclude?: OptionId[];
+  /**
+   * Options added automatically: an id always, or `{ option, ifSelected }` only when any of `ifSelected` is
+   * selected (explicitly, or auto-included itself).
+   */
+  autoInclude?: (OptionId | { option: OptionId; ifSelected: OptionId[] })[];
   versions: VersionVariant[];
   templates?: string[]; // template folder names under templates/java/
   verifiedAt: string;

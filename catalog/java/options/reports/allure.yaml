@@ -31,7 +31,10 @@ license:
 default: true
 depth: full
 module: core
-autoInclude: [aspectj]
+autoInclude:
+  - aspectj
+  - option: allure-cucumber
+    ifSelected: [cucumber]
 versions:
   - label: current
     version: 3.1.1

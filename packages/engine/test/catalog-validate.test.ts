@@ -127,6 +127,20 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [o] }))).toContain('ghost-auto');
   });
 
+  it('accepts a conditional autoInclude and reports unknown ids in option and ifSelected', () => {
+    const ok = option({ autoInclude: [{ option: 'java-21', ifSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [ok] }), schemas)).toEqual([]);
+    const badTarget = option({ autoInclude: [{ option: 'ghost-target', ifSelected: ['java-21'] }] });
+    expect(messages(catalog({ options: [badTarget] }))).toContain('ghost-target');
+    const badCondition = option({ autoInclude: [{ option: 'java-21', ifSelected: ['ghost-cond'] }] });
+    expect(messages(catalog({ options: [badCondition] }))).toContain('ghost-cond');
+  });
+
+  it('rejects a malformed conditional autoInclude (schema)', () => {
+    const bad = option({ autoInclude: [{ option: 'java-21' }] as unknown as Option['autoInclude'] });
+    expect(validateCatalog(catalog({ options: [bad] }), schemas).length).toBeGreaterThan(0);
+  });
+
   it('reports unknown ids in versions[].requiresAnyOf', () => {
     const o = option({
       versions: [{ label: 'current', version: '21', requiresAnyOf: ['ghost-req'], artifacts: [] }],
