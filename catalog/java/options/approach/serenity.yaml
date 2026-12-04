@@ -1,0 +1,88 @@
+id: serenity
+step: approach
+name: Serenity BDD
+summary:
+  en: >-
+    Serenity BDD, a BDD framework with rich living-documentation reports on top of Cucumber
+    features. Version 5.4.2 runs with JUnit 6, version 4.2.34 with JUnit 5.
+  uk: >-
+    Serenity BDD — BDD-фреймворк зі змістовними звітами як жива документація поверх Cucumber-фіч.
+    Версія 5.4.2 працює з JUnit 6, версія 4.2.34 — з JUnit 5.
+details:
+  en: >-
+    Why chosen: it turns scenarios into detailed reports (steps, screenshots, requirements coverage)
+    and drives browsers through its own Selenium integration, so no separate wiring is needed;
+    Apache-2.0, monthly releases. Version choice follows the runner: 5.4.2 is built on JUnit 6.1.3
+    and Cucumber 8.0.4 even though the module is still called serenity-junit5, so JUnit 5 gets
+    4.2.34 (a conclusion from the published POMs, not an official statement). Java 17 or higher is
+    required. When not: TestNG is not offered because Serenity's TestNG support was not confirmed;
+    Playwright is not offered because Serenity drives browsers through Selenium — pick Cucumber if you
+    need either. A simpler setup without a reporting framework is the classic approach.
+  uk: >-
+    Чому обирають: перетворює сценарії на докладні звіти (кроки, скриншоти, покриття вимог) і керує
+    браузерами через власну інтеграцію із Selenium, тож окремого підключення не треба; ліцензія
+    Apache-2.0, релізи щомісяця. Версія залежить від раннера: 5.4.2 зібрано під JUnit 6.1.3 і
+    Cucumber 8.0.4, хоча модуль досі називається serenity-junit5, тому для JUnit 5 беруть 4.2.34
+    (висновок з опублікованих POM, а не офіційна заява). Потрібна Java 17+. Коли не підходить: TestNG
+    не пропонується, бо підтримку Serenity з TestNG не підтверджено; Playwright не пропонується, бо
+    Serenity керує браузерами через Selenium — для будь-якого з них оберіть Cucumber. Простіший
+    варіант без фреймворку звітності — класичний підхід.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [testng]
+    reason:
+      en: Serenity BDD support for TestNG is not confirmed, so it is offered with the JUnit runners only.
+      uk: Підтримку TestNG у Serenity BDD не підтверджено, тому її пропонують лише з раннерами JUnit.
+    fixStep: runner
+    alternatives: [cucumber]
+  - type: conflictsWith
+    options: [playwright]
+    reason:
+      en: Serenity BDD drives browsers through its own Selenium integration and does not work with Playwright.
+      uk: Serenity BDD керує браузерами через власну інтеграцію із Selenium і не працює з Playwright.
+    fixStep: web
+    alternatives: [cucumber]
+depth: full
+module: root
+versions:
+  - label: current
+    version: 5.4.2
+    requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: net.serenity-bdd
+        artifactId: serenity-core
+        scope: test
+      - groupId: net.serenity-bdd
+        artifactId: serenity-junit5
+        scope: test
+      - groupId: net.serenity-bdd
+        artifactId: serenity-cucumber
+        scope: test
+  - label: previous
+    version: 4.2.34
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: net.serenity-bdd
+        artifactId: serenity-core
+        scope: test
+      - groupId: net.serenity-bdd
+        artifactId: serenity-junit5
+        scope: test
+      - groupId: net.serenity-bdd
+        artifactId: serenity-cucumber
+        scope: test
+templates:
+  - bdd-serenity
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-junit5/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-cucumber/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/maven/plugins/serenity-maven-plugin/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-bdd/5.4.2/serenity-bdd-5.4.2.pom
+docsUrl: https://serenity-bdd.github.io/docs/tutorials/cucumber

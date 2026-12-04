@@ -1,0 +1,7 @@
+id: approach
+order: 3
+title:
+  en: Test approach
+  uk: Підхід до тестів
+select: single
+required: true

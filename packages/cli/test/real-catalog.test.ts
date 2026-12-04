@@ -10,6 +10,8 @@ const SLICE_IDS = [
   'allure',
   'aspectj',
   'assertj',
+  'classic',
+  'cucumber',
   'github-actions',
   'jackson2',
   'java-17',
@@ -20,6 +22,7 @@ const SLICE_IDS = [
   'playwright',
   'rest-assured',
   'selenium',
+  'serenity',
   'slf4j-logback',
   'testng',
 ];
@@ -31,7 +34,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 15 slice options', async () => {
+  it('contains exactly the 18 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -50,6 +53,7 @@ describe('real java catalog slice', () => {
     expect(catalog.steps.map((s) => [s.id, s.select, s.required])).toEqual([
       ['build', 'single', true],
       ['runner', 'single', true],
+      ['approach', 'single', true],
       ['web', 'single', false],
       ['api', 'multi', false],
       ['assertions', 'multi', false],
@@ -57,7 +61,7 @@ describe('real java catalog slice', () => {
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.0');
+    expect(catalog.catalogVersion).toBe('2026.12.1');
     expect(catalog.language).toBe('java');
   });
 
@@ -79,6 +83,44 @@ describe('real java catalog slice', () => {
       [['junit5'], ['allure-bom', 'allure-jupiter']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
+  });
+
+  it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
+      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
+      ['assertions', 6], ['logging', 7], ['reports', 8], ['ci', 9],
+    ]);
+  });
+
+  it('approach: classic is the default without artifacts or templates; BDD options use root templates', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const byId = (id: string) => catalog.options.find((o) => o.id === id);
+    expect(byId('classic')).toMatchObject({ step: 'approach', default: true, depth: 'full', module: 'root' });
+    expect(byId('classic')?.templates).toBeUndefined();
+    expect(byId('classic')?.versions.every((v) => v.artifacts.length === 0)).toBe(true);
+    expect(byId('cucumber')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-cucumber'] });
+    expect(byId('serenity')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-serenity'] });
+    expect(byId('cucumber')?.default).toBeUndefined();
+    expect(byId('serenity')?.default).toBeUndefined();
+  });
+
+  it('cucumber and serenity: variants per runner, with the verified Maven Central sources', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const variants = (id: string) =>
+      catalog.options.find((o) => o.id === id)?.versions.map((v) => [v.label, v.version, v.requiresAnyOf]);
+    expect(variants('cucumber')).toEqual([
+      ['current', '8.1.0', ['junit6']],
+      ['current', '8.1.0', ['testng']],
+      ['previous', '7.34.9', ['junit5']],
+    ]);
+    expect(variants('serenity')).toEqual([
+      ['current', '5.4.2', ['junit6']],
+      ['previous', '4.2.34', ['junit5']],
+    ]);
+    const urls = (id: string) => catalog.options.find((o) => o.id === id)?.sourceUrls ?? [];
+    expect(urls('cucumber')).toContain('https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/maven-metadata.xml');
+    expect(urls('serenity')).toContain('https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml');
   });
 
   describe('option texts describe only what is generated', () => {

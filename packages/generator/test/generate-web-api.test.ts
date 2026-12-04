@@ -471,3 +471,29 @@ describe('option combinations', () => {
     expect(text(tree, `${TEST}/tests/ui/playwright/ScreenshotOnFailure.java`)).toContain('target/screenshots');
   });
 });
+
+describe('generate — Allure adapter for Cucumber', () => {
+  const pomText = (choices: Record<string, string[]>): string => {
+    const tree = generate(resolveWith('single', { web: [], api: [], ci: [], ...choices }), templates, META);
+    return text(tree, 'pom.xml');
+  };
+
+  it('Cucumber 8 (JUnit 6 and TestNG) with Allure pulls allure-cucumber8-jvm', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const xml = pomText({ runner: [runner], approach: ['cucumber'], reports: ['allure'] });
+      expect(xml, runner).toContain('<artifactId>allure-cucumber8-jvm</artifactId>');
+      expect(xml, runner).not.toContain('allure-cucumber7-jvm');
+    }
+  });
+
+  it('Cucumber 7 (JUnit 5) with Allure 2.35 pulls allure-cucumber7-jvm', () => {
+    const xml = pomText({ runner: ['junit5'], approach: ['cucumber'], reports: ['allure'] });
+    expect(xml).toContain('<artifactId>allure-cucumber7-jvm</artifactId>');
+    expect(xml).not.toContain('allure-cucumber8-jvm');
+  });
+
+  it('adds no Allure adapter without Allure, and no Cucumber adapter without Cucumber', () => {
+    expect(pomText({ approach: ['cucumber'], reports: [] })).not.toContain('allure-cucumber');
+    expect(pomText({ approach: ['classic'], reports: ['allure'] })).not.toContain('allure-cucumber');
+  });
+});

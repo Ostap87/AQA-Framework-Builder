@@ -20,6 +20,9 @@
     "runner": [
       "junit5"
     ],
+    "approach": [
+      "classic"
+    ],
     "web": [
       "selenium"
     ],

@@ -1,0 +1,111 @@
+id: cucumber
+step: approach
+name: Cucumber (BDD)
+summary:
+  en: >-
+    Cucumber-JVM, behaviour-driven tests written as Gherkin feature files. Version 8.1.0 runs on the
+    JUnit Platform with JUnit 6 (or on TestNG), version 7.34.9 with JUnit 5.
+  uk: >-
+    Cucumber-JVM — тести за підходом BDD, які записуються як Gherkin-фічі. Версія 8.1.0 працює на
+    JUnit Platform з JUnit 6 (або на TestNG), версія 7.34.9 — з JUnit 5.
+details:
+  en: >-
+    Why chosen: scenarios are written in plain language (Given / When / Then), so analysts, product
+    owners and testers can read and review them next to the code; Cucumber is MIT-licensed and
+    actively developed. Version choice follows the runner: Cucumber 8.x is built on JUnit 6 and needs
+    Java 17 or higher, so JUnit 5 gets the 7.34.x line (a conclusion from the published POMs; Cucumber
+    has no official compatibility matrix). With JUnit the generated project uses
+    cucumber-junit-platform-engine and the JUnit Platform Suite; with Allure the matching Allure
+    Cucumber adapter is added automatically (allure-cucumber8-jvm, or allure-cucumber7-jvm on the
+    2.35 line). When not: you do not need scenarios in plain language — classic tests are simpler. With
+    TestNG it works, but the cucumber-testng module is deprecated for removal since Cucumber 8.0.0,
+    so for a new project prefer JUnit 6.
+  uk: >-
+    Чому обирають: сценарії пишуться звичайною мовою (Given / When / Then), тож аналітики, product
+    owner-и й тестувальники можуть читати та рев'ювити їх поруч із кодом; Cucumber має ліцензію MIT і
+    активно розвивається. Версія залежить від раннера: Cucumber 8.x зібрано під JUnit 6, і він
+    потребує Java 17+, тому для JUnit 5 беруть лінійку 7.34.x (висновок з опублікованих POM; офіційної
+    матриці сумісності Cucumber не публікує). З JUnit згенерований проєкт використовує
+    cucumber-junit-platform-engine та JUnit Platform Suite; з Allure автоматично додається відповідний
+    адаптер Allure для Cucumber (allure-cucumber8-jvm або allure-cucumber7-jvm на лінійці 2.35).
+    Коли не підходить: сценарії звичайною мовою вам не потрібні — класичні тести простіші. З TestNG
+    працює, але модуль cucumber-testng позначено deprecated for removal ще з Cucumber 8.0.0, тому
+    для нового проєкту краще JUnit 6.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [testng]
+    reason:
+      en: The cucumber-testng module is deprecated for removal since Cucumber 8.0.0; JUnit 6 with cucumber-junit-platform-engine is the supported path.
+      uk: Модуль cucumber-testng позначено deprecated for removal з Cucumber 8.0.0; підтримуваний шлях — JUnit 6 з cucumber-junit-platform-engine.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 8.1.0
+    requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-bom
+        scope: import
+        type: pom
+      - groupId: io.cucumber
+        artifactId: cucumber-java
+        scope: test
+      - groupId: io.cucumber
+        artifactId: cucumber-junit-platform-engine
+        scope: test
+      # Not in cucumber-bom; its version is the JUnit Platform version of the selected runner (JUnit 6.1.3).
+      - groupId: org.junit.platform
+        artifactId: junit-platform-suite
+        version: 6.1.3
+        scope: test
+  - label: current
+    version: 8.1.0
+    requiresAnyOf: [testng]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-bom
+        scope: import
+        type: pom
+      - groupId: io.cucumber
+        artifactId: cucumber-java
+        scope: test
+      - groupId: io.cucumber
+        artifactId: cucumber-testng
+        scope: test
+  - label: previous
+    version: 7.34.9
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-bom
+        scope: import
+        type: pom
+      - groupId: io.cucumber
+        artifactId: cucumber-java
+        scope: test
+      - groupId: io.cucumber
+        artifactId: cucumber-junit-platform-engine
+        scope: test
+      # Not in cucumber-bom; its version is the JUnit Platform version of JUnit 5.14.5.
+      - groupId: org.junit.platform
+        artifactId: junit-platform-suite
+        version: 1.14.5
+        scope: test
+templates:
+  - bdd-cucumber
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-java/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-testng/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/8.1.0/cucumber-junit-platform-engine-8.1.0.pom
+  - https://raw.githubusercontent.com/cucumber/cucumber-jvm/main/CHANGELOG.md
+docsUrl: https://cucumber.io/docs/installation/java/

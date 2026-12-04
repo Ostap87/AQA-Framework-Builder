@@ -4,6 +4,7 @@ import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
 import { defaultSelection } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
+import { evaluate } from '../src/evaluate.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 
 const project: ProjectInfo = {
@@ -52,6 +53,68 @@ describe('resolve', () => {
     expect(find(r, 'aspectj')?.auto).toBe(true);
     expect(find(r, 'jackson2')?.auto).toBe(true);
     expect(find(r, 'allure')?.auto).toBe(false);
+  });
+
+  describe('approach step (BDD)', () => {
+    const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
+
+    it('defaults to classic', () => {
+      expect(find(resolve(catalog, sel('junit6')), 'classic')?.variant.artifacts).toEqual([]);
+    });
+
+    it('cucumber with junit6 is 8.1.0 on the JUnit Platform engine', () => {
+      const r = resolve(catalog, sel('junit6', { approach: ['cucumber'] }));
+      expect(find(r, 'cucumber')?.variant.version).toBe('8.1.0');
+      expect(ids(r, 'cucumber')).toEqual([
+        'cucumber-bom', 'cucumber-java', 'cucumber-junit-platform-engine', 'junit-platform-suite',
+      ]);
+    });
+
+    it('cucumber with junit5 is 7.34.9', () => {
+      const r = resolve(catalog, sel('junit5', { approach: ['cucumber'] }));
+      expect(find(r, 'cucumber')?.variant.version).toBe('7.34.9');
+      expect(ids(r, 'cucumber')).toContain('cucumber-junit-platform-engine');
+    });
+
+    it('cucumber with testng is 8.1.0 on cucumber-testng and is enabled with one warning', () => {
+      const s = sel('testng', { approach: ['cucumber'] });
+      const r = resolve(catalog, s);
+      expect(find(r, 'cucumber')?.variant.version).toBe('8.1.0');
+      expect(ids(r, 'cucumber')).toContain('cucumber-testng');
+      expect(ids(r, 'cucumber')).not.toContain('cucumber-junit-platform-engine');
+      const state = evaluate(catalog, s)['cucumber'];
+      expect(state?.state).toBe('enabled');
+      if (state?.state !== 'enabled') throw new Error('unreachable');
+      expect(state.warnings).toHaveLength(1);
+      expect(state.warnings[0]?.en).toMatch(/deprecated for removal/);
+    });
+
+    it('serenity: 5.4.2 with junit6, 4.2.34 with junit5', () => {
+      expect(find(resolve(catalog, sel('junit6', { web: ['selenium'], approach: ['serenity'] })), 'serenity')?.variant.version).toBe('5.4.2');
+      const r = resolve(catalog, sel('junit5', { web: ['selenium'], approach: ['serenity'] }));
+      expect(find(r, 'serenity')?.variant.version).toBe('4.2.34');
+      expect(ids(r, 'serenity')).toEqual(['serenity-core', 'serenity-junit5', 'serenity-cucumber']);
+    });
+
+    it('serenity is disabled with testng (fix: runner, alternative cucumber)', () => {
+      const state = evaluate(catalog, sel('testng', { web: ['selenium'] }))['serenity'];
+      expect(state).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'runner', alternatives: ['cucumber'] }] });
+    });
+
+    it('serenity is disabled with playwright (fix: web, alternative cucumber)', () => {
+      const state = evaluate(catalog, sel('junit6', { web: ['playwright'] }))['serenity'];
+      expect(state).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'web', alternatives: ['cucumber'] }] });
+      expect(evaluate(catalog, sel('junit6', { web: ['selenium'] }))['serenity']?.state).toBe('enabled');
+    });
+
+    it('switching the runner moves cucumber and allure to the matching lines', () => {
+      const pick = (runner: string) => {
+        const r = resolve(catalog, sel(runner, { approach: ['cucumber'], reports: ['allure'] }));
+        return [find(r, 'cucumber')?.variant.version, find(r, 'allure')?.variant.version];
+      };
+      expect(pick('junit6')).toEqual(['8.1.0', '3.1.1']);
+      expect(pick('junit5')).toEqual(['7.34.9', '2.35.6']);
+    });
   });
 
   it('invalid selection throws ResolveError carrying issues', () => {

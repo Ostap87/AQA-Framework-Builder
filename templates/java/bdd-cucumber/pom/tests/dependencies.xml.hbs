@@ -1,0 +1,8 @@
+{{#if has.allure}}
+<!-- Allure adapter for Cucumber; the version comes from allure-bom in the root POM (Cucumber 7 on the Allure 2.35 line, Cucumber 8 on Allure 3). -->
+<dependency>
+  <groupId>io.qameta.allure</groupId>
+  <artifactId>{{#if has.junit5}}allure-cucumber7-jvm{{else}}allure-cucumber8-jvm{{/if}}</artifactId>
+  <scope>test</scope>
+</dependency>
+{{/if}}
