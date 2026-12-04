@@ -192,6 +192,23 @@ describe('Project step', () => {
     expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
   });
 
+  it('lists REQUIRED_STEP_EMPTY after the last option of a required multi step is deselected, with a working link', async () => {
+    // Required single steps keep their choice and loaded data is repaired, but a required multi step can still be emptied.
+    const state = initialState(fixtureCatalog);
+    const assertionsIndex = fixtureCatalog.steps.findIndex((s) => s.id === 'assertions');
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, lang: 'en', stepIndex: assertionsIndex }));
+    render(<App catalog={fixtureCatalog} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: /AssertJ/ }));
+    await user.click(within(stepNav()).getByRole('button', { name: /Project/ }));
+
+    const issues = issueList()!;
+    expect(issues.textContent).toContain('Assertions: Nothing is chosen, but this step is required.');
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    await user.click(within(issues).getByRole('button', { name: 'Go to step Assertions' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Assertions' }));
+  });
+
   it('says the preview is being prepared until the generator has loaded', async () => {
     seed();
     renderApp();
