@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { defaultSelection, resolve } from '@fb/engine';
-import type { Catalog, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
+import type { Catalog, MavenArtifact, ModuleKind, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { buildPom, versionProperties } from '../src/pom.ts';
 
@@ -374,6 +374,47 @@ describe('buildPom — multi module, catalog defaults', () => {
     } finally {
       boms[1]!.version = original;
     }
+  });
+});
+
+describe('buildPom — shared coordinates between options', () => {
+  const shared = (over: Partial<MavenArtifact> = {}): MavenArtifact => ({
+    groupId: 'org.example',
+    artifactId: 'shared-lib',
+    scope: 'test',
+    bomManaged: true,
+    ...over,
+  });
+  function withShared(first: MavenArtifact, second: MavenArtifact, secondModule?: ModuleKind): ResolvedProject {
+    const both = resolveWith('single', { web: ['selenium', 'selenide'] });
+    const [a, b] = both.options.filter((o) => o.option.id === 'selenium' || o.option.id === 'selenide');
+    const clone = (o: typeof a, artifact: MavenArtifact, version: string, module?: ModuleKind) => ({
+      ...o!,
+      option: { ...o!.option, module: module ?? o!.option.module },
+      variant: { ...o!.variant, version, artifacts: [artifact] },
+    });
+    const options = both.options.map((o) =>
+      o === a ? clone(a, first, '1.0.0') : o === b ? clone(b, second, '2.0.0', secondModule) : o,
+    );
+    return { ...both, options };
+  }
+  const count = (xml: string): number => (xml.match(/<artifactId>shared-lib<\/artifactId>/g) ?? []).length;
+
+  it('does not compare option versions for bomManaged artifacts', () => {
+    const r = withShared(shared(), shared());
+    const xml = buildPom(r, r.modules, NO_FRAGMENTS);
+    expect(count(xml)).toBe(1);
+    expect(() => versionProperties(r)).not.toThrow();
+  });
+
+  it('throws when the same coordinate is placed in different scopes', () => {
+    const r = withShared(shared(), shared({ scope: 'compile' }));
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested with scope test by selen\w+ and compile by selen\w+/);
+  });
+
+  it('throws when the same coordinate is placed in different modules', () => {
+    const r = withShared(shared(), shared(), 'api');
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in module ui by selen\w+ and api by selen\w+/);
   });
 });
 
