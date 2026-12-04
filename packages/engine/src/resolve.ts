@@ -10,7 +10,8 @@ export interface ResolvedProject {
   project: ProjectInfo;
   structure: 'single' | 'multi';
   javaVersion: 17 | 21 | 25;
-  runner: 'junit6' | 'testng';
+  /** Id of the selected runner option (the catalog decides which exist); the engine does not interpret it. */
+  runner: OptionId;
   options: ResolvedOption[];
   modules: ModuleNode;
   catalogVersion: string;
@@ -81,7 +82,7 @@ export function resolve(
   if (!build) throw new Error('Resolved project has no build option');
   if (!runnerOpt) throw new Error('Resolved project has no runner option');
   const javaVersion = Number.parseInt(build.variant.version, 10) as 17 | 21 | 25;
-  const runner = runnerOpt.option.id as 'junit6' | 'testng';
+  const runner = runnerOpt.option.id;
 
   const modules = buildModuleTree(selection.project.artifactId, options, selection.structure, selection.moduleRenames);
   return {
