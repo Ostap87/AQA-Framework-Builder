@@ -64,6 +64,18 @@ versions:
         artifactId: junit-platform-suite
         bomManaged: true
         scope: test
+      # Cucumber 8 writes the html and json reports with Jackson but does not bring it (Jackson 2 databind with the
+      # jdk8 module, or Jackson 3). Jackson 2 keeps a single Jackson line next to the jackson2 option (REST Assured):
+      # keep both versions in step.
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        scope: import
+        type: pom
+      - groupId: com.fasterxml.jackson.datatype
+        artifactId: jackson-datatype-jdk8
+        bomManaged: true
+        scope: test
   - label: current
     version: 8.1.0
     requiresAnyOf: [testng]
@@ -77,6 +89,18 @@ versions:
         scope: test
       - groupId: io.cucumber
         artifactId: cucumber-testng
+        scope: test
+      # Cucumber 8 writes the html and json reports with Jackson but does not bring it (Jackson 2 databind with the
+      # jdk8 module, or Jackson 3). Jackson 2 keeps a single Jackson line next to the jackson2 option (REST Assured):
+      # keep both versions in step.
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        scope: import
+        type: pom
+      - groupId: com.fasterxml.jackson.datatype
+        artifactId: jackson-datatype-jdk8
+        bomManaged: true
         scope: test
   - label: previous
     version: 7.34.9
@@ -106,6 +130,8 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-testng/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/datatype/jackson-datatype-jdk8/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-core/8.1.0/cucumber-core-8.1.0.pom
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/8.1.0/cucumber-junit-platform-engine-8.1.0.pom
   - https://raw.githubusercontent.com/cucumber/cucumber-jvm/main/CHANGELOG.md
 docsUrl: https://cucumber.io/docs/installation/java/

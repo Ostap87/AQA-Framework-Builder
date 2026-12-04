@@ -52,14 +52,14 @@ To put the project under Git with an initial commit, run `./init-git.sh` (or `.\
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, the demo
 application in `core`, tests and the runner integration (`BaseTest`) in `tests`.
 {{#if has.playwright}}
-Playwright browser setup (`PlaywrightFactory`) and page objects are in `ui.playwright`, its tests in `tests.ui.playwright`.
+Playwright browser setup (`PlaywrightFactory`) and page objects are in `ui.playwright`{{#unless has.cucumber}}, its tests in `tests.ui.playwright`{{/unless}}.
 {{/if}}
 {{#if has.selenium}}
-Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`, its tests in `tests.ui.selenium`.
+Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`{{#unless has.cucumber}}, its tests in `tests.ui.selenium`{{/unless}}.
 {{/if}}
 {{#if has.rest-assured}}
-The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`, the API
-tests in `tests.api`.
+The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`{{#unless has.cucumber}}, the API
+tests in `tests.api`{{/unless}}.
 {{/if}}
 {{else}}
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, tests and the
@@ -133,7 +133,7 @@ for example from a git-ignored `.env` file based on `.env.example`; in CI from t
 
 | Command | Runs |
 | --- | --- |
-| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}} |
+| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}}{{#if has.cucumber}} and Cucumber scenarios tagged `@smoke`{{/if}} |
 | `./mvnw test -Pregression` | All tests |
 | `./mvnw test` | All tests |
 
@@ -143,6 +143,33 @@ The suite files `src/test/resources/testng-smoke.xml` and `testng-regression.xml
 the IDE. Parallel execution is off.
 {{else}}
 Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
+{{/if}}
+{{#if has.cucumber}}
+
+## BDD with Cucumber
+
+Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
+folder per area. Step definitions (`tests.steps`) call page objects and services, never a browser driver or an HTTP
+client directly. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium)}} give scenarios tagged `@ui` a browser and attach a screenshot
+when one fails{{else}} prepare and clean up around each scenario{{/if}}. The runner `CucumberTest` {{#if has.testng}}runs each scenario as a TestNG test;
+its `@CucumberOptions` set the features, the glue and the report plugins{{else}}is a JUnit Platform suite for the
+Cucumber engine; the glue and the report plugins are set in `src/test/resources/junit-platform.properties`{{/if}}.
+{{#if project.includeExamples}}
+The example scenarios: `config/config.feature` (configuration){{#if (or has.playwright has.selenium)}}, `login/login.feature` (logging in to the
+demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.rest-assured}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
+{{/if}}
+
+Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if (or has.playwright has.selenium)}}, `@ui` for scenarios that need a browser{{/if}}.
+{{#if has.testng}}
+TestNG groups do not see Cucumber tags, so the `smoke` profile sets `cucumber.filter.tags=@smoke`; choose another
+selection with, for example, `./mvnw test -Dcucumber.filter.tags="@regression{{#if (or has.playwright has.selenium)}} and not @ui{{/if}}"`.
+{{else}}
+Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
+`./mvnw test -Dgroups="regression & !ui"`.
+{{/if}}
+
+Each run writes `target/cucumber-report.html` and `target/cucumber.json`{{#if root.children.length}} in every tests module{{/if}}{{#if has.allure}}; the
+scenarios also appear in the Allure report{{/if}}.
 {{/if}}
 {{#if has.slf4j-logback}}
 

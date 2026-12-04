@@ -7,6 +7,12 @@ export interface TemplateContext {
   runner: string;
   /** Resolved option ids map to `true`; an absent id is falsy in `{{#if has.x}}`. */
   has: Record<OptionId, boolean>;
+  /**
+   * Resolved option ids whose `src/test` templates are placed in `module` (the same rule as for files, see
+   * `generate`), mapped to `true`. Single-module: every option. Lets a template shared by all tests modules
+   * (e.g. a runner-wide one) add the parts that belong to one domain only where that domain's code is.
+   */
+  here: Record<OptionId, boolean>;
   module: ModuleNode;
   root: ModuleNode;
   /** Version property name (as in the root POM `<properties>`, see `versionProperties`) → version. */

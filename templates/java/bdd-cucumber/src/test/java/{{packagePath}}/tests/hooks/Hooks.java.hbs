@@ -1,0 +1,116 @@
+{{#if (or has.slf4j-logback here.playwright here.selenium)}}
+package {{project.basePackage}}.tests.hooks;
+
+{{#if here.playwright}}
+import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
+import com.microsoft.playwright.Page;
+{{/if}}
+{{#if here.selenium}}
+import {{project.basePackage}}.ui.selenium.DriverFactory;
+{{/if}}
+import io.cucumber.java.After;
+{{#if here.playwright}}
+import io.cucumber.java.AfterAll;
+{{/if}}
+import io.cucumber.java.Before;
+import io.cucumber.java.Scenario;
+{{#if (or here.playwright here.selenium)}}
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+{{/if}}
+{{#if here.selenium}}
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+{{/if}}
+{{#if has.slf4j-logback}}
+import org.slf4j.MDC;
+{{/if}}
+
+/**
+ * Cucumber hooks of this test module.
+{{#if has.slf4j-logback}}
+ * The running scenario's name goes into the logging context (see logback-test.xml).
+{{/if}}
+{{#if (or here.playwright here.selenium)}}
+ * Scenarios tagged {@code @ui} get a fresh {{#if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
+ * saved as {@code target/screenshots/<scenario>.png} and attached to the scenario, so it appears in the Cucumber
+ * HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
+{{/if}}
+ */
+public class Hooks {
+{{#if has.slf4j-logback}}
+
+    /** MDC key read by logback-test.xml. */
+    private static final String TEST_NAME_KEY = "testName";
+
+    @Before(order = 0)
+    public void putScenarioName(Scenario scenario) {
+        MDC.put(TEST_NAME_KEY, scenario.getName());
+    }
+
+    @After(order = 0)
+    public void removeScenarioName() {
+        MDC.remove(TEST_NAME_KEY);
+    }
+{{/if}}
+{{#if here.playwright}}
+
+    @Before("@ui")
+    public void openPage() {
+        PlaywrightFactory.newPage();
+    }
+
+    @After("@ui")
+    public void closePage(Scenario scenario) {
+        Page page = PlaywrightFactory.currentPage();
+        try {
+            if (scenario.isFailed() && page != null) {
+                screenshot(scenario, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+            }
+        } finally {
+            PlaywrightFactory.closeContext();
+        }
+    }
+
+    @AfterAll
+    public static void closeBrowser() {
+        PlaywrightFactory.close();
+    }
+{{/if}}
+{{#if here.selenium}}
+
+    @Before("@ui")
+    public void startBrowser() {
+        DriverFactory.start();
+    }
+
+    @After("@ui")
+    public void quitBrowser(Scenario scenario) {
+        WebDriver driver = DriverFactory.current();
+        try {
+            if (scenario.isFailed() && driver != null) {
+                screenshot(scenario, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+            }
+        } finally {
+            DriverFactory.quit();
+        }
+    }
+{{/if}}
+{{#if (or here.playwright here.selenium)}}
+
+    private static void screenshot(Scenario scenario, byte[] png) {
+        scenario.attach(png, "image/png", "Screenshot on failure");
+        Path file = Paths.get("target", "screenshots", scenario.getName().replaceAll("[^A-Za-z0-9._-]+", "_") + ".png");
+        try {
+            Files.createDirectories(file.getParent());
+            Files.write(file, png);
+        } catch (IOException e) {
+            scenario.log("Could not save the screenshot to " + file + ": " + e);
+        }
+    }
+{{/if}}
+}
+{{/if}}

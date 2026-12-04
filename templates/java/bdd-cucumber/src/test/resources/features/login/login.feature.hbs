@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+{{#if (or here.playwright here.selenium)}}
+@ui
+Feature: Login
+  Users log in to the demo application with a user name and a password.
+  The demo application accepts any non-empty pair; the credentials below are fake.
+
+  Background:
+    Given the login page is open
+
+  @smoke
+  Scenario: A user logs in
+    When the user logs in as "demo-user" with the password "demo-pass"
+    Then the message "Welcome, demo-user!" is shown
+
+  @regression
+  Scenario: The password is required
+    When the user logs in as "demo-user" with the password ""
+    Then the message "Username and password are required." is shown
+{{/if}}
+{{/if}}

@@ -1,0 +1,16 @@
+# JUnit Platform configuration of this test module.
+# Parallel execution is off by default. Switch it on once tests share no state (for example
+# per-thread browsers), here or for one run with -Djunit.jupiter.execution.parallel.enabled=true.
+junit.jupiter.execution.parallel.enabled=false
+junit.jupiter.execution.parallel.mode.default=same_thread
+junit.jupiter.execution.parallel.mode.classes.default=concurrent
+junit.jupiter.execution.parallel.config.strategy=dynamic
+{{#if has.cucumber}}
+
+# Cucumber (cucumber-junit-platform-engine), run through the suite class CucumberTest.
+# Step definitions and hooks:
+cucumber.glue={{project.basePackage}}.tests.steps,{{project.basePackage}}.tests.hooks
+# Console output, an HTML and a JSON report in target/{{#if has.allure}}, and the Allure results{{/if}}:
+cucumber.plugin=pretty, html:target/cucumber-report.html, json:target/cucumber.json{{#if has.allure}}, {{#if has.junit5}}io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm{{else}}io.qameta.allure.cucumber8jvm.AllureCucumber8Jvm{{/if}}{{/if}}
+cucumber.publish.quiet=true
+{{/if}}

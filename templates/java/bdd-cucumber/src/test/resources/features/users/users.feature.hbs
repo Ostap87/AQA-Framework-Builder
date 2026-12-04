@@ -1,0 +1,14 @@
+{{#if project.includeExamples}}
+{{#if here.rest-assured}}
+@api
+Feature: Users API
+  Users are read through the users API (local stubs unless demo.sut.enabled=false).
+
+  @smoke
+  Scenario: A user is returned by id
+    When the user with id 1 is requested
+    Then the user name is "demo-user"
+    And the display name is "Demo User"
+    And the user is active
+{{/if}}
+{{/if}}

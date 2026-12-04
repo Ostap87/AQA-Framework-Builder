@@ -1,3 +1,5 @@
+{{!-- With Cucumber the same check is a scenario (bdd-cucumber). --}}
+{{#unless has.cucumber}}
 {{#if project.includeExamples}}
 package {{project.basePackage}}.tests.api;
 
@@ -56,3 +58,4 @@ class UserSmokeTest extends BaseTest {
 {{/if}}
 }
 {{/if}}
+{{/unless}}

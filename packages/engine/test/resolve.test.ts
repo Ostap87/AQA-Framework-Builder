@@ -66,6 +66,8 @@ describe('resolve', () => {
       expect(find(r, 'cucumber')?.variant.version).toBe('8.1.0');
       expect(ids(r, 'cucumber')).toEqual([
         'cucumber-bom', 'cucumber-java', 'cucumber-junit-platform-engine', 'junit-platform-suite',
+        // Cucumber 8 needs a JSON library for its html and json reports.
+        'jackson-bom', 'jackson-datatype-jdk8',
       ]);
     });
 

@@ -6,6 +6,8 @@ export interface PomFragments {
   plugins: string[];
   profiles: string[];
   dependencies: string[];
+  /** Children of the Surefire `<configuration>` in the standard `smoke` profile; root POM only. */
+  smoke?: string[];
 }
 
 const MAVEN_PLUGINS = 'org.apache.maven.plugins';
@@ -260,15 +262,18 @@ function enforcer(javaVersion: number): XmlNode {
 /**
  * `smoke` runs tests tagged (JUnit) / grouped (TestNG) `smoke`; `regression` and no profile run everything.
  * The same `<groups>` filter serves both runners: since Surefire 3.6.0 TestNG runs on the JUnit Platform
- * (TestNG engine), where groups are tags, and `<suiteXmlFiles>` is rejected.
+ * (TestNG engine), where groups are tags, and `<suiteXmlFiles>` is rejected. `smokeExtras` (the `smoke`
+ * fragments) are added to the profile's Surefire configuration, e.g. a filter the `<groups>` tag cannot express.
  */
-function standardProfiles(): XmlNode[] {
+function standardProfiles(smokeExtras: string[]): XmlNode[] {
   const smoke = el('profile', [
     el('id', 'smoke'),
     el('build', [
       el('pluginManagement', [
         el('plugins', [
-          plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [el('configuration', [el('groups', 'smoke')])]),
+          plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [
+            el('configuration', [el('groups', 'smoke'), ...smokeExtras.map(raw)]),
+          ]),
         ]),
       ]),
     ]),
@@ -344,10 +349,11 @@ export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragment
       dependencyManagement(resolved),
       dependencies,
       el('build', [pluginManagement(resolved), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
-      el('profiles', [...standardProfiles(), ...profileFragments]),
+      el('profiles', [...standardProfiles(fragments.smoke ?? []), ...profileFragments]),
     ]);
   }
 
+  if (fragments.smoke?.length) throw new Error(`Smoke profile fragments belong to the root POM, not to "${module.name}".`);
   const parent = parentOf(resolved.modules, module);
   if (!parent) throw new Error(`Module "${module.name}" is not part of the resolved module tree.`);
   const relativePath = relativeDir(module.dir, parent.dir);

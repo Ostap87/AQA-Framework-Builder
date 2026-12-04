@@ -23,6 +23,7 @@ const ctx: TemplateContext = {
   javaVersion: 21,
   runner: 'junit6',
   has: { junit6: true },
+  here: { junit6: true },
   module: root,
   root,
   versions: { 'junit.version': '6.1.3' },
