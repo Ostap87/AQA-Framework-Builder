@@ -54,6 +54,19 @@ versions:
     version: 5.4.2
     requiresAnyOf: [junit6]
     artifacts:
+      # The Cucumber line Serenity 5.4.2 is built on (its serenity-cucumber brings cucumber-core 8.0.4): the BOM
+      # keeps every Cucumber module, and the JUnit Platform engine below, on that one version.
+      - groupId: io.cucumber
+        artifactId: cucumber-bom
+        version: 8.0.4
+        scope: import
+        type: pom
+      # Serenity brings jackson-core; the BOM keeps it on the Jackson line of the jackson2 option (keep both in step).
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        scope: import
+        type: pom
       - groupId: net.serenity-bdd
         artifactId: serenity-core
         scope: test
@@ -62,11 +75,34 @@ versions:
         scope: test
       - groupId: net.serenity-bdd
         artifactId: serenity-cucumber
+        scope: test
+      # serenity-cucumber does not bring the JUnit Platform engine of Cucumber nor the suite engine.
+      - groupId: io.cucumber
+        artifactId: cucumber-junit-platform-engine
+        bomManaged: true
+        scope: test
+      # Not in cucumber-bom; its version is managed by the junit-bom imported by the runner option.
+      - groupId: org.junit.platform
+        artifactId: junit-platform-suite
+        bomManaged: true
         scope: test
   - label: previous
     version: 4.2.34
     requiresAnyOf: [junit5]
     artifacts:
+      # The Cucumber line Serenity 4.2.34 is built on (its serenity-cucumber brings cucumber-core 7.22.2): the BOM
+      # keeps every Cucumber module, and the JUnit Platform engine below, on that one version.
+      - groupId: io.cucumber
+        artifactId: cucumber-bom
+        version: 7.22.2
+        scope: import
+        type: pom
+      # Serenity brings jackson-core; the BOM keeps it on the Jackson line of the jackson2 option (keep both in step).
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        scope: import
+        type: pom
       - groupId: net.serenity-bdd
         artifactId: serenity-core
         scope: test
@@ -76,7 +112,19 @@ versions:
       - groupId: net.serenity-bdd
         artifactId: serenity-cucumber
         scope: test
+      # serenity-cucumber does not bring the JUnit Platform engine of Cucumber nor the suite engine.
+      - groupId: io.cucumber
+        artifactId: cucumber-junit-platform-engine
+        bomManaged: true
+        scope: test
+      # Not in cucumber-bom; its version is managed by the junit-bom imported by the runner option.
+      - groupId: org.junit.platform
+        artifactId: junit-platform-suite
+        bomManaged: true
+        scope: test
 templates:
+  # Feature files and the config / users steps are shared with Cucumber.
+  - bdd-scenarios
   - bdd-serenity
 verifiedAt: "2026-12-04"
 sourceUrls:
@@ -85,4 +133,10 @@ sourceUrls:
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-cucumber/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/maven/plugins/serenity-maven-plugin/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-bdd/5.4.2/serenity-bdd-5.4.2.pom
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-bdd/4.2.34/serenity-bdd-4.2.34.pom
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-cucumber/5.4.2/serenity-cucumber-5.4.2.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/maven-metadata.xml
 docsUrl: https://serenity-bdd.github.io/docs/tutorials/cucumber

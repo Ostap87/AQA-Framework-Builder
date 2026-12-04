@@ -165,6 +165,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const has: Record<string, boolean> = Object.fromEntries(resolved.options.map((o) => [o.option.id, true]));
   // Derived flag: the Jupiter API runners (JUnit 5 and JUnit 6) share one set of templates.
   if (has['junit5'] || has['junit6']) has['jupiter'] = true;
+  // Derived flag: Cucumber and Serenity BDD both run Gherkin scenarios (they replace the classic example tests).
+  if (has['cucumber'] || has['serenity']) has['bdd'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

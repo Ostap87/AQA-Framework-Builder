@@ -113,8 +113,9 @@ describe('real java catalog slice', () => {
     expect(byId('classic')).toMatchObject({ step: 'approach', default: true, depth: 'full', module: 'root' });
     expect(byId('classic')?.templates).toBeUndefined();
     expect(byId('classic')?.versions.every((v) => v.artifacts.length === 0)).toBe(true);
-    expect(byId('cucumber')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-cucumber'] });
-    expect(byId('serenity')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-serenity'] });
+    // The scenarios (features and the config / users steps) are shared; runner, hooks and web steps are not.
+    expect(byId('cucumber')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-scenarios', 'bdd-cucumber'] });
+    expect(byId('serenity')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-scenarios', 'bdd-serenity'] });
     expect(byId('cucumber')?.default).toBeUndefined();
     expect(byId('serenity')?.default).toBeUndefined();
   });

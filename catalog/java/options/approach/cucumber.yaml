@@ -122,6 +122,8 @@ versions:
         bomManaged: true
         scope: test
 templates:
+  # Feature files and the config / users steps are shared with Serenity BDD.
+  - bdd-scenarios
   - bdd-cucumber
 verifiedAt: "2026-12-04"
 sourceUrls:

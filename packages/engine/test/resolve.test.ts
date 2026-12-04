@@ -94,7 +94,15 @@ describe('resolve', () => {
       expect(find(resolve(catalog, sel('junit6', { web: ['selenium'], approach: ['serenity'] })), 'serenity')?.variant.version).toBe('5.4.2');
       const r = resolve(catalog, sel('junit5', { web: ['selenium'], approach: ['serenity'] }));
       expect(find(r, 'serenity')?.variant.version).toBe('4.2.34');
-      expect(ids(r, 'serenity')).toEqual(['serenity-core', 'serenity-junit5', 'serenity-cucumber']);
+      expect(ids(r, 'serenity')).toEqual([
+        'cucumber-bom',
+        'jackson-bom',
+        'serenity-core',
+        'serenity-junit5',
+        'serenity-cucumber',
+        'cucumber-junit-platform-engine',
+        'junit-platform-suite',
+      ]);
     });
 
     it('serenity is disabled with testng (fix: runner, alternative cucumber)', () => {

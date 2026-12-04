@@ -14,3 +14,13 @@ cucumber.glue={{project.basePackage}}.tests.steps,{{project.basePackage}}.tests.
 cucumber.plugin=pretty, html:target/cucumber-report.html, json:target/cucumber.json{{#if has.allure}}, {{#if has.junit5}}io.qameta.allure.cucumber7jvm.AllureCucumber7Jvm{{else}}io.qameta.allure.cucumber8jvm.AllureCucumber8Jvm{{/if}}{{/if}}
 cucumber.publish.quiet=true
 {{/if}}
+{{#if has.serenity}}
+
+# Serenity BDD runs the scenarios on the Cucumber engine (cucumber-junit-platform-engine), through the suite class
+# CucumberTest. Browser and report settings are in src/test/resources/serenity.conf.
+# Step definitions and hooks:
+cucumber.glue={{project.basePackage}}.tests.steps,{{project.basePackage}}.tests.hooks
+# Console output and the Serenity results in target/site/serenity (the Serenity report replaces Cucumber's own):
+cucumber.plugin=pretty, {{#if has.junit5}}io.cucumber.core.plugin.SerenityReporterParallel{{else}}net.serenitybdd.cucumber.core.plugin.SerenityReporterParallel{{/if}}
+cucumber.publish.quiet=true
+{{/if}}

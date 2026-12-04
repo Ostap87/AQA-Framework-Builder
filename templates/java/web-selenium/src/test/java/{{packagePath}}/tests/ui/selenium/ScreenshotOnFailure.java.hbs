@@ -1,3 +1,5 @@
+{{!-- With Serenity BDD, Serenity starts and stops the browser (serenity.conf); there is no driver factory. --}}
+{{#unless has.serenity}}
 package {{project.basePackage}}.tests.ui.selenium;
 
 import {{project.basePackage}}.ui.selenium.DriverFactory;
@@ -79,3 +81,4 @@ public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
 {{/if}}
     }
 }
+{{/unless}}

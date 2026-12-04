@@ -323,3 +323,179 @@ describe('smoke POM fragment', () => {
     expect(() => generate(resolveBdd('multi', { approach: ['classic'] }), source, META)).toThrow(/smoke/);
   });
 });
+
+// ---------------------------------------------------------------- Serenity BDD
+
+/** Catalog defaults with Serenity BDD on Selenium (Serenity does not run with Playwright), without Allure. */
+const serenity = (
+  structure: 'single' | 'multi',
+  choices: Record<string, string[]> = {},
+  info: Partial<ProjectInfo> = {},
+): FileTree => bdd(structure, { approach: ['serenity'], web: ['selenium'], reports: [], ...choices }, info);
+
+/** Step definitions, hooks and runner classes with their content. */
+const glueFiles = (tree: FileTree): [string, string][] =>
+  [...tree]
+    .filter(([p]) => /\/tests\/(steps|hooks)\/[^/]+\.java$|\/tests\/CucumberTest\.java$/.test(p))
+    .map(([p, { content }]) => [p, String(content)]);
+
+const serenityPlugin = (xml: string) =>
+  ((pomXml(xml).build?.plugins?.plugin ?? []) as Record<string, unknown>[]).find(
+    (p) => p.artifactId === 'serenity-maven-plugin',
+  ) as { version: string; executions: { execution: { phase: string; goals: { goal: string } } } } | undefined;
+
+describe('Serenity BDD, JUnit 6, single module (Selenium + REST Assured)', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = serenity('single');
+  });
+
+  it('generates serenity.conf, the shared features and steps, and the JUnit Platform Suite runner', () => {
+    for (const path of [
+      'src/test/resources/serenity.conf',
+      `${FEATURES}/config/config.feature`,
+      `${FEATURES}/login/login.feature`,
+      `${FEATURES}/users/users.feature`,
+      `${TEST}/tests/steps/ConfigSteps.java`,
+      `${TEST}/tests/steps/LoginSteps.java`,
+      `${TEST}/tests/steps/UserSteps.java`,
+      `${TEST}/tests/CucumberTest.java`,
+      'src/test/resources/junit-platform.properties',
+    ]) {
+      expect(tree.has(path), path).toBe(true);
+    }
+    // The scenarios are the same as with plain Cucumber.
+    const cucumber = bdd('single', { web: ['selenium'], reports: [] });
+    for (const path of [`${FEATURES}/config/config.feature`, `${FEATURES}/login/login.feature`, `${FEATURES}/users/users.feature`]) {
+      expect(text(tree, path), path).toBe(text(cucumber, path));
+    }
+    const runner = text(tree, `${TEST}/tests/CucumberTest.java`);
+    expect(runner).toContain('@Suite(failIfNoTests = false)');
+    expect(runner).toContain('@IncludeEngines("cucumber")');
+    expect(runner).toContain('@SelectPackages("features")');
+    expectPackagesMatchDirectories(tree);
+  });
+
+  it('serenity.conf drives a headless Chrome', () => {
+    const conf = text(tree, 'src/test/resources/serenity.conf');
+    expect(conf).toMatch(/driver\s*=\s*chrome/);
+    expect(conf).toContain('--headless=new');
+    expect(conf).toContain('project.name = "Demo Tests"');
+  });
+
+  it('reports scenarios through the Serenity reporter of 5.4.2 instead of the Cucumber html and json reports', () => {
+    const props = text(tree, 'src/test/resources/junit-platform.properties');
+    expect(props).toMatch(/^cucumber\.glue=com\.example\.demo\.tests\.steps,com\.example\.demo\.tests\.hooks$/m);
+    const plugin = /^cucumber\.plugin=(.*)$/m.exec(props)?.[1] ?? '';
+    expect(plugin.split(',').map((p) => p.trim())).toEqual([
+      'pretty',
+      'net.serenitybdd.cucumber.core.plugin.SerenityReporterParallel',
+    ]);
+  });
+
+  it('web steps use the Serenity-managed browser through the Selenium LoginPage; no DriverFactory anywhere', () => {
+    const login = text(tree, `${TEST}/tests/steps/LoginSteps.java`);
+    expect(login).toContain('ui.selenium.pages.LoginPage');
+    expect(login).toContain('Serenity.getDriver()');
+    for (const [path, content] of glueFiles(tree)) {
+      expect(content, path).not.toMatch(/DriverFactory|PlaywrightFactory|new ChromeDriver/);
+    }
+    // Serenity owns the browser: the classic driver factory and its test base classes are not generated.
+    for (const name of ['DriverFactory.java', 'SeleniumTest.java', 'ScreenshotOnFailure.java', 'LoginSmokeTest.java', 'UserSmokeTest.java']) {
+      expect(paths(tree).some((p) => p.endsWith(`/${name}`)), name).toBe(false);
+    }
+    expect([...tree.values()].some(({ content }) => String(content).includes('DriverFactory'))).toBe(false);
+    expect(tree.has(`${TEST}/tests/FrameworkSmokeTest.java`)).toBe(true);
+    expect(tree.has(`${TEST}/tests/ConfigPrecedenceTest.java`)).toBe(true);
+  });
+
+  it('POM: Serenity, Selenium, Groovy and the Cucumber line converge through BOMs; aggregate is not bound to test', () => {
+    const xml = text(tree, 'pom.xml');
+    const pom = pomXml(xml);
+    const managed = pom.dependencyManagement.dependencies.dependency as Record<string, string>[];
+    const imported = (artifactId: string) => managed.find((d) => d.artifactId === artifactId && d.scope === 'import');
+    expect(pom.properties['serenity.version']).toBe('5.4.2');
+    expect(imported('cucumber-bom')).toMatchObject({ version: '${cucumber-bom.version}' });
+    expect(pom.properties['cucumber-bom.version']).toBe('8.0.4');
+    expect(imported('selenium-bom')).toMatchObject({ version: '${selenium.version}' });
+    // REST Assured 6 needs Groovy 5; Serenity declares Groovy 4.
+    expect(imported('groovy-bom')).toMatchObject({ version: '${groovy-bom.version}' });
+    expect(pom.properties['groovy-bom.version']).toBe('5.0.8');
+    const deps = (pom.dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
+    expect(deps).toEqual(expect.arrayContaining(['cucumber-junit-platform-engine', 'junit-platform-suite', 'serenity-cucumber']));
+    const plugin = serenityPlugin(xml);
+    expect(plugin?.version).toBe('${serenity.version}');
+    expect(plugin?.executions.execution.phase).toBe('post-integration-test');
+    expect(plugin?.executions.execution.goals.goal).toBe('aggregate');
+  });
+
+  it('README explains the Serenity layout and reports', () => {
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('## BDD with Serenity');
+    expect(readme).toContain('serenity.conf');
+    expect(readme).toContain('target/site/serenity');
+    expect(readme).toMatch(/scenarios tagged `@smoke`/);
+    expect(readme).not.toContain('## BDD with Cucumber');
+    expect(readme).not.toMatch(/DriverFactory|SeleniumTest|LoginSmokeTest/);
+  });
+
+  it('CI uploads the Serenity results with the test logs', () => {
+    expect(text(tree, '.github/workflows/tests.yml')).toContain('**/target/site/serenity/');
+    expect(text(bdd('single'), '.github/workflows/tests.yml')).not.toContain('serenity');
+  });
+});
+
+describe('Serenity BDD, other selections', () => {
+  it('JUnit 5: the Serenity 4 reporter and the Cucumber 7 line', () => {
+    const tree = serenity('single', { runner: ['junit5'], build: ['java-17'] });
+    expect(text(tree, 'src/test/resources/junit-platform.properties')).toContain(
+      'io.cucumber.core.plugin.SerenityReporterParallel',
+    );
+    const pom = pomXml(text(tree, 'pom.xml'));
+    expect(pom.properties['serenity.version']).toBe('4.2.34');
+    expect(pom.properties['cucumber-bom.version']).toBe('7.22.2');
+  });
+
+  it('with Allure: no Allure Cucumber adapter next to the Serenity reporter; Allure gets the scenarios from the JUnit Platform', () => {
+    const tree = serenity('single', { reports: ['allure'] });
+    const props = text(tree, 'src/test/resources/junit-platform.properties');
+    expect(props).not.toMatch(/allure/i);
+    const deps = (pomXml(text(tree, 'pom.xml')).dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
+    expect(deps).toContain('allure-jupiter');
+    expect(deps.filter((id) => id?.startsWith('allure-cucumber'))).toEqual([]);
+    const readme = text(tree, 'README.md');
+    expect(readme).toMatch(/Allure report lists each scenario/);
+    expect(text(serenity('single'), 'README.md')).not.toMatch(/Allure report lists each scenario/);
+  });
+
+  it('API only: no browser settings, no login scenario', () => {
+    const tree = serenity('single', { web: [] });
+    expect(text(tree, 'src/test/resources/serenity.conf')).not.toContain('webdriver');
+    expect(tree.has(`${FEATURES}/login/login.feature`)).toBe(false);
+    expect(tree.has(`${FEATURES}/users/users.feature`)).toBe(true);
+  });
+
+  it('includeExamples: false — no features or steps; runner and serenity.conf stay', () => {
+    const tree = serenity('single', {}, { includeExamples: false });
+    expect(paths(tree).filter((p) => p.endsWith('.feature') || p.endsWith('Steps.java'))).toEqual([]);
+    expect(tree.has(`${TEST}/tests/CucumberTest.java`)).toBe(true);
+    expect(tree.has('src/test/resources/serenity.conf')).toBe(true);
+    expectPackagesMatchDirectories(tree);
+  });
+
+  it('multi module: each tests module has its runner, serenity.conf and the aggregate goal; the browser only in ui-tests', () => {
+    const tree = serenity('multi');
+    for (const module of [UI_TESTS, API_TESTS, E2E_TESTS]) {
+      expect(tree.has(`${module}/${TEST}/tests/CucumberTest.java`), module).toBe(true);
+      expect(tree.has(`${module}/src/test/resources/serenity.conf`), module).toBe(true);
+      expect(serenityPlugin(text(tree, `${module}/pom.xml`)), module).toBeDefined();
+    }
+    expect(serenityPlugin(text(tree, 'pom.xml'))).toBeUndefined();
+    expect(text(tree, `${UI_TESTS}/src/test/resources/serenity.conf`)).toContain('webdriver');
+    expect(text(tree, `${API_TESTS}/src/test/resources/serenity.conf`)).not.toContain('webdriver');
+    expect(tree.has(`${UI_TESTS}/${FEATURES}/login/login.feature`)).toBe(true);
+    expect(tree.has(`${API_TESTS}/${FEATURES}/users/users.feature`)).toBe(true);
+    expect(paths(tree).filter((p) => p.startsWith('framework/') && /\.feature$|Steps\.java$|serenity/.test(p))).toEqual([]);
+    expectPackagesMatchDirectories(tree);
+  });
+});
