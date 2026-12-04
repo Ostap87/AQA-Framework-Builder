@@ -167,6 +167,21 @@ describe('fb generate (selection file formats)', () => {
     expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
   });
 
+  it('does not copy unknown top-level keys of the selection file into framework-builder.json', async () => {
+    const withExtras = JSON.stringify({ ...JSON.parse(bare()), expect: { smokeTestsMin: 1 }, note: 'x' });
+    const expected = await zipFrom('bare-extras', bare());
+    const actual = await zipFrom('extras', withExtras);
+    expect(actual.code).toBe(0);
+    expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
+    const out = join(tmp, 'formats-extras-tree');
+    const file = join(tmp, 'extras-tree.json');
+    writeFileSync(file, withExtras);
+    expect(await run(['generate', '--selection', file, '--out', out], capture().io)).toBe(0);
+    const stamp = readFileSync(join(out, 'demo-tests', 'framework-builder.json'), 'utf8');
+    expect(stamp).not.toContain('smokeTestsMin');
+    expect(Object.keys(JSON.parse(stamp).selection)).toEqual(['project', 'structure', 'choices']);
+  });
+
   it('ignores a leading UTF-8 BOM (Windows PowerShell 5.1)', async () => {
     const expected = await zipFrom('bare-2', bare());
     for (const [name, text] of [['bom-envelope', envelope()], ['bom-bare', bare()]] as const) {

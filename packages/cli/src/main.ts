@@ -3,7 +3,7 @@ import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promis
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
-import type { SelectionIssue } from '@fb/engine';
+import type { Selection, SelectionIssue } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
@@ -104,7 +104,15 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   // Same reader as the wizard's import: export envelope, bare selection or framework-builder.json; BOM ignored.
   const parsed = parseSelectionDocument(await readFile(values.selection, 'utf8'));
   if (!parsed.ok) throw new Error(`${values.selection}: ${parsed.error.en}`);
-  const { selection } = parsed;
+  // Known keys only (as the browser's import keeps), so a harness `expect` block or any other extra top-level key of
+  // the file does not end up in the generated framework-builder.json and the CLI ZIP equals the browser ZIP.
+  const { project, structure, choices, moduleRenames } = parsed.selection;
+  const selection: Selection = {
+    project,
+    structure,
+    choices,
+    ...(moduleRenames === undefined ? {} : { moduleRenames }),
+  };
   if (typeof selection.project !== 'object' || selection.project === null) {
     throw new Error('The selection file has no "project" object.');
   }
