@@ -11,24 +11,27 @@
  *   other options every tests module (`*-tests`); multi-module without tests modules → `framework-core`;
  *   single-module → the project root.
  * - `pom/<target>/<section>.xml[.hbs]` is a POM fragment, never emitted as a file. `<section>` is
- *   `plugins` (→ `<build><plugins>`), `profiles` (→ `<profiles>`) or `dependencies` (→ `<dependencies>`);
+ *   `plugins` (→ `<build><plugins>`), `profiles` (→ `<profiles>`), `dependencies` (→ `<dependencies>`) or
+ *   `smoke` (→ the Surefire `<configuration>` of the standard `smoke` profile; `root` target only);
  *   `<target>` is `root` (the project root POM), `library` (the option's library module, as for
  *   `src/main`) or `tests` (the option's tests modules, as for `src/test`). In single-module all targets are
  *   the root POM. Fragments are appended in option order.
  * - Everything else (README.md, mvnw*, .mvn/, dotfiles, .github/, ...) goes to the project root only.
  *
  * File names may contain the tokens `{{packagePath}}` (base package as a path) and `{{env}}` (one file
- * per environment). `*.hbs` files are rendered with a `TemplateContext` (the target module as `module`)
+ * per environment). `*.hbs` files are rendered with a `TemplateContext` (the target module as `module`, the
+ * options whose `src/test` templates go to that module as `here`)
  * and lose the suffix; a rendered file or fragment that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. Line endings are normalized: CRLF for
  * `*.cmd` / `*.bat`, LF otherwise, whatever the template checkout uses. `mvnw` and `*.sh` get mode 0755.
  * Every module's `pom.xml` comes from `buildPom`. Output paths are POSIX, relative to the project root.
  */
+import { optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject } from '@fb/engine';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
-import type { StackEntry, TemplateContext } from './render.ts';
+import type { Caveat, StackEntry, TemplateContext } from './render.ts';
 import type { TemplateSource } from './template-source.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
@@ -39,7 +42,7 @@ export interface GeneratorMeta {
 
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['packagePath', 'env']);
-const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies)\.xml(?:\.hbs)?$/;
+const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke)\.xml(?:\.hbs)?$/;
 
 function walk(node: ModuleNode): ModuleNode[] {
   return [node, ...node.children.flatMap(walk)];
@@ -129,6 +132,14 @@ function stack(resolved: ResolvedProject): StackEntry[] {
   }));
 }
 
+/** `warnWith` warnings of the resolved options (selected plus auto-included), for the README. */
+function caveats(resolved: ResolvedProject): Caveat[] {
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  return resolved.options.flatMap(({ option }) =>
+    optionWarnings(option, selected).map((w) => ({ name: option.name, reason: w.en.replace(/\s+/g, ' ').trim() })),
+  );
+}
+
 // ---------------------------------------------------------------- generation
 
 function expandPath(path: string, sourcePath: string): (values: Record<string, string>) => string {
@@ -151,11 +162,30 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
 
-  const base: Omit<TemplateContext, 'module' | 'env'> = {
+  const has: Record<string, boolean> = Object.fromEntries(resolved.options.map((o) => [o.option.id, true]));
+  // Derived flag: the Jupiter API runners (JUnit 5 and JUnit 6) share one set of templates.
+  if (has['junit5'] || has['junit6']) has['jupiter'] = true;
+  // Derived flag: Cucumber and Serenity BDD both run Gherkin scenarios (they replace the classic example tests).
+  if (has['cucumber'] || has['serenity']) has['bdd'] = true;
+
+  // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
+  const hereCache = new Map<ModuleNode, Record<string, boolean>>();
+  const here = (module: ModuleNode): Record<string, boolean> => {
+    let flags = hereCache.get(module);
+    if (!flags) {
+      flags = Object.fromEntries(
+        resolved.options.filter(({ option }) => where.tests(option).includes(module)).map(({ option }) => [option.id, true]),
+      );
+      hereCache.set(module, flags);
+    }
+    return flags;
+  };
+
+  const base: Omit<TemplateContext, 'module' | 'env' | 'here'> = {
     project,
     javaVersion: resolved.javaVersion,
     runner: resolved.runner,
-    has: Object.fromEntries(resolved.options.map((o) => [o.option.id, true])),
+    has,
     root: resolved.modules,
     versions: versionProperties(resolved),
     packagePath: project.basePackage.replace(/\./g, '/'),
@@ -165,14 +195,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     selection: resolved.selection,
     stack: stack(resolved),
     structureTree: structureTree(resolved),
+    caveats: caveats(resolved),
   };
-  const context = (module: ModuleNode, env = defaultEnv): TemplateContext => ({ ...base, module, env });
+  const context = (module: ModuleNode, env = defaultEnv): TemplateContext => ({ ...base, here: here(module), module, env });
 
   const files: FileTree = new Map();
-  const fragments = new Map<ModuleNode, PomFragments>();
-  const fragmentsOf = (m: ModuleNode): PomFragments => {
+  const fragments = new Map<ModuleNode, Required<PomFragments>>();
+  const fragmentsOf = (m: ModuleNode): Required<PomFragments> => {
     let f = fragments.get(m);
-    if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [] }));
+    if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [], smoke: [] }));
     return f;
   };
 
@@ -210,10 +241,13 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
           const match = FRAGMENT.exec(rel);
           if (!match) {
             throw new Error(
-              `Unknown POM fragment "${source}": expected pom/<root|library|tests>/<plugins|profiles|dependencies>.xml[.hbs].`,
+              `Unknown POM fragment "${source}": expected pom/<root|library|tests>/<plugins|profiles|dependencies|smoke>.xml[.hbs].`,
             );
           }
           const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof PomFragments];
+          if (section === 'smoke' && target !== 'root') {
+            throw new Error(`POM fragment "${source}": the smoke profile is in the root POM, use pom/root/smoke.xml.`);
+          }
           const modules =
             target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);
           for (const module of modules) {

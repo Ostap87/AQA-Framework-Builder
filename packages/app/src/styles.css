@@ -439,6 +439,7 @@ a {
 }
 
 .badge-deprecated,
+.badge-caveat,
 .badge-restrictive {
   color: var(--warn);
   border-color: currentColor;
@@ -637,6 +638,10 @@ input[aria-invalid='true'] {
   vertical-align: top;
   padding: 0.4rem 0.5rem;
   border-bottom: 1px solid var(--border-soft);
+}
+
+.summary .badges {
+  margin-inline-start: 0.4rem;
 }
 
 .coordinates {

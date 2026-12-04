@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
-import { defaultSelection } from '../src/evaluate.ts';
+import { defaultSelection, evaluate } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -54,6 +54,104 @@ describe('resolve', () => {
     expect(find(r, 'allure')?.auto).toBe(false);
   });
 
+  describe('approach step (BDD)', () => {
+    const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
+
+    it('defaults to classic', () => {
+      expect(find(resolve(catalog, sel('junit6')), 'classic')?.variant.artifacts).toEqual([]);
+    });
+
+    it('cucumber with junit6 is 8.1.0 on the JUnit Platform engine', () => {
+      const r = resolve(catalog, sel('junit6', { approach: ['cucumber'] }));
+      expect(find(r, 'cucumber')?.variant.version).toBe('8.1.0');
+      expect(ids(r, 'cucumber')).toEqual([
+        'cucumber-bom', 'cucumber-java', 'cucumber-junit-platform-engine', 'junit-platform-suite',
+        // Cucumber 8 needs a JSON library for its html and json reports.
+        'jackson-bom', 'jackson-datatype-jdk8',
+      ]);
+    });
+
+    it('cucumber with junit5 is 7.34.9', () => {
+      const r = resolve(catalog, sel('junit5', { approach: ['cucumber'] }));
+      expect(find(r, 'cucumber')?.variant.version).toBe('7.34.9');
+      expect(ids(r, 'cucumber')).toContain('cucumber-junit-platform-engine');
+    });
+
+    it('cucumber with testng is 8.1.0 on cucumber-testng and is enabled with one warning', () => {
+      const s = sel('testng', { approach: ['cucumber'] });
+      const r = resolve(catalog, s);
+      expect(find(r, 'cucumber')?.variant.version).toBe('8.1.0');
+      expect(ids(r, 'cucumber')).toContain('cucumber-testng');
+      expect(ids(r, 'cucumber')).not.toContain('cucumber-junit-platform-engine');
+      const state = evaluate(catalog, s)['cucumber'];
+      expect(state?.state).toBe('enabled');
+      if (state?.state !== 'enabled') throw new Error('unreachable');
+      expect(state.warnings).toHaveLength(1);
+      expect(state.warnings[0]?.en).toMatch(/deprecated for removal/);
+    });
+
+    it('serenity: 5.4.2 with junit6, with its Cucumber line and the JUnit Platform engine', () => {
+      const r = resolve(catalog, sel('junit6', { web: ['selenium'], approach: ['serenity'] }));
+      expect(find(r, 'serenity')?.variant.version).toBe('5.4.2');
+      expect(ids(r, 'serenity')).toEqual([
+        'cucumber-bom',
+        'jackson-bom',
+        'serenity-core',
+        'serenity-junit5',
+        'serenity-cucumber',
+        'cucumber-junit-platform-engine',
+        'junit-platform-suite',
+      ]);
+    });
+
+    it('serenity is disabled with testng and with junit5 (fix: runner, alternative cucumber)', () => {
+      for (const runner of ['testng', 'junit5']) {
+        const state = evaluate(catalog, sel(runner, { web: ['selenium'] }))['serenity'];
+        expect(state?.state, runner).toBe('disabled');
+        if (state?.state !== 'disabled') throw new Error('unreachable');
+        expect(state.reasons.length, runner).toBeGreaterThan(0);
+        for (const reason of state.reasons) {
+          expect(reason, runner).toMatchObject({ fixStep: 'runner', alternatives: ['cucumber'] });
+        }
+      }
+      // One card, one reason per runner: TestNG used to get the requiresAnyOf and a separate conflictsWith reason.
+      const testng = evaluate(catalog, sel('testng', { web: ['selenium'] }))['serenity'];
+      if (testng?.state !== 'disabled') throw new Error('unreachable');
+      expect(testng.reasons).toHaveLength(1);
+      const junit5 = evaluate(catalog, sel('junit5', { web: ['selenium'] }))['serenity'];
+      if (junit5?.state !== 'disabled') throw new Error('unreachable');
+      expect(junit5.reasons.map((r) => r.reason.en)).toEqual([expect.stringMatching(/Serenity 5 requires JUnit 6/)]);
+    });
+
+    it('serenity is disabled with playwright (fix: web, alternative cucumber)', () => {
+      const state = evaluate(catalog, sel('junit6', { web: ['playwright'] }))['serenity'];
+      expect(state).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'web', alternatives: ['cucumber'] }] });
+      expect(evaluate(catalog, sel('junit6', { web: ['selenium'] }))['serenity']?.state).toBe('enabled');
+    });
+
+    it('allure-cucumber is auto-included only with both Allure and Cucumber, matching the runner line', () => {
+      const adapter = (runner: string, approach: string, reports: string[]) =>
+        find(resolve(catalog, sel(runner, { approach: [approach], reports })), 'allure-cucumber');
+      const six = adapter('junit6', 'cucumber', ['allure']);
+      expect(six?.auto).toBe(true);
+      expect([six?.variant.version, six?.variant.artifacts.map((a) => a.artifactId)]).toEqual(['3.1.1', ['allure-cucumber8-jvm']]);
+      expect(adapter('testng', 'cucumber', ['allure'])?.variant.artifacts[0]?.artifactId).toBe('allure-cucumber8-jvm');
+      const five = adapter('junit5', 'cucumber', ['allure']);
+      expect([five?.variant.version, five?.variant.artifacts.map((a) => a.artifactId)]).toEqual(['2.35.6', ['allure-cucumber7-jvm']]);
+      expect(adapter('junit6', 'classic', ['allure'])).toBeUndefined();
+      expect(adapter('junit6', 'cucumber', [])).toBeUndefined();
+    });
+
+    it('switching the runner moves cucumber and allure to the matching lines', () => {
+      const pick = (runner: string) => {
+        const r = resolve(catalog, sel(runner, { approach: ['cucumber'], reports: ['allure'] }));
+        return [find(r, 'cucumber')?.variant.version, find(r, 'allure')?.variant.version];
+      };
+      expect(pick('junit6')).toEqual(['8.1.0', '3.1.1']);
+      expect(pick('junit5')).toEqual(['7.34.9', '2.35.6']);
+    });
+  });
+
   it('invalid selection throws ResolveError carrying issues', () => {
     const s = sel('junit6');
     s.choices.runner = [];
@@ -103,7 +201,7 @@ describe('pickVariant', () => {
 });
 
 describe('resolve auto-include rules', () => {
-  const o = (id: string, step: string, autoInclude?: string[]) =>
+  const o = (id: string, step: string, autoInclude?: Option['autoInclude']) =>
     ({
       id,
       step,
@@ -128,6 +226,13 @@ describe('resolve auto-include rules', () => {
       o('E', 's2'),
       o('B', 's2', ['C', 'A']),
       o('C', 's2'),
+      o('G', 's2', [{ option: 'H', ifSelected: ['A'] }]),
+      o('H', 's2'),
+      o('I', 's2', [{ option: 'J', ifSelected: ['K'] }]),
+      o('J', 's2'),
+      o('K', 's2', ['L']),
+      o('L', 's2'),
+      o('M', 's2', ['K']),
     ],
   };
 
@@ -146,5 +251,30 @@ describe('resolve auto-include rules', () => {
       ['C', true],
       ['E', false],
     ]);
+  });
+
+  describe('conditional autoInclude { option, ifSelected }', () => {
+    const pick = (s1: string[], s2: string[]) =>
+      resolve(synthetic, { project, structure: 'single', choices: { build: ['java-21'], runner: ['junit6'], s1, s2 } }).options.map(
+        (x) => [x.option.id, x.auto],
+      );
+
+    it('includes the target when a listed option is selected, even if the owner comes first', () => {
+      expect(pick(['A'], ['G'])).toContainEqual(['H', true]);
+    });
+
+    it('does not include the target when no listed option is selected', () => {
+      expect(pick([], ['G']).map(([id]) => id)).toEqual(['java-21', 'junit6', 'G']);
+    });
+
+    it('counts options that are themselves auto-included as selected', () => {
+      // M (explicit) auto-includes K, and K satisfies I's condition for J.
+      const ids = pick([], ['I', 'M']).map(([id]) => id);
+      expect(ids).toEqual(expect.arrayContaining(['K', 'L', 'J']));
+    });
+
+    it('does not include a conditional target when only its owner is auto-included without the trigger', () => {
+      expect(pick([], ['I']).map(([id]) => id)).not.toContain('J');
+    });
   });
 });

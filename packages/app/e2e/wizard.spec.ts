@@ -66,10 +66,10 @@ test('the default flow builds a ZIP that is byte-identical to the CLI output', a
   expect(uiBytes.equals(cliBytes)).toBe(true);
 });
 
-test('clearing a required step disables Build, lists the issue and links to the step', async ({ page }) => {
+test('an imported selection without a runner falls back to the default runner, with no issue', async ({ page }) => {
   await openApp(page);
-  // A single-select required step keeps its choice in the UI, so the empty runner comes from an
-  // imported selection file (the same path a hand-edited export takes).
+  // A single-select required step keeps its choice in the UI, so the missing runner comes from an
+  // imported selection file (the same path a hand-edited or older export takes).
   const { selection } = await exportSelection(page);
   const edited = structuredClone(selection) as { choices: Record<string, string[]> };
   delete edited.choices['runner'];
@@ -79,16 +79,31 @@ test('clearing a required step disables Build, lists the issue and links to the 
     buffer: Buffer.from(JSON.stringify(edited)),
   });
   await expect(page.getByRole('status').filter({ hasText: 'The selection was imported.' })).toBeVisible();
-  await expect(navButton(page, 'Test runner')).toContainText('Required, not chosen');
+  await expect(navButton(page, 'Test runner')).not.toContainText('Required, not chosen');
 
   await navButton(page, 'Project').click();
   await expect(stepHeading(page)).toHaveText('Project');
+  await expect(page.getByRole('region', { name: /^Fix before building/ })).toHaveCount(0);
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+
+  await navButton(page, 'Test runner').click();
+  await expect(page.getByRole('radio', { name: /JUnit 6/ })).toBeChecked();
+});
+
+test('a blocking problem disables Build, lists the issue and links to its field', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  // With no environment the project cannot be built. (Required catalog steps cannot be emptied
+  // any more: the real catalog has only single-select required steps, which fall back to a default.)
+  const environments = page.getByRole('textbox', { name: 'Environments' });
+  await environments.fill('');
+
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByText('Build is unavailable until the problems listed above are fixed.')).toBeVisible();
-
   const issues = page.getByRole('region', { name: /^Fix before building/ });
-  const runnerIssue = issues.getByRole('listitem').filter({ hasText: 'Nothing is chosen, but this step is required.' });
-  await expect(runnerIssue).toContainText('Test runner:');
+  const issue = issues.getByRole('listitem').filter({ hasText: 'At least one environment is required' });
+  await expect(issue).toContainText('Environments:');
 
   // aria-disabled keeps the button focusable (and its reason readable); Playwright reports it as
   // disabled. A forced click still reaches the handler, which must not start a download.
@@ -97,11 +112,13 @@ test('clearing a required step disables Build, lists the issue and links to the 
   await buildButton(page).click({ force: true });
   await expect(noDownload).rejects.toThrow(/Timeout/);
 
-  await runnerIssue.getByRole('button', { name: 'Go to step Test runner' }).click();
-  await expect(stepHeading(page)).toHaveText('Test runner');
-  await expect(stepHeading(page)).toBeFocused();
-  await expect(page.getByRole('radio', { name: /JUnit 6/ })).not.toBeChecked();
-  await expect(page.getByRole('radio', { name: /TestNG/ })).not.toBeChecked();
+  await page.getByRole('textbox', { name: 'Project name' }).focus();
+  await issue.getByRole('button', { name: 'Go to field Environments' }).click();
+  await expect(environments).toBeFocused();
+
+  await environments.fill('dev, stage');
+  await expect(issues).toHaveCount(0);
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
 
 test('switching the runner to TestNG switches the Allure adapter in the Summary', async ({ page }) => {
@@ -171,36 +188,78 @@ test('a copied link opens the same selection, and a reload restores saved progre
   expect((await exportSelection(page)).selection).toEqual(original.selection);
 });
 
-test('keyboard only: Tab reaches a radio, Space selects it, Enter on Next moves on', async ({ page }) => {
+test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Enter on Next moves on', async ({ page }) => {
   await openApp(page);
-  // Start on the Test runner step with nothing chosen (saved progress), so the radio group has no
-  // checked radio and Tab lands on its first radio.
+  // Start on the Test runner step with TestNG chosen (saved progress). A radio group has one tab stop,
+  // the checked radio, so Tab lands on TestNG.
   await page.evaluate((key) => {
     const state = JSON.parse(localStorage.getItem(key) ?? '{}') as {
       stepIndex: number;
       selection: { choices: Record<string, string[]> };
     };
-    delete state.selection.choices['runner'];
+    state.selection.choices['runner'] = ['testng'];
     state.stepIndex = 1;
     localStorage.setItem(key, JSON.stringify(state));
   }, STORAGE_KEY);
   await page.reload();
   await expect(stepHeading(page)).toHaveText('Test runner');
 
-  const junit = page.getByRole('radio', { name: /JUnit 6/ });
-  await expect(junit).not.toBeChecked();
-  const isFocused = (locator: typeof junit) => locator.evaluate((el) => el === document.activeElement);
-  for (let i = 0; i < 40 && !(await isFocused(junit)); i++) await page.keyboard.press('Tab');
-  await expect(junit).toBeFocused();
+  const testng = page.getByRole('radio', { name: /TestNG/ });
+  await expect(testng).toBeChecked();
+  const isFocused = (locator: typeof testng) => locator.evaluate((el) => el === document.activeElement);
+  for (let i = 0; i < 40 && !(await isFocused(testng)); i++) await page.keyboard.press('Tab');
+  await expect(testng).toBeFocused();
 
-  await page.keyboard.press('Space');
-  await expect(junit).toBeChecked();
+  // The runner radios are JUnit 5, JUnit 6, TestNG: ArrowUp from TestNG moves to JUnit 6 and selects it.
+  const junit6 = page.getByRole('radio', { name: /JUnit 6/ });
+  await page.keyboard.press('ArrowUp');
+  await expect(testng).not.toBeChecked();
+  await expect(junit6).toBeChecked();
+  await expect(junit6).toBeFocused();
   await expect(navButton(page, 'Test runner')).toContainText('Complete');
 
   const next = nextButton(page);
   for (let i = 0; i < 40 && !(await isFocused(next)); i++) await page.keyboard.press('Tab');
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(stepHeading(page)).toHaveText('Web UI');
+  await expect(stepHeading(page)).toHaveText('Test approach');
   await expect(stepHeading(page)).toBeFocused();
+});
+
+test('Approach = Cucumber builds a ZIP with features/ that is byte-identical to the CLI output', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Test approach').click();
+  await expect(stepHeading(page)).toHaveText('Test approach');
+  await expect(page.getByRole('radio', { name: /Classic tests/ })).toBeChecked();
+  await chooseOption(page, 'Cucumber');
+  await expect(navButton(page, 'Test approach')).toContainText('Complete');
+
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(summaryRow(page, 'Cucumber (BDD)')).toContainText('io.cucumber:cucumber-java:8.1.0');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+
+  // Entry names are stored uncompressed in the ZIP headers.
+  const text = uiBytes.toString('latin1');
+  expect(text).toContain('src/test/resources/features/');
+  expect(text).toContain('.feature');
+
+  const exported = await exportSelection(page);
+  const cliBytes = await cliZip(exported.bytes, 'my-test-framework');
+  expect(uiBytes.equals(cliBytes)).toBe(true);
+});
+
+test('TestNG with Cucumber shows the deprecation warning on the card and in the Summary, and stays buildable', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'TestNG');
+  await navButton(page, 'Test approach').click();
+  await chooseOption(page, 'Cucumber');
+  const warning = page.getByRole('img', { name: /^Caveat: .*cucumber-testng module is deprecated for removal/ });
+  await expect(warning).toBeVisible();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Cucumber (BDD)').getByRole('img', { name: /cucumber-testng module is deprecated/ })).toBeVisible();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });

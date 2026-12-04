@@ -1,3 +1,4 @@
+import { applyRequiredDefaults } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { cloneDefaultProject } from './state.ts';
 
@@ -74,7 +75,8 @@ export function sanitize(catalog: Catalog, input: Selection): Sanitized {
     dropped.push('choices');
   }
 
-  const selection: Selection = { project, structure, choices };
+  // A required step with no choice (older file, step added later) falls back to its default; not a "dropped" entry.
+  const selection: Selection = applyRequiredDefaults(catalog, { project, structure, choices });
   if (isRecord(src['moduleRenames'])) {
     const renames: Record<string, string> = {};
     for (const [from, to] of Object.entries(src['moduleRenames'])) {

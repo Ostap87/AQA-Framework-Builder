@@ -167,6 +167,21 @@ describe('fb generate (selection file formats)', () => {
     expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
   });
 
+  it('does not copy unknown top-level keys of the selection file into framework-builder.json', async () => {
+    const withExtras = JSON.stringify({ ...JSON.parse(bare()), expect: { smokeTestsMin: 1 }, note: 'x' });
+    const expected = await zipFrom('bare-extras', bare());
+    const actual = await zipFrom('extras', withExtras);
+    expect(actual.code).toBe(0);
+    expect(actual.bytes?.equals(expected.bytes as Buffer)).toBe(true);
+    const out = join(tmp, 'formats-extras-tree');
+    const file = join(tmp, 'extras-tree.json');
+    writeFileSync(file, withExtras);
+    expect(await run(['generate', '--selection', file, '--out', out], capture().io)).toBe(0);
+    const stamp = readFileSync(join(out, 'demo-tests', 'framework-builder.json'), 'utf8');
+    expect(stamp).not.toContain('smokeTestsMin');
+    expect(Object.keys(JSON.parse(stamp).selection)).toEqual(['project', 'structure', 'choices']);
+  });
+
   it('ignores a leading UTF-8 BOM (Windows PowerShell 5.1)', async () => {
     const expected = await zipFrom('bare-2', bare());
     for (const [name, text] of [['bom-envelope', envelope()], ['bom-bare', bare()]] as const) {
@@ -238,5 +253,17 @@ describe('Node.js version guard', () => {
   it('matches the engines range of the root package.json', () => {
     const pkg = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')) as { engines: { node: string } };
     expect(pkg.engines.node).toBe(SUPPORTED_NODE);
+  });
+
+  it('applies the default of a required step missing from --selection instead of failing', async () => {
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    const { runner: _runner, ...choices } = defaultSelection(catalog, project).choices;
+    const file = join(tmp, 'no-runner.json');
+    writeFileSync(file, JSON.stringify({ project, structure: 'single', choices }));
+    const out = join(tmp, 'out-no-runner');
+    const c = capture();
+    expect(await run(['generate', '--selection', file, '--out', out], c.io)).toBe(0);
+    expect(c.err()).toBe('');
+    expect(existsSync(join(out, 'demo-tests', 'pom.xml'))).toBe(true);
   });
 });

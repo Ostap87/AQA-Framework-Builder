@@ -357,3 +357,85 @@ describe('buildPom — multi module, catalog defaults', () => {
     expect(versionProperties(r)).toMatchObject({ 'junit.version': '6.1.3', 'rest-assured.version': '6.3.0' });
   });
 });
+
+describe('buildPom — JUnit 5 runner with Allure', () => {
+  it('imports junit-bom 5.14.5 with the Allure 2.35.x adapter and no JUnit 6 anywhere', () => {
+    const resolved = resolveWith('single', { runner: ['junit5'], reports: ['allure'] });
+    const xml = buildPom(resolved, resolved.modules, NO_FRAGMENTS);
+    const pom = parse(xml);
+    expect(pom.properties['junit.version']).toBe('5.14.5');
+    expect(pom.properties['allure.version']).toMatch(/^2\.35\./);
+    const bom = managed(pom).find((d: X) => d.artifactId === 'junit-bom');
+    expect(bom).toMatchObject({ groupId: 'org.junit', version: '${junit.version}', type: 'pom', scope: 'import' });
+    const allure = deps(pom).find((d: X) => d.artifactId === 'allure-jupiter');
+    expect(allure.scope).toBe('test');
+    expect(xml).not.toMatch(/allure-junit5/);
+    expect(xml.match(/<junit[\w.-]*\.version>[^<]*</g)).toEqual(['<junit.version>5.14.5<']);
+    expect(xml).not.toMatch(/3\.1\.1/);
+  });
+});
+
+describe('buildPom — BDD approach (Cucumber, Serenity)', () => {
+  const pomOf = (choices: Record<string, string[]>) => {
+    const resolved = resolveWith('single', choices);
+    const xml = buildPom(resolved, resolved.modules, NO_FRAGMENTS);
+    return { xml, pom: parse(xml) };
+  };
+  const depIds = (pom: X): string[] => deps(pom).map((d: X) => d.artifactId);
+
+  it('classic (default) adds no BDD artifacts', () => {
+    const { xml } = pomOf({});
+    expect(xml).not.toMatch(/cucumber|serenity/);
+  });
+
+  it('cucumber with JUnit 6: BOM 8.1.0, JUnit Platform engine and the suite engine from the JUnit line', () => {
+    const { pom } = pomOf({ approach: ['cucumber'] });
+    expect(pom.properties['cucumber.version']).toBe('8.1.0');
+    expect(pom.properties['junit-platform-suite.version']).toBeUndefined();
+    // Version comes from the junit-bom the runner imports: no managed entry of its own.
+    expect(managed(pom).find((d: X) => d.artifactId === 'junit-platform-suite')).toBeUndefined();
+    expect(deps(pom).find((d: X) => d.artifactId === 'junit-platform-suite').version).toBeUndefined();
+    expect(managed(pom).find((d: X) => d.artifactId === 'cucumber-bom')).toMatchObject({
+      groupId: 'io.cucumber', version: '${cucumber.version}', type: 'pom', scope: 'import',
+    });
+    expect(depIds(pom)).toEqual(expect.arrayContaining(['cucumber-java', 'cucumber-junit-platform-engine', 'junit-platform-suite']));
+    expect(depIds(pom)).not.toContain('cucumber-testng');
+    for (const id of ['cucumber-java', 'cucumber-junit-platform-engine', 'junit-platform-suite']) {
+      expect(deps(pom).find((d: X) => d.artifactId === id).scope).toBe('test');
+    }
+  });
+
+  it('cucumber with JUnit 5: 7.34.9 with the Platform 1.14.5 suite, Allure on 2.35.6, no 8.x/3.x artifact', () => {
+    const { xml, pom } = pomOf({ runner: ['junit5'], approach: ['cucumber'], reports: ['allure'] });
+    expect(pom.properties['cucumber.version']).toBe('7.34.9');
+    expect(pom.properties['junit-platform-suite.version']).toBeUndefined();
+    expect(pom.properties['allure.version']).toBe('2.35.6');
+    expect(xml).not.toMatch(/8\.1\.0|3\.1\.1|6\.1\.3/);
+    expect(depIds(pom).filter((id: string) => id.startsWith('allure-cucumber'))).toEqual(['allure-cucumber7-jvm']);
+    // The adapter version comes from allure-bom: no managed entry and no property of its own.
+    expect(managed(pom).find((d: X) => d.artifactId === 'allure-cucumber7-jvm')).toBeUndefined();
+    expect(pom.properties['allure-cucumber.version']).toBeUndefined();
+  });
+
+  it('cucumber 8 with Allure: exactly one adapter, allure-cucumber8-jvm, managed by allure-bom 3.1.1', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const { pom } = pomOf({ runner: [runner], approach: ['cucumber'], reports: ['allure'] });
+      expect(depIds(pom).filter((id: string) => id.startsWith('allure-cucumber')), runner).toEqual(['allure-cucumber8-jvm']);
+      expect(pom.properties['allure.version'], runner).toBe('3.1.1');
+    }
+  });
+
+  it('cucumber with TestNG: cucumber-testng instead of the JUnit Platform engine', () => {
+    const { pom } = pomOf({ runner: ['testng'], approach: ['cucumber'] });
+    expect(pom.properties['cucumber.version']).toBe('8.1.0');
+    expect(depIds(pom)).toContain('cucumber-testng');
+    expect(depIds(pom)).not.toContain('cucumber-junit-platform-engine');
+    expect(depIds(pom)).not.toContain('junit-platform-suite');
+  });
+
+  it('serenity: 5.4.2 with JUnit 6, one version property', () => {
+    const six = pomOf({ web: ['selenium'], approach: ['serenity'] });
+    expect(six.pom.properties['serenity.version']).toBe('5.4.2');
+    expect(depIds(six.pom)).toEqual(expect.arrayContaining(['serenity-core', 'serenity-junit5', 'serenity-cucumber']));
+  });
+});

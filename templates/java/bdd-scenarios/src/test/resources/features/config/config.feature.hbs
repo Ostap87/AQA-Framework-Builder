@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+Feature: Framework configuration
+  The framework reads its settings for the selected environment (-Denv) from -D options, environment
+  variables and config/<env>.properties, in this order.
+
+  @smoke
+  Scenario: The settings of the selected environment are available
+    When the configuration of the selected environment is loaded
+    Then the setting "base.url" is not empty
+    And the setting "timeout.seconds" is a positive number
+
+  @regression
+  Scenario: A missing setting names every place it was looked for
+    When the setting "no.such.key" is read
+    Then the error names "-Dno.such.key" and "NO_SUCH_KEY"
+{{/if}}

@@ -1,5 +1,6 @@
 import Ajv2020Module from 'ajv/dist/2020.js';
 import type { Catalog, Option, OptionId, StepId } from './types.ts';
+import { autoIncludeRefs } from './auto-include.ts';
 
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
 const Ajv2020 = Ajv2020Module.default;
@@ -70,14 +71,14 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const c of option.constraints ?? []) {
       for (const id of c.options ?? []) unknownOption(option, 'constraints[].options', id);
       for (const id of c.alternatives ?? []) unknownOption(option, 'constraints[].alternatives', id);
-      if (!stepIds.has(c.fixStep)) {
+      if (c.fixStep !== undefined && !stepIds.has(c.fixStep)) {
         issues.push({
           optionId: option.id,
           message: `constraints[].fixStep references unknown step '${c.fixStep}'`,
         });
       }
     }
-    for (const id of option.autoInclude ?? []) unknownOption(option, 'autoInclude', id);
+    for (const id of autoIncludeRefs(option)) unknownOption(option, 'autoInclude', id);
     for (const v of option.versions ?? []) {
       for (const id of v.requiresAnyOf ?? []) unknownOption(option, 'versions[].requiresAnyOf', id);
     }

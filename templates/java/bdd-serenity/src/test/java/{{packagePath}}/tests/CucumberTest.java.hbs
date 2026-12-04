@@ -1,0 +1,20 @@
+package {{project.basePackage}}.tests;
+
+import org.junit.platform.suite.api.IncludeEngines;
+import org.junit.platform.suite.api.SelectPackages;
+import org.junit.platform.suite.api.Suite;
+
+/**
+ * Runs the Cucumber scenarios in {@code src/test/resources/features} with Serenity BDD on the JUnit Platform
+ * (Cucumber engine). Glue and the Serenity reporter are set in {@code src/test/resources/junit-platform.properties},
+ * the browser and the report in {@code src/test/resources/serenity.conf}.
+ * <p>
+ * Cucumber tags are JUnit tags: {@code mvnw test -Psmoke} runs the {@code @smoke} scenarios, no profile runs all.
+ * Another selection for one run: {@code -Dgroups="regression & !ui"} or {@code -Dcucumber.filter.tags="@regression"}.
+ * The suite does not fail when there are no feature files yet.
+ */
+@Suite(failIfNoTests = false)
+@IncludeEngines("cucumber")
+@SelectPackages("features")
+class CucumberTest {
+}

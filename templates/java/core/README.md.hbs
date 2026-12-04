@@ -2,7 +2,7 @@
 
 {{project.description}}
 
-Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else}}JUnit 6{{/if}}.
+Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}.
 Group `{{project.groupId}}`, artifact `{{project.artifactId}}`, version `{{project.version}}`, base package `{{project.basePackage}}`.
 
 ## Prerequisites
@@ -37,7 +37,7 @@ The project was generated without example tests: the smoke suite checks the fram
 Playwright downloads its browsers on the first run.
 {{/if}}
 {{#if has.selenium}}
-Selenium tests use Chrome; if Chrome is not installed, Selenium Manager downloads Chrome for Testing on the first run.
+{{#if has.serenity}}Serenity BDD{{else}}Selenium tests{{/if}} use Chrome; if Chrome is not installed, Selenium Manager downloads Chrome for Testing on the first run.
 {{/if}}
 
 To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
@@ -52,14 +52,18 @@ To put the project under Git with an initial commit, run `./init-git.sh` (or `.\
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, the demo
 application in `core`, tests and the runner integration (`BaseTest`) in `tests`.
 {{#if has.playwright}}
-Playwright browser setup (`PlaywrightFactory`) and page objects are in `ui.playwright`, its tests in `tests.ui.playwright`.
+Playwright browser setup (`PlaywrightFactory`) and page objects are in `ui.playwright`{{#unless has.bdd}}, its tests in `tests.ui.playwright`{{/unless}}.
 {{/if}}
 {{#if has.selenium}}
-Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`, its tests in `tests.ui.selenium`.
+{{#if has.serenity}}
+Selenium page objects are in `ui.selenium`; Serenity BDD starts the browser for them (`src/test/resources/serenity.conf`).
+{{else}}
+Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`{{#unless has.bdd}}, its tests in `tests.ui.selenium`{{/unless}}.
+{{/if}}
 {{/if}}
 {{#if has.rest-assured}}
-The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`, the API
-tests in `tests.api`.
+The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`{{#unless has.bdd}}, the API
+tests in `tests.api`{{/unless}}.
 {{/if}}
 {{else}}
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, tests and the
@@ -69,8 +73,13 @@ Playwright browser setup (`PlaywrightFactory`) and the page object base class (`
 put your page objects next to it and UI tests, extending `PlaywrightTest`, in `tests.ui.playwright`.
 {{/if}}
 {{#if has.selenium}}
+{{#if has.serenity}}
+The Selenium page object base class (`BasePage`) is in `ui.selenium`; put your page objects next to it. Serenity BDD
+starts the browser (`src/test/resources/serenity.conf`): step definitions build page objects with `Serenity.getDriver()`.
+{{else}}
 Selenium WebDriver setup (`DriverFactory`) and the page object base class (`BasePage`) are in `ui.selenium`; put
 your page objects next to it and UI tests, extending `SeleniumTest`, in `tests.ui.selenium`.
+{{/if}}
 {{/if}}
 {{#if has.rest-assured}}
 The API client (`ApiClient`, built with `ApiClient.create()`) is in `api`; put services and models next to it and
@@ -105,7 +114,8 @@ non-blank one wins:
 3. The selected `config/<env>.properties` file
 
 Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
-`Config` / `ConfigLoader`.
+`Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
+by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
 {{#if (or has.playwright has.selenium)}}
 
@@ -133,7 +143,7 @@ for example from a git-ignored `.env` file based on `.env.example`; in CI from t
 
 | Command | Runs |
 | --- | --- |
-| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}} |
+| `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}}{{#if has.cucumber}} and Cucumber scenarios tagged `@smoke`{{/if}}{{#if has.serenity}} and scenarios tagged `@smoke`{{/if}} |
 | `./mvnw test -Pregression` | All tests |
 | `./mvnw test` | All tests |
 
@@ -143,6 +153,58 @@ The suite files `src/test/resources/testng-smoke.xml` and `testng-regression.xml
 the IDE. Parallel execution is off.
 {{else}}
 Parallel execution is off; enable it in `src/test/resources/junit-platform.properties`.
+{{/if}}
+{{#if has.cucumber}}
+
+## BDD with Cucumber
+
+Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
+folder per area. Step definitions (`tests.steps`) call page objects and services; browser interactions and HTTP calls live there, not in the
+steps{{#if has.selenium}}; a web step only passes the driver from `DriverFactory.current()` to a page object{{/if}}{{#if has.playwright}}; a web step only passes the page from `PlaywrightFactory.currentPage()` to a page object{{/if}}. The hooks in `tests.hooks`{{#if (or has.playwright has.selenium)}} give scenarios tagged `@ui` a browser and attach a screenshot
+when one fails{{else}} prepare and clean up around each scenario{{/if}}. The runner `CucumberTest` {{#if has.testng}}runs each scenario as a TestNG test;
+its `@CucumberOptions` set the features, the glue and the report plugins{{else}}is a JUnit Platform suite for the
+Cucumber engine; the glue and the report plugins are set in `src/test/resources/junit-platform.properties`{{/if}}.
+{{#if project.includeExamples}}
+The example scenarios: `config/config.feature` (configuration){{#if (or has.playwright has.selenium)}}, `login/login.feature` (logging in to the
+demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.rest-assured}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
+{{/if}}
+
+Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if (or has.playwright has.selenium)}}, `@ui` for scenarios that need a browser{{/if}}.
+{{#if has.testng}}
+TestNG groups do not see Cucumber tags, so the `smoke` profile sets `cucumber.filter.tags=@smoke`; choose another
+selection with, for example, `./mvnw test -Dcucumber.filter.tags="@regression{{#if (or has.playwright has.selenium)}} and not @ui{{/if}}"`.
+{{else}}
+Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
+`./mvnw test -Dgroups="regression & !ui"`.
+{{/if}}
+
+Each run writes `target/cucumber-report.html` and `target/cucumber.json`{{#if root.children.length}} in every tests module{{/if}}{{#if has.allure}}; the
+scenarios also appear in the Allure report{{/if}}.
+{{/if}}
+{{#if has.serenity}}
+
+## BDD with Serenity
+
+Scenarios are written in Gherkin under `src/test/resources/features`{{#if root.children.length}} of each tests module{{/if}}, one
+folder per area, and run by Serenity BDD on the Cucumber engine. Step definitions (`tests.steps`) call page objects and
+services; browser interactions and HTTP calls live there, not in the steps{{#if has.selenium}}; a web step only passes Serenity's browser
+(`Serenity.getDriver()`) to a page object{{/if}}. The runner `CucumberTest` is a JUnit Platform suite for the Cucumber
+engine; the glue and the Serenity reporter are set in `src/test/resources/junit-platform.properties`, the browser and
+the report in `src/test/resources/serenity.conf`.
+{{#if project.includeExamples}}
+The example scenarios: `config/config.feature` (configuration){{#if has.selenium}}, `login/login.feature` (logging in to the
+demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.rest-assured}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
+{{/if}}
+
+Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if has.selenium}}, `@ui` for scenarios that need a browser{{/if}}.
+Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
+`./mvnw test -Dgroups="regression & !ui"`.
+
+Each run writes the Serenity results to `target/site/serenity`{{#if root.children.length}} of every tests module{{/if}}{{#if has.selenium}}, with a
+screenshot of every failed step{{/if}}. Build the HTML report from them with `./mvnw serenity:aggregate` after a test run, or
+run `./mvnw verify`, which builds it after the tests; open `target/site/serenity/index.html`.{{#if has.allure}} The
+Allure report lists each scenario as a test with its result{{#if has.rest-assured}} and HTTP calls{{/if}}; the steps and screenshots are in the
+Serenity report.{{/if}}
 {{/if}}
 {{#if has.slf4j-logback}}
 
@@ -177,8 +239,16 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 - nightly at 02:00 UTC: the regression suite against `{{defaultEnv}}`;
 - manually (Actions tab, "Run workflow"): the chosen suite (`smoke` or `regression`) against the chosen environment.
 
-Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports and
-failure screenshots (`test-logs`) as artifacts.
+Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports{{#if has.serenity}},
+Serenity results{{/if}} and failure screenshots (`test-logs`) as artifacts.
+{{/if}}
+{{#if caveats.length}}
+
+## Known caveats
+
+{{#each caveats}}
+- {{name}}: {{reason}}
+{{/each}}
 {{/if}}
 
 ---

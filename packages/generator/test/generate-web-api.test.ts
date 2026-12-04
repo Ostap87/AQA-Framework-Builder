@@ -179,6 +179,15 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
     expect(text(tree, `${API}/${MAIN}/api/ApiClient.java`)).toContain('new AllureRestAssured()');
   });
 
+  it('attaches the screenshot with the Allure 2.x API (no AttachmentOptions) when JUnit 5 is selected', () => {
+    for (const web of ['playwright', 'selenium']) {
+      const t = generate(resolveWith('single', { runner: ['junit5'], web: [web] }), templates, META);
+      const shot = text(t, `src/test/java/com/example/demo/tests/ui/${web}/ScreenshotOnFailure.java`);
+      expect(shot, web).toContain('Allure.addAttachment(');
+      expect(shot, web).not.toContain('AttachmentOptions');
+    }
+  });
+
   it('uses Playwright assertions, the smoke tag and fake demo credentials in the login test', () => {
     const test = text(tree, `${UI_TESTS}/${TEST}/tests/ui/playwright/LoginSmokeTest.java`);
     expect(test).toContain('@Tag("smoke")');
@@ -460,5 +469,31 @@ describe('option combinations', () => {
     for (const [path, { content }] of tree) expect(content, path).not.toMatch(/io\.qameta|AllureRestAssured/);
     expect(tree.has('src/test/resources/allure.properties')).toBe(false);
     expect(text(tree, `${TEST}/tests/ui/playwright/ScreenshotOnFailure.java`)).toContain('target/screenshots');
+  });
+});
+
+describe('generate — Allure adapter for Cucumber', () => {
+  const pomText = (choices: Record<string, string[]>): string => {
+    const tree = generate(resolveWith('single', { web: [], api: [], ci: [], ...choices }), templates, META);
+    return text(tree, 'pom.xml');
+  };
+
+  it('Cucumber 8 (JUnit 6 and TestNG) with Allure pulls allure-cucumber8-jvm', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const xml = pomText({ runner: [runner], approach: ['cucumber'], reports: ['allure'] });
+      expect(xml, runner).toContain('<artifactId>allure-cucumber8-jvm</artifactId>');
+      expect(xml, runner).not.toContain('allure-cucumber7-jvm');
+    }
+  });
+
+  it('Cucumber 7 (JUnit 5) with Allure 2.35 pulls allure-cucumber7-jvm', () => {
+    const xml = pomText({ runner: ['junit5'], approach: ['cucumber'], reports: ['allure'] });
+    expect(xml).toContain('<artifactId>allure-cucumber7-jvm</artifactId>');
+    expect(xml).not.toContain('allure-cucumber8-jvm');
+  });
+
+  it('adds no Allure adapter without Allure, and no Cucumber adapter without Cucumber', () => {
+    expect(pomText({ approach: ['cucumber'], reports: [] })).not.toContain('allure-cucumber');
+    expect(pomText({ approach: ['classic'], reports: ['allure'] })).not.toContain('allure-cucumber');
   });
 });

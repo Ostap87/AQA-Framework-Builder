@@ -1,10 +1,12 @@
 import { multiModuleNames } from './modules.ts';
 import { validateProject } from './project.ts';
+import { autoIncludeTargets } from './auto-include.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
 
+/** `warnings` are the reasons of the option's `warnWith` constraints that apply; empty when none. */
 export type OptionState =
-  | { state: 'enabled' }
-  | { state: 'disabled'; reasons: { reason: I18n; fixStep: StepId; alternatives: OptionId[] }[] }
+  | { state: 'enabled'; warnings: I18n[] }
+  | { state: 'disabled'; reasons: { reason: I18n; fixStep: StepId; alternatives: OptionId[] }[]; warnings: I18n[] }
   | { state: 'hidden' };
 
 export interface SelectionIssue {
@@ -20,26 +22,45 @@ export interface SelectionIssue {
 /** All selected option ids (any step, known options only) plus their transitive `autoInclude` targets. */
 function effectiveSelected(byId: Map<OptionId, Option>, selection: Selection): Set<OptionId> {
   const result = new Set<OptionId>();
-  const queue: OptionId[] = Object.values(selection.choices)
+  const explicit = Object.values(selection.choices)
     .flat()
     .filter((id) => byId.has(id));
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-    if (result.has(id)) continue;
-    result.add(id);
-    queue.push(...(byId.get(id)?.autoInclude ?? []));
+  for (const id of explicit) result.add(id);
+  // Conditional `autoInclude` entries can depend on auto-included options: repeat until stable.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const id of [...result]) {
+      const option = byId.get(id);
+      if (!option) continue;
+      for (const target of autoIncludeTargets(option, result)) {
+        if (!result.has(target)) {
+          result.add(target);
+          changed = true;
+        }
+      }
+    }
   }
   return result;
+}
+
+/** Reasons of the `warnWith` constraints of `option` whose `options` intersect `selected`. */
+export function optionWarnings(option: Option, selected: ReadonlySet<OptionId>): I18n[] {
+  return (option.constraints ?? []).flatMap((c) =>
+    c.type === 'warnWith' && c.options.some((id) => selected.has(id)) ? [c.reason] : [],
+  );
 }
 
 function evaluateOption(option: Option, selected: Set<OptionId>): OptionState {
   if (option.status === 'hidden') return { state: 'hidden' };
   const reasons: { reason: I18n; fixStep: StepId; alternatives: OptionId[] }[] = [];
   for (const c of option.constraints ?? []) {
+    if (c.type === 'warnWith') continue;
     const violated =
       c.type === 'requiresAnyOf' ? !c.options.some((id) => selected.has(id)) : c.options.some((id) => selected.has(id));
     if (violated) reasons.push({ reason: c.reason, fixStep: c.fixStep, alternatives: c.alternatives ?? [] });
   }
-  return reasons.length > 0 ? { state: 'disabled', reasons } : { state: 'enabled' };
+  const warnings = optionWarnings(option, selected);
+  return reasons.length > 0 ? { state: 'disabled', reasons, warnings } : { state: 'enabled', warnings };
 }
 
 export function evaluate(catalog: Catalog, selection: Selection): Record<OptionId, OptionState> {
@@ -116,6 +137,21 @@ function artifactIdModuleClash(byId: Map<OptionId, Option>, selection: Selection
     en: `Artifact ID "${artifactId}" is also the name of a module in the multi-module project. Choose another Artifact ID or rename that module.`,
     uk: `Artifact ID "${artifactId}" збігається з назвою модуля в багатомодульному проєкті. Оберіть інший Artifact ID або перейменуйте цей модуль.`,
   };
+}
+
+/**
+ * Copy of `selection` where every required single-select step without a choice gets its `default: true`
+ * (non-hidden) option. Applied to every loaded selection (saved state, share link, imported file, CLI), so a
+ * selection written before a step existed still opens and generates. Other steps are left as they are.
+ */
+export function applyRequiredDefaults(catalog: Catalog, selection: Selection): Selection {
+  const choices = { ...selection.choices };
+  for (const step of catalog.steps) {
+    if (!step.required || step.select !== 'single' || (choices[step.id] ?? []).length > 0) continue;
+    const fallback = catalog.options.find((o) => o.step === step.id && o.default === true && o.status !== 'hidden');
+    if (fallback !== undefined) choices[step.id] = [fallback.id];
+  }
+  return { ...selection, choices };
 }
 
 /** Selection containing every `default: true`, non-hidden option under its step. */

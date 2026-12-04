@@ -1,11 +1,11 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolve } from '@fb/engine';
-import type { Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
 import { buildZip } from '../src/model/build.ts';
+import { readCombo } from '../../../harness/combo.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const COMBOS = join(ROOT, 'harness', 'combos');
@@ -17,13 +17,14 @@ describe('buildZip', () => {
   });
 
   it.each(combos)('produces the same bytes as the disk sources for %s', async (name) => {
-    const selection = JSON.parse(readFileSync(join(COMBOS, name), 'utf8')) as Selection;
+    // Without the harness-only `expect` block: the selection the harness generates from.
+    const { selection } = readCombo(join(COMBOS, name));
     const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'java'));
     const templates = fsTemplateSource(join(ROOT, 'templates', 'java'));
-    const expected = await toZip(
-      generate(resolve(catalog, selection), templates, { generatorVersion: GENERATOR_VERSION }),
-      selection.project.artifactId,
-    );
+    const tree = generate(resolve(catalog, selection), templates, { generatorVersion: GENERATOR_VERSION });
+    // The recorded selection is the user's, never the harness expectations.
+    expect(String(tree.get('framework-builder.json')?.content)).not.toContain('"expect"');
+    const expected = await toZip(tree, selection.project.artifactId);
     const actual = await buildZip(selection);
     expect(Buffer.from(actual).equals(Buffer.from(expected))).toBe(true);
   });

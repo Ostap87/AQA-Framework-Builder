@@ -8,17 +8,22 @@ const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'
 
 const SLICE_IDS = [
   'allure',
+  'allure-cucumber',
   'aspectj',
   'assertj',
+  'classic',
+  'cucumber',
   'github-actions',
   'jackson2',
   'java-17',
   'java-21',
   'java-25',
+  'junit5',
   'junit6',
   'playwright',
   'rest-assured',
   'selenium',
+  'serenity',
   'slf4j-logback',
   'testng',
 ];
@@ -30,7 +35,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 14 slice options', async () => {
+  it('contains exactly the 19 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -49,6 +54,7 @@ describe('real java catalog slice', () => {
     expect(catalog.steps.map((s) => [s.id, s.select, s.required])).toEqual([
       ['build', 'single', true],
       ['runner', 'single', true],
+      ['approach', 'single', true],
       ['web', 'single', false],
       ['api', 'multi', false],
       ['assertions', 'multi', false],
@@ -56,8 +62,17 @@ describe('real java catalog slice', () => {
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.0');
+    expect(catalog.catalogVersion).toBe('2026.12.1');
     expect(catalog.language).toBe('java');
+  });
+
+  it('allure with junit5 resolves to the 2.35.x line, junit6 to 3.x', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const allure = catalog.options.find((o) => o.id === 'allure');
+    const versionFor = (runner: string) =>
+      allure?.versions.find((v) => v.label === 'current' && v.requiresAnyOf?.includes(runner))?.version;
+    expect(versionFor('junit5')).toMatch(/^2\.35\./);
+    expect(versionFor('junit6')).toBe('3.1.1');
   });
 
   it('offers runner-specific allure variants', async () => {
@@ -66,8 +81,110 @@ describe('real java catalog slice', () => {
     const current = allure?.versions.filter((v) => v.label === 'current') ?? [];
     expect(current.map((v) => [v.requiresAnyOf, v.artifacts.map((a) => a.artifactId)])).toEqual([
       [['junit6'], ['allure-bom', 'allure-jupiter']],
+      [['junit5'], ['allure-bom', 'allure-jupiter']],
       [['testng'], ['allure-bom', 'allure-testng']],
     ]);
+  });
+
+  it('allure-cucumber is a hidden auto option whose versions follow the Allure lines', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const allure = catalog.options.find((o) => o.id === 'allure');
+    const adapter = catalog.options.find((o) => o.id === 'allure-cucumber');
+    expect(adapter).toMatchObject({ step: 'reports', status: 'hidden', module: allure?.module });
+    expect(adapter?.default).toBeUndefined();
+    expect(allure?.autoInclude).toEqual(['aspectj', { option: 'allure-cucumber', ifSelected: ['cucumber'] }]);
+    const lineOf = (o: typeof allure, runner: string) => o?.versions.find((v) => v.requiresAnyOf?.includes(runner))?.version;
+    for (const runner of ['junit6', 'testng', 'junit5']) {
+      expect(lineOf(adapter, runner), runner).toBe(lineOf(allure, runner));
+    }
+  });
+
+  it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
+      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
+      ['assertions', 6], ['logging', 7], ['reports', 8], ['ci', 9],
+    ]);
+  });
+
+  it('approach: classic is the default without artifacts or templates; BDD options use root templates', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const byId = (id: string) => catalog.options.find((o) => o.id === id);
+    expect(byId('classic')).toMatchObject({ step: 'approach', default: true, depth: 'full', module: 'root' });
+    expect(byId('classic')?.templates).toBeUndefined();
+    expect(byId('classic')?.versions.every((v) => v.artifacts.length === 0)).toBe(true);
+    // The scenarios (features and the config / users steps) are shared; runner, hooks and web steps are not.
+    expect(byId('cucumber')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-scenarios', 'bdd-cucumber'] });
+    expect(byId('serenity')).toMatchObject({ step: 'approach', module: 'root', templates: ['bdd-scenarios', 'bdd-serenity'] });
+    expect(byId('cucumber')?.default).toBeUndefined();
+    expect(byId('serenity')?.default).toBeUndefined();
+  });
+
+  it('cucumber and serenity: variants per runner, with the verified Maven Central sources', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const variants = (id: string) =>
+      catalog.options.find((o) => o.id === id)?.versions.map((v) => [v.label, v.version, v.requiresAnyOf]);
+    expect(variants('cucumber')).toEqual([
+      ['current', '8.1.0', ['junit6']],
+      ['current', '8.1.0', ['testng']],
+      ['previous', '7.34.9', ['junit5']],
+    ]);
+    expect(variants('serenity')).toEqual([
+      ['current', '5.4.2', ['junit6']],
+    ]);
+    const urls = (id: string) => catalog.options.find((o) => o.id === id)?.sourceUrls ?? [];
+    expect(urls('cucumber')).toContain('https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/maven-metadata.xml');
+    expect(urls('serenity')).toContain('https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml');
+  });
+
+  it('pins Groovy for REST Assured 6.3.0 and 7.0.0 to the version of their own POMs', async () => {
+    // The true sources cannot be read offline: when a REST Assured variant or its groovy-bom changes, re-check the
+    // POM and update both. groovy.version 5.0.8 (range [5.0,6.0)) in
+    // https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom
+    const REST_ASSURED_6_3_0_GROOVY = '5.0.8';
+    // groovy.version 5.1.3 (range [4.0,7.0)) in
+    // https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/7.0.0/rest-assured-parent-7.0.0.pom
+    const REST_ASSURED_7_0_0_GROOVY = '5.1.3';
+    // 5.5.7 needs Groovy [4.0,5.0) (4.0.22 in its POM): Serenity's 4.0.29 is on the same line, so no BOM there.
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const groovyBoms = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) =>
+        v.artifacts
+          .filter((a) => a.groupId === 'org.apache.groovy' && a.artifactId === 'groovy-bom')
+          .map((a) => ({ option: o.id, variant: v.version, scope: a.scope, version: a.version })),
+      ),
+    );
+    expect(groovyBoms).toEqual([
+      { option: 'rest-assured', variant: '6.3.0', scope: 'import', version: REST_ASSURED_6_3_0_GROOVY },
+      { option: 'rest-assured', variant: '7.0.0', scope: 'import', version: REST_ASSURED_7_0_0_GROOVY },
+    ]);
+    const urls = catalog.options.find((o) => o.id === 'rest-assured')?.sourceUrls;
+    for (const version of ['6.3.0', '7.0.0']) {
+      expect(urls).toContain(
+        `https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/${version}/rest-assured-parent-${version}.pom`,
+      );
+    }
+  });
+
+  it('pins every explicit Jackson 2 version (e.g. the Cucumber jackson-bom) to the jackson2 option version', async () => {
+    // Two version properties (jackson.version, jackson-bom.version) end up in one POM next to REST Assured: if they
+    // drifted, the explicit jackson-databind entry would override the BOM and mix Jackson lines on one classpath.
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const jackson2 = catalog.options.find((o) => o.id === 'jackson2');
+    const jackson2Versions = new Set(jackson2?.versions.map((v) => v.version));
+    expect(jackson2Versions.size).toBe(1);
+    const pinned = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) =>
+        v.artifacts
+          .filter((a) => a.groupId.startsWith('com.fasterxml.jackson') && a.version !== undefined)
+          .map((a) => [o.id, v.version, `${a.groupId}:${a.artifactId}`, a.version]),
+      ),
+    );
+    // The Cucumber 8 variants (JUnit 6 and TestNG) carry the jackson-bom import.
+    expect(pinned.filter(([id, , ga]) => id === 'cucumber' && ga === 'com.fasterxml.jackson:jackson-bom')).toHaveLength(2);
+    for (const [id, variant, ga, version] of pinned) {
+      expect(jackson2Versions.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
+    }
   });
 
   describe('option texts describe only what is generated', () => {

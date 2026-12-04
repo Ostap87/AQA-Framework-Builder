@@ -1,3 +1,5 @@
+{{!-- With Serenity BDD, Serenity starts and stops the browser (serenity.conf); there is no driver factory. --}}
+{{#unless has.serenity}}
 package {{project.basePackage}}.ui.selenium;
 
 import {{project.basePackage}}.core.config.Config;
@@ -44,3 +46,4 @@ public final class DriverFactory {
         }
     }
 }
+{{/unless}}

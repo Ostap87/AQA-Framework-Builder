@@ -20,6 +20,9 @@
     "runner": [
       "junit6"
     ],
+    "approach": [
+      "classic"
+    ],
     "web": [],
     "api": [],
     "assertions": [],

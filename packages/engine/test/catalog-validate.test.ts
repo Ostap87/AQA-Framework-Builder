@@ -77,6 +77,27 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [o] }))).toContain('ghost-opt');
   });
 
+  it('accepts a warnWith constraint without fixStep', () => {
+    const o = option({
+      constraints: [{ type: 'warnWith', options: ['java-21'], reason: i18n('r') }],
+    });
+    expect(validateCatalog(catalog({ options: [o] }), schemas)).toEqual([]);
+  });
+
+  it('reports an unknown option referenced by warnWith', () => {
+    const o = option({
+      constraints: [{ type: 'warnWith', options: ['ghost-warn'], reason: i18n('r') }],
+    });
+    expect(messages(catalog({ options: [o] }))).toContain('ghost-warn');
+  });
+
+  it('still requires fixStep for requiresAnyOf and conflictsWith', () => {
+    for (const type of ['requiresAnyOf', 'conflictsWith'] as const) {
+      const bad = { type, options: ['java-21'], reason: i18n('r') } as unknown as NonNullable<Option['constraints']>[number];
+      expect(validateCatalog(catalog({ options: [option({ constraints: [bad] })] }), schemas).length, type).toBeGreaterThan(0);
+    }
+  });
+
   it('reports unknown ids in constraints.alternatives', () => {
     const o = option({
       constraints: [
@@ -104,6 +125,20 @@ describe('validateCatalog', () => {
   it('reports unknown ids in autoInclude', () => {
     const o = option({ autoInclude: ['ghost-auto'] });
     expect(messages(catalog({ options: [o] }))).toContain('ghost-auto');
+  });
+
+  it('accepts a conditional autoInclude and reports unknown ids in option and ifSelected', () => {
+    const ok = option({ autoInclude: [{ option: 'java-21', ifSelected: ['java-21'] }] });
+    expect(validateCatalog(catalog({ options: [ok] }), schemas)).toEqual([]);
+    const badTarget = option({ autoInclude: [{ option: 'ghost-target', ifSelected: ['java-21'] }] });
+    expect(messages(catalog({ options: [badTarget] }))).toContain('ghost-target');
+    const badCondition = option({ autoInclude: [{ option: 'java-21', ifSelected: ['ghost-cond'] }] });
+    expect(messages(catalog({ options: [badCondition] }))).toContain('ghost-cond');
+  });
+
+  it('rejects a malformed conditional autoInclude (schema)', () => {
+    const bad = option({ autoInclude: [{ option: 'java-21' }] as unknown as Option['autoInclude'] });
+    expect(validateCatalog(catalog({ options: [bad] }), schemas).length).toBeGreaterThan(0);
   });
 
   it('reports unknown ids in versions[].requiresAnyOf', () => {

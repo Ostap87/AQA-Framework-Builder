@@ -1,0 +1,18 @@
+<!-- Serenity BDD report: the scenarios write their results to target/site/serenity during the test run, and the
+     aggregate goal turns them into the HTML report target/site/serenity/index.html. It is bound to
+     post-integration-test, so `mvnw verify` builds the report and `mvnw test` does not depend on it; after a test
+     run, `mvnw serenity:aggregate` builds it on demand. -->
+<plugin>
+  <groupId>net.serenity-bdd.maven.plugins</groupId>
+  <artifactId>serenity-maven-plugin</artifactId>
+  <version>${serenity.version}</version>
+  <executions>
+    <execution>
+      <id>serenity-reports</id>
+      <phase>post-integration-test</phase>
+      <goals>
+        <goal>aggregate</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

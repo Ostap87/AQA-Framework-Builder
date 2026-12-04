@@ -1,11 +1,22 @@
 import { Fragment, useId } from 'react';
-import type { MavenArtifact, ResolvedOption } from '@fb/engine';
+import type { I18n, MavenArtifact, OptionId, ResolvedOption } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
+import { CaveatBadges } from './Badges.tsx';
 
-/** `groupId:artifactId:version` (the variant version when the artifact has none of its own), plus the scope. */
-export function coordinates(artifact: MavenArtifact, variantVersion: string): string {
-  const gav = `${artifact.groupId}:${artifact.artifactId}:${artifact.version ?? variantVersion}`;
-  return artifact.scope !== undefined ? `${gav} (${artifact.scope})` : gav;
+/** The catalog's version placeholder for an option that adds no library; shown as a dash only when there are no artifacts. */
+const NO_VERSION_PLACEHOLDER = 'n/a';
+const DASH = '—';
+
+/**
+ * `groupId:artifactId:version` (the variant version when the artifact has none of its own), plus the scope.
+ * A `bomManaged` artifact has no version of its own and the variant version is not its version: it shows
+ * `bomNote` ("version from BOM") instead.
+ */
+export function coordinates(artifact: MavenArtifact, variantVersion: string, bomNote: string): string {
+  const ga = `${artifact.groupId}:${artifact.artifactId}`;
+  const gav = artifact.bomManaged ? ga : `${ga}:${artifact.version ?? variantVersion}`;
+  const notes = [artifact.scope, artifact.bomManaged ? bomNote : undefined].filter((n) => n !== undefined);
+  return notes.length > 0 ? `${gav} (${notes.join(', ')})` : gav;
 }
 
 /** Coordinates with line-break opportunities after each ':', so a narrow column wraps between parts. */
@@ -27,7 +38,14 @@ function Breakable({ text }: { text: string }) {
  * One row per resolved option, in the generated project's order. On narrow screens the table scrolls
  * sideways inside a focusable, labelled region, so keyboard users can scroll it too.
  */
-export function Summary({ options }: { options: ResolvedOption[] }) {
+export function Summary({
+  options,
+  warnings = {},
+}: {
+  options: ResolvedOption[];
+  /** `warnWith` reasons of each option that apply to the current selection. */
+  warnings?: Record<OptionId, I18n[] | undefined>;
+}) {
   const t = useT();
   const captionId = useId();
   return (
@@ -46,18 +64,26 @@ export function Summary({ options }: { options: ResolvedOption[] }) {
           {options.map(({ option, variant, auto }) => (
             <tr key={option.id}>
               <th scope="row">{option.name}</th>
-              <td>{variant.version}</td>
-              <td>{t(auto ? 'summary.auto' : 'summary.chosen')}</td>
+              <td>{variant.version === NO_VERSION_PLACEHOLDER && variant.artifacts.length === 0 ? DASH : variant.version}</td>
               <td>
-                <ul className="coordinates">
-                  {variant.artifacts.map((a) => (
-                    <li key={`${a.groupId}:${a.artifactId}`}>
-                      <code>
-                        <Breakable text={coordinates(a, variant.version)} />
-                      </code>
-                    </li>
-                  ))}
-                </ul>
+                {t(auto ? 'summary.auto' : 'summary.chosen')}
+                {/* Caveats live in a cell, not in the row header: screen readers repeat the header on every cell. */}
+                <CaveatBadges warnings={warnings[option.id] ?? []} />
+              </td>
+              <td>
+                {variant.artifacts.length === 0 ? (
+                  DASH
+                ) : (
+                  <ul className="coordinates">
+                    {variant.artifacts.map((a) => (
+                      <li key={`${a.groupId}:${a.artifactId}`}>
+                        <code>
+                          <Breakable text={coordinates(a, variant.version, t('summary.bomManaged'))} />
+                        </code>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </td>
             </tr>
           ))}

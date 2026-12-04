@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { sanitize } from '../../src/model/sanitize.ts';
-import { smallCatalog } from './fixtures.ts';
+import { validateSelection } from '@fb/engine';
+import type { Catalog } from '@fb/engine';
+import { option, smallCatalog } from './fixtures.ts';
 
 const sel = (over: Record<string, unknown>) => ({
   project: DEFAULT_PROJECT,
@@ -25,7 +27,7 @@ describe('sanitize', () => {
 
   it('coerces a non-array choices value to empty and reports it', () => {
     const r = sanitize(smallCatalog, sel({ choices: { build: 'maven', logging: ['slf4j'] } }) as never);
-    expect(r.selection.choices).toEqual({ logging: ['slf4j'] });
+    expect(r.selection.choices).toEqual({ build: ['maven'], logging: ['slf4j'] });
     expect(r.dropped).toEqual(['build/(not a list)']);
   });
 
@@ -75,7 +77,7 @@ describe('sanitize', () => {
   it('survives prototype keys from hostile JSON without polluting Object.prototype', () => {
     const hostile = JSON.parse('{"choices":{"__proto__":["x"]},"moduleRenames":{"__proto__":"y"}}') as never;
     const r = sanitize(smallCatalog, hostile);
-    expect(r.selection.choices).toEqual({});
+    expect(r.selection.choices).toEqual({ build: ['maven'] });
     expect(r.selection.moduleRenames).toBeUndefined();
     expect(r.dropped.filter((d) => !d.startsWith('project/'))).toEqual(['__proto__/x', 'moduleRenames/__proto__']);
     expect(({} as Record<string, unknown>)['x']).toBeUndefined();
@@ -87,5 +89,44 @@ describe('sanitize', () => {
     const r = sanitize(smallCatalog, sel({ moduleRenames: { constructor: 'a', prototype: 'b', core: 'engine' } }) as never);
     expect(r.selection.moduleRenames).toEqual({ core: 'engine' });
     expect(r.dropped).toEqual(['moduleRenames/constructor', 'moduleRenames/prototype']);
+  });
+
+  describe('required steps missing from the selection', () => {
+    const approachCatalog: Catalog = {
+      ...smallCatalog,
+      steps: [
+        ...smallCatalog.steps,
+        { id: 'approach', order: 4, title: { en: 'approach', uk: 'approach' }, select: 'single', required: true },
+      ],
+      options: [
+        ...smallCatalog.options,
+        option('plain', 'approach', { default: true }),
+        option('bdd', 'approach'),
+      ],
+    };
+
+    it('missing required step falls back to its default, with no dropped entry', () => {
+      const r = sanitize(approachCatalog, sel({ choices: { build: ['maven'] } }) as never);
+      expect(r.selection.choices).toEqual({ build: ['maven'], approach: ['plain'] });
+      expect(r.dropped).toEqual([]);
+      expect(validateSelection(approachCatalog, r.selection)).toEqual([]);
+    });
+
+    it('keeps an explicit choice for the step', () => {
+      const r = sanitize(approachCatalog, sel({ choices: { build: ['maven'], approach: ['bdd'] } }) as never);
+      expect(r.selection.choices).toEqual({ build: ['maven'], approach: ['bdd'] });
+    });
+
+    it('falls back to the default when the only choice was unknown, and still reports what was dropped', () => {
+      const r = sanitize(approachCatalog, sel({ choices: { build: ['maven'], approach: ['gone'] } }) as never);
+      expect(r.selection.choices).toEqual({ build: ['maven'], approach: ['plain'] });
+      expect(r.dropped).toEqual(['approach/gone']);
+    });
+
+    it('does not add anything for an optional or multi-select step', () => {
+      const r = sanitize(approachCatalog, sel({ choices: { build: ['maven'] } }) as never);
+      expect(r.selection.choices['web']).toBeUndefined();
+      expect(r.selection.choices['logging']).toBeUndefined();
+    });
   });
 });

@@ -1,0 +1,54 @@
+{{#if project.includeExamples}}
+{{#if here.rest-assured}}
+package {{project.basePackage}}.tests.steps;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.services.UserService;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+/** Steps of {@code users.feature}: calls go through {@link UserService}. Cucumber creates a new instance per scenario. */
+public class UserSteps {
+
+    private final UserService users = new UserService(ApiClient.create());
+    private User user;
+
+    @When("the user with id {long} is requested")
+    public void theUserIsRequested(long id) {
+        user = users.getUser(id);
+    }
+
+    @Then("the user name is {string}")
+    public void theUserNameIs(String username) {
+{{#if has.testng}}
+        assertEquals(user.username(), username);
+{{else}}
+        assertEquals(username, user.username());
+{{/if}}
+    }
+
+    @Then("the display name is {string}")
+    public void theDisplayNameIs(String displayName) {
+{{#if has.testng}}
+        assertEquals(user.displayName(), displayName);
+{{else}}
+        assertEquals(displayName, user.displayName());
+{{/if}}
+    }
+
+    @Then("the user is active")
+    public void theUserIsActive() {
+        assertTrue(user.active());
+    }
+}
+{{/if}}
+{{/if}}

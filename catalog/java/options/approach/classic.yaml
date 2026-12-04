@@ -1,0 +1,40 @@
+id: classic
+step: approach
+name: Classic tests
+summary:
+  en: >-
+    Classic tests: plain test classes of the chosen runner with page objects and services, no BDD
+    layer. The default approach.
+  uk: >-
+    Класичні тести: звичайні тест-класи обраного раннера зі сторінковими об'єктами та сервісами, без
+    BDD-шару. Підхід за замовчуванням.
+details:
+  en: >-
+    Why chosen: the shortest path from a requirement to a running test and no extra libraries to
+    learn; tests are ordinary JUnit or TestNG classes and read well for a team of engineers. When not:
+    analysts, product owners or manual testers must read and review scenarios in plain language — pick
+    Cucumber (Gherkin features) or Serenity BDD (living-documentation reports) instead.
+  uk: >-
+    Чому обирають: найкоротший шлях від вимоги до працюючого тесту без додаткових бібліотек, які
+    треба вивчати; тести — звичайні класи JUnit або TestNG і добре читаються командою інженерів.
+    Коли не підходить: аналітики, product owner-и чи мануальні тестувальники мають читати й
+    рев'ювити сценарії звичайною мовою — тоді оберіть Cucumber (Gherkin-фічі) або Serenity BDD
+    (звіти як жива документація).
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the tests use the runner chosen on the previous step.
+    uk: Жодна бібліотека не додається; тести використовують раннер, обраний на попередньому кроці.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://docs.junit.org/5.14.5/user-guide/

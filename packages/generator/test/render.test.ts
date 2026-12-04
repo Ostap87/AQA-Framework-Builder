@@ -23,6 +23,7 @@ const ctx: TemplateContext = {
   javaVersion: 21,
   runner: 'junit6',
   has: { junit6: true },
+  here: { junit6: true },
   module: root,
   root,
   versions: { 'junit.version': '6.1.3' },
@@ -34,6 +35,7 @@ const ctx: TemplateContext = {
   selection: { project, structure: 'single', choices: { runner: ['junit6'] } },
   stack: [],
   structureTree: 'demo/',
+  caveats: [],
 };
 
 describe('renderTemplate', () => {

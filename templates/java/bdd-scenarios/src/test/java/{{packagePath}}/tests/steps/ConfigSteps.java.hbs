@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.steps;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+
+/** Steps of {@code config.feature}: settings are read through {@link ConfigLoader}. Cucumber creates a new instance per scenario. */
+public class ConfigSteps {
+
+    private String environment;
+    private IllegalStateException error;
+
+    @When("the configuration of the selected environment is loaded")
+    public void theConfigurationIsLoaded() {
+        environment = ConfigLoader.env();
+    }
+
+    @When("the setting {string} is read")
+    public void theSettingIsRead(String key) {
+        try {
+            ConfigLoader.get(key);
+        } catch (IllegalStateException e) {
+            error = e;
+        }
+    }
+
+    @Then("the setting {string} is not empty")
+    public void theSettingIsNotEmpty(String key) {
+        assertFalse(ConfigLoader.get(key).isBlank(), key + " is empty in environment " + environment);
+    }
+
+    @Then("the setting {string} is a positive number")
+    public void theSettingIsAPositiveNumber(String key) {
+        assertTrue(ConfigLoader.getInt(key, 0) > 0, key + " is not a positive number in environment " + environment);
+    }
+
+    @Then("the error names {string} and {string}")
+    public void theErrorNames(String first, String second) {
+        assertNotNull(error, "reading the setting did not fail");
+        assertTrue(error.getMessage().contains(first), error.getMessage());
+        assertTrue(error.getMessage().contains(second), error.getMessage());
+    }
+}
+{{/if}}

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "BDD Cucumber JUnit6 Playwright Multi",
+    "artifactId": "bdd-cucumber-junit6-playwright-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.bddplaywright",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Cucumber on JUnit 6 with Playwright, REST Assured and Allure in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

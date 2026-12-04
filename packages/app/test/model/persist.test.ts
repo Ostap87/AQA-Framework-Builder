@@ -80,4 +80,13 @@ describe('persist', () => {
     expect(() => save(initialState(smallCatalog), broken)).not.toThrow();
     expect(load(smallCatalog, broken)).toBeNull();
   });
+
+  it('applies the default of a required step missing from the saved selection, without a dropped notice', () => {
+    const state = initialState(smallCatalog);
+    const { build: _build, ...choices } = state.selection.choices;
+    const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...state, selection: { ...state.selection, choices } }) });
+    const loaded = loadState(smallCatalog, storage);
+    expect(loaded?.state.selection.choices['build']).toEqual(['maven']);
+    expect(loaded?.dropped).toEqual([]);
+  });
 });

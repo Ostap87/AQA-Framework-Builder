@@ -1,0 +1,20 @@
+# Serenity BDD configuration of this test module (HOCON). Override a key for one run with -D<key>=<value>.
+serenity {
+  project.name = "{{java project.name}}"
+  # Screenshots in the Serenity report: FOR_EACH_ACTION, BEFORE_AND_AFTER_EACH_STEP, AFTER_EACH_STEP, FOR_FAILURES, DISABLED.
+  take.screenshots = FOR_FAILURES
+}
+{{#if here.selenium}}
+
+# The browser of the web steps (Serenity.getDriver()): Chrome, found or downloaded by Selenium Manager together with
+# its driver (Chrome for Testing when Chrome is not installed). Headless; remove "--headless=new" to watch it.
+webdriver {
+  driver = chrome
+  capabilities {
+    browserName = "chrome"
+    "goog:chromeOptions" {
+      args = ["--headless=new", "--window-size=1280,800"]
+    }
+  }
+}
+{{/if}}

@@ -10,6 +10,8 @@ export interface MavenArtifact {
   version?: string;
   scope?: 'compile' | 'test' | 'runtime' | 'provided' | 'import';
   type?: 'pom' | 'jar';
+  /** The version comes from a BOM imported by another option: no version property and no `dependencyManagement` entry. */
+  bomManaged?: boolean;
 }
 
 export interface VersionVariant {
@@ -19,13 +21,27 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
 }
 
-export interface Constraint {
-  type: 'requiresAnyOf' | 'conflictsWith';
-  options: OptionId[];
-  reason: I18n;
-  fixStep: StepId;
-  alternatives?: OptionId[];
-}
+/**
+ * - `requiresAnyOf`: the option is disabled unless one of `options` is selected.
+ * - `conflictsWith`: the option is disabled while one of `options` is selected.
+ * - `warnWith`: the combination stays allowed; while one of `options` is selected the option carries
+ *   `reason` as a warning (a badge in the wizard, "Known caveats" in the generated README).
+ */
+export type Constraint =
+  | {
+      type: 'requiresAnyOf' | 'conflictsWith';
+      options: OptionId[];
+      reason: I18n;
+      fixStep: StepId;
+      alternatives?: OptionId[];
+    }
+  | {
+      type: 'warnWith';
+      options: OptionId[];
+      reason: I18n;
+      fixStep?: StepId;
+      alternatives?: OptionId[];
+    };
 
 export interface Option {
   id: OptionId;
@@ -41,7 +57,11 @@ export interface Option {
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
   constraints?: Constraint[];
-  autoInclude?: OptionId[];
+  /**
+   * Options added automatically: an id always, or `{ option, ifSelected }` only when any of `ifSelected` is
+   * selected (explicitly, or auto-included itself).
+   */
+  autoInclude?: (OptionId | { option: OptionId; ifSelected: OptionId[] })[];
   versions: VersionVariant[];
   templates?: string[]; // template folder names under templates/java/
   verifiedAt: string;

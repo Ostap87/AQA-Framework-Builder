@@ -20,6 +20,9 @@
     "runner": [
       "testng"
     ],
+    "approach": [
+      "classic"
+    ],
     "web": [
       "selenium"
     ],

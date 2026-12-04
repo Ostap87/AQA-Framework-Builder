@@ -31,6 +31,11 @@ versions:
   - label: current
     version: 4.54.0
     artifacts:
+      # Keeps every Selenium module on this version, also those another library brings (e.g. Serenity BDD).
+      - groupId: org.seleniumhq.selenium
+        artifactId: selenium-bom
+        scope: import
+        type: pom
       - groupId: org.seleniumhq.selenium
         artifactId: selenium-java
         scope: compile
@@ -39,4 +44,5 @@ templates:
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-java/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-bom/maven-metadata.xml
   - https://www.selenium.dev/blog/2023/java-8-support/

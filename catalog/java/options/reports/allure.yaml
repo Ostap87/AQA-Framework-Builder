@@ -12,17 +12,17 @@ summary:
     автоматично.
 details:
   en: >-
-    Why chosen: Allure Java 3.1.1 officially supports both runners of the catalog — JUnit 6 through
-    allure-jupiter and TestNG through allure-testng — and adapter versions are managed through
-    allure-bom. Apache-2.0, monthly releases. Allure Report 3 (Node.js 22.18 or newer) reads the same
+    Why chosen: Allure Java 3.1.1 officially supports JUnit 6 through allure-jupiter and TestNG
+    through allure-testng; with JUnit 5 the 2.35.6 line (also allure-jupiter) is used. Adapter versions
+    are managed through allure-bom. Apache-2.0, monthly releases. Allure Report 3 (Node.js 22.18 or newer) reads the same
     result files. When not: you already use another reporting system, such as ReportPortal. Allure
-    Java 3 needs Java 17 or newer; the old allure-junit5 artifact does not exist in 3.x.
+    Java 3 needs Java 17 or newer; the old allure-junit5 artifact does not exist in 3.x (in 2.35.x it is only a relocation to allure-jupiter).
   uk: >-
-    Чому обирають: Allure Java 3.1.1 офіційно підтримує обидва раннери каталогу — JUnit 6 через
-    allure-jupiter і TestNG через allure-testng, — а версії адаптерів керуються через allure-bom.
-    Ліцензія Apache-2.0, релізи щомісяця. Allure Report 3 (потрібен Node.js 22.18 або новіший) читає
+    Чому обирають: Allure Java 3.1.1 офіційно підтримує JUnit 6 через allure-jupiter і TestNG через
+    allure-testng; з JUnit 5 використовується лінійка 2.35.6 (теж allure-jupiter). Версії адаптерів
+    керуються через allure-bom. Ліцензія Apache-2.0, релізи щомісяця. Allure Report 3 (потрібен Node.js 22.18 або новіший) читає
     ті самі файли результатів. Коли не підходить: ви вже користуєтеся іншою системою звітів,
-    наприклад ReportPortal. Allure Java 3 потребує Java 17+; старого артефакту allure-junit5 у 3.x немає.
+    наприклад ReportPortal. Allure Java 3 потребує Java 17+; старого артефакту allure-junit5 у 3.x немає (у 2.35.x це лише relocation на allure-jupiter).
 status: active
 pricing:
   model: free
@@ -31,11 +31,25 @@ license:
 default: true
 depth: full
 module: core
-autoInclude: [aspectj]
+autoInclude:
+  - aspectj
+  - option: allure-cucumber
+    ifSelected: [cucumber]
 versions:
   - label: current
     version: 3.1.1
     requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: io.qameta.allure
+        artifactId: allure-bom
+        scope: import
+        type: pom
+      - groupId: io.qameta.allure
+        artifactId: allure-jupiter
+        scope: test
+  - label: current
+    version: 2.35.6
+    requiresAnyOf: [junit5]
     artifacts:
       - groupId: io.qameta.allure
         artifactId: allure-bom
@@ -63,5 +77,6 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-jupiter/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-testng/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-junit5/2.35.6/allure-junit5-2.35.6.pom
   - https://allurereport.org/docs/v3/migrate/
 docsUrl: https://github.com/allure-framework/allure-java

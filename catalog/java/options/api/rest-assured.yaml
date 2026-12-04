@@ -42,6 +42,13 @@ versions:
   - label: current
     version: 6.3.0
     artifacts:
+      # REST Assured 6.3.0 needs Groovy [5.0,6.0) (5.0.8 in its POM). The BOM keeps every Groovy module on that
+      # version, also when another library declares Groovy 4 (e.g. Serenity BDD).
+      - groupId: org.apache.groovy
+        artifactId: groovy-bom
+        version: 5.0.8
+        scope: import
+        type: pom
       - groupId: io.rest-assured
         artifactId: rest-assured
         scope: compile
@@ -52,6 +59,13 @@ versions:
   - label: newer
     version: 7.0.0
     artifacts:
+      # REST Assured 7.0.0 builds its gpath modules against Groovy 5.1.3 (groovy.version in its POM). The BOM keeps
+      # every Groovy module on that version, also when another library declares Groovy 4 (e.g. Serenity BDD).
+      - groupId: org.apache.groovy
+        artifactId: groovy-bom
+        version: 5.1.3
+        scope: import
+        type: pom
       - groupId: io.rest-assured
         artifactId: rest-assured
         scope: compile
@@ -80,6 +94,9 @@ templates:
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured/
+  - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom
+  - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/7.0.0/rest-assured-parent-7.0.0.pom
+  - https://repo1.maven.org/maven2/org/apache/groovy/groovy-bom/maven-metadata.xml
   - https://github.com/rest-assured/rest-assured/blob/master/changelog.txt
   - https://repo1.maven.org/maven2/io/rest-assured/json-path-gpath/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/rest-assured/xml-path-gpath/maven-metadata.xml
