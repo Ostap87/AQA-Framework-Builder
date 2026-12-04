@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.core;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
@@ -60,3 +61,4 @@ public final class ApiStubs implements AutoCloseable {
                 .willReturn(okJson("{\"id\": 1, \"username\": \"demo-user\", \"displayName\": \"Demo User\", \"active\": true}")));
     }
 }
+{{/if}}

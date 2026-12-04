@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.ui.selenium.pages;
 
 import org.openqa.selenium.By;
@@ -32,3 +33,4 @@ public final class LoginPage extends BasePage {
         return visible(MESSAGE).getText();
     }
 }
+{{/if}}

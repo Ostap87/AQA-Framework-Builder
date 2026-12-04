@@ -21,6 +21,7 @@ public final class Config {
         return ConfigLoader.get("api.base.url");
     }
 
+{{#if project.includeExamples}}
     /**
      * {@code true} (default): the example page objects open the embedded demo SUT and {@code ApiClient.create()} calls
      * the local API stubs; {@code false}: they use {@link #baseUrl()} and {@link #apiBaseUrl()}.
@@ -29,6 +30,7 @@ public final class Config {
         return ConfigLoader.getBoolean("demo.sut.enabled", true);
     }
 
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

@@ -26,8 +26,13 @@ Windows (PowerShell or Command Prompt):
 .\mvnw.cmd test -Psmoke -Denv={{defaultEnv}}
 ```
 
+{{#if project.includeExamples}}
 The smoke tests need no external system: they run against an embedded demo application (`DemoSut`, a JDK HTTP
 server on a free local port){{#if has.rest-assured}} and local API stubs (WireMock){{/if}}.
+{{else}}
+The project was generated without example tests: the smoke suite checks the framework configuration
+(`FrameworkSmokeTest`) and needs no external system. Add your own tests as described under "Project structure".
+{{/if}}
 {{#if has.playwright}}
 Playwright downloads its browsers on the first run.
 {{/if}}
@@ -43,6 +48,7 @@ To put the project under Git with an initial commit, run `./init-git.sh` (or `.\
 {{structureTree}}
 ```
 
+{{#if project.includeExamples}}
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, the demo
 application in `core`, tests and the runner integration (`BaseTest`) in `tests`.
 {{#if has.playwright}}
@@ -54,6 +60,22 @@ Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`
 {{#if has.rest-assured}}
 The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`, the API
 tests in `tests.api`.
+{{/if}}
+{{else}}
+Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, tests and the
+runner integration (`BaseTest`, extend it in your tests) in `tests`.
+{{#if has.playwright}}
+Playwright browser setup (`PlaywrightFactory`) and the page object base class (`BasePage`) are in `ui.playwright`;
+put your page objects next to it and UI tests, extending `PlaywrightTest`, in `tests.ui.playwright`.
+{{/if}}
+{{#if has.selenium}}
+Selenium WebDriver setup (`DriverFactory`) and the page object base class (`BasePage`) are in `ui.selenium`; put
+your page objects next to it and UI tests, extending `SeleniumTest`, in `tests.ui.selenium`.
+{{/if}}
+{{#if has.rest-assured}}
+The API client (`ApiClient`, built with `ApiClient.create()`) is in `api`; put services and models next to it and
+API tests in `tests.api`.
+{{/if}}
 {{/if}}
 
 ## Technology stack
@@ -82,8 +104,9 @@ non-blank one wins:
 2. Environment variable, upper case with underscores: `BASE_URL`
 3. The selected `config/<env>.properties` file
 
-Main keys: `base.url`, `api.base.url`, `demo.sut.enabled`, `browser.headless`, `timeout.seconds`. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
 `Config` / `ConfigLoader`.
+{{#if project.includeExamples}}
 {{#if (or has.playwright has.selenium)}}
 
 `demo.sut.enabled` chooses the target of the example tests. With `true` (the default) the page objects open the
@@ -100,6 +123,7 @@ product first). `FrameworkSmokeTest` always checks the embedded demo application
 
 `demo.sut.enabled` is reserved for UI and API examples, which this project does not include; `FrameworkSmokeTest`
 always checks the embedded demo application.
+{{/if}}
 {{/if}}
 
 Never put secrets into the properties files or the repository. Provide them as environment variables (locally,

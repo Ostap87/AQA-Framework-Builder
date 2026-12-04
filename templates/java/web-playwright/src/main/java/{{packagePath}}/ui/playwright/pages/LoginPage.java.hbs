@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.ui.playwright.pages;
 
 import com.microsoft.playwright.Locator;
@@ -36,3 +37,4 @@ public final class LoginPage extends BasePage {
         return message;
     }
 }
+{{/if}}

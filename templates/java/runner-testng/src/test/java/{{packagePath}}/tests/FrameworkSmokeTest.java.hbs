@@ -3,22 +3,26 @@ package {{project.basePackage}}.tests;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
+{{#if project.includeExamples}}
 import static org.testng.Assert.assertTrue;
+{{/if}}
 
 import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.config.ConfigLoader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+{{#if project.includeExamples}}
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+{{/if}}
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 import org.testng.annotations.Test;
 
-/** Checks the framework itself: configuration and the embedded demo SUT. */
+/** Checks the framework itself: configuration{{#if project.includeExamples}} and the embedded demo SUT{{/if}}. */
 public class FrameworkSmokeTest extends BaseTest {
 
     @Test(groups = "smoke", description = "reads the selected environment's configuration file")
@@ -26,6 +30,7 @@ public class FrameworkSmokeTest extends BaseTest {
         assertEquals(selectedEnvironmentFile().getProperty("env.name"), Config.env());
         assertFalse(Config.baseUrl().isBlank());
     }
+{{#if project.includeExamples}}
 
     @Test(groups = "smoke", description = "demo SUT serves the index page")
     public void demoSutServesIndexPage() throws IOException, InterruptedException {
@@ -37,6 +42,7 @@ public class FrameworkSmokeTest extends BaseTest {
         assertEquals(response.statusCode(), 200);
         assertTrue(response.body().contains("<h1 id=\"title\">Demo SUT</h1>"));
     }
+{{/if}}
 
     /**
      * The selected environment's file, read directly: {@link ConfigLoader} would let a JVM property or an

@@ -4,8 +4,10 @@
 env.name={{env}}
 base.url=https://{{env}}.example.com
 api.base.url=https://api.{{env}}.example.com
+{{#if project.includeExamples}}
 # true: the example UI tests open the embedded demo SUT and the example API tests call local
 # stubs; false: they use base.url / api.base.url above.
 demo.sut.enabled=true
+{{/if}}
 browser.headless=true
 timeout.seconds=10

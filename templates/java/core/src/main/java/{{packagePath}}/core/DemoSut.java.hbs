@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.core;
 
 import com.sun.net.httpserver.HttpExchange;
@@ -109,3 +110,4 @@ public final class DemoSut implements AutoCloseable {
         }
     }
 }
+{{/if}}

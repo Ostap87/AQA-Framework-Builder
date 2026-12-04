@@ -352,3 +352,62 @@ describe('generate — multi module', () => {
     expect(text(tree, 'api-tests/pom.xml')).toContain('JUnit5StatelessTestsetInfoReporter');
   });
 });
+
+describe('generate — includeExamples: false (core only)', () => {
+  const withoutExamples = (structure: 'single' | 'multi', choices: Record<string, string[]> = {}): FileTree => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const selection: Selection = {
+      ...base,
+      structure,
+      choices: { ...base.choices, web: [], api: [], reports: [], ci: [], ...choices },
+    };
+    return generate(resolve(catalog, selection), templates, META);
+  };
+  const EXAMPLE_CODE = /DemoSut|demoSut|demo-sut|demo\.sut|demo SUT|demo application/;
+
+  it.each([
+    ['single, JUnit 6', 'single', {}, ''],
+    ['single, TestNG', 'single', { runner: ['testng'] }, ''],
+    ['multi, JUnit 6', 'multi', {}, 'framework-core/'],
+  ] as [string, 'single' | 'multi', Record<string, string[]>, string][])(
+    '%s: omits the demo SUT and keeps the framework layer',
+    (_name, structure, choices, dir) => {
+      const tree = withoutExamples(structure, choices);
+      const all = [...tree.keys()];
+      expect(all.filter((p) => /DemoSut|demo-sut/.test(p))).toEqual([]);
+      for (const path of [
+        'pom.xml', 'README.md', 'framework-builder.json', 'mvnw',
+        `${dir}src/main/resources/config/dev.properties`,
+        `${dir}${SRC_MAIN}/core/config/Config.java`,
+        `${dir}${SRC_MAIN}/core/config/ConfigLoader.java`,
+        `${dir}${SRC_TEST}/tests/BaseTest.java`,
+        `${dir}${SRC_TEST}/tests/FrameworkSmokeTest.java`,
+        `${dir}${SRC_TEST}/tests/ConfigPrecedenceTest.java`,
+        `${dir}src/test/resources/logback-test.xml`,
+      ]) {
+        expect(tree.has(path), path).toBe(true);
+      }
+      // Kept code does not reference the omitted classes, and the README does not point to them.
+      for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLE_CODE);
+      for (const [path, { content }] of tree) {
+        if (!path.endsWith('.java')) continue;
+        const pkg = /^package ([\w.]+);/m.exec(content as string)?.[1];
+        expect(pkg, path).toBe(path.replace(/^.*src\/(main|test)\/java\//, '').replace(/\/[^/]+$/, '').replace(/\//g, '.'));
+      }
+    },
+  );
+
+  it('keeps the smoke check of the configuration and the logging context in BaseTest', () => {
+    const tree = withoutExamples('single');
+    const smoke = text(tree, `${SRC_TEST}/tests/FrameworkSmokeTest.java`);
+    expect(smoke).toContain('@Tag("smoke")');
+    expect(smoke).toContain('void readsSelectedEnvironmentFile()');
+    expect(smoke).not.toContain('HttpClient');
+    const baseTest = text(tree, `${SRC_TEST}/tests/BaseTest.java`);
+    expect(baseTest).toContain('@ExtendWith(TestNameMdcExtension.class)');
+    expect(baseTest).not.toContain('BeforeAll');
+    const testngBase = text(withoutExamples('single', { runner: ['testng'] }), `${SRC_TEST}/tests/BaseTest.java`);
+    expect(testngBase).toContain('MDC.put(TEST_NAME_KEY');
+    expect(testngBase).not.toContain('BeforeClass');
+  });
+});

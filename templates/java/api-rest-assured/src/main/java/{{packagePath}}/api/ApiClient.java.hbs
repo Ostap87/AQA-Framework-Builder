@@ -2,7 +2,9 @@ package {{project.basePackage}}.api;
 
 import static io.restassured.RestAssured.given;
 
+{{#if project.includeExamples}}
 import {{project.basePackage}}.core.ApiStubs;
+{{/if}}
 import {{project.basePackage}}.core.config.Config;
 {{#if has.allure}}
 import io.qameta.allure.restassured.AllureRestAssured;
@@ -23,6 +25,7 @@ public final class ApiClient {
         this.baseUri = baseUri;
     }
 
+{{#if project.includeExamples}}
     /**
      * A client for the configured target: the local API stubs when {@code demo.sut.enabled=true},
      * otherwise {@code api.base.url} of the selected environment.
@@ -30,6 +33,12 @@ public final class ApiClient {
     public static ApiClient create() {
         return new ApiClient(Config.demoSutEnabled() ? ApiStubs.shared().baseUrl() : Config.apiBaseUrl());
     }
+{{else}}
+    /** A client for {@code api.base.url} of the selected environment. */
+    public static ApiClient create() {
+        return new ApiClient(Config.apiBaseUrl());
+    }
+{{/if}}
 
     public String baseUri() {
         return baseUri;

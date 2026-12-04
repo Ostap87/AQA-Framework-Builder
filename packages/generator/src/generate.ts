@@ -86,14 +86,22 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
+/** Notes that differ when the example layer (demo SUT, API stubs, example tests) is omitted. */
+const NO_EXAMPLES_NOTES: Partial<Record<ModuleNode['kind'], string>> = {
+  core: 'configuration, shared code',
+  api: 'API library: client',
+};
+
 function structureTree(resolved: ResolvedProject): string {
   const root = resolved.modules;
   const single = resolved.structure === 'single';
+  const examples = resolved.project.includeExamples;
+  const note = (kind: ModuleNode['kind']): string => (examples ? undefined : NO_EXAMPLES_NOTES[kind]) ?? MODULE_NOTES[kind];
   const rows: [string, string][] = [[`${root.name}/`, single ? 'pom.xml, Maven Wrapper' : MODULE_NOTES.root]];
   if (single) {
     const entries: [string, string][] = [
-      ['src/main/java/', 'framework code: configuration, demo SUT'],
-      ['src/main/resources/', 'config/<env>.properties, demo SUT pages'],
+      ['src/main/java/', examples ? 'framework code: configuration, demo SUT' : 'framework code: configuration'],
+      ['src/main/resources/', examples ? 'config/<env>.properties, demo SUT pages' : 'config/<env>.properties'],
       ['src/test/java/', 'tests and runner integration'],
       ['src/test/resources/', 'runner and logging configuration'],
     ];
@@ -102,7 +110,7 @@ function structureTree(resolved: ResolvedProject): string {
     const visit = (node: ModuleNode, prefix: string): void => {
       node.children.forEach((child, i) => {
         const last = i === node.children.length - 1;
-        rows.push([`${prefix}${last ? '└── ' : '├── '}${child.name}/`, MODULE_NOTES[child.kind]]);
+        rows.push([`${prefix}${last ? '└── ' : '├── '}${child.name}/`, note(child.kind)]);
         visit(child, `${prefix}${last ? '    ' : '│   '}`);
       });
     };

@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.tests.api;
 
 {{#if has.testng}}
@@ -54,3 +55,4 @@ class UserSmokeTest extends BaseTest {
     }
 {{/if}}
 }
+{{/if}}

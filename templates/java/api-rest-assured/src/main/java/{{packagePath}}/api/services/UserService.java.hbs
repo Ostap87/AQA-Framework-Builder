@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.api.services;
 
 import {{project.basePackage}}.api.ApiClient;
@@ -24,3 +25,4 @@ public final class UserService {
                 .as(User.class);
     }
 }
+{{/if}}

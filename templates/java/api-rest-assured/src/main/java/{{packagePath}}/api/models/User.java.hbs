@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.api.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -6,3 +7,4 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record User(long id, String username, String displayName, boolean active) {
 }
+{{/if}}

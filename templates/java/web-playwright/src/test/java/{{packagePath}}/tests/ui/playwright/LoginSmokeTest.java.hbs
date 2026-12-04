@@ -1,3 +1,4 @@
+{{#if project.includeExamples}}
 package {{project.basePackage}}.tests.ui.playwright;
 
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
@@ -37,3 +38,4 @@ class LoginSmokeTest extends PlaywrightTest {
         PlaywrightAssertions.assertThat(login.message()).hasText("Welcome, " + DEMO_USERNAME + "!");
     }
 }
+{{/if}}

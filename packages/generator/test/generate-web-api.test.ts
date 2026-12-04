@@ -338,6 +338,107 @@ describe('includeExamples: true', () => {
   });
 });
 
+describe('includeExamples: false', () => {
+  const withoutExamples = (structure: 'single' | 'multi', choices: Record<string, string[]> = {}): FileTree => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    return generate(
+      resolve(catalog, { ...base, structure, choices: { ...base.choices, ...choices } }),
+      templates,
+      META,
+    );
+  };
+  /**
+   * Names of the example layer: none may appear in a path or in the content of a kept file. (The README stack
+   * table quotes the catalog summary of REST Assured, which mentions "local API stubs"; it describes the option.)
+   */
+  const EXAMPLES = /DemoSut|demoSut|demo-sut|demo\.sut|demo SUT|demo application|ApiStubs|LoginPage|LoginSmokeTest|UserService|UserSmokeTest|models\.User|\/models\//;
+
+  describe('TestNG + Selenium + REST Assured, Java 17, single module', () => {
+    let tree: FileTree;
+    beforeAll(() => {
+      tree = withoutExamples('single', { runner: ['testng'], web: ['selenium'], build: ['java-17'] });
+    });
+
+    it('omits the example layer', () => {
+      expect(paths(tree).filter((p) => EXAMPLES.test(p))).toEqual([]);
+      for (const path of [
+        `${MAIN}/core/DemoSut.java`,
+        'src/main/resources/demo-sut/index.html',
+        'src/main/resources/demo-sut/login.html',
+        `${MAIN}/ui/selenium/pages/LoginPage.java`,
+        `${TEST}/tests/ui/selenium/LoginSmokeTest.java`,
+        `${MAIN}/api/services/UserService.java`,
+        `${MAIN}/api/models/User.java`,
+        `${MAIN}/core/ApiStubs.java`,
+        `${TEST}/tests/api/UserSmokeTest.java`,
+      ]) {
+        expect(tree.has(path), path).toBe(false);
+      }
+    });
+
+    it('keeps the framework layer', () => {
+      for (const path of [
+        'pom.xml', 'README.md', 'framework-builder.json', '.github/workflows/tests.yml',
+        'src/main/resources/config/dev.properties',
+        `${MAIN}/core/config/Config.java`,
+        `${MAIN}/core/config/ConfigLoader.java`,
+        `${MAIN}/ui/selenium/DriverFactory.java`,
+        `${MAIN}/ui/selenium/pages/BasePage.java`,
+        `${MAIN}/api/ApiClient.java`,
+        `${TEST}/tests/BaseTest.java`,
+        `${TEST}/tests/FrameworkSmokeTest.java`,
+        `${TEST}/tests/ConfigPrecedenceTest.java`,
+        `${TEST}/tests/ui/selenium/SeleniumTest.java`,
+        `${TEST}/tests/ui/selenium/ScreenshotOnFailure.java`,
+        'src/test/resources/logback-test.xml',
+        'src/test/resources/allure.properties',
+        'src/test/resources/testng-smoke.xml',
+      ]) {
+        expect(tree.has(path), path).toBe(true);
+      }
+    });
+
+    it('kept code and the README do not reference the omitted examples', () => {
+      for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLES);
+      expect(text(tree, `${MAIN}/ui/selenium/pages/BasePage.java`)).toContain('String url = Config.baseUrl();');
+      expect(text(tree, `${MAIN}/api/ApiClient.java`)).toContain('return new ApiClient(Config.apiBaseUrl());');
+      expectPackagesMatchDirectories(tree);
+      expectNoSecretsOrTodos(tree);
+    });
+
+    it('leaves WireMock in the POM (unused without examples, harmless)', () => {
+      expect(text(tree, 'pom.xml')).toContain('<artifactId>wiremock-standalone</artifactId>');
+    });
+  });
+
+  describe('defaults, multi-module', () => {
+    let tree: FileTree;
+    beforeAll(() => {
+      tree = withoutExamples('multi');
+    });
+
+    it('omits the example layer and keeps the framework layer', () => {
+      expect(paths(tree).filter((p) => EXAMPLES.test(p))).toEqual([]);
+      for (const path of [
+        `${UI}/${MAIN}/ui/playwright/PlaywrightFactory.java`,
+        `${UI}/${MAIN}/ui/playwright/pages/BasePage.java`,
+        `${UI_TESTS}/${TEST}/tests/ui/playwright/PlaywrightTest.java`,
+        `${UI_TESTS}/${TEST}/tests/ui/playwright/ScreenshotOnFailure.java`,
+        `${API}/${MAIN}/api/ApiClient.java`,
+        `framework/framework-core/${MAIN}/core/config/ConfigLoader.java`,
+        `framework/framework-core/src/main/resources/config/dev.properties`,
+        `${E2E_TESTS}/${TEST}/tests/FrameworkSmokeTest.java`,
+        `${API_TESTS}/${TEST}/tests/BaseTest.java`,
+        '.github/workflows/tests.yml',
+      ]) {
+        expect(tree.has(path), path).toBe(true);
+      }
+      for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLES);
+      expectPackagesMatchDirectories(tree);
+    });
+  });
+});
+
 describe('option combinations', () => {
   it('Playwright and Selenium together are rejected: the web step is single-select in Plan 1 (R15)', () => {
     const base = defaultSelection(catalog, project);

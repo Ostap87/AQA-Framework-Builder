@@ -1,6 +1,8 @@
 package {{project.basePackage}}.ui.playwright.pages;
 
+{{#if project.includeExamples}}
 import {{project.basePackage}}.core.DemoSut;
+{{/if}}
 import {{project.basePackage}}.core.config.Config;
 import com.microsoft.playwright.Page;
 
@@ -13,12 +15,18 @@ public abstract class BasePage {
         this.page = page;
     }
 
+{{#if project.includeExamples}}
     /**
      * Base URL of the application under test, without a trailing slash: the embedded demo SUT when
      * {@code demo.sut.enabled=true}, otherwise {@code base.url} of the selected environment.
      */
     public static String appBaseUrl() {
         String url = Config.demoSutEnabled() ? DemoSut.shared().baseUrl() : Config.baseUrl();
+{{else}}
+    /** Base URL of the application under test ({@code base.url} of the selected environment), without a trailing slash. */
+    public static String appBaseUrl() {
+        String url = Config.baseUrl();
+{{/if}}
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
     }
 
