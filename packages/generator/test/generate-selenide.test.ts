@@ -215,6 +215,21 @@ describe('Selenium + Selenide in one project', () => {
   });
 });
 
+describe('Cucumber with Selenium and Selenide together', () => {
+  it('Hooks declares every hook method once (the intermediate state compiles)', () => {
+    const tree = generate(
+      resolveWith('single', { approach: ['cucumber'], web: ['selenium', 'selenide'] }),
+      templates,
+      META,
+    );
+    const hooks = text(tree, `${TEST}/tests/hooks/Hooks.java`);
+    const names = [...hooks.matchAll(/^    public (?:static )?\w+ (\w+)\(/gm)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(2);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(expect.arrayContaining(['startBrowser', 'quitBrowser', 'startSelenide', 'quitSelenide']));
+  });
+});
+
 describe('Selenide with WebDriverManager', () => {
   it('sets up the Chrome driver in SelenideFactory only when WebDriverManager is selected', () => {
     const plain = generate(resolveWith('single', { web: ['selenide'] }), templates, META);

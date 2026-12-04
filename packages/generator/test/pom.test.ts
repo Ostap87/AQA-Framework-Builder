@@ -356,6 +356,25 @@ describe('buildPom — multi module, catalog defaults', () => {
   it('exposes the version properties used by the root POM', () => {
     expect(versionProperties(r)).toMatchObject({ 'junit.version': '6.1.3', 'rest-assured.version': '6.3.0' });
   });
+
+  it('declares a library two options share once, and throws when they ask for different versions', () => {
+    const both = resolveWith('single', { web: ['selenium', 'selenide'] });
+    const boms = both.options.flatMap(({ variant }) => variant.artifacts.filter((x) => x.artifactId === 'selenium-bom'));
+    expect(boms).toHaveLength(2);
+    const root = parse(buildPom(both, both.modules, NO_FRAGMENTS));
+    expect(managed(root).filter((d: X) => d.artifactId === 'selenium-bom')).toHaveLength(1);
+    // Drift: the Selenide import now asks for another Selenium line.
+    const original = boms[1]!.version; // the artifact may be shared with the loaded catalog: restore it afterwards
+    boms[1]!.version = '4.0.0';
+    try {
+      expect(() => buildPom(both, both.modules, NO_FRAGMENTS)).toThrow(
+        /org\.seleniumhq\.selenium:selenium-bom:pom is requested in versions 4\.54\.0 and 4\.0\.0/,
+      );
+      expect(() => versionProperties(both)).toThrow(/selenium-bom/);
+    } finally {
+      boms[1]!.version = original;
+    }
+  });
 });
 
 describe('buildPom — JUnit 5 runner with Allure', () => {

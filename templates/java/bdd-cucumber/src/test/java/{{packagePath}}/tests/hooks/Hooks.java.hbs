@@ -105,12 +105,12 @@ public class Hooks {
 {{#if here.selenide}}
 
     @Before("@ui")
-    public void startBrowser() {
+    public void startSelenide() {
         SelenideFactory.start();
     }
 
     @After("@ui")
-    public void quitBrowser(Scenario scenario) {
+    public void quitSelenide(Scenario scenario) {
         try {
             byte[] png = scenario.isFailed() ? SelenideFactory.screenshot() : null;
             if (png != null) {
