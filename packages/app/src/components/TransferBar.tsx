@@ -1,0 +1,95 @@
+import { useRef } from 'react';
+import type { Catalog, I18n, Selection } from '@fb/engine';
+import { useT } from '../i18n/useT.ts';
+import type { UiKey } from '../i18n/ui.ts';
+import { downloadBytes } from '../model/download.ts';
+import { toShareHash } from '../model/share.ts';
+import { exportJson, importJson } from '../model/transfer.ts';
+
+/** What the app's notice shows: a lead message, an error, dropped ids and, if copying failed, the link. */
+export interface NoticeData {
+  lead?: UiKey;
+  error?: I18n;
+  dropped?: string[];
+  link?: string;
+}
+
+export interface TransferBarProps {
+  catalog: Catalog;
+  selection: Selection;
+  onReplace: (selection: Selection) => void;
+  onNotice: (notice: NoticeData) => void;
+}
+
+/** The share link for `selection` on the current page (origin + path, no query). */
+export function shareUrl(selection: Selection): string {
+  return `${location.origin}${location.pathname}${toShareHash(selection)}`;
+}
+
+/** Header actions: export the selection as JSON, import it from a file, and copy a share link. */
+export function TransferBar({ catalog, selection, onReplace, onNotice }: TransferBarProps) {
+  const t = useT();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const onExport = () => {
+    const text = exportJson(selection, catalog.catalogVersion);
+    const base = selection.project.artifactId !== '' ? selection.project.artifactId : 'framework';
+    downloadBytes(new TextEncoder().encode(text), `${base}-selection.json`, 'application/json');
+  };
+
+  const onFile = async (file: File | undefined) => {
+    if (file === undefined) return;
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      text = '';
+    }
+    const result = importJson(text, catalog);
+    if (result.ok) {
+      onReplace(result.selection);
+      onNotice({ lead: 'transfer.imported', dropped: result.dropped });
+    } else {
+      onNotice({ lead: 'transfer.importFailed', error: result.error });
+    }
+  };
+
+  const onCopy = async () => {
+    const link = shareUrl(selection);
+    try {
+      if (navigator.clipboard?.writeText === undefined) throw new Error('Clipboard is not available.');
+      await navigator.clipboard.writeText(link);
+      onNotice({ lead: 'transfer.copied' });
+    } catch {
+      onNotice({ lead: 'transfer.copyFailed', link });
+    }
+  };
+
+  return (
+    <div className="transfer-bar" role="group" aria-label={t('transfer.label')}>
+      <button type="button" onClick={onExport}>
+        {t('action.export')}
+      </button>
+      <button type="button" onClick={() => fileInput.current?.click()}>
+        {t('action.import')}
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        tabIndex={-1}
+        aria-label={t('transfer.importFile')}
+        onChange={(event) => {
+          const input = event.currentTarget;
+          void onFile(input.files?.[0]).finally(() => {
+            input.value = ''; // choosing the same file again fires change again
+          });
+        }}
+      />
+      <button type="button" onClick={() => void onCopy()}>
+        {t('action.copyLink')}
+      </button>
+    </div>
+  );
+}

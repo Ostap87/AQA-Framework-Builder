@@ -140,6 +140,11 @@ a {
   padding-top: 1rem;
 }
 
+/* Grid items may shrink below their content's min-content width (long coordinates, file names). */
+.app-body > * {
+  min-width: 0;
+}
+
 /*
  * Step navigation layout. Narrow screens are the base: the list is collapsed behind the "Step N of M"
  * toggle so the step content stays on the first screen. The one media query below overrides that from
@@ -191,6 +196,10 @@ a {
 
   .step-nav-wrap > .step-nav-toggle {
     display: none;
+  }
+
+  .project-fields {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -460,6 +469,232 @@ a {
   justify-content: space-between;
   gap: var(--gap);
   margin-top: 1.5rem;
+}
+
+/* Header transfer actions */
+
+.transfer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.notice-body {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.share-link {
+  width: 100%;
+}
+
+/* Project step */
+
+.project-step > section,
+.project-step > fieldset,
+.project-step > .build {
+  margin-top: 1.5rem;
+}
+
+.project-step h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.project-fields {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+input[type='text'] {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.6rem;
+  min-width: 0;
+}
+
+input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+  padding: calc(0.4rem - 1px) calc(0.6rem - 1px);
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.field-errors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--danger);
+  font-size: 0.9rem;
+}
+
+.field-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.field-check .field-hint {
+  flex-basis: 100%;
+  padding-left: 1.65rem;
+}
+
+.structure {
+  display: grid;
+  gap: 0.6rem;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem 1rem;
+}
+
+.structure legend {
+  font-weight: 600;
+  font-size: 1.15rem;
+  padding: 0 0.25rem;
+}
+
+.tip {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-strong);
+}
+
+.module-tree,
+.module-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.module-tree {
+  padding-left: 0;
+  margin-top: 0.5rem;
+}
+
+.module-tree li {
+  margin-top: 0.5rem;
+}
+
+.module-root {
+  font-weight: 600;
+}
+
+.module-field {
+  max-width: 24rem;
+}
+
+.project-step > section > button {
+  margin-top: 0.75rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.summary caption {
+  text-align: left;
+  color: var(--muted);
+  padding-bottom: 0.25rem;
+}
+
+.summary th,
+.summary td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.coordinates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coordinates code {
+  font-size: 0.85rem;
+  overflow-wrap: break-word;
+}
+
+.issues {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+}
+
+.issues ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.build {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+
+.build button[aria-disabled='true'] {
+  cursor: not-allowed;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+}
+
+.file-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.file-tree > ul {
+  padding-left: 0;
+  margin-top: 0.4rem;
+}
+
+.file-tree summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.file-tree .file {
+  padding-left: 1rem;
+  overflow-wrap: anywhere;
 }
 
 @media (prefers-reduced-motion: no-preference) {

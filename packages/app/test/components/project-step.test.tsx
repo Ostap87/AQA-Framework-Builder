@@ -1,0 +1,340 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Selection } from '@fb/engine';
+import { App } from '../../src/App.tsx';
+import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { downloadBytes } from '../../src/model/download.ts';
+import { STORAGE_KEY } from '../../src/model/persist.ts';
+import { toShareHash } from '../../src/model/share.ts';
+import { initialState } from '../../src/model/state.ts';
+import type { AppState } from '../../src/model/state.ts';
+import { exportJson } from '../../src/model/transfer.ts';
+
+vi.mock('../../src/model/download.ts', () => ({ downloadBytes: vi.fn() }));
+
+const PROJECT_INDEX = bundledCatalog.steps.length;
+const stored = (): AppState => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+const stepNav = () => screen.getByRole('navigation', { name: 'Wizard steps' });
+const buildButton = () => screen.getByRole('button', { name: 'Build' });
+const issueList = () => screen.queryByRole('region', { name: /Fix before building/ });
+const notice = () => screen.getAllByRole('status')[0]!;
+const summary = () => screen.getByRole('table', { name: 'Libraries in the generated project' });
+
+/** Saved English state on the Project step (or `stepIndex`), with `change` applied to the selection. */
+function seed(change: (s: Selection) => Selection = (s) => s, stepIndex = PROJECT_INDEX): AppState {
+  const state = initialState(bundledCatalog);
+  const seeded = { ...state, lang: 'en' as const, stepIndex, selection: change(state.selection) };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+  return seeded;
+}
+
+function renderApp() {
+  const user = userEvent.setup();
+  render(<App />);
+  return { user };
+}
+
+async function retype(user: ReturnType<typeof userEvent.setup>, input: HTMLElement, text: string) {
+  await user.clear(input);
+  if (text !== '') await user.type(input, text);
+}
+
+describe('Project step', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(downloadBytes).mockClear();
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.restoreAllMocks();
+    history.replaceState(null, '', '/');
+  });
+
+  it('an invalid group ID shows an inline error, an issue entry, a nav status and disables Build', async () => {
+    seed();
+    const { user } = renderApp();
+    const groupId = screen.getByRole('textbox', { name: 'Group ID' });
+    await retype(user, groupId, 'Bad Group');
+
+    const message = 'Group ID must be a dotted lowercase name with at least two segments, for example com.example.';
+    expect(groupId.getAttribute('aria-invalid')).toBe('true');
+    const errorId = groupId.getAttribute('aria-describedby')!;
+    expect(document.getElementById(errorId)!.textContent).toBe(message);
+
+    const issues = issueList()!;
+    expect(within(issues).getByText(message, { exact: false })).toBeTruthy();
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Needs attention');
+
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    expect(document.getElementById(buildButton().getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Build is unavailable until the problems listed above are fixed.',
+    );
+    await user.click(buildButton());
+    expect(downloadBytes).not.toHaveBeenCalled();
+
+    // The issue links to its field.
+    groupId.blur();
+    await user.click(within(issues).getByRole('button', { name: 'Go to field Group ID' }));
+    expect(document.activeElement).toBe(groupId);
+
+    // Messages follow the active language.
+    await user.click(screen.getByRole('button', { name: 'Українська' }));
+    expect(document.getElementById(errorId)!.textContent).toContain('Group ID має бути іменем з малих літер');
+  });
+
+  it('a valid default state enables Build, which downloads <artifactId>.zip', async () => {
+    seed();
+    const { user } = renderApp();
+    expect(issueList()).toBeNull();
+    expect(within(stepNav()).getByRole('button', { name: /Project/ }).textContent).toContain('Complete');
+    expect(buildButton().getAttribute('aria-disabled')).toBe('false');
+    expect(screen.getByText('Everything is ready. The project is downloaded as my-test-framework.zip.')).toBeTruthy();
+
+    await user.click(buildButton());
+    await waitFor(() => expect(downloadBytes).toHaveBeenCalledTimes(1));
+    const [bytes, fileName, mime] = vi.mocked(downloadBytes).mock.calls[0]!;
+    expect(fileName).toBe('my-test-framework.zip');
+    expect(mime).toBe('application/zip');
+    expect(bytes.length).toBeGreaterThan(0);
+    expect([bytes[0], bytes[1]]).toEqual([0x50, 0x4b]); // "PK"
+  });
+
+  it('switching the runner from JUnit 6 to TestNG changes the Allure artifact in the summary', async () => {
+    seed((s) => ({ ...s, choices: { ...s.choices, runner: ['junit6'] } }));
+    const { user } = renderApp();
+    expect(within(summary()).getByText('io.qameta.allure:allure-jupiter:3.1.1 (test)')).toBeTruthy();
+    expect(within(summary()).queryByText(/allure-testng/)).toBeNull();
+
+    await user.click(within(stepNav()).getByRole('button', { name: /Test runner/ }));
+    await user.click(screen.getByRole('radio', { name: /TestNG/ }));
+    await user.click(within(stepNav()).getByRole('button', { name: /Project/ }));
+
+    expect(within(summary()).getByText('io.qameta.allure:allure-testng:3.1.1 (test)')).toBeTruthy();
+    expect(within(summary()).queryByText(/allure-jupiter/)).toBeNull();
+    // AspectJ is pulled in by Allure.
+    const aspectj = within(summary()).getByRole('rowheader', { name: /AspectJ/ }).closest('tr')!;
+    expect(aspectj.textContent).toContain('Added automatically');
+  });
+
+  it('a module renamed to bad/name shows the module-name error and blocks Build', async () => {
+    seed((s) => ({ ...s, structure: 'multi' }));
+    const { user } = renderApp();
+    const uiTests = screen.getByRole('textbox', { name: 'ui-tests' });
+    await retype(user, uiTests, 'bad/name');
+
+    expect(uiTests.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(uiTests.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Module name must not contain "/", "\\" or "..".',
+    );
+    expect(within(issueList()!).getByText(/Some module names cannot be used/)).toBeTruthy();
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByText('The file preview could not be built for this selection.')).toBeTruthy();
+
+    await retype(user, uiTests, 'web-tests');
+    expect(uiTests.getAttribute('aria-invalid')).toBeNull();
+    expect(stored().selection.moduleRenames).toEqual({ 'ui-tests': 'web-tests' });
+    expect(buildButton().getAttribute('aria-disabled')).toBe('false');
+    expect(screen.getByText('web-tests/', { selector: 'summary' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Reset module names' }));
+    expect(stored().selection.moduleRenames).toBeUndefined();
+    expect((screen.getByRole('textbox', { name: 'ui-tests' }) as HTMLInputElement).value).toBe('ui-tests');
+  });
+
+  it('flags a duplicate module name', async () => {
+    seed((s) => ({ ...s, structure: 'multi' }));
+    const { user } = renderApp();
+    const uiTests = screen.getByRole('textbox', { name: 'ui-tests' });
+    await retype(user, uiTests, 'api-tests');
+    expect(document.getElementById(uiTests.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Another module is already called "api-tests".',
+    );
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('shows the 💡 multi-module hint with web and api options, and not without web', async () => {
+    seed((s) => ({ ...s, structure: 'single' }));
+    const { user } = renderApp();
+    const tip = /Tip: you chose both a web UI tool and an API tool/;
+    expect(screen.getByText(tip).textContent).toContain('💡');
+    expect(screen.queryByRole('textbox', { name: 'ui-tests' })).toBeNull(); // no module editor for single
+
+    await user.click(screen.getByRole('radio', { name: 'Multi-module' }));
+    expect(stored().selection.structure).toBe('multi');
+    expect(screen.getByRole('textbox', { name: 'ui-tests' })).toBeTruthy();
+
+    await user.click(within(stepNav()).getByRole('button', { name: /Web UI/ }));
+    await user.click(screen.getByRole('radio', { name: /None/ }));
+    await user.click(within(stepNav()).getByRole('button', { name: /Project/ }));
+    expect(screen.queryByText(tip)).toBeNull();
+  });
+
+  it('normalises environments to a trimmed, non-empty list and keeps the typed text', async () => {
+    seed();
+    const { user } = renderApp();
+    const environments = screen.getByRole('textbox', { name: 'Environments' });
+    await retype(user, environments, ' dev , , qa ,');
+    expect(stored().selection.project.environments).toEqual(['dev', 'qa']);
+    expect((environments as HTMLInputElement).value).toBe(' dev , , qa ,');
+
+    await retype(user, environments, '');
+    expect(environments.getAttribute('aria-invalid')).toBe('true');
+    expect(within(issueList()!).getByText(/At least one environment is required/)).toBeTruthy();
+  });
+
+  it('derives the artifact ID from the name and unchecks example tests', async () => {
+    seed();
+    const { user } = renderApp();
+    await retype(user, screen.getByRole('textbox', { name: 'Project name' }), 'Shop Checks');
+    expect((screen.getByRole('textbox', { name: 'Artifact ID' }) as HTMLInputElement).value).toBe('shop-checks');
+    expect((screen.getByRole('textbox', { name: 'Base package' }) as HTMLInputElement).value).toBe('com.example.shopchecks');
+    await user.click(screen.getByRole('checkbox', { name: 'Include example tests' }));
+    expect(stored().selection.project.includeExamples).toBe(false);
+  });
+
+  it('lists a step issue with a control that opens its step', async () => {
+    // Only reachable through stored or imported data: the UI cannot clear a required single step.
+    seed((s) => {
+      const { build: _build, ...choices } = s.choices;
+      return { ...s, choices };
+    });
+    const { user } = renderApp();
+    const issues = issueList()!;
+    const title = bundledCatalog.steps.find((s) => s.id === 'build')!.title.en;
+    expect(issues.textContent).toContain(`${title}: Nothing is chosen, but this step is required.`);
+    // The runner that needs a Java version is disabled now; its fix is in the same step.
+    expect(issues.textContent).toContain('JUnit 6 is not available: JUnit 6 requires Java 17 or higher at runtime.');
+    expect(buildButton().getAttribute('aria-disabled')).toBe('true');
+    const links = within(issues).getAllByRole('button', { name: `Go to step ${title}` });
+    expect(links).toHaveLength(2);
+    await user.click(links[0]!);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: title }));
+  });
+});
+
+describe('Transfer bar', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.mocked(downloadBytes).mockClear();
+  });
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    vi.restoreAllMocks();
+    history.replaceState(null, '', '/');
+  });
+
+  const fileInput = () => screen.getByLabelText('Selection file to import') as HTMLInputElement;
+
+  it('exports the selection as <artifactId>-selection.json', async () => {
+    const state = seed(undefined, 0);
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    const [bytes, fileName, mime] = vi.mocked(downloadBytes).mock.calls[0]!;
+    expect(fileName).toBe('my-test-framework-selection.json');
+    expect(mime).toBe('application/json');
+    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    expect(parsed.selection).toEqual(state.selection);
+    expect(parsed.catalogVersion).toBe(bundledCatalog.catalogVersion);
+  });
+
+  it('importing a bad file shows an error and keeps the state', async () => {
+    const before = seed(undefined, 0);
+    const { user } = renderApp();
+    await user.upload(fileInput(), new File(['{ not json'], 'bad.json', { type: 'application/json' }));
+    await waitFor(() => expect(notice().textContent).toContain('Import failed, nothing was changed.'));
+    expect(notice().textContent).toContain('The file is not valid JSON.');
+    expect(stored().selection).toEqual(before.selection);
+  });
+
+  it('imports a selection file, reports dropped ids and updates the state', async () => {
+    const before = seed(undefined, 0);
+    const imported: Selection = {
+      ...before.selection,
+      project: { ...before.selection.project, name: 'Imported', artifactId: 'imported' },
+      choices: { ...before.selection.choices, runner: ['testng'], reports: ['allure', 'ghost'] },
+    };
+    const { user } = renderApp();
+    const text = exportJson(imported, bundledCatalog.catalogVersion);
+    await user.upload(fileInput(), new File([text], 'sel.json', { type: 'application/json' }));
+    await waitFor(() => expect(notice().textContent).toContain('The selection was imported.'));
+    expect(notice().textContent).toContain('reports/ghost');
+    expect(stored().selection.project.artifactId).toBe('imported');
+    expect(stored().selection.choices['runner']).toEqual(['testng']);
+  });
+
+  it('copies the share link and reports it', async () => {
+    seed(undefined, 0);
+    const { user } = renderApp();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    await waitFor(() => expect(notice().textContent).toContain('The link to this selection was copied.'));
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/${toShareHash(stored().selection)}`);
+  });
+
+  it('shows the link in a read-only field when copying fails', async () => {
+    seed(undefined, 0);
+    const { user } = renderApp();
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    const field = (await screen.findByRole('textbox', { name: 'Link to this selection' })) as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(field.value).toBe(`${location.origin}/${toShareHash(stored().selection)}`);
+    expect(notice().textContent).toContain('could not be copied automatically');
+  });
+
+  it('shows the link when the clipboard API is missing', async () => {
+    seed(undefined, 0);
+    const { user } = renderApp();
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+    expect(await screen.findByRole('textbox', { name: 'Link to this selection' })).toBeTruthy();
+  });
+});
+
+describe('Share link on load', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    history.replaceState(null, '', '/');
+  });
+
+  it('takes precedence over saved progress, opens Project and removes the hash', async () => {
+    const saved = seed(undefined, 2);
+    const shared: Selection = {
+      ...saved.selection,
+      project: { ...saved.selection.project, name: 'Shared', artifactId: 'shared' },
+      choices: { ...saved.selection.choices, reports: ['allure', 'ghost'] },
+    };
+    history.replaceState(null, '', `/?x=1${toShareHash(shared)}`);
+    renderApp();
+    expect(screen.getByRole('heading', { level: 2, name: 'Project' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Artifact ID' }) as HTMLInputElement).value).toBe('shared');
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
+    expect(notice().textContent).toContain('reports/ghost');
+    expect(location.hash).toBe('');
+    expect(location.search).toBe('?x=1');
+    expect(stored().selection.project.artifactId).toBe('shared');
+  });
+
+  it('keeps saved progress and reports a damaged link', async () => {
+    const saved = seed(undefined, 1);
+    history.replaceState(null, '', '/#cfg=%%%damaged');
+    renderApp();
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link could not be opened.'));
+    expect(screen.getByRole('heading', { level: 2, name: bundledCatalog.steps[1]!.title.en })).toBeTruthy();
+    expect(stored().selection).toEqual(saved.selection);
+    expect(location.hash).toBe('');
+  });
+
+  it('ignores a hash that is not a share link', () => {
+    history.replaceState(null, '', '/#main');
+    renderApp();
+    expect(location.hash).toBe('#main');
+  });
+});

@@ -4,13 +4,17 @@ import type { Catalog, Lang, StepId } from '@fb/engine';
 import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { loadState, save } from './model/persist.ts';
+import { fromShareHash } from './model/share.ts';
 import { createReducer, initialState } from './model/state.ts';
 import type { AppState } from './model/state.ts';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { Notice } from './components/Notice.tsx';
+import { ProjectStep } from './components/ProjectStep.tsx';
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
+import { TransferBar } from './components/TransferBar.tsx';
+import type { NoticeData } from './components/TransferBar.tsx';
 import './styles.css';
 
 /** Longest list of dropped ids shown in the notice; the rest are counted. */
@@ -21,15 +25,31 @@ function browserLang(): Lang {
   return language.toLowerCase().startsWith('uk') ? 'uk' : 'en';
 }
 
+const SHARE_PREFIX = '#cfg=';
+
 /**
  * Saved progress if there is any, otherwise defaults. The saved language wins; the browser language
- * is used when nothing (or no valid language) is saved.
+ * is used when nothing (or no valid language) is saved. A `#cfg=` share link takes precedence over the
+ * saved selection and opens on the Project step; the hash itself is removed after mount.
  */
-function boot(catalog: Catalog): { state: AppState; dropped: string[] } {
+function boot(catalog: Catalog): { state: AppState; notice: NoticeData | null } {
   const lang = browserLang();
   const loaded = loadState(catalog, undefined, lang);
-  if (loaded !== null) return loaded;
-  return { state: { ...initialState(catalog), lang }, dropped: [] };
+  const base = loaded?.state ?? { ...initialState(catalog), lang };
+  const storedDropped = loaded?.dropped ?? [];
+  const hash = globalThis.location?.hash ?? '';
+  if (hash.startsWith(SHARE_PREFIX)) {
+    const shared = fromShareHash(hash, catalog);
+    if (shared.ok) {
+      const state = createReducer(catalog)(base, { type: 'replaceSelection', selection: shared.selection });
+      return {
+        state: { ...state, stepIndex: catalog.steps.length },
+        notice: { lead: 'transfer.sharedLoaded', dropped: shared.dropped },
+      };
+    }
+    return { state: base, notice: { lead: 'transfer.sharedFailed', error: shared.error, dropped: storedDropped } };
+  }
+  return { state: base, notice: storedDropped.length > 0 ? { dropped: storedDropped } : null };
 }
 
 /** The dropped-ids message: at most `MAX_DROPPED_SHOWN` ids, then "and N more". */
@@ -40,11 +60,21 @@ function droppedMessage(lang: Lang, dropped: string[]): string {
   return translate(lang, 'notice.dropped', { count: dropped.length, items });
 }
 
+/** The notice text in `lang`: lead, then the error, then the dropped ids. */
+function noticeMessage(lang: Lang, notice: NoticeData): string {
+  const parts = [
+    notice.lead !== undefined ? translate(lang, notice.lead) : '',
+    notice.error?.[lang] ?? '',
+    notice.dropped !== undefined && notice.dropped.length > 0 ? droppedMessage(lang, notice.dropped) : '',
+  ];
+  return parts.filter((p) => p !== '').join(' ');
+}
+
 export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
   const reducer = useMemo(() => createReducer(catalog), [catalog]);
   const [initial] = useState(() => boot(catalog));
   const [state, dispatch] = useReducer(reducer, initial.state);
-  const [dropped, setDropped] = useState(initial.dropped);
+  const [notice, setNotice] = useState(initial.notice);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(state.stepIndex);
   const { lang, selection, stepIndex } = state;
@@ -53,6 +83,10 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
   const issues = useMemo(() => validateSelection(catalog, selection), [catalog, selection]);
 
   useEffect(() => save(state), [state]);
+  // The share link has been read (boot); drop it from the address so a reload uses saved progress.
+  useEffect(() => {
+    if (location.hash.startsWith(SHARE_PREFIX)) history.replaceState(history.state, '', location.pathname + location.search);
+  }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -81,10 +115,31 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
   return (
     <LangContext.Provider value={lang}>
       <Layout
-        headerEnd={<LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />}
+        headerEnd={
+          <>
+            <TransferBar
+              catalog={catalog}
+              selection={selection}
+              onReplace={(next) => dispatch({ type: 'replaceSelection', selection: next })}
+              onNotice={setNotice}
+            />
+            <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
+          </>
+        }
         nav={<StepNav items={navItems} current={stepIndex} issues={issues} onGo={goTo} />}
       >
-        <Notice message={dropped.length > 0 ? droppedMessage(lang, dropped) : null} onDismiss={() => setDropped([])} />
+        <Notice message={notice !== null ? noticeMessage(lang, notice) : null} onDismiss={() => setNotice(null)}>
+          {notice?.link !== undefined && (
+            <input
+              className="share-link"
+              type="text"
+              readOnly
+              value={notice.link}
+              aria-label={t('transfer.linkLabel')}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          )}
+        </Notice>
         {step !== undefined ? (
           <StepView
             catalog={catalog}
@@ -97,12 +152,15 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
             stepTitle={stepTitle}
           />
         ) : (
-          <section className="step" aria-labelledby="project-title">
-            <h2 id="project-title" ref={headingRef} tabIndex={-1}>
-              {t('step.project')}
-            </h2>
-            <p>{t('project.placeholder')}</p>
-          </section>
+          <ProjectStep
+            catalog={catalog}
+            selection={selection}
+            issues={issues}
+            headingRef={headingRef}
+            dispatch={dispatch}
+            stepTitle={stepTitle}
+            onGoToStep={goToStepId}
+          />
         )}
         <div className="step-actions">
           <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>
