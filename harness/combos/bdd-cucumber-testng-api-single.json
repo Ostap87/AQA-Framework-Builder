@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "BDD Cucumber TestNG API",
+    "artifactId": "bdd-cucumber-testng-api-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.bddtestng",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Cucumber on TestNG with REST Assured on Java 25 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-25"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullRunExceedsSmoke": true
+  }
+}

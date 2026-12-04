@@ -3,22 +3,31 @@
 //
 // Usage: node harness/run-harness.mjs [comboName...]   (no names: every combo)
 //
-// - Output goes to harness/.out/<combo>/ (deleted first); Maven output to harness/.out/<combo>.log.
+// - Output goes to harness/.out/<combo>/ (deleted first); Maven output to harness/.out/<combo>.log. HARNESS_OUT_DIR
+//   moves it elsewhere, e.g. to a short path on Windows, where a deep module directory of a long combo name can
+//   exceed the 260-character limit for a process working directory (Surefire fails to fork).
 // - The JDK must match the combo's build option (java-17 -> 17). The current JDK (JAVA_HOME, else `java`
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
+// - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
+//     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true }
+//   The smoke run must execute more than 0, at least `smokeTestsMin` and at most `smokeTestsMax` tests (Surefire
+//   XML reports of every module; skipped tests do not count). With `fullRunExceedsSmoke`, a second run without a
+//   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { delimiter, join, resolve as resolvePath } from 'node:path';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
 const COMBOS_DIR = join(HARNESS_DIR, 'combos');
-const OUT_DIR = join(HARNESS_DIR, '.out');
+const OUT_DIR = process.env.HARNESS_OUT_DIR ? resolvePath(process.env.HARNESS_OUT_DIR) : join(HARNESS_DIR, '.out');
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
+const MAVEN_GOALS_FULL = ['-B', '-q', 'test', '-Denv=dev'];
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke']);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 
@@ -70,8 +79,9 @@ function logTail(logPath) {
 }
 
 async function runCombo(name) {
-  const selectionPath = join(COMBOS_DIR, `${name}.json`);
-  const selection = JSON.parse(readFileSync(selectionPath, 'utf8'));
+  const { expect, ...selection } = JSON.parse(readFileSync(join(COMBOS_DIR, `${name}.json`), 'utf8'));
+  const problems = expectProblems(expect);
+  if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   const buildOption = selection.choices?.build?.[0] ?? '';
   const needed = Number(/^java-(\d+)$/.exec(buildOption)?.[1]);
   if (!needed) return { result: 'FAIL', note: `cannot read the Java version from build option "${buildOption}"` };
@@ -91,8 +101,11 @@ async function runCombo(name) {
   const projectDir = join(OUT_DIR, name);
   const logPath = join(OUT_DIR, `${name}.log`);
   rmSync(projectDir, { recursive: true, force: true });
+  // The selection without the harness-only `expect` block, so the generated framework-builder.json stays clean.
+  const selectionPath = join(OUT_DIR, `${name}.selection.json`);
   rmSync(logPath, { force: true });
   mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(selectionPath, `${JSON.stringify(selection, null, 2)}\n`);
 
   const generated = await runLogged(
     process.execPath,
@@ -103,12 +116,83 @@ async function runCombo(name) {
   if (generated.code !== 0) return { result: 'FAIL', note: 'generation failed', logPath };
 
   // `.\` because cmd skips the current directory when NoDefaultCurrentDirectoryInExePath is set.
-  const [command, args] = IS_WINDOWS ? ['cmd', ['/c', '.\\mvnw.cmd', ...MAVEN_GOALS]] : ['./mvnw', MAVEN_GOALS];
-  const maven = await runLogged(command, args, { cwd: projectDir, env: java.env }, logPath);
-  if (maven.code !== 0) {
-    return { result: 'FAIL', note: maven.error ? String(maven.error) : `Maven exit code ${maven.code}`, logPath };
+  const mvnw = (goals) => {
+    const [command, args] = IS_WINDOWS ? ['cmd', ['/c', '.\\mvnw.cmd', ...goals]] : ['./mvnw', goals];
+    return runLogged(command, args, { cwd: projectDir, env: java.env }, logPath);
+  };
+  const fail = (note) => ({ result: 'FAIL', note, logPath });
+  const mavenFailure = (maven, run) => fail(maven.error ? String(maven.error) : `Maven exit code ${maven.code} (${run})`);
+
+  const maven = await mvnw(MAVEN_GOALS);
+  if (maven.code !== 0) return mavenFailure(maven, 'smoke run');
+  if (expect === undefined) return { result: 'PASS' };
+
+  const smoke = executedTests(projectDir);
+  const counts = [`smoke: ${smoke} tests`];
+  if (smoke === 0) return fail('the smoke run executed no tests');
+  if (expect.smokeTestsMin !== undefined && smoke < expect.smokeTestsMin) {
+    return fail(`the smoke run executed ${smoke} tests, expected at least ${expect.smokeTestsMin}`);
   }
-  return { result: 'PASS' };
+  if (expect.smokeTestsMax !== undefined && smoke > expect.smokeTestsMax) {
+    return fail(`the smoke run executed ${smoke} tests, expected at most ${expect.smokeTestsMax}`);
+  }
+  if (expect.fullRunExceedsSmoke) {
+    clearSurefireReports(projectDir);
+    const full = await mvnw(MAVEN_GOALS_FULL);
+    if (full.code !== 0) return mavenFailure(full, 'run without profile');
+    const all = executedTests(projectDir);
+    counts.push(`no profile: ${all} tests`);
+    if (all <= smoke) return fail(`the run without profile executed ${all} tests, not more than the smoke run (${smoke})`);
+  }
+  return { result: 'PASS', note: counts.join(', ') };
+}
+
+/** Problems with a combo's `expect` block; empty when it is absent or valid. */
+function expectProblems(expect) {
+  if (expect === undefined) return [];
+  if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
+  const problems = Object.keys(expect).filter((k) => !EXPECT_KEYS.has(k)).map((k) => `unknown "expect" key "${k}"`);
+  for (const key of ['smokeTestsMin', 'smokeTestsMax']) {
+    if (key in expect && !(Number.isInteger(expect[key]) && expect[key] >= 0)) {
+      problems.push(`"expect.${key}" must be a non-negative integer`);
+    }
+  }
+  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
+    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  }
+  return problems;
+}
+
+/** `target/surefire-reports` directories of the project root and of every module below `dir`. */
+function surefireReportDirs(dir) {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'src') continue;
+    const path = join(dir, entry.name);
+    if (entry.name !== 'target') {
+      found.push(...surefireReportDirs(path));
+    } else if (existsSync(join(path, 'surefire-reports'))) {
+      found.push(join(path, 'surefire-reports'));
+    }
+  }
+  return found;
+}
+
+/** Tests executed (run minus skipped) according to the Surefire XML reports of every module of `projectDir`. */
+function executedTests(projectDir) {
+  let executed = 0;
+  for (const reports of surefireReportDirs(projectDir)) {
+    for (const file of readdirSync(reports).filter((f) => /^TEST-.*\.xml$/.test(f))) {
+      const suite = /<testsuite\b[^>]*>/.exec(readFileSync(join(reports, file), 'utf8'))?.[0] ?? '';
+      const count = (attribute) => Number(new RegExp(`\\s${attribute}="(\\d+)"`).exec(suite)?.[1] ?? 0);
+      executed += count('tests') - count('skipped');
+    }
+  }
+  return executed;
+}
+
+function clearSurefireReports(projectDir) {
+  for (const reports of surefireReportDirs(projectDir)) rmSync(reports, { recursive: true, force: true });
 }
 
 function allCombos() {
