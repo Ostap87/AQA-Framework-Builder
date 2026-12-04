@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { SelectionIssue } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
@@ -47,17 +47,20 @@ function StatusText({ status }: { status: StepStatus }) {
 /**
  * Ordered step list. Status is shown as an icon plus visible text, never by colour alone.
  * On narrow screens (CSS) the list is collapsed behind a "Step N of M" toggle button with
- * `aria-expanded`; on wide screens the toggle is hidden and the list is always shown.
+ * `aria-expanded`; on wide screens the toggle is hidden and the list is always shown. Choosing another
+ * step moves focus to its heading (App); choosing the current one returns focus to the toggle.
  */
 export function StepNav({ items, current, issues, onGo }: StepNavProps) {
   const t = useT();
   const navId = useId();
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const currentItem = items[current];
   return (
     <div className={open ? 'step-nav-wrap is-open' : 'step-nav-wrap'}>
       {currentItem !== undefined && (
         <button
+          ref={toggleRef}
           type="button"
           className={`step-nav-toggle status-${stepStatus(currentItem.id, issues)}`}
           aria-expanded={open}
@@ -86,6 +89,9 @@ export function StepNav({ items, current, issues, onGo }: StepNavProps) {
                   className={`step-link status-${status}`}
                   aria-current={index === current ? 'step' : undefined}
                   onClick={() => {
+                    // Choosing the current step in the open compact list only closes it; the list is
+                    // then hidden, so focus goes back to the toggle instead of being lost.
+                    if (open && index === current) toggleRef.current?.focus();
                     setOpen(false);
                     onGo(index);
                   }}

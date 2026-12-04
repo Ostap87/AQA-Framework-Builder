@@ -24,6 +24,19 @@ describe('wizard', () => {
     expect(after.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('returns focus to the toggle when the open list closes on the current step', async () => {
+    const { user } = renderWizard();
+    const toggle = screen.getByRole('button', { name: /Step 1 of 6: Java version/ });
+    await user.click(toggle);
+    await user.click(within(stepNav()).getByRole('button', { name: /Java version/ }));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggle);
+    // Another step still moves focus to that step's heading.
+    await user.click(toggle);
+    await openStep(user, /Reports/);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Reports' }));
+  });
+
   it.each([
     ['uk-UA', 'uk', 'Версія Java'],
     ['en-US', 'en', 'Java version'],

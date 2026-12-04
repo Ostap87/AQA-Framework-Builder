@@ -140,32 +140,18 @@ a {
   padding-top: 1rem;
 }
 
-@media (min-width: 52rem) {
-  .app-body {
-    grid-template-columns: 16rem 1fr;
-    align-items: start;
-  }
-
-  .step-nav-wrap {
-    position: sticky;
-    top: 1rem;
-  }
-
-  /* Higher specificity than the base .step-nav-toggle rule further down. */
-  .step-nav-wrap .step-nav-toggle {
-    display: none;
-  }
+/*
+ * Step navigation layout. Narrow screens are the base: the list is collapsed behind the "Step N of M"
+ * toggle so the step content stays on the first screen. The one media query below overrides that from
+ * 52rem up, so exactly one set of rules applies at every width.
+ */
+.step-nav {
+  display: none;
 }
 
-/* Narrow screens: the list is collapsed behind the "Step N of M" toggle so the step content stays on the first screen. */
-@media (max-width: 51.99rem) {
-  .step-nav-wrap:not(.is-open) .step-nav {
-    display: none;
-  }
-
-  .step-nav-wrap.is-open .step-nav {
-    margin-top: 0.5rem;
-  }
+.is-open > .step-nav {
+  display: block;
+  margin-top: 0.5rem;
 }
 
 .step-nav-toggle {
@@ -184,6 +170,28 @@ a {
 
 .is-open .step-nav-chevron {
   transform: rotate(180deg);
+}
+
+@media (min-width: 52rem) {
+  .app-body {
+    grid-template-columns: 16rem 1fr;
+    align-items: start;
+  }
+
+  .step-nav-wrap {
+    position: sticky;
+    top: 1rem;
+  }
+
+  /* Two classes each: they beat the single-class base rules and the equally specific open rule above. */
+  .step-nav-wrap > .step-nav {
+    display: block;
+    margin-top: 0;
+  }
+
+  .step-nav-wrap > .step-nav-toggle {
+    display: none;
+  }
 }
 
 .lang-switch {
