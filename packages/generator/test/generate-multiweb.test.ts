@@ -129,7 +129,21 @@ describe('two engines (playwright, selenide), classic JUnit 6, single module', (
   it('README has the section', () => {
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Several web engines');
-    expect(readme).toContain('-Dui.engine=selenide');
+    expect(readme).toContain('starting point for tests you want to run on any engine');
+  });
+
+  it('classic: no docs promise a switch that nothing reads', () => {
+    const readme = text(tree, 'README.md');
+    expect(readme).not.toContain('-Dui.engine=');
+    expect(readme).not.toContain('@ui');
+    expect(readme).not.toContain('shared steps');
+    expect(readme).toContain('the generated tests are per engine and do not read it');
+    const props = text(tree, 'src/main/resources/config/dev.properties');
+    expect(props).not.toContain('-Dui.engine=');
+    expect(props).not.toContain('runs the shared UI tests');
+    expect(props).toMatch(/not by the generated tests/);
+    expect(text(tree, `${MAIN}/core/config/Config.java`)).toContain('not by the generated tests');
+    expect(text(tree, `${MAIN}/ui/UiEngine.java`)).not.toContain('@ui');
   });
 });
 
@@ -167,6 +181,16 @@ describe('Cucumber with two engines', () => {
     );
   });
 
+  it('documents the ui.engine switch for the @ui scenarios', () => {
+    expect(text(tree, 'README.md')).toContain('-Dui.engine=selenide');
+    expect(text(tree, 'README.md')).toContain('@ui');
+    const props = text(tree, 'src/main/resources/config/dev.properties');
+    expect(props).toContain('-Dui.engine=');
+    expect(props).toContain('@ui');
+    expect(props).not.toContain('not by the generated tests');
+    expect(text(tree, `${MAIN}/ui/UiEngine.java`)).toContain('@ui');
+  });
+
   it('LoginSteps goes through Ui.loginScreen() and imports no engine package', () => {
     const steps = text(tree, `${TEST}/tests/steps/LoginSteps.java`);
     expect(steps).toContain('Ui.loginScreen()');
@@ -181,7 +205,7 @@ describe('Cucumber with two engines', () => {
     expect(hooks).not.toContain('openPage');
     expect(hooks).toContain('PlaywrightFactory.close()');
     expect(hooks).toContain('if (current == null)');
-    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('(the Cucumber @ui scenarios)');
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('runs the Cucumber @ui scenarios');
   });
 });
 

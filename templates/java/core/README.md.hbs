@@ -154,12 +154,17 @@ for example from a git-ignored `.env` file based on `.env.example`; in CI from t
 
 You selected more than one web engine (the list is in `ui.engine` of the properties file). Each engine keeps its own
 page objects, base classes and tests (`ui.<engine>` and `tests.ui.<engine>`), so every engine's smoke test always runs on that
-engine. {{#if has.bdd}}Code that is shared between engines runs on the one engine named by the setting `ui.engine`: the
+engine.
+{{#if has.bdd}}
+Code that is shared between engines runs on the one engine named by the setting `ui.engine`: the
 `@ui` Cucumber scenarios start the browser through `Ui.session()` and use the page objects of that engine
-(`Ui.loginScreen()`). {{/if}}The default is `{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}`; switch it per run, for example
+(`Ui.loginScreen()`). The default is `{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}`; switch it per run, for example
 `./mvnw test -Dui.engine=selenide`, or set it in `src/main/resources/config/<env>.properties`. The allowed values are listed in the comment above `ui.engine`; a value that is not one of
 the selected engines fails the first `@ui` scenario with a message that lists them. `Ui` (package `ui`)
 is the only class that names the engine classes; add new shared steps to it rather than to the engine packages.
+{{else}}
+`ui.Ui` and the `ui.engine` key (default `{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}`, listed in the properties file) are a starting point for tests you want to run on any engine; the generated tests are per engine and do not read it. `Ui` (package `ui`) is the only class that names the engine classes.
+{{/if}}
 
 {{/if}}
 ## Test suites (Maven profiles)
