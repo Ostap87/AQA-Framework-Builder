@@ -131,11 +131,13 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
         placed.owners.push(r.option.id);
         // A pin is management-only unless some option also needs the library itself.
         const managedOnly = placed.artifact.managedOnly === true && artifact.managedOnly === true;
+        if (earlier.version === undefined) earlier.version = version;
         if (placed.artifact.bomManaged && !artifact.bomManaged) {
           // The version-bearing request owns the version property.
           placed.resolved = r;
           placed.artifact = { ...artifact, managedOnly };
-        } else if (placed.artifact.managedOnly !== managedOnly) {
+          earlier.version = version;
+        } else if ((placed.artifact.managedOnly === true) !== managedOnly) {
           placed.artifact = { ...placed.artifact, managedOnly };
         }
         continue;

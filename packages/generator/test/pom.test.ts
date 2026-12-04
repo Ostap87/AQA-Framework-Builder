@@ -449,6 +449,57 @@ describe('buildPom — shared coordinates between options', () => {
     expect(deps(parse(buildPom(r, moduleNamed(r, 'framework-core'), NO_FRAGMENTS))).map((d: X) => d.artifactId)).not.toContain('shared-lib');
   });
 
+  describe('merging several requests of one coordinate', () => {
+    const lib = (over: Partial<MavenArtifact> = {}): MavenArtifact => ({
+      groupId: 'org.example',
+      artifactId: 'merged-lib',
+      ...over,
+    });
+    const IDS = ['playwright', 'selenium', 'selenide'];
+    function requests(...artifacts: MavenArtifact[]): ResolvedProject {
+      const base = resolveWith('single', { web: IDS });
+      let i = 0;
+      const options = base.options.map((o) => {
+        if (!IDS.includes(o.option.id)) return o;
+        const artifact = artifacts[IDS.indexOf(o.option.id)];
+        return artifact ? { ...o, variant: { ...o.variant, version: `${++i}.0.0`, artifacts: [artifact] } } : o;
+      });
+      return { ...base, options };
+    }
+
+    it('a bomManaged request first, then a versioned one: the versioned request owns the property', () => {
+      const r = requests(lib({ bomManaged: true }), lib({ version: '3.2.1' }));
+      const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+      expect(pom.properties['merged-lib.version']).toBe('3.2.1');
+      expect(managed(pom).find((d: X) => d.artifactId === 'merged-lib')).toMatchObject({ version: '${merged-lib.version}' });
+      expect(deps(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+    });
+
+    it('a bomManaged request first does not hide a later version drift', () => {
+      const r = requests(lib({ bomManaged: true }), lib({ version: '1.0.0' }), lib({ version: '2.0.0' }));
+      expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/merged-lib:jar is requested in versions (1\.0\.0 and 2\.0\.0|2\.0\.0 and 1\.0\.0)/);
+    });
+
+    it('a managedOnly pin merged with a regular request is declared as a dependency', () => {
+      for (const pair of [
+        [lib({ version: '1.0.0', managedOnly: true }), lib({ version: '1.0.0' })],
+        [lib({ version: '1.0.0' }), lib({ version: '1.0.0', managedOnly: true })],
+      ]) {
+        const r = requests(...pair);
+        const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+        expect(deps(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+        expect(managed(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+      }
+    });
+
+    it('two managedOnly pins stay management-only', () => {
+      const r = requests(lib({ version: '1.0.0', managedOnly: true }), lib({ version: '1.0.0', managedOnly: true }));
+      const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+      expect(deps(pom).map((d: X) => d.artifactId)).not.toContain('merged-lib');
+      expect(managed(pom).filter((d: X) => d.artifactId === 'merged-lib')).toHaveLength(1);
+    });
+  });
+
   it('still throws when the same coordinate is placed with different versions', () => {
     const r = withShared(shared({ bomManaged: false, version: '1.0.0' }), shared({ bomManaged: false, version: '2.0.0' }));
     expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in versions 1\.0\.0 and 2\.0\.0/);

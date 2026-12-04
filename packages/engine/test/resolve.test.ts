@@ -233,6 +233,10 @@ describe('resolve auto-include rules', () => {
       o('K', 's2', ['L']),
       o('L', 's2'),
       o('M', 's2', ['K']),
+      o('U', 's2', [{ option: 'V', unlessSelected: ['W'] }]),
+      o('V', 's2'),
+      o('W', 's2'),
+      o('X', 's2', ['W']),
     ],
   };
 
@@ -251,6 +255,29 @@ describe('resolve auto-include rules', () => {
       ['C', true],
       ['E', false],
     ]);
+  });
+
+  describe('conditional autoInclude { option, unlessSelected } looks at the explicit selection only', () => {
+    const ids = (s2: string[]) =>
+      resolve(synthetic, { project, structure: 'single', choices: { build: ['java-21'], runner: ['junit6'], s2 } }).options.map(
+        (x) => x.option.id,
+      );
+
+    it('includes the target when the blocker is absent', () => {
+      expect(ids(['U'])).toContain('V');
+    });
+
+    it('excludes the target when the blocker is selected explicitly', () => {
+      expect(ids(['U', 'W'])).not.toContain('V');
+    });
+
+    it('keeps the target when the blocker is only auto-included, whatever the order', () => {
+      for (const s2 of [['U', 'X'], ['X', 'U']]) {
+        const r = ids(s2);
+        expect(r, s2.join()).toContain('V');
+        expect(r, s2.join()).toContain('W');
+      }
+    });
   });
 
   describe('conditional autoInclude { option, ifSelected }', () => {

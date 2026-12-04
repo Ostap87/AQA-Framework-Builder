@@ -65,7 +65,8 @@ export interface Option {
   /**
    * Options added automatically: an id always, or `{ option, ifSelected?, unlessSelected? }` (at least one list)
    * only when `ifSelected` is absent or any of it is selected (explicitly, or auto-included itself), and none of
-   * `unlessSelected` is selected.
+   * `unlessSelected` is selected explicitly by the user (auto-included options do not count, so the outcome does
+   * not depend on the order of evaluation).
    */
   autoInclude?: (OptionId | { option: OptionId; ifSelected?: OptionId[]; unlessSelected?: OptionId[] })[];
   versions: VersionVariant[];

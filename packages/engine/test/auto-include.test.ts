@@ -8,22 +8,28 @@ const sel = (...ids: string[]): ReadonlySet<string> => new Set(ids);
 describe('autoIncludeTargets', () => {
   it('applies a plain entry always and ifSelected when any listed option is selected', () => {
     const o = owner(['p', { option: 'q', ifSelected: ['a', 'b'] }]);
-    expect(autoIncludeTargets(o, sel())).toEqual(['p']);
-    expect(autoIncludeTargets(o, sel('b'))).toEqual(['p', 'q']);
+    expect(autoIncludeTargets(o, sel(), sel())).toEqual(['p']);
+    expect(autoIncludeTargets(o, sel('b'), sel('b'))).toEqual(['p', 'q']);
   });
 
-  it('unlessSelected alone applies while none of the listed options is selected', () => {
+  it('unlessSelected alone applies while none of the listed options is explicitly selected', () => {
     const o = owner([{ option: 'b', unlessSelected: ['c'] }]);
-    expect(autoIncludeTargets(o, sel())).toEqual(['b']);
-    expect(autoIncludeTargets(o, sel('c'))).toEqual([]);
-    expect(autoIncludeTargets(owner([{ option: 'b', unlessSelected: ['c', 'd'] }]), sel('d'))).toEqual([]);
+    expect(autoIncludeTargets(o, sel(), sel())).toEqual(['b']);
+    expect(autoIncludeTargets(o, sel('c'), sel('c'))).toEqual([]);
+    expect(autoIncludeTargets(owner([{ option: 'b', unlessSelected: ['c', 'd'] }]), sel('d'), sel('d'))).toEqual([]);
   });
 
-  it('ifSelected and unlessSelected together are both required', () => {
+  it('unlessSelected ignores options that are only auto-included (order independent)', () => {
+    const o = owner([{ option: 'b', unlessSelected: ['c'] }]);
+    expect(autoIncludeTargets(o, sel('x', 'c'), sel('x'))).toEqual(['b']);
+  });
+
+  it('ifSelected sees auto-included options, unlessSelected only explicit ones', () => {
     const o = owner([{ option: 'b', ifSelected: ['a'], unlessSelected: ['c'] }]);
-    expect(autoIncludeTargets(o, sel('a', 'c'))).toEqual([]);
-    expect(autoIncludeTargets(o, sel('a'))).toEqual(['b']);
-    expect(autoIncludeTargets(o, sel())).toEqual([]);
+    expect(autoIncludeTargets(o, sel('a', 'c'), sel('a', 'c'))).toEqual([]);
+    expect(autoIncludeTargets(o, sel('a'), sel('a'))).toEqual(['b']);
+    expect(autoIncludeTargets(o, sel('a', 'c'), sel('a'))).toEqual(['b']);
+    expect(autoIncludeTargets(o, sel(), sel())).toEqual([]);
   });
 });
 
