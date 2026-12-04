@@ -44,11 +44,9 @@ async function chooseOption(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('radio', { name: new RegExp(name) })).toBeChecked();
 }
 
-/** The Summary row of an option on the Project step (its row header may carry caveat badges after the name). */
+/** The Summary row of an option on the Project step. */
 const summaryRow = (page: Page, option: string) =>
-  page.locator('table.summary tr', {
-    has: page.getByRole('rowheader', { name: new RegExp(`^${option.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }),
-  });
+  page.locator('table.summary tr', { has: page.getByRole('rowheader', { name: option, exact: true }) });
 
 test('the default flow builds a ZIP that is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);

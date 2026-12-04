@@ -46,8 +46,10 @@ describe('Approach step with the bundled catalog', () => {
     expect(caveat().textContent).toContain('⚠');
 
     await open(/Project/);
-    const row = screen.getByRole('rowheader', { name: /^Cucumber \(BDD\)/ }).closest('tr')!;
+    const row = screen.getByRole('rowheader', { name: 'Cucumber (BDD)' }).closest('tr')!;
     expect(within(row).getByRole('img', { name: (n) => WARNING.test(n) }).textContent).toContain('⚠');
+    // The row header stays just the option name (screen readers repeat it on every cell).
+    expect(within(row).getByRole('rowheader').textContent).toBe('Cucumber (BDD)');
     // The other rows carry no caveat.
     expect(screen.getAllByRole('img', { name: /^Caveat:/ })).toHaveLength(1);
   });
@@ -57,7 +59,7 @@ describe('Approach step with the bundled catalog', () => {
     await open(/Test approach/);
     await user.click(screen.getByRole('radio', { name: /Cucumber/ }));
     await open(/Project/);
-    const row = () => screen.getByRole('rowheader', { name: /^Cucumber \(BDD\)/ }).closest('tr')!;
+    const row = () => screen.getByRole('rowheader', { name: 'Cucumber (BDD)' }).closest('tr')!;
     expect(row().textContent).toContain('io.cucumber:cucumber-java:8.1.0');
     expect(row().textContent).not.toContain('7.34.9');
 

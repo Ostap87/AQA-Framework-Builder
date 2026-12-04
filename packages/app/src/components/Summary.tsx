@@ -3,8 +3,8 @@ import type { I18n, MavenArtifact, OptionId, ResolvedOption } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import { CaveatBadges } from './Badges.tsx';
 
-/** The catalog's placeholder for an option without a version of its own (e.g. no library is added). */
-const NO_VERSION = 'n/a';
+/** The catalog's version placeholder for an option that adds no library; shown as a dash only when there are no artifacts. */
+const NO_VERSION_PLACEHOLDER = 'n/a';
 const DASH = '—';
 
 /**
@@ -63,12 +63,13 @@ export function Summary({
         <tbody>
           {options.map(({ option, variant, auto }) => (
             <tr key={option.id}>
-              <th scope="row">
-                {option.name}
+              <th scope="row">{option.name}</th>
+              <td>{variant.version === NO_VERSION_PLACEHOLDER && variant.artifacts.length === 0 ? DASH : variant.version}</td>
+              <td>
+                {t(auto ? 'summary.auto' : 'summary.chosen')}
+                {/* Caveats live in a cell, not in the row header: screen readers repeat the header on every cell. */}
                 <CaveatBadges warnings={warnings[option.id] ?? []} />
-              </th>
-              <td>{variant.version === NO_VERSION ? DASH : variant.version}</td>
-              <td>{t(auto ? 'summary.auto' : 'summary.chosen')}</td>
+              </td>
               <td>
                 {variant.artifacts.length === 0 ? (
                   DASH

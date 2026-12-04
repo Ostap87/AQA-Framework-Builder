@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { defaultSelection, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject } from '@fb/engine';
@@ -57,5 +57,16 @@ describe('Summary: BOM-managed artifacts', () => {
     expect(screen.getByText(/allure-cucumber8-jvm/).closest('code')!.textContent).toBe(
       'io.qameta.allure:allure-cucumber8-jvm (test, version from BOM)',
     );
+  });
+
+  it('shows the dash only for "n/a" without artifacts; an artifact keeps its version, a real version stays', () => {
+    const base = resolved('junit6');
+    const [first] = base.options;
+    const mk = (version: string, artifacts: unknown[]) =>
+      ({ ...first!, variant: { ...first!.variant, version, artifacts } }) as ResolvedProject['options'][number];
+    const artifact = { groupId: 'g', artifactId: 'a', version: 'n/a' };
+    show({ ...base, options: [mk('n/a', []), mk('n/a', [artifact]), mk('21', [])] });
+    const versions = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0]!.textContent);
+    expect(versions).toEqual(['—', 'n/a', '21']);
   });
 });
