@@ -282,7 +282,7 @@
 - ✅ **Рішення R4:** Retrofit не пропонується з Jackson 3 (офіційного конвертера немає); альтернатива — Jackson 2 або Gson.
 - ✅ **Рішення R5:** без JSON-бібліотеки `Json.java` не генерується, а `User` — простий `record`.
 - ✅ **Рішення R6:** приклад Pact перевіряє тіло відповіді як рядок (без залежності від JSON-бібліотеки).
-- 🔵 Нові комбо в harness: `api-*`, `karate-junit6-single`, `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi`, `api-extras-junit5-single`.
+- 🔵 Нові комбо в harness: `api-*`, `karate-junit6-single`, `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi`, `api-extras-junit5-single`, `api-extras-selenium-junit5-multi` (мультимодульний проєкт із вебрушієм і додатками API), `api-clients-selenium-gson-junit6-single` (Selenium з OkHttp, Retrofit і Gson).
 
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
@@ -294,6 +294,6 @@
 ## Відкладені відомі обмеження (план 3b2)
 
 - Karate: шляхи `classpath:` у Windows працюють некоректно; причину не відтворено окремо від генератора, ймовірно, це помилка в Karate (upstream).
-- Абсолютний шлях `/users` у клієнтах відкидає будь-який префікс шляху в базовому URL (наприклад `http://host/api`); префікс слід тримати в шляхах запитів або змінити клієнт.
+- ~~Абсолютний шлях `/users` у клієнтах відкидає префікс шляху в базовому URL~~ — виправлено (фінальний огляд плану 3b2): клієнт Playwright API тепер викликає відносний шлях `users/<id>` з базовим URL, що закінчується на `/`, як і Retrofit; OkHttp і Java HttpClient додають шлях до рядка базового URL, REST Assured додає шлях до `baseUri`.
 - Harness не покриває: Jackson 3.3.0; REST Assured 7 разом з Jackson 3; REST Assured 7 разом із `json-schema-validator`.
 - Karate локально не перевірено на Linux і Java 25 (перевірка — у CI).

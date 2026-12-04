@@ -70,7 +70,9 @@ class UserConsumerPactTest extends BaseTest {
         HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 
         assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("\"id\":1"));
         assertTrue(response.body().contains("demo-user"));
+        assertTrue(response.body().contains("\"displayName\":\"Demo User\""));
     }
 }
 {{/if}}

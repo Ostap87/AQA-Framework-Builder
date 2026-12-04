@@ -17,15 +17,16 @@ details:
     Pact mock server with java.net.http.HttpClient, so it needs no JSON library. Pact JVM 4.7.x has a consumer module
     for JUnit 5 only (au.com.dius.pact.consumer:junit5): there is none for JUnit 6 or TestNG, so the option needs
     JUnit 5. It requires Java 17 or newer and brings Groovy 4.0.33, Kotlin 2.3.21, Netty, Guava and Apache HttpClient 5
-    (the generated POM keeps their versions aligned). When not: you do not control or cannot reach the provider (a
+    (the enforcer's convergence check passes with the REST Assured Groovy BOM; Kotlin is pinned to 2.3.21 when OkHttp or Retrofit is selected, the Netty versions are not aligned). When not: you do not control or cannot reach the provider (a
     contract that nobody verifies gives no protection), or the project is on JUnit 6 or TestNG.
   uk: >-
     Чому обирають: споживач описує, що йому потрібно від API, а згенерований pact-файл дає змогу команді провайдера
     перевірити, що API це досі віддає, тож несумісну зміну помічають до інтеграції. Приклад тесту викликає mock-сервер
     Pact через java.net.http.HttpClient, тому бібліотека JSON не потрібна. У Pact JVM 4.7.x є consumer-модуль лише для
     JUnit 5 (au.com.dius.pact.consumer:junit5): для JUnit 6 чи TestNG його немає, тож опція потребує JUnit 5. Потребує
-    Java 17 або новішої та приносить Groovy 4.0.33, Kotlin 2.3.21, Netty, Guava і Apache HttpClient 5 (згенерований POM
-    вирівнює їхні версії). Коли не підходить: ви не керуєте провайдером або не маєте до нього доступу (контракт, який
+    Java 17 або новішої та приносить Groovy 4.0.33, Kotlin 2.3.21, Netty, Guava і Apache HttpClient 5 (перевірка
+    збіжності enforcer проходить з Groovy BOM REST Assured; Kotlin закріплено на 2.3.21, коли обрано OkHttp або Retrofit,
+    версії Netty не вирівняно). Коли не підходить: ви не керуєте провайдером або не маєте до нього доступу (контракт, який
     ніхто не перевіряє, нічого не захищає), або проєкт на JUnit 6 чи TestNG.
 status: active
 pricing:

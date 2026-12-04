@@ -84,7 +84,8 @@ run. Web combos include `selenide-junit6-single`, `bdd-cucumber-selenide-testng-
 `bdd-cucumber-multiweb-testng-single`, `wdm-selenium-junit6-single` and `bdd-serenity-junit6-selenium-single`.
 
 API combos include `api-only-multi`, `api-clients-junit6-multi`,
-`api-jackson3-junit5-single`, `api-gson-testng-single`, `api-extras-junit5-single`, `karate-junit6-single`,
+`api-jackson3-junit5-single`, `api-gson-testng-single`, `api-extras-junit5-single`, `api-extras-selenium-junit5-multi`,
+`api-clients-selenium-gson-junit6-single`, `karate-junit6-single`,
 `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi` and
 `bdd-cucumber-testng-api-single`.
 
