@@ -640,6 +640,10 @@ input[aria-invalid='true'] {
   border-bottom: 1px solid var(--border-soft);
 }
 
+.summary .badges {
+  margin-inline-start: 0.4rem;
+}
+
 .coordinates {
   margin: 0;
   padding: 0;
