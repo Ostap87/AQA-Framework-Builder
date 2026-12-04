@@ -9,5 +9,15 @@ api.base.url=https://api.{{env}}.example.com
 # stubs; false: they use base.url / api.base.url above.
 demo.sut.enabled=true
 {{/if}}
+{{#if has.multiWeb}}
+{{#if has.bdd}}
+# Web engine that runs the Cucumber @ui scenarios: {{#if has.playwright}}playwright{{#if (or has.selenium has.selenide)}}, {{/if}}{{/if}}{{#if has.selenium}}selenium{{#if has.selenide}}, {{/if}}{{/if}}{{#if has.selenide}}selenide{{/if}}.
+# Switch it with -Dui.engine=<name>.
+{{else}}
+# Web engine for tests that go through ui.Ui: {{#if has.playwright}}playwright{{#if (or has.selenium has.selenide)}}, {{/if}}{{/if}}{{#if has.selenium}}selenium{{#if has.selenide}}, {{/if}}{{/if}}{{#if has.selenide}}selenide{{/if}}.
+# Read by ui.Ui for your own engine-neutral tests, not by the generated tests (those are per engine).
+{{/if}}
+ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}
+{{/if}}
 browser.headless=true
 timeout.seconds=10

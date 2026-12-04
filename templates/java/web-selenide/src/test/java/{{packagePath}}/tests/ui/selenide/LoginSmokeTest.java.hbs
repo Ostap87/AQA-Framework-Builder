@@ -1,0 +1,52 @@
+{{!-- With Cucumber the same check is a scenario (bdd-scenarios). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.selenide;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.ui.selenide.pages.LoginPage;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Logs in to the demo application with Selenide. */
+{{#if has.testng}}
+public class LoginSmokeTest extends SelenideTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Login (Selenide)")
+class LoginSmokeTest extends SelenideTest {
+{{/if}}
+
+    /** Fake demo credentials: the demo SUT accepts any non-empty pair. Real ones belong in environment variables. */
+    private static final String DEMO_USERNAME = "demo-user";
+    private static final String DEMO_PASSWORD = "demo-pass";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a user can log in to the demo application")
+    public void userCanLogIn() {
+        LoginPage login = new LoginPage().open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        assertEquals(login.message(), "Welcome, " + DEMO_USERNAME + "!");
+    }
+{{else}}
+    @Test
+    @DisplayName("a user can log in to the demo application")
+    void userCanLogIn() {
+        LoginPage login = new LoginPage().open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+
+        assertEquals("Welcome, " + DEMO_USERNAME + "!", login.message());
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

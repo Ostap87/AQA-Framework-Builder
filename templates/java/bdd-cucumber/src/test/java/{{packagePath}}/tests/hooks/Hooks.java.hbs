@@ -1,6 +1,15 @@
-{{#if (or has.slf4j-logback here.playwright here.selenium)}}
+{{#if (or has.slf4j-logback here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.hooks;
 
+{{#if has.multiWeb}}
+{{#if (or here.playwright here.selenium here.selenide)}}
+import {{project.basePackage}}.ui.BrowserSession;
+import {{project.basePackage}}.ui.Ui;
+{{#if here.playwright}}
+import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
+{{/if}}
+{{/if}}
+{{else}}
 {{#if here.playwright}}
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
 import com.microsoft.playwright.Page;
@@ -8,23 +17,29 @@ import com.microsoft.playwright.Page;
 {{#if here.selenium}}
 import {{project.basePackage}}.ui.selenium.DriverFactory;
 {{/if}}
+{{#if here.selenide}}
+import {{project.basePackage}}.ui.selenide.SelenideFactory;
+{{/if}}
+{{/if}}
 import io.cucumber.java.After;
 {{#if here.playwright}}
 import io.cucumber.java.AfterAll;
 {{/if}}
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
-{{#if (or here.playwright here.selenium)}}
+{{#if (or here.playwright here.selenium here.selenide)}}
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 {{/if}}
+{{#unless has.multiWeb}}
 {{#if here.selenium}}
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 {{/if}}
+{{/unless}}
 {{#if has.slf4j-logback}}
 import org.slf4j.MDC;
 {{/if}}
@@ -34,8 +49,8 @@ import org.slf4j.MDC;
 {{#if has.slf4j-logback}}
  * The running scenario's name goes into the logging context (see logback-test.xml).
 {{/if}}
-{{#if (or here.playwright here.selenium)}}
- * Scenarios tagged {@code @ui} get a fresh {{#if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
+{{#if (or here.playwright here.selenium here.selenide)}}
+ * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
  * saved as {@code target/screenshots/<scenario>.png} and attached to the scenario, so it appears in the Cucumber
  * HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
 {{/if}}
@@ -56,6 +71,45 @@ public class Hooks {
         MDC.remove(TEST_NAME_KEY);
     }
 {{/if}}
+{{#if has.multiWeb}}
+{{#if (or here.playwright here.selenium here.selenide)}}
+
+    /** Resolved once per scenario in {@link #startBrowser()}; {@code null} when {@code ui.engine} is invalid. */
+    private BrowserSession session;
+
+    @Before("@ui")
+    public void startBrowser() {
+        session = null;
+        BrowserSession started = Ui.session();
+        session = started;
+        started.start();
+    }
+
+    @After("@ui")
+    public void stopBrowser(Scenario scenario) {
+        BrowserSession current = session;
+        session = null;
+        if (current == null) {
+            return;
+        }
+        try {
+            byte[] png = scenario.isFailed() ? current.screenshot() : null;
+            if (png != null) {
+                screenshot(scenario, png);
+            }
+        } finally {
+            current.stop();
+        }
+    }
+{{#if here.playwright}}
+
+    @AfterAll
+    public static void closeBrowser() {
+        PlaywrightFactory.close();
+    }
+{{/if}}
+{{/if}}
+{{else}}
 {{#if here.playwright}}
 
     @Before("@ui")
@@ -99,7 +153,27 @@ public class Hooks {
         }
     }
 {{/if}}
-{{#if (or here.playwright here.selenium)}}
+{{#if here.selenide}}
+
+    @Before("@ui")
+    public void startSelenide() {
+        SelenideFactory.start();
+    }
+
+    @After("@ui")
+    public void quitSelenide(Scenario scenario) {
+        try {
+            byte[] png = scenario.isFailed() ? SelenideFactory.screenshot() : null;
+            if (png != null) {
+                screenshot(scenario, png);
+            }
+        } finally {
+            SelenideFactory.quit();
+        }
+    }
+{{/if}}
+{{/if}}
+{{#if (or here.playwright here.selenium here.selenide)}}
 
     private static void screenshot(Scenario scenario, byte[] png) {
         scenario.attach(png, "image/png", "Screenshot on failure");

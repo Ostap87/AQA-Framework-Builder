@@ -75,17 +75,16 @@ function propertyName(option: Option, artifact: MavenArtifact): string {
 /** Version property name → version, one per distinct library version (the root POM `<properties>`). */
 export function versionProperties(resolved: ResolvedProject): Record<string, string> {
   const props: Record<string, string> = {};
-  for (const { option, variant } of resolved.options) {
-    for (const artifact of variant.artifacts) {
-      if (artifact.bomManaged) continue;
-      const name = propertyName(option, artifact);
-      const version = artifact.version ?? variant.version;
-      const existing = props[name];
-      if (existing !== undefined && existing !== version) {
-        throw new Error(`Version property "${name}" would hold both ${existing} and ${version}.`);
-      }
-      props[name] = version;
+  // allArtifacts keeps one entry per coordinate, so a library two options both bring (selenium-bom) gets one property.
+  for (const { resolved: { option, variant }, artifact } of allArtifacts(resolved)) {
+    if (artifact.bomManaged) continue;
+    const name = propertyName(option, artifact);
+    const version = artifact.version ?? variant.version;
+    const existing = props[name];
+    if (existing !== undefined && existing !== version) {
+      throw new Error(`Version property "${name}" would hold both ${existing} and ${version}.`);
     }
+    props[name] = version;
   }
   return props;
 }
@@ -98,13 +97,41 @@ interface Placed {
 }
 
 function allArtifacts(resolved: ResolvedProject): Placed[] {
-  const seen = new Set<string>();
+  interface Seen {
+    optionId: string;
+    version: string | undefined;
+    scope: string;
+    module: string;
+  }
+  const seen = new Map<string, Seen>();
   const out: Placed[] = [];
   for (const r of resolved.options) {
     for (const artifact of r.variant.artifacts) {
       const key = `${artifact.groupId}:${artifact.artifactId}:${artifact.type ?? 'jar'}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      // A BOM-managed artifact never gets a version in the POM, so the option's version is not a version of it:
+      // only an explicit artifact version is compared.
+      const version = artifact.bomManaged ? artifact.version : (artifact.version ?? r.variant.version);
+      const scope = artifact.scope ?? 'compile';
+      const earlier = seen.get(key);
+      if (earlier !== undefined) {
+        // The same library from two options (e.g. selenium-bom of Selenium and Selenide) is declared once, but only
+        // when both ask for the same version, scope and module: a drift must not silently pick one of them.
+        if (earlier.version !== undefined && version !== undefined && earlier.version !== version) {
+          throw new Error(`${key} is requested in versions ${earlier.version} and ${version}.`);
+        }
+        if (earlier.scope !== scope) {
+          throw new Error(
+            `${key} is requested with scope ${earlier.scope} by ${earlier.optionId} and ${scope} by ${r.option.id}.`,
+          );
+        }
+        if (earlier.module !== r.option.module) {
+          throw new Error(
+            `${key} is requested in module ${earlier.module} by ${earlier.optionId} and ${r.option.module} by ${r.option.id}.`,
+          );
+        }
+        continue;
+      }
+      seen.set(key, { optionId: r.option.id, version, scope, module: r.option.module });
       out.push({ resolved: r, artifact });
     }
   }

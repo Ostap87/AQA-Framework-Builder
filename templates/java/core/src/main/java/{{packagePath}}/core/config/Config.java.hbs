@@ -31,6 +31,20 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.multiWeb}}
+    /**
+     * The web engine for the shared UI code ({@code ui.engine}): {{#if has.playwright}}playwright{{#if (or has.selenium has.selenide)}}, {{/if}}{{/if}}{{#if has.selenium}}selenium{{#if has.selenide}}, {{/if}}{{/if}}{{#if has.selenide}}selenide{{/if}}.
+{{#if has.bdd}}
+     * It runs the Cucumber {@code @ui} scenarios.
+{{else}}
+     * Read by {@code ui.Ui} for your own engine-neutral tests, not by the generated tests.
+{{/if}}
+     */
+    public static String uiEngine() {
+        return ConfigLoader.get("ui.engine", "{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}");
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

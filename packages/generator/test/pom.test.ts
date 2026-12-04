@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { defaultSelection, resolve } from '@fb/engine';
-import type { Catalog, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
+import type { Catalog, MavenArtifact, ModuleKind, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { buildPom, versionProperties } from '../src/pom.ts';
 
@@ -355,6 +355,66 @@ describe('buildPom — multi module, catalog defaults', () => {
 
   it('exposes the version properties used by the root POM', () => {
     expect(versionProperties(r)).toMatchObject({ 'junit.version': '6.1.3', 'rest-assured.version': '6.3.0' });
+  });
+
+  it('declares a library two options share once, and throws when they ask for different versions', () => {
+    const both = resolveWith('single', { web: ['selenium', 'selenide'] });
+    const boms = both.options.flatMap(({ variant }) => variant.artifacts.filter((x) => x.artifactId === 'selenium-bom'));
+    expect(boms).toHaveLength(2);
+    const root = parse(buildPom(both, both.modules, NO_FRAGMENTS));
+    expect(managed(root).filter((d: X) => d.artifactId === 'selenium-bom')).toHaveLength(1);
+    // Drift: the Selenide import now asks for another Selenium line.
+    const original = boms[1]!.version; // the artifact may be shared with the loaded catalog: restore it afterwards
+    boms[1]!.version = '4.0.0';
+    try {
+      expect(() => buildPom(both, both.modules, NO_FRAGMENTS)).toThrow(
+        /org\.seleniumhq\.selenium:selenium-bom:pom is requested in versions 4\.54\.0 and 4\.0\.0/,
+      );
+      expect(() => versionProperties(both)).toThrow(/selenium-bom/);
+    } finally {
+      boms[1]!.version = original;
+    }
+  });
+});
+
+describe('buildPom — shared coordinates between options', () => {
+  const shared = (over: Partial<MavenArtifact> = {}): MavenArtifact => ({
+    groupId: 'org.example',
+    artifactId: 'shared-lib',
+    scope: 'test',
+    bomManaged: true,
+    ...over,
+  });
+  function withShared(first: MavenArtifact, second: MavenArtifact, secondModule?: ModuleKind): ResolvedProject {
+    const both = resolveWith('single', { web: ['selenium', 'selenide'] });
+    const [a, b] = both.options.filter((o) => o.option.id === 'selenium' || o.option.id === 'selenide');
+    const clone = (o: typeof a, artifact: MavenArtifact, version: string, module?: ModuleKind) => ({
+      ...o!,
+      option: { ...o!.option, module: module ?? o!.option.module },
+      variant: { ...o!.variant, version, artifacts: [artifact] },
+    });
+    const options = both.options.map((o) =>
+      o === a ? clone(a, first, '1.0.0') : o === b ? clone(b, second, '2.0.0', secondModule) : o,
+    );
+    return { ...both, options };
+  }
+  const count = (xml: string): number => (xml.match(/<artifactId>shared-lib<\/artifactId>/g) ?? []).length;
+
+  it('does not compare option versions for bomManaged artifacts', () => {
+    const r = withShared(shared(), shared());
+    const xml = buildPom(r, r.modules, NO_FRAGMENTS);
+    expect(count(xml)).toBe(1);
+    expect(() => versionProperties(r)).not.toThrow();
+  });
+
+  it('throws when the same coordinate is placed in different scopes', () => {
+    const r = withShared(shared(), shared({ scope: 'compile' }));
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested with scope test by selen\w+ and compile by selen\w+/);
+  });
+
+  it('throws when the same coordinate is placed in different modules', () => {
+    const r = withShared(shared(), shared(), 'api');
+    expect(() => buildPom(r, r.modules, NO_FRAGMENTS)).toThrow(/shared-lib:jar is requested in module ui by selen\w+ and api by selen\w+/);
   });
 });
 

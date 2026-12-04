@@ -1,0 +1,59 @@
+package {{project.basePackage}}.ui.selenide;
+
+import {{project.basePackage}}.core.config.Config;
+import com.codeborne.selenide.Configuration;
+import com.codeborne.selenide.Selenide;
+import com.codeborne.selenide.WebDriverRunner;
+{{#if has.webdrivermanager}}
+import io.github.bonigarcia.wdm.WebDriverManager;
+{{/if}}
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+import org.openqa.selenium.WebDriver;
+
+/**
+ * Configures Selenide from {@link Config}. Selenide keeps one browser per thread and starts it on the first
+ * {@code Selenide.open(...)}; {@link #start()} only applies the settings, {@link #quit()} closes the browser.
+ * The browser is Chrome, headless unless {@code browser.headless=false}. Selenium Manager (built into Selenium)
+ * finds or downloads a matching driver and, when Chrome is not installed, Chrome for Testing.
+{{#if has.webdrivermanager}}
+ * WebDriverManager sets up the Chrome driver first (it resolves the driver version and caches it).
+{{/if}}
+ */
+public final class SelenideFactory {
+
+    private SelenideFactory() {
+    }
+
+    /** Closes a browser left over from an earlier test and applies the project settings; opens nothing yet. */
+    public static void start() {
+        quit();
+        Configuration.browser = "chrome";
+        Configuration.headless = Config.browserHeadless();
+        Configuration.browserSize = "1280x800";
+        Configuration.timeout = Config.timeoutSeconds() * 1000L;
+        Configuration.reportsFolder = "target/selenide";
+{{#if has.webdrivermanager}}
+        WebDriverManager.chromedriver().setup();
+{{/if}}
+    }
+
+    /** Whether the current thread has a running browser. */
+    public static boolean started() {
+        return WebDriverRunner.hasWebDriverStarted();
+    }
+
+    /** A PNG screenshot of the current page, or {@code null} when no browser is running. */
+    public static byte[] screenshot() {
+        if (!started()) {
+            return null;
+        }
+        WebDriver driver = WebDriverRunner.getWebDriver();
+        return driver instanceof TakesScreenshot ? ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES) : null;
+    }
+
+    /** Closes the current thread's browser, if any. */
+    public static void quit() {
+        Selenide.closeWebDriver();
+    }
+}

@@ -1,0 +1,73 @@
+{{#if has.multiWeb}}
+package {{project.basePackage}}.ui;
+
+import {{project.basePackage}}.core.config.Config;
+{{#if has.playwright}}
+import {{project.basePackage}}.ui.playwright.PlaywrightSession;
+{{/if}}
+{{#if has.selenide}}
+import {{project.basePackage}}.ui.selenide.SelenideSession;
+{{/if}}
+{{#if has.selenium}}
+import {{project.basePackage}}.ui.selenium.SeleniumSession;
+{{/if}}
+
+/**
+ * Entry point of the shared UI layer: gives tests the browser session and page objects of the engine named by
+ * {@code ui.engine}. This is the only place that names the engine classes.
+ */
+public final class Ui {
+
+    private Ui() {
+    }
+
+    /** The engine selected by {@code ui.engine}; an unknown value fails with the list of allowed ones. */
+    public static UiEngine engine() {
+        return UiEngine.from(Config.uiEngine());
+    }
+
+    /** A session object for the selected engine; the browser itself is per thread and lives in the engine's factory. */
+    public static BrowserSession session() {
+        switch (engine()) {
+{{#if has.playwright}}
+            case PLAYWRIGHT:
+                return new PlaywrightSession();
+{{/if}}
+{{#if has.selenium}}
+            case SELENIUM:
+                return new SeleniumSession();
+{{/if}}
+{{#if has.selenide}}
+            case SELENIDE:
+                return new SelenideSession();
+{{/if}}
+            default:
+                throw new IllegalStateException("No session for the selected engine");
+        }
+    }
+{{#if project.includeExamples}}
+
+    /** The login page object of the selected engine, bound to the browser opened by {@link #session()}. */
+    public static LoginScreen loginScreen() {
+        switch (engine()) {
+{{#if has.playwright}}
+            case PLAYWRIGHT:
+                return new {{project.basePackage}}.ui.playwright.pages.LoginPage(
+                        {{project.basePackage}}.ui.playwright.PlaywrightFactory.currentPage());
+{{/if}}
+{{#if has.selenium}}
+            case SELENIUM:
+                return new {{project.basePackage}}.ui.selenium.pages.LoginPage(
+                        {{project.basePackage}}.ui.selenium.DriverFactory.current());
+{{/if}}
+{{#if has.selenide}}
+            case SELENIDE:
+                return new {{project.basePackage}}.ui.selenide.pages.LoginPage();
+{{/if}}
+            default:
+                throw new IllegalStateException("No login page for the selected engine");
+        }
+    }
+{{/if}}
+}
+{{/if}}

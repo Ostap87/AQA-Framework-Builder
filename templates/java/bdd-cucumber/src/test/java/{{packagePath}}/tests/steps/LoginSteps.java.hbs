@@ -1,16 +1,23 @@
 {{#if project.includeExamples}}
-{{#if (or here.playwright here.selenium)}}
+{{#if (or here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.steps;
 
-{{#if here.selenium}}
+{{#if (or here.selenium here.selenide has.multiWeb)}}
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 {{/if}}
 
+{{/if}}
+{{#if has.multiWeb}}
+import {{project.basePackage}}.ui.LoginScreen;
+import {{project.basePackage}}.ui.Ui;
+{{else if here.selenium}}
 import {{project.basePackage}}.ui.selenium.DriverFactory;
 import {{project.basePackage}}.ui.selenium.pages.LoginPage;
+{{else if here.selenide}}
+import {{project.basePackage}}.ui.selenide.pages.LoginPage;
 {{else}}
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
@@ -21,17 +28,21 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 /**
- * Steps of {@code login.feature}: every action goes through the {@link LoginPage} page object. The {{#if here.selenium}}browser{{else}}page{{/if}} is
+ * Steps of {@code login.feature}: every action goes through the {{#if has.multiWeb}}{@link LoginScreen} of the engine set in {@code ui.engine}{{else}}{@link LoginPage} page object{{/if}}. The {{#if (or here.selenium here.selenide has.multiWeb)}}browser{{else}}page{{/if}} is
  * opened and closed by the {@code @ui} hooks ({@code tests.hooks.Hooks}).
  */
 public class LoginSteps {
 
-    private LoginPage login;
+    private {{#if has.multiWeb}}LoginScreen{{else}}LoginPage{{/if}} login;
 
     @Given("the login page is open")
     public void theLoginPageIsOpen() {
-{{#if here.selenium}}
+{{#if has.multiWeb}}
+        login = Ui.loginScreen().open();
+{{else if here.selenium}}
         login = new LoginPage(DriverFactory.current()).open();
+{{else if here.selenide}}
+        login = new LoginPage().open();
 {{else}}
         login = new LoginPage(PlaywrightFactory.currentPage()).open();
 {{/if}}
@@ -44,11 +55,11 @@ public class LoginSteps {
 
     @Then("the message {string} is shown")
     public void theMessageIsShown(String message) {
-{{#if here.selenium}}
+{{#if (or here.selenium here.selenide has.multiWeb)}}
 {{#if has.testng}}
-        assertEquals(login.message(), message);
+        assertEquals(login.{{#if has.multiWeb}}messageText{{else}}message{{/if}}(), message);
 {{else}}
-        assertEquals(message, login.message());
+        assertEquals(message, login.{{#if has.multiWeb}}messageText{{else}}message{{/if}}());
 {{/if}}
 {{else}}
         PlaywrightAssertions.assertThat(login.message()).hasText(message);

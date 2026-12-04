@@ -1,11 +1,18 @@
 {{#if project.includeExamples}}
 package {{project.basePackage}}.ui.playwright.pages;
 
+{{#if has.multiWeb}}
+import {{project.basePackage}}.ui.LoginScreen;
+{{/if}}
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 
-/** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
-public final class LoginPage extends BasePage {
+/**
+ * The login page ({@code /login.html}). Actions return the page object, so calls can be chained.
+ * Locators follow what a user sees (role, label), so they survive markup changes.
+ */
+public final class LoginPage extends BasePage{{#if has.multiWeb}} implements LoginScreen{{/if}} {
 
     private final Locator username;
     private final Locator password;
@@ -14,18 +21,20 @@ public final class LoginPage extends BasePage {
 
     public LoginPage(Page page) {
         super(page);
-        this.username = page.locator("#username");
-        this.password = page.locator("#password");
-        this.loginButton = page.locator("#login-button");
-        this.message = page.locator("#message");
+        this.username = page.getByLabel("Username");
+        this.password = page.getByLabel("Password");
+        this.loginButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"));
+        this.message = page.getByRole(AriaRole.STATUS);
     }
 
-    public LoginPage open() {
+{{#if has.multiWeb}}    @Override
+{{/if}}    public LoginPage open() {
         navigate("/login.html");
         return this;
     }
 
-    public LoginPage loginAs(String user, String secret) {
+{{#if has.multiWeb}}    @Override
+{{/if}}    public LoginPage loginAs(String user, String secret) {
         username.fill(user);
         password.fill(secret);
         loginButton.click();
@@ -36,5 +45,14 @@ public final class LoginPage extends BasePage {
     public Locator message() {
         return message;
     }
+{{#if has.multiWeb}}
+
+    /** Waits for the status message shown after a login attempt and returns its text. */
+    @Override
+    public String messageText() {
+        message.waitFor();
+        return message.innerText();
+    }
+{{/if}}
 }
 {{/if}}

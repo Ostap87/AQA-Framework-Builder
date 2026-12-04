@@ -22,10 +22,14 @@ const SLICE_IDS = [
   'junit6',
   'playwright',
   'rest-assured',
+  'selenide',
   'selenium',
+  'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'stagehand',
   'testng',
+  'webdrivermanager',
 ];
 
 describe('real java catalog slice', () => {
@@ -35,7 +39,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 19 slice options', async () => {
+  it('contains exactly the 23 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -55,14 +59,14 @@ describe('real java catalog slice', () => {
       ['build', 'single', true],
       ['runner', 'single', true],
       ['approach', 'single', true],
-      ['web', 'single', false],
+      ['web', 'multi', false],
       ['api', 'multi', false],
       ['assertions', 'multi', false],
       ['logging', 'single', false],
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.1');
+    expect(catalog.catalogVersion).toBe('2026.12.2');
     expect(catalog.language).toBe('java');
   });
 
@@ -182,9 +186,28 @@ describe('real java catalog slice', () => {
     );
     // The Cucumber 8 variants (JUnit 6 and TestNG) carry the jackson-bom import.
     expect(pinned.filter(([id, , ga]) => id === 'cucumber' && ga === 'com.fasterxml.jackson:jackson-bom')).toHaveLength(2);
+    // jackson-annotations is released per minor line only (2.21, not 2.21.9), so it matches the minor of jackson2.
+    const jackson2Minors = new Set([...jackson2Versions].map((v) => v.split('.').slice(0, 2).join('.')));
     for (const [id, variant, ga, version] of pinned) {
-      expect(jackson2Versions.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
+      const allowed = ga === 'com.fasterxml.jackson.core:jackson-annotations' ? jackson2Minors : jackson2Versions;
+      expect(allowed.has(version!), `${id} ${variant} ${ga} ${version}`).toBe(true);
     }
+  });
+
+  it('keeps one Selenium line: every selenium-bom import is on the version of the selenium option', async () => {
+    // Selenide (and Serenity) set the selenium-bom version per artifact, Selenium takes the variant version; the
+    // generator writes one import, so a drift would silently pick one of them.
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const selenium = catalog.options.find((o) => o.id === 'selenium');
+    const seleniumVersions = new Set(selenium?.versions.map((v) => v.version));
+    expect(seleniumVersions.size).toBe(1);
+    const boms = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) =>
+        v.artifacts.filter((a) => a.artifactId === 'selenium-bom').map((a) => [o.id, a.version ?? v.version] as const),
+      ),
+    );
+    expect(boms.map(([id]) => id).sort()).toEqual(['selenide', 'selenium']);
+    for (const [id, version] of boms) expect(seleniumVersions.has(version), `${id} ${version}`).toBe(true);
   });
 
   describe('option texts describe only what is generated', () => {

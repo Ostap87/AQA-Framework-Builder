@@ -1,0 +1,53 @@
+id: selenium-jupiter
+step: web
+name: Selenium-Jupiter
+summary:
+  en: >-
+    Selenium-Jupiter is a JUnit extension that injects WebDriver objects into test parameters.
+    It is added as a test dependency; the generated tests do not use it.
+  uk: >-
+    Selenium-Jupiter — це розширення JUnit, що передає об'єкти WebDriver у параметри тестів.
+    Воно додається як залежність для тестів; згенеровані тести його не використовують.
+details:
+  en: >-
+    Why chosen: the extension creates and closes browsers for you, including Docker and remote
+    browsers, and fits teams that write plain JUnit tests with Selenium. Apache-2.0. Version 6 is
+    built for JUnit 6. When not: it does not run with JUnit 5 or TestNG, and it works only together
+    with Selenium. Only the dependency is added; the generated smoke tests still use the DriverFactory.
+  uk: >-
+    Чому обирають: розширення саме створює й закриває браузери, зокрема Docker і віддалені, та
+    підходить командам, які пишуть звичайні JUnit-тести із Selenium. Apache-2.0. Версія 6 зібрана
+    під JUnit 6. Коли не підходить: не працює з JUnit 5 чи TestNG і діє лише разом із Selenium.
+    Додається лише залежність; згенеровані smoke-тести і далі використовують DriverFactory.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: tests-ui
+constraints:
+  - type: requiresAnyOf
+    options: [junit6]
+    reason:
+      en: Selenium-Jupiter 6 is built for JUnit 6 and does not run with JUnit 5 or TestNG.
+      uk: Selenium-Jupiter 6 зібрано під JUnit 6, і він не працює з JUnit 5 чи TestNG.
+    fixStep: runner
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: Selenium-Jupiter injects Selenium WebDriver objects, so it needs Selenium as a web engine.
+      uk: Selenium-Jupiter передає об'єкти Selenium WebDriver, тому йому потрібен Selenium як вебрушій.
+    fixStep: web
+versions:
+  - label: current
+    version: 6.3.2
+    artifacts:
+      - groupId: io.github.bonigarcia
+        artifactId: selenium-jupiter
+        scope: test
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/github/bonigarcia/selenium-jupiter/maven-metadata.xml
+  - https://bonigarcia.dev/selenium-jupiter/
+docsUrl: https://bonigarcia.dev/selenium-jupiter/

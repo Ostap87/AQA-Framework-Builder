@@ -449,12 +449,10 @@ describe('includeExamples: false', () => {
 });
 
 describe('option combinations', () => {
-  it('Playwright and Selenium together are rejected: the web step is single-select in Plan 1 (R15)', () => {
+  it('Playwright and Selenium together are a valid selection: the web step is multi-select', () => {
     const base = defaultSelection(catalog, project);
     const selection: Selection = { ...base, choices: { ...base.choices, web: ['playwright', 'selenium'] } };
-    expect(validateSelection(catalog, selection)).toContainEqual(
-      expect.objectContaining({ code: 'SINGLE_SELECT_MULTIPLE', stepId: 'web' }),
-    );
+    expect(validateSelection(catalog, selection)).toEqual([]);
   });
 
   it('API only, multi-module: no UI code, api-tests promoted to the root', () => {
@@ -495,5 +493,52 @@ describe('generate — Allure adapter for Cucumber', () => {
   it('adds no Allure adapter without Allure, and no Cucumber adapter without Cucumber', () => {
     expect(pomText({ approach: ['cucumber'], reports: [] })).not.toContain('allure-cucumber');
     expect(pomText({ approach: ['classic'], reports: ['allure'] })).not.toContain('allure-cucumber');
+  });
+});
+
+describe('web extras: WebDriverManager, Selenium-Jupiter, stagehand', () => {
+  const factory = (tree: FileTree) => text(tree, `${MAIN}/ui/selenium/DriverFactory.java`);
+  const build = (web: string[]) => generate(resolveWith('single', { web }), templates, META);
+
+  it('wires WebDriverManager into the Selenium DriverFactory before the driver is created', () => {
+    const tree = build(['selenium', 'webdrivermanager']);
+    const source = factory(tree);
+    expect(source).toContain('WebDriverManager.chromedriver().setup();');
+    expect(source.indexOf('WebDriverManager.chromedriver().setup();')).toBeLessThan(source.indexOf('new ChromeDriver('));
+    expect(source).toContain('import io.github.bonigarcia.wdm.WebDriverManager;');
+    expect(text(tree, 'pom.xml')).toContain('<artifactId>webdrivermanager</artifactId>');
+  });
+
+  it('leaves the DriverFactory without WebDriverManager when it is not selected', () => {
+    const tree = build(['selenium']);
+    expect(factory(tree)).not.toContain('WebDriverManager');
+    expect(text(tree, 'pom.xml')).not.toContain('webdrivermanager');
+  });
+
+  it('Selenium-Jupiter is a test dependency and adds no template file', () => {
+    const tree = build(['selenium', 'selenium-jupiter']);
+    expect(text(tree, 'pom.xml')).toMatch(/<artifactId>selenium-jupiter<\/artifactId>\s*<scope>test<\/scope>/);
+    expect(paths(tree)).toEqual(paths(build(['selenium'])));
+  });
+
+  it('stagehand is a dependency and adds no template file', () => {
+    const tree = build(['playwright', 'stagehand']);
+    expect(text(tree, 'pom.xml')).toContain('<artifactId>stagehand</artifactId>');
+    expect(paths(tree)).toEqual(paths(build(['playwright'])));
+  });
+});
+
+describe('Playwright LoginPage locators are role-first', () => {
+  const PW_LOGIN = `${MAIN}/ui/playwright/pages/LoginPage.java`;
+
+  it('locates fields by label, the button and the status by role', () => {
+    const tree = generate(resolveWith('single'), templates, META);
+    const source = text(tree, PW_LOGIN);
+    expect(source).toContain('page.getByLabel("Username")');
+    expect(source).toContain('page.getByLabel("Password")');
+    expect(source).toContain('page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"))');
+    expect(source).toContain('page.getByRole(AriaRole.STATUS)');
+    expect(source).toContain('import com.microsoft.playwright.options.AriaRole;');
+    expect(source).not.toContain('page.locator("#');
   });
 });

@@ -1,0 +1,50 @@
+id: stagehand
+step: web
+name: stagehand
+summary:
+  en: >-
+    stagehand is a small library with helpers for Playwright for Java page objects. It is added as
+    a dependency only; the generated page objects do not use it.
+  uk: >-
+    stagehand — це невелика бібліотека допоміжних засобів для page object-ів Playwright for Java.
+    Вона додається лише як залежність; згенеровані page object-и її не використовують.
+details:
+  en: >-
+    Why chosen: it helps teams that want to build Playwright page objects with its annotations
+    and helpers. MIT. When not: there has been no release or commit since June 2022, so it may lag
+    behind current Playwright versions, and it works only together with Playwright, which stays a
+    separate dependency of the project.
+  uk: >-
+    Чому обирають: допомагає командам, які хочуть будувати page object-и Playwright за допомогою
+    її анотацій і допоміжних засобів. MIT. Коли не підходить: з червня 2022 року не було ні релізу,
+    ні коміту, тож вона може відставати від поточних версій Playwright і працює лише разом із
+    Playwright, який лишається окремою залежністю проєкту.
+status: deprecated
+deprecatedNote:
+  en: No release or commit since June 2022.
+  uk: Жодного релізу чи коміту з червня 2022 року.
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: ui
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: stagehand builds on Playwright for Java, so it needs Playwright as a web engine.
+      uk: stagehand побудована на Playwright for Java, тому їй потрібен Playwright як вебрушій.
+    fixStep: web
+versions:
+  - label: current
+    version: 2.1.0
+    artifacts:
+      - groupId: io.github.uchagani
+        artifactId: stagehand
+        scope: compile
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/github/uchagani/stagehand/maven-metadata.xml
+  - https://github.com/uchagani/stagehand
+docsUrl: https://github.com/uchagani/stagehand

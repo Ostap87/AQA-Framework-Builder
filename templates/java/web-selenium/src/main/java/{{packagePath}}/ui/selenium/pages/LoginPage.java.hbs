@@ -1,11 +1,14 @@
 {{#if project.includeExamples}}
 package {{project.basePackage}}.ui.selenium.pages;
 
+{{#if has.multiWeb}}
+import {{project.basePackage}}.ui.LoginScreen;
+{{/if}}
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
 /** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
-public final class LoginPage extends BasePage {
+public final class LoginPage extends BasePage{{#if has.multiWeb}} implements LoginScreen{{/if}} {
 
     private static final By USERNAME = By.id("username");
     private static final By PASSWORD = By.id("password");
@@ -16,12 +19,14 @@ public final class LoginPage extends BasePage {
         super(driver);
     }
 
-    public LoginPage open() {
+{{#if has.multiWeb}}    @Override
+{{/if}}    public LoginPage open() {
         navigate("/login.html");
         return this;
     }
 
-    public LoginPage loginAs(String user, String secret) {
+{{#if has.multiWeb}}    @Override
+{{/if}}    public LoginPage loginAs(String user, String secret) {
         visible(USERNAME).sendKeys(user);
         visible(PASSWORD).sendKeys(secret);
         visible(LOGIN_BUTTON).click();
@@ -32,5 +37,12 @@ public final class LoginPage extends BasePage {
     public String message() {
         return visible(MESSAGE).getText();
     }
+{{#if has.multiWeb}}
+
+    @Override
+    public String messageText() {
+        return message();
+    }
+{{/if}}
 }
 {{/if}}

@@ -15,7 +15,8 @@ details:
     JUnit 6 support, and TestNG has no built-in integration, so for both runners the generator creates
     its own base class PlaywrightTest: it manages the browser lifecycle and takes a screenshot when a
     test fails (a JUnit extension or a TestNG listener). When not: you need Selenium Grid (it serves Selenium
-    and Selenide only) or mobile tests with Appium, whose Java client builds on Selenium.
+    and Selenide only) or mobile tests with Appium, whose Java client builds on Selenium. Several web
+    engines can be combined in one project.
   uk: >-
     Чому обирають: рушій за замовчуванням на кроці Web UI, ліцензія Apache-2.0, працює на Java 8
     і новіших. Інтеграція з раннером: офіційна анотація @UsePlaywright зібрана під JUnit 5 і не має
@@ -23,7 +24,7 @@ details:
     генератор створює власний базовий клас PlaywrightTest: він керує життєвим циклом браузера й
     робить скриншот, коли тест падає (через JUnit-розширення або TestNG-listener). Коли не підходить:
     потрібен Selenium Grid (він працює лише із Selenium і Selenide) або мобільні тести через Appium,
-    Java-клієнт якого побудований на Selenium.
+    Java-клієнт якого побудований на Selenium. У проєкті можна поєднувати кілька вебрушіїв.
 status: active
 pricing:
   model: free
@@ -41,6 +42,7 @@ versions:
         scope: compile
 templates:
   - web-playwright
+  - web-shared
 verifiedAt: "2026-12-03"
 sourceUrls:
   - https://playwright.dev/java/docs/intro
