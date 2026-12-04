@@ -1,5 +1,6 @@
 {{#if project.includeExamples}}
-{{#if here.rest-assured}}
+{{!-- Calls the first client of this module in the order rest-assured, retrofit, okhttp, java-httpclient (playwright-api is added with its service). --}}
+{{#if (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
 package {{project.basePackage}}.tests.steps;
 
 {{#if has.testng}}
@@ -10,16 +11,35 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
 
+{{#if here.rest-assured}}
 import {{project.basePackage}}.api.ApiClient;
 import {{project.basePackage}}.api.models.User;
 import {{project.basePackage}}.api.services.UserService;
+{{else if here.retrofit}}
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.retrofit.RetrofitUserService;
+{{else if here.okhttp}}
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.okhttp.OkHttpUserService;
+{{else}}
+import {{project.basePackage}}.api.httpclient.HttpClientUserService;
+import {{project.basePackage}}.api.models.User;
+{{/if}}
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-/** Steps of {@code users.feature}: calls go through {@link UserService}. Cucumber creates a new instance per scenario. */
+/** Steps of {@code users.feature}: calls go through the users service of the API client ({{#if here.rest-assured}}REST Assured{{else if here.retrofit}}Retrofit{{else if here.okhttp}}OkHttp{{else}}Java HttpClient{{/if}}). Cucumber creates a new instance per scenario. */
 public class UserSteps {
 
+{{#if here.rest-assured}}
     private final UserService users = new UserService(ApiClient.create());
+{{else if here.retrofit}}
+    private final RetrofitUserService users = RetrofitUserService.create();
+{{else if here.okhttp}}
+    private final OkHttpUserService users = OkHttpUserService.create();
+{{else}}
+    private final HttpClientUserService users = HttpClientUserService.create();
+{{/if}}
     private User user;
 
     @When("the user with id {long} is requested")

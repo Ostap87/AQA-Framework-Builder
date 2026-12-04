@@ -21,6 +21,7 @@ details:
     5.x, Java 8) as the previous one. REST Assured 7.0 needs explicit path-engine modules, so the newer
     variant also adds json-path-gpath and xml-path-gpath to keep the 6.x path syntax. When not: if you move to 7.x right away, pick the newer variant
     and follow the UpgradeToRestAssured7 OpenRewrite recipe.
+    The JSON library can be Jackson 2 (the default), Jackson 3 or Gson; version 5.5.7 does not support Jackson 3.
   uk: >-
     Чому обирають: активно розвивається, ліцензія Apache-2.0, а HTTP-запити й відповіді можна
     прикріплювати до звіту Allure через фільтр AllureRestAssured. За замовчуванням — 6.3.0, бо
@@ -29,6 +30,7 @@ details:
     Java 8) — як попередня. REST Assured 7.0 потребує явно підключених модулів path-рушіїв, тому
     новіша версія додає json-path-gpath і xml-path-gpath, щоб зберегти синтаксис шляхів 6.x. Коли не підходить: якщо одразу переходите на 7.x, оберіть новішу версію
     й скористайтеся OpenRewrite-рецептом UpgradeToRestAssured7.
+    Бібліотека JSON може бути Jackson 2 (за замовчуванням), Jackson 3 або Gson; версія 5.5.7 не підтримує Jackson 3.
 status: active
 pricing:
   model: free

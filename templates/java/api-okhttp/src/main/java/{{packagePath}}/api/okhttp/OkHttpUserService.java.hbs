@@ -1,0 +1,43 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.api.okhttp;
+
+import {{project.basePackage}}.api.ApiTarget;
+import {{project.basePackage}}.api.Json;
+import {{project.basePackage}}.api.models.User;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
+/** Calls of the users API ({@code /users}) with OkHttp. */
+public final class OkHttpUserService {
+
+    private final OkHttpClient client = new OkHttpClient();
+    private final String baseUrl;
+
+    private OkHttpUserService(String baseUrl) {
+        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+    }
+
+    /** A service for the configured target (see {@link ApiTarget#baseUrl()}). */
+    public static OkHttpUserService create() {
+        return new OkHttpUserService(ApiTarget.baseUrl());
+    }
+
+    /** {@code GET /users/{id}}; fails unless the status is 200. */
+    public User getUser(long id) {
+        HttpUrl url = HttpUrl.get(baseUrl + "/users/" + id);
+        Request request = new Request.Builder().url(url).header("Accept", "application/json").get().build();
+        try (Response response = client.newCall(request).execute()) {
+            if (response.code() != 200) {
+                throw new IllegalStateException("GET /users/" + id + " returned status " + response.code());
+            }
+            return Json.fromJson(response.body().string(), User.class);
+        } catch (IOException e) {
+            throw new UncheckedIOException("GET /users/" + id + " failed", e);
+        }
+    }
+}
+{{/if}}

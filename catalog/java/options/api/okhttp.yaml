@@ -1,0 +1,70 @@
+id: okhttp
+step: api
+name: OkHttp
+summary:
+  en: >-
+    OkHttp 4.12.0, a widely used HTTP client with interceptors and connection pooling. The generator creates an
+    OkHttpUserService that reads JSON with the project's JSON library. WireMock 3.13.2 serves local API stubs, so
+    the example test needs no real backend.
+  uk: >-
+    OkHttp 4.12.0 — поширений HTTP-клієнт із перехоплювачами та пулом з'єднань. Генератор створює OkHttpUserService,
+    який читає JSON бібліотекою JSON проєкту. WireMock 3.13.2 піднімає локальні заглушки API, тож приклад тесту не
+    потребує справжнього бекенду.
+details:
+  en: >-
+    Why chosen: Apache-2.0, small API, interceptors for logging and authentication, and it is the client Retrofit uses,
+    so the two combine without a second HTTP stack. Version 4.12.0 is offered, not 5.5.1: on Maven the 5.x line needs
+    the okhttp-jvm artifact (the plain okhttp artifact is empty there), and Retrofit 3.0.0 pulls okhttp 4.12.0, so both
+    together would put duplicate classes on the classpath. When not: you want a fluent assertion DSL (REST Assured) or
+    a typed interface per API (Retrofit); with OkHttp you build requests and check the status yourself.
+  uk: >-
+    Чому обирають: Apache-2.0, невеликий API, перехоплювачі для логування й автентифікації, а ще це клієнт, який
+    використовує Retrofit, тож разом вони не створюють другого HTTP-стека. Пропонується 4.12.0, а не 5.5.1: у Maven
+    лінійці 5.x потрібен артефакт okhttp-jvm (звичайний okhttp там порожній), а Retrofit 3.0.0 тягне okhttp 4.12.0,
+    тож разом вони дали б дублікати класів у classpath. Коли не підходить: потрібен fluent-DSL для перевірок
+    (REST Assured) або типізований інтерфейс для кожного API (Retrofit); з OkHttp запити будують і статус
+    перевіряють самі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: api
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+versions:
+  - label: current
+    version: 4.12.0
+    artifacts:
+      - groupId: com.squareup.okhttp3
+        artifactId: okhttp
+        scope: compile
+      # OkHttp 4.12.0 pulls kotlin-stdlib-jdk8 1.8.21 (and, through okio, 1.9.10) and Retrofit 3.0.0 pulls kotlin-stdlib 2.1.21; the
+      # enforcer's convergence rule fails on that. These pins (managedOnly: only a dependencyManagement entry, never a direct
+      # dependency) put the Kotlin standard library on one version: 2.3.21, the highest any catalog option requests (Pact 4.7.7).
+      # Retrofit and OkHttp declare the same pins (identical coordinates are written once). Re-check them when either library or Pact is updated.
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+templates:
+  - api-common
+  - api-okhttp
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml
+  - https://raw.githubusercontent.com/square/okhttp/master/README.md
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+docsUrl: https://github.com/square/okhttp

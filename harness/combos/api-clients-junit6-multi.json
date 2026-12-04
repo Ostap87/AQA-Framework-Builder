@@ -1,0 +1,51 @@
+{
+  "project": {
+    "name": "API Clients Multi",
+    "artifactId": "api-clients-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.apiclients",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "REST Assured, Retrofit, OkHttp and Java HttpClient in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured",
+      "retrofit",
+      "okhttp",
+      "java-httpclient"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -20,10 +20,13 @@ const SLICE_IDS = [
   'java-17',
   'java-21',
   'java-25',
+  'java-httpclient',
   'junit5',
   'junit6',
+  'okhttp',
   'playwright',
   'rest-assured',
+  'retrofit',
   'selenide',
   'selenium',
   'selenium-jupiter',
@@ -41,7 +44,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 25 slice options', async () => {
+  it('contains exactly the 28 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

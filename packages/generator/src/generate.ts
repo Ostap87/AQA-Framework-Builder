@@ -170,6 +170,11 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Derived flag: at least two web UI engines are selected, so the shared engine layer (ui.Ui) is generated.
   if ((['playwright', 'selenium', 'selenide'] as const).filter((id) => has[id]).length >= 2) has['multiWeb'] = true;
 
+  // Derived flag: at least one HTTP API client is selected (the shared API layer, stubs and BDD API steps exist).
+  if ((['rest-assured', 'retrofit', 'okhttp', 'java-httpclient', 'playwright-api'] as const).some((id) => has[id])) {
+    has['httpApi'] = true;
+  }
+
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();
   const here = (module: ModuleNode): Record<string, boolean> => {

@@ -1,0 +1,157 @@
+id: retrofit
+step: api
+name: Retrofit
+summary:
+  en: >-
+    Retrofit 3.0.0, a type-safe HTTP client: the API is an annotated Java interface (UsersApi). The generator creates a
+    RetrofitUserService with the converter for the project's JSON library (Jackson 2 or Gson). WireMock 3.13.2 serves
+    local API stubs, so the example test needs no real backend.
+  uk: >-
+    Retrofit 3.0.0 — типобезпечний HTTP-клієнт: API описують анотованим Java-інтерфейсом (UsersApi). Генератор створює
+    RetrofitUserService із конвертером для бібліотеки JSON проєкту (Jackson 2 або Gson). WireMock 3.13.2 піднімає
+    локальні заглушки API, тож приклад тесту не потребує справжнього бекенду.
+details:
+  en: >-
+    Why chosen: Apache-2.0, each endpoint is a method of an interface (@GET, @POST, @Path), so the API layer stays short
+    and readable; it runs on OkHttp 4.12.0. 3.0.0 is the current release, 2.12.0 is offered as the previous one. The JSON
+    converter follows your JSON library: converter-jackson with Jackson 2 (the default) or converter-gson with Gson.
+    When not: you choose Jackson 3, because Retrofit has no Jackson 3 converter (pick Jackson 2 or Gson, or use OkHttp
+    or Java HttpClient); or you want a fluent assertion DSL (REST Assured).
+  uk: >-
+    Чому обирають: Apache-2.0, кожна кінцева точка — метод інтерфейсу (@GET, @POST, @Path), тож шар API лишається
+    коротким і читабельним; працює поверх OkHttp 4.12.0. 3.0.0 — поточний випуск, 2.12.0 пропонується як попередня
+    версія. Конвертер JSON залежить від вашої бібліотеки JSON: converter-jackson з Jackson 2 (за замовчуванням) або
+    converter-gson з Gson. Коли не підходить: ви обрали Jackson 3, бо в Retrofit немає конвертера Jackson 3 (оберіть
+    Jackson 2 чи Gson або скористайтеся OkHttp чи Java HttpClient); або потрібен fluent-DSL для перевірок
+    (REST Assured).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [jackson3]
+    reason:
+      en: Retrofit has no Jackson 3 converter; use Jackson 2 or Gson with Retrofit, or choose OkHttp, Java HttpClient or REST Assured with Jackson 3.
+      uk: У Retrofit немає конвертера Jackson 3; із Retrofit використовуйте Jackson 2 або Gson, або оберіть OkHttp, Java HttpClient чи REST Assured із Jackson 3.
+    fixStep: api
+    alternatives: [okhttp, java-httpclient, rest-assured]
+depth: full
+module: api
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+versions:
+  # Each label appears twice: the JSON converter follows the JSON library (no Jackson 3 converter exists).
+  - label: current
+    version: 3.0.0
+    requiresAnyOf: [jackson2]
+    artifacts:
+      - groupId: com.squareup.retrofit2
+        artifactId: retrofit
+        scope: compile
+      - groupId: com.squareup.retrofit2
+        artifactId: converter-jackson
+        scope: compile
+      # OkHttp 4.12.0 pulls kotlin-stdlib-jdk8 1.8.21 (and, through okio, 1.9.10) and Retrofit 3.0.0 pulls kotlin-stdlib 2.1.21; the
+      # enforcer's convergence rule fails on that. These pins (managedOnly: only a dependencyManagement entry, never a direct
+      # dependency) put the Kotlin standard library on one version: 2.3.21, the highest any catalog option requests (Pact 4.7.7).
+      # Retrofit and OkHttp declare the same pins (identical coordinates are written once). Re-check them when either library or Pact is updated.
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+  - label: current
+    version: 3.0.0
+    requiresAnyOf: [gson]
+    artifacts:
+      - groupId: com.squareup.retrofit2
+        artifactId: retrofit
+        scope: compile
+      - groupId: com.squareup.retrofit2
+        artifactId: converter-gson
+        scope: compile
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+  - label: previous
+    version: 2.12.0
+    requiresAnyOf: [jackson2]
+    artifacts:
+      - groupId: com.squareup.retrofit2
+        artifactId: retrofit
+        scope: compile
+      - groupId: com.squareup.retrofit2
+        artifactId: converter-jackson
+        scope: compile
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+  - label: previous
+    version: 2.12.0
+    requiresAnyOf: [gson]
+    artifacts:
+      - groupId: com.squareup.retrofit2
+        artifactId: retrofit
+        scope: compile
+      - groupId: com.squareup.retrofit2
+        artifactId: converter-gson
+        scope: compile
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+templates:
+  - api-common
+  - api-retrofit
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/squareup/retrofit2/retrofit/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/squareup/retrofit2/retrofit/3.0.0/retrofit-3.0.0.pom
+  - https://repo1.maven.org/maven2/com/squareup/retrofit2/converter-jackson/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/squareup/retrofit2/converter-gson/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+docsUrl: https://github.com/square/retrofit

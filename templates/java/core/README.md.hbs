@@ -28,7 +28,7 @@ Windows (PowerShell or Command Prompt):
 
 {{#if project.includeExamples}}
 The smoke tests need no external system: they run against an embedded demo application (`DemoSut`, a JDK HTTP
-server on a free local port){{#if has.rest-assured}} and local API stubs (WireMock){{/if}}.
+server on a free local port){{#if has.httpApi}} and local API stubs (WireMock){{/if}}.
 {{else}}
 The project was generated without example tests: the smoke suite checks the framework configuration
 (`FrameworkSmokeTest`) and needs no external system. Add your own tests as described under "Project structure".
@@ -67,11 +67,34 @@ Selenium WebDriver setup (`DriverFactory`) and page objects are in `ui.selenium`
 {{#if has.selenide}}
 Selenide setup (`SelenideFactory`) and page objects are in `ui.selenide`{{#unless has.bdd}}, its tests in `tests.ui.selenide`{{/unless}}.
 {{/if}}
+{{#if has.httpApi}}
+The API clients, services and models are in `api`, the local API stubs (`ApiStubs`) in `core`{{#unless has.bdd}}, the API
+tests in `tests.api` (one package per client){{/unless}}. `api.ApiTarget` gives every client the base URL of the API under test.
 {{#if has.rest-assured}}
-The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`{{#unless has.bdd}}, the API
-tests in `tests.api`{{/unless}}.
+
+- REST Assured: `ApiClient`, `api.services.UserService`.
+{{/if}}
+{{#if has.retrofit}}
+{{#unless has.rest-assured}}
+
+{{/unless}}
+- Retrofit: `api.retrofit.UsersApi` (the interface), `api.retrofit.RetrofitUserService`.
+{{/if}}
+{{#if has.okhttp}}
+{{#unless (or has.rest-assured has.retrofit)}}
+
+{{/unless}}
+- OkHttp: `api.okhttp.OkHttpUserService`.
+{{/if}}
+{{#if has.java-httpclient}}
+{{#unless (or has.rest-assured has.retrofit has.okhttp)}}
+
+{{/unless}}
+- Java HttpClient: `api.httpclient.HttpClientUserService`.
+{{/if}}
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
-JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON, `api.ApiTarget` gives the base URL of the API under test.
+
+JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON.
 {{/if}}
 {{/if}}
 {{else}}
@@ -94,10 +117,17 @@ your page objects next to it and UI tests, extending `SeleniumTest`, in `tests.u
 Selenide setup (`SelenideFactory`) and the page object base class (`BasePage`) are in `ui.selenide`; put your page objects
 next to it and UI tests, extending `SelenideTest`, in `tests.ui.selenide`.
 {{/if}}
-{{#if has.rest-assured}}
-The API client (`ApiClient`, built with `ApiClient.create()`) is in `api`; put services and models next to it and
+{{#if has.httpApi}}
+`api.ApiTarget` gives the base URL of the API under test; put your API clients, services and models in `api` and
 API tests in `tests.api`.
+{{#if has.rest-assured}}
+The REST Assured client (`ApiClient`, built with `ApiClient.create()`) is in `api`.
+{{/if}}
+{{#if (or has.retrofit has.okhttp has.java-httpclient)}}
+The libraries of the selected HTTP clients ({{#if has.retrofit}}Retrofit{{/if}}{{#if has.okhttp}}{{#if has.retrofit}}, {{/if}}OkHttp{{/if}}{{#if has.java-httpclient}}{{#if (or has.retrofit has.okhttp)}}, {{/if}}Java HttpClient{{/if}}) are on the classpath; build your client on `ApiTarget.baseUrl()`.
+{{/if}}
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
+
 JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON.
 {{/if}}
 {{/if}}
@@ -136,13 +166,13 @@ by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if (or has.playwright has.selenium has.selenide)}}
 
 `demo.sut.enabled` chooses the target of the example tests. With `true` (the default) the page objects open the
-embedded demo application{{#if has.rest-assured}} and `ApiClient.create()` calls the local API stubs{{/if}}; with `false`
-they use `base.url`{{#if has.rest-assured}} and `api.base.url`{{/if}} of the selected environment (adapt the page objects
-{{#if has.rest-assured}}and services {{/if}}to your product first). `FrameworkSmokeTest` always checks the embedded demo
+embedded demo application{{#if has.httpApi}} and the API services call the local API stubs{{/if}}; with `false`
+they use `base.url`{{#if has.httpApi}} and `api.base.url`{{/if}} of the selected environment (adapt the page objects
+{{#if has.httpApi}}and services {{/if}}to your product first). `FrameworkSmokeTest` always checks the embedded demo
 application itself.
-{{else if has.rest-assured}}
+{{else if has.httpApi}}
 
-`demo.sut.enabled` chooses the target of the example API tests. With `true` (the default) `ApiClient.create()` calls
+`demo.sut.enabled` chooses the target of the example API tests. With `true` (the default) the API services call
 the local API stubs; with `false` it uses `api.base.url` of the selected environment (adapt the services to your
 product first). `FrameworkSmokeTest` always checks the embedded demo application itself.
 {{else}}
@@ -173,6 +203,42 @@ is the only class that names the engine classes; add new shared steps to it rath
 {{/if}}
 
 {{/if}}
+{{#if has.httpApi}}
+## API clients
+
+Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}}: the local API stubs while `demo.sut.enabled=true`, otherwise `api.base.url`{{else}}, which is `api.base.url` of the selected environment{{/if}}.
+{{#if has.rest-assured}}
+
+### REST Assured
+
+`ApiClient.create()` builds the base request specification (base URL, JSON content type{{#if has.allure}}, the `AllureRestAssured` filter that attaches every request and response to the Allure report{{/if}}).
+{{#if project.includeExamples}}`api.services.UserService` shows a call: `GET /users/{id}` and a check of the status.{{/if}}
+{{/if}}
+{{#if has.retrofit}}
+
+### Retrofit
+
+An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
+{{/if}}
+{{#if has.okhttp}}
+
+### OkHttp
+
+{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{/if}}
+{{#if has.java-httpclient}}
+
+### Java HttpClient
+
+{{#if project.includeExamples}}`api.httpclient.HttpClientUserService` holds one `java.net.http.HttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `java.net.http.HttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{/if}}
+
+### Adding a service
+
+Put the model (a record) in `api.models` and a service class for the endpoint next to the client's other classes; the service holds
+the call and returns the model. Assertions stay in the tests{{#if has.bdd}} and steps{{/if}}.
+
+{{/if}}
 ## Test suites (Maven profiles)
 
 | Command | Runs |
@@ -200,7 +266,7 @@ its `@CucumberOptions` set the features, the glue and the report plugins{{else}}
 Cucumber engine; the glue and the report plugins are set in `src/test/resources/junit-platform.properties`{{/if}}.
 {{#if project.includeExamples}}
 The example scenarios: `config/config.feature` (configuration){{#if (or has.playwright has.selenium has.selenide)}}, `login/login.feature` (logging in to the
-demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.rest-assured}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
+demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.httpApi}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
 {{/if}}
 
 Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if (or has.playwright has.selenium has.selenide)}}, `@ui` for scenarios that need a browser{{/if}}.
@@ -227,7 +293,7 @@ engine; the glue and the Serenity reporter are set in `src/test/resources/junit-
 the report in `src/test/resources/serenity.conf`.
 {{#if project.includeExamples}}
 The example scenarios: `config/config.feature` (configuration){{#if has.selenium}}, `login/login.feature` (logging in to the
-demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.rest-assured}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
+demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/if}}{{#if has.httpApi}}, `users/users.feature` (the users API{{#if root.children.length}}, in the API tests module{{/if}}){{/if}}.
 {{/if}}
 
 Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if has.selenium}}, `@ui` for scenarios that need a browser{{/if}}.

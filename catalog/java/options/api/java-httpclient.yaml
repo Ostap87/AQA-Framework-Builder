@@ -1,0 +1,52 @@
+id: java-httpclient
+step: api
+name: Java HttpClient
+summary:
+  en: >-
+    The HTTP client built into the JDK (java.net.http, Java 11+), with no extra library. The generator creates a
+    HttpClientUserService that reads JSON with the project's JSON library. WireMock 3.13.2 serves local API stubs,
+    so the example test needs no real backend.
+  uk: >-
+    HTTP-клієнт, вбудований у JDK (java.net.http, Java 11+), без додаткових бібліотек. Генератор створює
+    HttpClientUserService, який читає JSON бібліотекою JSON проєкту. WireMock 3.13.2 піднімає локальні заглушки API,
+    тож приклад тесту не потребує справжнього бекенду.
+details:
+  en: >-
+    Why chosen: nothing to add or update, because the client is part of the JDK (HTTP/1.1 and HTTP/2, synchronous and
+    asynchronous calls), so it suits small API checks and projects that avoid extra dependencies. A Jackson 2 library is
+    added automatically unless you choose Jackson 3 or Gson. When not: you want a fluent assertion DSL (REST Assured),
+    interceptors (OkHttp) or a typed interface per API (Retrofit); with the JDK client you write requests and
+    status checks yourself.
+  uk: >-
+    Чому обирають: нічого додавати чи оновлювати, бо клієнт входить до JDK (HTTP/1.1 і HTTP/2, синхронні й асинхронні
+    виклики), тож він підходить для невеликих перевірок API і проєктів, що уникають зайвих залежностей. Бібліотека
+    Jackson 2 додається автоматично, якщо не обрано Jackson 3 чи Gson. Коли не підходить: потрібен fluent-DSL для
+    перевірок (REST Assured), перехоплювачі (OkHttp) або типізований інтерфейс для кожного API (Retrofit); із клієнтом
+    JDK запити й перевірку статусів пишуть самі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: GPL-2.0-only WITH Classpath-exception-2.0
+depth: full
+module: api
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+versions:
+  # "JDK" is not a library version: the client comes with the Java runtime, so no version property is written for it.
+  - label: current
+    version: JDK
+    artifacts:
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+templates:
+  - api-common
+  - api-httpclient
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+docsUrl: https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html

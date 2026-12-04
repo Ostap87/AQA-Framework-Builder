@@ -108,6 +108,66 @@ describe('resolve', () => {
     });
   });
 
+  describe('HTTP clients (java-httpclient, okhttp, retrofit)', () => {
+    const artifactIds = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
+
+    it('Jackson 2 is auto-included with each client; Gson or Jackson 3 replaces it', () => {
+      for (const client of ['java-httpclient', 'okhttp', 'retrofit']) {
+        expect(find(resolve(catalog, sel('junit6', { api: [client] })), 'jackson2')?.auto, client).toBe(true);
+      }
+      expect(find(resolve(catalog, sel('junit6', { api: ['okhttp', 'gson'] })), 'jackson2')).toBeUndefined();
+      expect(find(resolve(catalog, sel('junit6', { api: ['java-httpclient', 'jackson3'] })), 'jackson2')).toBeUndefined();
+    });
+
+    it('java-httpclient is the JDK client: version JDK, only WireMock as artifact', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['java-httpclient'] }));
+      expect(find(r, 'java-httpclient')?.variant.version).toBe('JDK');
+      expect(artifactIds(r, 'java-httpclient')).toEqual(['wiremock-standalone']);
+    });
+
+    it('okhttp is 4.12.0 (the 4.x line Retrofit uses)', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['okhttp'] }));
+      expect(find(r, 'okhttp')?.variant.version).toBe('4.12.0');
+      expect(artifactIds(r, 'okhttp')).toEqual(expect.arrayContaining(['okhttp', 'wiremock-standalone']));
+    });
+
+    it('retrofit with Gson uses converter-gson, with Jackson 2 converter-jackson', () => {
+      const gson = resolve(catalog, sel('junit6', { api: ['retrofit', 'gson'] }));
+      expect(find(gson, 'retrofit')?.variant.version).toBe('3.0.0');
+      expect(artifactIds(gson, 'retrofit')).toContain('converter-gson');
+      expect(artifactIds(gson, 'retrofit')).not.toContain('converter-jackson');
+      const jackson = resolve(catalog, sel('junit6', { api: ['retrofit'] }));
+      expect(artifactIds(jackson, 'retrofit')).toContain('converter-jackson');
+      expect(artifactIds(jackson, 'retrofit')).not.toContain('converter-gson');
+      const previous = resolve(catalog, sel('junit6', { api: ['retrofit', 'gson'] }), { retrofit: 'previous' });
+      expect(find(previous, 'retrofit')?.variant.version).toBe('2.12.0');
+      expect(artifactIds(previous, 'retrofit')).toContain('converter-gson');
+    });
+
+    it('retrofit with Jackson 3 is disabled (no Jackson 3 converter), with alternatives', () => {
+      const states = evaluate(catalog, sel('junit6', { api: ['retrofit', 'jackson3'] }));
+      const state = states['retrofit'];
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') return;
+      expect(state.reasons).toHaveLength(1);
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'api', alternatives: ['okhttp', 'java-httpclient', 'rest-assured'] });
+      expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+      expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+      expect(states['okhttp']?.state).toBe('enabled');
+      expect(
+        validateSelection(catalog, sel('junit6', { api: ['retrofit', 'jackson3'] })).map((i) => [i.code, i.optionId]),
+      ).toContainEqual(['SELECTED_DISABLED', 'retrofit']);
+    });
+
+    it('every client is a full-depth API option', () => {
+      for (const id of ['java-httpclient', 'okhttp', 'retrofit']) {
+        const o = catalog.options.find((x) => x.id === id)!;
+        expect(o, id).toMatchObject({ step: 'api', depth: 'full', module: 'api' });
+        expect(o.templates, id).toEqual(['api-common', `api-${id === 'java-httpclient' ? 'httpclient' : id}`]);
+      }
+    });
+  });
+
   describe('approach step (BDD)', () => {
     const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
 

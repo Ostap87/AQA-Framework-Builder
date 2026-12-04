@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.api.retrofit;
+
+import {{project.basePackage}}.api.models.User;
+import retrofit2.Call;
+import retrofit2.http.GET;
+import retrofit2.http.Path;
+
+/** The users API ({@code /users}) as a Retrofit interface; add a method for each endpoint. */
+public interface UsersApi {
+
+    /** {@code GET /users/{id}}. */
+    @GET("users/{id}")
+    Call<User> getUser(@Path("id") long id);
+}
+{{/if}}

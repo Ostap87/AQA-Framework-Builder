@@ -1,5 +1,6 @@
 {{#if project.includeExamples}}
-{{#if here.rest-assured}}
+{{!-- A client of the API tests module; the steps call the first of them (UserSteps). playwright-api is added with its service. --}}
+{{#if (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
 @api
 Feature: Users API
   Users are read through the users API (local stubs unless demo.sut.enabled=false).
