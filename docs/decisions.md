@@ -255,6 +255,16 @@
 - 🔵 Cucumber 8: html- і json-звіти потребують Jackson → у каталозі додано `jackson-bom`.
 - 🔵 Maven Enforcer `dependencyConvergence` за замовчуванням пропускає scope `test` → вирівнювання Selenium і Groovy (REST Assured) забезпечують BOM (`selenium-bom`, `groovy-bom`).
 
+**Повторна перевірка (2026-12-04, план 3b: Web UI)**
+- 🔵 Selenide 7.19.3 залежить від Selenium 4.54.0 → у каталозі одна лінія Selenium: усі опції з `selenium-bom` імпортують 4.54.0 (дубль координат прибирається, розбіжність версій — помилка).
+- 🔵 Selenium-Jupiter 6.x зібрано під JUnit 6 і він потребує Selenium → disabled з JUnit 5 і TestNG та без Selenium.
+- 🔵 WebDriverManager 6.4.1: Selenium Manager уже визначає драйвери, тож це для команд, що фіксують версії драйверів або користуються його Docker/remote-можливостями; потребує Selenium або Selenide, із Serenity — ⚠.
+- ⚠ stagehand 2.1.0: жодного релізу чи коміту з 2022-06-20 (G13); потребує Playwright (у його POM Playwright має scope `provided`).
+- 🔵 Maven Enforcer `dependencyConvergence`: Selenide і WebDriverManager приносять різні версії транзитивних бібліотек (commons-lang3, error_prone_annotations, guava, commons-io, httpclient5, jackson-annotations, commons-codec) → у YAML закріплено найвищу версію, яку просить будь-яка опція каталогу; закріплення оголошені як артефакти (прапорець «лише dependencyManagement» відкладено — кандидат `managedOnly` на 3b2/3d).
+- ✅ **Рішення:** кілька вебрушіїв → спільний шар (`ui.UiEngine`, `ui.BrowserSession`, `ui.LoginScreen`, `ui.Ui`), обраний ключем `ui.engine` (за замовчуванням — перший з обраних: playwright, selenium, selenide); класичні тести лишаються на кожному рушії окремо, **BDD-сценарії виконуються на `ui.engine`**. Serenity конфліктує з Playwright і Selenide.
+- 🔵 Page object-и Playwright використовують role-first локатори (`getByLabel` / `getByRole`).
+- 🔵 Дорожня карта: 3b поділено на 3b (веб, цей план) і 3b2 (крок 6: API-клієнти, JSON, JSON Schema, JsonUnit, Pact JVM).
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення

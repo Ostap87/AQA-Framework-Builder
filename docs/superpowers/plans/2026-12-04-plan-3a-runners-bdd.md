@@ -15,7 +15,8 @@
 Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is too large for one plan. It is split into independently shippable sub-plans, each ending with green unit, E2E and harness runs:
 
 - **3a (this plan):** steps 2–3 — JUnit 5, Approach step, Cucumber, Serenity; `warnWith` constraint.
-- **3b:** step 4 multi-select (shared driver interface) + Selenide and web extras; step 6 API clients + JSON + extras.
+- **3b:** step 4 (this split: see plan-3b-web) — multi-select web engines, Selenide, web extras.
+- **3b2:** step 6 API clients + JSON + extras.
 - **3c:** step 8 Database, step 10 test data, step 11 configuration & DI (incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
 - **3d:** steps 9, 12, 13, 14, 16 — assertions, Log4j 2, report options, utilities, patterns.
 - **3e:** step 17 — VCS hosting, Jenkins and code-quality options.

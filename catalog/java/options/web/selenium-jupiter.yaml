@@ -3,11 +3,11 @@ step: web
 name: Selenium-Jupiter
 summary:
   en: >-
-    Selenium-Jupiter, a JUnit extension that injects WebDriver objects into test parameters.
-    Added as a test dependency; the generated tests do not use it.
+    Selenium-Jupiter is a JUnit extension that injects WebDriver objects into test parameters.
+    It is added as a test dependency; the generated tests do not use it.
   uk: >-
-    Selenium-Jupiter — розширення JUnit, що передає об'єкти WebDriver у параметри тестів.
-    Додається як залежність для тестів; згенеровані тести його не використовують.
+    Selenium-Jupiter — це розширення JUnit, що передає об'єкти WebDriver у параметри тестів.
+    Воно додається як залежність для тестів; згенеровані тести його не використовують.
 details:
   en: >-
     Why chosen: the extension creates and closes browsers for you, including Docker and remote
