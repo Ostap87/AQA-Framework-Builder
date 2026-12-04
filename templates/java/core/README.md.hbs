@@ -70,6 +70,9 @@ Selenide setup (`SelenideFactory`) and page objects are in `ui.selenide`{{#unles
 {{#if has.rest-assured}}
 The API client (`ApiClient`), services and models are in `api`, the local API stubs (`ApiStubs`) in `core`{{#unless has.bdd}}, the API
 tests in `tests.api`{{/unless}}.
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON, `api.ApiTarget` gives the base URL of the API under test.
+{{/if}}
 {{/if}}
 {{else}}
 Java code lives under the base package `{{project.basePackage}}`: configuration in `core.config`, tests and the
@@ -94,6 +97,9 @@ next to it and UI tests, extending `SelenideTest`, in `tests.ui.selenide`.
 {{#if has.rest-assured}}
 The API client (`ApiClient`, built with `ApiClient.create()`) is in `api`; put services and models next to it and
 API tests in `tests.api`.
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON.
+{{/if}}
 {{/if}}
 {{/if}}
 

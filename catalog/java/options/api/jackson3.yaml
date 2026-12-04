@@ -1,0 +1,57 @@
+id: jackson3
+step: api
+name: Jackson 3
+summary:
+  en: >-
+    Jackson 3 (tools.jackson databind) for JSON serialization of API models, on the long-term support
+    line 3.1. Chosen instead of Jackson 2 and Gson; one JSON library per project.
+  uk: >-
+    Jackson 3 (tools.jackson databind) для серіалізації API-моделей у JSON, лінія довгострокової
+    підтримки 3.1. Обирається замість Jackson 2 і Gson; у проєкті одна бібліотека JSON.
+details:
+  en: >-
+    Why chosen: Jackson 3 is the new major line (package tools.jackson, immutable JsonMapper, Java 17
+    or newer) and REST Assured 7 already prefers it. 3.1.9 is the long-term support release, 3.3.0 is
+    offered as the newer variant (not LTS). The annotations stay in com.fasterxml.jackson.annotation
+    (2.21 for 3.1.9, 2.23 for 3.3.0) and come with databind. When not: the API client needs a Jackson 2
+    converter. Retrofit has no Jackson 3 converter, so with Retrofit choose Jackson 2 or Gson; REST
+    Assured 5.5.7 has no Jackson 3 support either.
+  uk: >-
+    Чому обирають: Jackson 3 — нова мажорна лінія (пакет tools.jackson, незмінний JsonMapper, Java 17
+    або новіша), і REST Assured 7 уже віддає їй перевагу. 3.1.9 — випуск довгострокової підтримки,
+    3.3.0 пропонується як новіша версія (не LTS). Анотації лишаються в com.fasterxml.jackson.annotation
+    (2.21 для 3.1.9, 2.23 для 3.3.0) і надходять разом із databind. Коли не підходить: API-клієнту
+    потрібен конвертер Jackson 2. У Retrofit немає конвертера Jackson 3, тож із Retrofit оберіть
+    Jackson 2 або Gson; REST Assured 5.5.7 також не підтримує Jackson 3.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [gson]
+    reason:
+      en: A project uses one JSON library; Jackson 3 and Gson cannot be combined.
+      uk: У проєкті одна бібліотека JSON; Jackson 3 і Gson не поєднуються.
+    fixStep: api
+depth: dependency
+module: api
+versions:
+  - label: current
+    version: 3.1.9
+    artifacts:
+      - groupId: tools.jackson.core
+        artifactId: jackson-databind
+        scope: compile
+  - label: newer
+    version: 3.3.0
+    artifacts:
+      - groupId: tools.jackson.core
+        artifactId: jackson-databind
+        scope: compile
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://repo1.maven.org/maven2/tools/jackson/core/jackson-databind/maven-metadata.xml
+  - https://github.com/FasterXML/jackson/blob/main/README.md
+docsUrl: https://github.com/FasterXML/jackson

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection } from '../src/types.ts';
-import { defaultSelection, evaluate } from '../src/evaluate.ts';
+import { defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
 import { pickVariant } from '../src/versions.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -52,6 +52,60 @@ describe('resolve', () => {
     expect(find(r, 'aspectj')?.auto).toBe(true);
     expect(find(r, 'jackson2')?.auto).toBe(true);
     expect(find(r, 'allure')?.auto).toBe(false);
+  });
+
+  describe('JSON libraries', () => {
+    it('Gson replaces the automatic Jackson 2', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['rest-assured', 'gson'] }));
+      expect(find(r, 'gson')?.auto).toBe(false);
+      expect(find(r, 'jackson2')).toBeUndefined();
+      expect(find(r, 'jackson3')).toBeUndefined();
+    });
+
+    it('Jackson 3 replaces the automatic Jackson 2', () => {
+      const r = resolve(catalog, sel('junit6', { api: ['rest-assured', 'jackson3'] }));
+      expect(find(r, 'jackson3')?.variant.version).toBe('3.1.9');
+      expect(find(r, 'jackson2')).toBeUndefined();
+    });
+
+    it('REST Assured 5.5.7 has no Jackson 3, so Jackson 3 keeps the current variant even when previous is preferred', () => {
+      const s = sel('junit6', { api: ['rest-assured', 'jackson3'] });
+      expect(find(resolve(catalog, s, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('6.3.0');
+      const withGson = sel('junit6', { api: ['rest-assured', 'gson'] });
+      expect(find(resolve(catalog, withGson, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('5.5.7');
+      const withJackson2 = sel('junit6', { api: ['rest-assured'] });
+      expect(find(resolve(catalog, withJackson2, { 'rest-assured': 'previous' }), 'rest-assured')?.variant.version).toBe('5.5.7');
+    });
+
+    it('every REST Assured variant imports rest-assured-bom with its own version', () => {
+      const ra = catalog.options.find((o) => o.id === 'rest-assured')!;
+      expect(ra.versions.map((v) => v.version)).toEqual(['6.3.0', '7.0.0', '5.5.7']);
+      for (const v of ra.versions) {
+        const bom = v.artifacts.find((a) => a.artifactId === 'rest-assured-bom');
+        expect(bom, v.version).toMatchObject({ groupId: 'io.rest-assured', scope: 'import', type: 'pom' });
+        expect(bom?.version, v.version).toBeUndefined();
+      }
+    });
+
+    it('Jackson 2 together with Gson or Jackson 3 is a selection error; Jackson 3 with Gson too', () => {
+      const issues = (api: string[]) =>
+        validateSelection(catalog, sel('junit6', { api })).filter((i) => i.code === 'SELECTED_DISABLED');
+      expect(issues(['rest-assured', 'jackson2', 'gson']).map((i) => i.optionId)).toContain('jackson2');
+      expect(issues(['rest-assured', 'jackson2', 'jackson3']).map((i) => i.optionId)).toContain('jackson2');
+      expect(issues(['rest-assured', 'jackson3', 'gson']).map((i) => i.optionId).sort()).toEqual(['gson', 'jackson3']);
+      expect(issues(['rest-assured', 'jackson2'])).toEqual([]);
+      expect(issues(['rest-assured', 'jackson3'])).toEqual([]);
+    });
+
+    it('Gson is deprecated (maintenance mode); the others are active', () => {
+      const states = evaluate(catalog, sel('junit6', { api: ['rest-assured'] }));
+      expect(states['gson']?.state).toBe('enabled');
+      const gson = catalog.options.find((o) => o.id === 'gson')!;
+      expect(gson.status).toBe('deprecated');
+      expect(gson.deprecatedNote?.en).toBe('In maintenance mode: bugs are fixed, large new features are not planned.');
+      expect(gson.deprecatedNote?.uk).toBe('У режимі підтримки: помилки виправляють, великих нових можливостей не планують.');
+      expect(catalog.options.find((o) => o.id === 'jackson3')!.status).toBe('active');
+    });
   });
 
   describe('approach step (BDD)', () => {

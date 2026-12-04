@@ -14,7 +14,9 @@ const SLICE_IDS = [
   'classic',
   'cucumber',
   'github-actions',
+  'gson',
   'jackson2',
+  'jackson3',
   'java-17',
   'java-21',
   'java-25',
@@ -39,7 +41,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 23 slice options', async () => {
+  it('contains exactly the 25 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

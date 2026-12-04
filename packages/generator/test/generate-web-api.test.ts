@@ -202,7 +202,7 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
 
   it('honours demo.sut.enabled for the UI and API targets', () => {
     expect(text(tree, `${UI}/${MAIN}/ui/playwright/pages/BasePage.java`)).toMatch(/Config\.demoSutEnabled\(\)/);
-    expect(text(tree, `${API}/${MAIN}/api/ApiClient.java`)).toMatch(/Config\.demoSutEnabled\(\)/);
+    expect(text(tree, `${API}/${MAIN}/api/ApiTarget.java`)).toMatch(/Config\.demoSutEnabled\(\)/);
   });
 
   it('documents Allure and CI in the README the way the project actually works', () => {
@@ -410,7 +410,7 @@ describe('includeExamples: false', () => {
     it('kept code and the README do not reference the omitted examples', () => {
       for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLES);
       expect(text(tree, `${MAIN}/ui/selenium/pages/BasePage.java`)).toContain('String url = Config.baseUrl();');
-      expect(text(tree, `${MAIN}/api/ApiClient.java`)).toContain('return new ApiClient(Config.apiBaseUrl());');
+      expect(text(tree, `${MAIN}/api/ApiTarget.java`)).toContain('return Config.apiBaseUrl();');
       expectPackagesMatchDirectories(tree);
       expectNoSecretsOrTodos(tree);
     });

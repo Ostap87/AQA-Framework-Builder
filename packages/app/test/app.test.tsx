@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App } from '../src/App.tsx';
 import { bundledCatalog } from '../src/data/catalog-bundle.ts';
@@ -17,5 +18,22 @@ describe('App with the bundled catalog', () => {
       .map((li) => li.querySelector('.step-title')?.textContent);
     expect(titles).toEqual([...bundledCatalog.steps.map((step) => step.title.en), 'Project']);
     expect(screen.getByRole('heading', { level: 2, name: bundledCatalog.steps[0]!.title.en })).toBeTruthy();
+  });
+
+  it('ticking Gson on the API step removes the automatic Jackson 2 row from the Summary', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const nav = screen.getByRole('navigation', { name: 'Wizard steps' });
+    const summaryHeaders = () => screen.queryAllByRole('rowheader').map((h) => h.textContent);
+
+    await user.click(within(nav).getByRole('button', { name: /^Project/ }));
+    expect(summaryHeaders()).toContain('Jackson 2');
+    expect(summaryHeaders()).not.toContain('Gson');
+
+    await user.click(within(nav).getByRole('button', { name: /^API client/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Gson/ }));
+    await user.click(within(nav).getByRole('button', { name: /^Project/ }));
+    expect(summaryHeaders()).not.toContain('Jackson 2');
+    expect(summaryHeaders()).toContain('Gson');
   });
 });

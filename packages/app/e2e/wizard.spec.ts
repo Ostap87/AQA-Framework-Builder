@@ -277,3 +277,18 @@ test('the web step takes several engines; both show in the Summary dependency ta
   await expect(summaryRow(page, 'Selenium WebDriver 4')).toContainText('org.seleniumhq.selenium:selenium-java:');
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
+
+test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Jackson 2')).toBeVisible();
+
+  await navButton(page, 'API client').click();
+  await page.locator('label.card-label', { hasText: 'Gson' }).click();
+  await expect(page.getByRole('checkbox', { name: /Gson/ })).toBeChecked();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Jackson 2')).toHaveCount(0);
+  await expect(summaryRow(page, 'Gson')).toContainText('com.google.code.gson:gson:2.15.0');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});

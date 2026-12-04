@@ -1,10 +1,14 @@
 {{#if project.includeExamples}}
 package {{project.basePackage}}.api.models;
 
+{{#if (or has.jackson2 has.jackson3)}}
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+{{/if}}
 /** A user as returned by {@code GET /users/{id}}; JSON fields that are not listed here are ignored. */
+{{#if (or has.jackson2 has.jackson3)}}
 @JsonIgnoreProperties(ignoreUnknown = true)
+{{/if}}
 public record User(long id, String username, String displayName, boolean active) {
 }
 {{/if}}

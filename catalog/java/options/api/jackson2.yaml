@@ -3,11 +3,11 @@ step: api
 name: Jackson 2
 summary:
   en: >-
-    Jackson 2 (jackson-databind) for JSON serialization of API models. Added automatically together
-    with REST Assured.
+    Jackson 2 (jackson-databind) for JSON serialization of API models. Added automatically with any
+    API client unless Jackson 3 or Gson is chosen.
   uk: >-
-    Jackson 2 (jackson-databind) для серіалізації API-моделей у JSON. Додається автоматично разом
-    із REST Assured.
+    Jackson 2 (jackson-databind) для серіалізації API-моделей у JSON. Додається автоматично з будь-яким
+    API-клієнтом, якщо не обрано Jackson 3 чи Gson.
 details:
   en: >-
     Why chosen: 2.21.x is the long-term support line (supported until the end of January 2028),
@@ -19,6 +19,13 @@ details:
     2.23 не є LTS. Коли не підходить: проєкти, що стандартизувалися на Jackson 3 (tools.jackson,
     LTS-лінія 3.1); зважте, що REST Assured 7 надає перевагу Jackson 3, якщо він є в classpath.
 status: active
+constraints:
+  - type: conflictsWith
+    options: [jackson3, gson]
+    reason:
+      en: A project uses one JSON library; Jackson 2 cannot be combined with Jackson 3 or Gson.
+      uk: У проєкті одна бібліотека JSON; Jackson 2 не поєднується з Jackson 3 чи Gson.
+    fixStep: api
 pricing:
   model: free
 license:
@@ -32,6 +39,7 @@ versions:
       - groupId: com.fasterxml.jackson.core
         artifactId: jackson-databind
         scope: compile
-verifiedAt: "2026-12-03"
+verifiedAt: "2026-12-04"
 sourceUrls:
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/maven-metadata.xml
   - https://github.com/FasterXML/jackson/wiki/Jackson-Releases

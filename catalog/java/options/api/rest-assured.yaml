@@ -4,12 +4,12 @@ name: REST Assured
 summary:
   en: >-
     REST Assured, the default API client. The generator creates an ApiClient with a base
-    RequestSpecification plus models and services packages; Jackson 2 is added automatically.
+    RequestSpecification plus models and services packages; Jackson 2 is added automatically unless you choose Jackson 3 or Gson.
     WireMock 3.13.2 (standalone JAR, dependencies shaded) serves local API stubs, so the example
     tests need no real backend.
   uk: >-
     REST Assured — API-клієнт за замовчуванням. Генератор створює ApiClient з базовою
-    RequestSpecification, пакети models і services; Jackson 2 додається автоматично.
+    RequestSpecification, пакети models і services; Jackson 2 додається автоматично, якщо не обрано Jackson 3 чи Gson.
     WireMock 3.13.2 (standalone JAR із вбудованими залежностями) піднімає локальні заглушки API, тож
     приклади тестів не потребують справжнього бекенду.
 details:
@@ -37,7 +37,9 @@ license:
 default: true
 depth: full
 module: api
-autoInclude: [jackson2]
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
 versions:
   - label: current
     version: 6.3.0
@@ -47,6 +49,10 @@ versions:
       - groupId: org.apache.groovy
         artifactId: groovy-bom
         version: 5.0.8
+        scope: import
+        type: pom
+      - groupId: io.rest-assured
+        artifactId: rest-assured-bom
         scope: import
         type: pom
       - groupId: io.rest-assured
@@ -67,6 +73,10 @@ versions:
         scope: import
         type: pom
       - groupId: io.rest-assured
+        artifactId: rest-assured-bom
+        scope: import
+        type: pom
+      - groupId: io.rest-assured
         artifactId: rest-assured
         scope: compile
       - groupId: io.rest-assured
@@ -81,7 +91,12 @@ versions:
         scope: compile
   - label: previous
     version: 5.5.7
+    requiresAnyOf: [jackson2, gson]
     artifacts:
+      - groupId: io.rest-assured
+        artifactId: rest-assured-bom
+        scope: import
+        type: pom
       - groupId: io.rest-assured
         artifactId: rest-assured
         scope: compile
@@ -90,8 +105,9 @@ versions:
         version: 3.13.2
         scope: compile
 templates:
+  - api-common
   - api-rest-assured
-verifiedAt: "2026-12-03"
+verifiedAt: "2026-12-04"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured/
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-parent/6.3.0/rest-assured-parent-6.3.0.pom
@@ -100,5 +116,6 @@ sourceUrls:
   - https://github.com/rest-assured/rest-assured/blob/master/changelog.txt
   - https://repo1.maven.org/maven2/io/rest-assured/json-path-gpath/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/rest-assured/xml-path-gpath/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-bom/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml

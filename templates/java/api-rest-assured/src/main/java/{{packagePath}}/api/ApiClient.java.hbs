@@ -2,15 +2,18 @@ package {{project.basePackage}}.api;
 
 import static io.restassured.RestAssured.given;
 
-{{#if project.includeExamples}}
-import {{project.basePackage}}.core.ApiStubs;
-{{/if}}
-import {{project.basePackage}}.core.config.Config;
 {{#if has.allure}}
 import io.qameta.allure.restassured.AllureRestAssured;
 {{/if}}
 import io.restassured.builder.RequestSpecBuilder;
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+import io.restassured.config.ObjectMapperConfig;
+import io.restassured.config.RestAssuredConfig;
+{{/if}}
 import io.restassured.http.ContentType;
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+import io.restassured.mapper.ObjectMapperType;
+{{/if}}
 import io.restassured.specification.RequestSpecification;
 
 /**
@@ -25,20 +28,10 @@ public final class ApiClient {
         this.baseUri = baseUri;
     }
 
-{{#if project.includeExamples}}
-    /**
-     * A client for the configured target: the local API stubs when {@code demo.sut.enabled=true},
-     * otherwise {@code api.base.url} of the selected environment.
-     */
+    /** A client for {@link ApiTarget#baseUrl()}: the local API stubs or {@code api.base.url} of the selected environment. */
     public static ApiClient create() {
-        return new ApiClient(Config.demoSutEnabled() ? ApiStubs.shared().baseUrl() : Config.apiBaseUrl());
+        return new ApiClient(ApiTarget.baseUrl());
     }
-{{else}}
-    /** A client for {@code api.base.url} of the selected environment. */
-    public static ApiClient create() {
-        return new ApiClient(Config.apiBaseUrl());
-    }
-{{/if}}
 
     public String baseUri() {
         return baseUri;
@@ -50,6 +43,12 @@ public final class ApiClient {
                 .setBaseUri(baseUri)
                 .setContentType(ContentType.JSON)
                 .setAccept(ContentType.JSON);
+{{#if (or has.jackson2 has.jackson3 has.gson)}}
+        // The mapper is set explicitly: REST Assured must not guess it from the classpath (other libraries may bring
+        // another JSON library, and REST Assured 7 prefers Jackson 3 when it finds it).
+        spec.setConfig(RestAssuredConfig.config().objectMapperConfig(
+                ObjectMapperConfig.objectMapperConfig().defaultObjectMapperType(ObjectMapperType.{{#if has.jackson2}}JACKSON_2{{/if}}{{#if has.jackson3}}JACKSON_3{{/if}}{{#if has.gson}}GSON{{/if}})));
+{{/if}}
 {{#if has.allure}}
         spec.addFilter(new AllureRestAssured());
 {{/if}}
