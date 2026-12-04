@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModuleKind, Option, ResolvedOption } from '../src/types.ts';
-import { buildModuleTree, validateModuleName } from '../src/modules.ts';
+import { buildModuleTree, multiModuleNames, validateModuleName } from '../src/modules.ts';
 import type { ModuleNode } from '../src/modules.ts';
 
 function ro(id: string, module: ModuleKind): ResolvedOption {
@@ -138,5 +138,27 @@ describe('validateModuleName', () => {
       expect(typeof r, n).toBe('string');
       expect(r!.length, n).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('multiModuleNames', () => {
+  const sources = (...r: ResolvedOption[]) => r.map((o) => o.option);
+
+  it('lists the non-root modules of buildModuleTree, renames applied', () => {
+    const renames = { 'ui-tests': 'web-tests' };
+    const tree = buildModuleTree('demo', [root, core, ui, api], 'multi', renames);
+    const expected = all(tree).slice(1).map((n) => n.name);
+    expect(multiModuleNames(sources(root, core, ui, api), renames)).toEqual(expected);
+    expect(expected).toContain('web-tests');
+  });
+
+  it('follows group collapsing: core only gives one module', () => {
+    expect(multiModuleNames(sources(root, core))).toEqual(['framework-core']);
+  });
+
+  it('never throws, even for names buildModuleTree rejects', () => {
+    const renames = { 'framework-core': 'bad/name', nope: 'x', 'ui-tests': 'api-tests' };
+    expect(() => multiModuleNames(sources(root, core, ui, api), renames)).not.toThrow();
+    expect(multiModuleNames(sources(root, core, ui, api), renames)).toContain('bad/name');
   });
 });

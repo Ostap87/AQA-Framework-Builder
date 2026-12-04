@@ -173,6 +173,39 @@ describe('validateSelection', () => {
     expect(issues[1]?.reasons?.[0]?.en).toBeTruthy();
   });
 
+  describe('artifact ID clashing with a module name (multi)', () => {
+    const multi = (artifactId: string, moduleRenames?: Record<string, string>): Selection => ({
+      ...sel({ build: ['java-21'] }),
+      structure: 'multi',
+      project: { ...project, artifactId },
+      ...(moduleRenames !== undefined ? { moduleRenames } : {}),
+    });
+    // The fixture catalog places every option in the root module, so the tree has only framework-core.
+    const clash = (s: Selection) => validateSelection(catalog, s).filter((i) => i.field === 'artifactId');
+
+    it('flags PROJECT_INVALID on artifactId with an en and uk message', () => {
+      const issues = clash(multi('framework-core'));
+      expect(issues).toHaveLength(1);
+      expect(issues[0]).toMatchObject({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId' });
+      expect(issues[0]?.reasons?.[0]?.en).toContain('Artifact ID "framework-core" is also the name of a module');
+      expect(issues[0]?.reasons?.[0]?.uk).toContain('Artifact ID "framework-core" збігається з назвою модуля');
+    });
+
+    it('checks renamed module names', () => {
+      expect(clash(multi('demo', { 'framework-core': 'demo' }))).toHaveLength(1);
+      expect(clash(multi('framework-core', { 'framework-core': 'core' }))).toEqual([]);
+    });
+
+    it('does not apply to a single-module project or a distinct artifact ID', () => {
+      expect(clash({ ...multi('framework-core'), structure: 'single' })).toEqual([]);
+      expect(validateSelection(catalog, multi('demo'))).toEqual([]);
+    });
+
+    it('makes resolve throw ResolveError instead of a plain duplicate-name Error', () => {
+      expect(() => resolve(catalog, multi('framework-core'))).toThrow(ResolveError);
+    });
+  });
+
   it('resolve throws ResolveError containing PROJECT_INVALID', () => {
     const bad: Selection = { ...sel({ build: ['java-21'] }), project: { ...project, groupId: 'Com.Bad' } };
     try {

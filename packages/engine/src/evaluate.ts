@@ -1,3 +1,4 @@
+import { multiModuleNames } from './modules.ts';
 import { validateProject } from './project.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
 
@@ -97,7 +98,24 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   for (const e of validateProject(selection.project)) {
     issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: e.field, reasons: [e.message] });
   }
+  const clash = artifactIdModuleClash(byId, selection);
+  if (clash !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [clash] });
   return issues;
+}
+
+/**
+ * In a multi-module project the root module is named after the artifact ID, so it must differ from
+ * every other module name (defaults or renames); `buildModuleTree` rejects duplicates.
+ */
+function artifactIdModuleClash(byId: Map<OptionId, Option>, selection: Selection): I18n | null {
+  if (selection.structure !== 'multi') return null;
+  const options = [...effectiveSelected(byId, selection)].flatMap((id) => byId.get(id) ?? []);
+  const { artifactId } = selection.project;
+  if (!multiModuleNames(options, selection.moduleRenames).includes(artifactId)) return null;
+  return {
+    en: `Artifact ID "${artifactId}" is also the name of a module in the multi-module project. Choose another Artifact ID or rename that module.`,
+    uk: `Artifact ID "${artifactId}" збігається з назвою модуля в багатомодульному проєкті. Оберіть інший Artifact ID або перейменуйте цей модуль.`,
+  };
 }
 
 /** Selection containing every `default: true`, non-hidden option under its step. */

@@ -1,4 +1,4 @@
-import type { ModuleKind, OptionId, ResolvedOption } from './types.ts';
+import type { ModuleKind, Option, OptionId, ResolvedOption } from './types.ts';
 
 export interface ModuleNode {
   name: string;
@@ -70,29 +70,14 @@ function materialize(s: Spec, rootName: string, name: (key: string) => string, p
   };
 }
 
-export function buildModuleTree(
-  artifactId: string,
-  options: ResolvedOption[],
-  structure: 'single' | 'multi',
-  renames: Record<string, string> = {},
-): ModuleNode {
-  const ids = (kind: ModuleKind): OptionId[] => options.filter((o) => o.option.module === kind).map((o) => o.option.id);
+/** What module placement needs to know about an option. */
+export type ModuleSource = Pick<Option, 'id' | 'module'>;
 
-  if (structure === 'single') {
-    return {
-      name: artifactId, dir: '', packaging: 'jar', kind: 'root', children: [], dependsOn: [],
-      optionIds: options.map((o) => o.option.id),
-    };
-  }
-
-  for (const [key, value] of Object.entries(renames)) {
-    if (!DEFAULT_MODULE_NAMES.includes(key)) throw new Error(`Unknown module "${key}" in module renames.`);
-    const problem = validateModuleName(value);
-    if (problem) throw new Error(`Invalid name "${value}" for module "${key}": ${problem}`);
-  }
-
-  const hasUi = options.some((o) => o.option.module === 'ui');
-  const hasApi = options.some((o) => o.option.module === 'api');
+/** The multi-module layout (default names as keys) for options placed by their `module` kind. */
+function multiRootSpec(options: ModuleSource[]): Spec {
+  const ids = (kind: ModuleKind): OptionId[] => options.filter((o) => o.module === kind).map((o) => o.id);
+  const hasUi = options.some((o) => o.module === 'ui');
+  const hasApi = options.some((o) => o.module === 'api');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
@@ -110,8 +95,45 @@ export function buildModuleTree(
         : []),
     ],
   });
-  const rootSpec = spec('root', 'root', 'pom', { optionIds: ids('root'), children: collapse([framework, tests]) });
+  return spec('root', 'root', 'pom', { optionIds: ids('root'), children: collapse([framework, tests]) });
+}
 
+/**
+ * Names of every non-root module of the multi-module tree for `options`, with `renames` applied as
+ * given (not validated). Never throws, so validation can check for clashes before `buildModuleTree`.
+ */
+export function multiModuleNames(options: ModuleSource[], renames: Record<string, string> = {}): string[] {
+  const names: string[] = [];
+  const visit = (s: Spec): void => {
+    for (const child of s.children) {
+      names.push(renames[child.key] ?? child.key); // same lookup as buildModuleTree
+      visit(child);
+    }
+  };
+  visit(multiRootSpec(options));
+  return names;
+}
+
+export function buildModuleTree(
+  artifactId: string,
+  options: ResolvedOption[],
+  structure: 'single' | 'multi',
+  renames: Record<string, string> = {},
+): ModuleNode {
+  if (structure === 'single') {
+    return {
+      name: artifactId, dir: '', packaging: 'jar', kind: 'root', children: [], dependsOn: [],
+      optionIds: options.map((o) => o.option.id),
+    };
+  }
+
+  for (const [key, value] of Object.entries(renames)) {
+    if (!DEFAULT_MODULE_NAMES.includes(key)) throw new Error(`Unknown module "${key}" in module renames.`);
+    const problem = validateModuleName(value);
+    if (problem) throw new Error(`Invalid name "${value}" for module "${key}": ${problem}`);
+  }
+
+  const rootSpec = multiRootSpec(options.map((o) => o.option));
   const name = (key: string): string => renames[key] ?? key;
   const tree = materialize(rootSpec, artifactId, name, '', true);
 
