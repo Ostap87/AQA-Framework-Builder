@@ -48,7 +48,7 @@ export function selectionFromValue(value: unknown, catalog: Catalog): ImportResu
 export function importJson(text: string, catalog: Catalog): ImportResult {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text.replace(/^﻿/, ''));
+    parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     return fail('error.import.invalidJson');
   }

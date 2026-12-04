@@ -5,6 +5,8 @@ import { selectionFromValue } from './transfer.ts';
 import type { ImportResult } from './transfer.ts';
 
 const PREFIX = 'cfg=';
+/** Upper bound for the compressed body; longer input is rejected before decompressing. */
+export const MAX_SHARE_BODY_LENGTH = 100_000;
 
 export function toShareHash(selection: Selection): string {
   return '#' + PREFIX + compressToEncodedURIComponent(JSON.stringify(selection));
@@ -16,6 +18,7 @@ export function fromShareHash(hash: string, catalog: Catalog): ImportResult {
   if (!body.startsWith(PREFIX) || body.length === PREFIX.length) {
     return { ok: false, error: uiMessage('error.share.noConfig') };
   }
+  if (body.length - PREFIX.length > MAX_SHARE_BODY_LENGTH) return { ok: false, error: uiMessage('error.share.invalid') };
   try {
     const json = decompressFromEncodedURIComponent(body.slice(PREFIX.length));
     if (typeof json !== 'string' || json === '') return { ok: false, error: uiMessage('error.share.invalid') };

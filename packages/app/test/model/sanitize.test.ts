@@ -71,4 +71,21 @@ describe('sanitize', () => {
     expect(r.selection.moduleRenames).toEqual({ core: 'engine' });
     expect(r.dropped).toEqual(['structure', 'moduleRenames/ui']);
   });
+
+  it('survives prototype keys from hostile JSON without polluting Object.prototype', () => {
+    const hostile = JSON.parse('{"choices":{"__proto__":["x"]},"moduleRenames":{"__proto__":"y"}}') as never;
+    const r = sanitize(smallCatalog, hostile);
+    expect(r.selection.choices).toEqual({});
+    expect(r.selection.moduleRenames).toBeUndefined();
+    expect(r.dropped.filter((d) => !d.startsWith('project/'))).toEqual(['__proto__/x', 'moduleRenames/__proto__']);
+    expect(({} as Record<string, unknown>)['x']).toBeUndefined();
+    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(Object.prototype, '0')).toBe(false);
+  });
+
+  it('drops constructor and prototype module renames', () => {
+    const r = sanitize(smallCatalog, sel({ moduleRenames: { constructor: 'a', prototype: 'b', core: 'engine' } }) as never);
+    expect(r.selection.moduleRenames).toEqual({ core: 'engine' });
+    expect(r.dropped).toEqual(['moduleRenames/constructor', 'moduleRenames/prototype']);
+  });
 });

@@ -8,6 +8,8 @@ export interface Sanitized {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** Keys that would reach or replace a prototype if used as plain-object property names. */
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const isStringArray = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 function sanitizeProject(raw: unknown, dropped: string[]): ProjectInfo {
@@ -76,7 +78,7 @@ export function sanitize(catalog: Catalog, input: Selection): Sanitized {
   if (isRecord(src['moduleRenames'])) {
     const renames: Record<string, string> = {};
     for (const [from, to] of Object.entries(src['moduleRenames'])) {
-      if (typeof to === 'string' && to !== '') renames[from] = to;
+      if (!UNSAFE_KEYS.has(from) && typeof to === 'string' && to !== '') renames[from] = to;
       else dropped.push(`moduleRenames/${from}`);
     }
     if (Object.keys(renames).length > 0) selection.moduleRenames = renames;

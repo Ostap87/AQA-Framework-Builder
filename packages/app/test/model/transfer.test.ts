@@ -30,7 +30,7 @@ describe('exportJson / importJson', () => {
   });
 
   it('strips a leading UTF-8 BOM (Windows PowerShell 5.1)', () => {
-    const r = importJson('﻿' + exportJson(selection, 'test-1'), smallCatalog);
+    const r = importJson('\uFEFF' + exportJson(selection, 'test-1'), smallCatalog);
     expect(r.ok).toBe(true);
   });
 

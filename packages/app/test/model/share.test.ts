@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { fromShareHash, toShareHash } from '../../src/model/share.ts';
+import { uiMessage } from '../../src/i18n/ui.ts';
 import { smallCatalog } from './fixtures.ts';
 
 const selection = {
@@ -31,5 +32,18 @@ describe('share link', () => {
         expect(r.error.uk).not.toBe(r.error.en);
       }
     }
+  });
+
+  it('rejects a body over 100000 characters even when it would decode', () => {
+    // Pseudo-random text compresses poorly, so the hash body grows past the cap.
+    let seed = 1;
+    const noise = Array.from({ length: 200_000 }, () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return String.fromCharCode(97 + (seed % 26));
+    }).join('');
+    const big = { ...selection, project: { ...DEFAULT_PROJECT, description: noise } };
+    const hash = toShareHash(big);
+    expect(hash.length - '#cfg='.length).toBeGreaterThan(100_000);
+    expect(fromShareHash(hash, smallCatalog)).toEqual({ ok: false, error: uiMessage('error.share.invalid') });
   });
 });
