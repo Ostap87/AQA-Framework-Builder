@@ -327,7 +327,10 @@ describe('Playwright APIRequestContext', () => {
     expect(service).toContain('public static PlaywrightUserService create()');
     expect(service).toContain('Playwright.create(new Playwright.CreateOptions().setEnv(NO_BROWSER_DOWNLOAD))');
     expect(service).toContain('"PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1"');
-    expect(service).toContain('new APIRequest.NewContextOptions().setBaseURL(ApiTarget.baseUrl())');
+    // A relative path against a base URL that ends with a slash keeps a path prefix of api.base.url (an absolute "/users/" drops it).
+    expect(service).toContain('.setBaseURL(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")');
+    expect(service).toContain('context.get("users/" + id)');
+    expect(service).not.toContain('context.get("/users/"');
     expect(service).toContain('public User getUser(long id)');
     expect(service).toContain('response.status() != 200');
     expect(service).toContain('Json.fromJson(response.text(), User.class)');
@@ -445,7 +448,9 @@ describe('Karate', () => {
 
   it('with Allure the README says Karate has no Allure integration', () => {
     const readme = text(build({ ...KARATE, reports: ['allure'] }), 'README.md');
-    expect(readme).toMatch(/Karate[^\n]*Allure/);
+    expect(readme).toContain(
+      'Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).',
+    );
   });
 
   it('multi-module: the runner and feature are in api-tests, the stubs in framework-api', () => {
@@ -511,7 +516,9 @@ describe('API extras: JSON Schema Validator, JsonUnit, Pact JVM', () => {
     expect(t).toContain('V4Pact userById(PactDslWithProvider builder)');
     expect(t).toContain('mockServer.getUrl() + "/users/1"');
     expect(t).toContain('java.net.http.HttpClient');
+    expect(t).toContain('response.body().contains("\\"id\\":1")');
     expect(t).toContain('response.body().contains("demo-user")');
+    expect(t).toContain('response.body().contains("\\"displayName\\":\\"Demo User\\"")');
     expect(t).not.toMatch(/jackson|gson|Json\./i);
     expect(t).toContain('System.setProperty("pact_do_not_track", "true")');
   });
@@ -565,5 +572,15 @@ describe('API extras: JSON Schema Validator, JsonUnit, Pact JVM', () => {
     const where = [...t.keys()].filter((p) => p.endsWith('UserSchemaSmokeTest.java') || p.endsWith('UserConsumerPactTest.java'));
     expect(where).toHaveLength(2);
     for (const p of where) expect(p).toMatch(/api-tests\//);
+  });
+
+  it('multi-module with a web engine: the extras tests are written to api-tests only, not to ui-tests or e2e-tests', () => {
+    const t = build({ ...EXTRAS, web: ['selenium'], api: ['rest-assured', 'json-schema-validator', 'jsonunit', 'pact'] }, 'multi');
+    const keys = [...t.keys()];
+    expect(keys.some((p) => p.startsWith('ui-tests/') || p.includes('/ui-tests/'))).toBe(true);
+    expect(keys.some((p) => p.startsWith('e2e-tests/') || p.includes('/e2e-tests/'))).toBe(true);
+    const extras = keys.filter((p) => /UserSchemaSmokeTest\.java$|UserConsumerPactTest\.java$|user\.schema\.json$/.test(p));
+    expect(extras).toHaveLength(3);
+    for (const p of extras) expect(p, p).toMatch(/(^|\/)api-tests\//);
   });
 });

@@ -69,7 +69,13 @@ function placement(resolved: ResolvedProject): Placement {
     root,
     library: (option) => (option.module === 'ui' || option.module === 'api' ? byKind(option.module) : core),
     tests: (option) => {
-      const domain = option.module === 'ui' || option.module === 'api' ? `tests-${option.module}` : undefined;
+      // An option of a tests-<kind> module (for example the API extras: tests-api) is written to that module only.
+      const domain =
+        option.module === 'ui' || option.module === 'api'
+          ? `tests-${option.module}`
+          : option.module.startsWith('tests-')
+            ? option.module
+            : undefined;
       const own = tests.filter((m) => m.kind === domain);
       return own.length ? own : everyTests;
     },
