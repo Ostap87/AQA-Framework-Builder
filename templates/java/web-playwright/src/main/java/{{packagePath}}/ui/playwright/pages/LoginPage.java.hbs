@@ -3,8 +3,12 @@ package {{project.basePackage}}.ui.playwright.pages;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
 
-/** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
+/**
+ * The login page ({@code /login.html}). Actions return the page object, so calls can be chained.
+ * Locators follow what a user sees (role, label), so they survive markup changes.
+ */
 public final class LoginPage extends BasePage {
 
     private final Locator username;
@@ -14,10 +18,10 @@ public final class LoginPage extends BasePage {
 
     public LoginPage(Page page) {
         super(page);
-        this.username = page.locator("#username");
-        this.password = page.locator("#password");
-        this.loginButton = page.locator("#login-button");
-        this.message = page.locator("#message");
+        this.username = page.getByLabel("Username");
+        this.password = page.getByLabel("Password");
+        this.loginButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"));
+        this.message = page.getByRole(AriaRole.STATUS);
     }
 
     public LoginPage open() {

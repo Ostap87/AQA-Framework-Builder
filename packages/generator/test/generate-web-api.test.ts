@@ -527,3 +527,18 @@ describe('web extras: WebDriverManager, Selenium-Jupiter, stagehand', () => {
     expect(paths(tree)).toEqual(paths(build(['playwright'])));
   });
 });
+
+describe('Playwright LoginPage locators are role-first', () => {
+  const PW_LOGIN = `${MAIN}/ui/playwright/pages/LoginPage.java`;
+
+  it('locates fields by label, the button and the status by role', () => {
+    const tree = generate(resolveWith('single'), templates, META);
+    const source = text(tree, PW_LOGIN);
+    expect(source).toContain('page.getByLabel("Username")');
+    expect(source).toContain('page.getByLabel("Password")');
+    expect(source).toContain('page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"))');
+    expect(source).toContain('page.getByRole(AriaRole.STATUS)');
+    expect(source).toContain('import com.microsoft.playwright.options.AriaRole;');
+    expect(source).not.toContain('page.locator("#');
+  });
+});
