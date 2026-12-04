@@ -461,3 +461,109 @@ describe('Karate', () => {
     expect(text(t, 'pom.xml')).toContain('<artifactId>karate-junit6</artifactId>');
   });
 });
+
+describe('API extras: JSON Schema Validator, JsonUnit, Pact JVM', () => {
+  const EXTRAS = {
+    build: ['java-21'],
+    runner: ['junit5'],
+    approach: ['classic'],
+    api: ['rest-assured', 'java-httpclient', 'json-schema-validator', 'jsonunit', 'pact'],
+  };
+  const SCHEMA_TEST = `${TEST}/tests/api/UserSchemaSmokeTest.java`;
+  const SCHEMA = 'src/test/resources/schemas/user.schema.json';
+  const PACT_TEST = `${TEST}/tests/api/pact/UserConsumerPactTest.java`;
+  const deps = (xml: string) => pomXml(xml).dependencies.dependency as { artifactId: string; version?: string; scope?: string }[];
+
+  it('emits the schema test, the schema and the Pact consumer test', () => {
+    const tree = build(EXTRAS);
+    for (const path of [SCHEMA_TEST, SCHEMA, PACT_TEST]) expect(tree.has(path), path).toBe(true);
+  });
+
+  it('the schema test is tagged smoke, extends BaseTest and validates the response against the classpath schema', () => {
+    const t = text(build(EXTRAS), SCHEMA_TEST);
+    expect(t).toContain('package com.example.demo.tests.api;');
+    expect(t).toContain('import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;');
+    expect(t).toContain('@Tag("smoke")');
+    expect(t).toContain('class UserSchemaSmokeTest extends BaseTest');
+    expect(t).toContain('ApiClient.create().request()');
+    expect(t).toContain('.get("/users/1")');
+    expect(t).toContain('.statusCode(200)');
+    expect(t).toContain('.body(matchesJsonSchemaInClasspath("schemas/user.schema.json"))');
+  });
+
+  it('the schema requires id (integer), username, displayName (strings) and active (boolean)', () => {
+    const schema = JSON.parse(text(build(EXTRAS), SCHEMA));
+    expect(schema.required).toEqual(['id', 'username', 'displayName', 'active']);
+    expect(schema.properties).toMatchObject({
+      id: { type: 'integer' },
+      username: { type: 'string' },
+      displayName: { type: 'string' },
+      active: { type: 'boolean' },
+    });
+  });
+
+  it('the Pact test is a JUnit 5 consumer test tagged smoke that calls the mock server with java.net.http', () => {
+    const t = text(build(EXTRAS), PACT_TEST);
+    expect(t).toContain('package com.example.demo.tests.api.pact;');
+    expect(t).toContain('@ExtendWith(PactConsumerTestExt.class)');
+    expect(t).toContain('@Tag("smoke")');
+    expect(t).toContain('@PactTestFor(providerName = "users-api", pactVersion = PactSpecVersion.V4)');
+    expect(t).toContain('V4Pact userById(PactDslWithProvider builder)');
+    expect(t).toContain('mockServer.getUrl() + "/users/1"');
+    expect(t).toContain('java.net.http.HttpClient');
+    expect(t).toContain('response.body().contains("demo-user")');
+    expect(t).not.toMatch(/jackson|gson|Json\./i);
+    expect(t).toContain('System.setProperty("pact_do_not_track", "true")');
+  });
+
+  it('the POM has json-schema-validator without a version, the REST Assured BOM import, JsonUnit and Pact', () => {
+    const xml = text(build(EXTRAS), 'pom.xml');
+    const list = deps(xml);
+    const validator = list.filter((d) => d.artifactId === 'json-schema-validator');
+    expect(validator).toHaveLength(1);
+    expect(validator[0]).toMatchObject({ scope: 'test' });
+    expect(validator[0]).not.toHaveProperty('version');
+    expect(xml).toMatch(/<artifactId>rest-assured-bom<\/artifactId>[\s\S]*?<scope>import<\/scope>/);
+    expect(list.find((d) => d.artifactId === 'json-unit-assertj')).toMatchObject({ scope: 'test' });
+    expect(list.find((d) => d.artifactId === 'junit5' && d.scope === 'test')).toBeDefined();
+    expect(pomXml(xml).properties['jsonunit.version']).toBe('6.4.1');
+    expect(pomXml(xml).properties['pact.version']).toBe('4.7.7');
+  });
+
+  it('the README documents JsonUnit, the schema test and the Pact workflow', () => {
+    const readme = text(build(EXTRAS), 'README.md');
+    expect(readme).toContain('assertThatJson(');
+    expect(readme).toContain('UserSchemaSmokeTest');
+    expect(readme).toContain('target/pacts');
+    expect(readme).toMatch(/provider/i);
+  });
+
+  it('without example tests only the dependencies are added', () => {
+    const tree = build(EXTRAS, 'single', { ...project, includeExamples: false });
+    for (const path of [SCHEMA_TEST, SCHEMA, PACT_TEST]) expect(tree.has(path), path).toBe(false);
+    const list = deps(text(tree, 'pom.xml')).map((d) => d.artifactId);
+    expect(list).toEqual(expect.arrayContaining(['json-schema-validator', 'json-unit-assertj']));
+  });
+
+  it('with TestNG the schema test is a TestNG test in the smoke group', () => {
+    const t = text(
+      build({ ...EXTRAS, runner: ['testng'], api: ['rest-assured', 'json-schema-validator'] }),
+      SCHEMA_TEST,
+    );
+    expect(t).toContain('import org.testng.annotations.Test;');
+    expect(t).toContain('groups = "smoke"');
+    expect(t).not.toContain('org.junit');
+  });
+
+  it('with Cucumber there is no classic schema or Pact test (the schema is not used by a scenario)', () => {
+    const tree = build({ ...EXTRAS, approach: ['cucumber'], api: ['rest-assured', 'json-schema-validator', 'pact'] });
+    for (const path of [SCHEMA_TEST, SCHEMA, PACT_TEST]) expect(tree.has(path), path).toBe(false);
+  });
+
+  it('multi-module: the extras tests are in api-tests and the POM dependencies are not in framework-api', () => {
+    const t = build(EXTRAS, 'multi');
+    const where = [...t.keys()].filter((p) => p.endsWith('UserSchemaSmokeTest.java') || p.endsWith('UserConsumerPactTest.java'));
+    expect(where).toHaveLength(2);
+    for (const p of where) expect(p).toMatch(/api-tests\//);
+  });
+});

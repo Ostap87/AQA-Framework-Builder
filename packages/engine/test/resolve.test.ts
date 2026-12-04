@@ -282,6 +282,75 @@ describe('resolve', () => {
     });
   });
 
+  describe('API extras (JSON Schema Validator, JsonUnit, Pact JVM)', () => {
+    const state = (id: string, runner: string, api: string[], extra: Record<string, string[]> = {}) =>
+      evaluate(catalog, sel(runner, { build: ['java-21'], api, ...extra }))[id];
+    const reasonsOf = (s: ReturnType<typeof state>) => {
+      expect(s?.state).toBe('disabled');
+      if (s?.state !== 'disabled') throw new Error('unreachable');
+      return s.reasons;
+    };
+
+    it('json-schema-validator is disabled without REST Assured (fixStep api) and enabled with it', () => {
+      const reasons = reasonsOf(state('json-schema-validator', 'junit5', ['okhttp']));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'api' });
+      expect(reasons[0]?.reason.en).toContain('REST Assured');
+      expect(reasons[0]?.reason.uk).toContain('REST Assured');
+      expect(state('json-schema-validator', 'junit5', ['rest-assured'])?.state).toBe('enabled');
+    });
+
+    it('json-schema-validator is a bomManaged test artifact that follows the REST Assured BOM', () => {
+      const r = resolve(catalog, sel('junit5', { api: ['rest-assured', 'json-schema-validator'] }));
+      const v = find(r, 'json-schema-validator')!;
+      expect(v.variant.artifacts).toEqual([
+        { groupId: 'io.rest-assured', artifactId: 'json-schema-validator', scope: 'test', bomManaged: true },
+      ]);
+      expect(v.option).toMatchObject({ depth: 'wired', module: 'tests-api', templates: ['api-json-schema'] });
+    });
+
+    it('jsonunit is disabled when no JSON library is present (Karate only), fixStep api', () => {
+      const reasons = reasonsOf(state('jsonunit', 'junit6', ['karate']));
+      expect(reasons).toHaveLength(1);
+      expect(reasons[0]).toMatchObject({ fixStep: 'api' });
+      expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    });
+
+    it('jsonunit is enabled with an auto-included Jackson 2, with Jackson 3 and with Gson', () => {
+      expect(state('jsonunit', 'junit5', ['java-httpclient'])?.state).toBe('enabled');
+      expect(state('jsonunit', 'junit5', ['java-httpclient', 'jackson3'])?.state).toBe('enabled');
+      expect(state('jsonunit', 'junit5', ['okhttp', 'gson'])?.state).toBe('enabled');
+      const r = resolve(catalog, sel('junit5', { api: ['java-httpclient', 'jsonunit'] }));
+      expect(find(r, 'jsonunit')?.variant.version).toBe('6.4.1');
+      expect(find(r, 'jsonunit')?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual([
+        ['net.javacrumbs.json-unit', 'json-unit-assertj', 'test'],
+      ]);
+      expect(find(r, 'jsonunit')?.option).toMatchObject({ depth: 'dependency', module: 'tests-api' });
+    });
+
+    it('pact is disabled with JUnit 6 and with TestNG (fixStep runner) and enabled with JUnit 5', () => {
+      for (const runner of ['junit6', 'testng']) {
+        const reasons = reasonsOf(state('pact', runner, ['java-httpclient']));
+        expect(reasons, runner).toHaveLength(1);
+        expect(reasons[0], runner).toMatchObject({ fixStep: 'runner' });
+        expect(reasons[0]?.reason.en).toMatch(/JUnit 5 only/);
+        expect(reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+      }
+      expect(state('pact', 'junit5', ['java-httpclient'])?.state).toBe('enabled');
+    });
+
+    it('pact resolves to 4.7.7 with the consumer junit5 test artifact', () => {
+      const r = resolve(catalog, sel('junit5', { api: ['java-httpclient', 'pact'] }));
+      const p = find(r, 'pact')!;
+      expect(p.variant.version).toBe('4.7.7');
+      expect(p.variant.artifacts.find((a) => a.artifactId === 'junit5')).toMatchObject({
+        groupId: 'au.com.dius.pact.consumer',
+        scope: 'test',
+      });
+      expect(p.option).toMatchObject({ depth: 'wired', module: 'tests-api', templates: ['api-pact'] });
+    });
+  });
+
   describe('approach step (BDD)', () => {
     const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
 

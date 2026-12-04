@@ -256,6 +256,44 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 
 {{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
 {{/if}}
+{{#if has.json-schema-validator}}
+
+### JSON Schema validation
+
+{{#if project.includeExamples}}`tests.api.UserSchemaSmokeTest` (tagged `smoke`) calls `GET /users/1` through `ApiClient` and checks the body against `src/test/resources/schemas/user.schema.json` (required `id`, `username`, `displayName`, `active` with their types).{{else}}Put a schema in `src/test/resources/schemas` and add `.body(matchesJsonSchemaInClasspath("schemas/<name>.schema.json"))` to a REST Assured check.{{/if}} The matcher is `io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath`; the artifact takes its version from the REST Assured BOM. With REST Assured 7 the module is built on Jackson 3, so a project that uses Jackson 2 gets both on the classpath: `ApiClient` sets the REST Assured object mapper explicitly for that reason.
+{{/if}}
+{{#if has.jsonunit}}
+
+### JsonUnit
+
+JsonUnit compares JSON as data (field order and whitespace do not matter) and fits AssertJ. Only the dependency is added; use it in a test like this:
+
+```java
+import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
+
+assertThatJson(body)
+        .node("username").isEqualTo("demo-user")
+        .node("id").isEqualTo(1)
+        .node("displayName").isString();
+assertThatJson(body).isEqualTo("{\"id\": 1, \"username\": \"${json-unit.any-string}\", \"displayName\": \"Demo User\", \"active\": true}");
+```
+
+JsonUnit uses the JSON library on the classpath; if several are present (for example Jackson 2 and Jackson 3), set the system property `json-unit.libraries` (for instance `jackson2`) to choose one.
+{{/if}}
+{{#if has.pact}}
+
+### Pact contract tests
+
+{{#if project.includeExamples}}`tests.api.pact.UserConsumerPactTest` (tagged `smoke`) is a Pact JVM consumer test for JUnit 5: the `@Pact` method `userById` describes the expected `GET /users/1` interaction, `PactConsumerTestExt` starts a mock server that answers only that interaction, and the test calls it with `java.net.http.HttpClient`. The test needs no real backend and no JSON library.{{else}}Write a consumer test with `@ExtendWith(PactConsumerTestExt.class)`, a `@Pact` method that builds a `V4Pact` with `PactDslWithProvider`, and a test method that takes a `MockServer` and calls `mockServer.getUrl()`.{{/if}}
+
+The pact file is written to `target/pacts` of the module that runs the test (the Pact JVM default, system property `pact.rootDir`) as `<consumer>-<provider>.json`.{{#if project.includeExamples}} Pact JVM sends anonymous usage statistics unless `pact_do_not_track` is `true`; the example test sets it, so remove that block if you want to allow it.{{/if}} To use it:
+
+1. Publish it to a Pact Broker (for example with the Pact CLI: `pact-broker publish target/pacts --consumer-app-version <version> --broker-base-url <url>`), or give the file to the provider team.
+2. The provider team verifies it against the running API with a Pact provider verification (JUnit 5 `@Provider` / `@PactBroker` or `@PactFolder`, or the Pact Maven plugin); the provider states used here (`user 1 exists`) must be set up with `@State` methods.
+3. A failed verification means the API no longer delivers what this project expects.
+
+Pact JVM has a consumer module for JUnit 5 only, so this option needs JUnit 5 (no JUnit 6 or TestNG module).
+{{/if}}
 
 ### Adding a service
 

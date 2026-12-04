@@ -1,0 +1,16 @@
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "User",
+  "type": "object",
+  "required": ["id", "username", "displayName", "active"],
+  "properties": {
+    "id": { "type": "integer" },
+    "username": { "type": "string" },
+    "displayName": { "type": "string" },
+    "active": { "type": "boolean" }
+  }
+}
+{{/if}}
+{{/unless}}
