@@ -29,3 +29,12 @@ describe('pages workflow', () => {
     expect(deploy?.if).toBe("github.ref == 'refs/heads/main'");
   });
 });
+
+describe('ci workflow', () => {
+  it('uploads the Playwright report and the traces of the app job on failure', () => {
+    const upload = workflow('ci.yml').jobs['app']?.steps.find((s) => s.uses?.startsWith('actions/upload-artifact'));
+    expect(upload?.if).toBe('failure()');
+    const paths = String(upload?.with?.['path']).trim().split('\n');
+    expect(paths).toEqual(['packages/app/playwright-report', 'packages/app/test-results']);
+  });
+});
