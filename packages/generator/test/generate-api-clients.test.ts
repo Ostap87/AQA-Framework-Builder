@@ -398,8 +398,19 @@ describe('Karate', () => {
     expect(t).toContain('@Tag("smoke")');
     expect(t).toContain('@Karate.Test');
     expect(t).toContain('Iterable<DynamicNode>');
-    expect(t).toContain('Karate.run("src/test/resources/karate/users.feature")')
-    expect(t).not.toContain('classpath:karate/users.feature")');
+    expect(t).toContain('private static final String FEATURE = "src/test/resources/karate/users.feature";');
+    expect(t).toContain('Karate.run(FEATURE)');
+    expect(t).not.toContain('Karate.run("classpath:');
+  });
+
+  it('the runner guards against Karate silently running zero tests: featureFileExists asserts the file', () => {
+    const t = text(build(KARATE), RUNNER);
+    expect(t).toMatch(/@Test\s+void featureFileExists\(\) \{/);
+    expect(t).toContain('Files.isRegularFile(Path.of(FEATURE))');
+    expect(t).toContain('Karate feature not found at ');
+    expect(t).toContain('toAbsolutePath()');
+    expect(t).toContain('would otherwise report 0 tests and pass');
+    expect(t).toContain('import org.junit.jupiter.api.Test;');
     expect(t).toContain('.systemProperty("baseUrl", ApiTarget.baseUrl())');
   });
 
@@ -429,6 +440,7 @@ describe('Karate', () => {
     expect(readme).toContain('### Karate');
     expect(readme).toContain('UsersKarateTest');
     expect(readme).toMatch(/IDE plugins/);
+    expect(readme).toContain('featureFileExists');
   });
 
   it('with Allure the README says Karate has no Allure integration', () => {
