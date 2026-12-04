@@ -87,7 +87,7 @@ describe('Project step', () => {
     expect(document.activeElement).toBe(groupId);
 
     // Messages follow the active language.
-    await user.click(screen.getByRole('button', { name: 'Українська' }));
+    await user.click(screen.getByRole('button', { name: /Українська/ }));
     expect(document.getElementById(errorId)!.textContent).toContain('Group ID має бути іменем з малих літер');
   });
 

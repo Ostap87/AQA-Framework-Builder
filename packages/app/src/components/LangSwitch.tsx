@@ -6,7 +6,11 @@ const LANGS: { lang: Lang; short: string }[] = [
   { lang: 'uk', short: 'УК' },
 ];
 
-/** Two toggle buttons; each is named in its own language and marked with `lang`. */
+/**
+ * Two toggle buttons, each marked with `lang`. The visible short label starts the accessible name and
+ * the full language name follows as visually hidden text, so the name contains what is shown (WCAG
+ * 2.5.3 Label in Name) and still says the whole language name.
+ */
 export function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (lang: Lang) => void }) {
   const t = useT();
   return (
@@ -17,10 +21,10 @@ export function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (lang: La
           type="button"
           lang={l.lang}
           aria-pressed={lang === l.lang}
-          aria-label={t(l.lang === 'en' ? 'lang.en' : 'lang.uk')}
           onClick={() => onChange(l.lang)}
         >
           {l.short}
+          <span className="visually-hidden"> {t(l.lang === 'en' ? 'lang.en' : 'lang.uk')}</span>
         </button>
       ))}
     </div>

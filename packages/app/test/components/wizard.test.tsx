@@ -92,7 +92,7 @@ describe('wizard', () => {
   it('switches catalog and UI text to Ukrainian', async () => {
     const { user } = renderWizard();
     expect(screen.getByText('Java 21 summary (en)')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Українська' }));
+    await user.click(screen.getByRole('button', { name: /Українська/ }));
     expect(screen.getByText('Java 21 опис (uk)')).toBeTruthy();
     expect(screen.queryByText('Java 21 summary (en)')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Версія Java' })).toBeTruthy();
