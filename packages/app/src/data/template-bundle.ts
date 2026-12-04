@@ -11,7 +11,6 @@ const rawFiles = import.meta.glob<string>('../../../../templates/java/**/*', {
 });
 
 const files = new Map(Object.entries(rawFiles).map(([path, content]) => [path.slice(TEMPLATE_ROOT.length), content]));
-const allPaths = [...files.keys()].sort();
 
 /**
  * Reads templates from the bundle; behaves like `fsTemplateSource` in `@fb/cli`: `list(folder)` returns
