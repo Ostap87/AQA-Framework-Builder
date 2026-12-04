@@ -21,6 +21,6 @@ cucumber.publish.quiet=true
 # Step definitions and hooks:
 cucumber.glue={{project.basePackage}}.tests.steps,{{project.basePackage}}.tests.hooks
 # Console output and the Serenity results in target/site/serenity (the Serenity report replaces Cucumber's own):
-cucumber.plugin=pretty, {{#if has.junit5}}io.cucumber.core.plugin.SerenityReporterParallel{{else}}net.serenitybdd.cucumber.core.plugin.SerenityReporterParallel{{/if}}
+cucumber.plugin=pretty, net.serenitybdd.cucumber.core.plugin.SerenityReporterParallel
 cucumber.publish.quiet=true
 {{/if}}

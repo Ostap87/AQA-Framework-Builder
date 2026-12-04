@@ -90,10 +90,9 @@ describe('resolve', () => {
       expect(state.warnings[0]?.en).toMatch(/deprecated for removal/);
     });
 
-    it('serenity: 5.4.2 with junit6, 4.2.34 with junit5', () => {
-      expect(find(resolve(catalog, sel('junit6', { web: ['selenium'], approach: ['serenity'] })), 'serenity')?.variant.version).toBe('5.4.2');
-      const r = resolve(catalog, sel('junit5', { web: ['selenium'], approach: ['serenity'] }));
-      expect(find(r, 'serenity')?.variant.version).toBe('4.2.34');
+    it('serenity: 5.4.2 with junit6, with its Cucumber line and the JUnit Platform engine', () => {
+      const r = resolve(catalog, sel('junit6', { web: ['selenium'], approach: ['serenity'] }));
+      expect(find(r, 'serenity')?.variant.version).toBe('5.4.2');
       expect(ids(r, 'serenity')).toEqual([
         'cucumber-bom',
         'jackson-bom',
@@ -105,9 +104,19 @@ describe('resolve', () => {
       ]);
     });
 
-    it('serenity is disabled with testng (fix: runner, alternative cucumber)', () => {
-      const state = evaluate(catalog, sel('testng', { web: ['selenium'] }))['serenity'];
-      expect(state).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'runner', alternatives: ['cucumber'] }] });
+    it('serenity is disabled with testng and with junit5 (fix: runner, alternative cucumber)', () => {
+      for (const runner of ['testng', 'junit5']) {
+        const state = evaluate(catalog, sel(runner, { web: ['selenium'] }))['serenity'];
+        expect(state?.state, runner).toBe('disabled');
+        if (state?.state !== 'disabled') throw new Error('unreachable');
+        expect(state.reasons.length, runner).toBeGreaterThan(0);
+        for (const reason of state.reasons) {
+          expect(reason, runner).toMatchObject({ fixStep: 'runner', alternatives: ['cucumber'] });
+        }
+      }
+      const junit5 = evaluate(catalog, sel('junit5', { web: ['selenium'] }))['serenity'];
+      if (junit5?.state !== 'disabled') throw new Error('unreachable');
+      expect(junit5.reasons.map((r) => r.reason.en)).toEqual([expect.stringMatching(/Serenity 5 requires JUnit 6/)]);
     });
 
     it('serenity is disabled with playwright (fix: web, alternative cucumber)', () => {

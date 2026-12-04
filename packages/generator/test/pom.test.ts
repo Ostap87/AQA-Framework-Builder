@@ -433,12 +433,9 @@ describe('buildPom — BDD approach (Cucumber, Serenity)', () => {
     expect(depIds(pom)).not.toContain('junit-platform-suite');
   });
 
-  it('serenity: 5.4.2 with JUnit 6 and 4.2.34 with JUnit 5, one version property', () => {
+  it('serenity: 5.4.2 with JUnit 6, one version property', () => {
     const six = pomOf({ web: ['selenium'], approach: ['serenity'] });
     expect(six.pom.properties['serenity.version']).toBe('5.4.2');
     expect(depIds(six.pom)).toEqual(expect.arrayContaining(['serenity-core', 'serenity-junit5', 'serenity-cucumber']));
-    const five = pomOf({ runner: ['junit5'], web: ['selenium'], approach: ['serenity'] });
-    expect(five.pom.properties['serenity.version']).toBe('4.2.34');
-    expect(five.xml).not.toMatch(/5\.4\.2/);
   });
 });

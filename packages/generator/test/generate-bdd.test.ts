@@ -446,16 +446,6 @@ describe('Serenity BDD, JUnit 6, single module (Selenium + REST Assured)', () =>
 });
 
 describe('Serenity BDD, other selections', () => {
-  it('JUnit 5: the Serenity 4 reporter and the Cucumber 7 line', () => {
-    const tree = serenity('single', { runner: ['junit5'], build: ['java-17'] });
-    expect(text(tree, 'src/test/resources/junit-platform.properties')).toContain(
-      'io.cucumber.core.plugin.SerenityReporterParallel',
-    );
-    const pom = pomXml(text(tree, 'pom.xml'));
-    expect(pom.properties['serenity.version']).toBe('4.2.34');
-    expect(pom.properties['cucumber-bom.version']).toBe('7.22.2');
-  });
-
   it('with Allure: no Allure Cucumber adapter next to the Serenity reporter; Allure gets the scenarios from the JUnit Platform', () => {
     const tree = serenity('single', { reports: ['allure'] });
     const props = text(tree, 'src/test/resources/junit-platform.properties');
