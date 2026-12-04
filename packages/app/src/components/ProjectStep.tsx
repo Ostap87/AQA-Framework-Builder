@@ -4,16 +4,13 @@ import type { Catalog, I18n, ProjectInfo, Selection, SelectionIssue, StepId } fr
 import { useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
+import { hasWebAndApi } from '../model/state.ts';
 import type { Action } from '../model/state.ts';
 import { FileTreePreview } from './FileTreePreview.tsx';
 import { IssueList } from './IssueList.tsx';
 import { ModuleEditor, MODULES_ID } from './ModuleEditor.tsx';
 import { ProjectFields } from './ProjectFields.tsx';
 import { Summary } from './Summary.tsx';
-
-/** Both a web UI tool and an API tool are chosen, so a multi-module layout is recommended. */
-export const hasWebAndApi = (selection: Selection): boolean =>
-  (selection.choices['web'] ?? []).length > 0 && (selection.choices['api'] ?? []).length > 0;
 
 export interface ProjectStepProps {
   catalog: Catalog;

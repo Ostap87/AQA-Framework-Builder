@@ -30,11 +30,15 @@ export function cloneDefaultProject(): ProjectInfo {
   return { ...DEFAULT_PROJECT, environments: [...DEFAULT_PROJECT.environments] };
 }
 
+/** Both a web UI tool and an API tool are chosen: the case where a multi-module layout is recommended. */
+export function hasWebAndApi(selection: Pick<Selection, 'choices'>): boolean {
+  return (selection.choices['web'] ?? []).length > 0 && (selection.choices['api'] ?? []).length > 0;
+}
+
 export function initialState(catalog: Catalog): AppState {
   const base = defaultSelection(catalog, cloneDefaultProject());
-  const hasBoth = (base.choices['web'] ?? []).length > 0 && (base.choices['api'] ?? []).length > 0;
   return {
-    selection: { ...base, structure: hasBoth ? 'multi' : 'single' },
+    selection: { ...base, structure: hasWebAndApi(base) ? 'multi' : 'single' },
     lang: DEFAULT_LANG,
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },
