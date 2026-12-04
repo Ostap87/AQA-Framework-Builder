@@ -23,10 +23,14 @@ export const stepNav = (page: Page, name = 'Wizard steps'): Locator => page.getB
 export const navButton = (page: Page, title: string, navName?: string): Locator =>
   stepNav(page, navName).getByRole('button', { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(\\s|$)`) });
 
-/** Opens the app on a fresh profile (each test has its own browser context). */
+/**
+ * Opens the app on a fresh profile (each test has its own browser context). The step count is checked so
+ * that a new catalog step cannot be skipped silently by the loops over `STEP_TITLES` (e.g. the a11y scan).
+ */
 export async function openApp(page: Page): Promise<void> {
   await page.goto('./');
   await expect(stepHeading(page)).toHaveText(STEP_TITLES[0]);
+  await expect(stepNav(page).locator('ol > li')).toHaveCount(STEP_TITLES.length + 1);
 }
 
 /** Walks from the first step to the Project step with Next, checking each heading on the way. */
