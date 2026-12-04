@@ -134,6 +134,14 @@ describe('defaults, multi-module (playwright + rest-assured + allure + github-ac
     }
   });
 
+  it('prefixes module artifactIds with the project artifactId; reactor dependencies use them', () => {
+    expect(pomXml(text(tree, 'framework/framework-core/pom.xml')).artifactId).toBe('demo-tests-framework-core');
+    const reactor = pomXml(text(tree, `${UI_TESTS}/pom.xml`))
+      .dependencies.dependency.filter((d: { groupId: string }) => d.groupId === '${project.groupId}')
+      .map((d: { artifactId: string }) => d.artifactId);
+    expect(reactor).toEqual(['demo-tests-framework-ui']);
+  });
+
   it('writes the GitHub Actions workflow at the project root', () => {
     expect(tree.has('.github/workflows/tests.yml')).toBe(true);
     expect(paths(tree).filter((p) => p.endsWith('tests.yml'))).toHaveLength(1);
@@ -312,6 +320,21 @@ describe('TestNG + Selenium, Java 17, single module', () => {
   it('declares packages matching directories, without secrets or TODOs', () => {
     expectPackagesMatchDirectories(tree);
     expectNoSecretsOrTodos(tree);
+  });
+});
+
+describe('includeExamples: true', () => {
+  // The snapshot was recorded before includeExamples was honoured: with examples the file tree must not change.
+  it.each([
+    ['defaults, multi', 'multi', {}],
+    ['defaults, single', 'single', {}],
+    ['TestNG + Selenium, Java 17, single', 'single', { runner: ['testng'], web: ['selenium'], build: ['java-17'] }],
+    ['TestNG + Selenium, multi', 'multi', { runner: ['testng'], web: ['selenium'] }],
+    ['API only, multi', 'multi', { web: [] }],
+    ['core only, single', 'single', { web: [], api: [], reports: [], ci: [] }],
+    ['core only, multi', 'multi', { web: [], api: [], reports: [], ci: [] }],
+  ] as [string, 'single' | 'multi', Record<string, string[]>][])('keeps the file list of %s', (_name, structure, choices) => {
+    expect(paths(generate(resolveWith(structure, choices), templates, META)).sort()).toMatchSnapshot();
   });
 });
 

@@ -269,11 +269,11 @@ describe('buildPom — multi module, catalog defaults', () => {
       groupId: 'com.example', artifactId: 'demo-tests', version: '0.1.0-SNAPSHOT',
     });
     expect(poms.get('api-tests').parent).toEqual({
-      groupId: 'com.example', artifactId: 'tests', version: '0.1.0-SNAPSHOT',
+      groupId: 'com.example', artifactId: 'demo-tests-tests', version: '0.1.0-SNAPSHOT',
     });
     for (const m of walk(r.modules).slice(1)) {
       const pom = poms.get(m.name);
-      expect(pom.artifactId).toBe(m.name);
+      expect(pom.artifactId).toBe(`demo-tests-${m.name}`);
       expect(pom.groupId).toBeUndefined();
       expect(pom.version).toBeUndefined();
       expect(pom.dependencyManagement).toBeUndefined();
@@ -292,13 +292,20 @@ describe('buildPom — multi module, catalog defaults', () => {
     }
   });
 
-  it('api-tests depends on framework-api; e2e-tests on framework-ui and framework-api', () => {
+  it('api-tests depends on framework-api; e2e-tests on framework-ui and framework-api (prefixed artifactIds)', () => {
     const reactor = (name: string) =>
       deps(poms.get(name)).filter((d: X) => d.groupId === '${project.groupId}').map((d: X) => d.artifactId);
-    expect(reactor('api-tests')).toEqual(['framework-api']);
-    expect(reactor('ui-tests')).toEqual(['framework-ui']);
-    expect(reactor('e2e-tests')).toEqual(['framework-ui', 'framework-api']);
-    expect(reactor('framework-ui')).toEqual(['framework-core']);
+    expect(reactor('api-tests')).toEqual(['demo-tests-framework-api']);
+    expect(reactor('ui-tests')).toEqual(['demo-tests-framework-ui']);
+    expect(reactor('e2e-tests')).toEqual(['demo-tests-framework-ui', 'demo-tests-framework-api']);
+    expect(reactor('framework-ui')).toEqual(['demo-tests-framework-core']);
+  });
+
+  it('prefixes module artifactIds with the project artifactId, keeping directory names in <modules>', () => {
+    // Two projects with the default groupId must not overwrite each other's framework-core in ~/.m2.
+    expect(poms.get('framework-core').artifactId).toBe('demo-tests-framework-core');
+    expect(poms.get('framework-core').parent.artifactId).toBe('demo-tests-framework');
+    expect(poms.get('framework').modules.module).toEqual(['framework-core', 'framework-ui', 'framework-api']);
   });
 
   it('places artifacts per R6', () => {

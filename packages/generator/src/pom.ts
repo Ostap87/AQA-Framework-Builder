@@ -149,10 +149,24 @@ function dependency(a: MavenArtifact, extra: { version?: string } = {}): XmlNode
   ]);
 }
 
+/**
+ * The Maven artifactId of a module: the project's own for the root, `<project artifactId>-<module name>` for
+ * every other module, so that two generated projects with the same groupId (e.g. the default `com.example`)
+ * do not overwrite each other's `framework-core` in the local repository. Directories and `<module>` entries
+ * keep the plain module name (module names are unique, and the root is named after the project artifactId).
+ */
+function moduleArtifactId(resolved: ResolvedProject, moduleName: string): string {
+  const { artifactId } = resolved.project;
+  return moduleName === resolved.modules.name ? artifactId : `${artifactId}-${moduleName}`;
+}
+
 function dependenciesSection(resolved: ResolvedProject, module: ModuleNode, fragments: string[]): XmlNode | undefined {
   // Reactor modules: the only <version> inside child <dependencies>, and it is the project's own version.
   const reactor = module.dependsOn.map((name) =>
-    dependency({ groupId: '${project.groupId}', artifactId: name }, { version: '${project.version}' }),
+    dependency(
+      { groupId: '${project.groupId}', artifactId: moduleArtifactId(resolved, name) },
+      { version: '${project.version}' },
+    ),
   );
   const libraries = moduleArtifacts(resolved, module).map(({ artifact }) => dependency(artifact));
   return section('dependencies', [...reactor, ...libraries, ...fragments.map(raw)]);
@@ -335,16 +349,15 @@ export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragment
 
   const parent = parentOf(resolved.modules, module);
   if (!parent) throw new Error(`Module "${module.name}" is not part of the resolved module tree.`);
-  const parentArtifactId = parent === resolved.modules ? project.artifactId : parent.name;
   const relativePath = relativeDir(module.dir, parent.dir);
   return document([
     el('parent', [
       el('groupId', project.groupId),
-      el('artifactId', parentArtifactId),
+      el('artifactId', moduleArtifactId(resolved, parent.name)),
       el('version', project.version),
       relativePath !== '..' && el('relativePath', relativePath ? `${relativePath}/pom.xml` : 'pom.xml'),
     ]),
-    el('artifactId', module.name),
+    el('artifactId', moduleArtifactId(resolved, module.name)),
     module.packaging === 'pom' && el('packaging', 'pom'),
     modulesSection(module),
     dependencies,
