@@ -98,6 +98,8 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
   };
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownStep = useRef(state.stepIndex);
+  // The latest state for the hashchange listener, which is registered once.
+  const latestState = useRef(state);
   const { lang, selection, stepIndex } = state;
 
   const states = useMemo(() => evaluate(catalog, selection), [catalog, selection]);
@@ -109,9 +111,28 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
     [issues, resolved.problem],
   );
 
-  useEffect(() => save(state), [state]);
+  useEffect(() => {
+    latestState.current = state;
+    save(state);
+  }, [state]);
   // The share link has been read (boot); drop it from the address so a reload uses saved progress.
   useEffect(dropShareHash, []);
+  // A share link pasted into this already open tab only changes the hash: open it the same way as on load.
+  useEffect(() => {
+    const onHashChange = () => {
+      if (!location.hash.startsWith(SHARE_PREFIX)) return;
+      const opened = openShareLink(catalog, latestState.current, location.hash, true);
+      if (opened.ok) {
+        dispatch({ type: 'replaceState', state: opened.state });
+        setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped }, opened.previous);
+      } else {
+        setNotice({ lead: 'transfer.sharedFailed', error: opened.error });
+      }
+      dropShareHash();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [catalog]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);

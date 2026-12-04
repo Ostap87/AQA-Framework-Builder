@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Selection } from '@fb/engine';
@@ -473,5 +473,58 @@ describe('Share link on load', () => {
     history.replaceState(null, '', '/#main');
     renderApp();
     expect(location.hash).toBe('#main');
+  });
+});
+
+describe('Share link pasted into an open tab', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    history.replaceState(null, '', '/');
+  });
+
+  /** What the browser does when a link that differs only in the hash is pasted into the address bar. */
+  function pasteHash(hash: string): void {
+    act(() => {
+      history.replaceState(null, '', `/?x=1${hash}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+  }
+
+  it('opens the link like on load, removes the hash and can restore the selection it replaced', async () => {
+    const saved = seed(undefined, 1);
+    const { user } = renderApp();
+    const shared: Selection = { ...saved.selection, project: { ...saved.selection.project, name: 'Pasted', artifactId: 'pasted' } };
+    pasteHash(toShareHash(shared));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Project' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Artifact ID' }) as HTMLInputElement).value).toBe('pasted');
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link was opened.'));
+    expect(location.hash).toBe('');
+    expect(location.search).toBe('?x=1');
+    expect(stored().selection.project.artifactId).toBe('pasted');
+
+    await user.click(within(notice()).getByRole('button', { name: 'Restore my previous selection' }));
+    expect(stored().selection).toEqual(saved.selection);
+    expect(stored().stepIndex).toBe(1);
+  });
+
+  it('reports a damaged link and keeps the current selection', async () => {
+    const saved = seed(undefined, 1);
+    renderApp();
+    pasteHash('#cfg=%%%damaged');
+    await waitFor(() => expect(notice().textContent).toContain('The selection from the link could not be opened.'));
+    expect(stored().selection).toEqual(saved.selection);
+    expect(location.hash).toBe('');
+    expect(screen.queryByRole('button', { name: 'Restore my previous selection' })).toBeNull();
+  });
+
+  it('ignores a hash that is not a share link', () => {
+    const saved = seed(undefined, 1);
+    renderApp();
+    pasteHash('#main');
+    expect(location.hash).toBe('#main');
+    expect(stored().selection).toEqual(saved.selection);
   });
 });
