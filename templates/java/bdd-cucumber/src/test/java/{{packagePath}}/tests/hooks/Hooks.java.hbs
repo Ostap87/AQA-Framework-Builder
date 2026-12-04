@@ -74,21 +74,31 @@ public class Hooks {
 {{#if has.multiWeb}}
 {{#if (or here.playwright here.selenium here.selenide)}}
 
+    /** Resolved once per scenario in {@link #startBrowser()}; {@code null} when {@code ui.engine} is invalid. */
+    private BrowserSession session;
+
     @Before("@ui")
     public void startBrowser() {
-        Ui.session().start();
+        session = null;
+        BrowserSession started = Ui.session();
+        session = started;
+        started.start();
     }
 
     @After("@ui")
     public void stopBrowser(Scenario scenario) {
-        BrowserSession session = Ui.session();
+        BrowserSession current = session;
+        session = null;
+        if (current == null) {
+            return;
+        }
         try {
-            byte[] png = scenario.isFailed() ? session.screenshot() : null;
+            byte[] png = scenario.isFailed() ? current.screenshot() : null;
             if (png != null) {
                 screenshot(scenario, png);
             }
         } finally {
-            session.stop();
+            current.stop();
         }
     }
 {{#if here.playwright}}

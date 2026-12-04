@@ -10,7 +10,7 @@ api.base.url=https://api.{{env}}.example.com
 demo.sut.enabled=true
 {{/if}}
 {{#if has.multiWeb}}
-# Web engine that runs the shared UI tests (the Cucumber @ui scenarios): {{#if has.playwright}}playwright{{#if (or has.selenium has.selenide)}}, {{/if}}{{/if}}{{#if has.selenium}}selenium{{#if has.selenide}}, {{/if}}{{/if}}{{#if has.selenide}}selenide{{/if}}.
+# Web engine that runs the shared UI tests{{#if has.bdd}} (the Cucumber @ui scenarios){{/if}}: {{#if has.playwright}}playwright{{#if (or has.selenium has.selenide)}}, {{/if}}{{/if}}{{#if has.selenium}}selenium{{#if has.selenide}}, {{/if}}{{/if}}{{#if has.selenide}}selenide{{/if}}.
 # Switch it with -Dui.engine=<name>.
 ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}
 {{/if}}

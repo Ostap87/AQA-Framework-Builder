@@ -121,6 +121,11 @@ describe('two engines (playwright, selenide), classic JUnit 6, single module', (
     expect(tree.has(`${TEST}/tests/ui/selenide/LoginSmokeTest.java`)).toBe(true);
   });
 
+  it('the ui.engine comment mentions Cucumber only with BDD', () => {
+    expect(text(tree, 'src/main/resources/config/dev.properties')).not.toContain('Cucumber');
+    expect(text(tree, `${MAIN}/ui/Ui.java`)).not.toMatch(/No (session|login page) for " \+/);
+  });
+
   it('README has the section', () => {
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Several web engines');
@@ -175,6 +180,8 @@ describe('Cucumber with two engines', () => {
     expect(hooks).not.toContain('SelenideFactory');
     expect(hooks).not.toContain('openPage');
     expect(hooks).toContain('PlaywrightFactory.close()');
+    expect(hooks).toContain('if (current == null)');
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('(the Cucumber @ui scenarios)');
   });
 });
 

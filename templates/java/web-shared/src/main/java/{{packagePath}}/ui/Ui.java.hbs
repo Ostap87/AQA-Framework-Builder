@@ -42,7 +42,7 @@ public final class Ui {
                 return new SelenideSession();
 {{/if}}
             default:
-                throw new IllegalStateException("No session for " + engine());
+                throw new IllegalStateException("No session for the selected engine");
         }
     }
 {{#if project.includeExamples}}
@@ -65,7 +65,7 @@ public final class Ui {
                 return new {{project.basePackage}}.ui.selenide.pages.LoginPage();
 {{/if}}
             default:
-                throw new IllegalStateException("No login page for " + engine());
+                throw new IllegalStateException("No login page for the selected engine");
         }
     }
 {{/if}}

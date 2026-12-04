@@ -157,8 +157,8 @@ page objects, base classes and tests (`ui.<engine>` and `tests.ui.<engine>`), so
 engine. {{#if has.bdd}}Code that is shared between engines runs on the one engine named by the setting `ui.engine`: the
 `@ui` Cucumber scenarios start the browser through `Ui.session()` and use the page objects of that engine
 (`Ui.loginScreen()`). {{/if}}The default is `{{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}`; switch it per run, for example
-`./mvnw test -Dui.engine=selenide`, or set it in `src/main/resources/config/<env>.properties`. A value that is not one of
-the selected engines fails the first `@ui` scenario with a message that lists the allowed values. `Ui` (package `ui`)
+`./mvnw test -Dui.engine=selenide`, or set it in `src/main/resources/config/<env>.properties`. The allowed values are listed in the comment above `ui.engine`; a value that is not one of
+the selected engines fails the first `@ui` scenario with a message that lists them. `Ui` (package `ui`)
 is the only class that names the engine classes; add new shared steps to it rather than to the engine packages.
 
 {{/if}}

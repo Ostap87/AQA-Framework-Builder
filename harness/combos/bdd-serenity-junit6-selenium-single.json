@@ -24,7 +24,8 @@
       "serenity"
     ],
     "web": [
-      "selenium"
+      "selenium",
+      "webdrivermanager"
     ],
     "api": [
       "rest-assured"

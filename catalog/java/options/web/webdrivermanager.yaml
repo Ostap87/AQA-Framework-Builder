@@ -50,10 +50,13 @@ versions:
       - groupId: io.github.bonigarcia
         artifactId: webdrivermanager
         scope: compile
-      # WebDriverManager 6.4.1 pulls docker-java, whose guava, commons-io, httpclient5, jackson-annotations and commons-codec differ
-      # from the versions Selenium, Selenide, the core module (jackson-databind) and REST Assured use; the enforcer's convergence rule fails on that.
-      # These pins (declared dependencies, which also fixes their version in dependencyManagement) keep the tree on the
-      # newer versions. Re-check them when WebDriverManager, Selenium or Selenide is updated.
+      # WebDriverManager 6.4.1 pulls docker-java, whose guava, commons-io, httpclient5, jackson-annotations, commons-codec,
+      # commons-lang3 and error_prone_annotations differ from the versions Selenium, Selenide, Serenity BDD, the core module
+      # (jackson-databind) and REST Assured use; the enforcer's convergence rule fails on that. These pins (declared
+      # dependencies, which also fixes their version in dependencyManagement) put every one of them on a single version.
+      # Each pin is the highest version any catalog option requests (checked with dependency:tree -Dverbose for Selenium,
+      # Selenide, Serenity 5.4.2, REST Assured 6.3.0 and Jackson 2.21.9), so no option is downgraded; commons-lang3 and
+      # error_prone_annotations equal the pins in selenide.yaml. Re-check all of them when any of these libraries is updated.
       - groupId: com.google.guava
         artifactId: guava
         version: 33.8.0-jre
@@ -72,7 +75,15 @@ versions:
         scope: compile
       - groupId: commons-codec
         artifactId: commons-codec
-        version: 1.19.0
+        version: 1.22.0
+        scope: compile
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
         scope: compile
 verifiedAt: "2026-12-04"
 sourceUrls:
