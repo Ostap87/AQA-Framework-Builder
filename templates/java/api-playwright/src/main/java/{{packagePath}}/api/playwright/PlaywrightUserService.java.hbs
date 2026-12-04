@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.api.playwright;
+
+import {{project.basePackage}}.api.ApiTarget;
+import {{project.basePackage}}.api.Json;
+import {{project.basePackage}}.api.models.User;
+import com.microsoft.playwright.APIRequest;
+import com.microsoft.playwright.APIRequestContext;
+import com.microsoft.playwright.APIResponse;
+import com.microsoft.playwright.Playwright;
+import java.util.Map;
+
+/**
+ * Calls of the users API ({@code /users}) with the Playwright {@link APIRequestContext}. It needs no browser: by default
+ * {@code Playwright.create()} also downloads the browsers, so {@code PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD} is set for this instance.
+ * The service owns one {@link Playwright} instance, so close it when done (see {@link #close()}).
+ */
+public final class PlaywrightUserService implements AutoCloseable {
+
+    private static final Map<String, String> NO_BROWSER_DOWNLOAD = Map.of("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1");
+
+    private final Playwright playwright;
+    private final APIRequestContext context;
+
+    private PlaywrightUserService(Playwright playwright, APIRequestContext context) {
+        this.playwright = playwright;
+        this.context = context;
+    }
+
+    /** A service for the configured target (see {@link ApiTarget#baseUrl()}). */
+    public static PlaywrightUserService create() {
+        Playwright playwright = Playwright.create(new Playwright.CreateOptions().setEnv(NO_BROWSER_DOWNLOAD));
+        try {
+            APIRequestContext context = playwright.request()
+                    .newContext(new APIRequest.NewContextOptions().setBaseURL(ApiTarget.baseUrl()));
+            return new PlaywrightUserService(playwright, context);
+        } catch (RuntimeException e) {
+            playwright.close();
+            throw e;
+        }
+    }
+
+    /** {@code GET /users/{id}}; fails unless the status is 200. */
+    public User getUser(long id) {
+        APIResponse response = context.get("/users/" + id);
+        if (response.status() != 200) {
+            throw new IllegalStateException("GET /users/" + id + " returned status " + response.status());
+        }
+        return Json.fromJson(response.text(), User.class);
+    }
+
+    /** Disposes the request context and closes Playwright. */
+    @Override
+    public void close() {
+        try {
+            context.dispose();
+        } finally {
+            playwright.close();
+        }
+    }
+}
+{{/if}}

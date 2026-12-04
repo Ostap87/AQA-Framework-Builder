@@ -1,0 +1,74 @@
+{{!-- With Cucumber or Serenity BDD the same check is a scenario (bdd-scenarios). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api.playwright;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.api.playwright.PlaywrightUserService;
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Reads a user through the users API with the Playwright APIRequestContext (local stubs unless {@code demo.sut.enabled=false}); no browser is started. */
+{{#if has.testng}}
+public class PlaywrightUserSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Users API (Playwright)")
+class PlaywrightUserSmokeTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    private final PlaywrightUserService users = PlaywrightUserService.create();
+
+    @AfterClass(alwaysRun = true)
+    public void closeService() {
+        users.close();
+    }
+
+    @Test(groups = "smoke", description = "returns the user by id")
+    public void returnsUserById() {
+        User user = users.getUser(1);
+
+        assertEquals(user.id(), 1L);
+        assertEquals(user.username(), "demo-user");
+        assertEquals(user.displayName(), "Demo User");
+        assertTrue(user.active());
+    }
+{{else}}
+    private static final PlaywrightUserService users = PlaywrightUserService.create();
+
+    @AfterAll
+    static void closeService() {
+        users.close();
+    }
+
+    @Test
+    @DisplayName("returns the user by id")
+    void returnsUserById() {
+        User user = users.getUser(1);
+
+        assertEquals(1L, user.id());
+        assertEquals("demo-user", user.username());
+        assertEquals("Demo User", user.displayName());
+        assertTrue(user.active());
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

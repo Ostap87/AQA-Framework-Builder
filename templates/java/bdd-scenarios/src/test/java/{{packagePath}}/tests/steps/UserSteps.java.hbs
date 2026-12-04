@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
-{{!-- Calls the first client of this module in the order rest-assured, retrofit, okhttp, java-httpclient (playwright-api is added with its service). --}}
-{{#if (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
+{{!-- Calls the first client of this module in the order rest-assured, retrofit, okhttp, java-httpclient, playwright-api. --}}
+{{#if (or here.rest-assured here.retrofit here.okhttp here.java-httpclient here.playwright-api)}}
 package {{project.basePackage}}.tests.steps;
 
 {{#if has.testng}}
@@ -21,14 +21,20 @@ import {{project.basePackage}}.api.retrofit.RetrofitUserService;
 {{else if here.okhttp}}
 import {{project.basePackage}}.api.models.User;
 import {{project.basePackage}}.api.okhttp.OkHttpUserService;
-{{else}}
+{{else if here.java-httpclient}}
 import {{project.basePackage}}.api.httpclient.HttpClientUserService;
 import {{project.basePackage}}.api.models.User;
+{{else}}
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.playwright.PlaywrightUserService;
 {{/if}}
+{{#unless (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
+import io.cucumber.java.After;
+{{/unless}}
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-/** Steps of {@code users.feature}: calls go through the users service of the API client ({{#if here.rest-assured}}REST Assured{{else if here.retrofit}}Retrofit{{else if here.okhttp}}OkHttp{{else}}Java HttpClient{{/if}}). Cucumber creates a new instance per scenario. */
+/** Steps of {@code users.feature}: calls go through the users service of the API client ({{#if here.rest-assured}}REST Assured{{else if here.retrofit}}Retrofit{{else if here.okhttp}}OkHttp{{else if here.java-httpclient}}Java HttpClient{{else}}Playwright{{/if}}). Cucumber creates a new instance per scenario. */
 public class UserSteps {
 
 {{#if here.rest-assured}}
@@ -37,10 +43,20 @@ public class UserSteps {
     private final RetrofitUserService users = RetrofitUserService.create();
 {{else if here.okhttp}}
     private final OkHttpUserService users = OkHttpUserService.create();
-{{else}}
+{{else if here.java-httpclient}}
     private final HttpClientUserService users = HttpClientUserService.create();
+{{else}}
+    private final PlaywrightUserService users = PlaywrightUserService.create();
 {{/if}}
     private User user;
+{{#unless (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
+
+    /** The Playwright service holds a Playwright instance, so every scenario closes its own. */
+    @After
+    public void closeUsers() {
+        users.close();
+    }
+{{/unless}}
 
     @When("the user with id {long} is requested")
     public void theUserIsRequested(long id) {

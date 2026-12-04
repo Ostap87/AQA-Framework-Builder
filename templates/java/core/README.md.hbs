@@ -92,6 +92,12 @@ tests in `tests.api` (one package per client){{/unless}}. `api.ApiTarget` gives 
 {{/unless}}
 - Java HttpClient: `api.httpclient.HttpClientUserService`.
 {{/if}}
+{{#if has.playwright-api}}
+{{#unless (or has.rest-assured has.retrofit has.okhttp has.java-httpclient)}}
+
+{{/unless}}
+- Playwright API: `api.playwright.PlaywrightUserService`.
+{{/if}}
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 
 JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{{/if}}{{#if has.gson}}Gson (currently in maintenance mode){{/if}}; `api.Json` converts objects to and from JSON.
@@ -123,8 +129,8 @@ API tests in `tests.api`.
 {{#if has.rest-assured}}
 The REST Assured client (`ApiClient`, built with `ApiClient.create()`) is in `api`.
 {{/if}}
-{{#if (or has.retrofit has.okhttp has.java-httpclient)}}
-The libraries of the selected HTTP clients ({{#if has.retrofit}}Retrofit{{/if}}{{#if has.okhttp}}{{#if has.retrofit}}, {{/if}}OkHttp{{/if}}{{#if has.java-httpclient}}{{#if (or has.retrofit has.okhttp)}}, {{/if}}Java HttpClient{{/if}}) are on the classpath; build your client on `ApiTarget.baseUrl()`.
+{{#if (or has.retrofit has.okhttp has.java-httpclient has.playwright-api)}}
+The libraries of the selected HTTP clients ({{#if has.retrofit}}Retrofit{{/if}}{{#if has.okhttp}}{{#if has.retrofit}}, {{/if}}OkHttp{{/if}}{{#if has.java-httpclient}}{{#if (or has.retrofit has.okhttp)}}, {{/if}}Java HttpClient{{/if}}{{#if has.playwright-api}}{{#if (or has.retrofit has.okhttp has.java-httpclient)}}, {{/if}}Playwright API{{/if}}) are on the classpath; build your client on `ApiTarget.baseUrl()`.
 {{/if}}
 {{#if (or has.jackson2 has.jackson3 has.gson)}}
 
@@ -231,6 +237,12 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 ### Java HttpClient
 
 {{#if project.includeExamples}}`api.httpclient.HttpClientUserService` holds one `java.net.http.HttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `java.net.http.HttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{/if}}
+{{#if has.playwright-api}}
+
+### Playwright API
+
+{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)`, read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
 {{/if}}
 
 ### Adding a service

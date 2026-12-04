@@ -1,0 +1,70 @@
+id: playwright-api
+step: api
+name: Playwright API (APIRequestContext)
+summary:
+  en: >-
+    The HTTP client of Playwright for Java (APIRequestContext), 1.65.2 through the Playwright option. The generator
+    creates a PlaywrightUserService that reads JSON with the project's JSON library. WireMock 3.13.2 serves local API
+    stubs, so the example test needs no real backend and no browser.
+  uk: >-
+    HTTP-клієнт Playwright for Java (APIRequestContext), 1.65.2 через опцію Playwright. Генератор створює
+    PlaywrightUserService, який читає JSON бібліотекою JSON проєкту. WireMock 3.13.2 піднімає локальні заглушки API,
+    тож приклад тесту не потребує справжнього бекенду й браузера.
+details:
+  en: >-
+    Why chosen: the same library as the Playwright web engine, so one dependency and one version serve UI and API
+    tests, and the API check can share cookies and login state with a browser test. An API request needs no browser
+    download (the service sets PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD): only UI tests start a browser. The version always follows the Playwright option. The service owns one
+    Playwright instance and implements AutoCloseable, so the test closes it after the run. When not: you do not use
+    Playwright for web tests (it is offered only next to Playwright; pick Java HttpClient or REST Assured), or you
+    want a fluent assertion DSL (REST Assured) or a typed interface per API (Retrofit).
+  uk: >-
+    Чому обирають: та сама бібліотека, що й вебрушій Playwright, тож одна залежність і одна версія обслуговують UI- та
+    API-тести, а API-перевірка може ділити cookies і стан входу з тестом у браузері. Запит до API не потребує
+    завантаження браузера (сервіс задає PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD): браузер запускають лише UI-тести. Версія завжди збігається з опцією Playwright. Сервіс
+    тримає один екземпляр Playwright і реалізує AutoCloseable, тож тест закриває його після прогону. Коли не
+    підходить: Playwright не використовується для вебтестів (опція доступна лише разом із Playwright; оберіть Java
+    HttpClient або REST Assured), або потрібен fluent-DSL для перевірок (REST Assured) чи типізований інтерфейс для
+    кожного API (Retrofit).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The Playwright API client is part of Playwright for Java and takes its version from it, so it needs Playwright as a web engine; otherwise choose Java HttpClient or REST Assured.
+      uk: API-клієнт Playwright входить до Playwright for Java і бере версію від нього, тому йому потрібен Playwright як вебрушій; інакше оберіть Java HttpClient або REST Assured.
+    fixStep: web
+    alternatives: [java-httpclient, rest-assured]
+depth: full
+module: api
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+versions:
+  # The displayed version is the Playwright option's; the artifact is bomManaged, so the project's POM takes its version from the
+  # playwright.version property (owned by the web option) and the API module declares it without a version.
+  - label: current
+    version: 1.65.2
+    artifacts:
+      - groupId: com.microsoft.playwright
+        artifactId: playwright
+        scope: compile
+        bomManaged: true
+      - groupId: org.wiremock
+        artifactId: wiremock-standalone
+        version: 3.13.2
+        scope: compile
+templates:
+  - api-common
+  - api-playwright
+verifiedAt: "2026-12-04"
+sourceUrls:
+  - https://playwright.dev/java/docs/api-testing
+  - https://playwright.dev/java/docs/api/class-apirequestcontext
+  - https://repo1.maven.org/maven2/com/microsoft/playwright/playwright/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+docsUrl: https://playwright.dev/java/docs/api-testing

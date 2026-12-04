@@ -229,8 +229,8 @@ describe('multi-module', () => {
 });
 
 describe('Cucumber with an HTTP client', () => {
-  const cucumber = (api: string[], structure: 'single' | 'multi' = 'single'): FileTree =>
-    build({ approach: ['cucumber'], api }, structure);
+  const cucumber = (api: string[], structure: 'single' | 'multi' = 'single', web: string[] = []): FileTree =>
+    build({ approach: ['cucumber'], api, web }, structure);
 
   it('OkHttp: UserSteps call OkHttpUserService and users.feature exists; no classic smoke test', () => {
     const t = cucumber(['okhttp']);
@@ -247,6 +247,20 @@ describe('Cucumber with an HTTP client', () => {
     expect(text(cucumber(['retrofit', 'okhttp', 'java-httpclient']), STEPS)).toContain('RetrofitUserService.create()');
     expect(text(cucumber(['okhttp', 'java-httpclient']), STEPS)).toContain('OkHttpUserService.create()');
     expect(text(cucumber(['java-httpclient']), STEPS)).toContain('HttpClientUserService.create()');
+    expect(text(cucumber(['java-httpclient', 'playwright-api'], 'single', ['playwright']), STEPS)).toContain('HttpClientUserService.create()');
+    expect(text(cucumber(['playwright-api'], 'single', ['playwright']), STEPS)).toContain('PlaywrightUserService.create()');
+  });
+
+  it('Playwright API: the steps close the service after each scenario, and the feature exists', () => {
+    const t = cucumber(['playwright-api'], 'single', ['playwright']);
+    const steps = text(t, STEPS);
+    expect(steps).toContain('import io.cucumber.java.After;');
+    expect(steps).toMatch(/@After\s+public void closeUsers\(\) \{\s+users\.close\(\);/);
+    expect(steps).not.toContain('ApiClient');
+    expect(t.has(FEATURE)).toBe(true);
+    expect(t.has(`${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`)).toBe(false);
+    // The other clients keep steps without a close hook.
+    expect(text(cucumber(['okhttp']), STEPS)).not.toContain('@After');
   });
 
   it('multi-module: the steps and the feature are in the API tests module', () => {
@@ -277,5 +291,88 @@ describe('README', () => {
     expect(readme).toMatch(/\n\nJSON library: Jackson 2/);
     const noExamples = text(build({ api: ['rest-assured'] }, 'single', { ...project, includeExamples: false }), 'README.md');
     expect(noExamples).toMatch(/\n\nJSON library: Jackson 2/);
+  });
+});
+
+describe('Playwright APIRequestContext', () => {
+  const PW = { web: ['playwright'], api: ['playwright-api'] };
+  const playwrightDeps = (pom: { dependencies?: { dependency: { artifactId: string; version?: string }[] } }) =>
+    (pom.dependencies?.dependency ?? []).filter((d) => d.artifactId === 'playwright');
+
+  it('single module: one playwright dependency and one playwright.version property', () => {
+    const tree = build(PW);
+    const xml = text(tree, 'pom.xml');
+    const pom = pomXml(xml);
+    expect(playwrightDeps(pom)).toHaveLength(1);
+    expect(xml.match(/<playwright\.version>/g)).toHaveLength(1);
+    expect(pom.properties['playwright.version']).toBe('1.65.2');
+    expect(xml).toContain('<artifactId>wiremock-standalone</artifactId>');
+  });
+
+  it('generates the AutoCloseable service, its smoke test and the shared API layer', () => {
+    const tree = build(PW);
+    for (const path of [
+      `${MAIN}/api/playwright/PlaywrightUserService.java`,
+      `${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`,
+      `${MAIN}/core/ApiStubs.java`,
+      `${MAIN}/api/ApiTarget.java`,
+      `${MAIN}/api/Json.java`,
+      `${MAIN}/api/models/User.java`,
+    ]) {
+      expect(tree.has(path), path).toBe(true);
+    }
+    expect(tree.has(`${MAIN}/api/ApiClient.java`)).toBe(false);
+    const service = text(tree, `${MAIN}/api/playwright/PlaywrightUserService.java`);
+    expect(service).toContain('public final class PlaywrightUserService implements AutoCloseable');
+    expect(service).toContain('public static PlaywrightUserService create()');
+    expect(service).toContain('Playwright.create(new Playwright.CreateOptions().setEnv(NO_BROWSER_DOWNLOAD))');
+    expect(service).toContain('"PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1"');
+    expect(service).toContain('new APIRequest.NewContextOptions().setBaseURL(ApiTarget.baseUrl())');
+    expect(service).toContain('public User getUser(long id)');
+    expect(service).toContain('response.status() != 200');
+    expect(service).toContain('Json.fromJson(response.text(), User.class)');
+    expect(service).toContain('public void close()');
+    expect(service).toMatch(/context\.dispose\(\);[\s\S]*playwright\.close\(\);/);
+  });
+
+  it('JUnit smoke test closes the service in a static @AfterAll', () => {
+    const t = text(build(PW), `${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`);
+    expect(t).toContain('package com.example.demo.tests.api.playwright;');
+    expect(t).toContain('@Tag("smoke")');
+    expect(t).toContain('class PlaywrightUserSmokeTest extends BaseTest');
+    expect(t).toContain('private static final PlaywrightUserService users = PlaywrightUserService.create();');
+    expect(t).toMatch(/@AfterAll\s+static void closeService\(\) \{\s+users\.close\(\);/);
+    expect(t).toContain('"demo-user"');
+  });
+
+  it('TestNG smoke test closes the service in @AfterClass', () => {
+    const t = text(build({ ...PW, runner: ['testng'] }), `${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`);
+    expect(t).toContain('import org.testng.annotations.AfterClass;');
+    expect(t).toMatch(/@AfterClass\(alwaysRun = true\)\s+public void closeService\(\) \{\s+users\.close\(\);/);
+    expect(t).toContain('groups = "smoke"');
+  });
+
+  it('multi-module: the service is in framework-api, the smoke test in api-tests, playwright is declared in both framework modules', () => {
+    const t = build(PW, 'multi');
+    expect(t.has(`framework/framework-api/${MAIN}/api/playwright/PlaywrightUserService.java`)).toBe(true);
+    expect(t.has(`tests/api-tests/${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`)).toBe(true);
+    for (const module of ['framework-ui', 'framework-api']) {
+      const pom = pomXml(text(t, `framework/${module}/pom.xml`));
+      const dep = playwrightDeps(pom);
+      expect(dep, module).toHaveLength(1);
+      expect(dep[0]?.version, module).toBeUndefined();
+    }
+    const root = pomXml(text(t, 'pom.xml'));
+    expect(root.properties['playwright.version']).toBe('1.65.2');
+  });
+
+  it('the README names the service', () => {
+    expect(text(build(PW), 'README.md')).toContain('PlaywrightUserService');
+  });
+
+  it('without example tests it adds only the dependency', () => {
+    const t = build(PW, 'single', { ...project, includeExamples: false });
+    expect(t.has(`${MAIN}/api/playwright/PlaywrightUserService.java`)).toBe(false);
+    expect(t.has(`${TEST}/tests/api/playwright/PlaywrightUserSmokeTest.java`)).toBe(false);
   });
 });

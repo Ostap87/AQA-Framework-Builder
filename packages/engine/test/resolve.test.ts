@@ -168,6 +168,49 @@ describe('resolve', () => {
     });
   });
 
+  describe('playwright-api (Playwright APIRequestContext)', () => {
+    it('is disabled without Playwright: reason names Playwright, fixStep web, alternatives', () => {
+      const states = evaluate(catalog, sel('junit6', { web: [], api: ['playwright-api'] }));
+      const state = states['playwright-api'];
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') return;
+      expect(state.reasons).toHaveLength(1);
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'web', alternatives: ['java-httpclient', 'rest-assured'] });
+      expect(state.reasons[0]?.reason.en).toContain('Playwright');
+      expect(state.reasons[0]?.reason.uk).toContain('Playwright');
+      expect(
+        validateSelection(catalog, sel('junit6', { web: [], api: ['playwright-api'] })).map((i) => [i.code, i.optionId]),
+      ).toContainEqual(['SELECTED_DISABLED', 'playwright-api']);
+    });
+
+    it('is enabled next to Playwright and takes the version from the playwright option (bomManaged)', () => {
+      const states = evaluate(catalog, sel('junit6', { web: ['playwright'], api: ['playwright-api'] }));
+      expect(states['playwright-api']?.state).toBe('enabled');
+      const r = resolve(catalog, sel('junit6', { web: ['playwright'], api: ['playwright-api'] }, 'multi'));
+      const api = find(r, 'playwright-api')!;
+      expect(api.variant.version).toBe('1.65.2');
+      expect(api.variant.artifacts.find((a) => a.artifactId === 'playwright')).toMatchObject({
+        groupId: 'com.microsoft.playwright',
+        bomManaged: true,
+      });
+      expect(find(r, 'playwright')?.variant.version).toBe('1.65.2');
+    });
+
+    it('auto-includes Jackson 2 unless Jackson 3 or Gson is chosen, and ships WireMock', () => {
+      const web = { web: ['playwright'] };
+      expect(find(resolve(catalog, sel('junit6', { ...web, api: ['playwright-api'] })), 'jackson2')?.auto).toBe(true);
+      expect(find(resolve(catalog, sel('junit6', { ...web, api: ['playwright-api', 'gson'] })), 'jackson2')).toBeUndefined();
+      const r = resolve(catalog, sel('junit6', { ...web, api: ['playwright-api'] }));
+      expect(find(r, 'playwright-api')?.variant.artifacts.map((a) => a.artifactId)).toContain('wiremock-standalone');
+    });
+
+    it('is a full-depth API option with the api-common and api-playwright templates', () => {
+      const o = catalog.options.find((x) => x.id === 'playwright-api')!;
+      expect(o).toMatchObject({ step: 'api', depth: 'full', module: 'api' });
+      expect(o.templates).toEqual(['api-common', 'api-playwright']);
+    });
+  });
+
   describe('approach step (BDD)', () => {
     const ids = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts.map((a) => a.artifactId);
 
