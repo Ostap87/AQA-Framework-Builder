@@ -265,8 +265,35 @@
 - 🔵 Page object-и Playwright використовують role-first локатори (`getByLabel` / `getByRole`).
 - 🔵 Дорожня карта: 3b поділено на 3b (веб, цей план) і 3b2 (крок 6: API-клієнти, JSON, JSON Schema, JsonUnit, Pact JVM).
 
+**Повторна перевірка (2026-12-04, план 3b2: API + JSON)**
+
+Джерела: Maven Central (`maven-metadata.xml` і POM кожного артефакту), README та changelog проєктів; повний перелік — у `.superpowers/research-3b2-versions.md`.
+- 🔵 Jackson: LTS-лінії — 2.21.9 (`jackson2`, без змін) і 3.1.9 (`jackson3`); 3.3.0 (non-LTS) існує, але не пропонується. У Jackson 3 `jackson-databind` має координати `tools.jackson.core`, а анотації лишаються `com.fasterxml.jackson.core` (2.21 для 3.1.9). Gson 2.15.0: README — «Gson is currently in maintenance mode» → `status: deprecated` із приміткою про режим підтримки.
+- 🔵 REST Assured 6.x / 7.x підтримують Jackson 2, Jackson 3 і Gson; 5.5.7 — Jackson 3 не підтримує (`requiresAnyOf [jackson2, gson]`). Кожен варіант додає `rest-assured-bom`. 7.0.0 за наявності Jackson 3 віддає йому перевагу, а `json-schema-validator` 7.0.0 (networknt 3.0.9) сам приносить Jackson 3.
+- 🔵 Retrofit 3.0.0 (попередня 2.12.0) залежить від OkHttp 4.12.0; конвертери — `converter-jackson` (Jackson 2) і `converter-gson`. Конвертера для Jackson 3 немає.
+- 🔵 OkHttp 5.5.1: у Maven артефакт `okhttp` порожній, потрібен `okhttp-jvm`; разом із Retrofit 3.0.0 це дало б дублікати класів (`okhttp` 4.12.0 + `okhttp-jvm`).
+- 🔵 Karate 2.1.4 (`io.karatelabs:karate-junit6`): Java 21+, JUnit у Karate має scope `provided` (потрібен власний `junit-jupiter`), ядро — MIT, платні IDE-плагіни й Enterprise → `freemium`. Karate 1.5.2 (`karate-junit5`) — для Java 17.
+- 🔵 JsonUnit 6.4.1 — Java 17, потрібна одна JSON-бібліотека. Pact JVM 4.7.7 — лише `junit5` (модулів для JUnit 6 і TestNG немає); приносить Groovy 4.0.33, Kotlin 2.3.21, netty 4.2.19.Final; перевірено, що працює разом із Groovy 5 з BOM REST Assured. Приклад вимикає телеметрію Pact.
+- 🔵 `java.net.http.HttpClient` — частина JDK 11+, артефакту немає. Playwright `APIRequestContext` — той самий артефакт `playwright`, версію дає опція `playwright`.
+- 🔵 Закріплення версій (`kotlin-stdlib` 2.3.21 тощо) тепер оголошуються як `managedOnly` — лише в `dependencyManagement`, без прямої залежності (кандидат із плану 3b виконано).
+- ✅ **Рішення R1:** одна JSON-бібліотека на проєкт (`jackson2`, `jackson3`, `gson` взаємно конфліктують, `fixStep: api`) — щоб не мати двох `ObjectMapper` з різною поведінкою. `jackson2` лишається в модулі `core`.
+- ✅ **Рішення R2:** OkHttp — лише 4.12.0. Retrofit 3 побудовано на OkHttp 4; OkHttp 5 у Maven потребує `okhttp-jvm`.
+- ✅ **Рішення R3:** Karate — лише 2.1.4: потребує JUnit 6 і Java 21+, конфліктує з Cucumber і Serenity. Karate 1.5.2 для Java 17 не пропонується.
+- ✅ **Рішення R4:** Retrofit не пропонується з Jackson 3 (офіційного конвертера немає); альтернатива — Jackson 2 або Gson.
+- ✅ **Рішення R5:** без JSON-бібліотеки `Json.java` не генерується, а `User` — простий `record`.
+- ✅ **Рішення R6:** приклад Pact перевіряє тіло відповіді як рядок (без залежності від JSON-бібліотеки).
+- 🔵 Нові комбо в harness: `api-*`, `karate-junit6-single`, `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi`, `api-extras-junit5-single`.
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
+- ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
+
+## Відкладені відомі обмеження (план 3b2)
+
+- Karate: помилка шляхів `classpath:` у Windows — в самому Karate (upstream); вирішення очікується від проєкту.
+- Абсолютний шлях `/users` у клієнтах відкидає будь-який префікс шляху в базовому URL (наприклад `http://host/api`); префікс слід тримати в шляхах запитів або змінити клієнт.
+- Harness не покриває: Jackson 3.3.0; REST Assured 7 разом з Jackson 3; REST Assured 7 разом із `json-schema-validator`.
+- Karate локально не перевірено на Linux і Java 25 (перевірка — у CI).

@@ -43,6 +43,13 @@ What the generated project can use:
 - **Web extras.** WebDriverManager 6.4.1 (needs Selenium or Selenide; ⚠ with Serenity), Selenium-Jupiter 6.3.2
   (JUnit 6 and Selenium only) and stagehand 2.1.0 (⚠ deprecated, no release since 2022; needs Playwright). The
   extras are added as dependencies; WebDriverManager is also wired into the generated driver factories.
+- **API** (step "API client"). JSON libraries: Jackson 2 (2.21.9), Jackson 3 (3.1.9) or Gson (2.15.0, deprecated:
+  maintenance mode); only one per project. Clients: REST Assured (6.3.0 default, 7.0.0, 5.5.7; 5.5.7 needs Jackson 2
+  or Gson), Java `HttpClient`, OkHttp 4.12.0, Retrofit (3.0.0 or 2.12.0; needs Jackson 2 or Gson, not Jackson 3),
+  Playwright `APIRequestContext` (needs Playwright) and Karate 2.1.4 (JUnit 6 and Java 21+ only; not with Cucumber or
+  Serenity). Without a JSON library the generated `User` is a plain record and there is no `Json` helper.
+- **API extras.** REST Assured `json-schema-validator` (needs REST Assured), JsonUnit 6.4.1 (needs one JSON
+  library) and Pact JVM 4.7.7 (JUnit 5 only; the example asserts on the body string and opts out of Pact telemetry).
 
 ### Privacy
 
@@ -74,7 +81,10 @@ carry an `expect` block that the harness removes before generating:
 
 `fullRunExceedsSmoke` adds a run without the `smoke` profile, which must pass and execute more tests than the smoke
 run. Web combos include `selenide-junit6-single`, `bdd-cucumber-selenide-testng-single`, `multi-web-junit6-multi`,
-`bdd-cucumber-multiweb-testng-single`, `wdm-selenium-junit6-single` and `bdd-serenity-junit6-selenium-single`. Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
+`bdd-cucumber-multiweb-testng-single`, `wdm-selenium-junit6-single` and `bdd-serenity-junit6-selenium-single`. API combos include `api-only-multi`, `api-clients-junit6-multi`,
+`api-jackson3-junit5-single`, `api-gson-testng-single`, `api-extras-junit5-single`, `karate-junit6-single`,
+`playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi` and
+`bdd-cucumber-testng-api-single`. Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
 
