@@ -82,6 +82,13 @@ function treeOf(
   return generate(resolve(catalog, selection), templates, META);
 }
 
+/** A classic (non-BDD) project with the given runner and DI container. */
+function classicTree(runner: string, container: string): FileTree {
+  const base = defaultSelection(catalog, project);
+  const choices = { ...base.choices, runner: [runner], approach: ['classic'], config: ['dotenv', container] };
+  return generate(resolve(catalog, { ...base, choices }), templates, META);
+}
+
 const TEST = 'src/test/java/com/example/demo/tests';
 const STEPS = `${TEST}/steps`;
 const FEATURES = 'src/test/resources/features';
@@ -211,8 +218,35 @@ describe('Serenity BDD with PicoContainer', () => {
     expect(text(tree, `${FEATURES}/login/login.feature`)).toContain('the scenario context remembers the user name');
   });
 
-  it('junit-platform.properties selects the PicoContainer object factory, because Serenity registers its own', () => {
-    expect(text(tree, 'src/test/resources/junit-platform.properties')).toContain('cucumber.object-factory=io.cucumber.picocontainer.PicoFactory');
+  it('a generated object factory lets PicoContainer build the steps and Serenity inject @Steps; it is registered for the service loader', () => {
+    const factory = text(tree, `${TEST}/support/SerenityPicoObjectFactory.java`);
+    expect(factory).toContain('new PicoFactory()');
+    expect(factory).toContain('Serenity.initializeWithNoStepListener(instance)');
+    expect(factory).toContain('Serenity.done(false)');
+    expect(factory).toContain('BeforeScenario.class');
+    expect(text(tree, 'src/test/resources/META-INF/services/io.cucumber.core.backend.ObjectFactory').trim()).toBe(
+      'com.example.demo.tests.support.SerenityPicoObjectFactory',
+    );
+    // the factory is not a glue class
+    expect(text(tree, 'src/test/resources/junit-platform.properties')).toContain('cucumber.glue=com.example.demo.tests.steps,com.example.demo.tests.hooks');
+    expect(text(tree, `${TEST}/actions/EnvironmentActions.java`)).toContain('@Step(');
+    const common = text(tree, `${STEPS}/CommonSteps.java`);
+    expect(common).toContain('@Steps');
+    expect(common).toContain('environment.selectedEnvironment()');
+    expect(text(tree, 'README.md')).toContain('SerenityPicoObjectFactory');
+  });
+
+  it('Cucumber has no such factory and no @Steps', () => {
+    const cucumber = treeOf('single', 'cucumber', 'junit6');
+    expect(cucumber.has(`${TEST}/support/SerenityPicoObjectFactory.java`)).toBe(false);
+    expect(cucumber.has('src/test/resources/META-INF/services/io.cucumber.core.backend.ObjectFactory')).toBe(false);
+    expect(text(cucumber, `${STEPS}/CommonSteps.java`)).not.toContain('@Steps');
+  });
+
+  it('junit-platform.properties selects the object factory, because Serenity registers its own', () => {
+    expect(text(tree, 'src/test/resources/junit-platform.properties')).toContain(
+      'cucumber.object-factory=com.example.demo.tests.support.SerenityPicoObjectFactory',
+    );
     const cucumber = treeOf('single', 'cucumber', 'junit6');
     expect(text(cucumber, 'src/test/resources/junit-platform.properties')).not.toContain('cucumber.object-factory');
   });
@@ -267,8 +301,8 @@ describe('BDD with DI: other shapes', () => {
   });
 
   it('the generated Javadoc of TestContext and TestModule does not promise one registry per test (TestNG shares it within a class)', () => {
-    const spring = text(treeOf('single', 'cucumber', 'testng', ['spring-di'], { approach: ['classic'] }), 'src/main/java/com/example/demo/core/di/TestContext.java');
-    const guice = text(treeOf('single', 'cucumber', 'junit6', ['guice'], { approach: ['classic'] }), 'src/main/java/com/example/demo/core/di/TestModule.java');
+    const spring = text(classicTree('testng', 'spring-di'), 'src/main/java/com/example/demo/core/di/TestContext.java');
+    const guice = text(classicTree('junit6', 'guice'), 'src/main/java/com/example/demo/core/di/TestModule.java');
     for (const src of [spring, guice]) {
       expect(src).not.toMatch(/tests do not\s+share/);
       expect(src).toContain('TestNG');

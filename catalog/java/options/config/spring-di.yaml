@@ -61,11 +61,14 @@ constraints:
     fixStep: runner
     alternatives: [guice]
   - type: conflictsWith
-    options: [guice, picocontainer]
+    options: [guice]
     reason:
-      en: A project has one dependency-injection container; Spring cannot be combined with Guice or PicoContainer.
-      uk: У проєкті один контейнер впровадження залежностей; Spring не поєднується з Guice чи PicoContainer.
+      en: A project has one dependency-injection container; Spring cannot be combined with Guice.
+      uk: У проєкті один контейнер впровадження залежностей; Spring не поєднується з Guice.
     fixStep: config
+    # No conflict with picocontainer on this side: Cucumber auto-includes PicoContainer, and a conflict with an
+    # auto-included option would grey Spring out in the wizard. Choosing Spring makes the automatic PicoContainer drop out
+    # (unlessSelected); an explicit picocontainer next to Spring is rejected on the picocontainer option.
   - type: conflictsWith
     options: [serenity]
     reason:

@@ -12,12 +12,19 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
 
+{{#if has.serenity}}
+import {{project.basePackage}}.tests.actions.EnvironmentActions;
+{{else}}
 import {{project.basePackage}}.core.config.ConfigLoader;
+{{/if}}
 {{#if has.guice}}
 import com.google.inject.Inject;
 import io.cucumber.guice.ScenarioScoped;
 {{/if}}
 import io.cucumber.java.en.Then;
+{{#if has.serenity}}
+import net.serenitybdd.annotations.Steps;
+{{/if}}
 
 /**
  * Steps that read what other step classes stored in the {@link ScenarioContext} of the scenario (see
@@ -30,6 +37,12 @@ import io.cucumber.java.en.Then;
 public class CommonSteps {
 
     private final ScenarioContext context;
+{{#if has.serenity}}
+
+    /** A Serenity step library: Serenity injects the field, which shows that its own injection works next to PicoContainer. */
+    @Steps
+    EnvironmentActions environment;
+{{/if}}
 
 {{#if has.guice}}
     @Inject
@@ -41,9 +54,9 @@ public class CommonSteps {
     @Then("the scenario context remembers the selected environment")
     public void theContextRemembersTheEnvironment() {
 {{#if has.testng}}
-        assertEquals(context.get(ScenarioContext.ENVIRONMENT), ConfigLoader.env());
+        assertEquals(context.get(ScenarioContext.ENVIRONMENT), {{#if has.serenity}}environment.selectedEnvironment(){{else}}ConfigLoader.env(){{/if}});
 {{else}}
-        assertEquals(ConfigLoader.env(), context.get(ScenarioContext.ENVIRONMENT));
+        assertEquals({{#if has.serenity}}environment.selectedEnvironment(){{else}}ConfigLoader.env(){{/if}}, context.get(ScenarioContext.ENVIRONMENT));
 {{/if}}
     }
 {{#if (or here.playwright here.selenium here.selenide)}}

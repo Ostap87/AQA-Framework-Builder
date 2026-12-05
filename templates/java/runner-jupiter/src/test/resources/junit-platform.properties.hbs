@@ -25,8 +25,8 @@ cucumber.plugin=pretty, net.serenitybdd.cucumber.core.plugin.SerenityReporterPar
 cucumber.publish.quiet=true
 {{#if has.bddDi}}
 # Serenity registers its own object factory next to the one of PicoContainer, and Cucumber will not choose between two.
-# PicoContainer gives the step classes their constructor arguments (ScenarioContext); the factory of Serenity, which only
-# injects its @Steps and @Managed fields, is not used by the generated steps (page objects come from Serenity.getDriver()).
-cucumber.object-factory=io.cucumber.picocontainer.PicoFactory
+# This project selects its own: it lets PicoContainer build the step classes (constructor arguments such as ScenarioContext)
+# and then prepares each instance as Serenity does (@Steps and @Managed fields, @BeforeScenario methods).
+cucumber.object-factory={{project.basePackage}}.tests.support.SerenityPicoObjectFactory
 {{/if}}
 {{/if}}

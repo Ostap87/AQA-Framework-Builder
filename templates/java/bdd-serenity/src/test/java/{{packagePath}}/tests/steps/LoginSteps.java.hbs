@@ -5,10 +5,6 @@ package {{project.basePackage}}.tests.steps;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import {{project.basePackage}}.ui.selenium.pages.LoginPage;
-{{#if has.guice}}
-import com.google.inject.Inject;
-import io.cucumber.guice.ScenarioScoped;
-{{/if}}
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -21,9 +17,6 @@ import net.serenitybdd.core.Serenity;
  * The user name that logs in is stored in the {@link ScenarioContext}, where {@link CommonSteps} reads it.
 {{/if}}
  */
-{{#if has.guice}}
-@ScenarioScoped
-{{/if}}
 public class LoginSteps {
 
 {{#if has.bddDi}}
@@ -32,9 +25,6 @@ public class LoginSteps {
     private LoginPage login;
 {{#if has.bddDi}}
 
-{{#if has.guice}}
-    @Inject
-{{/if}}
     public LoginSteps(ScenarioContext context) {
         this.context = context;
     }

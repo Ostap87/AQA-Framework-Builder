@@ -1,0 +1,66 @@
+{{#if has.bddDi}}
+package {{project.basePackage}}.tests.support;
+
+import io.cucumber.core.backend.ObjectFactory;
+import io.cucumber.picocontainer.PicoFactory;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+import net.serenitybdd.core.Serenity;
+import net.serenitybdd.core.annotations.events.BeforeScenario;
+import net.serenitybdd.core.lifecycle.LifecycleRegister;
+import net.thucydides.core.steps.StepEventBus;
+import net.thucydides.model.domain.TestOutcome;
+
+/**
+ * The Cucumber object factory of this project: PicoContainer creates the step classes and gives them their constructor
+ * arguments (for example {@link {{project.basePackage}}.tests.steps.ScenarioContext}), and every new step class instance is then
+ * prepared the way Serenity's own object factory prepares it: {@code @Steps} and {@code @Managed} fields are injected and the
+ * {@code @BeforeScenario} methods of Serenity run. After the scenario Serenity is told that it is done, as its own factory does.
+ * <p>
+ * Why this class exists: Serenity registers its own factory, PicoContainer registers another, and Cucumber will not choose
+ * between two. It is selected in {@code junit-platform.properties} ({@code cucumber.object-factory}) and registered for the
+ * service loader in {@code META-INF/services/io.cucumber.core.backend.ObjectFactory}. Not supported: step classes with a
+ * constructor that takes Serenity's {@code Pages} object.
+ */
+public final class SerenityPicoObjectFactory implements ObjectFactory {
+
+    private final PicoFactory pico = new PicoFactory();
+    private final Set<Object> prepared = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    @Override
+    public void start() {
+        pico.start();
+    }
+
+    @Override
+    public void stop() {
+        pico.stop();
+        prepared.clear();
+        Serenity.done(false);
+    }
+
+    @Override
+    public boolean addClass(Class<?> glueClass) {
+        return pico.addClass(glueClass);
+    }
+
+    @Override
+    public <T> T getInstance(Class<T> glueClass) {
+        T instance = pico.getInstance(glueClass);
+        if (prepared.add(instance)) {
+            prepare(instance);
+        }
+        return instance;
+    }
+
+    private static void prepare(Object instance) {
+        Serenity.initializeWithNoStepListener(instance);
+        if (StepEventBus.getParallelEventBus().isBaseStepListenerRegistered()) {
+            TestOutcome outcome = StepEventBus.getParallelEventBus().getBaseStepListener().getCurrentTestOutcome();
+            LifecycleRegister.register(instance);
+            LifecycleRegister.invokeMethodsAnnotatedBy(BeforeScenario.class, outcome);
+        }
+    }
+}
+{{/if}}

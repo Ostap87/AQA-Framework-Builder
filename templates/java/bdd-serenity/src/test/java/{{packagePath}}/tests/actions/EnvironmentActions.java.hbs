@@ -1,0 +1,19 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.actions;
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import net.serenitybdd.annotations.Step;
+
+/**
+ * A Serenity step library: a class whose {@code @Step} methods appear as steps in the Serenity report. A step class gets
+ * it through a {@code @Steps} field (see {@code CommonSteps}); Serenity creates it, so it needs a public constructor
+ * without arguments. Put the actions of your own scenarios in classes like this one.
+ */
+public class EnvironmentActions {
+
+    @Step("Read the selected environment")
+    public String selectedEnvironment() {
+        return ConfigLoader.env();
+    }
+}
+{{/if}}

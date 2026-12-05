@@ -562,6 +562,11 @@ Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose 
 **Sharing state between step classes.** Steps of one scenario share values through `ScenarioContext` (`tests.steps`): a step class takes it in its
 constructor and PicoContainer gives every step class of the scenario the same instance, and the next scenario gets a new, empty one. Keep a value in a field of the step class
 when no other class needs it.
+
+**Known caveat.** Serenity registers its own Cucumber object factory and Cucumber will not choose between two, so `junit-platform.properties` selects
+`tests.support.SerenityPicoObjectFactory`: PicoContainer builds the step classes, and the factory then applies Serenity's `@Steps` / `@Managed` field
+injection and runs its `@BeforeScenario` methods, as Serenity's own factory does (`CommonSteps` uses a `@Steps` library as an example). Step classes with a
+constructor that takes Serenity's `Pages` object are not supported.
 {{/if}}
 
 Each run writes the Serenity results to `target/site/serenity`{{#if root.children.length}} of every tests module{{/if}}{{#if has.selenium}}, with a
