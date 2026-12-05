@@ -278,12 +278,34 @@ test('the web step takes several engines; both show in the Summary dependency ta
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
 
-test('the Utilities step shows its heading and hint with no option cards while it has no options', async ({ page }) => {
+test('the Utilities step offers three retry options; with JUnit 6 only Surefire re-run can be ticked, and Pioneer says why', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Utilities').click();
   await expect(stepHeading(page)).toHaveText('Utilities');
   await expect(page.locator('main .step-hint')).toHaveText('Choose any');
-  await expect(page.locator('main .cards .card')).toHaveCount(0);
+  await expect(page.locator('main .cards .card')).toHaveCount(3);
+
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  // JUnit 6 is the default runner: Pioneer and the TestNG analyzer are not available, with the reason and the way out.
+  await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeDisabled();
+  await expect(card('JUnit Pioneer')).toContainText('3.0.0-RC1');
+  await expect(card('JUnit Pioneer')).toContainText('TestNG is not supported');
+  await expect(card('JUnit Pioneer')).toContainText('Surefire re-run of failed tests');
+  await expect(page.getByRole('checkbox', { name: /TestNG retry analyzer/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).toBeEnabled();
+
+  // Ticking Surefire re-run disables the other two retry options as well (one mechanism per project).
+  await page.locator('label.card-label', { hasText: 'Surefire re-run' }).click();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).toBeChecked();
+  await expect(card('JUnit Pioneer')).toContainText('one retry mechanism');
+
+  // With JUnit 5 Pioneer is available again.
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'JUnit 5');
+  await navButton(page, 'Utilities').click();
+  await page.locator('label.card-label', { hasText: 'Surefire re-run' }).click();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeEnabled();
 });
 
 test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {

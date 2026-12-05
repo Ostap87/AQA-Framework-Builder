@@ -48,6 +48,7 @@ const SLICE_IDS = [
   'jedis',
   'json-schema-validator',
   'jsonunit',
+  'junit-pioneer',
   'junit5',
   'junit6',
   'karate',
@@ -79,6 +80,7 @@ const SLICE_IDS = [
   'spring-jdbc',
   'sqlite',
   'stagehand',
+  'surefire-rerun',
   'testcontainers',
   'testcontainers-mariadb',
   'testcontainers-mongodb',
@@ -87,6 +89,7 @@ const SLICE_IDS = [
   'testcontainers-oracle',
   'testcontainers-postgresql',
   'testng',
+  'testng-retry',
   'truth',
   'typesafe-config',
   'webdrivermanager',
@@ -99,7 +102,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 82 slice options', async () => {
+  it('contains exactly the 86 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -108,8 +111,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const stepFiles = readdirSync(join(catalogDir, 'steps')).filter((f) => f.endsWith('.yaml'));
     expect(stepFiles.length).toBe(catalog.steps.length);
-    // The Utilities step is created before its first option (added by later tasks of plan 3d) and is empty until then.
-    for (const step of catalog.steps.filter((s) => s.id !== 'utilities')) {
+    for (const step of catalog.steps) {
       expect(catalog.options.filter((o) => o.step === step.id), step.id).not.toHaveLength(0);
     }
   });
@@ -287,8 +289,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes of the libraries themselves that the configuration options name (Typesafe Config and Owner); not generated.
-      const libraryClasses = new Set(['ConfigFactory']);
+      // Classes of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {

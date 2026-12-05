@@ -10,7 +10,6 @@ import io.qameta.allure.AttachmentOptions;
 {{/unless}}
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -57,8 +56,12 @@ public abstract class PlaywrightTest extends BaseTest {
     }
 {{#if has.allure}}
 
-    /** Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}. */
-    private static void attachRecordings(List<Path> files) {
+    /**
+     * Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}.
+     * A file that cannot be attached is only reported: an exception here would fail the after-test hook and, with TestNG,
+     * skip the rest of the class.
+     */
+    private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
             String name = video ? "Video" : "Playwright trace";
@@ -70,8 +73,12 @@ public abstract class PlaywrightTest extends BaseTest {
 {{else}}
                 Allure.attachment(name, type, content, AttachmentOptions.withFileExtension(extension));
 {{/if}}
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot attach " + file, e);
+            } catch (IOException | RuntimeException e) {
+{{#if has.logging}}
+                log.warn("Could not attach {}: {}", file, e.toString());
+{{else}}
+                System.err.println("Could not attach " + file + ": " + e);
+{{/if}}
             }
         }
     }
@@ -103,8 +110,12 @@ public abstract class PlaywrightTest extends BaseTest {
     }
 {{#if has.allure}}
 
-    /** Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}. */
-    private static void attachRecordings(List<Path> files) {
+    /**
+     * Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}.
+     * A file that cannot be attached is only reported: an exception here would fail the after-test hook and, with TestNG,
+     * skip the rest of the class.
+     */
+    private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
             String name = video ? "Video" : "Playwright trace";
@@ -116,8 +127,12 @@ public abstract class PlaywrightTest extends BaseTest {
 {{else}}
                 Allure.attachment(name, type, content, AttachmentOptions.withFileExtension(extension));
 {{/if}}
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot attach " + file, e);
+            } catch (IOException | RuntimeException e) {
+{{#if has.logging}}
+                log.warn("Could not attach {}: {}", file, e.toString());
+{{else}}
+                System.err.println("Could not attach " + file + ": " + e);
+{{/if}}
             }
         }
     }

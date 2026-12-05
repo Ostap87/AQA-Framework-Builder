@@ -1,0 +1,70 @@
+id: junit-pioneer
+step: utilities
+name: JUnit Pioneer (retrying tests)
+summary:
+  en: >-
+    JUnit Pioneer adds @RetryingTest, which re-runs a flaky JUnit 5 test up to a set number of attempts.
+    An example test shows a first attempt that fails and a second that passes.
+  uk: >-
+    JUnit Pioneer додає @RetryingTest, який повторно запускає нестабільний тест JUnit 5 до заданої кількості
+    спроб. Приклад-тест показує першу спробу, що падає, і другу, що проходить.
+details:
+  en: >-
+    Why chosen: the retry is declared on the single test that needs it (@RetryingTest(maxAttempts = 3)), so
+    stable tests are never repeated. A test that passed on a retry is still visible: Pioneer reports every
+    failed attempt as aborted (skipped) and the passing attempt as a success. With Playwright, each failed attempt
+    keeps its own trace, screenshot and page source (target/traces, target/screenshots and target/page-sources
+    get one file per attempt); the passing attempt leaves none. The retry mechanisms do not stack: one project uses
+    JUnit Pioneer, the TestNG retry analyzer or Surefire re-run, never two, because their attempts would
+    multiply. JUnit Pioneer 2.3.0 is built for JUnit 5 (EPL-2.0, Java 11 or newer); for JUnit 6 only
+    3.0.0-RC1 exists, a pre-release that the catalog does not offer, and TestNG is not supported. When not: you
+    use JUnit 6 or TestNG (choose Surefire re-run or the TestNG retry analyzer), or you want every test in the
+    project retried without annotations (Surefire re-run).
+  uk: >-
+    Чому обирають: повтор оголошується на єдиному тесті, якому він потрібен (@RetryingTest(maxAttempts = 3)),
+    тому стабільні тести ніколи не повторюються. Тест, що пройшов із повтору, лишається помітним: Pioneer
+    позначає кожну невдалу спробу як aborted (skipped), а успішну — як пройдену. З Playwright кожна невдала
+    спроба зберігає власні trace, скриншот і вихідний код сторінки (у target/traces, target/screenshots і
+    target/page-sources з'являється по одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не
+    накладаються: проєкт використовує JUnit Pioneer, аналізатор повторів TestNG або повторний запуск Surefire —
+    ніколи два, бо їхні спроби перемножилися б. JUnit Pioneer 2.3.0 створено для JUnit 5 (EPL-2.0, Java 11 або
+    новіша); для JUnit 6 існує лише 3.0.0-RC1 — попередній випуск, який каталог не пропонує, а TestNG не
+    підтримується. Коли не підходить: ви використовуєте JUnit 6 або TestNG (оберіть повторний запуск Surefire чи
+    аналізатор повторів TestNG), або хочете повторювати всі тести проєкту без анотацій (повторний запуск Surefire).
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [junit5]
+    reason:
+      en: JUnit Pioneer 2.3.0 supports JUnit 5 only. For JUnit 6 only 3.0.0-RC1, a pre-release, exists, and TestNG is not supported.
+      uk: JUnit Pioneer 2.3.0 підтримує лише JUnit 5. Для JUnit 6 існує тільки 3.0.0-RC1 — попередній випуск, а TestNG не підтримується.
+    fixStep: runner
+    alternatives: [surefire-rerun]
+  - type: conflictsWith
+    options: [testng-retry, surefire-rerun]
+    reason:
+      en: A project uses one retry mechanism; combining them would multiply the attempts of a failing test.
+      uk: У проєкті один механізм повторів; їх поєднання перемножило б кількість спроб тесту, що падає.
+    fixStep: utilities
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.3.0
+    artifacts:
+      - groupId: org.junit-pioneer
+        artifactId: junit-pioneer
+        scope: test
+templates:
+  - retry-pioneer
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/junit-pioneer/junit-pioneer/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/junit-pioneer/junit-pioneer/2.3.0/junit-pioneer-2.3.0.pom
+  - https://junit-pioneer.org/docs/retrying-test/
+  - https://github.com/junit-pioneer/junit-pioneer
+docsUrl: https://junit-pioneer.org/docs/retrying-test/

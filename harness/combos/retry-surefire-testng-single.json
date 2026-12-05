@@ -1,0 +1,51 @@
+{
+  "project": {
+    "name": "Retry Surefire Testng Single",
+    "artifactId": "retry-surefire-testng-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.retrysurefiretestng",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Surefire re-run with TestNG in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "surefire-rerun"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25,
+    "fullRunExceedsSmoke": true
+  }
+}

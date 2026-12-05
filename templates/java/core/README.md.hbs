@@ -713,6 +713,49 @@ Tracing and video recording slow a test a little; set `off` for a fast local run
 The CI workflow uploads `target/traces/` and `target/videos/` with the logs.
 {{/if}}
 {{/unless}}
+{{#if has.retry}}
+
+## Retries
+
+{{#if has.junitPioneer}}
+A flaky test is retried with JUnit Pioneer: put `@RetryingTest(maxAttempts = 3)` on the test instead of `@Test`. The test runs up to three
+times and stops at the first pass. Pioneer reports each failed attempt as aborted (skipped) and the passing attempt as a success, so a test
+that needed a retry stays visible in the Surefire report{{#if has.allure}} and in Allure{{/if}}.
+{{/if}}
+{{#if has.testngRetry}}
+A flaky test is retried with the TestNG retry analyzer: `@Test(retryAnalyzer = RetryAnalyzer.class)`. `RetryAnalyzer` (in `tests.support`)
+extends `RetryAnalyzerCount` and runs a failed test again up to `MAX_RETRIES = 2` times. TestNG reports each failed attempt as skipped, so a
+test that needed a retry stays visible in the Surefire report{{#if has.allure}} and in Allure{{/if}}.
+{{/if}}
+{{#if has.surefireRerun}}
+Every failed test is run again by Maven Surefire: `rerunFailingTestsCount` is `2` in the root `pom.xml`, so a test runs up to three times. A
+test that passes on a re-run is a flake: the build is green, Surefire prints `Flakes` in its summary and the XML report has a `flakyFailure`
+for it. No test code changes; a test that fails every time still fails the build.
+{{/if}}
+
+{{#if (or has.junitPioneer has.testngRetry)}}Only the tests with the annotation are retried. {{/if}}Use one mechanism per project: two of them together would multiply the attempts of a failing test.
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+`tests.retry.RetryExampleTest` shows it: a counter makes the first attempt fail on purpose and the next one pass{{#if has.playwright}}; the
+passing attempt then checks that the failed one left its own screenshot, page source and trace{{/if}}. It is a normal example: delete it when you no longer need it.
+{{/unless}}
+{{/if}}
+{{#if has.surefireRerun}}
+{{#if has.bdd}}
+
+Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified, so no retry example is generated; check a flaky scenario by hand before you rely on it.
+{{/if}}
+{{/if}}
+{{#if has.playwright}}
+{{#unless has.bdd}}
+
+Every attempt is a separate test run with its own browser context. A failed attempt keeps its own screenshot, page source, trace and video
+(`target/screenshots`, `target/page-sources`, `target/traces`, `target/videos`: the first is `<Class>.<method>.<ext>`, the next `-2`, `-3` and so
+on); the attempt that passes leaves nothing, so the evidence you find always belongs to a failed attempt. Open a trace as described under
+"Playwright trace and video" above.
+{{/unless}}
+{{/if}}
+{{/if}}
 {{#if has.github-actions}}
 
 ## Continuous integration

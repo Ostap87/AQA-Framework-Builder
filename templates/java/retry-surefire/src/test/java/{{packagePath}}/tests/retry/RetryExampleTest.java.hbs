@@ -1,0 +1,121 @@
+{{!-- With Cucumber or Serenity BDD there are no class-based examples (and no retry example, see the option's warning). In a
+      multi-module project with Playwright the example lives only where PlaywrightTest is (here.playwright); `eq` is true
+      when both flags are set or both are unset. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (eq has.playwright here.playwright)}}
+package {{project.basePackage}}.tests.retry;
+
+{{#if has.playwright}}
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.ui.playwright.PlaywrightTest;
+import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+{{/if}}
+import java.util.concurrent.atomic.AtomicInteger;
+{{#if has.testng}}
+import org.testng.Assert;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Shows the Surefire re-run ({@code rerunFailingTestsCount} in the root POM): the first attempt fails on purpose and Surefire
+ * runs the test again in the same JVM, where it passes. Surefire prints the test as a flake ({@code Flakes}) and writes a
+ * {@code flakyFailure} to its XML report, so the retry stays visible; the build is green.
+{{#if has.playwright}}
+ * Every attempt is a separate test run with its own browser context. The failed attempt leaves its own screenshot, page
+ * source and trace under {@code target/}; the passing attempt checks that they are there.
+{{/if}}
+ */
+{{#if has.testng}}
+public class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
+{{else}}
+@Tag("smoke")
+@DisplayName("Retries (Surefire re-run)")
+class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
+{{/if}}
+
+    /** Counts the attempts of this JVM: Surefire runs a re-run in the same JVM, so the first call fails and the next one passes. */
+    private static final AtomicInteger ATTEMPTS = new AtomicInteger();
+{{#if has.playwright}}
+
+    /** Evidence files this test had before the first attempt, so that files left by an earlier build do not count. */
+    private static final Map<String, Long> EVIDENCE_BEFORE = new HashMap<>();
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a test that fails once passes on the re-run")
+    public void failsOnceThenPasses(){{#if has.playwright}} throws IOException{{/if}} {
+{{else}}
+    @Test
+    @DisplayName("a test that fails once passes on the re-run")
+    void failsOnceThenPasses(){{#if has.playwright}} throws IOException{{/if}} {
+{{/if}}
+        int attempt = ATTEMPTS.incrementAndGet();
+{{#if has.playwright}}
+        if (attempt == 1) {
+            for (String kind : kinds()) {
+                EVIDENCE_BEFORE.put(kind, countEvidence(kind));
+            }
+        }
+        new LoginPage(page).open();
+{{/if}}
+        if (attempt == 1) {
+{{#if has.testng}}
+            Assert.fail("The first attempt fails on purpose; the re-run is what this example shows.");
+{{else}}
+            Assertions.fail("The first attempt fails on purpose; the re-run is what this example shows.");
+{{/if}}
+        }
+{{#if has.playwright}}
+
+        // The failed attempt kept its own evidence: one new file per kind, not overwritten by this attempt.
+        for (String kind : kinds()) {
+            long before = EVIDENCE_BEFORE.get(kind);
+{{#if has.testng}}
+            Assert.assertTrue(countEvidence(kind) > before, "target/" + kind + " has no file of the failed attempt");
+{{else}}
+            Assertions.assertTrue(countEvidence(kind) > before, "target/" + kind + " has no file of the failed attempt");
+{{/if}}
+        }
+{{else}}
+{{#if has.testng}}
+        Assert.assertEquals(attempt, 2, "the example passes on the second attempt");
+{{else}}
+        Assertions.assertEquals(2, attempt, "the example passes on the second attempt");
+{{/if}}
+{{/if}}
+    }
+{{#if has.playwright}}
+
+    /** The evidence directories under {@code target/}; the trace is only recorded when {@code playwright.trace} is not off. */
+    private static String[] kinds() {
+        return "off".equals(Config.playwrightTrace())
+                ? new String[] {"screenshots", "page-sources"}
+                : new String[] {"traces", "screenshots", "page-sources"};
+    }
+
+    private static long countEvidence(String kind) throws IOException {
+        Path directory = Path.of("target", kind);
+        if (!Files.isDirectory(directory)) {
+            return 0;
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(file -> file.getFileName().toString().startsWith("RetryExampleTest.")).count();
+        }
+    }
+{{/if}}
+}
+{{/if}}
+{{/if}}
+{{/unless}}

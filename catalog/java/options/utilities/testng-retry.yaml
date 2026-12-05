@@ -1,0 +1,63 @@
+id: testng-retry
+step: utilities
+name: TestNG retry analyzer
+summary:
+  en: >-
+    A TestNG retry analyzer that re-runs a failed test up to two more times. An example test shows a first
+    attempt that fails and a second that passes.
+  uk: >-
+    Аналізатор повторів TestNG, який перезапускає тест, що впав, ще до двох разів. Приклад-тест показує першу
+    спробу, що падає, і другу, що проходить.
+details:
+  en: >-
+    Why chosen: TestNG has retries built in (IRetryAnalyzer); the generated RetryAnalyzer extends RetryAnalyzerCount
+    with MAX_RETRIES = 2 and is attached to a single test with @Test(retryAnalyzer = RetryAnalyzer.class), so only
+    the tests that need it are retried. A test that passed on a retry is still visible: TestNG reports each failed
+    attempt as skipped. With Playwright, each failed attempt keeps its own trace, screenshot and page source
+    (target/traces, target/screenshots and target/page-sources get one file per attempt); the passing attempt
+    leaves none. The retry mechanisms do not stack: one project uses JUnit Pioneer, the TestNG retry analyzer or
+    Surefire re-run, never two. No extra library is needed (TestNG is Apache-2.0). When not: you use JUnit, or you
+    want every test retried without an annotation on each (Surefire re-run).
+  uk: >-
+    Чому обирають: у TestNG повтори вбудовані (IRetryAnalyzer); згенерований RetryAnalyzer розширює
+    RetryAnalyzerCount з MAX_RETRIES = 2 і підключається до окремого тесту через @Test(retryAnalyzer =
+    RetryAnalyzer.class), тож повторюються лише тести, яким це потрібно. Тест, що пройшов із повтору, лишається
+    помітним: TestNG позначає кожну невдалу спробу як skipped. З Playwright кожна невдала спроба зберігає власні
+    trace, скриншот і вихідний код сторінки (у target/traces, target/screenshots і target/page-sources з'являється
+    по одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не накладаються: проєкт використовує
+    JUnit Pioneer, аналізатор повторів TestNG або повторний запуск Surefire — ніколи два. Додаткова бібліотека не
+    потрібна (TestNG має ліцензію Apache-2.0). Коли не підходить: ви використовуєте JUnit, або хочете повторювати
+    всі тести без анотації на кожному (повторний запуск Surefire).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [testng]
+    reason:
+      en: The retry analyzer is a TestNG feature; with JUnit use JUnit Pioneer (JUnit 5) or Surefire re-run.
+      uk: Аналізатор повторів — можливість TestNG; з JUnit використовуйте JUnit Pioneer (JUnit 5) або повторний запуск Surefire.
+    fixStep: runner
+    alternatives: [junit-pioneer, surefire-rerun]
+  - type: conflictsWith
+    options: [junit-pioneer, surefire-rerun]
+    reason:
+      en: A project uses one retry mechanism; combining them would multiply the attempts of a failing test.
+      uk: У проєкті один механізм повторів; їх поєднання перемножило б кількість спроб тесту, що падає.
+    fixStep: utilities
+depth: full
+module: core
+versions:
+  - label: current
+    version: 7.12.0
+    artifacts: []
+templates:
+  - retry-testng
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/testng/testng/maven-metadata.xml
+  - https://testng.org/annotations.html
+  - https://github.com/testng-team/testng
+docsUrl: https://testng.org/annotations.html
