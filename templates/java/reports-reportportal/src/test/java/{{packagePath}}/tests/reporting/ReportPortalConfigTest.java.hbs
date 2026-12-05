@@ -1,0 +1,73 @@
+package {{project.basePackage}}.tests.reporting;
+
+{{#if has.jupiter}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+{{else}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+{{#if has.jupiter}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{else}}
+import org.testng.SkipException;
+import org.testng.annotations.Test;
+{{/if}}
+
+/**
+ * Checks the ReportPortal configuration that the project ships: {@code reportportal.properties} switches reporting
+ * off and holds no API key. The key comes from the {@code RP_API_KEY} environment variable or {@code -Drp.api.key}.
+ */
+{{#if has.jupiter}}
+@Tag("smoke")
+@DisplayName("ReportPortal configuration")
+class ReportPortalConfigTest extends BaseTest {
+{{else}}
+@Test(groups = "smoke")
+public class ReportPortalConfigTest extends BaseTest {
+{{/if}}
+
+{{#if has.jupiter}}
+    @Test
+    @DisplayName("the file keeps reporting off and holds no secrets")
+    void fileKeepsReportingOffAndHoldsNoSecrets() throws IOException {
+        String envKey = System.getenv("RP_API_KEY");
+        assumeTrue(envKey == null || envKey.isBlank(), "RP_API_KEY is set: reporting is configured for this run");
+        Properties file = load();
+        assertEquals("false", file.getProperty("rp.enable"), "rp.enable in reportportal.properties");
+        String key = file.getProperty("rp.api.key", "");
+        assertTrue(key.isBlank(), "rp.api.key must stay empty in reportportal.properties; use RP_API_KEY");
+    }
+{{else}}
+    @Test(description = "the file keeps reporting off and holds no secrets")
+    public void fileKeepsReportingOffAndHoldsNoSecrets() throws IOException {
+        String envKey = System.getenv("RP_API_KEY");
+        if (envKey != null && !envKey.isBlank()) {
+            throw new SkipException("RP_API_KEY is set: reporting is configured for this run");
+        }
+        Properties file = load();
+        assertEquals(file.getProperty("rp.enable"), "false", "rp.enable in reportportal.properties");
+        String key = file.getProperty("rp.api.key", "");
+        assertTrue(key.isBlank(), "rp.api.key must stay empty in reportportal.properties; use RP_API_KEY");
+    }
+{{/if}}
+
+    private static Properties load() throws IOException {
+        try (InputStream in = ReportPortalConfigTest.class.getClassLoader().getResourceAsStream("reportportal.properties")) {
+            assertNotNull(in, "reportportal.properties is not on the test classpath");
+            Properties properties = new Properties();
+            properties.load(in);
+            return properties;
+        }
+    }
+}

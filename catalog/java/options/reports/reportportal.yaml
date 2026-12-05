@@ -1,0 +1,98 @@
+id: reportportal
+step: reports
+name: ReportPortal
+summary:
+  en: >-
+    The ReportPortal agent for JUnit or TestNG and a ready reportportal.properties. Reporting is switched off
+    (rp.enable=false), so every test runs without a server; set RP_ENABLE, RP_ENDPOINT, RP_API_KEY and RP_PROJECT
+    to send results to your ReportPortal.
+  uk: >-
+    Агент ReportPortal для JUnit або TestNG і готовий reportportal.properties. Звітування вимкнено
+    (rp.enable=false), тож тести працюють без сервера; щоб надсилати результати у ваш ReportPortal, задайте
+    RP_ENABLE, RP_ENDPOINT, RP_API_KEY і RP_PROJECT.
+details:
+  en: >-
+    Why chosen: ReportPortal is a self-hosted server that keeps the history of launches, groups failures and
+    shows trends across runs; the agent sends each test result to it. The project holds the agent
+    (agent-java-junit5 5.5.8 for JUnit 5 and JUnit 6, agent-java-testng 5.6.8 for TestNG, Java 11 or newer, Apache-2.0)
+    and the appender of the selected logging library, so test logs reach ReportPortal too. The agents are in test scope.
+    The file src/test/resources/reportportal.properties holds rp.enable=false and empty rp.endpoint, rp.api.key and
+    rp.project; the real values come from the environment variables RP_ENABLE, RP_ENDPOINT, RP_API_KEY and RP_PROJECT or
+    from -Drp.* system properties, never from a file. The ReportPortal server is not part of this option; the generator
+    adds it in a later step. A note on privacy: the ReportPortal Java client documents that it sends anonymous usage
+    statistics to Google Analytics after a launch has started; with rp.enable=false no launch starts, and an opt-out switch
+    was not found in its documentation. JUnit 6: the agent is built for JUnit 5 and its documentation does not mention
+    JUnit 6, so the combination carries a warning. The server is free (Apache-2.0, self-hosted); there is no paid plan to buy.
+    When not: you use Cucumber or Serenity BDD (the generated set-up needs the JUnit or TestNG base class; use Allure there), or you do
+    not run a ReportPortal server.
+  uk: >-
+    Чому обирають: ReportPortal — сервер для самостійного розгортання, що зберігає історію запусків, групує падіння
+    й показує тенденції між запусками; агент надсилає йому результат кожного тесту. Проєкт містить агент
+    (agent-java-junit5 5.5.8 для JUnit 5 і JUnit 6, agent-java-testng 5.6.8 для TestNG, Java 11 або новіша, Apache-2.0)
+    і аппендер обраної бібліотеки логування, тож логи тестів теж потрапляють у ReportPortal. Агенти мають область
+    видимості test. Файл src/test/resources/reportportal.properties містить rp.enable=false і порожні rp.endpoint,
+    rp.api.key та rp.project; справжні значення беруться зі змінних середовища RP_ENABLE, RP_ENDPOINT, RP_API_KEY і
+    RP_PROJECT або з системних властивостей -Drp.*, ніколи не з файлу. Сервер ReportPortal не входить до цієї опції;
+    генератор додає його на одному з наступних кроків. Про приватність: Java-клієнт ReportPortal у документації
+    повідомляє, що надсилає анонімну статистику використання до Google Analytics після старту запуску; з
+    rp.enable=false запуск не стартує, а перемикача для відмови в документації не знайдено. JUnit 6: агент
+    створено для JUnit 5, а його документація не згадує JUnit 6, тому таке поєднання супроводжується
+    попередженням. Сервер безкоштовний (Apache-2.0, власне розгортання); платного плану купувати не потрібно.
+    Коли не підходить: ви використовуєте Cucumber або Serenity BDD (згенероване налаштування потребує базового класу JUnit
+    чи TestNG; там скористайтеся Allure), або не маєте сервера ReportPortal.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [junit5, junit6, testng]
+    reason:
+      en: ReportPortal has agents for JUnit 5 and TestNG only; select one of these runners.
+      uk: ReportPortal має агенти лише для JUnit 5 і TestNG; оберіть один із цих раннерів.
+    fixStep: runner
+  - type: conflictsWith
+    options: [cucumber, serenity]
+    reason:
+      en: The generated ReportPortal set-up registers the agent on the JUnit or TestNG base class, which Cucumber and Serenity BDD projects do not use; use Allure for their reports.
+      uk: Згенероване налаштування ReportPortal підключає агент до базового класу JUnit або TestNG, якого проєкти Cucumber і Serenity BDD не використовують; для їхніх звітів скористайтеся Allure.
+    fixStep: approach
+    alternatives: [allure]
+  - type: warnWith
+    options: [junit6]
+    reason:
+      en: JUnit 6 support is not documented by ReportPortal
+      uk: Підтримку JUnit 6 ReportPortal не документує
+autoInclude:
+  - option: reportportal-logback
+    ifSelected: [slf4j-logback]
+  - option: reportportal-log4j
+    ifSelected: [log4j2]
+depth: full
+module: core
+versions:
+  - label: current
+    version: 5.5.8
+    requiresAnyOf: [junit5, junit6]
+    artifacts:
+      - groupId: com.epam.reportportal
+        artifactId: agent-java-junit5
+        scope: test
+  - label: current
+    version: 5.6.8
+    requiresAnyOf: [testng]
+    artifacts:
+      - groupId: com.epam.reportportal
+        artifactId: agent-java-testng
+        scope: test
+templates:
+  - reports-reportportal
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/epam/reportportal/agent-java-junit5/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/epam/reportportal/agent-java-testng/maven-metadata.xml
+  - https://github.com/reportportal/agent-java-junit5
+  - https://github.com/reportportal/agent-java-testng
+  - https://github.com/reportportal/client-java
+docsUrl: https://github.com/reportportal/client-java

@@ -69,6 +69,9 @@ const SLICE_IDS = [
   'playwright',
   'playwright-api',
   'postgresql',
+  'reportportal',
+  'reportportal-log4j',
+  'reportportal-logback',
   'rest-assured',
   'retrofit',
   'selenide',
@@ -103,7 +106,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 87 slice options', async () => {
+  it('contains exactly the 90 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

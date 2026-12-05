@@ -1,0 +1,39 @@
+id: reportportal-logback
+step: reports
+name: ReportPortal appender for Logback
+summary:
+  en: >-
+    The ReportPortal appender for Logback, added automatically when ReportPortal and SLF4J + Logback are selected.
+    It sends the log lines of a test to ReportPortal.
+  uk: >-
+    Аппендер ReportPortal для Logback — додається автоматично, коли обрано ReportPortal і SLF4J + Logback.
+    Він надсилає рядки логу тесту в ReportPortal.
+details:
+  en: >-
+    Added automatically, not selectable. logger-java-logback 5.4.0 (Apache-2.0) provides
+    com.epam.reportportal.logback.appender.ReportPortalAppender, which logback-test.xml attaches to the root logger. It
+    has no Maven dependencies of its own and relies on the client that the ReportPortal agent brings; both are in test
+    scope. With rp.enable=false it sends nothing.
+  uk: >-
+    Додається автоматично, самостійно не обирається. logger-java-logback 5.4.0 (Apache-2.0) надає
+    com.epam.reportportal.logback.appender.ReportPortalAppender, який logback-test.xml підключає до кореневого
+    логера. Власних залежностей Maven він не має й спирається на клієнт, який приносить агент ReportPortal; обидва
+    мають область видимості test. З rp.enable=false він нічого не надсилає.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 5.4.0
+    artifacts:
+      - groupId: com.epam.reportportal
+        artifactId: logger-java-logback
+        scope: test
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/epam/reportportal/logger-java-logback/maven-metadata.xml
+  - https://github.com/reportportal/logger-java-logback

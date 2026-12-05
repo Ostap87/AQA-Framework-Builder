@@ -3,6 +3,9 @@ package {{project.basePackage}}.tests;
 {{#if project.includeExamples}}
 import {{project.basePackage}}.core.DemoSut;
 {{/if}}
+{{#if has.reportportal}}
+import com.epam.reportportal.junit5.ReportPortalExtension;
+{{/if}}
 {{#if has.assertj}}
 import java.util.function.Consumer;
 import org.assertj.core.api.SoftAssertions;
@@ -12,7 +15,7 @@ import org.junit.jupiter.api.Assertions;
 {{#if project.includeExamples}}
 import org.junit.jupiter.api.BeforeAll;
 {{/if}}
-{{#if has.logging}}
+{{#if (or has.logging has.reportportal)}}
 import org.junit.jupiter.api.extension.ExtendWith;
 {{/if}}
 {{#unless has.assertj}}
@@ -35,7 +38,15 @@ import {{project.basePackage}}.tests.support.TestNameMdcExtension;
 {{/if}}
  */
 {{#if has.logging}}
+{{#if has.reportportal}}
+@ExtendWith({TestNameMdcExtension.class, ReportPortalExtension.class})
+{{else}}
 @ExtendWith(TestNameMdcExtension.class)
+{{/if}}
+{{else}}
+{{#if has.reportportal}}
+@ExtendWith(ReportPortalExtension.class)
+{{/if}}
 {{/if}}
 public abstract class BaseTest {
 {{#if project.includeExamples}}

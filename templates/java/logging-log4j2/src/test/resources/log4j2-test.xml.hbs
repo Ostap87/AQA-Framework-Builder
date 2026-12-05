@@ -31,6 +31,13 @@
       </Routes>
       <IdlePurgePolicy timeToLive="3" timeUnit="seconds"/>
     </Routing>
+{{#if has.reportportal}}
+
+    <!-- Sends the log lines of a test to ReportPortal; it sends nothing while rp.enable=false (reportportal.properties). -->
+    <ReportPortalLog4j2Appender name="REPORTPORTAL">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+    </ReportPortalLog4j2Appender>
+{{/if}}
   </Appenders>
 
   <Loggers>
@@ -40,6 +47,9 @@
       <AppenderRef ref="CONSOLE"/>
       <AppenderRef ref="FILE"/>
       <AppenderRef ref="TEST_LOG"/>
+{{#if has.reportportal}}
+      <AppenderRef ref="REPORTPORTAL"/>
+{{/if}}
     </Root>
   </Loggers>
 </Configuration>

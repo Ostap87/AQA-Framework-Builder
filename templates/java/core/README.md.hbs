@@ -724,6 +724,30 @@ Tracing and video recording slow a test a little; set `off` for a fast local run
 The CI workflow uploads `target/traces/` and `target/videos/` with the logs.
 {{/if}}
 {{/unless}}
+{{#if has.reportportal}}
+
+## ReportPortal
+
+The ReportPortal agent ({{#if has.testng}}`agent-java-testng`, registered with `@Listeners(ReportPortalTestNGListener.class)`{{else}}`agent-java-junit5`, registered with `@ExtendWith(ReportPortalExtension.class)`{{/if}} on `tests.BaseTest`){{#if has.logging}} and its {{#if has.log4j2}}Log4j 2{{else}}Logback{{/if}} appender in `src/test/resources/{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`{{/if}} are in the test classpath, but
+**reporting is off**: `src/test/resources/reportportal.properties` sets `rp.enable=false`, so the tests run without a ReportPortal server and make no network call.
+`tests.reporting.ReportPortalConfigTest` (tagged `smoke`) fails if the file switches reporting on or holds an API key.
+
+To report to your ReportPortal, set these environment variables (or the same values as system properties, for example `-Drp.enable=true`):
+
+| Environment variable | System property | Meaning |
+|---|---|---|
+| `RP_ENABLE` | `-Drp.enable=true` | switches reporting on (the file says `false`) |
+| `RP_ENDPOINT` | `-Drp.endpoint=...` | the address of your ReportPortal server |
+| `RP_API_KEY` | `-Drp.api.key=...` | your API key; never write it into the file |
+| `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
+
+A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
+The ReportPortal server itself is not part of this project; the generator offers it in step 18 (a later release).
+When reporting is on, the ReportPortal Java client sends anonymous usage statistics to Google Analytics after a launch starts; its documentation names no opt-out switch.
+{{#if has.junit6}}
+JUnit 6: the agent is built for JUnit 5 and ReportPortal does not document JUnit 6; check the results of your first launch.
+{{/if}}
+{{/if}}
 {{#if has.retry}}
 
 ## Retries

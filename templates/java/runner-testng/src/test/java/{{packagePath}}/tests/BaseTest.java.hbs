@@ -5,6 +5,11 @@ import {{project.basePackage}}.core.DemoSut;
 {{/if}}
 {{#if has.logging}}
 import {{project.basePackage}}.tests.support.TestLog;
+{{/if}}
+{{#if has.reportportal}}
+import com.epam.reportportal.testng.ReportPortalTestNGListener;
+{{/if}}
+{{#if has.logging}}
 import java.lang.reflect.Method;
 {{/if}}
 import java.util.function.Consumer;
@@ -19,6 +24,9 @@ import org.testng.annotations.BeforeMethod;
 {{/if}}
 {{#if project.includeExamples}}
 import org.testng.annotations.BeforeClass;
+{{/if}}
+{{#if has.reportportal}}
+import org.testng.annotations.Listeners;
 {{/if}}
 {{#unless has.assertj}}
 import org.testng.asserts.SoftAssert;
@@ -36,6 +44,9 @@ import org.testng.asserts.SoftAssert;
  * when a suite selects tests by group.
 {{/if}}
  */
+{{#if has.reportportal}}
+@Listeners(ReportPortalTestNGListener.class)
+{{/if}}
 public abstract class BaseTest {
 {{#if has.logging}}
 

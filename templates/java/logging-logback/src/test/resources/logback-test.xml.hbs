@@ -40,6 +40,15 @@
     </sift>
   </appender>
 
+{{#if has.reportportal}}
+  <!-- Sends the log lines of a test to ReportPortal; it sends nothing while rp.enable=false (reportportal.properties). -->
+  <appender name="REPORTPORTAL" class="com.epam.reportportal.logback.appender.ReportPortalAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+{{/if}}
   <logger name="{{project.basePackage}}" level="DEBUG"/>
 
   <!-- The end marker of TestLog.finish(): it closes the per-test file. Kept out of the console and run.log. -->
@@ -51,5 +60,8 @@
     <appender-ref ref="CONSOLE"/>
     <appender-ref ref="FILE"/>
     <appender-ref ref="TEST_LOG"/>
+{{#if has.reportportal}}
+    <appender-ref ref="REPORTPORTAL"/>
+{{/if}}
   </root>
 </configuration>

@@ -329,6 +329,27 @@ test('the Reports step offers Allure Report 2 and Allure Report 3; Allure Report
   await expect(allure3).toBeDisabled();
 });
 
+test('ReportPortal shows the JUnit 6 warning, hides its logger appenders, and is disabled with Cucumber', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeEnabled();
+  await expect(page.locator('main .cards .card', { hasText: 'ReportPortal appender' })).toHaveCount(0);
+
+  // JUnit 6 is the default runner: ticking ReportPortal shows the warning on its card.
+  await page.locator('label.card-label', { hasText: 'ReportPortal' }).click();
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeChecked();
+  await expect(card('ReportPortal')).toContainText('JUnit 6 support is not documented by ReportPortal');
+
+  // With Cucumber the option is disabled, and the card names Allure as the alternative.
+  await page.locator('label.card-label', { hasText: 'ReportPortal' }).click();
+  await navButton(page, 'Test approach').click();
+  await chooseOption(page, 'Cucumber');
+  await navButton(page, 'Reports').click();
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeDisabled();
+  await expect(card('ReportPortal')).toContainText('Cucumber');
+});
+
 test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Project').click();

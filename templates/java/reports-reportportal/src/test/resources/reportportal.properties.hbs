@@ -1,0 +1,11 @@
+# ReportPortal agent configuration. Reporting is OFF: with rp.enable=false the tests run without a ReportPortal server.
+#
+# Never put the API key in this file. To report to your ReportPortal, set the environment variables
+#   RP_ENABLE=true  RP_ENDPOINT=<server address>  RP_API_KEY=<your key>  RP_PROJECT=<project name>
+# or pass the same values as system properties:  -Drp.enable=true -Drp.endpoint=... -Drp.api.key=... -Drp.project=...
+# A system property wins over an environment variable, and an environment variable wins over this file.
+rp.enable=false
+rp.launch={{project.artifactId}}
+rp.endpoint=
+rp.api.key=
+rp.project=
