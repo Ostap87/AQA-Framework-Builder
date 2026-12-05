@@ -1,0 +1,65 @@
+id: jedis
+step: db
+name: Jedis
+summary:
+  en: >-
+    Jedis 8.1.0, the synchronous Redis client. The generator adds a RedisClients factory that opens a pooled RedisClient from the configuration key redis.uri (environment variable REDIS_URI). Choose it or Lettuce, not both.
+  uk: >-
+    Jedis 8.1.0 — синхронний клієнт Redis. Генератор додає фабрику RedisClients, яка відкриває RedisClient із пулом за ключем конфігурації redis.uri (змінна середовища REDIS_URI). Оберіть його або Lettuce, але не обидва.
+details:
+  en: >-
+    Why chosen: a simple blocking API with a connection pool, the usual choice for tests that only read and write a few keys. The factory is wired to the configuration only: redis.uri is empty in every environment on purpose (a URI may carry a password). Provide it as REDIS_URI, for example redis://host:6379, or -Dredis.uri=.... There is no example test, since a Redis server is needed; with Testcontainers the generator adds a container test (image redis:7-alpine, run with mvnw test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. 8.1.0 is the current line (its pooled client is RedisClient); 7.5.3 is offered as the previous variant (its pooled client is JedisPooled, which 8.x no longer has), and the generated factory matches the variant. Jedis brings slf4j-api 1.7.36, so the project pins slf4j-api to 2.0.20, the highest version in use. License MIT. When not: you want asynchronous or reactive access or a shared connection (use Lettuce).
+  uk: >-
+    Чому обирають: простий блокувальний API з пулом з'єднань, звичний вибір для тестів, що лише читають і пишуть кілька ключів. Фабрика підключена лише до конфігурації: redis.uri у кожному середовищі порожній навмисно (URI може містити пароль). Задайте його як REDIS_URI, наприклад redis://host:6379, або -Dredis.uri=.... Прикладу тесту немає, бо потрібен сервер Redis; з Testcontainers генератор додає контейнерний тест (образ redis:7-alpine, запуск mvnw test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. 8.1.0 — поточна гілка (клієнт із пулом — RedisClient); 7.5.3 пропонується як попередній варіант (клієнт із пулом — JedisPooled, якого в 8.x вже немає), а згенерована фабрика відповідає варіанту. Jedis тягне slf4j-api 1.7.36, тому проєкт фіксує slf4j-api на 2.0.20, найвищій використовуваній версії. Ліцензія MIT. Коли не підходить: потрібен асинхронний чи реактивний доступ або спільне з'єднання (використовуйте Lettuce).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [lettuce]
+    reason:
+      en: A project uses one Redis client; Jedis and Lettuce cannot be combined.
+      uk: У проєкті один клієнт Redis; Jedis і Lettuce не поєднуються.
+    fixStep: db
+    alternatives: [lettuce]
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 8.1.0
+    artifacts:
+      - groupId: redis.clients
+        artifactId: jedis
+        scope: compile
+      # jedis 8.1.0 brings slf4j-api 1.7.36 while HikariCP brings 2.0.17 and Logback 2.0.x; the enforcer's convergence rule fails on that.
+      # This pin (managedOnly: only a dependencyManagement entry, never a direct dependency) is 2.0.20, the highest version any
+      # catalog option requests (slf4j-logback), and identical to the pin in testcontainers.yaml. Re-check it when Jedis, HikariCP
+      # or Logback is updated.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+  - label: previous
+    version: 7.5.3
+    artifacts:
+      - groupId: redis.clients
+        artifactId: jedis
+        scope: compile
+      # Same slf4j-api pin as for 8.1.0; jedis 7.5.3 also brings slf4j-api 1.7.36.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - db-redis
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/redis/clients/jedis/maven-metadata.xml
+  - https://repo1.maven.org/maven2/redis/clients/jedis/8.1.0/jedis-8.1.0.pom
+  - https://repo1.maven.org/maven2/redis/clients/jedis/7.5.3/jedis-7.5.3.pom
+  - https://github.com/redis/jedis/blob/master/LICENSE.txt
+docsUrl: https://redis.github.io/jedis/

@@ -472,6 +472,69 @@ describe('resolve', () => {
     const r = resolve(catalog, sel('junit6', { web: ['playwright'] }, 'multi'));
     expect(r.modules.packaging).toBe('pom');
   });
+
+  describe('Database step: JDBC, HikariCP and relational drivers', () => {
+    it('a driver without an access library is disabled, with the reason and fix step', () => {
+      const states = evaluate(catalog, sel('junit6', { db: ['postgresql'] }));
+      const state = states['postgresql'];
+      expect(state?.state).toBe('disabled');
+      if (state?.state !== 'disabled') return;
+      expect(state.reasons).toHaveLength(1);
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'db' });
+      expect(state.reasons[0]?.reason.en).toBe('A JDBC driver needs a database access library.');
+      expect(state.reasons[0]?.reason.uk).toBe('JDBC-драйверу потрібна бібліотека доступу до БД.');
+      expect(states['jdbc']?.state).toBe('enabled');
+    });
+
+    it('every relational driver is disabled without an access library', () => {
+      const states = evaluate(catalog, sel('junit6', { db: [] }));
+      for (const id of ['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'sqlite', 'h2']) {
+        expect(states[id]?.state, id).toBe('disabled');
+      }
+    });
+
+    it('jdbc auto-includes postgresql, h2 and hikaricp', () => {
+      const r = resolve(catalog, sel('junit6', { db: ['jdbc'] }));
+      for (const id of ['postgresql', 'h2', 'hikaricp']) expect(find(r, id)?.auto, id).toBe(true);
+      expect(find(r, 'jdbc')?.auto).toBe(false);
+      expect(find(r, 'h2')?.variant.version).toBe('2.4.240');
+      expect(find(r, 'hikaricp')?.variant.version).toBe('7.1.0');
+    });
+
+    it('jdbc with mysql does not add postgresql, but still adds the h2 demo database', () => {
+      const r = resolve(catalog, sel('junit6', { db: ['jdbc', 'mysql'] }));
+      expect(find(r, 'postgresql')).toBeUndefined();
+      expect(find(r, 'mysql')?.variant.version).toBe('26.10.0');
+      expect(find(r, 'h2')?.auto).toBe(true);
+    });
+
+    it.each(['jdbc', 'spring-jdbc', 'jdbi', 'mybatis', 'hibernate'])('%s with an explicit h2 does not add postgresql', (access) => {
+      const r = resolve(catalog, sel('junit6', { db: [access, 'h2'] }));
+      expect(find(r, 'postgresql')).toBeUndefined();
+      expect(find(r, 'h2')?.auto).toBe(false);
+    });
+
+    it.each(['mariadb', 'oracle', 'mssql', 'sqlite'])('jdbc with %s does not add postgresql', (driver) => {
+      const r = resolve(catalog, sel('junit6', { db: ['jdbc', driver] }));
+      expect(find(r, 'postgresql')).toBeUndefined();
+      expect(find(r, driver)?.auto).toBe(false);
+    });
+
+    it('hikaricp is hidden and no database option is a default', () => {
+      const states = evaluate(catalog, sel('junit6', { db: [] }));
+      expect(states['hikaricp']?.state).toBe('hidden');
+      expect(defaultSelection(catalog, project).choices['db'] ?? []).toEqual([]);
+    });
+
+    it('mysql and oracle are marked restrictive with the agreed SPDX expressions', () => {
+      const get = (id: string) => catalog.options.find((o) => o.id === id);
+      expect(get('mysql')?.license).toMatchObject({
+        spdx: 'GPL-2.0-only WITH Universal-FOSS-exception-1.0',
+        restrictive: true,
+      });
+      expect(get('oracle')?.license).toMatchObject({ spdx: 'LicenseRef-Oracle-FUTC', restrictive: true });
+    });
+  });
 });
 
 describe('pickVariant', () => {

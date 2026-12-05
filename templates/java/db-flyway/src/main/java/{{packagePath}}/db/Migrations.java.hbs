@@ -1,0 +1,22 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db;
+
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+
+/** Applies the Flyway migrations from {@code db/migration}; safe to call any number of times. */
+public final class Migrations {
+
+    private Migrations() {
+    }
+
+    /** Brings the database behind the data source to the latest migration (a no-op when it is already there). */
+    public static void migrate(DataSource dataSource) {
+        Flyway.configure()
+                .dataSource(dataSource)
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
+    }
+}
+{{/if}}

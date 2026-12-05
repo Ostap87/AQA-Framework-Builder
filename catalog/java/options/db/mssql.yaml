@@ -1,0 +1,38 @@
+id: mssql
+step: db
+name: Microsoft SQL Server
+summary:
+  en: >-
+    The Microsoft JDBC driver for SQL Server 13.6.3 (jre11 build). Set DB_URL to a SQL Server for stage or prod.
+  uk: >-
+    JDBC-драйвер Microsoft для SQL Server 13.6.3 (збірка jre11). Для stage чи prod вкажіть у DB_URL сервер SQL Server.
+details:
+  en: >-
+    Why chosen: the official Microsoft driver, MIT licensed. The jre11 build is offered; the newest metadata entry of this artifact is a preview build, so it is not used. When not: your database is not SQL Server.
+  uk: >-
+    Чому обирають: офіційний драйвер Microsoft з ліцензією MIT. Пропонується збірка jre11; найновіший запис метаданих цього артефакту — preview-збірка, тому вона не використовується. Коли не підходить: ваша БД не SQL Server.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 13.6.3.jre11
+    artifacts:
+      - groupId: com.microsoft.sqlserver
+        artifactId: mssql-jdbc
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/maven-metadata.xml
+docsUrl: https://learn.microsoft.com/en-us/sql/connect/jdbc/microsoft-jdbc-driver-for-sql-server

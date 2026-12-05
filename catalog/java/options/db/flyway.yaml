@@ -1,0 +1,69 @@
+id: flyway
+step: db
+name: Flyway
+summary:
+  en: >-
+    Flyway 13.13.0 (flyway-core, community edition), SQL-file database migrations. The generator adds a V1__users.sql migration with the demo users table and a Migrations class, and the demo database is created by Flyway instead of a schema script. The module for your database driver is added automatically.
+  uk: >-
+    Flyway 13.13.0 (flyway-core, community-редакція) — міграції БД у SQL-файлах. Генератор додає міграцію V1__users.sql з демонстраційною таблицею users і клас Migrations, а демонстраційну БД створює Flyway замість скрипта схеми. Модуль для вашого драйвера БД додається автоматично.
+details:
+  en: >-
+    Why chosen: plain versioned SQL files (db/migration/V1__name.sql) that run in order and are recorded in a history table, so the same schema reaches every environment. Migrations.migrate(DataSource) runs whenever the database layer starts, for the H2 demo database and for any real database you point DB_URL at; that is the purpose of a migration tool, so use a test database you own. The framework schema script (schema.sql) is not generated when Flyway is selected. The example migration uses portable column types (INTEGER, VARCHAR, SMALLINT) and was verified on the H2 demo database. Flyway 13 needs Java 17 and 12.11.0 is offered as the previous variant; H2 support is part of flyway-core, and the modules for PostgreSQL, MySQL and MariaDB, SQL Server and Oracle are added automatically with the matching driver (there is no separate module for SQLite here). The community edition is Apache-2.0; Enterprise features are paid and are not offered. When not: you prefer a changelog in YAML or XML (Liquibase) or you do not migrate the database from tests.
+  uk: >-
+    Чому обирають: прості версійні SQL-файли (db/migration/V1__name.sql), які виконуються по порядку й записуються в таблицю історії, тож одна й та сама схема потрапляє в усі середовища. Migrations.migrate(DataSource) виконується під час запуску шару БД — для демонстраційної H2 і для будь-якої реальної БД, на яку вказує DB_URL; це призначення інструмента міграцій, тому використовуйте тестову БД, яка вам належить. Скрипт схеми фреймворку (schema.sql) із Flyway не генерується. Приклад міграції використовує переносимі типи стовпців (INTEGER, VARCHAR, SMALLINT) і був перевірений на демонстраційній H2. Flyway 13 потребує Java 17, а 12.11.0 пропонується як попередній варіант; підтримка H2 входить до flyway-core, а модулі для PostgreSQL, MySQL і MariaDB, SQL Server та Oracle додаються автоматично з відповідним драйвером (окремого модуля для SQLite тут немає). Community-редакція — Apache-2.0; можливості Enterprise платні й не пропонуються. Коли не підходить: ви віддаєте перевагу журналу змін у YAML чи XML (Liquibase) або не мігруєте БД із тестів.
+status: active
+pricing:
+  model: free
+  note:
+    en: The community edition is free; Flyway Enterprise is paid and is not offered here.
+    uk: Community-редакція безкоштовна; Flyway Enterprise платна і тут не пропонується.
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc, spring-jdbc, jdbi, hibernate, mybatis]
+    reason:
+      en: Flyway migrates a database through a DataSource, so it needs a database access library.
+      uk: Flyway виконує міграції через DataSource, тому йому потрібна бібліотека доступу до БД.
+    fixStep: db
+  - type: conflictsWith
+    options: [liquibase]
+    reason:
+      en: A project uses one migration tool; Flyway and Liquibase cannot be combined.
+      uk: У проєкті один інструмент міграцій; Flyway і Liquibase не поєднуються.
+    fixStep: db
+    alternatives: [liquibase]
+depth: wired
+module: db
+autoInclude:
+  - option: flyway-postgresql
+    ifSelected: [postgresql]
+  - option: flyway-mysql
+    ifSelected: [mysql, mariadb]
+  - option: flyway-sqlserver
+    ifSelected: [mssql]
+  - option: flyway-oracle
+    ifSelected: [oracle]
+versions:
+  - label: current
+    version: 13.13.0
+    artifacts:
+      - groupId: org.flywaydb
+        artifactId: flyway-core
+        scope: compile
+  - label: previous
+    version: 12.11.0
+    artifacts:
+      - groupId: org.flywaydb
+        artifactId: flyway-core
+        scope: compile
+templates:
+  - db-common
+  - db-flyway
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/flywaydb/flyway-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/flywaydb/flyway-core/13.13.0/flyway-core-13.13.0.pom
+  - https://github.com/flyway/flyway/blob/main/LICENSE.txt
+  - https://www.red-gate.com/products/flyway/editions/
+docsUrl: https://documentation.red-gate.com/flyway

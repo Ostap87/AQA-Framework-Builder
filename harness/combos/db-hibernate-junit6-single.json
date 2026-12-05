@@ -1,0 +1,47 @@
+{
+  "project": {
+    "name": "DB Hibernate JUnit6",
+    "artifactId": "db-hibernate-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbhibernate",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Hibernate ORM with Flyway migrations, the PostgreSQL driver and the H2 demo database on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "hibernate",
+      "flyway",
+      "postgresql"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullRunExceedsSmoke": false
+  }
+}

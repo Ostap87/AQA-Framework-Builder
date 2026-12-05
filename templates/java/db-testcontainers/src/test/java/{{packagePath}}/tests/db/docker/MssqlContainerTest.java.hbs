@@ -1,0 +1,182 @@
+{{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the other database tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if here.mssql}}
+package {{project.basePackage}}.tests.db.docker;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{#unless here.jdbc}}
+import static org.testng.Assert.assertTrue;
+{{/unless}}
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{#unless here.jdbc}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/unless}}
+{{/if}}
+
+import com.zaxxer.hikari.HikariDataSource;
+import {{project.basePackage}}.db.DataSources;
+import {{project.basePackage}}.db.DbConfig;
+{{#if has.dbMigrations}}
+import {{project.basePackage}}.db.Migrations;
+{{/if}}
+{{#if here.jdbc}}
+import {{project.basePackage}}.db.jdbc.JdbcUserRepository;
+import {{project.basePackage}}.db.models.DbUser;
+{{/if}}
+import {{project.basePackage}}.tests.BaseTest;
+{{#unless here.jdbc}}
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+{{/unless}}
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.JdbcDatabaseContainer;
+{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}
+import org.testcontainers.mssqlserver.MSSQLServerContainer;
+{{else}}
+import org.testcontainers.containers.MSSQLServerContainer;
+{{/if}}
+
+/**
+ * Runs against a throwaway SQL Server container that the class set-up starts and the class tear-down stops.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker -Denv=dev} runs it, and it is skipped when Docker is not available.
+ */
+{{#if has.testng}}
+public class MssqlContainerTest extends BaseTest {
+{{else}}
+@Tag("docker")
+@DisplayName("Users table (SQL Server container)")
+class MssqlContainerTest extends BaseTest {
+{{/if}}
+
+    private static final String IMAGE = "mcr.microsoft.com/mssql/server:2022-latest";
+    /** mssql-jdbc 13 encrypts by default and the container's certificate is self-signed, so the test trusts it. */
+    private static final String TRUST_SERVER_CERTIFICATE = ";trustServerCertificate=true";
+
+{{#if has.testng}}
+    private JdbcDatabaseContainer<?> container;
+    private HikariDataSource dataSource;
+
+    @BeforeClass(alwaysRun = true)
+    public void startContainer() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("Docker is not available");
+        }
+{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}
+        container = new MSSQLServerContainer(IMAGE).acceptLicense();
+{{else}}
+        container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
+{{/if}}
+        container.start();
+        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
+{{#if has.dbMigrations}}
+        Migrations.migrate(dataSource);
+{{else}}
+        ContainerSchema.apply(dataSource);
+{{/if}}
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void stopContainer() {
+        if (dataSource != null) {
+            dataSource.close();
+        }
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+{{#if here.jdbc}}
+    @Test(groups = "docker", description = "finds the seeded user in the SQL Server container")
+    public void findsSeededUser() {
+        DbUser user = new JdbcUserRepository(dataSource).findByUsername("demo-user").orElseThrow();
+
+        assertEquals(user.id(), 1L);
+        assertEquals(user.displayName(), "Demo User");
+    }
+{{else}}
+    @Test(groups = "docker", description = "finds the seeded user in the SQL Server container")
+    public void findsSeededUser() throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT username FROM users WHERE id = 1")) {
+            assertTrue(rows.next());
+            assertEquals(rows.getString(1), "demo-user");
+        }
+    }
+{{/if}}
+{{else}}
+    private static JdbcDatabaseContainer<?> container;
+    private static HikariDataSource dataSource;
+
+    @BeforeAll
+    static void startContainer() {
+        boolean available = DockerClientFactory.instance().isDockerAvailable();
+        Assumptions.assumeTrue(available, "Docker is not available");
+{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}
+        container = new MSSQLServerContainer(IMAGE).acceptLicense();
+{{else}}
+        container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
+{{/if}}
+        container.start();
+        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
+{{#if has.dbMigrations}}
+        Migrations.migrate(dataSource);
+{{else}}
+        ContainerSchema.apply(dataSource);
+{{/if}}
+    }
+
+    @AfterAll
+    static void stopContainer() {
+        if (dataSource != null) {
+            dataSource.close();
+        }
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+{{#if here.jdbc}}
+    @Test
+    @DisplayName("finds the seeded user in the SQL Server container")
+    void findsSeededUser() {
+        DbUser user = new JdbcUserRepository(dataSource).findByUsername("demo-user").orElseThrow();
+
+        assertEquals(1L, user.id());
+        assertEquals("Demo User", user.displayName());
+    }
+{{else}}
+    @Test
+    @DisplayName("finds the seeded user in the SQL Server container")
+    void findsSeededUser() throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet rows = statement.executeQuery("SELECT username FROM users WHERE id = 1")) {
+            assertTrue(rows.next());
+            assertEquals("demo-user", rows.getString(1));
+        }
+    }
+{{/if}}
+{{/if}}
+}
+{{/if}}
+{{/if}}
+{{/unless}}

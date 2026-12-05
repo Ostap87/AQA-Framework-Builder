@@ -1,0 +1,49 @@
+id: mysql
+step: db
+name: MySQL
+summary:
+  en: >-
+    MySQL Connector/J 26.10.0, the official MySQL JDBC driver. Set DB_URL to a MySQL server for stage or prod. The license is GPL-2.0 with the Universal FOSS Exception.
+  uk: >-
+    MySQL Connector/J 26.10.0 — офіційний JDBC-драйвер MySQL. Для stage чи prod вкажіть у DB_URL сервер MySQL. Ліцензія — GPL-2.0 з Universal FOSS Exception.
+details:
+  en: >-
+    Why chosen: the official driver for MySQL. Version 26.10.0 uses the new Connector/J numbering (the previous line is 9.7.0, offered as the previous variant). The license is GPL-2.0-only with the Universal FOSS Exception, a copyleft license, so it is marked restrictive. When not: you use MariaDB (take the MariaDB driver) or your policy forbids GPL-family licenses.
+  uk: >-
+    Чому обирають: офіційний драйвер MySQL. Версія 26.10.0 має нову нумерацію Connector/J (попередня лінійка — 9.7.0, доступна як попередня версія). Ліцензія GPL-2.0-only з Universal FOSS Exception — копілефт, тому позначена як обмежувальна. Коли не підходить: ви використовуєте MariaDB (оберіть драйвер MariaDB) або ваша політика забороняє ліцензії сімейства GPL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: GPL-2.0-only WITH Universal-FOSS-exception-1.0
+  restrictive: true
+  note:
+    en: Connector/J is GPL-2.0 with the Universal FOSS Exception; check that this fits how you distribute your tests.
+    uk: Connector/J має ліцензію GPL-2.0 з Universal FOSS Exception; переконайтеся, що це підходить для того, як ви поширюєте тести.
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 26.10.0
+    artifacts:
+      - groupId: com.mysql
+        artifactId: mysql-connector-j
+        scope: runtime
+  - label: previous
+    version: 9.7.0
+    artifacts:
+      - groupId: com.mysql
+        artifactId: mysql-connector-j
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.pom
+docsUrl: https://dev.mysql.com/doc/connector-j/en/

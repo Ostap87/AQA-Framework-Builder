@@ -1,0 +1,86 @@
+id: testcontainers
+step: db
+name: Testcontainers
+summary:
+  en: >-
+    Testcontainers 2.0.5, a throwaway Docker container of your database for tests. The generator adds one container test per selected driver, tagged docker, and a docker Maven profile that runs only those tests. The default run and the smoke profile skip them, and without Docker they are skipped.
+  uk: >-
+    Testcontainers 2.0.5 — одноразовий Docker-контейнер вашої БД для тестів. Генератор додає по одному контейнерному тесту на кожен обраний драйвер із тегом docker і Maven-профіль docker, який запускає лише їх. Звичайний запуск і профіль smoke їх пропускають, а без Docker вони пропускаються.
+details:
+  en: >-
+    Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, Oracle Free, SQL Server, MongoDB or Redis) instead of H2, so SQL dialect differences show up before stage. Run them with mvnw test -Pdocker -Denv=dev; this needs a Docker daemon (Linux containers) and pulls the database image on the first run. The container tests are tagged docker (JUnit tag, TestNG group): neither the default run nor -Psmoke includes them. When Docker is not available they are reported as skipped, not failed. MongoDB uses its own module (testcontainers-mongodb); Redis runs in a GenericContainer from the core artifact (image redis:7-alpine), so with Jedis or Lettuce no extra module is needed. For the relational drivers the schema is created by the migration tool when you chose one, otherwise by a portable SQL file in the test resources. The container tests start the container themselves in a class-level setup method and stop it afterwards, so no Testcontainers JUnit extension is needed. 2.0.5 is the current line (module artifacts testcontainers-postgresql and so on); 1.21.4 is offered as the previous variant, whose modules have no testcontainers- prefix and whose core still brings JUnit 4 (junit:junit 4.13.2). Compatibility of Testcontainers 2.x with JUnit 6 is exercised only by the generated container tests, which run in CI with Docker. The core brings slf4j-api 1.7.36 while the pool and logging use 2.0.x, so the project pins slf4j-api to the highest version in use. License MIT. When not: your database is only ever H2 or SQLite, or Docker is not allowed on your CI agents.
+  uk: >-
+    Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, Oracle Free, SQL Server, MongoDB або Redis) замість H2, тому відмінності діалектів SQL видно ще до stage. Запуск: mvnw test -Pdocker -Denv=dev; потрібен демон Docker (контейнери Linux), а образ БД завантажується під час першого запуску. Контейнерні тести мають тег docker (тег JUnit, група TestNG): ні звичайний запуск, ні -Psmoke їх не включають. Якщо Docker недоступний, тести позначаються як пропущені, а не як невдалі. MongoDB використовує власний модуль (testcontainers-mongodb); Redis працює в GenericContainer із основного артефакту (образ redis:7-alpine), тож для Jedis чи Lettuce додатковий модуль не потрібен. Для реляційних драйверів схему створює інструмент міграцій, якщо ви його обрали, інакше — переносимий SQL-файл у ресурсах тестів. Контейнерні тести самі запускають контейнер у методі налаштування класу й зупиняють його після тестів, тому розширення Testcontainers для JUnit не потрібне. 2.0.5 — поточна гілка (артефакти модулів testcontainers-postgresql тощо); 1.21.4 пропонується як попередній варіант: його модулі не мають префікса testcontainers-, а ядро досі тягне JUnit 4 (junit:junit 4.13.2). Сумісність Testcontainers 2.x із JUnit 6 перевіряють лише згенеровані контейнерні тести, які виконуються в CI з Docker. Ядро тягне slf4j-api 1.7.36, тоді як пул і логування використовують 2.0.x, тому проєкт фіксує slf4j-api на найвищій використовуваній версії. Ліцензія MIT. Коли не підходить: ваша БД — лише H2 чи SQLite або Docker заборонений на ваших CI-агентах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, oracle, mssql, mongodb, jedis, lettuce]
+    reason:
+      en: Testcontainers needs a database driver or client (MongoDB, Jedis, Lettuce) whose container it can start.
+      uk: Testcontainers потрібен драйвер БД або клієнт (MongoDB, Jedis, Lettuce), контейнер якого він може запустити.
+    fixStep: db
+depth: full
+module: db
+autoInclude:
+  - option: testcontainers-postgresql
+    ifSelected: [postgresql]
+  - option: testcontainers-mysql
+    ifSelected: [mysql]
+  - option: testcontainers-mariadb
+    ifSelected: [mariadb]
+  - option: testcontainers-oracle
+    ifSelected: [oracle]
+  - option: testcontainers-mssql
+    ifSelected: [mssql]
+  - option: testcontainers-mongodb
+    ifSelected: [mongodb]
+versions:
+  - label: current
+    version: 2.0.5
+    artifacts:
+      - groupId: org.testcontainers
+        artifactId: testcontainers-bom
+        scope: import
+        type: pom
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        scope: test
+        bomManaged: true
+      # testcontainers 2.0.5 brings slf4j-api 1.7.36 while HikariCP brings 2.0.17 and Logback 2.0.x; the enforcer's convergence rule
+      # fails on that. This pin (managedOnly: only a dependencyManagement entry, never a direct dependency) is 2.0.20, the highest
+      # version any catalog option requests (slf4j-logback). Re-check it when Testcontainers, HikariCP or Logback is updated.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+  - label: previous
+    version: 1.21.4
+    artifacts:
+      - groupId: org.testcontainers
+        artifactId: testcontainers-bom
+        scope: import
+        type: pom
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        scope: test
+        bomManaged: true
+      # Same slf4j-api pin as for 2.0.5 (identical coordinates are written once); testcontainers 1.21.4 also brings slf4j-api 1.7.36.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - db-testcontainers
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers/2.0.5/testcontainers-2.0.5.pom
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers/1.21.4/testcontainers-1.21.4.pom
+  - https://github.com/testcontainers/testcontainers-java/blob/main/LICENSE
+docsUrl: https://java.testcontainers.org/

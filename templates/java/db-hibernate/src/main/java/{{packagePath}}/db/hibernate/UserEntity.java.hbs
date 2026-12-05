@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.hibernate;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** The demo {@code users} table as a Hibernate entity. Tests use {@code DbUser}; the repository maps this class to it. */
+@Entity
+@Table(name = "users")
+public class UserEntity {
+
+    @Id
+    @Column(name = "id")
+    private Long id;
+
+    @Column(name = "username", nullable = false)
+    private String username;
+
+    @Column(name = "display_name", nullable = false)
+    private String displayName;
+
+    /** Stored as SMALLINT (1 or 0), the type every supported database has. */
+    @Column(name = "active", nullable = false)
+    @JdbcTypeCode(SqlTypes.SMALLINT)
+    private boolean active;
+
+    /** Required by Hibernate. */
+    protected UserEntity() {
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+}
+{{/if}}

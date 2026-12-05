@@ -1,0 +1,35 @@
+id: mongodb
+step: db
+name: MongoDB
+summary:
+  en: >-
+    The MongoDB Java sync driver 5.16.0. The generator adds a MongoClients factory that opens a client from the configuration key mongo.uri (environment variable MONGO_URI). It needs no relational library and no demo database.
+  uk: >-
+    Синхронний Java-драйвер MongoDB 5.16.0. Генератор додає фабрику MongoClients, яка відкриває клієнт за ключем конфігурації mongo.uri (змінна середовища MONGO_URI). Реляційна бібліотека й демонстраційна БД не потрібні.
+details:
+  en: >-
+    Why chosen: the official driver (mongodb-driver-sync with bson and the core driver), a plain blocking API that fits tests. The factory is wired to the configuration only: mongo.uri is empty in every environment on purpose, because a connection string usually carries credentials. Provide it as MONGO_URI (or -Dmongo.uri=...), locally from a git-ignored .env based on .env.example and in CI from the secret store. There is no example test, since a MongoDB server is needed; with Testcontainers the generator adds a container test (image mongo:8.0, run with mvnw test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. License Apache-2.0. When not: you need reactive access (use the reactive streams driver) or an object mapper such as Spring Data.
+  uk: >-
+    Чому обирають: офіційний драйвер (mongodb-driver-sync з bson та ядром драйвера), простий блокувальний API, що добре підходить для тестів. Фабрика підключена лише до конфігурації: mongo.uri у кожному середовищі порожній навмисно, бо рядок підключення зазвичай містить облікові дані. Задайте його як MONGO_URI (або -Dmongo.uri=...), локально з git-ігнорованого .env на основі .env.example, а в CI — із сховища секретів. Прикладу тесту немає, бо потрібен сервер MongoDB; з Testcontainers генератор додає контейнерний тест (образ mongo:8.0, запуск mvnw test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. Ліцензія Apache-2.0. Коли не підходить: потрібен реактивний доступ (використовуйте драйвер reactive streams) або об'єктний маппер на кшталт Spring Data.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 5.16.0
+    artifacts:
+      - groupId: org.mongodb
+        artifactId: mongodb-driver-sync
+        scope: compile
+templates:
+  - db-mongodb
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mongodb/mongodb-driver-sync/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/mongodb/mongodb-driver-sync/5.16.0/mongodb-driver-sync-5.16.0.pom
+  - https://www.mongodb.com/docs/drivers/java/sync/current/
+docsUrl: https://www.mongodb.com/docs/drivers/java/sync/current/

@@ -13,23 +13,43 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'flyway',
+  'flyway-mysql',
+  'flyway-oracle',
+  'flyway-postgresql',
+  'flyway-sqlserver',
   'github-actions',
   'gson',
+  'h2',
+  'hibernate',
+  'hikaricp',
   'jackson2',
   'jackson3',
   'java-17',
   'java-21',
   'java-25',
   'java-httpclient',
+  'jdbc',
+  'jdbi',
+  'jedis',
   'json-schema-validator',
   'jsonunit',
   'junit5',
   'junit6',
   'karate',
+  'lettuce',
+  'liquibase',
+  'mariadb',
+  'mongodb',
+  'mssql',
+  'mybatis',
+  'mysql',
   'okhttp',
+  'oracle',
   'pact',
   'playwright',
   'playwright-api',
+  'postgresql',
   'rest-assured',
   'retrofit',
   'selenide',
@@ -37,7 +57,16 @@ const SLICE_IDS = [
   'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'spring-jdbc',
+  'sqlite',
   'stagehand',
+  'testcontainers',
+  'testcontainers-mariadb',
+  'testcontainers-mongodb',
+  'testcontainers-mssql',
+  'testcontainers-mysql',
+  'testcontainers-oracle',
+  'testcontainers-postgresql',
   'testng',
   'webdrivermanager',
 ];
@@ -49,7 +78,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 33 slice options', async () => {
+  it('contains exactly the 62 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -71,12 +100,13 @@ describe('real java catalog slice', () => {
       ['approach', 'single', true],
       ['web', 'multi', false],
       ['api', 'multi', false],
+      ['db', 'multi', false],
       ['assertions', 'multi', false],
       ['logging', 'single', false],
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.3');
+    expect(catalog.catalogVersion).toBe('2026.12.4');
     expect(catalog.language).toBe('java');
   });
 
@@ -117,7 +147,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
-      ['assertions', 6], ['logging', 7], ['reports', 8], ['ci', 9],
+      ['db', 6], ['assertions', 7], ['logging', 8], ['reports', 9], ['ci', 10],
     ]);
   });
 

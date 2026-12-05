@@ -1,0 +1,38 @@
+id: sqlite
+step: db
+name: SQLite
+summary:
+  en: >-
+    The SQLite JDBC driver 3.54.1.0 (xerial). SQLite runs inside the test JVM, so it needs no server. Use a file or in-memory URL in DB_URL.
+  uk: >-
+    JDBC-драйвер SQLite 3.54.1.0 (xerial). SQLite працює всередині JVM тестів, тож сервер не потрібен. У DB_URL вкажіть адресу файла або БД в пам'яті.
+details:
+  en: >-
+    Why chosen: Apache-2.0, native libraries for common platforms are bundled in the jar, and the database runs in-process. The default environment (dev unless renamed) still uses the H2 demo database; point DB_URL at jdbc:sqlite:file.db to test against SQLite. When not: you need a server database with concurrent writers.
+  uk: >-
+    Чому обирають: Apache-2.0, нативні бібліотеки для поширених платформ входять у jar, а БД працює в тому самому процесі. Середовище за замовчуванням (dev, якщо його не перейменовано) і далі використовує демонстраційну БД H2; щоб тестувати на SQLite, вкажіть у DB_URL jdbc:sqlite:file.db. Коли не підходить: потрібна серверна БД з паралельними записами.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 3.54.1.0
+    artifacts:
+      - groupId: org.xerial
+        artifactId: sqlite-jdbc
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/maven-metadata.xml
+docsUrl: https://github.com/xerial/sqlite-jdbc

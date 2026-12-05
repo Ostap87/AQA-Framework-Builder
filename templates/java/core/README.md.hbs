@@ -171,7 +171,7 @@ non-blank one wins:
 2. Environment variable, upper case with underscores: `BASE_URL`
 3. The selected `config/<env>.properties` file
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -299,6 +299,103 @@ Pact JVM has a consumer module for JUnit 5 only, so this option needs JUnit 5 (n
 
 Put the model (a record) in `api.models` and a service class for the endpoint next to the client's other classes; the service holds
 the call and returns the model. Assertions stay in the tests{{#if has.bdd}} and steps{{/if}}.
+
+{{/if}}
+{{#if has.anyDb}}
+## Database
+
+{{#if has.relationalDb}}
+The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in the framework DB module{{/if}}) opens a HikariCP connection pool with `DataSources.create(DbConfig.fromConfig())`. The settings are the configuration keys `db.url`, `db.user` and `db.password`, which can be overridden by the environment variables `DB_URL`, `DB_USER` and `DB_PASSWORD` (or `-Ddb.url=...`).
+{{#if project.includeExamples}}
+
+**Demo database.** In the default environment (`{{defaultEnv}}`) `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
+{{#if has.dbMigrations}}
+The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` for every database URL, not only for H2: that is the purpose of a migration tool, so a real database you point `DB_URL` at is migrated too (use a database you own). Applying the migrations again is harmless. {{#if has.flyway}}Flyway expects an empty schema (or one it created) on that database; on an existing database without Flyway's history table it stops with an error, unless you decide to set `baselineOnMigrate` in `Migrations` yourself (it is not turned on).{{else}}Liquibase has no such rule: it runs the change sets that its tracking table does not list yet, so on an existing database with a `users` table the first change set fails, unless you mark it as already run.{{/if}} The example schema uses portable column types (INTEGER, VARCHAR, SMALLINT).
+{{else}}
+`DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
+{{/if}}
+{{#unless has.bdd}}
+The example smoke tests (package `{{project.basePackage}}.tests.db`{{#if root.children.length}}, in the DB tests module{{/if}}), one per selected access library:
+{{#if has.jdbc}}
+- `JdbcUserSmokeTest`
+{{/if}}
+{{#if has.[spring-jdbc]}}
+- `SpringJdbcUserSmokeTest`
+{{/if}}
+{{#if has.jdbi}}
+- `JdbiUserSmokeTest`
+{{/if}}
+{{#if has.mybatis}}
+- `MyBatisUserSmokeTest`
+{{/if}}
+{{#if has.hibernate}}
+- `HibernateUserSmokeTest`
+{{/if}}
+{{/unless}}
+{{/if}}
+
+**Pointing at a real database.** In every other environment the three values are empty on purpose. Provide them as environment variables (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store), for example `DB_URL=jdbc:postgresql://host:5432/app`. The password never belongs in a properties file. The JDBC driver for your database must be on the classpath: choose it in the Database step.
+
+**Layer rule.** Tests call repositories{{#if has.bdd}} and steps{{/if}}; repositories hold the SQL and queries; the connection settings come from `core`. Assertions stay in the tests, and tests do not write SQL.
+{{/if}}
+{{#if has.mongodb}}
+
+### MongoDB
+
+`{{project.basePackage}}.db.mongo.MongoClients` opens a `MongoClient` of the MongoDB sync driver from the configuration key `mongo.uri`, which can be overridden by the environment variable `MONGO_URI` (or `-Dmongo.uri=...`). The value is empty in every environment on purpose, because a connection string usually carries credentials: provide it as an environment variable (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store). The factory throws an `IllegalStateException` that names `MONGO_URI` while it is empty.
+
+```java
+try (MongoClient client = MongoClients.fromConfig()) {
+    MongoCollection<Document> users = client.getDatabase("app").getCollection("users");
+    users.insertOne(new Document("username", "demo-user"));
+    Document found = users.find(Filters.eq("username", "demo-user")).first();
+}
+```
+{{/if}}
+{{#if has.redis}}
+
+### Redis
+
+`{{project.basePackage}}.db.redis.RedisClients` opens a {{#if has.jedis}}`{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}}` (Jedis){{else}}`RedisClient` (Lettuce){{/if}} from the configuration key `redis.uri`, which can be overridden by the environment variable `REDIS_URI` (or `-Dredis.uri=...`), for example `redis://host:6379`. The value is empty in every environment on purpose, because a URI may carry a password: provide it as an environment variable. The factory throws an `IllegalStateException` that names `REDIS_URI` while it is empty.
+
+```java
+{{#if has.jedis}}
+try ({{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}} redis = RedisClients.fromConfig()) {
+    redis.set("greeting", "hello");
+    String value = redis.get("greeting");
+}
+{{else}}
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.api.sync.RedisCommands;
+
+RedisClient client = RedisClients.fromConfig();
+try (StatefulRedisConnection<String, String> connection = client.connect()) {
+    RedisCommands<String, String> redis = connection.sync();
+    redis.set("greeting", "hello");
+    String value = redis.get("greeting");
+} finally {
+    client.shutdown();
+}
+{{/if}}
+```
+{{/if}}
+{{#if has.testcontainers}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+
+**Container tests.** Tests tagged `docker` start a throwaway database in a Docker container (Testcontainers). The default run and `-Psmoke` skip them; `./mvnw test -Pdocker -Denv=dev` runs only them and needs a Docker daemon (without Docker they are reported as skipped).
+{{/if}}
+{{/unless}}
+{{/if}}
+{{#if has.bdd}}
+
+**Cucumber.** No step definitions for the database are generated. Write your own steps in `tests.steps` that call a repository or client factory from the `db` package; keep the queries there, not in the steps.
+{{/if}}
+{{#unless has.relationalDb}}
+
+**Layer rule.** Tests call the factories in `{{project.basePackage}}.db`{{#if has.bdd}} through steps{{/if}}; the connection settings come from `core`, and assertions stay in the tests.
+{{/unless}}
 
 {{/if}}
 ## Test suites (Maven profiles)

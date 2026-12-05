@@ -1,0 +1,46 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.hibernate;
+
+import {{project.basePackage}}.db.models.DbUser;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+
+/** Reads the demo {@code users} table through Hibernate. The queries live here; the tests only assert. */
+public final class HibernateUserRepository implements AutoCloseable {
+
+    private final SessionFactory sessionFactory;
+
+    public HibernateUserRepository(DataSource dataSource) {
+        this.sessionFactory = HibernateSessions.create(dataSource);
+    }
+
+    /** The user with this user name, or empty. */
+    public Optional<DbUser> findByUsername(String username) {
+        try (Session session = sessionFactory.openSession()) {
+            return session.createQuery("from UserEntity where username = :username", UserEntity.class)
+                    .setParameter("username", username)
+                    .uniqueResultOptional()
+                    .map(HibernateUserRepository::toDbUser);
+        }
+    }
+
+    /** The number of rows in {@code users}. */
+    public long count() {
+        try (Session session = sessionFactory.openSession()) {
+            return session.createQuery("select count(u) from UserEntity u", Long.class).getSingleResult();
+        }
+    }
+
+    /** Closes the session factory (not the connection pool). */
+    @Override
+    public void close() {
+        sessionFactory.close();
+    }
+
+    private static DbUser toDbUser(UserEntity entity) {
+        return new DbUser(entity.getId(), entity.getUsername(), entity.getDisplayName(), entity.isActive());
+    }
+}
+{{/if}}

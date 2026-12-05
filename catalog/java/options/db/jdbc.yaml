@@ -1,0 +1,37 @@
+id: jdbc
+step: db
+name: JDBC
+summary:
+  en: >-
+    Plain JDBC from the JDK (java.sql) with a HikariCP connection pool. The generator creates DbConfig, DataSources, a DemoDatabase and a JdbcUserRepository with a smoke test. It also adds the H2 in-memory demo database and, unless you pick another driver, the PostgreSQL driver.
+  uk: >-
+    Чистий JDBC із JDK (java.sql) з пулом з'єднань HikariCP. Генератор створює DbConfig, DataSources, DemoDatabase та JdbcUserRepository зі smoke-тестом. Також додається демонстраційна БД H2 в пам'яті та, якщо ви не обрали інший драйвер, драйвер PostgreSQL.
+details:
+  en: >-
+    Why chosen: no extra library, full control over SQL, and the same code works with every relational driver. The repository holds the SQL and the tests only assert. In the default environment (dev unless renamed) the project uses the H2 demo database, so the smoke test needs no server; for every other environment set DB_URL, DB_USER and DB_PASSWORD. When not: you want object mapping (Hibernate) or a typed query DSL; with JDBC you map result sets yourself.
+  uk: >-
+    Чому обирають: жодних додаткових бібліотек, повний контроль над SQL, а той самий код працює з кожним реляційним драйвером. Репозиторій містить SQL, а тести лише перевіряють. У середовищі за замовчуванням (dev, якщо його не перейменовано) проєкт використовує демонстраційну БД H2, тож smoke-тесту не потрібен сервер; для кожного іншого середовища задайте DB_URL, DB_USER та DB_PASSWORD. Коли не підходить: потрібне об'єктне відображення (Hibernate) чи типізований DSL запитів; з JDBC результати запитів відображаєте самі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: GPL-2.0-only WITH Classpath-exception-2.0
+depth: full
+module: db
+autoInclude:
+  - hikaricp
+  - h2
+  - option: postgresql
+    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite, h2]
+versions:
+  - label: current
+    version: JDK
+    artifacts: []
+templates:
+  - db-common
+  - db-jdbc
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/package-summary.html
+  - https://repo1.maven.org/maven2/com/zaxxer/HikariCP/maven-metadata.xml
+docsUrl: https://docs.oracle.com/javase/tutorial/jdbc/

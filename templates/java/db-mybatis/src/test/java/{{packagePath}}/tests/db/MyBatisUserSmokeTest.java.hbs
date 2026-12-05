@@ -1,0 +1,122 @@
+{{!-- With Cucumber or Serenity BDD database checks would be scenarios; none are generated for the database yet. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.db;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import com.zaxxer.hikari.HikariDataSource;
+import {{project.basePackage}}.db.DataSources;
+import {{project.basePackage}}.db.DbConfig;
+import {{project.basePackage}}.db.DemoDatabase;
+import {{project.basePackage}}.db.mybatis.MyBatisUserRepository;
+import {{project.basePackage}}.db.models.DbUser;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Reads users through MyBatis (the in-memory H2 demo database in {@code dev}; your database elsewhere). */
+{{#if has.testng}}
+public class MyBatisUserSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Users table (MyBatis)")
+class MyBatisUserSmokeTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    private HikariDataSource dataSource;
+    private MyBatisUserRepository users;
+
+    @BeforeClass(alwaysRun = true)
+    public void openPool() {
+        dataSource = DataSources.create(DbConfig.fromConfig());
+        DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
+        users = new MyBatisUserRepository(dataSource);
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void closePool() {
+        if (dataSource != null) {
+            dataSource.close();
+        }
+    }
+
+    @Test(groups = "smoke", description = "finds the user by user name")
+    public void findsUserByUsername() {
+        DbUser user = users.findByUsername("demo-user").orElseThrow();
+
+        assertEquals(user.id(), 1L);
+        assertEquals(user.displayName(), "Demo User");
+        assertTrue(user.active());
+    }
+
+    @Test(groups = "smoke", description = "does not find an unknown user")
+    public void doesNotFindUnknownUser() {
+        assertFalse(users.findByUsername("nobody").isPresent());
+    }
+
+    @Test(groups = "smoke", description = "counts the seeded users")
+    public void countsUsers() {
+        assertTrue(users.count() >= 1);
+    }
+{{else}}
+    private static HikariDataSource dataSource;
+    private static MyBatisUserRepository users;
+
+    @BeforeAll
+    static void openPool() {
+        dataSource = DataSources.create(DbConfig.fromConfig());
+        DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
+        users = new MyBatisUserRepository(dataSource);
+    }
+
+    @AfterAll
+    static void closePool() {
+        dataSource.close();
+    }
+
+    @Test
+    @DisplayName("finds the user by user name")
+    void findsUserByUsername() {
+        DbUser user = users.findByUsername("demo-user").orElseThrow();
+
+        assertEquals(1L, user.id());
+        assertEquals("Demo User", user.displayName());
+        assertTrue(user.active());
+    }
+
+    @Test
+    @DisplayName("does not find an unknown user")
+    void doesNotFindUnknownUser() {
+        assertFalse(users.findByUsername("nobody").isPresent());
+    }
+
+    @Test
+    @DisplayName("counts the seeded users")
+    void countsUsers() {
+        assertTrue(users.count() >= 1);
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "DB Testcontainers JUnit6",
+    "artifactId": "db-testcontainers-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbtc",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "JDBC with PostgreSQL, MongoDB and Jedis, with Testcontainers container tests (docker profile) on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "jdbc",
+      "postgresql",
+      "mongodb",
+      "jedis",
+      "testcontainers"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

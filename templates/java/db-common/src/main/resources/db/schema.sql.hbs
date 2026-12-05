@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}{{#unless has.dbMigrations}}
+-- Demo schema of the default environment (H2). DemoDatabase runs it; every statement is safe to run again.
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER NOT NULL PRIMARY KEY,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    display_name VARCHAR(128) NOT NULL,
+    active SMALLINT NOT NULL
+);
+
+MERGE INTO users (id, username, display_name, active) KEY (id) VALUES (1, 'demo-user', 'Demo User', 1);
+{{/unless}}{{/if}}

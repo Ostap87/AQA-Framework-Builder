@@ -79,6 +79,11 @@ describe('renderTemplate', () => {
     expect(renderTemplate(template, ctx)).toBe('a');
   });
 
+  it('eq helper compares two values with strict equality', () => {
+    expect(renderTemplate('{{#if (eq env "dev")}}a{{else}}b{{/if}}', { ...ctx, env: 'dev' })).toBe('a');
+    expect(renderTemplate('{{#if (eq env "dev")}}a{{else}}b{{/if}}', { ...ctx, env: 'stage' })).toBe('b');
+  });
+
   it('minorVersion helper keeps major.minor of a version', () => {
     expect(renderTemplate('{{minorVersion (lookup versions "junit.version")}}', ctx)).toBe('6.1');
   });

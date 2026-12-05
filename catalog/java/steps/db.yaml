@@ -1,0 +1,7 @@
+id: db
+order: 6
+title:
+  en: Database
+  uk: База даних
+select: multi
+required: false

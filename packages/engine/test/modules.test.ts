@@ -12,6 +12,7 @@ const root = ro('java-21', 'root');
 const core = ro('assertj', 'core');
 const ui = ro('playwright', 'ui');
 const api = ro('rest-assured', 'api');
+const db = ro('jdbc', 'db');
 
 function all(n: ModuleNode): ModuleNode[] {
   return [n, ...n.children.flatMap(all)];
@@ -160,5 +161,28 @@ describe('multiModuleNames', () => {
     const renames = { 'framework-core': 'bad/name', nope: 'x', 'ui-tests': 'api-tests' };
     expect(() => multiModuleNames(sources(root, core, ui, api), renames)).not.toThrow();
     expect(multiModuleNames(sources(root, core, ui, api), renames)).toContain('bad/name');
+  });
+
+  it('db option: framework-db after framework-core, db-tests depends on framework-db', () => {
+    const t = buildModuleTree('demo', [root, core, db], 'multi');
+    const by = Object.fromEntries(all(t).map((n) => [n.name, n]));
+    expect(by['framework-db']).toMatchObject({ kind: 'db', dependsOn: ['framework-core'], optionIds: ['jdbc'] });
+    expect(by['db-tests']).toMatchObject({ kind: 'tests-db', dependsOn: ['framework-db'] });
+    expect(by['e2e-tests']).toBeUndefined();
+  });
+
+  it('e2e-tests needs ui and api and never depends on framework-db', () => {
+    const uiDb = buildModuleTree('demo', [root, core, ui, db], 'multi');
+    expect(all(uiDb).some((n) => n.name === 'e2e-tests')).toBe(false);
+    const full = buildModuleTree('demo', [root, core, ui, api, db], 'multi');
+    const e2e = all(full).find((n) => n.name === 'e2e-tests')!;
+    expect(e2e.dependsOn).toEqual(['framework-ui', 'framework-api']);
+    expect(all(full).find((n) => n.name === 'db-tests')!.dependsOn).toEqual(['framework-db']);
+  });
+
+  it('db modules can be renamed', () => {
+    const t = buildModuleTree('demo', [root, core, db], 'multi', { 'framework-db': 'data-lib', 'db-tests': 'data-tests' });
+    const by = Object.fromEntries(all(t).map((n) => [n.name, n]));
+    expect(by['data-tests']!.dependsOn).toEqual(['data-lib']);
   });
 });

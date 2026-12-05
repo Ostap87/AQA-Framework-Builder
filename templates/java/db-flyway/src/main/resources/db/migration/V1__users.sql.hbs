@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+-- Demo schema (migration 1). Flyway records it, so it runs once per database.
+CREATE TABLE users (
+    id INTEGER NOT NULL PRIMARY KEY,
+    username VARCHAR(64) NOT NULL UNIQUE,
+    display_name VARCHAR(128) NOT NULL,
+    active SMALLINT NOT NULL
+);
+
+INSERT INTO users (id, username, display_name, active) VALUES (1, 'demo-user', 'Demo User', 1);
+{{/if}}

@@ -21,3 +21,25 @@ ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else
 {{/if}}
 browser.headless=true
 timeout.seconds=10
+{{#if has.relationalDb}}
+{{#if (eq env defaultEnv)}}
+# Demo database of the default environment: H2 in memory, created by DemoDatabase from {{#if has.dbMigrations}}the migrations{{else}}db/schema.sql{{/if}}. No server and no Docker needed.
+db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
+db.user=sa
+db.password=
+{{else}}
+# Set DB_URL, DB_USER and DB_PASSWORD as environment variables (or -Ddb.url, -Ddb.user, -Ddb.password).
+# Never write the database password into this file.
+db.url=
+db.user=
+db.password=
+{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+# MongoDB connection string. Set MONGO_URI as an environment variable (or -Dmongo.uri=...); it usually carries credentials, so never write it into this file.
+mongo.uri=
+{{/if}}
+{{#if has.redis}}
+# Redis URI, for example redis://host:6379. Set REDIS_URI as an environment variable (or -Dredis.uri=...); never write a password into this file.
+redis.uri=
+{{/if}}

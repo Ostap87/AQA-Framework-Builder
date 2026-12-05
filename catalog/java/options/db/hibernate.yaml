@@ -1,0 +1,85 @@
+id: hibernate
+step: db
+name: Hibernate ORM
+summary:
+  en: >-
+    Hibernate ORM 7.4.17.Final (hibernate-core), the object-relational mapper, on a HikariCP pool. The generator creates DbConfig, DataSources, a DemoDatabase, a UserEntity, a HibernateSessions factory and a HibernateUserRepository with a smoke test. It also adds the H2 in-memory demo database and, unless you pick another driver, the PostgreSQL driver.
+  uk: >-
+    Hibernate ORM 7.4.17.Final (hibernate-core) — об'єктно-реляційний мапер — на пулі HikariCP. Генератор створює DbConfig, DataSources, DemoDatabase, UserEntity, фабрику HibernateSessions та HibernateUserRepository зі smoke-тестом. Також додається демонстраційна БД H2 в пам'яті та, якщо ви не обрали інший драйвер, драйвер PostgreSQL.
+details:
+  en: >-
+    Why chosen: the standard Jakarta Persistence implementation; entities are mapped with annotations and the session factory is built in code from the connection pool, with schema generation off (hibernate.hbm2ddl.auto=none) and the SQL dialect detected from the database. The generated repository maps the entity to a plain DbUser, like the other access libraries. License: 7.4 (current) is Apache-2.0; 6.6 (previous) is LGPL-2.1, which the option-level license field cannot show per variant. 7.4 needs Java 17; 6.6 needs Java 11. Hibernate 8.0 is only a release candidate and is not offered. Core has no SQLite dialect; see the warning when SQLite is selected. When not: you want to write the SQL yourself (Jdbi, MyBatis) or need no mapping layer (JDBC).
+  uk: >-
+    Чому обирають: стандартна реалізація Jakarta Persistence; сутності описуються анотаціями, а фабрика сесій будується в коді з пулу з'єднань, із вимкненою генерацією схеми (hibernate.hbm2ddl.auto=none) та діалектом SQL, який визначається з бази даних. Згенерований репозиторій відображає сутність на простий DbUser, як і інші бібліотеки доступу. Ліцензія: 7.4 (поточна) — Apache-2.0; 6.6 (попередня) — LGPL-2.1, чого поле ліцензії на рівні опції не може показати для кожного варіанта окремо. 7.4 потребує Java 17; 6.6 — Java 11. Hibernate 8.0 поки що лише release candidate і не пропонується. У ядрі немає діалекту SQLite; див. попередження, коли обрано SQLite. Коли не підходить: хочете писати SQL самі (Jdbi, MyBatis) або не потрібен шар відображення (JDBC).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [sqlite]
+    reason:
+      en: Hibernate has no SQLite dialect in core; add org.hibernate.orm:hibernate-community-dialects (same version) when you use SQLite.
+      uk: У ядрі Hibernate немає діалекту SQLite; додайте org.hibernate.orm:hibernate-community-dialects (тієї ж версії), якщо використовуєте SQLite.
+depth: full
+module: db
+autoInclude:
+  - hikaricp
+  - h2
+  - option: postgresql
+    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite, h2]
+versions:
+  - label: current
+    version: 7.4.17.Final
+    artifacts:
+      - groupId: org.hibernate.orm
+        artifactId: hibernate-core
+        scope: compile
+      # hibernate-core 7.4.17.Final wants jboss-logging 3.6.1.Final while its hibernate-models brings 3.6.3.Final; the enforcer's
+      # convergence rule fails on that. This pin (managedOnly: only a dependencyManagement entry, never a direct dependency) is
+      # 3.6.3.Final, the highest version any catalog option requests. Both Hibernate variants declare the same pin (identical
+      # coordinates are written once). Re-check it when Hibernate is updated.
+      - groupId: org.jboss.logging
+        artifactId: jboss-logging
+        version: 3.6.3.Final
+        scope: compile
+        managedOnly: true
+      # hibernate-core 7.4.17.Final brings jakarta.xml.bind-api 4.0.4 directly while jaxb-runtime 4.0.7 (through jaxb-core) brings
+      # 4.0.5; the enforcer's convergence rule fails on that. This pin (managedOnly) is 4.0.5, the highest version in the tree.
+      - groupId: jakarta.xml.bind
+        artifactId: jakarta.xml.bind-api
+        version: 4.0.5
+        scope: compile
+        managedOnly: true
+  - label: previous
+    version: 6.6.59.Final
+    artifacts:
+      - groupId: org.hibernate.orm
+        artifactId: hibernate-core
+        scope: compile
+      # hibernate-core 6.6.59.Final brings jboss-logging 3.5.0.Final, so the tree would hold a different version than with 7.4;
+      # the same 3.6.3.Final pin keeps one version of it whichever Hibernate line is chosen.
+      - groupId: org.jboss.logging
+        artifactId: jboss-logging
+        version: 3.6.3.Final
+        scope: compile
+        managedOnly: true
+      # hibernate-core 6.6.59.Final brings jakarta.xml.bind-api 4.0.0 (with jakarta.activation-api 2.1.0) while jaxb-runtime 4.0.2
+      # brings jakarta.activation-api 2.1.1; the enforcer's convergence rule fails on that. This pin (managedOnly) is 2.1.1, the
+      # highest version in the tree.
+      - groupId: jakarta.activation
+        artifactId: jakarta.activation-api
+        version: 2.1.1
+        scope: compile
+        managedOnly: true
+templates:
+  - db-common
+  - db-hibernate
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/7.4.17.Final/hibernate-core-7.4.17.Final.pom
+  - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/6.6.59.Final/hibernate-core-6.6.59.Final.pom
+  - https://github.com/hibernate/hibernate-orm/blob/7.4/gradle/libs.versions.toml
+docsUrl: https://hibernate.org/orm/documentation/

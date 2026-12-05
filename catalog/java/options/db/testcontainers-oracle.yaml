@@ -1,0 +1,42 @@
+id: testcontainers-oracle
+step: db
+name: Testcontainers Oracle Database Free module
+summary:
+  en: >-
+    The Testcontainers module for Oracle Database Free, added automatically when Testcontainers and that driver are both selected. It starts a throwaway Oracle Database Free container for the docker tests.
+  uk: >-
+    Модуль Testcontainers для Oracle Database Free — додається автоматично, коли обрано Testcontainers і відповідний драйвер. Він запускає одноразовий контейнер Oracle Database Free для docker-тестів.
+details:
+  en: >-
+    Added automatically, not selectable. Its version comes from the Testcontainers BOM, so it always matches the Testcontainers variant you choose (artifact testcontainers-oracle-free in 2.x, oracle-free in 1.x). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія береться з BOM Testcontainers, тож завжди збігається з обраним варіантом Testcontainers (артефакт testcontainers-oracle-free у 2.x, oracle-free в 1.x). Ліцензія MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  # The artifact is bomManaged: the POM takes its version from the testcontainers-bom import and declares it without one.
+  - label: current
+    version: 2.0.5
+    artifacts:
+      - groupId: org.testcontainers
+        artifactId: testcontainers-oracle-free
+        scope: test
+        bomManaged: true
+  - label: previous
+    version: 1.21.4
+    artifacts:
+      - groupId: org.testcontainers
+        artifactId: oracle-free
+        scope: test
+        bomManaged: true
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-oracle-free/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-oracle-free/2.0.5/testcontainers-oracle-free-2.0.5.pom
+  - https://repo1.maven.org/maven2/org/testcontainers/oracle-free/1.21.4/oracle-free-1.21.4.pom
+docsUrl: https://java.testcontainers.org/

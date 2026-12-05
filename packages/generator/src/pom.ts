@@ -8,6 +8,8 @@ export interface PomFragments {
   dependencies: string[];
   /** Children of the Surefire `<configuration>` in the standard `smoke` profile; root POM only. */
   smoke?: string[];
+  /** Children of the Surefire `<configuration>` in the root `pluginManagement`, which every run uses; root POM only. */
+  surefire?: string[];
 }
 
 const MAVEN_PLUGINS = 'org.apache.maven.plugins';
@@ -178,8 +180,24 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
   }
   return allArtifacts(resolved).filter(({ owners, artifact }) => {
     if (artifact.scope === 'import' || artifact.managedOnly || isAgent(artifact)) return false;
-    return artifact.scope === 'test' ? takesTestScope : owners.some((id) => owned.has(id));
+    if (artifact.scope !== 'test') return owners.some((id) => owned.has(id));
+    return takesTestScope && testScopeFits(resolved, module, owners);
   });
+}
+
+/**
+ * In a multi-module project the test-scoped artifacts that only database options (module `db`) request belong to the
+ * database tests module (the one that holds its tests), as its test templates do; the others would get dependencies they
+ * never use (Testcontainers' old jackson-annotations breaks REST Assured in the API tests). Every other artifact, including
+ * the test-scoped ones of `tests-<kind>` options, is placed as before Plan 3c: in every tests module. Without a database
+ * tests module, every tests module takes them.
+ */
+function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: string[]): boolean {
+  if (resolved.structure === 'single') return true;
+  const byId = new Map(resolved.options.map((o) => [o.option.id, o.option]));
+  if (!owners.every((id) => byId.get(id)?.module === 'db')) return true;
+  const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === 'tests-db');
+  return own.length === 0 || own.includes(module);
 }
 
 function dependency(a: MavenArtifact, extra: { version?: string } = {}): XmlNode {
@@ -237,7 +255,7 @@ function plugin(groupId: string, artifactId: string, content: Child[] = []): Xml
   return el('plugin', [el('groupId', groupId), el('artifactId', artifactId), ...content]);
 }
 
-function pluginManagement(resolved: ResolvedProject): XmlNode {
+function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): XmlNode {
   const has = (id: string): ResolvedOption | undefined => resolved.options.find((o) => o.option.id === id);
   const aspectj = has('aspectj');
   const agent = aspectj?.variant.artifacts.find(isAgent);
@@ -261,6 +279,7 @@ function pluginManagement(resolved: ResolvedProject): XmlNode {
           // One results directory for all modules, so a single report covers the whole project.
           el('allure.results.directory', '${maven.multiModuleProjectDirectory}/target/allure-results'),
         ]),
+      ...surefireExtras.map(raw),
     ]),
     agentVersion !== undefined &&
       el('dependencies', [dependency({ ...ASPECTJ_WEAVER }, { version: agentVersion })]),
@@ -388,12 +407,13 @@ export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragment
       modulesSection(module),
       dependencyManagement(resolved),
       dependencies,
-      el('build', [pluginManagement(resolved), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
+      el('build', [pluginManagement(resolved, fragments.surefire ?? []), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
       el('profiles', [...standardProfiles(fragments.smoke ?? []), ...profileFragments]),
     ]);
   }
 
   if (fragments.smoke?.length) throw new Error(`Smoke profile fragments belong to the root POM, not to "${module.name}".`);
+  if (fragments.surefire?.length) throw new Error(`Surefire fragments belong to the root POM, not to "${module.name}".`);
   const parent = parentOf(resolved.modules, module);
   if (!parent) throw new Error(`Module "${module.name}" is not part of the resolved module tree.`);
   const relativePath = relativeDir(module.dir, parent.dir);

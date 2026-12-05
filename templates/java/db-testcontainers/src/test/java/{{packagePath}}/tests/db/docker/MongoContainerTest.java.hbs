@@ -1,0 +1,121 @@
+{{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the other database tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if here.mongodb}}
+package {{project.basePackage}}.tests.db.docker;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/if}}
+
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.model.Filters;
+import {{project.basePackage}}.db.mongo.MongoClients;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.bson.Document;
+import org.testcontainers.DockerClientFactory;
+{{#if (eq (majorVersion (lookup versions "testcontainers.version")) "2")}}
+import org.testcontainers.mongodb.MongoDBContainer;
+{{else}}
+import org.testcontainers.containers.MongoDBContainer;
+{{/if}}
+
+/**
+ * Runs against a throwaway MongoDB container that the class set-up starts and the class tear-down stops.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker -Denv=dev} runs it, and it is skipped when Docker is not available.
+ */
+{{#if has.testng}}
+public class MongoContainerTest extends BaseTest {
+{{else}}
+@Tag("docker")
+@DisplayName("Documents (MongoDB container)")
+class MongoContainerTest extends BaseTest {
+{{/if}}
+
+    private static final String IMAGE = "mongo:8.0";
+
+{{#if has.testng}}
+    private MongoDBContainer container;
+
+    @BeforeClass(alwaysRun = true)
+    public void startContainer() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("Docker is not available");
+        }
+        container = new MongoDBContainer(IMAGE);
+        container.start();
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void stopContainer() {
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+    @Test(groups = "docker", description = "reads back an inserted document from the MongoDB container")
+    public void readsBackInsertedDocument() {
+        try (MongoClient client = MongoClients.create(container.getConnectionString())) {
+            MongoCollection<Document> users = client.getDatabase("demo").getCollection("users");
+            users.insertOne(new Document("username", "demo-user").append("displayName", "Demo User"));
+
+            Document found = users.find(Filters.eq("username", "demo-user")).first();
+
+            assertNotNull(found);
+            assertEquals(found.getString("displayName"), "Demo User");
+        }
+    }
+{{else}}
+    private static MongoDBContainer container;
+
+    @BeforeAll
+    static void startContainer() {
+        boolean available = DockerClientFactory.instance().isDockerAvailable();
+        Assumptions.assumeTrue(available, "Docker is not available");
+        container = new MongoDBContainer(IMAGE);
+        container.start();
+    }
+
+    @AfterAll
+    static void stopContainer() {
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("reads back an inserted document from the MongoDB container")
+    void readsBackInsertedDocument() {
+        try (MongoClient client = MongoClients.create(container.getConnectionString())) {
+            MongoCollection<Document> users = client.getDatabase("demo").getCollection("users");
+            users.insertOne(new Document("username", "demo-user").append("displayName", "Demo User"));
+
+            Document found = users.find(Filters.eq("username", "demo-user")).first();
+
+            assertNotNull(found);
+            assertEquals("Demo User", found.getString("displayName"));
+        }
+    }
+{{/if}}
+}
+{{/if}}
+{{/if}}
+{{/unless}}

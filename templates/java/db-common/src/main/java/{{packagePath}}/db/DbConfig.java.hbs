@@ -1,0 +1,40 @@
+package {{project.basePackage}}.db;
+
+import {{project.basePackage}}.core.config.Config;
+
+import java.util.regex.Pattern;
+
+/**
+ * Connection settings of the database under test.
+ *
+ * @param url      JDBC URL ({@code db.url} or the environment variable {@code DB_URL})
+ * @param user     user name; may be empty when the URL carries the credentials
+ * @param password password, normally from the environment variable {@code DB_PASSWORD}; may be empty
+ */
+public record DbConfig(String url, String user, String password) {
+
+    /** The settings of the selected environment (see {@code config/<env>.properties} and the environment variables). */
+    public static DbConfig fromConfig() {
+        return new DbConfig(Config.dbUrl(), Config.dbUser(), Config.dbPassword());
+    }
+
+    /** The password is never printed, and credentials inside the URL are masked. */
+    @Override
+    public String toString() {
+        return "DbConfig[url=" + maskUrl(url) + ", user=" + user + ", password=" + (password.isEmpty() ? "<empty>" : "<hidden>") + "]";
+    }
+
+    private static final Pattern USER_INFO = Pattern.compile("(?<=//)([^/@?;\\s:]*):[^/@?;\\s]*@");
+    private static final Pattern THIN_USER_INFO = Pattern.compile("(?<=thin:)([^/@\\s]*)/[^/@\\s]*@");
+    private static final Pattern PASSWORD_PARAM = Pattern.compile("(?i)((?:password|pwd)=)[^&;]*");
+
+    /** Replaces the password in a JDBC URL ({@code user:pass@host}, {@code user/pass@host}, {@code password=...}, {@code pwd=...}) with {@code ***}. */
+    static String maskUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+        String masked = USER_INFO.matcher(url).replaceAll("$1:***@");
+        masked = THIN_USER_INFO.matcher(masked).replaceAll("$1/***@");
+        return PASSWORD_PARAM.matcher(masked).replaceAll("$1***");
+    }
+}

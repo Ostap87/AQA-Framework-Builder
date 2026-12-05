@@ -1,0 +1,43 @@
+id: oracle
+step: db
+name: Oracle Database
+summary:
+  en: >-
+    The Oracle JDBC driver ojdbc17 23.26.4.0.0 (Java 17). Set DB_URL to an Oracle Database for stage or prod. It is free to use under the Oracle Free Use Terms and Conditions.
+  uk: >-
+    JDBC-драйвер Oracle ojdbc17 23.26.4.0.0 (Java 17). Для stage чи prod вкажіть у DB_URL базу Oracle Database. Безкоштовний за умовами Oracle Free Use Terms and Conditions.
+details:
+  en: >-
+    Why chosen: the official Oracle driver, published on Maven Central. It is free to use under the Oracle Free Use Terms and Conditions (FUTC), which is not an open-source license, so it is marked restrictive. All of its dependencies are optional. When not: your policy requires an OSI-approved license.
+  uk: >-
+    Чому обирають: офіційний драйвер Oracle, опублікований у Maven Central. Безкоштовний за умовами Oracle Free Use Terms and Conditions (FUTC) — це не ліцензія відкритого коду, тому позначений як обмежувальний. Усі його залежності необов'язкові. Коли не підходить: ваша політика вимагає ліцензії, схваленої OSI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Oracle-FUTC
+  restrictive: true
+  note:
+    en: Oracle Free Use Terms and Conditions (FUTC), not an SPDX-listed license; read the terms before use.
+    uk: Oracle Free Use Terms and Conditions (FUTC) — ліцензія не з переліку SPDX; прочитайте умови перед використанням.
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 23.26.4.0.0
+    artifacts:
+      - groupId: com.oracle.database.jdbc
+        artifactId: ojdbc17
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc17/maven-metadata.xml
+  - https://www.oracle.com/downloads/licenses/oracle-free-license.html
+docsUrl: https://docs.oracle.com/en/database/oracle/oracle-database/23/jjdbc/

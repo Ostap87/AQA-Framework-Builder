@@ -51,6 +51,20 @@ What the generated project can use:
 - **API extras.** REST Assured `json-schema-validator` (needs REST Assured), JsonUnit 6.4.1 (needs one JSON
   library) and Pact JVM 4.7.7 (JUnit 5 only; the example asserts on the body string and opts out of Pact telemetry).
 
+- **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
+  (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
+  HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
+  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle FUTC, marked restrictive), SQL Server, SQLite and H2. Migrations:
+  Flyway 13.13.0 (or 12.11.0) or Liquibase 5.0.4 (FSL-1.1-ALv2, marked restrictive; 4.33.0 is Apache-2.0); one tool per
+  project. Containers: Testcontainers 2.0.5 (or 1.21.4). NoSQL: MongoDB, Jedis (8.1.0 with `RedisClient`, 7.5.3 with
+  `JedisPooled`) and Lettuce; one Redis client per project. A database project keeps the DB code in the one module (single-module) or gets the modules
+  `framework-db` and `db-tests` (multi-module), an in-memory H2 demo database in the default environment (`db.url`, `db.user`,
+  `db.password`), and `stage`/`prod` read `DB_URL`, `DB_USER` and `DB_PASSWORD` from the environment. `mongo.uri` and
+  `redis.uri` are empty everywhere and are set through `MONGO_URI` / `REDIS_URI`. No
+  database step definitions are generated for Cucumber.
+- **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
+  available; smoke and default runs never start containers.
+
 ### Privacy
 
 The app runs entirely in your browser; nothing you enter leaves it; no trackers. It has no analytics,
@@ -88,6 +102,15 @@ API combos include `api-only-multi`, `api-clients-junit6-multi`,
 `api-clients-selenium-gson-junit6-single`, `karate-junit6-single`,
 `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi` and
 `bdd-cucumber-testng-api-single`.
+
+Database combos include `db-jdbc-junit6-single`, `db-jdbc-testng-multi`, `db-access-junit5-multi`,
+`db-hibernate-junit6-single`, `db-liquibase-jdbi-testng-single`, `db-testcontainers-junit6-single`,
+`db-api-testcontainers-junit5-multi` and `bdd-cucumber-db-junit6-single`.
+
+`"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
+must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs
+`test -Pdocker -Denv=dev`, which must execute at least one test. Without the variable it prints
+`docker run skipped (HARNESS_DOCKER not set)`. Locally without Docker, `-Pdocker` reports the container tests as skipped.
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example

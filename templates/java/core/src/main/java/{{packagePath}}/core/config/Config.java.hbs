@@ -45,6 +45,37 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.relationalDb}}
+    /** JDBC URL of the database under test ({@code db.url}, environment variable {@code DB_URL}). */
+    public static String dbUrl() {
+        return ConfigLoader.get("db.url");
+    }
+
+    /** Database user ({@code db.user}, environment variable {@code DB_USER}); empty when the URL carries the credentials. */
+    public static String dbUser() {
+        return ConfigLoader.get("db.user", "");
+    }
+
+    /** Database password: provide it as the environment variable {@code DB_PASSWORD}, not in a properties file. */
+    public static String dbPassword() {
+        return ConfigLoader.get("db.password", "");
+    }
+
+{{/if}}
+{{#if has.mongodb}}
+    /** MongoDB connection string ({@code mongo.uri}, environment variable {@code MONGO_URI}); it may carry credentials, so keep it out of properties files. */
+    public static String mongoUri() {
+        return ConfigLoader.get("mongo.uri", "");
+    }
+
+{{/if}}
+{{#if has.redis}}
+    /** Redis URI such as {@code redis://host:6379} ({@code redis.uri}, environment variable {@code REDIS_URI}); it may carry a password, so keep it out of properties files. */
+    public static String redisUri() {
+        return ConfigLoader.get("redis.uri", "");
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

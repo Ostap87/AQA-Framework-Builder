@@ -267,7 +267,7 @@
 
 **Повторна перевірка (2026-12-04, план 3b2: API + JSON)**
 
-Джерела: Maven Central (`maven-metadata.xml` і POM кожного артефакту), README та changelog проєктів; повний перелік — у `.superpowers/research-3b2-versions.md`.
+Джерела: Maven Central (`maven-metadata.xml` і POM кожного артефакту), README та changelog проєктів; повний перелік — у `docs/research/2026-12-04-plan-3b2-versions.md`.
 - 🔵 Jackson: LTS-лінії — 2.21.9 (`jackson2`, без змін) і 3.1.9 (`jackson3`); 3.1.9 LTS — за замовчуванням, 3.3.0 (non-LTS) пропонується як новіша. У Jackson 3 `jackson-databind` має координати `tools.jackson.core`, а анотації лишаються `com.fasterxml.jackson.core` (2.21 для 3.1.9). Gson 2.15.0: README — «Gson is currently in maintenance mode» → `status: deprecated` із приміткою про режим підтримки.
 - 🔵 REST Assured 6.x / 7.x підтримують Jackson 2, Jackson 3 і Gson; 5.5.7 — Jackson 3 не підтримує (`requiresAnyOf [jackson2, gson]`). Кожен варіант додає `rest-assured-bom`. 7.0.0 за наявності Jackson 3 віддає йому перевагу, а `json-schema-validator` 7.0.0 (networknt 3.0.9) сам приносить Jackson 3.
 - 🔵 Retrofit 3.0.0 (попередня 2.12.0) залежить від OkHttp 4.12.0; конвертери — `converter-jackson` (Jackson 2) і `converter-gson`. Конвертера для Jackson 3 немає.
@@ -284,6 +284,32 @@
 - ✅ **Рішення R6:** приклад Pact перевіряє тіло відповіді як рядок (без залежності від JSON-бібліотеки).
 - 🔵 Нові комбо в harness: `api-*`, `karate-junit6-single`, `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi`, `api-extras-junit5-single`, `api-extras-selenium-junit5-multi` (мультимодульний проєкт із вебрушієм і додатками API), `api-clients-selenium-gson-junit6-single` (Selenium з OkHttp, Retrofit і Gson).
 
+**Повторна перевірка (2026-12-05, план 3c: Database)**
+
+Джерела: Maven Central (`maven-metadata.xml`, POM і байткод jar), GitHub (testcontainers-java, hibernate-orm, flyway, liquibase, mybatis-3), сторінка редакцій Flyway; повний перелік — у `docs/research/2026-12-05-plan-3c-db-versions.md`. Нумерація кроків майстра зсунулася: Database — крок 6 («База даних»), далі Assertions 7, Logging 8, Reports 9, CI 10.
+- 🔵 Hibernate ORM: 7.4.17.Final (Apache-2.0) і 6.6.59.Final (LGPL-2.1-or-later; Java 11). **Змінилося порівняно з G9:** на Central з'явилися 8.0.0.CR1 і 8.0.0.CR2 (2026-11-24), тож «без 8.0 CR» більше не вірно; це не stable, у каталозі їх немає, вибір лише за суфіксом `.Final` (поле `<release>` метаданих вказує на CR). Hibernate 7.4 тестується з H2 2.4.240.
+- 🔵 Spring JDBC 7.1.0 (Java 17, без Spring Boot); 6.2.x не пропонується — OSS-підтримка завершилася в червні 2026. Jdbi 3.55.0 (Java 17), MyBatis 3.6.0 (залежностей немає), HikariCP 7.1.0.
+- 🔵 Драйвери: PostgreSQL 42.7.15; MySQL Connector/J **26.10.0** (нова нумерація, попередня 9.7.0); MariaDB 4.0.0 (Java 17; 3.5.11 — попередня, Java 8); Oracle `ojdbc17` 23.26.4.0.0; SQLite 3.54.1.0; H2 2.4.240 (новіша 2.5.252).
+- ⚠ **Preview-релізи в метаданих:** у `mssql-jdbc` поле `<release>` вказує на `14.1.0.jre11-preview` (у каталозі — стабільна `13.6.3.jre11`), у Lettuce — на `8.0.0.BETA2` (у каталозі — 7.9.0.RELEASE). Версії для цих артефактів вибираються вручну, а не за `<release>`.
+- 🔵 NoSQL: MongoDB sync 5.16.0, Jedis 8.1.0 (попередня 7.5.3), Lettuce 7.9.0.RELEASE (попередня 6.9.0.RELEASE). Jedis 8 використовує `RedisClient`, Jedis 7.5.3 — `JedisPooled`.
+- 🔵 Testcontainers 2.0.5 (попередня 1.21.4): у 2.x модулі називаються `testcontainers-postgresql`, `-mysql`, `-mariadb`, `-oracle-free`, `-mssqlserver`, `-mongodb`; у 1.x префікс `testcontainers-` відсутній, а ядро 1.x приносить `junit:junit` 4.13.2. Redis стартує через `GenericContainer`. Артефакти — лише в модулі `db-tests` у мультимодульному проєкті.
+- 🔵 Flyway 13.13.0 (попередня 12.11.0), community — Apache-2.0, Enterprise платна й не пропонується; модулі БД — приховані опції `flyway-postgresql`, `flyway-mysql`, `flyway-sqlserver`, `flyway-oracle`. Liquibase 5.0.4 — FSL-1.1-ALv2; 4.33.0 — Apache-2.0.
+- 🔵 Maven Enforcer `dependencyConvergence`: закріплення `managedOnly` на найвищій версії, яку просить будь-яка опція — slf4j-api 2.0.20 (Hikari 2.0.17, Jedis і Testcontainers 1.7.36), jboss-logging 3.6.3 (Hibernate 7.4), jakarta.xml.bind-api 4.0.5 (7.4) і jakarta.activation-api 2.1.1 (6.6), commons-lang3 3.22.0, commons-collections4 4.6.0, commons-text 1.15.0 (Liquibase).
+- 🔵 Ліцензії (G14): обмежувальними позначено `mysql` (`GPL-2.0-only WITH Universal-FOSS-exception-1.0`), `oracle` (`LicenseRef-Oracle-FUTC`) і `liquibase` (`FSL-1.1-ALv2`); у каталозі це `license.restrictive: true`. Hibernate 6.6 (LGPL) і MariaDB (LGPL-2.1-or-later) — лише в `details` / `license.note`, без прапорця.
+- 🔵 Ключі конфігурації: `db.url`, `db.user`, `db.password`, `mongo.uri`, `redis.uri`. Демонстраційна in-memory H2 — у середовищі за замовчуванням; `stage` / `prod` беруть `DB_URL`, `DB_USER`, `DB_PASSWORD` зі змінних середовища, `.env.example` містить їх порожніми. Нові види модулів `db` і `tests-db`: у мультимодульному проєкті це модулі `framework-db` і `db-tests` (артефакти Testcontainers — лише в `db-tests`). `mongo.uri` і `redis.uri` порожні в усіх середовищах, значення задаються через `MONGO_URI` / `REDIS_URI`.
+- 🔵 Профіль Maven `docker`: контейнерні тести мають тег `docker`, пропускаються без Docker і ніколи не запускаються в smoke та за замовчуванням. CI виконує їх лише на ubuntu через `HARNESS_DOCKER`. Для BDD кроків для БД не генерується.
+- ✅ **Рішення R-P1:** `requiresAnyOf` драйверів (і Flyway/Liquibase) містить лише ті бібліотеки доступу, що існують на момент завдання; наступні завдання дописують свій id (фінальний стан той самий).
+- ✅ **Рішення R-P2:** `testcontainers.requiresAnyOf` спершу — лише реляційні драйвери; MongoDB, Jedis і Lettuce та приховану `testcontainers-mongodb` додано пізніше.
+- ✅ **Рішення R-P3:** жодна опція кроку Database не `default: true` — `default` попередньо вибирає опцію в майстрі й додавав би БД у кожен новий проєкт і в `defaults-multi`. Ціна помилки: пізніше поставити `default: true` на `jdbc`.
+- ✅ **Рішення R-P4:** Spring JdbcTemplate лише 7.1.0 (6.2 без OSS-підтримки). Ціна помилки: додати варіант 6.2.19.
+- ✅ **Рішення R-P5:** H2 — поточна 2.4.240 (з нею тестується Hibernate 7.4), новіша 2.5.252.
+- ✅ **Рішення R-P6:** Hibernate + SQLite — попередження з назвою `hibernate-community-dialects`, а не автододана залежність (її версія має збігатися з варіантом Hibernate, чого правила варіантів не виражають). Ціна помилки: прихована опція на кожен варіант Hibernate.
+- ✅ **Рішення R-P7:** контейнери Testcontainers стартують вручну (не через розширення junit-jupiter), щоб JUnit 5/6 і TestNG мали один шаблон; підтримку JUnit 6 розширенням не підтверджено. Ціна помилки: перейти на `@Testcontainers` / `@Container` для Jupiter.
+- ✅ **Рішення R-P8:** план 3c охоплює лише крок Database; кроки 10–11 і правила тестових даних переходять у план 3c2 (≈ 25 опцій подвоїли б план).
+- ✅ **Рішення:** демонстраційна H2 прописується в середовище за замовчуванням проєкту, а не в буквальне `dev` (імена середовищ довільні).
+- ✅ **Рішення:** одна переносима демонстраційна DDL для всіх драйверів (`INTEGER` id, `VARCHAR`, `SMALLINT active = 1`) замість гілок на драйвер — проєкт може обрати кілька драйверів, а `BIT` різниться (PostgreSQL). Ціна помилки: міграції по вендорах (`{vendor}`).
+- 🔵 Нові комбо в harness: `db-jdbc-junit6-single`, `db-jdbc-testng-multi`, `db-access-junit5-multi`, `db-hibernate-junit6-single`, `db-liquibase-jdbi-testng-single`, `db-testcontainers-junit6-single`, `db-api-testcontainers-junit5-multi`, `bdd-cucumber-db-junit6-single`.
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення
@@ -297,3 +323,14 @@
 - ~~Абсолютний шлях `/users` у клієнтах відкидає префікс шляху в базовому URL~~ — виправлено (фінальний огляд плану 3b2): клієнт Playwright API тепер викликає відносний шлях `users/<id>` з базовим URL, що закінчується на `/`, як і Retrofit; OkHttp і Java HttpClient додають шлях до рядка базового URL, REST Assured додає шлях до `baseUri`.
 - Harness не покриває: Jackson 3.3.0; REST Assured 7 разом з Jackson 3; REST Assured 7 разом із `json-schema-validator`.
 - Karate локально не перевірено на Linux і Java 25 (перевірка — у CI).
+
+## Відкладені відомі обмеження (план 3c)
+
+- CLI і застосунок не передають бажані версії (version preferences); приховані дзеркальні опції (`flyway-*`, `testcontainers-*`) не успадковують позначки варіантів батьківської опції. Поки жоден виклик не передає уподобань, це латентно; виправлення — разом із підтримкою version preferences.
+- Теги образів контейнерів не перевірено, доки не пройде Linux CI; реальний шлях із контейнерами виконується лише в CI (локально Docker немає).
+- Hibernate + SQLite дає лише попередження (R-P6); `hibernate-community-dialects` користувач додає сам.
+- Hibernate 6.6 (LGPL) видно лише в `details`: поля ліцензії на варіант немає; закріплення Hibernate виведені з однієї комбінації (hibernate + PostgreSQL + H2 + logback).
+- Демо-міграції перевірено лише на H2; на інших драйверах — за переносимою DDL без запуску. Контейнерні тести TestNG із Testcontainers 1.x лише компілюються. JDBC-URL Testcontainers, що закінчується на `;`, не перевірено.
+- Для BDD немає прикладу тесту БД і контейнерного тесту (кроків для БД не генерується); у мультимодульному проєкті в `db-tests` потрапляють лише тестові артефакти, які просять самі опції БД (Testcontainers); решта (`json-schema-validator`, `jsonunit`, `pact`, `selenium-jupiter`) розміщені, як і до плану 3c.
+- Збіжність slf4j без logback (`logging: []` із Jdbi + Hikari) перевірена за POM (jdbi3-build-parent 3.55.0 і HikariCP 7.1.0 обидва дають slf4j-api 2.0.17), запуском не перевірялась; `UserEntity.id` у Hibernate — `Long` проти `INTEGER` (безпечно без `hbm2ddl validate`).
+- В одномодульних проєктах Testcontainers разом із Karate або Pact: збіжність `jackson-annotations` не перевірено (`docker-java-api` 3.7.1 приносить 2.20; в одномодульному проєкті опції API оголошені раніше за опції БД). Комбінація REST Assured + `json-schema-validator` + Testcontainers перевірена.

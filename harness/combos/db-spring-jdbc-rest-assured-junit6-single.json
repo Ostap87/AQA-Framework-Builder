@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "DB Spring JDBC REST Assured",
+    "artifactId": "db-spring-jdbc-rest-assured-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbspringra",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Spring JdbcTemplate with REST Assured on JUnit 6 in a single-module project (commons-logging convergence)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "db": [
+      "spring-jdbc",
+      "h2"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullRunExceedsSmoke": false
+  }
+}
