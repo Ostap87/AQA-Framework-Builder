@@ -1,0 +1,19 @@
+package {{project.basePackage}}.core.di;
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import com.google.inject.AbstractModule;
+
+/**
+ * The Guice module of the tests: the bindings a test can inject. Add your own helpers here.
+ * {@link TeardownRegistry} is bound without a scope, so every injection gets a registry of its own and tests do not
+ * share cleanup actions.
+ */
+public class TestModule extends AbstractModule {
+
+    @Override
+    protected void configure() {
+        bind(TestDataFactory.class).toInstance(new TestDataFactory());
+        bind(TeardownRegistry.class);
+    }
+}

@@ -1,0 +1,107 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.di;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNotSame;
+import static org.testng.Assert.assertSame;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+{{/if}}
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.core.di.TestModule;
+import com.google.inject.Guice;
+import com.google.inject.Inject;
+import com.google.inject.Injector;
+import java.util.ArrayList;
+import java.util.List;
+{{#if has.testng}}
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Guice example: the injector is built from {@link TestModule} in a before-hook and fills the fields of the test with
+ * {@link TestDataFactory} and {@link TeardownRegistry}.
+ */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("Guice injection example")
+{{/unless}}
+{{#if has.testng}}public {{/if}}class GuiceInjectionTest {
+
+    private Injector injector;
+
+    @Inject
+    private TestDataFactory factory;
+
+    @Inject
+    private TeardownRegistry registry;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void createInjector() {
+{{else}}
+    @BeforeEach
+    void createInjector() {
+{{/if}}
+        injector = Guice.createInjector(new TestModule());
+        injector.injectMembers(this);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the injector provides the test data factory")
+    public void factoryIsInjected() {
+{{else}}
+    @Test
+    @DisplayName("the injector provides the test data factory")
+    void factoryIsInjected() {
+{{/if}}
+        assertNotNull(factory);
+        assertSame(factory, injector.getInstance(TestDataFactory.class));
+        assertNotNull(TestDataFactory.user().id());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "every injection gets its own teardown registry")
+    public void registryIsNotShared() {
+{{else}}
+    @Test
+    @DisplayName("every injection gets its own teardown registry")
+    void registryIsNotShared() {
+{{/if}}
+        assertNotNull(registry);
+        assertNotSame(registry, injector.getInstance(TeardownRegistry.class));
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the injected registry runs its actions last-in, first-out")
+    public void injectedRegistryCleansUp() {
+{{else}}
+    @Test
+    @DisplayName("the injected registry runs its actions last-in, first-out")
+    void injectedRegistryCleansUp() {
+{{/if}}
+        List<String> order = new ArrayList<>();
+        registry.register("first", () -> order.add("first"));
+        registry.register("second", () -> order.add("second"));
+        registry.cleanup();
+{{#if has.testng}}
+        assertEquals(order, List.of("second", "first"));
+{{else}}
+        assertEquals(List.of("second", "first"), order);
+{{/if}}
+    }
+}
+{{/if}}

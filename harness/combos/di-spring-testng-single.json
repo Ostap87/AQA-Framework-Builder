@@ -1,0 +1,45 @@
+{
+  "project": {
+    "name": "DI Spring TestNG",
+    "artifactId": "di-spring-testng-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dispringng",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Spring dependency injection on TestNG in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "spring-di"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "DI Guice Selenium JUnit6",
+    "artifactId": "di-guice-selenium-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.diguicesel",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Guice dependency injection next to Selenium and WebDriverManager (Guava pins) on JUnit 6 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium",
+      "webdrivermanager"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "guice"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 50,
+    "smokeTestsMax": 50,
+    "fullRunExceedsSmoke": true
+  }
+}

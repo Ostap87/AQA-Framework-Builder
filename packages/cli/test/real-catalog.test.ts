@@ -27,6 +27,7 @@ const SLICE_IDS = [
   'flyway-sqlserver',
   'github-actions',
   'gson',
+  'guice',
   'h2',
   'hibernate',
   'hikaricp',
@@ -69,6 +70,7 @@ const SLICE_IDS = [
   'serenity',
   'slf4j-logback',
   'smallrye-config',
+  'spring-di',
   'spring-jdbc',
   'sqlite',
   'stagehand',
@@ -91,7 +93,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 75 slice options', async () => {
+  it('contains exactly the 77 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

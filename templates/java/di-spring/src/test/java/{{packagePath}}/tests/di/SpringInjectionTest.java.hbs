@@ -1,0 +1,104 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.di;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNotSame;
+import static org.testng.Assert.assertSame;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+{{/if}}
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.core.di.TestContext;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+{{#if has.testng}}
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.test.context.testng.AbstractTestNGSpringContextTests;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+{{/if}}
+
+/**
+ * Spring example: the test receives {@link TestDataFactory} and {@link TeardownRegistry} from {@link TestContext}
+{{#if has.testng}}
+ * ({@code AbstractTestNGSpringContextTests} builds the context and injects the fields before the first test).
+{{else}}
+ * ({@code @SpringJUnitConfig} builds the context and injects the fields).
+{{/if}}
+ */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("Spring injection example")
+@SpringJUnitConfig(TestContext.class)
+{{else}}
+@ContextConfiguration(classes = TestContext.class)
+{{/unless}}
+{{#if has.testng}}public {{/if}}class SpringInjectionTest{{#if has.testng}} extends AbstractTestNGSpringContextTests{{/if}} {
+
+    @Autowired
+    private TestDataFactory factory;
+
+    @Autowired
+    private TeardownRegistry registry;
+
+    @Autowired
+    private ApplicationContext context;
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the context injects the test data factory")
+    public void factoryIsInjected() {
+{{else}}
+    @Test
+    @DisplayName("the context injects the test data factory")
+    void factoryIsInjected() {
+{{/if}}
+        assertNotNull(factory);
+        assertSame(factory, context.getBean(TestDataFactory.class));
+        assertNotNull(TestDataFactory.user().id());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "every injection gets its own teardown registry")
+    public void registryIsPrototype() {
+{{else}}
+    @Test
+    @DisplayName("every injection gets its own teardown registry")
+    void registryIsPrototype() {
+{{/if}}
+        assertNotNull(registry);
+        assertNotSame(registry, context.getBean(TeardownRegistry.class));
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the injected registry runs its actions last-in, first-out")
+    public void injectedRegistryCleansUp() {
+{{else}}
+    @Test
+    @DisplayName("the injected registry runs its actions last-in, first-out")
+    void injectedRegistryCleansUp() {
+{{/if}}
+        List<String> order = new ArrayList<>();
+        registry.register("first", () -> order.add("first"));
+        registry.register("second", () -> order.add("second"));
+        registry.cleanup();
+{{#if has.testng}}
+        assertEquals(order, List.of("second", "first"));
+{{else}}
+        assertEquals(List.of("second", "first"), order);
+{{/if}}
+    }
+}
+{{/if}}

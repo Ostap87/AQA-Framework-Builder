@@ -216,7 +216,7 @@ public final class ConfigLoader {
         }
         try {
             String xml = Files.readString(pom, StandardCharsets.UTF_8);
-            return Pattern.compile("<module>\s*(?:[^<]*/)?" + Pattern.quote(name) + "\s*</module>").matcher(xml).find();
+            return Pattern.compile("<module>\\s*(?:[^<]*/)?" + Pattern.quote(name) + "\\s*</module>").matcher(xml).find();
         } catch (IOException e) {
             return false;
         }

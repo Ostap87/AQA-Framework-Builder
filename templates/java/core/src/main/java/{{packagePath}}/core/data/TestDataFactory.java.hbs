@@ -23,7 +23,8 @@ public final class TestDataFactory {
     private static final Faker FAKER = new Faker();
 {{/if}}
 
-    private TestDataFactory() {
+    /** Stateless: every method is static. The constructor is public only so that a DI container can provide an instance. */
+    public TestDataFactory() {
     }
 
     /** A demo user, as the generated examples use it. */

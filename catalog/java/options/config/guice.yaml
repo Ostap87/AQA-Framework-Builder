@@ -1,0 +1,78 @@
+id: guice
+step: config
+name: Guice
+summary:
+  en: >-
+    Google Guice 7.0.0, a lightweight dependency-injection container for tests. The generator adds a TestModule that binds
+    TestDataFactory and a new TeardownRegistry per injection, and a smoke example that builds an injector. Works with every
+    runner.
+  uk: >-
+    Google Guice 7.0.0 — легкий контейнер впровадження залежностей для тестів. Генератор додає TestModule, що прив'язує
+    TestDataFactory і новий TeardownRegistry для кожного впровадження, та smoke-приклад, який створює injector. Працює з будь-яким
+    раннером.
+details:
+  en: >-
+    Why chosen: you want constructor and field injection without an application context, and the same code works with JUnit 5,
+    JUnit 6 and TestNG. guice is a compile dependency of the core module (TestModule lives there); the example builds the injector
+    with Guice.createInjector(new TestModule()) in a before-hook (@BeforeEach, or @BeforeClass with TestNG). A binding without a
+    scope gives a new object per injection, so TeardownRegistry is not shared between tests. Apache-2.0. Guice 7 uses
+    jakarta.inject and brings guava and error_prone_annotations. The last release, 7.0.0, is from 2023-05-12; the repository
+    is still active, but no newer release exists. Only one DI container per project: it cannot be combined with Spring, and it is
+    not offered with Serenity BDD, whose documentation covers only PicoContainer. When not: you need a release line with fresh
+    dependency updates, or Spring features such as test contexts shared by many classes (use Spring).
+  uk: >-
+    Чому обирають: потрібне впровадження через конструктор і поля без контексту застосунку, а той самий код працює з JUnit 5,
+    JUnit 6 і TestNG. guice — залежність compile модуля core (там лежить TestModule); приклад створює injector через
+    Guice.createInjector(new TestModule()) у before-хуку (@BeforeEach, а з TestNG — @BeforeClass). Прив'язка без області дає новий
+    об'єкт на кожне впровадження, тому TeardownRegistry не ділиться між тестами. Apache-2.0. Guice 7 використовує jakarta.inject і
+    тягне guava та error_prone_annotations. Останній реліз 7.0.0 — від 2023-05-12; репозиторій і далі активний, але новішого
+    релізу немає. Лише один DI-контейнер на проєкт: не поєднується зі Spring і не пропонується із Serenity BDD, документація
+    якого описує лише PicoContainer. Коли не підходить: потрібна лінійка зі свіжими оновленнями залежностей або можливості Spring,
+    як-от спільні контексти тестів для багатьох класів (використовуйте Spring).
+status: deprecated
+deprecatedNote:
+  en: "⚠ No release since 2023-05-12 (7.0.0); the repository is still active."
+  uk: "⚠ Немає релізів з 2023-05-12 (7.0.0); репозиторій і далі активний."
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [spring-di]
+    reason:
+      en: A project has one dependency-injection container; Guice cannot be combined with Spring.
+      uk: У проєкті один контейнер впровадження залежностей; Guice не поєднується зі Spring.
+    fixStep: config
+  # The alternative is the PicoContainer option, which the catalog gets in a later task; `alternatives` cannot name it before it exists.
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD documents only PicoContainer for dependency injection, so Guice is not offered with it; use PicoContainer.
+      uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому Guice із ним не пропонується; використовуйте PicoContainer.
+    fixStep: approach
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 7.0.0
+    artifacts:
+      - groupId: com.google.inject
+        artifactId: guice
+        scope: compile
+      # Guice 7.0.0 brings guava 31.0.1-jre, while Selenium (and so Selenide) brings 33.8.0-jre; the enforcer convergence
+      # rule fails on that. This pin (managedOnly: only a dependencyManagement entry) is the highest version any option
+      # requests and equals the pin of webdrivermanager.yaml. Re-check it when Selenium or Guice is updated.
+      - groupId: com.google.guava
+        artifactId: guava
+        version: 33.8.0-jre
+        scope: compile
+        managedOnly: true
+templates:
+  - di-guice
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/google/inject/guice/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/google/inject/guice/7.0.0/guice-7.0.0.pom
+  - https://api.github.com/repos/google/guice
+docsUrl: https://github.com/google/guice/wiki/GettingStarted

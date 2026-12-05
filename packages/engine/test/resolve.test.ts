@@ -576,6 +576,83 @@ describe('configuration file layers', () => {
   });
 });
 
+describe('dependency injection containers (classic projects)', () => {
+  const stateOf = (id: string, runner: string, extra: Record<string, string[]> = {}) =>
+    evaluate(catalog, sel(runner, extra))[id];
+  const disabledReasons = (id: string, runner: string, extra: Record<string, string[]> = {}) => {
+    const state = stateOf(id, runner, extra);
+    if (state?.state !== 'disabled') throw new Error(`${id} is ${state?.state}, expected disabled`);
+    return state.reasons;
+  };
+  const disabledIssues = (config: string[], extra: Record<string, string[]> = {}) =>
+    validateSelection(catalog, sel('junit6', { config, ...extra })).filter((i) => i.code === 'SELECTED_DISABLED');
+
+  it('spring-di needs JUnit 6 or TestNG: with JUnit 5 it is disabled, fixStep runner, alternative guice', () => {
+    const [reason] = disabledReasons('spring-di', 'junit5');
+    expect(reason).toMatchObject({ fixStep: 'runner', alternatives: ['guice'] });
+    expect(reason?.reason.en).toContain('JUnit 6');
+    expect(reason?.reason.uk.length).toBeGreaterThan(10);
+    expect(stateOf('spring-di', 'junit6')?.state).toBe('enabled');
+    expect(stateOf('spring-di', 'testng')?.state).toBe('enabled');
+  });
+
+  it('spring-di resolves to Spring 7.1.0: spring-context compile, spring-test test, in step with spring-jdbc', () => {
+    const r = resolve(catalog, sel('junit6', { config: ['spring-di'], db: ['spring-jdbc'] }));
+    const spring = find(r, 'spring-di')!;
+    expect(spring.variant.version).toBe('7.1.0');
+    const artifacts = spring.variant.artifacts.map((a) => `${a.artifactId}:${a.scope}`);
+    expect(artifacts).toEqual(expect.arrayContaining(['spring-context:compile', 'spring-test:test']));
+    expect(find(r, 'spring-jdbc')?.variant.version).toBe('7.1.0');
+  });
+
+  it('serenity disables spring-di and guice (R-P4)', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const [reason] = disabledReasons(id, 'junit6', { approach: ['serenity'], config: [id] });
+      expect(reason?.fixStep, id).toBe('approach');
+      expect(reason?.reason.en).toContain('PicoContainer');
+      expect(reason?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('spring-di and guice conflict with each other, and each works alone', () => {
+    expect(disabledIssues(['spring-di', 'guice']).map((i) => i.optionId).sort()).toEqual(['guice', 'spring-di']);
+    for (const id of ['spring-di', 'guice']) {
+      expect(disabledIssues([id]), id).toEqual([]);
+      const [reason] = disabledReasons(id, 'junit6', { config: ['spring-di', 'guice'] });
+      expect(reason).toMatchObject({ fixStep: 'config' });
+    }
+  });
+
+  it('guice is deprecated with the warning note in en and uk and states the release date', () => {
+    const guice = catalog.options.find((o) => o.id === 'guice')!;
+    expect(guice.status).toBe('deprecated');
+    expect(guice.deprecatedNote?.en.startsWith('⚠')).toBe(true);
+    expect(guice.deprecatedNote?.uk.startsWith('⚠')).toBe(true);
+    expect(guice.details.en).toContain('2023-05-12');
+    expect(guice.details.uk).toContain('2023-05-12');
+    expect(guice.versions[0]?.version).toBe('7.0.0');
+  });
+
+  it('neither container is a default', () => {
+    expect(defaultSelection(catalog, project).choices['config']).toEqual(['dotenv']);
+  });
+
+  it('guice pins guava on 33.8.0-jre (Selenium brings it; Guice alone would bring 31.0.1-jre), managedOnly', () => {
+    const r = resolve(catalog, sel('junit6', { config: ['guice'], web: ['selenium'] }));
+    expect(find(r, 'guice')?.variant.version).toBe('7.0.0');
+    const guava = find(r, 'guice')?.variant.artifacts.find((a) => a.artifactId === 'guava');
+    expect(guava).toMatchObject({ version: '33.8.0-jre', managedOnly: true });
+  });
+
+  it('every guava pin in the catalog has the same version', () => {
+    const versions = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) => v.artifacts.filter((a) => a.artifactId === 'guava' && a.managedOnly).map((a) => a.version)),
+    );
+    expect(versions.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(versions).size).toBe(1);
+  });
+});
+
 describe('pickVariant', () => {
   const option = {
     id: 'x',

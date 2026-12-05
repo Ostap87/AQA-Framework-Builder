@@ -1,0 +1,89 @@
+id: spring-di
+step: config
+name: Spring (dependency injection)
+summary:
+  en: >-
+    Spring Framework 7.1.0 as a dependency-injection container for tests. The generator adds a TestContext configuration class
+    that provides TestDataFactory and a new TeardownRegistry per injection, and a smoke example that receives both. Needs JUnit 6
+    or TestNG.
+  uk: >-
+    Spring Framework 7.1.0 як контейнер впровадження залежностей для тестів. Генератор додає клас конфігурації TestContext, що
+    надає TestDataFactory і новий TeardownRegistry для кожного впровадження, та smoke-приклад, який отримує обидва. Потрібен
+    JUnit 6 або TestNG.
+details:
+  en: >-
+    Why chosen: your team already uses Spring and wants @Autowired fields and a shared application context in tests. spring-context
+    is a compile dependency of the core module (TestContext lives there as a @Configuration class) and spring-test is a test
+    dependency. With JUnit 6 the example uses @SpringJUnitConfig(TestContext.class); with TestNG it extends
+    AbstractTestNGSpringContextTests and adds @ContextConfiguration(classes = TestContext.class). Spring Framework 7.0 and later
+    document that the SpringExtension requires JUnit Jupiter 6.0 or higher, so JUnit 5 is not offered with this option. TestNG
+    support is still part of Spring 7.1 (AbstractTestNGSpringContextTests is in spring-test 7.1.0); the minimum TestNG version is
+    not documented, and the framework builder's harness runs the generated example with the TestNG version of the TestNG option.
+    The TeardownRegistry bean is prototype-scoped, so each test gets its own registry. All Spring artifacts of a project stay on
+    7.1.0, the version of the Spring JdbcTemplate option; Spring 7 needs Java 17, and the 6.2 line is not offered because its
+    open-source support has ended. Apache-2.0. Spring Boot and @ConfigurationProperties are not part of this option. Only one DI
+    container per project: it cannot be combined with Guice, and it is not offered with Serenity BDD, whose documentation covers
+    only PicoContainer. When not: you use JUnit 5, or you do not want the Spring libraries on the classpath (a lighter container is
+    Guice).
+  uk: >-
+    Чому обирають: ваша команда вже використовує Spring і хоче поля з @Autowired та спільний контекст застосунку в тестах.
+    spring-context — залежність compile модуля core (там лежить TestContext як клас @Configuration), spring-test — залежність test.
+    З JUnit 6 приклад використовує @SpringJUnitConfig(TestContext.class); з TestNG він розширює AbstractTestNGSpringContextTests і
+    додає @ContextConfiguration(classes = TestContext.class). Spring Framework 7.0 і новіші документують, що SpringExtension
+    потребує JUnit Jupiter 6.0 або новішого, тому з JUnit 5 ця опція не пропонується. Підтримка TestNG лишається в Spring 7.1
+    (AbstractTestNGSpringContextTests є в spring-test 7.1.0); мінімальну версію TestNG не задокументовано, а harness конструктора
+    запускає згенерований приклад із версією TestNG з опції TestNG. Бін TeardownRegistry має prototype-область, тож кожен тест
+    отримує власний реєстр. Усі артефакти Spring у проєкті лишаються на 7.1.0 — версії опції Spring JdbcTemplate; Spring 7
+    потребує Java 17, а лінію 6.2 не пропонуємо, бо її відкриту підтримку завершено. Apache-2.0. Spring Boot і
+    @ConfigurationProperties до цієї опції не входять. Лише один DI-контейнер на проєкт: не поєднується з Guice і не пропонується
+    із Serenity BDD, документація якого описує лише PicoContainer. Коли не підходить: ви використовуєте JUnit 5 або не хочете
+    бібліотек Spring у classpath (легший контейнер — Guice).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [junit6, testng]
+    reason:
+      en: Spring 7 dependency injection needs JUnit 6 (the SpringExtension of Spring 7 requires JUnit Jupiter 6) or TestNG; with JUnit 5 use Guice or switch the runner.
+      uk: Впровадження залежностей Spring 7 потребує JUnit 6 (SpringExtension у Spring 7 вимагає JUnit Jupiter 6) або TestNG; з JUnit 5 оберіть Guice або змініть раннер.
+    fixStep: runner
+    alternatives: [guice]
+  - type: conflictsWith
+    options: [guice]
+    reason:
+      en: A project has one dependency-injection container; Spring cannot be combined with Guice.
+      uk: У проєкті один контейнер впровадження залежностей; Spring не поєднується з Guice.
+    fixStep: config
+  # The alternative is the PicoContainer option, which the catalog gets in a later task; `alternatives` cannot name it before it exists.
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD documents only PicoContainer for dependency injection, so Spring is not offered with it; use PicoContainer.
+      uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому Spring із ним не пропонується; використовуйте PicoContainer.
+    fixStep: approach
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 7.1.0
+    requiresAnyOf: [junit6, testng]
+    artifacts:
+      - groupId: org.springframework
+        artifactId: spring-context
+        scope: compile
+      - groupId: org.springframework
+        artifactId: spring-test
+        scope: test
+templates:
+  - di-spring
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/springframework/spring-context/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/springframework/spring-test/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/springframework/spring-framework-bom/7.1.0/spring-framework-bom-7.1.0.pom
+  - https://repo1.maven.org/maven2/org/springframework/spring-test/7.1.0/spring-test-7.1.0.jar
+  - https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/support-classes.html
+docsUrl: https://docs.spring.io/spring-framework/reference/testing/testcontext-framework.html
