@@ -40,6 +40,7 @@
   "expect": {
     "smokeTestsMin": 12,
     "smokeTestsMax": 12,
-    "fullRunExceedsSmoke": true
+    "fullRunExceedsSmoke": true,
+    "defaultEnvSmoke": true
   }
 }

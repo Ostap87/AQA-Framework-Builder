@@ -15,6 +15,7 @@ import io.smallrye.config.SmallRyeConfigBuilder;
 {{/if}}
 {{#if has.ownerConfig}}
 import org.aeonbits.owner.ConfigFactory;
+import org.aeonbits.owner.Factory;
 {{/if}}
 {{#unless has.configLayer}}
 import java.io.InputStreamReader;
@@ -278,7 +279,11 @@ public final class ConfigLoader {
 
     private static ProjectConfig load(String env) {
         resourceUrl(env);
-        return ConfigFactory.create(ProjectConfig.class, Map.of("env", env));
+        // Owner expands ${env} in @Sources from the factory's own properties, so the environment is set on a private
+        // factory: this works without -Denv, sets no global system property and adds no stray key to the config.
+        Factory factory = ConfigFactory.newInstance();
+        factory.setProperty("env", env);
+        return factory.create(ProjectConfig.class);
     }
 {{else}}
 

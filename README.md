@@ -65,18 +65,18 @@ What the generated project can use:
 - **Test data** (step 8, "Test data", multi-select, optional). Generators: Datafaker (2.7.0, or 3.0.0; preselected),
   Instancio (6.2.2 with JUnit 6 or TestNG, 5.6.0 with JUnit 5; there is no TestNG module, so TestNG gets `instancio-core`
   only) and EasyRandom 6.0.1 (its README still says "maintenance mode"). Sources for data-driven tests: JSON (preselected;
-  adds Jackson 2, or Jackson 3 when it is selected), YAML (Jackson YAML; hidden `jackson2-yaml` / `jackson3-yaml`), CSV
+  adds Jackson 2 unless Jackson 3 or Gson is selected), YAML (conflicts with Gson; adds Jackson 2 unless Jackson 3 is selected; Jackson YAML, hidden `jackson2-yaml` / `jackson3-yaml`), CSV
   (Commons CSV 1.14.1) and Excel (Apache POI 5.5.1 or 6.0.0). Every project, with or without a data option, gets the core
   classes `RunId`, `TestDataFactory` and `TeardownRegistry` (package `<package>.core.data`) and smoke tests for them: test
   data carries the run id as a prefix (`-Drun.id=<id>` sets it; otherwise a timestamp plus random characters), so parallel
-  runs never collide, and the registry drains in the after-hook even when a test fails. A project with HTTP API options also
+  runs with the default prefix do not collide (a shared `-Drun.id` across several JVMs or modules shares the prefix, so ids can collide there), and the registry drains in the after-hook even when a test fails. A project with HTTP API options also
   gets the `UserLifecycleTest` teardown demo.
 - **Configuration & DI** (step 9, "Configuration & DI", multi-select, optional). Configuration: the built-in `ConfigLoader`
   with `.properties` files plus `dotenv-java` 3.2.0 (preselected; the `.env` lookup stops after the project root; `.env` is
   git-ignored and `.env.example` lists the keys with empty values), Typesafe Config 1.4.10 (`.conf` files), SmallRye Config
   (4.3.0 or 3.18.3) and Owner 1.0.12 (⚠ deprecated, no release since 2020); one file layer per project. The precedence is the
   same with every option: `-D` > environment variable > `.env` > file. Dependency injection: Spring 7.1.0 (`spring-di`,
-  JUnit 6 and TestNG only, not with Serenity), Guice 7.0.0 (⚠ deprecated, no release since 2023) and PicoContainer 2.16
+  JUnit 6 and TestNG only, not with Serenity), Guice 7.0.0 (⚠ deprecated, no release since 2023) and PicoContainer 2.16 (2.15.2 with JUnit 5)
   (added automatically with Cucumber or Serenity); one container per project. Cucumber uses the matching hidden
   `cucumber-picocontainer`, `cucumber-spring` or `cucumber-guice` module. Serenity works only with PicoContainer, through a
   generated `SerenityPicoObjectFactory`; step classes whose constructor takes Serenity's `Pages` object are not supported.

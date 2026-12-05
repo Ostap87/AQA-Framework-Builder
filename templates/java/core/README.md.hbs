@@ -443,10 +443,12 @@ against one system without depending on each other. The classes are in `{{projec
 - **Unique values.** Never hard-code names, e-mail addresses or ids that the system requires to be unique. Call
   `TestDataFactory.uniqueId("order")` or `TestDataFactory.user()`. Every id has the form
   `<runId>-<entity>-<n>` (`RunId.value()` plus a counter), so two tests of one run, and two runs, get different ids.
-  The e-mail address of `user()` is derived from that id (`<id>@example.test`), so it is unique too. Names are
+  The e-mail address of `user()` always starts with that id, so it is unique too: {{#if has.datafaker}}`<id>.<mailbox>@example.test`, where the mailbox comes from Datafaker{{else}}`<id>@example.test`{{/if}}. Names are
   display values and may repeat: never use a name as a key.
 - **Run id.** By default the run id is a timestamp plus four random characters. Set it with `-Drun.id=<value>`
-  (for example the CI build number) to find the data of one run in the system under test.
+  (for example the CI build number) to find the data of one run in the system under test. The value is used as the prefix of every id of that JVM, so
+  setting the same `-Drun.id` for several JVMs or modules (a multi-module build, `mvn -T`, parallel forks) shares the
+  prefix and their ids can collide. Use the default there, or give each JVM its own value.
 - **Own the data.** A test creates its data in the test, not in a shared fixture, and never relies on data
   that another test created.
 - **Clean up.** Register how to delete each created record with

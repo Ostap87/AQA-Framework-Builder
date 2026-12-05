@@ -116,7 +116,7 @@ Convergence pins (managedOnly; each at the highest version any option requests, 
 
 ## Review Focus
 
-1. **Old selections:** a saved selection with no `data` and no `config` keys still loads. It generates the same files as before, except the core data classes (R-P7), the README rules section and the catalog version stamp. Pinned in Task 1.
+1. **Old selections:** a saved selection with no `data` and no `config` keys still loads. It generates the same files as before, except the core data classes (R-P7), the README rules section and the catalog version stamp. Cucumber and Serenity selections also get PicoContainer automatically, so `ScenarioContext`, the step-class constructors, the `cucumber-picocontainer` dependency and (Serenity) `SerenityPicoObjectFactory` change too. Pinned in Task 1.
 2. **Parallel runs:** two tests creating a user in the same run get different ids, and two runs get different prefixes. `-Drun.id=abc` makes the prefix `abc`. Pinned in Task 1 by `TestDataFactoryTest`, generated and run in smoke.
 3. **A failing test still cleans up:** the registry drains in the after-hook even when the test body throws, and one failing cleanup action does not stop the others. Pinned in Task 1 (generated `TeardownRegistryTest`) and Task 4 (API demo).
 4. **Configuration precedence is unchanged by every config option:** `-D` beats the environment variable, which beats `.env`, which beats the file. This holds with Typesafe, SmallRye and Owner too. Pinned in Task 5 by a generated `ConfigPrecedenceTest` in smoke.

@@ -11,10 +11,12 @@
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
-//     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true }
+//     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
+//   With `defaultEnvSmoke`, a further smoke run without `-Denv` (the documented default environment) must pass and execute
+//   as many tests as the smoke run with it.
 //   With `docker` (Testcontainers tests tagged docker), the default run must not run any container test, and with
 //   HARNESS_DOCKER=1 (needs a Docker daemon; CI sets it on Linux only) a further run `test -Pdocker -Denv=dev` must pass
 //   and execute at least one test (skipped tests do not count). Without HARNESS_DOCKER it prints that the docker run was skipped.
@@ -32,7 +34,8 @@ const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
 const MAVEN_GOALS_FULL = ['-B', '-q', 'test', '-Denv=dev'];
 const MAVEN_GOALS_DOCKER = ['-B', '-q', 'test', '-Pdocker', '-Denv=dev'];
-const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker']);
+const MAVEN_GOALS_DEFAULT_ENV = ['-B', '-q', 'test', '-Psmoke'];
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke']);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
@@ -146,6 +149,14 @@ async function runCombo(name) {
   // Tests tagged docker never run in the smoke run or in the default run, not even as skipped tests.
   const containerTestsRan = () => containerTestReports(projectDir).length > 0;
   if (expect.docker && containerTestsRan()) return fail('the smoke run ran a container test (tagged docker)');
+  if (expect.defaultEnvSmoke) {
+    clearSurefireReports(projectDir);
+    const noEnv = await mvnw(MAVEN_GOALS_DEFAULT_ENV);
+    if (noEnv.code !== 0) return mavenFailure(noEnv, 'smoke run without -Denv');
+    const ran = executedTests(projectDir);
+    counts.push(`no -Denv: ${ran} tests`);
+    if (ran !== smoke) return fail(`the smoke run without -Denv executed ${ran} tests, the one with it ${smoke}`);
+  }
   if (expect.fullRunExceedsSmoke || expect.docker) {
     clearSurefireReports(projectDir);
     const full = await mvnw(MAVEN_GOALS_FULL);
@@ -183,7 +194,7 @@ function expectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  for (const key of ['fullRunExceedsSmoke', 'docker']) {
+  for (const key of ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke']) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;

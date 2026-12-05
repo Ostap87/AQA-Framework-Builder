@@ -105,10 +105,13 @@ describe('configuration options: ConfigLoader branches', () => {
     expect(src).not.toContain('com.typesafe');
   });
 
-  it('owner: ConfigFactory.create(ProjectConfig.class, Map.of("env", env))', () => {
+  it('owner: env is set on a private factory (works without -Denv, no imports map)', () => {
     const tree = treeOf('single', { config: ['owner'] });
     const src = text(tree, LOADER);
-    expect(src).toContain('ConfigFactory.create(ProjectConfig.class, Map.of("env", env))');
+    expect(src).toContain('ConfigFactory.newInstance()');
+    expect(src).toContain('factory.setProperty("env", env)');
+    expect(src).toContain('factory.create(ProjectConfig.class)');
+    expect(src).not.toContain('ConfigFactory.create(ProjectConfig.class');
     expect(src).toContain('.getProperty(key)');
     const projectConfig = text(tree, 'src/main/java/com/example/demo/core/config/ProjectConfig.java');
     expect(projectConfig).toContain('interface ProjectConfig extends Accessible');

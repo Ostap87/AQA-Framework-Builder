@@ -35,9 +35,12 @@ public final class SerenityPicoObjectFactory implements ObjectFactory {
 
     @Override
     public void stop() {
-        pico.stop();
-        prepared.clear();
-        Serenity.done(false);
+        try {
+            pico.stop();
+        } finally {
+            prepared.clear();
+            Serenity.done(false);
+        }
     }
 
     @Override
