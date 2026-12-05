@@ -47,6 +47,34 @@ describe('resolve', () => {
     expect(find(resolve(catalog, s, { 'rest-assured': 'newer' }), 'rest-assured')?.variant.version).toBe('7.0.0');
   });
 
+  describe('Log4j 2 logging backend', () => {
+    const artifactsOf = (r: ReturnType<typeof resolve>, id: string) => find(r, id)?.variant.artifacts ?? [];
+
+    it('log4j2 imports log4j-bom 2.26.1 and adds the SLF4J 2 bridge and log4j-core without versions', () => {
+      const r = resolve(catalog, sel('junit6', { logging: ['log4j2'] }));
+      expect(find(r, 'log4j2')?.variant.version).toBe('2.26.1');
+      const arts = artifactsOf(r, 'log4j2');
+      expect(arts.find((a) => a.artifactId === 'log4j-bom')).toMatchObject({ groupId: 'org.apache.logging.log4j', scope: 'import', type: 'pom' });
+      for (const id of ['log4j-slf4j2-impl', 'log4j-core']) {
+        const a = arts.find((x) => x.artifactId === id);
+        expect(a).toMatchObject({ groupId: 'org.apache.logging.log4j', scope: 'compile' });
+        expect(a?.version).toBeUndefined();
+      }
+      expect(arts.find((a) => a.artifactId === 'slf4j-api')).toMatchObject({ groupId: 'org.slf4j', version: '2.0.20' });
+      expect(arts.some((a) => a.artifactId === 'logback-classic')).toBe(false);
+    });
+
+    it('the previous variant is the 2.25.6 LTS line', () => {
+      const r = resolve(catalog, sel('junit6', { logging: ['log4j2'] }), { log4j2: 'previous' });
+      expect(find(r, 'log4j2')?.variant.version).toBe('2.25.6');
+    });
+
+    it('log4j2 and slf4j-logback cannot both be selected (single-select step)', () => {
+      const problems = validateSelection(catalog, sel('junit6', { logging: ['log4j2', 'slf4j-logback'] }));
+      expect(problems.length).toBeGreaterThan(0);
+    });
+  });
+
   it('auto-includes aspectj for allure and jackson2 for rest-assured', () => {
     const r = resolve(catalog, sel('junit6', { reports: ['allure'], api: ['rest-assured'] }));
     expect(find(r, 'aspectj')?.auto).toBe(true);

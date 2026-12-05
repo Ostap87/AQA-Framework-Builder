@@ -1,0 +1,47 @@
+{
+  "project": {
+    "name": "Logging Log4j2 Cucumber JUnit5",
+    "artifactId": "logging-log4j2-cucumber-junit5-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.log4jcucumber",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Log4j 2 logging with Cucumber and Allure on JUnit 5 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "log4j2"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 22,
+    "smokeTestsMax": 22
+  }
+}

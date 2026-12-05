@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "Logging Log4j2 Excel JUnit6",
+    "artifactId": "logging-log4j2-excel-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.log4jexcel",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Log4j 2 logging with Excel test data (Apache POI log4j-api alignment) on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "data-excel"
+    ],
+    "logging": [
+      "log4j2"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 23,
+    "smokeTestsMax": 23
+  }
+}

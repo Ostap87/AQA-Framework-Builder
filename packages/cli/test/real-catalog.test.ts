@@ -53,6 +53,7 @@ const SLICE_IDS = [
   'karate',
   'lettuce',
   'liquibase',
+  'log4j2',
   'mariadb',
   'mongodb',
   'mssql',

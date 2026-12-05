@@ -15,8 +15,15 @@ import java.io.InputStream;
 import java.nio.file.Files;
 {{/if}}
 import java.nio.file.Path;
+{{#if has.allure}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+{{else}}
+{{#unless has.log4j2}}
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+{{/unless}}
+{{/if}}
 import org.slf4j.MDC;
 
 /**
@@ -35,7 +42,13 @@ public final class TestLog {
     /** MDC key with the path of the log file of the running test, read by the per-test appender. */
     public static final String TEST_LOG_FILE_KEY = "testLogFile";
 
+{{#if has.allure}}
     private static final Logger LOG = LoggerFactory.getLogger("testlog");
+{{else}}
+{{#unless has.log4j2}}
+    private static final Logger LOG = LoggerFactory.getLogger("testlog");
+{{/unless}}
+{{/if}}
     private static volatile boolean levelsApplied;
 
     private TestLog() {
@@ -58,10 +71,11 @@ public final class TestLog {
     }
 
     /**
-     * Ends the log of the current test: closes its file{{#if has.allure}}, attaches it to the Allure report as "Test log"{{/if}}
-     * and clears the MDC keys. Without a started log it does nothing.
+     * Ends the log of the current test: {{#unless has.log4j2}}closes its file, {{/unless}}{{#if has.allure}}attaches it to the Allure report as "Test log" and {{/if}}clears the MDC keys.
+     * Without a started log it does nothing.
      */
     public static void finish() {
+{{#if has.allure}}
         String file = MDC.get(TEST_LOG_FILE_KEY);
         try {
             if (file != null) {
@@ -69,14 +83,29 @@ public final class TestLog {
                 // Logback closes the per-test file when it sees this marker, so open files do not pile up.
                 LOG.info(ClassicConstants.FINALIZE_SESSION_MARKER, "End of the test log");
 {{/unless}}
-{{#if has.allure}}
                 attach(Path.of(file));
-{{/if}}
             }
         } finally {
             MDC.remove(TEST_LOG_FILE_KEY);
             MDC.remove(TEST_NAME_KEY);
         }
+{{else}}
+{{#unless has.log4j2}}
+        try {
+            if (MDC.get(TEST_LOG_FILE_KEY) != null) {
+                // Logback closes the per-test file when it sees this marker, so open files do not pile up.
+                LOG.info(ClassicConstants.FINALIZE_SESSION_MARKER, "End of the test log");
+            }
+        } finally {
+            MDC.remove(TEST_LOG_FILE_KEY);
+            MDC.remove(TEST_NAME_KEY);
+        }
+{{else}}
+        // Log4j 2 closes the per-test file by itself: the routing appender purges it after it has been idle.
+        MDC.remove(TEST_LOG_FILE_KEY);
+        MDC.remove(TEST_NAME_KEY);
+{{/unless}}
+{{/if}}
     }
 {{#if has.allure}}
 

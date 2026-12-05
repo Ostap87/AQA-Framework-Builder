@@ -15,12 +15,12 @@ details:
     Why chosen: SLF4J is the common logging facade, and Logback 1.6 is the current line (1.5 is
     legacy; 1.6.0 is a drop-in replacement for 1.5.x). Both are actively maintained and free:
     SLF4J under MIT, Logback dual-licensed under EPL-2.0 / LGPL-2.1. Logback needs Java 11 or newer.
-    When not: your organisation has standardised on Log4j 2 (2.26.x) as the logging backend.
+    When not: your organisation has standardised on Log4j 2 (2.26.x): choose the alternative SLF4J + Log4j 2 (log4j2) option.
   uk: >-
     Чому обирають: SLF4J — загальноприйнятий фасад логування, а Logback 1.6 — актуальна лінія (1.5 —
     legacy; 1.6.0 замінює 1.5.x без змін у коді). Обидві бібліотеки активно підтримуються й безкоштовні:
     SLF4J — під MIT, Logback — під подвійною ліцензією EPL-2.0 / LGPL-2.1. Logback потребує Java 11
-    або новішої. Коли не підходить: у вашій організації стандартом є Log4j 2 (2.26.x).
+    або новішої. Коли не підходить: у вашій організації стандартом є Log4j 2 (2.26.x) — оберіть альтернативу SLF4J + Log4j 2 (log4j2).
 status: active
 pricing:
   model: free

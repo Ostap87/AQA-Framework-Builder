@@ -201,3 +201,44 @@ describe('LoggingSmokeTest', () => {
     expect([...tree.keys()].some((p) => /TestLog\.java|LogLevels\.java|LoggingSmokeTest\.java/.test(p))).toBe(false);
   });
 });
+
+describe('Log4j 2 backend', () => {
+  const LOG4J = { logging: ['log4j2'] };
+
+  it('generates log4j2-test.xml and no logback-test.xml', () => {
+    const tree = treeOf(LOG4J);
+    expect(tree.has('src/test/resources/log4j2-test.xml')).toBe(true);
+    expect(tree.has('src/test/resources/logback-test.xml')).toBe(false);
+    expect(tree.has(`${MAIN}/core/logging/TestLogFileDiscriminator.java`)).toBe(false);
+  });
+
+  it('log4j2-test.xml has the console, run.log (not appended) and a routing appender on ctx:testLogFile', () => {
+    const xml = text(treeOf(LOG4J), 'src/test/resources/log4j2-test.xml');
+    expect(xml).toContain('%X{testName}');
+    expect(xml).toContain('target/logs/run.log');
+    expect(xml).toContain('append="false"');
+    expect(xml).toContain('<Routing');
+    expect(xml).toContain('${ctx:testLogFile}');
+    expect(xml).toContain('IdlePurgePolicy');
+    expect(xml).toContain('com.example.demo');
+  });
+
+  it('LogLevels uses Configurator.setLevel on the base package', () => {
+    const src = text(treeOf(LOG4J), LOG_LEVELS);
+    expect(src).toContain('Configurator.setLevel(LOGGER_NAME, level)');
+    expect(src).toContain('LOGGER_NAME = "com.example.demo"');
+    expect(src).not.toContain('ch.qos.logback');
+  });
+
+  it.each([
+    ['no Allure', { reports: [] }],
+    ['Allure', { reports: ['allure'] }],
+  ])('TestLog has no Logback code and no dead code (%s)', (_n, extra) => {
+    const src = text(treeOf({ ...LOG4J, ...extra }), TEST_LOG);
+    expect(src).not.toMatch(/ch\.qos|FINALIZE_SESSION_MARKER|ClassicConstants/);
+    expect(src).not.toMatch(/if \(file != null\) \{\s*\}/);
+    if (!('reports' in extra) || extra.reports.length === 0) {
+      expect(src).not.toMatch(/Logger|LoggerFactory|LOG/);
+    }
+  });
+});
