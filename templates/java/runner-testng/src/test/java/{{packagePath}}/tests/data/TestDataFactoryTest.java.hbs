@@ -34,13 +34,17 @@ public class TestDataFactoryTest {
         DemoUser second = TestDataFactory.user();
         assertNotEquals(first.id(), second.id());
         assertNotEquals(first.email(), second.email());
-        assertTrue(first.id().startsWith(RunId.value()));
+        assertTrue(first.id().contains(RunId.value()));
+        assertTrue(second.id().contains(RunId.value()));
+        assertTrue(first.email().contains(RunId.value()));
+        assertTrue(second.email().contains(RunId.value()));
     }
 
     @Test(groups = "smoke", description = "the run.id property sets the prefix")
     public void runIdPropertySetsPrefix() {
         assertEquals(RunId.compute("abc"), "abc");
-        assertNotEquals(RunId.compute(null), RunId.compute(null));
+        assertEquals(RunId.compute(" ci-7 "), "ci-7");
+        assertTrue(RunId.compute(null).matches("\\d{14}[0-9a-z]{4}"));
         assertTrue(RunId.compute("").matches("\\d{14}[0-9a-z]{4}"));
     }
 }

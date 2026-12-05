@@ -44,10 +44,12 @@ public final class TeardownRegistry {
             }
         }
         AssertionError error = null;
+        boolean interrupted = false;
         for (Entry entry : pending) {
             try {
                 entry.action().run();
             } catch (Throwable failure) {
+                interrupted |= failure instanceof InterruptedException || failure.getCause() instanceof InterruptedException;
                 String message = "Teardown failed: " + entry.description() + " (" + failure + ")";
                 if (error == null) {
                     error = new AssertionError(message, failure);
@@ -55,6 +57,9 @@ public final class TeardownRegistry {
                     error.addSuppressed(new AssertionError(message, failure));
                 }
             }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
         if (error != null) {
             throw error;

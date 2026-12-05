@@ -404,8 +404,10 @@ Every test creates the data it needs and removes it afterwards, so tests can run
 against one system without depending on each other. The classes are in `{{project.basePackage}}.core.data`.
 
 - **Unique values.** Never hard-code names, e-mail addresses or ids that the system requires to be unique. Call
-  `TestDataFactory.uniqueId("order")` or `TestDataFactory.user()`: every value starts with the run id
-  (`RunId.value()`) and ends with a counter, so two tests of one run, and two runs, get different values.
+  `TestDataFactory.uniqueId("order")` or `TestDataFactory.user()`. Every id has the form
+  `<runId>-<entity>-<n>` (`RunId.value()` plus a counter), so two tests of one run, and two runs, get different ids.
+  The e-mail address of `user()` is derived from that id (`<id>@example.test`), so it is unique too. Names are
+  display values and may repeat: never use a name as a key.
 - **Run id.** By default the run id is a timestamp plus four random characters. Set it with `-Drun.id=<value>`
   (for example the CI build number) to find the data of one run in the system under test.
 - **Own the data.** A test creates its data in the test, not in a shared fixture, and never relies on data
