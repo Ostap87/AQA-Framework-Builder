@@ -1,0 +1,77 @@
+id: smallrye-config
+step: config
+name: SmallRye Config
+summary:
+  en: >-
+    SmallRye Config (an implementation of MicroProfile Config) as the file layer of ConfigLoader. It reads the same
+    config/<env>.properties file; -D and the environment variable still win over the file.
+  uk: >-
+    SmallRye Config (реалізація MicroProfile Config) як шар файлів у ConfigLoader. Читає той самий файл config/<env>.properties;
+    -D і змінна середовища, як і раніше, мають перевагу над файлом.
+details:
+  en: >-
+    Why chosen: your production code already uses MicroProfile Config or Quarkus, and the tests should read configuration the same
+    way (the MicroProfile Config API). ConfigLoader builds the config with SmallRyeConfigBuilder over one
+    PropertiesConfigSource on config/<env>.properties and adds no default sources, so the precedence stays in ConfigLoader and
+    SmallRye does not read system properties, environment variables or META-INF files itself. 4.3.0 (current) and 3.18.3 (previous)
+    both need Java 17; Apache-2.0. Both lines depend on jboss-logging 3.6.3.Final in smallrye-config but on 3.6.0.Final in
+    smallrye-common-function, which fails the dependency convergence check; the project manages jboss-logging 3.6.3.Final (the same
+    version as Hibernate ORM). Only one file layer per project: it cannot be combined with Typesafe Config or Owner. When not: you
+    need no MicroProfile features (the default loader is enough) or you want nested HOCON files (Typesafe Config).
+  uk: >-
+    Чому обирають: ваш робочий код уже використовує MicroProfile Config або Quarkus, і тести мають читати конфігурацію так само
+    (API MicroProfile Config). ConfigLoader будує конфігурацію через SmallRyeConfigBuilder з одним
+    PropertiesConfigSource над config/<env>.properties і не додає джерел за замовчуванням, тож порядок пріоритетів лишається в
+    ConfigLoader, а SmallRye сама не читає системні властивості, змінні середовища чи файли META-INF. 4.3.0 (поточна) і 3.18.3
+    (попередня) потребують Java 17; Apache-2.0. Обидві лінійки залежать від jboss-logging 3.6.3.Final у smallrye-config, але від
+    3.6.0.Final у smallrye-common-function, що ламає перевірку збіжності залежностей; проєкт керує версією jboss-logging 3.6.3.Final
+    (тією самою, що й Hibernate ORM). Лише один шар файлів на проєкт: не поєднується з Typesafe Config і Owner. Коли не підходить:
+    можливості MicroProfile не потрібні (достатньо типового завантажувача) або потрібні вкладені файли HOCON (Typesafe Config).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [typesafe-config, owner]
+    reason:
+      en: A project has one configuration file layer; SmallRye Config cannot be combined with Typesafe Config or Owner.
+      uk: У проєкті один шар файлів конфігурації; SmallRye Config не поєднується з Typesafe Config і Owner.
+    fixStep: config
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 4.3.0
+    artifacts:
+      - groupId: io.smallrye.config
+        artifactId: smallrye-config
+        scope: compile
+      # smallrye-config 4.3.0 wants jboss-logging 3.6.3.Final while smallrye-common-function brings 3.6.0.Final; the enforcer's
+      # convergence rule fails on that. This pin (managedOnly) is identical to the one of Hibernate ORM (identical coordinates
+      # are written once).
+      - groupId: org.jboss.logging
+        artifactId: jboss-logging
+        version: 3.6.3.Final
+        scope: compile
+        managedOnly: true
+  - label: previous
+    version: 3.18.3
+    artifacts:
+      - groupId: io.smallrye.config
+        artifactId: smallrye-config
+        scope: compile
+      # Same convergence problem and the same pin as 4.3.0.
+      - groupId: org.jboss.logging
+        artifactId: jboss-logging
+        version: 3.6.3.Final
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/smallrye/config/smallrye-config/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/smallrye/config/smallrye-config/4.3.0/smallrye-config-4.3.0.pom
+  - https://repo1.maven.org/maven2/io/smallrye/config/smallrye-config/3.18.3/smallrye-config-3.18.3.pom
+  - https://smallrye.io/smallrye-config/
+docsUrl: https://smallrye.io/smallrye-config/

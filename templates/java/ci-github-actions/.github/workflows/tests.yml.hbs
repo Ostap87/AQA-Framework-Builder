@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       env:
-        description: Environment (config/<env>.properties)
+        description: Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})
         type: choice
         options:
 {{#each project.environments}}

@@ -59,7 +59,9 @@ class UserLifecycleTest extends BaseTest {
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static volatile String createdUserId;
 
-    private final TeardownRegistry teardown = TeardownRegistry.forCurrentThread();
+    // One registry per test instance: TestNG creates every instance on the main thread, so forCurrentThread() here would share one
+    // registry between tests that run in parallel and a drain could run another test's cleanup.
+    private final TeardownRegistry teardown = new TeardownRegistry();
 
 {{#if has.testng}}
     @AfterMethod(alwaysRun = true)

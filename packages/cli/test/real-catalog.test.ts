@@ -18,6 +18,7 @@ const SLICE_IDS = [
   'data-json',
   'data-yaml',
   'datafaker',
+  'dotenv',
   'easy-random',
   'flyway',
   'flyway-mysql',
@@ -55,6 +56,7 @@ const SLICE_IDS = [
   'mysql',
   'okhttp',
   'oracle',
+  'owner',
   'pact',
   'playwright',
   'playwright-api',
@@ -66,6 +68,7 @@ const SLICE_IDS = [
   'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'smallrye-config',
   'spring-jdbc',
   'sqlite',
   'stagehand',
@@ -77,6 +80,7 @@ const SLICE_IDS = [
   'testcontainers-oracle',
   'testcontainers-postgresql',
   'testng',
+  'typesafe-config',
   'webdrivermanager',
 ];
 
@@ -87,7 +91,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 71 slice options', async () => {
+  it('contains exactly the 75 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -96,8 +100,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const stepFiles = readdirSync(join(catalogDir, 'steps')).filter((f) => f.endsWith('.yaml'));
     expect(stepFiles.length).toBe(catalog.steps.length);
-    // The Configuration step is added empty (Plan 3c2, Task 1); its options follow in Task 5.
-    for (const step of catalog.steps.filter((s) => s.id !== 'config')) {
+    for (const step of catalog.steps) {
       expect(catalog.options.filter((o) => o.step === step.id), step.id).not.toHaveLength(0);
     }
   });
@@ -274,11 +277,13 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
+      // Classes of the libraries themselves that the configuration options name (Typesafe Config and Owner); not generated.
+      const libraryClasses = new Set(['ConfigFactory']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {
           for (const name of text.match(/\b[A-Z][A-Za-z]*(?:Test|Factory|Page)\b|\bApiClient\b/g) ?? []) {
-            expect(generated.has(name), `${option.id} mentions ${name}`).toBe(true);
+            expect(generated.has(name) || libraryClasses.has(name), `${option.id} mentions ${name}`).toBe(true);
           }
         }
       }

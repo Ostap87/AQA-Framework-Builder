@@ -1,0 +1,52 @@
+{
+  "project": {
+    "name": "Config Typesafe Serenity JUnit6",
+    "artifactId": "config-typesafe-serenity-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.configtypesafeserenity",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Typesafe Config with Serenity BDD 5.4.2 (which brings Typesafe Config 1.4.5) on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "serenity"
+    ],
+    "web": [
+      "selenium",
+      "webdrivermanager"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "typesafe-config"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

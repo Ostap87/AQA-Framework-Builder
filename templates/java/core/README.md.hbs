@@ -161,15 +161,11 @@ All versions are defined once, in the root `pom.xml` (`<properties>`, `<dependen
 Each environment has its own file under `src/main/resources/config/`{{#if root.children.length}} of the framework core module{{/if}}:
 
 {{#each project.environments}}
-- `{{this}}`: `config/{{this}}.properties`
+- `{{this}}`: `config/{{this}}.{{#if @root.has.typesafeConfig}}conf{{else}}properties{{/if}}`
 {{/each}}
 
-Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in this order, the first
-non-blank one wins:
-
-1. JVM system property: `-Dbase.url=https://...`
-2. Environment variable, upper case with underscores: `BASE_URL`
-3. The selected `config/<env>.properties` file
+Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
+[Configuration precedence](#configuration-precedence) below.
 
 Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
@@ -194,8 +190,47 @@ always checks the embedded demo application.
 {{/if}}
 {{/if}}
 
-Never put secrets into the properties files or the repository. Provide them as environment variables (locally,
-for example from a git-ignored `.env` file based on `.env.example`; in CI from the secret store).
+Never put secrets into the {{#if has.typesafeConfig}}`.conf`{{else}}properties{{/if}} files or the repository. Provide them as environment variables (locally,
+{{#if has.dotenv}}
+in the git-ignored `.env` file based on `.env.example`, which `ConfigLoader` reads; in CI from the secret store).
+{{else}}
+for example from a git-ignored `.env` file based on `.env.example` that your shell or IDE loads; `ConfigLoader` does not read `.env` itself; in CI from the secret store).
+{{/if}}
+
+## Configuration precedence
+
+`ConfigLoader` looks a key up in this order; the first non-blank value wins:
+
+1. JVM system property: `-Dbase.url=https://...`
+2. Environment variable, upper case with underscores: `BASE_URL`
+{{#if has.dotenv}}
+3. The git-ignored `.env` file, with the same name as the environment variable (`BASE_URL=https://...`). The file is optional. In a
+   multi-module project Maven runs the tests in a module directory, so `ConfigLoader` searches the working directory and then its
+   parent directories, up to the project root (the directory with `mvnw`), and uses the first `.env` it finds.
+4. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file
+{{else}}
+3. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file
+{{/if}}
+
+`tests.config.ConfigPrecedenceTest` (smoke) checks that a key defined only in the file is resolved and that `-D` overrides it.
+{{#if has.typesafeConfig}}
+
+The file layer is Typesafe Config: `ConfigLoader` parses `config/<env>.conf` (HOCON) with `ConfigFactory` and reads a key with
+`hasPath` / `getString`. Write values as quoted strings; numbers and booleans may stay unquoted. A key that is not a valid HOCON
+path is treated as absent.
+{{/if}}
+{{#if has.smallryeConfig}}
+
+The file layer is SmallRye Config: `ConfigLoader` builds a `SmallRyeConfig` with one `PropertiesConfigSource` over
+`config/<env>.properties` and no default sources, so SmallRye itself does not read system properties or environment variables; the
+order above is kept by `ConfigLoader`.
+{{/if}}
+{{#if has.ownerConfig}}
+
+The file layer is Owner: the interface `ProjectConfig` (package `{{project.basePackage}}.core.config`) has
+`@Sources("classpath:config/${env}.properties")`, and `ConfigLoader` creates it with `ConfigFactory.create`. Add typed accessors to
+`ProjectConfig` if you want them. Owner has not had a release since June 2020.
+{{/if}}
 
 {{#if has.multiWeb}}
 ## Several web engines

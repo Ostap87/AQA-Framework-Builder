@@ -537,6 +537,45 @@ describe('resolve', () => {
   });
 });
 
+describe('configuration file layers', () => {
+  const issues = (config: string[]) =>
+    validateSelection(catalog, sel('junit6', { config })).filter((i) => i.code === 'SELECTED_DISABLED');
+
+  it('typesafe-config, smallrye-config and owner conflict pairwise', () => {
+    const layers = ['typesafe-config', 'smallrye-config', 'owner'];
+    for (const a of layers) {
+      for (const b of layers.filter((x) => x !== a)) {
+        expect(issues([a, b]).map((i) => i.optionId), `${a} + ${b}`).toContain(a);
+      }
+      expect(issues([a]), a).toEqual([]);
+      expect(issues([a, 'dotenv']), `${a} + dotenv`).toEqual([]);
+    }
+  });
+
+  it('every conflict reason is given in en and uk and points to the config step', () => {
+    const states = evaluate(catalog, sel('junit6', { config: ['owner'] }));
+    for (const id of ['typesafe-config', 'smallrye-config']) {
+      const state = states[id];
+      expect(state?.state, id).toBe('disabled');
+      if (state?.state !== 'disabled') throw new Error('unreachable');
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'config' });
+      expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+      expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('dotenv is a default; the three file layers are not', () => {
+    expect(defaultSelection(catalog, project).choices['config']).toEqual(['dotenv']);
+  });
+
+  it('owner is deprecated with the warning note in en and uk', () => {
+    const owner = catalog.options.find((o) => o.id === 'owner')!;
+    expect(owner.status).toBe('deprecated');
+    expect(owner.deprecatedNote?.en.length).toBeGreaterThan(10);
+    expect(owner.deprecatedNote?.uk.length).toBeGreaterThan(10);
+  });
+});
+
 describe('pickVariant', () => {
   const option = {
     id: 'x',

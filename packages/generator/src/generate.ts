@@ -196,6 +196,13 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Handlebars-friendly alias of the `easy-random` option id (`has.easyRandom`).
   if (has['easy-random']) has['easyRandom'] = true;
 
+  // Handlebars-friendly aliases of the configuration library option ids (`has.typesafeConfig`, `has.smallryeConfig`, `has.ownerConfig`).
+  if (has['typesafe-config']) has['typesafeConfig'] = true;
+  if (has['smallrye-config']) has['smallryeConfig'] = true;
+  if (has['owner']) has['ownerConfig'] = true;
+  // Derived flag: a configuration library replaces the file layer of ConfigLoader (any of the three).
+  if (has['typesafe-config'] || has['smallrye-config'] || has['owner']) has['configLayer'] = true;
+
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();
   const here = (module: ModuleNode): Record<string, boolean> => {

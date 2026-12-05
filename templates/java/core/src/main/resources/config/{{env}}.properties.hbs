@@ -1,3 +1,4 @@
+{{#unless has.typesafeConfig}}
 # Configuration of the "{{env}}" environment, selected with -Denv={{env}}.
 # Any key can be overridden with -D<key>=<value> or an environment variable
 # (base.url -> BASE_URL). Keep secrets out of this file: use environment variables.
@@ -43,3 +44,4 @@ mongo.uri=
 # Redis URI, for example redis://host:6379. Set REDIS_URI as an environment variable (or -Dredis.uri=...); never write a password into this file.
 redis.uri=
 {{/if}}
+{{/unless}}

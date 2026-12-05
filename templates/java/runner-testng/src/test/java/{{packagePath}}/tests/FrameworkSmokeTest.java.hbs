@@ -27,7 +27,7 @@ public class FrameworkSmokeTest extends BaseTest {
 
     @Test(groups = "smoke", description = "reads the selected environment's configuration file")
     public void readsSelectedEnvironmentFile() throws IOException {
-        assertEquals(selectedEnvironmentFile().getProperty("env.name"), Config.env());
+        assertEquals(envNameInFile(), Config.env());
         assertFalse(Config.baseUrl().isBlank());
     }
 {{#if project.includeExamples}}
@@ -45,16 +45,27 @@ public class FrameworkSmokeTest extends BaseTest {
 {{/if}}
 
     /**
-     * The selected environment's file, read directly: {@link ConfigLoader} would let a JVM property or an
+     * The {@code env.name} entry of the selected environment's file, read directly: {@link ConfigLoader} would let a JVM property or an
      * environment variable such as {@code ENV_NAME} on the host override the value checked here.
      */
-    private static Properties selectedEnvironmentFile() throws IOException {
+{{#if has.typesafeConfig}}
+    private static String envNameInFile() {
+        String resource = "config/" + Config.env() + ".conf";
+        return com.typesafe.config.ConfigFactory.parseResources(
+                        FrameworkSmokeTest.class.getClassLoader(),
+                        resource,
+                        com.typesafe.config.ConfigParseOptions.defaults().setAllowMissing(false))
+                .getString("env.name");
+    }
+{{else}}
+    private static String envNameInFile() throws IOException {
         String resource = "config/" + Config.env() + ".properties";
         try (InputStream in = FrameworkSmokeTest.class.getClassLoader().getResourceAsStream(resource)) {
             assertNotNull(in, resource + " is not on the classpath");
             Properties properties = new Properties();
             properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-            return properties;
+            return properties.getProperty("env.name");
         }
     }
+{{/if}}
 }

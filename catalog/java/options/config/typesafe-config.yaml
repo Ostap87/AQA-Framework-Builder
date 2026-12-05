@@ -1,0 +1,67 @@
+id: typesafe-config
+step: config
+name: Typesafe Config
+summary:
+  en: >-
+    Typesafe Config (HOCON) as the file layer of ConfigLoader: the environment files are config/<env>.conf instead of
+    config/<env>.properties. The keys are the same, and -D and the environment variable still win over the file.
+  uk: >-
+    Typesafe Config (HOCON) як шар файлів у ConfigLoader: файли середовищ — config/<env>.conf замість config/<env>.properties.
+    Ключі ті самі, а -D і змінна середовища, як і раніше, мають перевагу над файлом.
+details:
+  en: >-
+    Why chosen: HOCON allows comments, nested objects and substitutions in the environment files, and the library has no
+    dependencies. The generator writes config/dev.conf, config/stage.conf and so on from the same keys as the properties files,
+    with the values quoted; the keys keep their dotted form (base.url is read as the path base.url). ConfigLoader.find(key) reads
+    the file with ConfigFactory.parseResources and hasPath/getString, and treats a missing, null or non-string value as absent, so
+    a key that is not a valid HOCON path (for example one with a space) does not fail the lookup. The typed Config class does not
+    change. 1.4.10 has zero dependencies, bytecode 8, Apache-2.0. Serenity BDD 5.4.2 brings Typesafe Config 1.4.5; the project
+    manages 1.4.10 for both, so the dependency convergence check stays green. Only one file layer per project: it cannot be
+    combined with SmallRye Config or Owner. When not: you want plain properties files that any tool can edit (keep the default or
+    use SmallRye Config).
+  uk: >-
+    Чому обирають: HOCON дозволяє коментарі, вкладені об'єкти та підстановки у файлах середовищ, а бібліотека не має залежностей.
+    Генератор створює config/dev.conf, config/stage.conf тощо з тих самих ключів, що й файли properties, зі значеннями в лапках;
+    ключі зберігають крапкову форму (base.url читається як шлях base.url). ConfigLoader.find(key) читає файл через
+    ConfigFactory.parseResources та hasPath/getString і вважає відсутнім значення, якого немає, яке null або не є рядком, тож ключ,
+    що не є коректним шляхом HOCON (наприклад, з пробілом), не ламає пошук. Типізований клас Config не змінюється. 1.4.10 не має
+    залежностей, байткод 8, Apache-2.0. Serenity BDD 5.4.2 приносить Typesafe Config 1.4.5; проєкт керує версією 1.4.10 для обох, тож
+    перевірка збіжності залежностей лишається зеленою. Лише один шар файлів на проєкт: не поєднується з SmallRye Config і Owner.
+    Коли не підходить: потрібні прості файли properties, які редагує будь-який інструмент (залиште типовий варіант або оберіть
+    SmallRye Config).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [smallrye-config, owner]
+    reason:
+      en: A project has one configuration file layer; Typesafe Config cannot be combined with SmallRye Config or Owner.
+      uk: У проєкті один шар файлів конфігурації; Typesafe Config не поєднується з SmallRye Config і Owner.
+    fixStep: config
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.4.10
+    artifacts:
+      - groupId: com.typesafe
+        artifactId: config
+        scope: compile
+      # The library is itself an entry of dependencyManagement, which would already force 1.4.10 over the 1.4.5 that Serenity BDD
+      # 5.4.2 brings; the explicit pin states the intent and is merged with the entry above (identical coordinates are written once).
+      - groupId: com.typesafe
+        artifactId: config
+        version: 1.4.10
+        scope: compile
+        managedOnly: true
+templates:
+  - config-typesafe
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/typesafe/config/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/typesafe/config/1.4.10/config-1.4.10.pom
+  - https://github.com/lightbend/config
+docsUrl: https://github.com/lightbend/config

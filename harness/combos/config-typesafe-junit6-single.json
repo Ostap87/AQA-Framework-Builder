@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "Config Typesafe JUnit6",
+    "artifactId": "config-typesafe-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.configtypesafe",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Typesafe Config (HOCON files) on JUnit 6 with JDBC, MongoDB and Jedis settings in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "jdbc",
+      "mongodb",
+      "jedis"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": [],
+    "config": [
+      "typesafe-config"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

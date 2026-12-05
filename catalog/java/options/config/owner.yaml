@@ -1,0 +1,61 @@
+id: owner
+step: config
+name: Owner
+summary:
+  en: >-
+    Owner (aeonbits), annotation-based configuration interfaces, as the file layer of ConfigLoader. It reads the same
+    config/<env>.properties file through a generated ProjectConfig interface. Not released since June 2020.
+  uk: >-
+    Owner (aeonbits) — інтерфейси конфігурації на анотаціях — як шар файлів у ConfigLoader. Читає той самий файл
+    config/<env>.properties через згенерований інтерфейс ProjectConfig. Не оновлювався з червня 2020 року.
+details:
+  en: >-
+    Why chosen: your team already writes Owner interfaces and wants to add typed accessors of its own. The generated ProjectConfig
+    extends Accessible and has @Sources("classpath:config/${env}.properties"); ConfigLoader creates it with
+    ConfigFactory.create(ProjectConfig.class, Map.of("env", env)) and looks keys up with getProperty(key), so the precedence (-D,
+    environment variable, file) and the typed Config class do not change. 1.0.12 is the last release (2020-06-06, bytecode for
+    Java 6, BSD-3-Clause, no dependencies); the repository still receives automated dependency updates only. The generated
+    smoke test runs with the Java version of the build step, and the framework builder's harness runs it on Java 21. When not: you
+    start a new project and want a maintained library (use SmallRye Config or Typesafe Config) or the default loader. Only one
+    file layer per project: it cannot be combined with Typesafe Config or SmallRye Config.
+  uk: >-
+    Чому обирають: ваша команда вже пише інтерфейси Owner і хоче додати власні типізовані методи. Згенерований ProjectConfig
+    розширює Accessible і має @Sources("classpath:config/${env}.properties"); ConfigLoader створює його через
+    ConfigFactory.create(ProjectConfig.class, Map.of("env", env)) і шукає ключі через getProperty(key), тож порядок пріоритетів (-D,
+    змінна середовища, файл) і типізований клас Config не змінюються. 1.0.12 — останній реліз (2020-06-06, байткод для Java 6,
+    BSD-3-Clause, без залежностей); репозиторій і далі отримує лише автоматичні оновлення залежностей. Згенерований smoke-тест
+    працює на версії Java зі кроку збірки, а harness конструктора запускає його на Java 21. Коли не підходить: ви починаєте новий
+    проєкт і хочете підтримувану бібліотеку (SmallRye Config або Typesafe Config) чи типовий завантажувач. Лише один шар файлів на
+    проєкт: не поєднується з Typesafe Config і SmallRye Config.
+status: deprecated
+deprecatedNote:
+  en: "⚠ Not maintained for a long time: the last release is 1.0.12 (June 2020)."
+  uk: "⚠ Давно не підтримується: останній реліз 1.0.12 (червень 2020)."
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+constraints:
+  - type: conflictsWith
+    options: [typesafe-config, smallrye-config]
+    reason:
+      en: A project has one configuration file layer; Owner cannot be combined with Typesafe Config or SmallRye Config.
+      uk: У проєкті один шар файлів конфігурації; Owner не поєднується з Typesafe Config і SmallRye Config.
+    fixStep: config
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.0.12
+    artifacts:
+      - groupId: org.aeonbits.owner
+        artifactId: owner
+        scope: compile
+templates:
+  - config-owner
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/aeonbits/owner/owner/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/aeonbits/owner/owner/1.0.12/owner-1.0.12.pom
+  - https://api.github.com/repos/matteobaccan/owner
+docsUrl: http://owner.aeonbits.org/

@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 public record DbConfig(String url, String user, String password) {
 
-    /** The settings of the selected environment (see {@code config/<env>.properties} and the environment variables). */
+    /** The settings of the selected environment (see <code>config/&lt;env&gt;.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}</code> and the environment variables). */
     public static DbConfig fromConfig() {
         return new DbConfig(Config.dbUrl(), Config.dbUser(), Config.dbPassword());
     }
