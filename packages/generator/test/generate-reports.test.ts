@@ -213,6 +213,39 @@ describe('Failure evidence: page source and one file per attempt', () => {
     expect(find(tree, '/ui/BrowserSession.java')).toContain('String pageSource()');
     expect(find(tree, '/ui/playwright/PlaywrightSession.java')).toContain('page.content()');
     expect(find(tree, '/ui/selenium/SeleniumSession.java')).toContain('getPageSource()');
-    expect(find(tree, '/tests/hooks/Hooks.java')).toContain('current.pageSource()');
+    expect(find(tree, '/tests/hooks/Hooks.java')).toContain('current::pageSource');
+  });
+
+  it('BDD hooks guard every piece of evidence and always stop the browser', () => {
+    for (const web of ['playwright', 'selenium', 'selenide']) {
+      const hooks = find(treeOf('single', { approach: ['cucumber'], web: [web] }), '/tests/hooks/Hooks.java');
+      expect(hooks, web).toContain('captureScreenshot(scenario');
+      expect(hooks, web).toContain('capturePageSource(scenario');
+      expect(hooks, web).toContain('scenario.log("Could not capture the page source: "');
+      expect(hooks, web).toContain('scenario.log("Could not capture the screenshot: "');
+      expect(hooks, web).not.toMatch(/^\s+(screenshot|pageSource)\(scenario, [^)]*(screenshot|getPageSource|source|content)\(/m);
+      expect(hooks, web).toMatch(/} finally {\s+[\w.]+\.(stop|quit|closeContext|quit)\(\);/);
+    }
+    const multi = find(treeOf('single', { approach: ['cucumber'], web: ['playwright', 'selenium'] }), '/tests/hooks/Hooks.java');
+    expect(multi).toContain('captureScreenshot(scenario, current::screenshot)');
+    expect(multi).toContain('capturePageSource(scenario, current::pageSource)');
+  });
+
+  it('README claims only what the project does', () => {
+    const readme = (choices: Record<string, string[]>) => text(treeOf('single', choices), 'README.md');
+    const apiOnly = readme({ web: [], api: ['rest-assured'] });
+    expect(apiOnly).not.toContain('page sources');
+    expect(apiOnly).not.toContain('Failure evidence');
+    const serenity = readme({ approach: ['serenity'], web: ['selenium'] });
+    expect(serenity).not.toContain('page sources');
+    const classic = readme({ web: ['playwright'] });
+    expect(classic).toContain('failure screenshots and page sources');
+    expect(classic).toContain('<Class>.<method>.html');
+    expect(classic).toContain('suppressed exception');
+    const bdd = readme({ approach: ['cucumber'], web: ['playwright'] });
+    expect(bdd).toContain('page-sources/<scenario>.html');
+    expect(bdd).not.toContain('<Class>.<method>');
+    expect(bdd).not.toContain('suppressed exception');
+    expect(bdd).toContain('scenario log');
   });
 });

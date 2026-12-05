@@ -183,7 +183,7 @@ describe('Selenide with Cucumber (single engine)', () => {
     const hooks = text(tree, `${TEST}/tests/hooks/Hooks.java`);
     expect(hooks).toContain('import com.example.demo.ui.selenide.SelenideFactory;');
     expect(hooks).toMatch(/@Before\("@ui"\)[\s\S]*SelenideFactory\.start\(\)/);
-    expect(hooks).toMatch(/@After\("@ui"\)[\s\S]*SelenideFactory\.screenshot\(\)[\s\S]*SelenideFactory\.quit\(\)/);
+    expect(hooks).toMatch(/@After\("@ui"\)[\s\S]*SelenideFactory::screenshot[\s\S]*SelenideFactory\.quit\(\)/);
     for (const content of [steps, hooks]) expect(content).not.toMatch(/DriverFactory|PlaywrightFactory/);
   });
 

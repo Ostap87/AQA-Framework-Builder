@@ -42,6 +42,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Supplier;
 {{/if}}
 {{#unless has.multiWeb}}
 {{#if here.selenium}}
@@ -101,14 +102,8 @@ public class Hooks {
         }
         try {
             if (scenario.isFailed()) {
-                byte[] png = current.screenshot();
-                if (png != null) {
-                    screenshot(scenario, png);
-                }
-                String html = current.pageSource();
-                if (html != null) {
-                    pageSource(scenario, html);
-                }
+                captureScreenshot(scenario, current::screenshot);
+                capturePageSource(scenario, current::pageSource);
             }
         } finally {
             current.stop();
@@ -135,8 +130,8 @@ public class Hooks {
         Page page = PlaywrightFactory.currentPage();
         try {
             if (scenario.isFailed() && page != null) {
-                screenshot(scenario, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
-                pageSource(scenario, page.content());
+                captureScreenshot(scenario, () -> page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+                capturePageSource(scenario, page::content);
             }
         } finally {
             PlaywrightFactory.closeContext();
@@ -160,8 +155,8 @@ public class Hooks {
         WebDriver driver = DriverFactory.current();
         try {
             if (scenario.isFailed() && driver != null) {
-                screenshot(scenario, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
-                pageSource(scenario, driver.getPageSource());
+                captureScreenshot(scenario, () -> ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+                capturePageSource(scenario, driver::getPageSource);
             }
         } finally {
             DriverFactory.quit();
@@ -179,11 +174,8 @@ public class Hooks {
     public void quitSelenide(Scenario scenario) {
         try {
             if (scenario.isFailed() && SelenideFactory.started()) {
-                byte[] png = SelenideFactory.screenshot();
-                if (png != null) {
-                    screenshot(scenario, png);
-                }
-                pageSource(scenario, WebDriverRunner.source());
+                captureScreenshot(scenario, SelenideFactory::screenshot);
+                capturePageSource(scenario, WebDriverRunner::source);
             }
         } finally {
             SelenideFactory.quit();
@@ -192,6 +184,29 @@ public class Hooks {
 {{/if}}
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
+
+    /** Evidence is best effort: a failure while collecting it is logged to the scenario and never thrown from the hook. */
+    private static void captureScreenshot(Scenario scenario, Supplier<byte[]> source) {
+        try {
+            byte[] png = source.get();
+            if (png != null) {
+                screenshot(scenario, png);
+            }
+        } catch (RuntimeException e) {
+            scenario.log("Could not capture the screenshot: " + e);
+        }
+    }
+
+    private static void capturePageSource(Scenario scenario, Supplier<String> source) {
+        try {
+            String html = source.get();
+            if (html != null) {
+                pageSource(scenario, html);
+            }
+        } catch (RuntimeException e) {
+            scenario.log("Could not capture the page source: " + e);
+        }
+    }
 
     private static void screenshot(Scenario scenario, byte[] png) {
         scenario.attach(png, "image/png", "Screenshot on failure");
