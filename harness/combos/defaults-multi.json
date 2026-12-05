@@ -32,6 +32,9 @@
     "assertions": [
       "assertj"
     ],
+    "data": [
+      "datafaker"
+    ],
     "logging": [
       "slf4j-logback"
     ],
@@ -43,8 +46,8 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 32,
-    "smokeTestsMax": 32,
+    "smokeTestsMin": 41,
+    "smokeTestsMax": 41,
     "fullRunExceedsSmoke": true
   }
 }

@@ -193,6 +193,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;
   if ((['data-json', 'data-yaml', 'data-csv', 'data-excel'] as const).some((id) => has[id])) has['dataSources'] = true;
+  // Handlebars-friendly alias of the `easy-random` option id (`has.easyRandom`).
+  if (has['easy-random']) has['easyRandom'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

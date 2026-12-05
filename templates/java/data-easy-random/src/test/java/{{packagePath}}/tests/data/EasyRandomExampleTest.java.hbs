@@ -1,0 +1,73 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.data;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/if}}
+
+import org.jeasy.random.EasyRandom;
+import org.jeasy.random.EasyRandomParameters;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** EasyRandom example: a populated object from one call; a seed in the parameters makes the values repeatable. */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("EasyRandom example")
+{{/unless}}
+{{#if has.testng}}public {{/if}}class EasyRandomExampleTest {
+
+    public static class Person {
+        private String name;
+        private int age;
+
+        public String getName() {
+            return name;
+        }
+
+        public int getAge() {
+            return age;
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "EasyRandom fills the fields of an object")
+    public void populatesFields() {
+{{else}}
+    @Test
+    @DisplayName("EasyRandom fills the fields of an object")
+    void populatesFields() {
+{{/if}}
+        Person person = new EasyRandom().nextObject(Person.class);
+        assertNotNull(person.getName());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the same seed gives the same object")
+    public void sameSeedGivesSameObject() {
+{{else}}
+    @Test
+    @DisplayName("the same seed gives the same object")
+    void sameSeedGivesSameObject() {
+{{/if}}
+        Person first = new EasyRandom(new EasyRandomParameters().seed(123L)).nextObject(Person.class);
+        Person second = new EasyRandom(new EasyRandomParameters().seed(123L)).nextObject(Person.class);
+{{#if has.testng}}
+        assertEquals(second.getName(), first.getName());
+        assertEquals(second.getAge(), first.getAge());
+{{else}}
+        assertEquals(first.getName(), second.getName());
+        assertEquals(first.getAge(), second.getAge());
+{{/if}}
+    }
+}
+{{/if}}

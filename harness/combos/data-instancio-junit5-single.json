@@ -1,0 +1,49 @@
+{
+  "project": {
+    "name": "Data Instancio JUnit5",
+    "artifactId": "data-instancio-junit5-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.datainstancio5",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Instancio 5.6.0 with instancio-junit on JUnit 5 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "instancio"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

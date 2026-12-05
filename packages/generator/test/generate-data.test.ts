@@ -161,7 +161,12 @@ describe('core test-data classes (R-P7: generated for every project)', () => {
 
 describe('Review Focus 1: a selection without data and config keys', () => {
   it('generates the old file set plus only the new data files', () => {
-    const withoutKeys = treeOf('multi');
+    // The catalog defaults now select datafaker, so build the selection by removing the two keys.
+    const base = defaultSelection(catalog, project);
+    const choices = { ...base.choices };
+    delete choices['data'];
+    delete choices['config'];
+    const withoutKeys = generate(resolve(catalog, { ...base, structure: 'multi', choices }), templates, META);
     const explicitEmpty = treeOf('multi', { data: [], config: [] });
     expect([...withoutKeys.keys()].sort()).toEqual([...explicitEmpty.keys()].sort());
     const added = [...withoutKeys.keys()].filter((p) => /\/core\/data\/|\/tests\/data\//.test(p));
@@ -200,7 +205,7 @@ describe('flags testData and dataSources', () => {
   function probe(id: string, step: string): string {
     const withOption: Catalog = { ...catalog, options: [...catalog.options, { ...synth(id, step), templates: ['probe'] }] };
     const base = defaultSelection(withOption, project);
-    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, [step]: [id] } };
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, data: [], [step]: [id] } };
     const files = { 'probe/PROBE.txt.hbs': 'testData={{#if has.testData}}yes{{else}}no{{/if}} dataSources={{#if has.dataSources}}yes{{else}}no{{/if}}' };
     const tree = generate(resolve(withOption, selection), withFiles(templates, files), META);
     return text(tree, 'PROBE.txt');
@@ -216,5 +221,79 @@ describe('flags testData and dataSources', () => {
 
   it('no data option sets neither flag', () => {
     expect(probe('dotenv', 'config')).toBe('testData=no dataSources=no');
+  });
+});
+
+describe('data generators: Datafaker, Instancio, EasyRandom', () => {
+  const variantOf = (runner: string, id: string, extra: string[] = []): { version: string; artifacts: string[] } | undefined => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = {
+      ...base,
+      structure: 'single',
+      choices: { ...base.choices, runner: [runner], data: [id, ...extra] },
+    };
+    const found = resolve(catalog, selection).options.find((o) => o.option.id === id);
+    return found && { version: found.variant.version, artifacts: found.variant.artifacts.map((a) => a.artifactId) };
+  };
+
+  it('instancio: 6.2.2 + instancio-junit for junit6, 6.2.2 core only for testng, 5.6.0 + instancio-junit for junit5', () => {
+    expect(variantOf('junit6', 'instancio')).toEqual({ version: '6.2.2', artifacts: ['instancio-core', 'instancio-junit', 'slf4j-api'] });
+    expect(variantOf('testng', 'instancio')).toEqual({ version: '6.2.2', artifacts: ['instancio-core', 'slf4j-api'] });
+    expect(variantOf('junit5', 'instancio')).toEqual({ version: '5.6.0', artifacts: ['instancio-core', 'instancio-junit', 'slf4j-api'] });
+  });
+
+  it('datafaker 2.7.0 current, 3.0.0 newer; easy-random 6.0.1 pins datafaker 2.7.0 and slf4j-api 2.0.20', () => {
+    const datafaker = catalog.options.find((o) => o.id === 'datafaker');
+    expect(datafaker?.default).toBe(true);
+    expect(datafaker?.versions.map((v) => [v.label, v.version])).toEqual([['current', '2.7.0'], ['newer', '3.0.0']]);
+    const easy = catalog.options.find((o) => o.id === 'easy-random')!;
+    expect(easy.versions[0]!.version).toBe('6.0.1');
+    const pins = easy.versions[0]!.artifacts.filter((a) => a.managedOnly).map((a) => `${a.artifactId}:${a.version}`);
+    expect(pins.sort()).toEqual(['datafaker:2.7.0', 'slf4j-api:2.0.20']);
+  });
+
+  const factory = (choices: Record<string, string[]>, runner = 'junit6'): string =>
+    text(treeOf('single', { runner: [runner], data: [], ...choices }), `${CORE_SINGLE}/TestDataFactory.java`);
+
+  it('TestDataFactory uses Faker only when datafaker is selected', () => {
+    expect(factory({})).not.toContain('Faker');
+    expect(factory({ data: ['datafaker'] })).toContain('Faker');
+    expect(factory({ data: ['instancio'] })).not.toContain('Faker');
+    expect(factory({ data: ['datafaker'] })).toContain('internet().emailAddress()');
+  });
+
+  it('with a generator the email is still derived from the unique id', () => {
+    expect(factory({ data: ['datafaker'] })).toContain('id + "." + mailbox + "@example.test"');
+  });
+
+  it('TestDataFactory.random: Instancio first, else EasyRandom, else absent', () => {
+    expect(factory({})).not.toContain('random(');
+    expect(factory({ data: ['datafaker'] })).not.toContain('random(');
+    expect(factory({ data: ['instancio'] })).toContain('Instancio.create(type)');
+    expect(factory({ data: ['easy-random'] })).toContain('new EasyRandom().nextObject(type)');
+    const both = factory({ data: ['instancio', 'easy-random'] });
+    expect(both).toContain('Instancio.create(type)');
+    expect(both).not.toContain('EasyRandom');
+  });
+
+  it('one smoke example per generator, tagged smoke', () => {
+    const tests = (choices: string[], runner: string): string[] =>
+      [...treeOf('single', { runner: [runner], data: choices }).keys()].filter((p) => p.includes('/tests/data/') && p.endsWith('ExampleTest.java'));
+    expect(tests([], 'junit6')).toEqual([]);
+    expect(tests(['datafaker', 'instancio', 'easy-random'], 'junit6').sort()).toEqual([
+      'src/test/java/com/example/demo/tests/data/DatafakerExampleTest.java',
+      'src/test/java/com/example/demo/tests/data/EasyRandomExampleTest.java',
+      'src/test/java/com/example/demo/tests/data/InstancioExampleTest.java',
+    ]);
+    const junit = treeOf('single', { runner: ['junit6'], data: ['instancio'] });
+    const src = text(junit, 'src/test/java/com/example/demo/tests/data/InstancioExampleTest.java');
+    expect(src).toContain('@ExtendWith(InstancioExtension.class)');
+    expect(src).toContain('@Seed(');
+    expect(src).toContain('@Tag("smoke")');
+    const ng = text(treeOf('single', { runner: ['testng'], data: ['instancio'] }), 'src/test/java/com/example/demo/tests/data/InstancioExampleTest.java');
+    expect(ng).toContain('.withSeed(');
+    expect(ng).toContain('groups = "smoke"');
+    expect(ng).not.toContain('InstancioExtension');
+    expect(ng).not.toContain('org.junit');
   });
 });

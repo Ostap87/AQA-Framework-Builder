@@ -1,0 +1,94 @@
+id: instancio
+step: data
+name: Instancio
+summary:
+  en: >-
+    Instancio, a generator of fully populated random objects (POJOs, records, collections) with
+    reproducible seeds. Adds TestDataFactory.random(Class) to the generated project.
+  uk: >-
+    Instancio — генератор повністю заповнених випадкових об'єктів (POJO, records, колекції) з
+    відтворюваними seed. Додає до згенерованого проєкту TestDataFactory.random(Class).
+details:
+  en: >-
+    Why chosen: one call creates a whole object graph, and a seed makes a failing run reproducible (the
+    seed is reported on failure). Apache-2.0. 6.2.2 needs Java 17; with JUnit 6 the project adds
+    instancio-junit (InstancioExtension and @Seed). 6.x instancio-junit requires JUnit 6, so JUnit 5 gets
+    the 5.6.0 line, which needs Java 8. There is no TestNG module on Maven Central: with TestNG only
+    instancio-core is added and the example sets the seed with Instancio.of(...).withSeed(...), which the
+    user guide describes for standalone use. Instancio 5.6.0 instancio-junit on JUnit 6 is not verified,
+    and is not offered. When both Instancio and EasyRandom are selected, TestDataFactory.random uses
+    Instancio. The project pins slf4j-api to 2.0.20, the highest version in use. When not: you only need a
+    few realistic fields; Datafaker is enough.
+  uk: >-
+    Чому обирають: один виклик створює цілий граф об'єктів, а seed робить невдалий запуск відтворюваним
+    (seed виводиться при падінні). Apache-2.0. 6.2.2 потребує Java 17; з JUnit 6 проєкт додає
+    instancio-junit (InstancioExtension і @Seed). instancio-junit 6.x вимагає JUnit 6, тому для JUnit 5
+    береться лінійка 5.6.0 (Java 8). Модуля для TestNG у Maven Central немає: з TestNG додається лише
+    instancio-core, а приклад задає seed через Instancio.of(...).withSeed(...), як описує посібник
+    користувача для автономного використання. instancio-junit 5.6.0 з JUnit 6 не перевірено й не
+    пропонується. Якщо обрано і Instancio, і EasyRandom, TestDataFactory.random використовує Instancio.
+    Проєкт фіксує slf4j-api на 2.0.20 — найвищій використовуваній версії. Коли не підходить: потрібно
+    лише кілька правдоподібних полів — досить Datafaker.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 6.2.2
+    requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: org.instancio
+        artifactId: instancio-core
+        scope: compile
+      - groupId: org.instancio
+        artifactId: instancio-junit
+        scope: test
+      # instancio-core 6.2.2 brings slf4j-api 2.0.20 while EasyRandom brings 2.0.18 and other libraries older lines. The
+      # enforcer's convergence rule fails on that; this pin (managedOnly) is the highest version in use.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+  - label: current
+    version: 6.2.2
+    requiresAnyOf: [testng]
+    artifacts:
+      # No TestNG module exists: instancio-core works standalone.
+      - groupId: org.instancio
+        artifactId: instancio-core
+        scope: compile
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+  - label: previous
+    version: 5.6.0
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: org.instancio
+        artifactId: instancio-core
+        scope: compile
+      - groupId: org.instancio
+        artifactId: instancio-junit
+        scope: test
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - data-instancio
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/instancio/instancio-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/instancio/instancio-junit/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/instancio/
+  - https://github.com/instancio/instancio/releases/tag/instancio-parent-6.0.0
+  - https://www.instancio.org/user-guide/
+docsUrl: https://www.instancio.org/

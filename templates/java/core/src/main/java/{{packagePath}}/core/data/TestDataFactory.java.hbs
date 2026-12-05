@@ -1,5 +1,15 @@
 package {{project.basePackage}}.core.data;
 
+{{#if has.datafaker}}
+import net.datafaker.Faker;
+{{/if}}
+{{#if has.instancio}}
+import org.instancio.Instancio;
+{{else}}
+{{#if has.easyRandom}}
+import org.jeasy.random.EasyRandom;
+{{/if}}
+{{/if}}
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -9,6 +19,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class TestDataFactory {
 
     private static final AtomicLong SEQUENCE = new AtomicLong();
+{{#if has.datafaker}}
+    private static final Faker FAKER = new Faker();
+{{/if}}
 
     private TestDataFactory() {
     }
@@ -21,6 +34,18 @@ public final class TestDataFactory {
     public static String uniqueId(String entity) {
         return idOf(entity, SEQUENCE.incrementAndGet());
     }
+{{#if has.datafaker}}
+
+    /**
+     * A new demo user with a unique id. The name and the mailbox come from Datafaker; the e-mail address always
+     * starts with the id, so it carries the run id and never clashes with another user's.
+     */
+    public static DemoUser user() {
+        String id = idOf("user", SEQUENCE.incrementAndGet());
+        String mailbox = FAKER.internet().emailAddress().split("@", 2)[0].replaceAll("[^A-Za-z0-9._-]", "");
+        return new DemoUser(id, FAKER.name().fullName(), id + "." + mailbox + "@example.test");
+    }
+{{else}}
 
     /** A new demo user with a unique id; the name and the e-mail address are derived from that id's number. */
     public static DemoUser user() {
@@ -28,6 +53,22 @@ public final class TestDataFactory {
         String id = idOf("user", n);
         return new DemoUser(id, "User " + n, id + "@example.test");
     }
+{{/if}}
+{{#if has.instancio}}
+
+    /** A random, fully populated object of the given type (Instancio). Its fields are not unique ids: use {@link #uniqueId}. */
+    public static <T> T random(Class<T> type) {
+        return Instancio.create(type);
+    }
+{{else}}
+{{#if has.easyRandom}}
+
+    /** A random, populated object of the given type (EasyRandom). Its fields are not unique ids: use {@link #uniqueId}. */
+    public static <T> T random(Class<T> type) {
+        return new EasyRandom().nextObject(type);
+    }
+{{/if}}
+{{/if}}
 
     private static String idOf(String entity, long n) {
         return RunId.value() + "-" + entity + "-" + n;

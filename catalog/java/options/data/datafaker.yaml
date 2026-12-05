@@ -1,0 +1,67 @@
+id: datafaker
+step: data
+name: Datafaker
+summary:
+  en: >-
+    Datafaker, a generator of realistic fake data (names, e-mail addresses, addresses and many more). The
+    generated TestDataFactory uses it for the name and e-mail of a demo user. Selected by default.
+  uk: >-
+    Datafaker — генератор правдоподібних тестових даних (імена, адреси електронної пошти, адреси та багато
+    іншого). Згенерований TestDataFactory використовує його для імені та e-mail демо-користувача. Обрано
+    за замовчуванням.
+details:
+  en: >-
+    Why chosen: realistic values (names, addresses, e-mail) make test reports and failure messages easier
+    to read than random strings, and the library is runner-agnostic. Apache-2.0; both lines need Java 17 or
+    higher. 2.7.0 is the last 2.x release and is offered as the current line; 3.0.0 (released 2026-11-28)
+    is offered as the newer line. The generated code uses only name().fullName(), name().firstName() and
+    internet().emailAddress(), which exist in both lines (checked with javap on the released jars); 3.0.0
+    removed date(), internet().username() and internet().password(), so code you add yourself may need the
+    upgrade guide. Unique identifiers never come from Datafaker: they come from TestDataFactory.uniqueId,
+    so every id carries the run id and tests can run in parallel. Known limit: EasyRandom 6.0.1 depends on
+    Datafaker 2.7.0, so the project pins 2.7.0 when EasyRandom is selected; whether EasyRandom works on
+    Datafaker 3.0.0 is not verified. When not: you need fully deterministic values without a seed; then use
+    plain JDK code.
+  uk: >-
+    Чому обирають: правдоподібні значення (імена, адреси, e-mail) роблять звіти й повідомлення про
+    помилки читабельнішими за випадкові рядки, а бібліотека не залежить від раннера. Apache-2.0; обидві
+    лінійки потребують Java 17 або новішої. 2.7.0 — останній реліз 2.x і пропонується як поточна лінійка;
+    3.0.0 (випущено 2026-11-28) пропонується як новіша. Згенерований код використовує лише
+    name().fullName(), name().firstName() та internet().emailAddress(), які є в обох лінійках (перевірено
+    через javap на опублікованих jar-файлах); у 3.0.0 прибрано date(), internet().username() та
+    internet().password(), тож для власного коду може знадобитися посібник з оновлення. Унікальні
+    ідентифікатори ніколи не беруться з Datafaker: їх дає TestDataFactory.uniqueId, тому кожен id містить
+    ідентифікатор запуску, і тести можуть працювати паралельно. Відоме обмеження: EasyRandom 6.0.1
+    залежить від Datafaker 2.7.0, тому з EasyRandom проєкт фіксує 2.7.0; чи працює EasyRandom на
+    Datafaker 3.0.0, не перевірено. Коли не підходить: потрібні повністю детерміновані значення без
+    seed — тоді використовуйте звичайний код JDK.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2.7.0
+    artifacts:
+      - groupId: net.datafaker
+        artifactId: datafaker
+        scope: compile
+  - label: newer
+    version: 3.0.0
+    artifacts:
+      - groupId: net.datafaker
+        artifactId: datafaker
+        scope: compile
+templates:
+  - data-datafaker
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/net/datafaker/datafaker/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/datafaker/datafaker/3.0.0/datafaker-3.0.0.pom
+  - https://www.datafaker.net/documentation/upgrade-3.0/
+  - https://github.com/datafaker-net/datafaker/releases/tag/3.0.0
+docsUrl: https://www.datafaker.net/

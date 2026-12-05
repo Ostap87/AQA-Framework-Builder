@@ -13,6 +13,8 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'datafaker',
+  'easy-random',
   'flyway',
   'flyway-mysql',
   'flyway-oracle',
@@ -23,6 +25,7 @@ const SLICE_IDS = [
   'h2',
   'hibernate',
   'hikaricp',
+  'instancio',
   'jackson2',
   'jackson3',
   'java-17',
@@ -78,7 +81,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 62 slice options', async () => {
+  it('contains exactly the 65 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -87,8 +90,8 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const stepFiles = readdirSync(join(catalogDir, 'steps')).filter((f) => f.endsWith('.yaml'));
     expect(stepFiles.length).toBe(catalog.steps.length);
-    // The Test data and Configuration steps are added empty (Plan 3c2, Task 1); their options follow in later tasks.
-    for (const step of catalog.steps.filter((s) => !['data', 'config'].includes(s.id))) {
+    // The Configuration step is added empty (Plan 3c2, Task 1); its options follow in Task 5.
+    for (const step of catalog.steps.filter((s) => s.id !== 'config')) {
       expect(catalog.options.filter((o) => o.step === step.id), step.id).not.toHaveLength(0);
     }
   });
