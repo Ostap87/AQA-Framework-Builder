@@ -186,18 +186,17 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
 }
 
 /**
- * In a multi-module project the test-scoped artifacts of a database option (module `db`) or of a `tests-<kind>` option
- * belong to the tests module of that kind only (the one that holds its tests), as its test templates do; the others would
- * get dependencies they never use (Testcontainers' old jackson-annotations breaks REST Assured in the API tests). Without
- * such a tests module, or for any other owner, every tests module takes them.
+ * In a multi-module project the test-scoped artifacts that only database options (module `db`) request belong to the
+ * database tests module (the one that holds its tests), as its test templates do; the others would get dependencies they
+ * never use (Testcontainers' old jackson-annotations breaks REST Assured in the API tests). Every other artifact, including
+ * the test-scoped ones of `tests-<kind>` options, is placed as before Plan 3c: in every tests module. Without a database
+ * tests module, every tests module takes them.
  */
 function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: string[]): boolean {
   if (resolved.structure === 'single') return true;
   const byId = new Map(resolved.options.map((o) => [o.option.id, o.option]));
-  const tests = walk(resolved.modules).filter(isTestsModule);
-  const domains: (string | undefined)[] = owners.map((id) => byId.get(id)?.module).map((m) => (m === 'db' ? 'tests-db' : m?.startsWith('tests-') ? m : undefined));
-  if (domains.some((d) => d === undefined)) return true;
-  const own = tests.filter((m) => domains.includes(m.kind));
+  if (!owners.every((id) => byId.get(id)?.module === 'db')) return true;
+  const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === 'tests-db');
   return own.length === 0 || own.includes(module);
 }
 

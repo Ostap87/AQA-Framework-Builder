@@ -508,6 +508,12 @@ describe('resolve', () => {
       expect(find(r, 'h2')?.auto).toBe(true);
     });
 
+    it.each(['jdbc', 'spring-jdbc', 'jdbi', 'mybatis', 'hibernate'])('%s with an explicit h2 does not add postgresql', (access) => {
+      const r = resolve(catalog, sel('junit6', { db: [access, 'h2'] }));
+      expect(find(r, 'postgresql')).toBeUndefined();
+      expect(find(r, 'h2')?.auto).toBe(false);
+    });
+
     it.each(['mariadb', 'oracle', 'mssql', 'sqlite'])('jdbc with %s does not add postgresql', (driver) => {
       const r = resolve(catalog, sel('junit6', { db: ['jdbc', driver] }));
       expect(find(r, 'postgresql')).toBeUndefined();

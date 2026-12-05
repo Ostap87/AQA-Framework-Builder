@@ -1122,10 +1122,50 @@ describe('MongoDB and Redis clients', () => {
       expect(deps(tree, db)).toEqual(expect.arrayContaining(['testcontainers', 'testcontainers-postgresql', 'testcontainers-mongodb']));
     });
 
-    it('other tests-kind options keep their own tests module; runner and assertions stay in every tests module', () => {
+    it('non-database test artifacts, runner and assertions stay in every tests module', () => {
       const { tree } = dbTree('multi', ['jdbc', 'testcontainers', 'postgresql'], { api: ['rest-assured', 'json-schema-validator'] });
       const api = [...tree.keys()].find((p) => p.endsWith('api-tests/pom.xml'))!;
       expect(deps(tree, api)).toEqual(expect.arrayContaining(['json-schema-validator', 'assertj-core']));
     });
+
+    it('api extras + Selenium (no db): e2e-tests still gets json-schema-validator, jsonunit and pact, as before Plan 3c', () => {
+      const { tree } = dbTree('multi', [], {
+        runner: ['junit5'],
+        web: ['selenium'],
+        api: ['rest-assured', 'json-schema-validator', 'jsonunit', 'pact'],
+      });
+      const e2e = [...tree.keys()].find((p) => p.endsWith('e2e-tests/pom.xml'))!;
+      expect(e2e).toBeDefined();
+      expect(deps(tree, e2e)).toEqual(expect.arrayContaining(['json-schema-validator', 'json-unit-assertj']));
+      const groups = (pomXml(text(tree, e2e)).dependencies?.dependency as { groupId: string }[]).map((x) => x.groupId);
+      expect(groups).toContain('au.com.dius.pact.consumer');
+    });
+  });
+});
+
+describe('Final review fixes (Plan 3c)', () => {
+  it('M1: the README names the smoke test of every selected access library', () => {
+    const names: Record<string, string> = {
+      jdbc: 'JdbcUserSmokeTest',
+      'spring-jdbc': 'SpringJdbcUserSmokeTest',
+      jdbi: 'JdbiUserSmokeTest',
+      mybatis: 'MyBatisUserSmokeTest',
+      hibernate: 'HibernateUserSmokeTest',
+    };
+    for (const [id, name] of Object.entries(names)) {
+      const readme = text(dbTree('single', [id]).tree, 'README.md');
+      expect(readme, id).toContain(`\`${name}\``);
+      for (const other of Object.values(names).filter((n) => n !== name)) expect(readme, `${id} vs ${other}`).not.toContain(`\`${other}\``);
+    }
+    const both = text(dbTree('single', ['jdbc', 'hibernate']).tree, 'README.md');
+    expect(both).toContain('`JdbcUserSmokeTest`');
+    expect(both).toContain('`HibernateUserSmokeTest`');
+  });
+
+  it('M3: DbConfig.toString masks credentials in the URL', () => {
+    const src = text(dbTree('single', ['jdbc']).tree, `${MAIN}/db/DbConfig.java`);
+    expect(src).toContain('maskUrl');
+    expect(src).toContain('***');
+    expect(src).toMatch(/password|pwd/i);
   });
 });

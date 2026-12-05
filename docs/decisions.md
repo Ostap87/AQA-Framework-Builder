@@ -331,5 +331,6 @@
 - Hibernate + SQLite дає лише попередження (R-P6); `hibernate-community-dialects` користувач додає сам.
 - Hibernate 6.6 (LGPL) видно лише в `details`: поля ліцензії на варіант немає; закріплення Hibernate виведені з однієї комбінації (hibernate + PostgreSQL + H2 + logback).
 - Демо-міграції перевірено лише на H2; на інших драйверах — за переносимою DDL без запуску. Контейнерні тести TestNG із Testcontainers 1.x лише компілюються. JDBC-URL Testcontainers, що закінчується на `;`, не перевірено.
-- Для BDD немає прикладу тесту БД і контейнерного тесту (кроків для БД не генерується); `tests-<kind>`-артефакти api/ui не потрапляють у `e2e-tests` / `db-tests`.
-- Збіжність slf4j без logback (`logging: []` із Jdbi + Hikari) окремо не перевірено; `UserEntity.id` у Hibernate — `Long` проти `INTEGER` (безпечно без `hbm2ddl validate`).
+- Для BDD немає прикладу тесту БД і контейнерного тесту (кроків для БД не генерується); у мультимодульному проєкті в `db-tests` потрапляють лише тестові артефакти, які просять самі опції БД (Testcontainers); решта (`json-schema-validator`, `jsonunit`, `pact`, `selenium-jupiter`) розміщені, як і до плану 3c.
+- Збіжність slf4j без logback (`logging: []` із Jdbi + Hikari) перевірена за POM (jdbi3-build-parent 3.55.0 і HikariCP 7.1.0 обидва дають slf4j-api 2.0.17), запуском не перевірялась; `UserEntity.id` у Hibernate — `Long` проти `INTEGER` (безпечно без `hbm2ddl validate`).
+- В одномодульних проєктах Testcontainers разом із Karate або Pact: збіжність `jackson-annotations` не перевірено (`docker-java-api` 3.7.1 приносить 2.20; в одномодульному проєкті опції API оголошені раніше за опції БД). Комбінація REST Assured + `json-schema-validator` + Testcontainers перевірена.

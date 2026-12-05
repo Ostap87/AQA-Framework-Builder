@@ -22,7 +22,7 @@ autoInclude:
   - hikaricp
   - h2
   - option: postgresql
-    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite]
+    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite, h2]
 versions:
   - label: current
     version: JDK

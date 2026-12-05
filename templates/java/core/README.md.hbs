@@ -315,7 +315,22 @@ The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{e
 `DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
 {{/if}}
 {{#unless has.bdd}}
-`JdbcUserSmokeTest` is the example test{{#if root.children.length}} (in the DB tests module){{/if}}.
+The example smoke tests (package `{{project.basePackage}}.tests.db`{{#if root.children.length}}, in the DB tests module{{/if}}), one per selected access library:
+{{#if has.jdbc}}
+- `JdbcUserSmokeTest`
+{{/if}}
+{{#if has.[spring-jdbc]}}
+- `SpringJdbcUserSmokeTest`
+{{/if}}
+{{#if has.jdbi}}
+- `JdbiUserSmokeTest`
+{{/if}}
+{{#if has.mybatis}}
+- `MyBatisUserSmokeTest`
+{{/if}}
+{{#if has.hibernate}}
+- `HibernateUserSmokeTest`
+{{/if}}
 {{/unless}}
 {{/if}}
 
