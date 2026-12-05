@@ -1,0 +1,69 @@
+package {{project.basePackage}}.tests.data;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Checks that cleanup runs newest first and that one failing action does not stop the others. */
+@Tag("smoke")
+@DisplayName("Teardown registry")
+class TeardownRegistryTest {
+
+    @Test
+    @DisplayName("runs the actions last-in, first-out")
+    void runsLastInFirstOut() {
+        List<String> order = new ArrayList<>();
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("first", () -> order.add("first"));
+        registry.register("second", () -> order.add("second"));
+        registry.register("third", () -> order.add("third"));
+        registry.cleanup();
+        assertEquals(List.of("third", "second", "first"), order);
+    }
+
+    @Test
+    @DisplayName("a failing action does not stop the others and the error is reported")
+    void failingActionDoesNotStopOthers() {
+        List<String> order = new ArrayList<>();
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("first", () -> order.add("first"));
+        registry.register("broken", () -> {
+            throw new IllegalStateException("boom");
+        });
+        registry.register("third", () -> order.add("third"));
+        AssertionError error = assertThrows(AssertionError.class, registry::cleanup);
+        assertEquals(List.of("third", "first"), order);
+        assertTrue(error.getMessage().contains("broken"));
+        assertTrue(error.getCause() instanceof IllegalStateException);
+    }
+
+    @Test
+    @DisplayName("later failures are suppressed and the registry is empty afterwards")
+    void reportsAllFailuresAndEmpties() {
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("one", () -> {
+            throw new IllegalStateException("one");
+        });
+        registry.register("two", () -> {
+            throw new IllegalStateException("two");
+        });
+        AssertionError error = assertThrows(AssertionError.class, registry::cleanup);
+        assertTrue(error.getMessage().contains("two"));
+        assertEquals(1, error.getSuppressed().length);
+        registry.cleanup();
+    }
+
+    @Test
+    @DisplayName("forCurrentThread returns the same registry on one thread")
+    void currentThreadRegistryIsStable() {
+        assertSame(TeardownRegistry.forCurrentThread(), TeardownRegistry.forCurrentThread());
+    }
+}

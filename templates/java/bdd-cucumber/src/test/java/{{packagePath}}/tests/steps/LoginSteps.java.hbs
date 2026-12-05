@@ -23,6 +23,10 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
 import {{project.basePackage}}.ui.playwright.pages.LoginPage;
 {{/if}}
+{{#if has.guice}}
+import com.google.inject.Inject;
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -30,10 +34,28 @@ import io.cucumber.java.en.When;
 /**
  * Steps of {@code login.feature}: every action goes through the {{#if has.multiWeb}}{@link LoginScreen} of the engine set in {@code ui.engine}{{else}}{@link LoginPage} page object{{/if}}. The {{#if (or here.selenium here.selenide has.multiWeb)}}browser{{else}}page{{/if}} is
  * opened and closed by the {@code @ui} hooks ({@code tests.hooks.Hooks}).
+{{#if has.bddDi}}
+ * The user name that logs in is stored in the {@link ScenarioContext}, where {@link CommonSteps} reads it.
+{{/if}}
  */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
 public class LoginSteps {
 
+{{#if has.bddDi}}
+    private final ScenarioContext context;
+{{/if}}
     private {{#if has.multiWeb}}LoginScreen{{else}}LoginPage{{/if}} login;
+{{#if has.bddDi}}
+
+{{#if has.guice}}
+    @Inject
+{{/if}}
+    public LoginSteps(ScenarioContext context) {
+        this.context = context;
+    }
+{{/if}}
 
     @Given("the login page is open")
     public void theLoginPageIsOpen() {
@@ -51,6 +73,9 @@ public class LoginSteps {
     @When("the user logs in as {string} with the password {string}")
     public void theUserLogsIn(String username, String password) {
         login.loginAs(username, password);
+{{#if has.bddDi}}
+        context.put(ScenarioContext.USER_NAME, username);
+{{/if}}
     }
 
     @Then("the message {string} is shown")

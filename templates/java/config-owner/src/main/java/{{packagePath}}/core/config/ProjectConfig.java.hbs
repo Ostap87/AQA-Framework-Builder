@@ -1,0 +1,18 @@
+package {{project.basePackage}}.core.config;
+
+import org.aeonbits.owner.Accessible;
+
+/**
+ * The Owner view of {@code config/<env>.properties}. {@link ConfigLoader} creates it with
+ * a private {@code ConfigFactory.newInstance()} whose {@code env} property is set to the selected environment (so
+ * {@code ${env}} below resolves without {@code -Denv}), and reads keys with {@link #getProperty(String)}, so
+ * the precedence ({@code -D}, environment variable, file) stays in one place.
+ *
+ * <p>Add typed accessors here when you want them, for example
+ * {@code @Key("base.url") String baseUrl();} (the annotation is {@code org.aeonbits.owner.Config.Key}).
+ *
+ * <p>The annotation is written with its full name because this package has its own class called {@code Config}.
+ */
+@org.aeonbits.owner.Config.Sources("classpath:config/${env}.properties")
+public interface ProjectConfig extends Accessible {
+}

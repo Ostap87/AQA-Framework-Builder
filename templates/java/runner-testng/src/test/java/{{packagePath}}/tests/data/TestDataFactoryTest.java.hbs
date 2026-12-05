@@ -1,0 +1,50 @@
+package {{project.basePackage}}.tests.data;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import java.util.HashSet;
+import java.util.Set;
+import org.testng.annotations.Test;
+
+/** Checks the test-data rules: every generated value is unique and carries the run id. */
+public class TestDataFactoryTest {
+
+    @Test(groups = "smoke", description = "1000 generated ids are unique")
+    public void idsAreUnique() {
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            ids.add(TestDataFactory.uniqueId("order"));
+        }
+        assertEquals(ids.size(), 1000);
+    }
+
+    @Test(groups = "smoke", description = "every id starts with the run id")
+    public void idsStartWithRunId() {
+        assertTrue(TestDataFactory.uniqueId("order").startsWith(RunId.value() + "-order-"));
+    }
+
+    @Test(groups = "smoke", description = "two users of one run differ in id and e-mail")
+    public void usersDiffer() {
+        DemoUser first = TestDataFactory.user();
+        DemoUser second = TestDataFactory.user();
+        assertNotEquals(first.id(), second.id());
+        assertNotEquals(first.email(), second.email());
+        assertTrue(first.id().contains(RunId.value()));
+        assertTrue(second.id().contains(RunId.value()));
+        assertTrue(first.email().contains(RunId.value()));
+        assertTrue(second.email().contains(RunId.value()));
+    }
+
+    @Test(groups = "smoke", description = "the run.id property sets the prefix")
+    public void runIdPropertySetsPrefix() {
+        assertEquals(RunId.compute("abc"), "abc");
+        assertEquals(RunId.compute(" ci-7 "), "ci-7");
+        assertTrue(RunId.compute(null).matches("\\d{14}[0-9a-z]{4}"));
+        assertTrue(RunId.compute("").matches("\\d{14}[0-9a-z]{4}"));
+    }
+}

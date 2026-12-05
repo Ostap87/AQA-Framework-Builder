@@ -1,14 +1,56 @@
 package {{project.basePackage}}.core.config;
 
-import java.io.IOException;
-import java.io.InputStream;
+{{#if has.dotenv}}
+import io.github.cdimascio.dotenv.Dotenv;
+import io.github.cdimascio.dotenv.DotenvException;
+{{/if}}
+{{#if has.typesafeConfig}}
+import com.typesafe.config.ConfigException;
+import com.typesafe.config.ConfigFactory;
+{{/if}}
+{{#if has.smallryeConfig}}
+import io.smallrye.config.PropertiesConfigSource;
+import io.smallrye.config.SmallRyeConfig;
+import io.smallrye.config.SmallRyeConfigBuilder;
+{{/if}}
+{{#if has.ownerConfig}}
+import org.aeonbits.owner.ConfigFactory;
+import org.aeonbits.owner.Factory;
+{{/if}}
+{{#unless has.configLayer}}
 import java.io.InputStreamReader;
+{{/unless}}
+{{#if has.dotenv}}
+import java.io.IOException;
+{{else}}
+{{#unless (or has.typesafeConfig has.ownerConfig)}}
+import java.io.IOException;
+{{/unless}}
+{{/if}}
+{{#unless (or has.typesafeConfig has.ownerConfig)}}
 import java.io.UncheckedIOException;
+{{/unless}}
+{{#if has.dotenv}}
 import java.nio.charset.StandardCharsets;
+{{else}}
+{{#unless has.configLayer}}
+import java.nio.charset.StandardCharsets;
+{{/unless}}
+{{/if}}
+{{#if has.dotenv}}
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.regex.Pattern;
+{{/if}}
+import java.net.URL;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+{{#unless has.configLayer}}
 import java.util.Properties;
+{{/unless}}
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -16,7 +58,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ol>
  *   <li>the JVM system property {@code -Dbase.url=...};</li>
  *   <li>the environment variable {@code BASE_URL} (upper case, dots and dashes become underscores);</li>
- *   <li>{@code config/<env>.properties} on the classpath, where {@code <env>} is {@code -Denv}
+{{#if has.dotenv}}
+ *   <li>the same name in the git-ignored {@code .env} file (see {@link #dotenvDirectory(Path)});</li>
+{{/if}}
+ *   <li><code>config/&lt;env&gt;.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}</code> on the classpath{{#if has.typesafeConfig}}, read with Typesafe Config{{/if}}{{#if has.smallryeConfig}}, read with SmallRye Config{{/if}}{{#if has.ownerConfig}}, read through the Owner interface {@link ProjectConfig}{{/if}}, where {@code <env>} is {@code -Denv}
  *       (default {@value #DEFAULT_ENV}).</li>
  * </ol>
  */
@@ -25,8 +70,20 @@ public final class ConfigLoader {
     /** The environment used when {@code -Denv} is not set. */
     public static final String DEFAULT_ENV = "{{java defaultEnv}}";
 
+{{#if has.typesafeConfig}}
+    private static final Map<String, com.typesafe.config.Config> FILES = new ConcurrentHashMap<>();
+{{else if has.smallryeConfig}}
+    private static final Map<String, SmallRyeConfig> FILES = new ConcurrentHashMap<>();
+{{else if has.ownerConfig}}
+    private static final Map<String, ProjectConfig> FILES = new ConcurrentHashMap<>();
+{{else}}
     private static final Map<String, Properties> FILES = new ConcurrentHashMap<>();
+{{/if}}
 
+{{#if has.dotenv}}
+    private static volatile Map<String, String> dotenv;
+
+{{/if}}
     private ConfigLoader() {
     }
 
@@ -42,8 +99,13 @@ public final class ConfigLoader {
         if (isBlank(value)) {
             value = System.getenv(envVarName(key));
         }
+{{#if has.dotenv}}
         if (isBlank(value)) {
-            value = properties(env()).getProperty(key);
+            value = dotenvValues().get(envVarName(key));
+        }
+{{/if}}
+        if (isBlank(value)) {
+            value = fileValue(key);
         }
         return isBlank(value) ? Optional.empty() : Optional.of(value.trim());
     }
@@ -52,7 +114,7 @@ public final class ConfigLoader {
     public static String get(String key) {
         return find(key).orElseThrow(() -> new IllegalStateException(
                 "Missing configuration value '" + key + "': set -D" + key + "=..., the environment variable "
-                        + envVarName(key) + " or add it to config/" + env() + ".properties"));
+                        + envVarName(key){{#if has.dotenv}} + ", the same name in the .env file"{{/if}} + " or add it to {{#if has.typesafeConfig}}config/" + env() + ".conf"{{else}}config/" + env() + ".properties"{{/if}}));
     }
 
     public static String get(String key, String defaultValue) {
@@ -83,23 +145,162 @@ public final class ConfigLoader {
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
+{{#if has.dotenv}}
 
-    private static Properties properties(String env) {
-        return FILES.computeIfAbsent(env, ConfigLoader::load);
+    /**
+     * The values declared in the {@code .env} file, loaded once. Only the entries of the file are used (never the real environment
+     * variables that dotenv-java would return first), so that {@link #find(String)} alone decides the order of the sources.
+     */
+    private static Map<String, String> dotenvValues() {
+        Map<String, String> values = dotenv;
+        if (values == null) {
+            synchronized (ConfigLoader.class) {
+                values = dotenv;
+                if (values == null) {
+                    values = readDotenv(dotenvDirectory(Paths.get("").toAbsolutePath()));
+                    dotenv = values;
+                }
+            }
+        }
+        return values;
+    }
+
+    private static Map<String, String> readDotenv(Path directory) {
+        try {
+            Map<String, String> values = new HashMap<>();
+            Dotenv.configure()
+                    .directory(directory.toString())
+                    .ignoreIfMissing()
+                    .load()
+                    .entries(Dotenv.Filter.DECLARED_IN_ENV_FILE)
+                    .forEach(entry -> values.put(entry.getKey(), entry.getValue()));
+            return values;
+        } catch (DotenvException e) {
+            throw new IllegalStateException("Cannot read " + directory.resolve(".env") + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * The directory that holds {@code .env}, searched upwards from {@code start} (the working directory). Maven runs the tests in
+     * the module directory, which is not the project root in a multi-module project. The walk visits a directory, uses its
+     * {@code .env} if it has one, and otherwise goes to the parent, with these limits:
+     * <ul>
+     *   <li>it stops after the project root: a directory with {@code mvnw} or {@code .mvn}, or with a {@code pom.xml} whose parent
+     *       directory has no {@code pom.xml} that lists it as a module;</li>
+     *   <li>it never goes above the first directory without a {@code pom.xml}.</li>
+     * </ul>
+     * So a {@code .env} outside the project (a home directory, a parent repository) is never read. Without a {@code .env} in
+     * the allowed directories, {@code start} is returned and the file is simply absent.
+     */
+    public static Path dotenvDirectory(Path start) {
+        Path dir = start.toAbsolutePath().normalize();
+        while (dir != null) {
+            if (Files.isRegularFile(dir.resolve(".env"))) {
+                return dir;
+            }
+            if (Files.exists(dir.resolve("mvnw")) || Files.isDirectory(dir.resolve(".mvn")) || !Files.isRegularFile(dir.resolve("pom.xml"))) {
+                break;
+            }
+            Path parent = dir.getParent();
+            if (parent == null || !listsAsModule(parent.resolve("pom.xml"), dir.getFileName().toString())) {
+                break;
+            }
+            dir = parent;
+        }
+        return start.toAbsolutePath().normalize();
+    }
+
+    /** {@code true} when {@code pom} exists and has a {@code <module>} entry that ends with {@code name}. */
+    private static boolean listsAsModule(Path pom, String name) {
+        if (!Files.isRegularFile(pom)) {
+            return false;
+        }
+        try {
+            String xml = Files.readString(pom, StandardCharsets.UTF_8);
+            return Pattern.compile("<module>\\s*(?:[^<]*/)?" + Pattern.quote(name) + "\\s*</module>").matcher(xml).find();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+{{/if}}
+
+    private static String resourceName(String env) {
+        return "config/" + env + {{#if has.typesafeConfig}}".conf"{{else}}".properties"{{/if}};
+    }
+
+    /** The classpath URL of the file of {@code env}; fails for an environment that has no file. */
+    private static URL resourceUrl(String env) {
+        String resource = resourceName(env);
+        URL url = ConfigLoader.class.getClassLoader().getResource(resource);
+        if (url == null) {
+            throw new IllegalStateException("Unknown environment '" + env + "': " + resource
+                    + " is not on the classpath. Known environments: {{#each project.environments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}");
+        }
+        return url;
+    }
+{{#if has.typesafeConfig}}
+
+    /** The value in the file of the selected environment, or {@code null}; a key that is no valid HOCON path counts as absent. */
+    private static String fileValue(String key) {
+        com.typesafe.config.Config file = FILES.computeIfAbsent(env(), ConfigLoader::load);
+        try {
+            return file.hasPath(key) ? file.getString(key) : null;
+        } catch (ConfigException e) {
+            return null;
+        }
+    }
+
+    private static com.typesafe.config.Config load(String env) {
+        resourceUrl(env);
+        return ConfigFactory.parseResources(ConfigLoader.class.getClassLoader(), resourceName(env)).resolve();
+    }
+{{else if has.smallryeConfig}}
+
+    /** The value in the file of the selected environment, or {@code null}. */
+    private static String fileValue(String key) {
+        return FILES.computeIfAbsent(env(), ConfigLoader::load).getOptionalValue(key, String.class).orElse(null);
+    }
+
+    /** One properties source and nothing else: the precedence of the sources is decided in {@link #find(String)}. */
+    private static SmallRyeConfig load(String env) {
+        URL url = resourceUrl(env);
+        try {
+            return new SmallRyeConfigBuilder().withSources(new PropertiesConfigSource(url, 100)).build();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + url, e);
+        }
+    }
+{{else if has.ownerConfig}}
+
+    /** The value in the file of the selected environment, or {@code null}. */
+    private static String fileValue(String key) {
+        return FILES.computeIfAbsent(env(), ConfigLoader::load).getProperty(key);
+    }
+
+    private static ProjectConfig load(String env) {
+        resourceUrl(env);
+        // Owner expands ${env} in @Sources from the factory's own properties, so the environment is set on a private
+        // factory: this works without -Denv, sets no global system property and adds no stray key to the config.
+        Factory factory = ConfigFactory.newInstance();
+        factory.setProperty("env", env);
+        return factory.create(ProjectConfig.class);
+    }
+{{else}}
+
+    /** The value in the file of the selected environment, or {@code null}. */
+    private static String fileValue(String key) {
+        return FILES.computeIfAbsent(env(), ConfigLoader::load).getProperty(key);
     }
 
     private static Properties load(String env) {
-        String resource = "config/" + env + ".properties";
-        try (InputStream in = ConfigLoader.class.getClassLoader().getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("Unknown environment '" + env + "': " + resource
-                        + " is not on the classpath. Known environments: {{#each project.environments}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}");
-            }
+        URL url = resourceUrl(env);
+        try (InputStreamReader in = new InputStreamReader(url.openStream(), StandardCharsets.UTF_8)) {
             Properties properties = new Properties();
-            properties.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            properties.load(in);
             return properties;
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read " + resource, e);
+            throw new UncheckedIOException("Cannot read " + url, e);
         }
     }
+{{/if}}
 }

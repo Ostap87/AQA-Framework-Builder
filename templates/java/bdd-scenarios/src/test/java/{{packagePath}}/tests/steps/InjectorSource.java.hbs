@@ -1,0 +1,24 @@
+{{#if has.guice}}
+package {{project.basePackage}}.tests.steps;
+
+import {{project.basePackage}}.core.di.TestModule;
+import com.google.inject.Guice;
+import com.google.inject.Injector;
+import com.google.inject.Stage;
+import io.cucumber.guice.CucumberModules;
+
+/**
+ * Builds the Guice injector. cucumber-guice finds this class on the glue path ({@code tests.steps}); no setting is needed.
+ * There is one injector per run (per thread), so a binding with {@code toInstance} or {@code @Singleton} lives for the whole
+ * run; only {@code @ScenarioScoped} objects ({@link ScenarioContext}, the step classes, the hooks) are new for every
+ * scenario. The injector has the scenario scope of cucumber-guice plus the {@link TestModule} of the framework.
+ * Add your own modules here.
+ */
+public class InjectorSource implements io.cucumber.guice.InjectorSource {
+
+    @Override
+    public Injector getInjector() {
+        return Guice.createInjector(Stage.PRODUCTION, CucumberModules.createScenarioModule(), new TestModule());
+    }
+}
+{{/if}}

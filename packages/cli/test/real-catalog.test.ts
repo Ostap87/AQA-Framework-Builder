@@ -13,6 +13,16 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'cucumber-guice',
+  'cucumber-picocontainer',
+  'cucumber-spring',
+  'data-csv',
+  'data-excel',
+  'data-json',
+  'data-yaml',
+  'datafaker',
+  'dotenv',
+  'easy-random',
   'flyway',
   'flyway-mysql',
   'flyway-oracle',
@@ -20,11 +30,15 @@ const SLICE_IDS = [
   'flyway-sqlserver',
   'github-actions',
   'gson',
+  'guice',
   'h2',
   'hibernate',
   'hikaricp',
+  'instancio',
   'jackson2',
+  'jackson2-yaml',
   'jackson3',
+  'jackson3-yaml',
   'java-17',
   'java-21',
   'java-25',
@@ -46,7 +60,9 @@ const SLICE_IDS = [
   'mysql',
   'okhttp',
   'oracle',
+  'owner',
   'pact',
+  'picocontainer',
   'playwright',
   'playwright-api',
   'postgresql',
@@ -57,6 +73,8 @@ const SLICE_IDS = [
   'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'smallrye-config',
+  'spring-di',
   'spring-jdbc',
   'sqlite',
   'stagehand',
@@ -68,6 +86,7 @@ const SLICE_IDS = [
   'testcontainers-oracle',
   'testcontainers-postgresql',
   'testng',
+  'typesafe-config',
   'webdrivermanager',
 ];
 
@@ -78,7 +97,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 62 slice options', async () => {
+  it('contains exactly the 81 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -102,11 +121,13 @@ describe('real java catalog slice', () => {
       ['api', 'multi', false],
       ['db', 'multi', false],
       ['assertions', 'multi', false],
+      ['data', 'multi', false],
+      ['config', 'multi', false],
       ['logging', 'single', false],
       ['reports', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.4');
+    expect(catalog.catalogVersion).toBe('2026.12.5');
     expect(catalog.language).toBe('java');
   });
 
@@ -147,7 +168,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
-      ['db', 6], ['assertions', 7], ['logging', 8], ['reports', 9], ['ci', 10],
+      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['ci', 12],
     ]);
   });
 
@@ -262,11 +283,13 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
+      // Classes of the libraries themselves that the configuration options name (Typesafe Config and Owner); not generated.
+      const libraryClasses = new Set(['ConfigFactory']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {
           for (const name of text.match(/\b[A-Z][A-Za-z]*(?:Test|Factory|Page)\b|\bApiClient\b/g) ?? []) {
-            expect(generated.has(name), `${option.id} mentions ${name}`).toBe(true);
+            expect(generated.has(name) || libraryClasses.has(name), `${option.id} mentions ${name}`).toBe(true);
           }
         }
       }

@@ -1,0 +1,65 @@
+id: easy-random
+step: data
+name: EasyRandom
+summary:
+  en: >-
+    EasyRandom, a generator of random populated objects from any class. Adds TestDataFactory.random(Class)
+    when Instancio is not selected. The project README still calls it maintenance mode.
+  uk: >-
+    EasyRandom — генератор випадкових заповнених об'єктів із будь-якого класу. Додає
+    TestDataFactory.random(Class), якщо Instancio не обрано. README проєкту досі називає його режимом
+    підтримки.
+details:
+  en: >-
+    Why chosen: a minimal API (new EasyRandom().nextObject(type)) with no annotations, MIT-licensed, Java 17
+    or higher. 6.0.1 is the current line (the coordinate is org.jeasy:easy-random since 6.0.0; 5.0.0 was
+    easy-random-core). Honest caveat: the project README still describes it as being in maintenance mode, so
+    for a new project Instancio is the more actively developed choice. EasyRandom brings Datafaker 2.7.0
+    and slf4j-api 2.0.18; the project pins datafaker to 2.7.0 and slf4j-api to 2.0.20 (managedOnly), so the
+    build has one version of each. Known limit: with EasyRandom the Datafaker 3.0.0 line is not reachable,
+    and whether EasyRandom runs on Datafaker 3.0.0 is not verified. When both Instancio and EasyRandom are
+    selected, TestDataFactory.random uses Instancio.
+  uk: >-
+    Чому обирають: мінімальний API (new EasyRandom().nextObject(type)) без анотацій, ліцензія MIT, Java 17
+    або новіша. 6.0.1 — поточна лінійка (координата org.jeasy:easy-random з 6.0.0; 5.0.0 мав
+    easy-random-core). Чесне застереження: README проєкту досі описує його як режим підтримки, тож для
+    нового проєкту Instancio розвивається активніше. EasyRandom тягне Datafaker 2.7.0 і slf4j-api 2.0.18;
+    проєкт фіксує datafaker на 2.7.0, а slf4j-api на 2.0.20 (managedOnly), тож у збірці по одній версії
+    кожної. Відоме обмеження: з EasyRandom лінійка Datafaker 3.0.0 недосяжна, а чи працює EasyRandom на
+    Datafaker 3.0.0, не перевірено. Якщо обрано і Instancio, і EasyRandom, TestDataFactory.random
+    використовує Instancio.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 6.0.1
+    artifacts:
+      - groupId: org.jeasy
+        artifactId: easy-random
+        scope: compile
+      # easy-random 6.0.1 brings datafaker 2.7.0, the highest current version requested (Ruling R-P5): the pin keeps the
+      # build on one datafaker version and never forces the newer 3.0.0 on anyone.
+      - groupId: net.datafaker
+        artifactId: datafaker
+        version: 2.7.0
+        scope: compile
+        managedOnly: true
+      # easy-random 6.0.1 brings slf4j-api 2.0.18 while Instancio brings 2.0.20; same pin as Instancio and the logging options.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - data-easy-random
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/jeasy/easy-random/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/jeasy/easy-random/6.0.1/easy-random-6.0.1.pom
+  - https://api.github.com/repos/j-easy/easy-random
+docsUrl: https://github.com/j-easy/easy-random

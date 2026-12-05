@@ -32,6 +32,13 @@
     "assertions": [
       "assertj"
     ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ],
+    "config": [
+      "dotenv"
+    ],
     "logging": [
       "slf4j-logback"
     ],
@@ -41,5 +48,10 @@
     "ci": [
       "github-actions"
     ]
+  },
+  "expect": {
+    "smokeTestsMin": 68,
+    "smokeTestsMax": 68,
+    "fullRunExceedsSmoke": true
   }
 }

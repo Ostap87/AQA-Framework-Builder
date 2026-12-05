@@ -1,0 +1,94 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.data;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/if}}
+
+import {{project.basePackage}}.core.data.TestDataFactory;
+import java.util.List;
+import org.instancio.Instancio;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.instancio.junit.InstancioExtension;
+import org.instancio.junit.Seed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+{{/if}}
+
+/**
+ * Instancio example: a fully populated object from one call. The seed makes a run reproducible
+{{#if has.testng}}
+ * ({@code withSeed}; there is no Instancio module for TestNG).
+{{else}}
+ * ({@code @Seed} with {@link InstancioExtension}, which also reports the seed when a test fails).
+{{/if}}
+ */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("Instancio example")
+@ExtendWith(InstancioExtension.class)
+{{/unless}}
+{{#if has.testng}}public {{/if}}class InstancioExampleTest {
+
+    record Address(String city, String street) {
+    }
+
+    record Person(String name, int age, Address address, List<String> tags) {
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "Instancio fills every field of an object")
+    public void populatesEveryField() {
+        Person person = Instancio.of(Person.class).withSeed(42).create();
+{{else}}
+    @Test
+    @Seed(42)
+    @DisplayName("Instancio fills every field of an object")
+    void populatesEveryField() {
+        Person person = Instancio.create(Person.class);
+{{/if}}
+        assertNotNull(person.name());
+        assertNotNull(person.address());
+        assertNotNull(person.address().city());
+        assertFalse(person.tags().isEmpty());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the same seed gives the same object")
+    public void sameSeedGivesSameObject() {
+        Person first = Instancio.of(Person.class).withSeed(7).create();
+        Person second = Instancio.of(Person.class).withSeed(7).create();
+        assertEquals(second, first);
+    }
+{{else}}
+    @Test
+    @DisplayName("the same seed gives the same object")
+    void sameSeedGivesSameObject() {
+        Person first = Instancio.of(Person.class).withSeed(7).create();
+        Person second = Instancio.of(Person.class).withSeed(7).create();
+        assertEquals(first, second);
+    }
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "TestDataFactory.random delegates to Instancio")
+    public void factoryCreatesRandomObject() {
+{{else}}
+    @Test
+    @DisplayName("TestDataFactory.random delegates to Instancio")
+    void factoryCreatesRandomObject() {
+{{/if}}
+        assertNotNull(TestDataFactory.random(Person.class).name());
+    }
+}
+{{/if}}

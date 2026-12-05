@@ -1,0 +1,15 @@
+{{#if project.includeExamples}}
+{{#if has.bddDi}}
+Feature: Scenario context
+  Step classes share state through the ScenarioContext of the scenario, which {{#if has.spring-di}}Spring{{else if has.guice}}Guice{{else}}PicoContainer{{/if}} creates anew for every scenario.
+
+  @smoke
+  Scenario: Step classes of one scenario share the scenario context
+    When the configuration of the selected environment is loaded
+    Then the scenario context remembers the selected environment
+
+  @smoke
+  Scenario: A new scenario starts with an empty context
+    Then the scenario context is empty
+{{/if}}
+{{/if}}

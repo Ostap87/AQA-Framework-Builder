@@ -1,0 +1,82 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.data;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import java.util.Random;
+import net.datafaker.Faker;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Datafaker example: realistic names and e-mail addresses. A seeded {@code Random} makes the values repeatable;
+ * identifiers still come from {@link TestDataFactory#uniqueId}, never from Datafaker.
+ */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("Datafaker example")
+{{/unless}}
+{{#if has.testng}}public {{/if}}class DatafakerExampleTest {
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "Datafaker generates a name and an e-mail address")
+    public void generatesNameAndEmail() {
+{{else}}
+    @Test
+    @DisplayName("Datafaker generates a name and an e-mail address")
+    void generatesNameAndEmail() {
+{{/if}}
+        Faker faker = new Faker();
+        assertFalse(faker.name().fullName().isBlank());
+        assertFalse(faker.name().firstName().isBlank());
+        assertTrue(faker.internet().emailAddress().contains("@"));
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the same seed gives the same values")
+    public void sameSeedGivesSameValues() {
+{{else}}
+    @Test
+    @DisplayName("the same seed gives the same values")
+    void sameSeedGivesSameValues() {
+{{/if}}
+        String first = new Faker(new Random(42)).name().fullName();
+        String second = new Faker(new Random(42)).name().fullName();
+{{#if has.testng}}
+        assertEquals(second, first);
+{{else}}
+        assertEquals(first, second);
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a demo user keeps the run id in its id and e-mail")
+    public void demoUserCarriesRunId() {
+{{else}}
+    @Test
+    @DisplayName("a demo user keeps the run id in its id and e-mail")
+    void demoUserCarriesRunId() {
+{{/if}}
+        DemoUser user = TestDataFactory.user();
+        assertTrue(user.id().startsWith(RunId.value()));
+        assertTrue(user.email().startsWith(user.id()));
+        assertFalse(user.name().isBlank());
+    }
+}
+{{/if}}

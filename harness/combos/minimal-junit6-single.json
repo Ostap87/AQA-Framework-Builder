@@ -29,5 +29,9 @@
     "logging": [],
     "reports": [],
     "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12
   }
 }

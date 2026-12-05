@@ -1,0 +1,28 @@
+package {{project.basePackage}}.core.di;
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import org.springframework.beans.factory.config.ConfigurableBeanFactory;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Scope;
+
+/**
+ * The Spring context of the tests: the beans a test can {@code @Autowired}. Add your own helpers here.
+ * {@link TeardownRegistry} is a prototype bean, so every injection gets a registry of its own. With JUnit that is one per
+ * test method; TestNG uses a single instance per test class, so the tests of one class share the registry injected into it.
+ */
+@Configuration(proxyBeanMethods = false)
+public class TestContext {
+
+    @Bean
+    public TestDataFactory testDataFactory() {
+        return new TestDataFactory();
+    }
+
+    @Bean
+    @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
+    public TeardownRegistry teardownRegistry() {
+        return new TeardownRegistry();
+    }
+}

@@ -1,0 +1,45 @@
+{
+  "project": {
+    "name": "DI Guice JUnit5",
+    "artifactId": "di-guice-junit5-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.diguice",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Guice dependency injection on JUnit 5 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "guice"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullRunExceedsSmoke": true
+  }
+}

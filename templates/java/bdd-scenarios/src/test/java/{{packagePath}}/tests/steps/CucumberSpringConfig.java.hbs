@@ -1,0 +1,18 @@
+{{#if has.spring-di}}
+package {{project.basePackage}}.tests.steps;
+
+import {{project.basePackage}}.core.di.TestContext;
+import io.cucumber.spring.CucumberContextConfiguration;
+import org.springframework.test.context.ContextConfiguration;
+
+/**
+ * Connects Cucumber to Spring: the step classes become beans of the {@link TestContext} application context (they take
+ * their dependencies in the constructor), and {@link ScenarioContext}, a {@code @ScenarioScope} bean, is created anew for
+ * every scenario. Cucumber allows one class with {@code @CucumberContextConfiguration} in the glue; add your own
+ * configuration classes to {@code classes}.
+ */
+@CucumberContextConfiguration
+@ContextConfiguration(classes = {TestContext.class, ScenarioContext.class})
+public class CucumberSpringConfig {
+}
+{{/if}}

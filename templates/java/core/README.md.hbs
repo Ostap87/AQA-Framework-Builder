@@ -161,15 +161,11 @@ All versions are defined once, in the root `pom.xml` (`<properties>`, `<dependen
 Each environment has its own file under `src/main/resources/config/`{{#if root.children.length}} of the framework core module{{/if}}:
 
 {{#each project.environments}}
-- `{{this}}`: `config/{{this}}.properties`
+- `{{this}}`: `config/{{this}}.{{#if @root.has.typesafeConfig}}conf{{else}}properties{{/if}}`
 {{/each}}
 
-Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in this order, the first
-non-blank one wins:
-
-1. JVM system property: `-Dbase.url=https://...`
-2. Environment variable, upper case with underscores: `BASE_URL`
-3. The selected `config/<env>.properties` file
+Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
+[Configuration precedence](#configuration-precedence) below.
 
 Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
@@ -194,8 +190,49 @@ always checks the embedded demo application.
 {{/if}}
 {{/if}}
 
-Never put secrets into the properties files or the repository. Provide them as environment variables (locally,
-for example from a git-ignored `.env` file based on `.env.example`; in CI from the secret store).
+Never put secrets into the {{#if has.typesafeConfig}}`.conf`{{else}}properties{{/if}} files or the repository. Provide them as environment variables (locally,
+{{#if has.dotenv}}
+in the git-ignored `.env` file based on `.env.example`, which `ConfigLoader` reads; in CI from the secret store).
+{{else}}
+for example from a git-ignored `.env` file based on `.env.example` that your shell or IDE loads; `ConfigLoader` does not read `.env` itself; in CI from the secret store).
+{{/if}}
+
+## Configuration precedence
+
+`ConfigLoader` looks a key up in this order; the first non-blank value wins:
+
+1. JVM system property: `-Dbase.url=https://...`
+2. Environment variable, upper case with underscores: `BASE_URL`
+{{#if has.dotenv}}
+3. The git-ignored `.env` file, with the same name as the environment variable (`BASE_URL=https://...`). The file is optional. In a
+   multi-module project Maven runs the tests in a module directory, so `ConfigLoader` searches upwards from the working directory
+   and uses the first `.env` it finds. The search stops after the project root (a directory with `mvnw` or `.mvn`, or with a
+   `pom.xml` whose parent directory has no `pom.xml` that lists it as a module) and never goes above a directory without a
+   `pom.xml`, so a `.env` outside the project is never read. Only entries written in the file count.
+4. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file
+{{else}}
+3. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file
+{{/if}}
+
+`tests.config.ConfigPrecedenceTest` (smoke) checks that a key defined only in the file is resolved and that `-D` overrides it.
+{{#if has.typesafeConfig}}
+
+The file layer is Typesafe Config: `ConfigLoader` parses `config/<env>.conf` (HOCON) with `ConfigFactory` and reads a key with
+`hasPath` / `getString`. Write values as quoted strings; numbers and booleans may stay unquoted. A key that is not a valid HOCON
+path is treated as absent.
+{{/if}}
+{{#if has.smallryeConfig}}
+
+The file layer is SmallRye Config: `ConfigLoader` builds a `SmallRyeConfig` with one `PropertiesConfigSource` over
+`config/<env>.properties` and no default sources, so SmallRye itself does not read system properties or environment variables; the
+order above is kept by `ConfigLoader`.
+{{/if}}
+{{#if has.ownerConfig}}
+
+The file layer is Owner: the interface `ProjectConfig` (package `{{project.basePackage}}.core.config`) has
+`@Sources("classpath:config/${env}.properties")`, and `ConfigLoader` creates it with `ConfigFactory.create`. Add typed accessors to
+`ProjectConfig` if you want them. Owner has not had a release since June 2020.
+{{/if}}
 
 {{#if has.multiWeb}}
 ## Several web engines
@@ -398,6 +435,64 @@ try (StatefulRedisConnection<String, String> connection = client.connect()) {
 {{/unless}}
 
 {{/if}}
+## Test data rules
+
+Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs
+against one system without depending on each other. The classes are in `{{project.basePackage}}.core.data`.
+
+- **Unique values.** Never hard-code names, e-mail addresses or ids that the system requires to be unique. Call
+  `TestDataFactory.uniqueId("order")` or `TestDataFactory.user()`. Every id has the form
+  `<runId>-<entity>-<n>` (`RunId.value()` plus a counter), so two tests of one run, and two runs, get different ids.
+  The e-mail address of `user()` always starts with that id, so it is unique too: {{#if has.datafaker}}`<id>.<mailbox>@example.test`, where the mailbox comes from Datafaker{{else}}`<id>@example.test`{{/if}}. Names are
+  display values and may repeat: never use a name as a key.
+- **Run id.** By default the run id is a timestamp plus four random characters. Set it with `-Drun.id=<value>`
+  (for example the CI build number) to find the data of one run in the system under test. The value is used as the prefix of every id of that JVM, so
+  setting the same `-Drun.id` for several JVMs or modules (a multi-module build, `mvn -T`, parallel forks) shares the
+  prefix and their ids can collide. Use the default there, or give each JVM its own value.
+- **Own the data.** A test creates its data in the test, not in a shared fixture, and never relies on data
+  that another test created.
+- **Clean up.** Register how to delete each created record with
+  `TeardownRegistry.forCurrentThread().register("description", () -> ...)` and call `cleanup()` in the after-hook.
+  The actions run newest first, also when the test failed; one failing action does not stop the others, and all
+  failures are reported together.
+- **Layers.** The data classes are in `core`; assertions stay in the tests.
+{{#if has.dataSources}}
+
+### Test data files
+
+`TestDataLoader` (`{{project.basePackage}}.core.data`) reads users from `testdata/<env>/<file>` on the classpath, where
+`<env>` is the environment (`-Denv`). The files are in `src/test/resources/testdata/<env>/`{{#if root.children.length}} of each tests module{{/if}}, one folder per environment:
+
+| Format | File | Method |
+| --- | --- | --- |
+{{#if has.data-json}}
+| JSON | `users.json` | `TestDataLoader.usersFromJson("users.json")` |
+{{/if}}
+{{#if has.data-yaml}}
+| YAML | `users.yaml` | `TestDataLoader.usersFromYaml("users.yaml")` |
+{{/if}}
+{{#if has.data-csv}}
+| CSV | `users.csv` (header `id,name,email`) | `TestDataLoader.usersFromCsv("users.csv")` |
+{{/if}}
+{{#if has.data-excel}}
+| Excel | `users.xlsx` (first sheet, header `id`, `name`, `email`) | `TestDataLoader.usersFromExcel("users.xlsx")` |
+{{/if}}
+
+The rows in the generated files are fixed example data (reference values, no secrets). Use them as input; whatever a test
+creates in the system under test still gets its id from `TestDataFactory.uniqueId`.
+{{#if project.includeExamples}}
+The smoke test `UsersDataDrivenTest` runs once for every user of every file above: add a row and the test runs for it.
+{{/if}}
+{{#if has.data-excel}}
+A generated project holds text files only, so `users.xlsx` is not generated; the example test writes it into
+`target/test-classes` from three rows before it reads it. To use your own workbook, put `users.xlsx` in the folder above.
+{{/if}}
+{{#if has.bdd}}
+This is a BDD project: there is no data-driven scenario. `TestDataLoader` is available to your step definitions{{#if project.includeExamples}}; the
+plain smoke test above runs next to the scenarios{{/if}}.
+{{/if}}
+{{/if}}
+
 ## Test suites (Maven profiles)
 
 | Command | Runs |
@@ -436,6 +531,12 @@ selection with, for example, `./mvnw test -Dcucumber.filter.tags="@regression{{#
 Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
 `./mvnw test -Dgroups="regression & !ui"`.
 {{/if}}
+{{#if has.bddDi}}
+
+**Sharing state between step classes.** Steps of one scenario share values through `ScenarioContext` (`tests.steps`): a step class takes it in its
+constructor{{#if has.spring-di}} and Spring (`CucumberSpringConfig`, with `@ScenarioScope`){{else if has.guice}} and Guice (`InjectorSource`, found on the glue path; `ScenarioContext` and every step class are `@ScenarioScoped`){{else}} and PicoContainer{{/if}} gives every step class of the scenario the same instance, and the next scenario gets a new, empty one. Keep a value in a field of the step class
+when no other class needs it.
+{{/if}}
 
 Each run writes `target/cucumber-report.html` and `target/cucumber.json`{{#if root.children.length}} in every tests module{{/if}}{{#if has.allure}}; the
 scenarios also appear in the Allure report{{/if}}.
@@ -458,6 +559,17 @@ demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/i
 Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if has.selenium}}, `@ui` for scenarios that need a browser{{/if}}.
 Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
 `./mvnw test -Dgroups="regression & !ui"`.
+{{#if has.bddDi}}
+
+**Sharing state between step classes.** Steps of one scenario share values through `ScenarioContext` (`tests.steps`): a step class takes it in its
+constructor and PicoContainer gives every step class of the scenario the same instance, and the next scenario gets a new, empty one. Keep a value in a field of the step class
+when no other class needs it.
+
+**Known caveat.** Serenity registers its own Cucumber object factory and Cucumber will not choose between two, so `junit-platform.properties` selects
+`tests.support.SerenityPicoObjectFactory`: PicoContainer builds the step classes, and the factory then applies Serenity's `@Steps` / `@Managed` field
+injection and runs its `@BeforeScenario` methods, as Serenity's own factory does (`CommonSteps` uses a `@Steps` library as an example). Step classes with a
+constructor that takes Serenity's `Pages` object are not supported.
+{{/if}}
 
 Each run writes the Serenity results to `target/site/serenity`{{#if root.children.length}} of every tests module{{/if}}{{#if has.selenium}}, with a
 screenshot of every failed step{{/if}}. Build the HTML report from them with `./mvnw serenity:aggregate` after a test run, or

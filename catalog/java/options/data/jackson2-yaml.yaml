@@ -1,0 +1,45 @@
+id: jackson2-yaml
+step: data
+name: Jackson 2 YAML
+summary:
+  en: >-
+    The Jackson 2 YAML module (jackson-dataformat-yaml), added automatically with YAML test data on Jackson 2.
+    It reads YAML into the same objects as JSON.
+  uk: >-
+    YAML-модуль Jackson 2 (jackson-dataformat-yaml) — додається автоматично з YAML-даними на Jackson 2. Він
+    читає YAML у ті самі об'єкти, що й JSON.
+details:
+  en: >-
+    Added automatically, not selectable. It has the same version as Jackson 2 (2.21.9, the long-term support
+    line) and brings snakeyaml 2.5; the project pins snakeyaml to 2.7 (managedOnly), the version Datafaker 3
+    asks for, so the build has one version of it. Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Має ту саму версію, що й Jackson 2 (2.21.9, лінійка
+    довгострокової підтримки), і тягне snakeyaml 2.5; проєкт фіксує snakeyaml на 2.7 (managedOnly) — версії,
+    яку просить Datafaker 3, тож у збірці одна версія. Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.21.9
+    artifacts:
+      - groupId: com.fasterxml.jackson.dataformat
+        artifactId: jackson-dataformat-yaml
+        scope: compile
+      # jackson-dataformat-yaml 2.21.9 brings snakeyaml 2.5, Datafaker 2.7.0 brings 2.6 and Datafaker 3.0.0 brings 2.7:
+      # one pin at the highest version (managedOnly) keeps a single snakeyaml in the build.
+      - groupId: org.yaml
+        artifactId: snakeyaml
+        version: "2.7"
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.21.9/jackson-dataformat-yaml-2.21.9.pom
+  - https://repo1.maven.org/maven2/org/yaml/snakeyaml/maven-metadata.xml

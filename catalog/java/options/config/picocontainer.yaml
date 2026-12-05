@@ -1,0 +1,84 @@
+id: picocontainer
+step: config
+name: PicoContainer (Cucumber / Serenity)
+summary:
+  en: >-
+    PicoContainer through cucumber-picocontainer, the dependency-injection container for BDD step classes. Selected automatically
+    with Cucumber or Serenity BDD unless Spring or Guice is chosen. The generator adds a ScenarioContext that step classes receive
+    in their constructor.
+  uk: >-
+    PicoContainer через cucumber-picocontainer — контейнер впровадження залежностей для класів кроків BDD. Обирається автоматично
+    разом із Cucumber або Serenity BDD, якщо не обрано Spring чи Guice. Генератор додає ScenarioContext, який класи кроків
+    отримують у конструкторі.
+details:
+  en: >-
+    Why chosen: step classes of one scenario need to share state (a value written by one step class and read by another), and
+    PicoContainer is the lightest way to do it: no annotations and no configuration, each step class declares the shared object
+    in its constructor, and Cucumber creates one instance of it per scenario, so two scenarios never see each other's values. It is
+    the only container Serenity BDD documents. Serenity registers its own object factory too and Cucumber will not choose between
+    two, so the generated project selects its own factory, SerenityPicoObjectFactory: PicoContainer builds the step classes and
+    Serenity then prepares each instance as its own factory would (@Steps and @Managed fields, @BeforeScenario methods). Not
+    supported with Serenity: step classes with a constructor that takes Serenity's Pages object. The option adds cucumber-picocontainer (a hidden option, version managed by the
+    cucumber-bom of the approach: 8.1.0 with JUnit 6 and TestNG, 7.34.9 with JUnit 5, 8.0.4 under Serenity 5.4.2), which brings
+    picocontainer 2.16 (2.15.2 with Cucumber 7.34.9). The generated ScenarioContext is a plain class in the steps package; the
+    example steps write to it and read from it, and a second scenario checks that it starts empty. BSD-3-Clause. It is selected
+    automatically with Cucumber or Serenity BDD; choose Spring or Guice instead when you want their features, since only one
+    DI container per project is allowed. When not: you need Spring beans or Guice modules in the step classes.
+  uk: >-
+    Чому обирають: класам кроків одного сценарію потрібно ділити стан (значення, записане одним класом кроків, читає інший), а
+    PicoContainer — найлегший спосіб: без анотацій і конфігурації, кожен клас кроків оголошує спільний об'єкт у конструкторі, а
+    Cucumber створює один його екземпляр на сценарій, тож два сценарії ніколи не бачать значень одне одного. Це єдиний контейнер,
+    який документує Serenity BDD. Serenity реєструє і власну фабрику об'єктів, а Cucumber не обирає між двома, тому згенерований
+    проєкт вибирає власну фабрику SerenityPicoObjectFactory: PicoContainer створює класи кроків, а Serenity готує кожен
+    екземпляр так, як це робить його фабрика (поля @Steps і @Managed, методи @BeforeScenario). З Serenity не підтримуються
+    класи кроків із конструктором, що приймає об'єкт Pages від Serenity. Опція додає cucumber-picocontainer (прихована опція, версію задає cucumber-bom підходу: 8.1.0
+    з JUnit 6 і TestNG, 7.34.9 з JUnit 5, 8.0.4 під Serenity 5.4.2), який приносить picocontainer 2.16 (2.15.2 із Cucumber
+    7.34.9). Згенерований ScenarioContext — звичайний клас у пакеті steps; приклади кроків пишуть у нього й читають із нього, а
+    другий сценарій перевіряє, що він починається порожнім. BSD-3-Clause. Обирається автоматично з Cucumber або Serenity BDD;
+    оберіть натомість Spring чи Guice, якщо потрібні їхні можливості, бо в проєкті дозволено лише один DI-контейнер. Коли не
+    підходить: у класах кроків потрібні біни Spring або модулі Guice.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+constraints:
+  - type: requiresAnyOf
+    options: [cucumber, serenity]
+    reason:
+      en: PicoContainer here is the object factory of Cucumber step classes, so it needs a BDD approach (Cucumber or Serenity BDD).
+      uk: PicoContainer тут — фабрика об'єктів для класів кроків Cucumber, тому потрібен підхід BDD (Cucumber або Serenity BDD).
+    fixStep: approach
+    alternatives: [cucumber, serenity]
+  - type: conflictsWith
+    options: [spring-di, guice]
+    reason:
+      en: A project has one dependency-injection container; PicoContainer cannot be combined with Spring or Guice.
+      uk: У проєкті один контейнер впровадження залежностей; PicoContainer не поєднується зі Spring чи Guice.
+    fixStep: config
+    # The only side of this conflict: spring-di and guice do not declare it back, so that the automatic PicoContainer
+    # never disables them in the wizard (see spring-di.yaml).
+autoInclude:
+  - cucumber-picocontainer
+depth: wired
+module: core
+versions:
+  # The option has no artifact of its own: picocontainer comes through cucumber-picocontainer, so the version only states
+  # which picocontainer the Cucumber line of the project brings.
+  - label: current
+    version: "2.16"
+    requiresAnyOf: [junit6, testng]
+    artifacts: []
+  - label: previous
+    version: 2.15.2
+    requiresAnyOf: [junit5]
+    artifacts: []
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/picocontainer/picocontainer/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/picocontainer/picocontainer/2.16/picocontainer-2.16.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.1.0/cucumber-picocontainer-8.1.0.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/7.34.9/cucumber-picocontainer-7.34.9.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.0.4/cucumber-picocontainer-8.0.4.pom
+  - https://github.com/serenity-bdd/serenity-bdd.github.io/blob/master/docs/cucumber/advanced-patterns.md
+docsUrl: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-picocontainer

@@ -1,0 +1,58 @@
+package {{project.basePackage}}.tests.data;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Checks the test-data rules: every generated value is unique and carries the run id. */
+@Tag("smoke")
+@DisplayName("Test data rules")
+class TestDataFactoryTest {
+
+    @Test
+    @DisplayName("1000 generated ids are unique")
+    void idsAreUnique() {
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < 1000; i++) {
+            ids.add(TestDataFactory.uniqueId("order"));
+        }
+        assertEquals(1000, ids.size());
+    }
+
+    @Test
+    @DisplayName("every id starts with the run id")
+    void idsStartWithRunId() {
+        assertTrue(TestDataFactory.uniqueId("order").startsWith(RunId.value() + "-order-"));
+    }
+
+    @Test
+    @DisplayName("two users of one run differ in id and e-mail")
+    void usersDiffer() {
+        DemoUser first = TestDataFactory.user();
+        DemoUser second = TestDataFactory.user();
+        assertNotEquals(first.id(), second.id());
+        assertNotEquals(first.email(), second.email());
+        assertTrue(first.id().contains(RunId.value()));
+        assertTrue(second.id().contains(RunId.value()));
+        assertTrue(first.email().contains(RunId.value()));
+        assertTrue(second.email().contains(RunId.value()));
+    }
+
+    @Test
+    @DisplayName("the run.id property sets the prefix")
+    void runIdPropertySetsPrefix() {
+        assertEquals("abc", RunId.compute("abc"));
+        assertEquals("ci-7", RunId.compute(" ci-7 "));
+        assertTrue(RunId.compute(null).matches("\\d{14}[0-9a-z]{4}"));
+        assertTrue(RunId.compute("").matches("\\d{14}[0-9a-z]{4}"));
+    }
+}

@@ -39,5 +39,9 @@
     "ci": [
       "github-actions"
     ]
+  },
+  "expect": {
+    "smokeTestsMin": 16,
+    "smokeTestsMax": 16
   }
 }

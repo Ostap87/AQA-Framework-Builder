@@ -1,0 +1,61 @@
+package {{project.basePackage}}.tests.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Pins the order of {@link ConfigLoader}: {@code -D}, then the environment variable, then {@code .env} (when dotenv is
+ * selected), then {@code config/<env>}. The same checks run with every configuration library, because the order lives in
+ * {@code ConfigLoader} and not in the library that reads the file.
+ */
+@DisplayName("Configuration precedence")
+class ConfigPrecedenceTest {
+
+    @Test
+    @Tag("smoke")
+    @DisplayName("a key that only the environment file defines is resolved")
+    void fileOnlyKeyIsResolved() {
+        Optional<String> baseUrl = ConfigLoader.find("base.url");
+        assertTrue(baseUrl.isPresent(), "base.url is written into every config/<env> file");
+        assertTrue(baseUrl.get().startsWith("http"), baseUrl.get());
+    }
+
+    @Test
+    @Tag("smoke")
+    @DisplayName("a system property (-D) overrides the environment file")
+    void systemPropertyOverridesFile() {
+        // env.name is in every config/<env> file and no other test reads it through ConfigLoader, so this test can change it.
+        String key = "env.name";
+        String override = "overridden-by-system-property";
+        String previous = System.getProperty(key);
+        System.setProperty(key, override);
+        try {
+            assertEquals(override, ConfigLoader.find(key).orElseThrow());
+        } finally {
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+        // Cleared again: the value comes from the lower layers and is no longer the override.
+        assertNotEquals(override, ConfigLoader.find(key).orElse(""));
+    }
+
+    @Test
+    @Tag("regression")
+    @DisplayName("a missing key names every source")
+    void missingKeyNamesEverySource() {
+        IllegalStateException error = assertThrows(IllegalStateException.class, () -> ConfigLoader.get("no.such.key"));
+        assertTrue(error.getMessage().contains("-Dno.such.key"), error.getMessage());
+        assertTrue(error.getMessage().contains("NO_SUCH_KEY"), error.getMessage());
+    }
+}

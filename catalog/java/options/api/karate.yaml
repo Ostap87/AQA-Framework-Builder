@@ -13,7 +13,7 @@ summary:
 details:
   en: >-
     Why chosen: tests are readable by non-programmers, request, response and JSON checks need no Java classes, and
-    Karate brings its own HTTP client and JSON engine, so no JSON library is added to the project. The core framework
+    Karate brings its own HTTP client and JSON engine, so Karate itself adds no JSON library to the project (the JSON source in the Test data step, selected by default, adds Jackson 2 for the test data files). The core framework
     is MIT-licensed and free; the paid parts are the Xplorer app, the IDE plugins (IntelliJ and VS Code) and the
     Enterprise add-ons, none of which the generated project needs. Karate 2 needs Java 21 or newer and runs on JUnit 6
     only (karate-junit6; there is no TestNG or JUnit 5 module for Karate 2). It declares JUnit as a provided
@@ -23,7 +23,7 @@ details:
     writes Gherkin with Cucumber.
   uk: >-
     Чому обирають: тести зрозумілі й тим, хто не програмує, запити, відповіді та перевірки JSON не потребують
-    Java-класів, а Karate має власні HTTP-клієнт і рушій JSON, тому бібліотека JSON до проєкту не додається. Ядро
+    Java-класів, а Karate має власні HTTP-клієнт і рушій JSON, тому сам Karate не додає до проєкту бібліотеку JSON (джерело JSON на кроці «Тестові дані», обране за замовчуванням, додає Jackson 2 для файлів тестових даних). Ядро
     фреймворку має ліцензію MIT і безкоштовне; платні — застосунок Xplorer, плагіни для IDE (IntelliJ і VS Code) та
     додатки Enterprise, жоден з яких згенерованому проєкту не потрібен. Karate 2 потребує Java 21 або новішої та
     працює лише на JUnit 6 (karate-junit6; модуля для TestNG чи JUnit 5 у Karate 2 немає). JUnit там оголошено як

@@ -62,6 +62,25 @@ What the generated project can use:
   `db.password`), and `stage`/`prod` read `DB_URL`, `DB_USER` and `DB_PASSWORD` from the environment. `mongo.uri` and
   `redis.uri` are empty everywhere and are set through `MONGO_URI` / `REDIS_URI`. No
   database step definitions are generated for Cucumber.
+- **Test data** (step 8, "Test data", multi-select, optional). Generators: Datafaker (2.7.0, or 3.0.0; preselected),
+  Instancio (6.2.2 with JUnit 6 or TestNG, 5.6.0 with JUnit 5; there is no TestNG module, so TestNG gets `instancio-core`
+  only) and EasyRandom 6.0.1 (its README still says "maintenance mode"). Sources for data-driven tests: JSON (preselected;
+  adds Jackson 2 unless Jackson 3 or Gson is selected), YAML (conflicts with Gson; adds Jackson 2 unless Jackson 3 is selected; Jackson YAML, hidden `jackson2-yaml` / `jackson3-yaml`), CSV
+  (Commons CSV 1.14.1) and Excel (Apache POI 5.5.1 or 6.0.0). Every project, with or without a data option, gets the core
+  classes `RunId`, `TestDataFactory` and `TeardownRegistry` (package `<package>.core.data`) and smoke tests for them: test
+  data carries the run id as a prefix (`-Drun.id=<id>` sets it; otherwise a timestamp plus random characters), so parallel
+  runs with the default prefix do not collide (a shared `-Drun.id` across several JVMs or modules shares the prefix, so ids can collide there), and the registry drains in the after-hook even when a test fails. A project with HTTP API options also
+  gets the `UserLifecycleTest` teardown demo.
+- **Configuration & DI** (step 9, "Configuration & DI", multi-select, optional). Configuration: the built-in `ConfigLoader`
+  with `.properties` files plus `dotenv-java` 3.2.0 (preselected; the `.env` lookup stops after the project root; `.env` is
+  git-ignored and `.env.example` lists the keys with empty values), Typesafe Config 1.4.10 (`.conf` files), SmallRye Config
+  (4.3.0 or 3.18.3) and Owner 1.0.12 (⚠ deprecated, no release since 2020); one file layer per project. The precedence is the
+  same with every option: `-D` > environment variable > `.env` > file. Dependency injection: Spring 7.1.0 (`spring-di`,
+  JUnit 6 and TestNG only, not with Serenity), Guice 7.0.0 (⚠ deprecated, no release since 2023) and PicoContainer 2.16 (2.15.2 with JUnit 5)
+  (added automatically with Cucumber or Serenity); one container per project. Cucumber uses the matching hidden
+  `cucumber-picocontainer`, `cucumber-spring` or `cucumber-guice` module. Serenity works only with PicoContainer, through a
+  generated `SerenityPicoObjectFactory`; step classes whose constructor takes Serenity's `Pages` object are not supported.
+  Spring `@ConfigurationProperties` is not offered yet.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -106,6 +125,16 @@ API combos include `api-only-multi`, `api-clients-junit6-multi`,
 Database combos include `db-jdbc-junit6-single`, `db-jdbc-testng-multi`, `db-access-junit5-multi`,
 `db-hibernate-junit6-single`, `db-liquibase-jdbi-testng-single`, `db-testcontainers-junit6-single`,
 `db-api-testcontainers-junit5-multi` and `bdd-cucumber-db-junit6-single`.
+
+Test data combos include `data-generators-junit6-single`, `data-instancio-junit5-single`, `data-instancio-testng-multi`,
+`data-sources-junit6-multi`, `data-jackson3-httpclient-junit6-multi`, `data-yaml-jackson3-testng-single` and
+`api-karate-data-json-junit6-single`.
+
+Configuration and DI combos include `config-typesafe-junit6-single`, `config-typesafe-serenity-junit6-single`,
+`config-smallrye-testng-multi`, `config-owner-junit5-single`, `di-spring-junit6-multi`, `di-spring-testng-single`,
+`di-guice-junit5-single`, `di-guice-selenium-junit6-multi`, `bdd-cucumber-spring-junit6-single` and
+`bdd-cucumber-guice-testng-multi`. `db-spring-jdbc-rest-assured-junit6-single` pins the `commons-logging` convergence
+of Spring JDBC with REST Assured.
 
 `"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
 must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs

@@ -1,0 +1,81 @@
+id: data-excel
+step: data
+name: Excel test data
+summary:
+  en: >-
+    Reads test users from testdata/<env>/users.xlsx on the classpath with Apache POI. Adds
+    TestDataLoader.usersFromExcel; the example writes the workbook itself before it reads it.
+  uk: >-
+    Читає тестових користувачів із testdata/<env>/users.xlsx у classpath за допомогою Apache POI. Додає
+    TestDataLoader.usersFromExcel; приклад сам записує книгу перед читанням.
+details:
+  en: >-
+    Why chosen: business users keep test data in Excel, and Apache POI (Apache-2.0) reads .xlsx files without
+    Excel installed. 5.5.1 is the current line (Java 8); 6.0.0 is offered as the newer line and needs Java 17.
+    A generated project is made of text templates and cannot contain a binary .xlsx, so no users.xlsx is
+    generated: the example test writes testdata/<env>/users.xlsx into the test classpath folder (target/test-classes)
+    from the same three demo users, and then reads it with TestDataLoader. Put your own workbook into
+    src/test/resources/testdata/<env>/users.xlsx; the first sheet needs the header row id, name, email.
+    POI brings commons-io and commons-codec, which the project pins (managedOnly) to the highest versions in
+    use (2.22.0 and 1.23.0), so the build has one version of each. POI logs through log4j-api only; without a
+    Log4j binding it may print one status line. When not: the data are plain rows without formatting; CSV is
+    smaller and simpler.
+  uk: >-
+    Чому обирають: бізнес-користувачі зберігають тестові дані в Excel, а Apache POI (Apache-2.0) читає
+    .xlsx без встановленого Excel. 5.5.1 — поточна лінійка (Java 8); 6.0.0 пропонується як новіша й
+    потребує Java 17. Згенерований проєкт складається з текстових шаблонів і не може містити бінарний
+    .xlsx, тому users.xlsx не створюється: тест-приклад сам записує testdata/<env>/users.xlsx у теку
+    classpath тестів (target/test-classes) з тих самих трьох демо-користувачів і читає його через
+    TestDataLoader. Власну книгу кладіть у src/test/resources/testdata/<env>/users.xlsx; перший аркуш має
+    мати рядок заголовка id, name, email. POI тягне commons-io і commons-codec, які проєкт фіксує
+    (managedOnly) на найвищих використовуваних версіях (2.22.0 та 1.23.0), тож у збірці по одній версії
+    кожної. POI логує лише через log4j-api; без реалізації Log4j може вивести один рядок стану. Коли не
+    підходить: дані — прості рядки без форматування; CSV менший і простіший.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 5.5.1
+    artifacts:
+      - groupId: org.apache.poi
+        artifactId: poi-ooxml
+        scope: compile
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-codec
+        artifactId: commons-codec
+        version: 1.23.0
+        scope: compile
+        managedOnly: true
+  - label: newer
+    version: 6.0.0
+    artifacts:
+      - groupId: org.apache.poi
+        artifactId: poi-ooxml
+        scope: compile
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-codec
+        artifactId: commons-codec
+        version: 1.23.0
+        scope: compile
+        managedOnly: true
+templates:
+  - data-sources
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/6.0.0/poi-ooxml-6.0.0.pom
+  - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/5.5.1/poi-ooxml-5.5.1.pom
+docsUrl: https://poi.apache.org/

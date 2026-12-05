@@ -1,0 +1,7 @@
+id: config
+order: 9
+title:
+  en: Configuration & DI
+  uk: Конфігурація та DI
+select: multi
+required: false

@@ -1,0 +1,71 @@
+package {{project.basePackage}}.core.data;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+/**
+ * Remembers how to delete the data a test created and does it after the test, newest first, even when the test
+ * failed. One failing action does not stop the others: all of them run, then one {@link AssertionError} reports the failures.
+ */
+public final class TeardownRegistry {
+
+    /** An action that may throw a checked exception. */
+    @FunctionalInterface
+    public interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+
+    private static final ThreadLocal<TeardownRegistry> CURRENT = ThreadLocal.withInitial(TeardownRegistry::new);
+
+    private final Deque<Entry> entries = new ArrayDeque<>();
+
+    /** The registry of the calling thread, for code that is not wired by a DI container. */
+    public static TeardownRegistry forCurrentThread() {
+        return CURRENT.get();
+    }
+
+    /** Registers {@code action}; {@code description} names it in the failure report. */
+    public synchronized void register(String description, ThrowingRunnable action) {
+        entries.push(new Entry(description, action));
+    }
+
+    /**
+     * Runs the registered actions last-in, first-out and empties the registry.
+     *
+     * @throws AssertionError if any action failed: the first failure is the cause, the others are suppressed
+     */
+    public void cleanup() {
+        List<Entry> pending = new ArrayList<>();
+        synchronized (this) {
+            while (!entries.isEmpty()) {
+                pending.add(entries.pop());
+            }
+        }
+        AssertionError error = null;
+        boolean interrupted = false;
+        for (Entry entry : pending) {
+            try {
+                entry.action().run();
+            } catch (Throwable failure) {
+                interrupted |= failure instanceof InterruptedException || failure.getCause() instanceof InterruptedException;
+                String message = "Teardown failed: " + entry.description() + " (" + failure + ")";
+                if (error == null) {
+                    error = new AssertionError(message, failure);
+                } else {
+                    error.addSuppressed(new AssertionError(message, failure));
+                }
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
+        }
+        if (error != null) {
+            throw error;
+        }
+    }
+
+    private record Entry(String description, ThrowingRunnable action) {
+    }
+}

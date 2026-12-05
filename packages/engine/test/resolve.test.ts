@@ -213,7 +213,7 @@ describe('resolve', () => {
 
   describe('Karate', () => {
     const karate = (runner: string, extra: Record<string, string[]> = {}) =>
-      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], ...extra }))['karate'];
+      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], data: [], ...extra }))['karate'];
     const disabledReasons = (state: ReturnType<typeof karate>) => {
       expect(state?.state).toBe('disabled');
       if (state?.state !== 'disabled') throw new Error('unreachable');
@@ -262,7 +262,7 @@ describe('resolve', () => {
     });
 
     it('resolves to 2.1.4 with karate-junit6 and WireMock, and auto-includes no JSON library', () => {
-      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'] }));
+      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'], data: [] }));
       const k = find(r, 'karate');
       expect(k?.variant.version).toBe('2.1.4');
       expect(k?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual(
@@ -284,7 +284,7 @@ describe('resolve', () => {
 
   describe('API extras (JSON Schema Validator, JsonUnit, Pact JVM)', () => {
     const state = (id: string, runner: string, api: string[], extra: Record<string, string[]> = {}) =>
-      evaluate(catalog, sel(runner, { build: ['java-21'], api, ...extra }))[id];
+      evaluate(catalog, sel(runner, { build: ['java-21'], api, data: [], ...extra }))[id];
     const reasonsOf = (s: ReturnType<typeof state>) => {
       expect(s?.state).toBe('disabled');
       if (s?.state !== 'disabled') throw new Error('unreachable');
@@ -534,6 +534,328 @@ describe('resolve', () => {
       });
       expect(get('oracle')?.license).toMatchObject({ spdx: 'LicenseRef-Oracle-FUTC', restrictive: true });
     });
+  });
+});
+
+describe('configuration file layers', () => {
+  const issues = (config: string[]) =>
+    validateSelection(catalog, sel('junit6', { config })).filter((i) => i.code === 'SELECTED_DISABLED');
+
+  it('typesafe-config, smallrye-config and owner conflict pairwise', () => {
+    const layers = ['typesafe-config', 'smallrye-config', 'owner'];
+    for (const a of layers) {
+      for (const b of layers.filter((x) => x !== a)) {
+        expect(issues([a, b]).map((i) => i.optionId), `${a} + ${b}`).toContain(a);
+      }
+      expect(issues([a]), a).toEqual([]);
+      expect(issues([a, 'dotenv']), `${a} + dotenv`).toEqual([]);
+    }
+  });
+
+  it('every conflict reason is given in en and uk and points to the config step', () => {
+    const states = evaluate(catalog, sel('junit6', { config: ['owner'] }));
+    for (const id of ['typesafe-config', 'smallrye-config']) {
+      const state = states[id];
+      expect(state?.state, id).toBe('disabled');
+      if (state?.state !== 'disabled') throw new Error('unreachable');
+      expect(state.reasons[0]).toMatchObject({ fixStep: 'config' });
+      expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+      expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('dotenv is a default; the three file layers are not', () => {
+    expect(defaultSelection(catalog, project).choices['config']).toEqual(['dotenv']);
+  });
+
+  it('owner is deprecated with the warning note in en and uk', () => {
+    const owner = catalog.options.find((o) => o.id === 'owner')!;
+    expect(owner.status).toBe('deprecated');
+    expect(owner.deprecatedNote?.en.length).toBeGreaterThan(10);
+    expect(owner.deprecatedNote?.uk.length).toBeGreaterThan(10);
+  });
+});
+
+describe('dependency injection containers (classic projects)', () => {
+  const stateOf = (id: string, runner: string, extra: Record<string, string[]> = {}) =>
+    evaluate(catalog, sel(runner, extra))[id];
+  const disabledReasons = (id: string, runner: string, extra: Record<string, string[]> = {}) => {
+    const state = stateOf(id, runner, extra);
+    if (state?.state !== 'disabled') throw new Error(`${id} is ${state?.state}, expected disabled`);
+    return state.reasons;
+  };
+  const disabledIssues = (config: string[], extra: Record<string, string[]> = {}) =>
+    validateSelection(catalog, sel('junit6', { config, ...extra })).filter((i) => i.code === 'SELECTED_DISABLED');
+
+  it('spring-di needs JUnit 6 or TestNG: with JUnit 5 it is disabled, fixStep runner, alternative guice', () => {
+    const [reason] = disabledReasons('spring-di', 'junit5');
+    expect(reason).toMatchObject({ fixStep: 'runner', alternatives: ['guice'] });
+    expect(reason?.reason.en).toContain('JUnit 6');
+    expect(reason?.reason.uk.length).toBeGreaterThan(10);
+    expect(stateOf('spring-di', 'junit6')?.state).toBe('enabled');
+    expect(stateOf('spring-di', 'testng')?.state).toBe('enabled');
+  });
+
+  it('spring-di resolves to Spring 7.1.0: spring-context compile, spring-test test, in step with spring-jdbc', () => {
+    const r = resolve(catalog, sel('junit6', { config: ['spring-di'], db: ['spring-jdbc'] }));
+    const spring = find(r, 'spring-di')!;
+    expect(spring.variant.version).toBe('7.1.0');
+    const artifacts = spring.variant.artifacts.map((a) => `${a.artifactId}:${a.scope}`);
+    expect(artifacts).toEqual(expect.arrayContaining(['spring-context:compile', 'spring-test:test']));
+    expect(find(r, 'spring-jdbc')?.variant.version).toBe('7.1.0');
+  });
+
+  it('serenity disables spring-di and guice (R-P4)', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const [reason] = disabledReasons(id, 'junit6', { approach: ['serenity'], config: [id] });
+      expect(reason?.fixStep, id).toBe('approach');
+      expect(reason?.reason.en).toContain('PicoContainer');
+      expect(reason?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('spring-di and guice conflict with each other, and each works alone', () => {
+    expect(disabledIssues(['spring-di', 'guice']).map((i) => i.optionId).sort()).toEqual(['guice', 'spring-di']);
+    for (const id of ['spring-di', 'guice']) {
+      expect(disabledIssues([id]), id).toEqual([]);
+      const [reason] = disabledReasons(id, 'junit6', { config: ['spring-di', 'guice'] });
+      expect(reason).toMatchObject({ fixStep: 'config' });
+    }
+  });
+
+  it('guice is deprecated with the warning note in en and uk and states the release date', () => {
+    const guice = catalog.options.find((o) => o.id === 'guice')!;
+    expect(guice.status).toBe('deprecated');
+    expect(guice.deprecatedNote?.en.startsWith('⚠')).toBe(true);
+    expect(guice.deprecatedNote?.uk.startsWith('⚠')).toBe(true);
+    expect(guice.details.en).toContain('2023-05-12');
+    expect(guice.details.uk).toContain('2023-05-12');
+    expect(guice.versions[0]?.version).toBe('7.0.0');
+  });
+
+  it('neither container is a default', () => {
+    expect(defaultSelection(catalog, project).choices['config']).toEqual(['dotenv']);
+  });
+
+  it('guice pins guava on 33.8.0-jre (Selenium brings it; Guice alone would bring 31.0.1-jre), managedOnly', () => {
+    const r = resolve(catalog, sel('junit6', { config: ['guice'], web: ['selenium'] }));
+    expect(find(r, 'guice')?.variant.version).toBe('7.0.0');
+    const guava = find(r, 'guice')?.variant.artifacts.find((a) => a.artifactId === 'guava');
+    expect(guava).toMatchObject({ version: '33.8.0-jre', managedOnly: true });
+  });
+
+  it('every guava pin in the catalog has the same version', () => {
+    const versions = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) => v.artifacts.filter((a) => a.artifactId === 'guava' && a.managedOnly).map((a) => a.version)),
+    );
+    expect(versions.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(versions).size).toBe(1);
+  });
+
+  it('every commons-logging pin in the catalog has the same version', () => {
+    const versions = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) => v.artifacts.filter((a) => a.artifactId === 'commons-logging' && a.managedOnly).map((a) => a.version)),
+    );
+    expect(versions.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(versions).size).toBe(1);
+  });
+});
+
+describe('dependency injection for BDD (PicoContainer, cucumber-spring, cucumber-guice)', () => {
+  const ids = (r: ReturnType<typeof resolve>) => r.options.map((o) => o.option.id);
+
+  it('cucumber alone auto-includes picocontainer and the hidden cucumber-picocontainer', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.variant.version).toBe('8.1.0');
+    expect(ids(r)).not.toContain('cucumber-spring');
+    expect(ids(r)).not.toContain('cucumber-guice');
+  });
+
+  it('cucumber-picocontainer follows the Cucumber line (7.34.9 with JUnit 5, 8.1.0 with TestNG, 8.0.4 with Serenity) and has no version in the POM', () => {
+    expect(find(resolve(catalog, sel('junit5', { approach: ['cucumber'] })), 'cucumber-picocontainer')?.variant.version).toBe('7.34.9');
+    expect(find(resolve(catalog, sel('testng', { approach: ['cucumber'] })), 'cucumber-picocontainer')?.variant.version).toBe('8.1.0');
+    const serenity = resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }));
+    expect(find(serenity, 'cucumber-picocontainer')?.variant.version).toBe('8.0.4');
+    for (const r of [serenity, resolve(catalog, sel('junit6', { approach: ['cucumber'] }))]) {
+      const artifacts = find(r, 'cucumber-picocontainer')!.variant.artifacts;
+      expect(artifacts).toHaveLength(1);
+      expect(artifacts[0]).toMatchObject({ groupId: 'io.cucumber', artifactId: 'cucumber-picocontainer', bomManaged: true, scope: 'test' });
+    }
+  });
+
+  it('the picocontainer version follows the Cucumber line', () => {
+    expect(find(resolve(catalog, sel('junit6', { approach: ['cucumber'] })), 'picocontainer')?.variant.version).toBe('2.16');
+    expect(find(resolve(catalog, sel('junit5', { approach: ['cucumber'] })), 'picocontainer')?.variant.version).toBe('2.15.2');
+    expect(find(resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] })), 'picocontainer')?.variant.version).toBe('2.16');
+  });
+
+  it('serenity auto-includes picocontainer too', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+  });
+
+  it('an explicit picocontainer is selected, not auto, and cucumber-picocontainer still follows it', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'], config: ['dotenv', 'picocontainer'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(false);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+  });
+
+  it('cucumber + spring-di gives cucumber-spring and no picocontainer', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'], config: ['spring-di'] }));
+    expect(find(r, 'cucumber-spring')?.auto).toBe(true);
+    expect(find(r, 'cucumber-spring')?.variant.version).toBe('8.1.0');
+    expect(ids(r)).not.toContain('picocontainer');
+    expect(ids(r)).not.toContain('cucumber-picocontainer');
+    expect(ids(r)).not.toContain('cucumber-guice');
+  });
+
+  it('cucumber + guice gives cucumber-guice on the Cucumber line of the runner, and no picocontainer', () => {
+    for (const [runner, version] of [['junit6', '8.1.0'], ['testng', '8.1.0'], ['junit5', '7.34.9']] as const) {
+      const r = resolve(catalog, sel(runner, { approach: ['cucumber'], config: ['guice'] }));
+      expect(find(r, 'cucumber-guice')?.variant.version, runner).toBe(version);
+      expect(ids(r), runner).not.toContain('picocontainer');
+      expect(ids(r), runner).not.toContain('cucumber-picocontainer');
+    }
+  });
+
+  it('spring-di and guice without BDD add no Cucumber module and no picocontainer', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const r = resolve(catalog, sel('junit6', { approach: ['classic'], config: [id] }));
+      expect(ids(r), id).not.toContain('cucumber-spring');
+      expect(ids(r), id).not.toContain('cucumber-guice');
+      expect(ids(r), id).not.toContain('picocontainer');
+    }
+  });
+
+  it('classic projects get no DI container', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['classic'] }));
+    expect(ids(r)).not.toContain('picocontainer');
+    expect(ids(r)).not.toContain('cucumber-picocontainer');
+  });
+
+  it('picocontainer without BDD is disabled, fixStep approach', () => {
+    const s = sel('junit6', { approach: ['classic'], config: ['picocontainer'] });
+    const state = evaluate(catalog, s)['picocontainer'];
+    if (state?.state !== 'disabled') throw new Error(`picocontainer is ${state?.state}`);
+    expect(state.reasons[0]).toMatchObject({ fixStep: 'approach' });
+    expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+    expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    expect(() => resolve(catalog, s)).toThrow(ResolveError);
+  });
+
+  it('picocontainer is enabled with Cucumber and with Serenity', () => {
+    expect(evaluate(catalog, sel('junit6', { approach: ['cucumber'] }))['picocontainer']?.state).toBe('enabled');
+    expect(evaluate(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }))['picocontainer']?.state).toBe('enabled');
+  });
+
+  it('the hidden Cucumber DI modules are hidden', () => {
+    const states = evaluate(catalog, sel('junit6', { approach: ['cucumber'] }));
+    for (const id of ['cucumber-picocontainer', 'cucumber-spring', 'cucumber-guice']) expect(states[id]?.state, id).toBe('hidden');
+  });
+
+  it('spring-di and guice conflict with each other on both sides, fixStep config', () => {
+    const s = sel('junit6', { approach: ['cucumber'], config: ['spring-di', 'guice'] });
+    const issues = validateSelection(catalog, s).filter((i) => i.code === 'SELECTED_DISABLED');
+    expect(issues.map((i) => i.optionId).sort()).toEqual(['guice', 'spring-di']);
+    const states = evaluate(catalog, s);
+    for (const id of ['spring-di', 'guice']) {
+      const state = states[id];
+      if (state?.state !== 'disabled') throw new Error(`${id} is ${state?.state}`);
+      expect(state.reasons.some((r) => r.fixStep === 'config'), id).toBe(true);
+    }
+  });
+
+  it('an explicit picocontainer next to spring-di or guice is rejected, on the picocontainer option', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const s = sel('junit6', { approach: ['cucumber'], config: [id, 'picocontainer'] });
+      const issues = validateSelection(catalog, s).filter((i) => i.code === 'SELECTED_DISABLED');
+      expect(issues.map((i) => i.optionId), id).toEqual(['picocontainer']);
+      expect(issues[0]?.fixStep).toBe('config');
+      expect(() => resolve(catalog, s)).toThrow(ResolveError);
+    }
+  });
+
+  describe('wizard order: Spring and Guice stay selectable next to Cucumber (evaluate on the real catalog)', () => {
+    const state = (runner: string, choices: Record<string, string[]>, id: string) => evaluate(catalog, sel(runner, choices))[id]?.state;
+    const valid = (runner: string, choices: Record<string, string[]>) => validateSelection(catalog, sel(runner, choices));
+
+    it.each([['junit6'], ['testng'], ['junit5']])('cucumber alone (%s): the auto-included picocontainer does not disable spring-di or guice', (runner) => {
+      const choices = { approach: ['cucumber'] };
+      expect(state(runner, choices, 'guice')).toBe('enabled');
+      expect(state(runner, choices, 'picocontainer')).toBe('enabled');
+      if (runner !== 'junit5') expect(state(runner, choices, 'spring-di')).toBe('enabled');
+    });
+
+    it('serenity alone: spring-di and guice stay disabled (R-P4), picocontainer is enabled', () => {
+      const choices = { approach: ['serenity'], web: ['selenium'] };
+      expect(state('junit6', choices, 'spring-di')).toBe('disabled');
+      expect(state('junit6', choices, 'guice')).toBe('disabled');
+      expect(state('junit6', choices, 'picocontainer')).toBe('enabled');
+    });
+
+    it.each([['spring-di', 'cucumber-spring'], ['guice', 'cucumber-guice']])('cucumber -> %s: valid, resolves, picocontainer drops out', (id, module) => {
+      const choices = { approach: ['cucumber'], config: [id] };
+      expect(valid('junit6', choices)).toEqual([]);
+      const r = resolve(catalog, sel('junit6', choices));
+      expect(ids(r)).toContain(module);
+      expect(ids(r)).not.toContain('picocontainer');
+    });
+
+    it.each([['spring-di'], ['guice']])('spring-di / guice first, then cucumber (%s): the same valid result', (id) => {
+      const choices = { config: [id], approach: ['cucumber'] };
+      expect(valid('junit6', choices)).toEqual([]);
+      expect(ids(resolve(catalog, sel('junit6', choices)))).not.toContain('picocontainer');
+    });
+
+    it.each([['spring-di'], ['guice']])('cucumber -> picocontainer -> %s: the picocontainer card is the one rejected, spring-di / guice stay clickable', (id) => {
+      const choices = { approach: ['cucumber'], config: ['picocontainer', id] };
+      expect(state('junit6', choices, id)).toBe('enabled');
+      expect(state('junit6', choices, 'picocontainer')).toBe('disabled');
+      expect(valid('junit6', choices).map((i) => i.optionId)).toEqual(['picocontainer']);
+      // Un-ticking picocontainer gives the valid selection of the previous test.
+      expect(valid('junit6', { approach: ['cucumber'], config: [id] })).toEqual([]);
+    });
+  });
+
+  it('serenity with spring-di or guice: both sides are disabled (the conflict is declared on both options)', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const states = evaluate(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'], config: [id] }));
+      const container = states[id];
+      const serenity = states['serenity'];
+      if (container?.state !== 'disabled') throw new Error(`${id} is ${container?.state}`);
+      if (serenity?.state !== 'disabled') throw new Error(`serenity is ${serenity?.state} next to ${id}`);
+      expect(container.reasons[0]).toMatchObject({ fixStep: 'approach', alternatives: ['picocontainer'] });
+      expect(serenity.reasons[0]).toMatchObject({ fixStep: 'config', alternatives: ['cucumber'] });
+      expect(serenity.reasons[0]?.reason.en).toContain('PicoContainer');
+      expect(serenity.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('spring-di chosen first, then serenity: the selection is invalid on both options and does not resolve', () => {
+    const s = sel('junit6', { approach: ['serenity'], web: ['selenium'], config: ['spring-di'] });
+    const issues = validateSelection(catalog, s).filter((i) => i.code === 'SELECTED_DISABLED').map((i) => i.optionId).sort();
+    expect(issues).toEqual(['serenity', 'spring-di']);
+    expect(() => resolve(catalog, s)).toThrow(ResolveError);
+  });
+
+  it('every conflictsWith among the BDD, DI and approach options is declared on both sides, except toward picocontainer', () => {
+    // picocontainer is auto-included with Cucumber and Serenity, and a conflict with an auto-included option would disable
+    // spring-di and guice in the wizard: only picocontainer declares its conflict with them (the other side is not mirrored).
+    const scope = new Set(['serenity', 'cucumber', 'picocontainer', 'spring-di', 'guice']);
+    const conflicts = (id: string) =>
+      (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
+    for (const id of scope) {
+      for (const other of conflicts(id).filter((o) => scope.has(o))) {
+        if (other === 'picocontainer' || id === 'picocontainer') continue;
+        expect(conflicts(other), `${other} should also conflict with ${id}`).toContain(id);
+      }
+    }
+    expect(conflicts('picocontainer').sort()).toEqual(['guice', 'spring-di']);
+    expect(conflicts('spring-di')).not.toContain('picocontainer');
+    expect(conflicts('guice')).not.toContain('picocontainer');
   });
 });
 

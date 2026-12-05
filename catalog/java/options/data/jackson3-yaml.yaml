@@ -1,0 +1,51 @@
+id: jackson3-yaml
+step: data
+name: Jackson 3 YAML
+summary:
+  en: >-
+    The Jackson 3 YAML module (tools.jackson jackson-dataformat-yaml), added automatically with YAML test data
+    on Jackson 3. It reads YAML into the same objects as JSON.
+  uk: >-
+    YAML-модуль Jackson 3 (tools.jackson jackson-dataformat-yaml) — додається автоматично з YAML-даними на
+    Jackson 3. Він читає YAML у ті самі об'єкти, що й JSON.
+details:
+  en: >-
+    Added automatically, not selectable. It has the same version as Jackson 3 (3.1.9 current, 3.3.0 newer),
+    uses snakeyaml-engine 3.0.1 (not snakeyaml, so no pin is needed) and needs Java 17. jackson-databind of
+    the same line is written to the core module as well, because the loader lives there while Jackson 3 itself
+    belongs to the API module. Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Має ту саму версію, що й Jackson 3 (3.1.9 поточна, 3.3.0
+    новіша), використовує snakeyaml-engine 3.0.1 (а не snakeyaml, тому фіксація не потрібна) і потребує Java
+    17. jackson-databind тієї самої лінійки додається і до модуля core, бо завантажувач розташований там, а
+    сам Jackson 3 належить модулю API. Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 3.1.9
+    artifacts:
+      - groupId: tools.jackson.dataformat
+        artifactId: jackson-dataformat-yaml
+        scope: compile
+      - groupId: tools.jackson.core
+        artifactId: jackson-databind
+        scope: compile
+  - label: newer
+    version: 3.3.0
+    artifacts:
+      - groupId: tools.jackson.dataformat
+        artifactId: jackson-dataformat-yaml
+        scope: compile
+      - groupId: tools.jackson.core
+        artifactId: jackson-databind
+        scope: compile
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
+  - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/3.1.9/jackson-dataformat-yaml-3.1.9.pom

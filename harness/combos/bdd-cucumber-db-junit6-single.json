@@ -39,8 +39,8 @@
     "ci": []
   },
   "expect": {
-    "smokeTestsMin": 3,
-    "smokeTestsMax": 3,
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
     "fullRunExceedsSmoke": true
   }
 }

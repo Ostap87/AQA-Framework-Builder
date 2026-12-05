@@ -1,0 +1,46 @@
+{
+  "project": {
+    "name": "Config Owner JUnit5",
+    "artifactId": "config-owner-junit5-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.configowner",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Owner (deprecated) on JUnit 5 and Java 21 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "owner"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "defaultEnvSmoke": true
+  }
+}

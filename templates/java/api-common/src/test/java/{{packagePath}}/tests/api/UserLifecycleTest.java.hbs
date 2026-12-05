@@ -1,0 +1,183 @@
+{{!-- With Cucumber or Serenity BDD the examples are scenarios; the demo needs the local stubs (examples). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.api;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+{{/if}}
+import static com.github.tomakehurst.wiremock.client.WireMock.deleteRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+
+import {{project.basePackage}}.api.ApiTarget;
+import {{project.basePackage}}.core.ApiStubs;
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import {{project.basePackage}}.tests.BaseTest;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+{{/if}}
+
+/**
+ * Teardown demo: the test creates a user through the API with a unique id and registers the DELETE in the
+ * {@link TeardownRegistry}; the after-hook drains the registry, so the user is deleted even when the test fails.
+ * The next check asks the local WireMock stubs whether the DELETE arrived (local stubs only, see
+ * {@code demo.sut.enabled}). Uses the JDK {@link HttpClient}, so it does not depend on the API client you chose.
+ */
+{{#if has.testng}}
+public class UserLifecycleTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("User lifecycle (teardown registry)")
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+class UserLifecycleTest extends BaseTest {
+{{/if}}
+
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+    private static volatile String createdUserId;
+
+    // One registry per test instance: TestNG creates every instance on the main thread, so forCurrentThread() here would share one
+    // registry between tests that run in parallel and a drain could run another test's cleanup.
+    private final TeardownRegistry teardown = new TeardownRegistry();
+
+{{#if has.testng}}
+    @AfterMethod(alwaysRun = true)
+    public void cleanUpCreatedData() {
+        teardown.cleanup();
+    }
+
+    @Test(groups = "smoke", description = "creates a user and registers its deletion")
+    public void createsUser() throws Exception {
+        onlyWithLocalStubs();
+        String id = TestDataFactory.uniqueId("user");
+        HttpResponse<String> created = createUser(id);
+        teardown.register("delete user " + id, () -> deleteUser(id));
+        createdUserId = id;
+
+        assertEquals(created.statusCode(), 201);
+        assertEquals(created.body().contains(id), true);
+    }
+
+    @Test(groups = "smoke", dependsOnMethods = "createsUser", description = "the registry deleted the user after the test")
+    public void userWasDeletedAfterTest() {
+        onlyWithLocalStubs();
+        assertNotNull(createdUserId);
+        ApiStubs.shared().server().verify(1, deleteRequestedFor(urlEqualTo("/api/users/" + createdUserId)));
+    }
+
+    @Test(groups = "smoke", description = "a failing test body still cleans up")
+    public void failingBodyStillCleansUp() throws Exception {
+        onlyWithLocalStubs();
+        String id = TestDataFactory.uniqueId("user");
+        TeardownRegistry local = new TeardownRegistry();
+        assertThrows(IllegalStateException.class, () -> {
+            try {
+                createUser(id);
+                local.register("delete user " + id, () -> deleteUser(id));
+                throw new IllegalStateException("the test body fails after the user was created");
+            } finally {
+                local.cleanup();
+            }
+        });
+        ApiStubs.shared().server().verify(1, deleteRequestedFor(urlEqualTo("/api/users/" + id)));
+    }
+
+    private static void onlyWithLocalStubs() {
+        if (!Config.demoSutEnabled()) {
+            throw new SkipException("Needs the local API stubs (demo.sut.enabled=true)");
+        }
+    }
+{{else}}
+    @AfterEach
+    void cleanUpCreatedData() {
+        teardown.cleanup();
+    }
+
+    @Test
+    @Order(1)
+    @DisplayName("creates a user and registers its deletion")
+    void createsUser() throws Exception {
+        onlyWithLocalStubs();
+        String id = TestDataFactory.uniqueId("user");
+        HttpResponse<String> created = createUser(id);
+        teardown.register("delete user " + id, () -> deleteUser(id));
+        createdUserId = id;
+
+        assertEquals(201, created.statusCode());
+        assertEquals(true, created.body().contains(id));
+    }
+
+    @Test
+    @Order(2)
+    @DisplayName("the registry deleted the user after the test")
+    void userWasDeletedAfterTest() {
+        onlyWithLocalStubs();
+        assertNotNull(createdUserId);
+        ApiStubs.shared().server().verify(1, deleteRequestedFor(urlEqualTo("/api/users/" + createdUserId)));
+    }
+
+    @Test
+    @Order(3)
+    @DisplayName("a failing test body still cleans up")
+    void failingBodyStillCleansUp() throws Exception {
+        onlyWithLocalStubs();
+        String id = TestDataFactory.uniqueId("user");
+        TeardownRegistry local = new TeardownRegistry();
+        assertThrows(IllegalStateException.class, () -> {
+            try {
+                createUser(id);
+                local.register("delete user " + id, () -> deleteUser(id));
+                throw new IllegalStateException("the test body fails after the user was created");
+            } finally {
+                local.cleanup();
+            }
+        });
+        ApiStubs.shared().server().verify(1, deleteRequestedFor(urlEqualTo("/api/users/" + id)));
+    }
+
+    private static void onlyWithLocalStubs() {
+        Assumptions.assumeTrue(Config.demoSutEnabled(), "Needs the local API stubs (demo.sut.enabled=true)");
+    }
+{{/if}}
+
+    private static HttpResponse<String> createUser(String id) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"id\": \"" + id + "\"}"))
+                .build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static void deleteUser(String id) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(ApiTarget.baseUrl() + "/api/users/" + id)).DELETE().build();
+        int status = HTTP.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+        if (status != 204) {
+            throw new IllegalStateException("DELETE /api/users/" + id + " returned " + status);
+        }
+    }
+}
+{{/if}}
+{{/unless}}

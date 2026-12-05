@@ -396,7 +396,7 @@ describe('includeExamples: false', () => {
         `${MAIN}/api/ApiClient.java`,
         `${TEST}/tests/BaseTest.java`,
         `${TEST}/tests/FrameworkSmokeTest.java`,
-        `${TEST}/tests/ConfigPrecedenceTest.java`,
+        `${TEST}/tests/config/ConfigPrecedenceTest.java`,
         `${TEST}/tests/ui/selenium/SeleniumTest.java`,
         `${TEST}/tests/ui/selenium/ScreenshotOnFailure.java`,
         'src/test/resources/logback-test.xml',

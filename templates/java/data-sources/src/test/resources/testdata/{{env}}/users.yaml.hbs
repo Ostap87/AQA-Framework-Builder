@@ -1,0 +1,12 @@
+{{#if has.data-yaml}}
+# Test users of the {{env}} environment. Read by TestDataLoader.usersFromYaml("users.yaml").
+- id: {{env}}-user-1
+  name: Ada Lovelace
+  email: ada.lovelace@example.test
+- id: {{env}}-user-2
+  name: Grace Hopper
+  email: grace.hopper@example.test
+- id: {{env}}-user-3
+  name: Alan Turing
+  email: alan.turing@example.test
+{{/if}}

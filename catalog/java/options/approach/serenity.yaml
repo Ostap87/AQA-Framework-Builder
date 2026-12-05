@@ -48,6 +48,16 @@ constraints:
       uk: Serenity BDD керує браузерами через власну інтеграцію із Selenium і не працює з Playwright чи Selenide.
     fixStep: web
     alternatives: [cucumber]
+  - type: conflictsWith
+    options: [spring-di, guice]
+    reason:
+      en: Serenity BDD documents only PicoContainer for dependency injection, so it is not offered together with Spring or Guice; use PicoContainer, or Cucumber with Spring or Guice.
+      uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому він не пропонується разом зі Spring чи Guice; використовуйте PicoContainer або Cucumber зі Spring чи Guice.
+    fixStep: config
+    alternatives: [cucumber]
+autoInclude:
+  - option: picocontainer
+    unlessSelected: [spring-di, guice]
 depth: full
 module: root
 versions:
@@ -91,7 +101,7 @@ templates:
   # Feature files and the config / users steps are shared with Cucumber.
   - bdd-scenarios
   - bdd-serenity
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-junit5/maven-metadata.xml
@@ -103,4 +113,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/maven-metadata.xml
-docsUrl: https://serenity-bdd.github.io/docs/tutorials/cucumber
+docsUrl: https://serenity-bdd.github.io/docs/guide/cucumber

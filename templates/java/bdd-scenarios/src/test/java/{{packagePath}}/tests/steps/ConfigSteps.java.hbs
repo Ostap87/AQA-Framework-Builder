@@ -12,18 +12,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
 
 import {{project.basePackage}}.core.config.ConfigLoader;
+{{#if has.guice}}
+import com.google.inject.Inject;
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
-/** Steps of {@code config.feature}: settings are read through {@link ConfigLoader}. Cucumber creates a new instance per scenario. */
+/**
+ * Steps of {@code config.feature}: settings are read through {@link ConfigLoader}. Cucumber creates a new instance per scenario.
+{{#if has.bddDi}}
+ * The loaded environment is also stored in the {@link ScenarioContext}, where {@link CommonSteps} reads it.
+{{/if}}
+ */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
 public class ConfigSteps {
 
+{{#if has.bddDi}}
+    private final ScenarioContext context;
+{{/if}}
     private String environment;
     private IllegalStateException error;
+{{#if has.bddDi}}
+
+{{#if has.guice}}
+    @Inject
+{{/if}}
+    public ConfigSteps(ScenarioContext context) {
+        this.context = context;
+    }
+{{/if}}
 
     @When("the configuration of the selected environment is loaded")
     public void theConfigurationIsLoaded() {
         environment = ConfigLoader.env();
+{{#if has.bddDi}}
+        context.put(ScenarioContext.ENVIRONMENT, environment);
+{{/if}}
     }
 
     @When("the setting {string} is read")

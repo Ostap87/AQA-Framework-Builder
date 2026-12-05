@@ -176,6 +176,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['junit5'] || has['junit6']) has['jupiter'] = true;
   // Derived flag: Cucumber and Serenity BDD both run Gherkin scenarios (they replace the classic example tests).
   if (has['cucumber'] || has['serenity']) has['bdd'] = true;
+  // Derived flag: a BDD project with a dependency-injection container (PicoContainer, Spring or Guice): step classes take
+  // the shared ScenarioContext in their constructor. The catalog gives every BDD project exactly one container.
+  if (has['bdd'] && (has['picocontainer'] || has['spring-di'] || has['guice'])) has['bddDi'] = true;
   // Derived flag: at least two web UI engines are selected, so the shared engine layer (ui.Ui) is generated.
   if ((['playwright', 'selenium', 'selenide'] as const).filter((id) => has[id]).length >= 2) has['multiWeb'] = true;
 
@@ -189,6 +192,19 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if ((['flyway', 'liquibase'] as const).some((id) => has[id])) has['dbMigrations'] = true;
   if ((['jedis', 'lettuce'] as const).some((id) => has[id])) has['redis'] = true;
   if (has['relationalDb'] || (['mongodb', 'jedis', 'lettuce'] as const).some((id) => has[id])) has['anyDb'] = true;
+
+  // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
+  if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;
+  if ((['data-json', 'data-yaml', 'data-csv', 'data-excel'] as const).some((id) => has[id])) has['dataSources'] = true;
+  // Handlebars-friendly alias of the `easy-random` option id (`has.easyRandom`).
+  if (has['easy-random']) has['easyRandom'] = true;
+
+  // Handlebars-friendly aliases of the configuration library option ids (`has.typesafeConfig`, `has.smallryeConfig`, `has.ownerConfig`).
+  if (has['typesafe-config']) has['typesafeConfig'] = true;
+  if (has['smallrye-config']) has['smallryeConfig'] = true;
+  if (has['owner']) has['ownerConfig'] = true;
+  // Derived flag: a configuration library replaces the file layer of ConfigLoader (any of the three).
+  if (has['typesafe-config'] || has['smallrye-config'] || has['owner']) has['configLayer'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

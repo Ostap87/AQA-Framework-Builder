@@ -1,9 +1,13 @@
 {{#if project.includeExamples}}
 package {{project.basePackage}}.core;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.delete;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -56,9 +60,22 @@ public final class ApiStubs implements AutoCloseable {
         server.stop();
     }
 
+    /** The response template of the created user, split so that it is not read as a template expression by the generator. */
+    private static String echoIdBody() {
+        return "{\"id\": \"{" + "{jsonPath request.body '$.id'}}\"}";
+    }
+
     private void stubDefaults() {
         server.stubFor(get(urlEqualTo("/users/1"))
                 .willReturn(okJson("{\"id\": 1, \"username\": \"demo-user\", \"displayName\": \"Demo User\", \"active\": true}")));
+        // Create and delete a user (the teardown demo): the created user echoes the id of the request body.
+        server.stubFor(post(urlEqualTo("/api/users"))
+                .willReturn(aResponse()
+                        .withStatus(201)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(echoIdBody())
+                        .withTransformers("response-template")));
+        server.stubFor(delete(urlPathMatching("/api/users/[^/]+")).willReturn(aResponse().withStatus(204)));
     }
 }
 {{/if}}

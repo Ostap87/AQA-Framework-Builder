@@ -1,7 +1,7 @@
 {{#if project.includeExamples}}
 Feature: Framework configuration
   The framework reads its settings for the selected environment (-Denv) from -D options, environment
-  variables and config/<env>.properties, in this order.
+  variables, {{#if has.dotenv}}the .env file and {{/if}}config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}, in this order.
 
   @smoke
   Scenario: The settings of the selected environment are available

@@ -31,7 +31,7 @@ versions:
         artifactId: spring-jdbc
         scope: compile
       # spring-core 7.1.0 brings commons-logging 1.3.5, while REST Assured (httpclient 4.5.14) brings 1.2; the enforcer
-      # convergence rule fails on that (harness: db-spring-jdbc-rest-assured-junit6-single).
+      # convergence rule fails on that (harness: db-spring-jdbc-rest-assured-junit6-single). Same pin as in spring-di.yaml.
       - groupId: commons-logging
         artifactId: commons-logging
         version: 1.3.5

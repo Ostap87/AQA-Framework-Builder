@@ -12,6 +12,9 @@ Feature: Login
   Scenario: A user logs in
     When the user logs in as "demo-user" with the password "demo-pass"
     Then the message "Welcome, demo-user!" is shown
+{{#if has.bddDi}}
+    And the scenario context remembers the user name "demo-user"
+{{/if}}
 
   @regression
   Scenario: The password is required

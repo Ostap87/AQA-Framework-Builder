@@ -1,0 +1,69 @@
+id: data-json
+step: data
+name: JSON test data
+summary:
+  en: >-
+    Reads test users from testdata/<env>/users.json on the classpath with the project's JSON library. Adds
+    TestDataLoader.usersFromJson and a data-driven smoke example. Selected by default.
+  uk: >-
+    Читає тестових користувачів із testdata/<env>/users.json у classpath за допомогою JSON-бібліотеки
+    проєкту. Додає TestDataLoader.usersFromJson і data-driven smoke-приклад. Обрано за замовчуванням.
+details:
+  en: >-
+    Why chosen: JSON is the most common format for test data and for API payloads, and the file is easy to
+    review in a pull request. No library of its own: the loader uses the JSON library of the project. It
+    adds Jackson 2 automatically unless Jackson 3 or Gson is selected in the API step, and then uses that
+    one (Jackson 3 and Gson are written to the core module as well, because the loader lives there). One file
+    per environment is generated (users.json under testdata/dev, testdata/stage, ...), each with three demo
+    users. The rows are example data that you replace; they carry no secrets. No data-driven Cucumber
+    scenario is generated. When not: the data come from a spreadsheet or a database; use CSV or Excel.
+  uk: >-
+    Чому обирають: JSON — найпоширеніший формат тестових даних і API-запитів, а файл легко переглядати в
+    pull request. Власної бібліотеки немає: завантажувач використовує JSON-бібліотеку проєкту. Jackson 2
+    додається автоматично, якщо на кроці API не обрано Jackson 3 чи Gson, і тоді використовується саме вона
+    (Jackson 3 і Gson додаються і до модуля core, бо завантажувач розташований там). Для кожного
+    середовища створюється один файл (users.json у testdata/dev, testdata/stage, ...) із трьома
+    демо-користувачами. Рядки — приклад даних, який ви замінюєте; секретів у них немає. Data-driven
+    сценарій Cucumber не створюється. Коли не підходить: дані беруться з таблиці або бази — тоді CSV чи
+    Excel.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library of its own; the licence is that of the JSON library in use (Jackson and Gson are Apache-2.0).
+    uk: Власної бібліотеки немає; ліцензія — це ліцензія використовуваної JSON-бібліотеки (Jackson і Gson — Apache-2.0).
+default: true
+depth: wired
+module: core
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+versions:
+  # The variants only carry the JSON library into the core module (jackson3 and gson belong to the api module, jackson2
+  # to core). The version is the version of that library; the artifact has no version of its own, so it always equals it.
+  - label: current
+    version: 3.1.9
+    requiresAnyOf: [jackson3]
+    artifacts:
+      - groupId: tools.jackson.core
+        artifactId: jackson-databind
+        scope: compile
+  - label: current
+    version: 2.15.0
+    requiresAnyOf: [gson]
+    artifacts:
+      - groupId: com.google.code.gson
+        artifactId: gson
+        scope: compile
+  - label: current
+    version: 2.21.9
+    artifacts: []
+templates:
+  - data-sources
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/core/jackson-databind/maven-metadata.xml
+  - https://repo1.maven.org/maven2/tools/jackson/core/jackson-databind/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/google/code/gson/gson/maven-metadata.xml

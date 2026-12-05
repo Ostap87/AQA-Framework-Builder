@@ -23,4 +23,10 @@ cucumber.glue={{project.basePackage}}.tests.steps,{{project.basePackage}}.tests.
 # Console output and the Serenity results in target/site/serenity (the Serenity report replaces Cucumber's own):
 cucumber.plugin=pretty, net.serenitybdd.cucumber.core.plugin.SerenityReporterParallel
 cucumber.publish.quiet=true
+{{#if has.bddDi}}
+# Serenity registers its own object factory next to the one of PicoContainer, and Cucumber will not choose between two.
+# This project selects its own: it lets PicoContainer build the step classes (constructor arguments such as ScenarioContext)
+# and then prepares each instance as Serenity does (@Steps and @Managed fields, @BeforeScenario methods).
+cucumber.object-factory={{project.basePackage}}.tests.support.SerenityPicoObjectFactory
+{{/if}}
 {{/if}}

@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "DI Spring JUnit6",
+    "artifactId": "di-spring-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.dispring",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Spring dependency injection with the Spring JdbcTemplate demo database on JUnit 6 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "spring-jdbc"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "config": [
+      "spring-di"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 18,
+    "smokeTestsMax": 18,
+    "fullRunExceedsSmoke": true
+  }
+}
