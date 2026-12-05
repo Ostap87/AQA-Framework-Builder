@@ -307,7 +307,7 @@ the call and returns the model. Assertions stay in the tests{{#if has.bdd}} and 
 The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in the framework DB module{{/if}}) opens a HikariCP connection pool with `DataSources.create(DbConfig.fromConfig())`. The settings are the configuration keys `db.url`, `db.user` and `db.password`, which can be overridden by the environment variables `DB_URL`, `DB_USER` and `DB_PASSWORD` (or `-Ddb.url=...`).
 {{#if project.includeExamples}}
 
-**Demo database.** In the `dev` environment `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
+**Demo database.** In the default environment (`{{defaultEnv}}`) `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
 {{#if has.dbMigrations}}
 `DemoDatabase.ensureSchema` only checks the connection; the schema comes from the migration tool.
 {{else}}

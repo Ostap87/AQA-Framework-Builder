@@ -330,3 +330,20 @@ describe('JDBC alongside web and api (multi-module)', () => {
     expect(smokes[0]).toContain('db-tests/');
   });
 });
+
+describe('demo database in the default environment', () => {
+  it('qa as the default environment gets the H2 URL, stage stays empty', () => {
+    const { tree } = dbTree('single', ['jdbc'], {}, { environments: ['qa', 'stage'] });
+    expect(text(tree, 'src/main/resources/config/qa.properties')).toContain('db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1');
+    const stage = text(tree, 'src/main/resources/config/stage.properties');
+    expect(stage).toMatch(/^db\.url=$/m);
+    expect(stage).not.toContain('h2');
+    expect(stage).toContain('DB_URL');
+  });
+
+  it('with dev first, dev has the H2 URL and the second environment is empty', () => {
+    const { tree } = dbTree('single', ['jdbc'], {}, { environments: ['dev', 'prod'] });
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('jdbc:h2:mem:demo');
+    expect(text(tree, 'src/main/resources/config/prod.properties')).toMatch(/^db\.url=$/m);
+  });
+});

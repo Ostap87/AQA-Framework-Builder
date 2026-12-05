@@ -8,9 +8,9 @@ summary:
     JDBC-драйвер SQLite 3.54.1.0 (xerial). SQLite працює всередині JVM тестів, тож сервер не потрібен. У DB_URL вкажіть адресу файла або БД в пам'яті.
 details:
   en: >-
-    Why chosen: Apache-2.0, native libraries for common platforms are bundled in the jar, and the database runs in-process. The dev environment still uses the H2 demo database; point DB_URL at jdbc:sqlite:file.db to test against SQLite. When not: you need a server database with concurrent writers.
+    Why chosen: Apache-2.0, native libraries for common platforms are bundled in the jar, and the database runs in-process. The default environment (dev unless renamed) still uses the H2 demo database; point DB_URL at jdbc:sqlite:file.db to test against SQLite. When not: you need a server database with concurrent writers.
   uk: >-
-    Чому обирають: Apache-2.0, нативні бібліотеки для поширених платформ входять у jar, а БД працює в тому самому процесі. Середовище dev і далі використовує демонстраційну БД H2; щоб тестувати на SQLite, вкажіть у DB_URL jdbc:sqlite:file.db. Коли не підходить: потрібна серверна БД з паралельними записами.
+    Чому обирають: Apache-2.0, нативні бібліотеки для поширених платформ входять у jar, а БД працює в тому самому процесі. Середовище за замовчуванням (dev, якщо його не перейменовано) і далі використовує демонстраційну БД H2; щоб тестувати на SQLite, вкажіть у DB_URL jdbc:sqlite:file.db. Коли не підходить: потрібна серверна БД з паралельними записами.
 status: active
 pricing:
   model: free

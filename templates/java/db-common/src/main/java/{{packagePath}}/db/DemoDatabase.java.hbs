@@ -16,7 +16,7 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 
 /**
- * The demo database of the {@code dev} environment: an in-memory H2 database with a small {@code users} table.
+ * The demo database of the default environment: an in-memory H2 database with a small {@code users} table.
 {{#if has.dbMigrations}}
  * The schema comes from the migration tool, so {@link #ensureSchema(DataSource)} only checks that the connection works.
 {{else}}

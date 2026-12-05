@@ -3,14 +3,14 @@ step: db
 name: H2 (demo database)
 summary:
   en: >-
-    The H2 2.4.240 in-memory database, added automatically with JDBC as the demo database of the dev environment. It lets the smoke test run with no server and no Docker.
+    The H2 2.4.240 in-memory database, added automatically with JDBC as the demo database of the default environment (dev unless renamed). It lets the smoke test run with no server and no Docker.
   uk: >-
-    БД H2 2.4.240 в пам'яті — додається автоматично разом із JDBC як демонстраційна БД середовища dev. Завдяки їй smoke-тест працює без сервера й без Docker.
+    БД H2 2.4.240 в пам'яті — додається автоматично разом із JDBC як демонстраційна БД середовища за замовчуванням (dev, якщо його не перейменовано). Завдяки їй smoke-тест працює без сервера й без Docker.
 details:
   en: >-
-    Why chosen: it runs inside the test JVM with no dependencies. The dev environment uses jdbc:h2:mem:demo and DemoDatabase creates a small users table, so the framework works out of the box; stage and prod use your own DB_URL. 2.4.240 is the version Hibernate 7.4 is tested against; 2.5.252 is offered as the newer variant. Its scope is compile because DemoDatabase runs in the tests' JVM. When not: you never want an embedded database.
+    Why chosen: it runs inside the test JVM with no dependencies. The default environment (dev unless renamed) uses jdbc:h2:mem:demo and DemoDatabase creates a small users table, so the framework works out of the box; the other environments use your own DB_URL. 2.4.240 is the version Hibernate 7.4 is tested against; 2.5.252 is offered as the newer variant. Its scope is compile because DemoDatabase runs in the tests' JVM. When not: you never want an embedded database.
   uk: >-
-    Чому обирають: працює всередині JVM тестів без залежностей. Середовище dev використовує jdbc:h2:mem:demo, а DemoDatabase створює невелику таблицю users, тож фреймворк працює одразу; stage і prod використовують ваш DB_URL. 2.4.240 — версія, з якою тестується Hibernate 7.4; 2.5.252 доступна як новіша версія. Область compile, бо DemoDatabase виконується в JVM тестів. Коли не підходить: вам ніколи не потрібна вбудована БД.
+    Чому обирають: працює всередині JVM тестів без залежностей. Середовище за замовчуванням (dev, якщо його не перейменовано) використовує jdbc:h2:mem:demo, а DemoDatabase створює невелику таблицю users, тож фреймворк працює одразу; інші середовища використовують ваш DB_URL. 2.4.240 — версія, з якою тестується Hibernate 7.4; 2.5.252 доступна як новіша версія. Область compile, бо DemoDatabase виконується в JVM тестів. Коли не підходить: вам ніколи не потрібна вбудована БД.
 status: active
 pricing:
   model: free

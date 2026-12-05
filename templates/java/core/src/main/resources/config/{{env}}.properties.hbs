@@ -22,8 +22,8 @@ ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else
 browser.headless=true
 timeout.seconds=10
 {{#if has.relationalDb}}
-{{#if (eq env "dev")}}
-# Demo database: H2 in memory, created by DemoDatabase from db/schema.sql. No server and no Docker needed.
+{{#if (eq env defaultEnv)}}
+# Demo database of the default environment: H2 in memory, created by DemoDatabase from db/schema.sql. No server and no Docker needed.
 db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
 db.user=sa
 db.password=

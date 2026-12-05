@@ -1,5 +1,5 @@
 {{#if project.includeExamples}}
--- Demo schema of the dev environment (H2). DemoDatabase runs it; every statement is safe to run again.
+-- Demo schema of the default environment (H2). DemoDatabase runs it; every statement is safe to run again.
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,

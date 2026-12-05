@@ -41,10 +41,10 @@ public class JdbcUserSmokeTest extends BaseTest {
 class JdbcUserSmokeTest extends BaseTest {
 {{/if}}
 
-    private static HikariDataSource dataSource;
-    private static JdbcUserRepository users;
-
 {{#if has.testng}}
+    private HikariDataSource dataSource;
+    private JdbcUserRepository users;
+
     @BeforeClass(alwaysRun = true)
     public void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
@@ -78,6 +78,9 @@ class JdbcUserSmokeTest extends BaseTest {
         assertTrue(users.count() >= 1);
     }
 {{else}}
+    private static HikariDataSource dataSource;
+    private static JdbcUserRepository users;
+
     @BeforeAll
     static void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
