@@ -426,3 +426,45 @@ describe('data sources: JSON, YAML, CSV, Excel', () => {
     expect(pins('webdrivermanager')).toContain('commons-io:2.22.0');
   });
 });
+
+describe('teardown demo: UserLifecycleTest (generated with an HTTP API option)', () => {
+  const LIFECYCLE = 'src/test/java/com/example/demo/tests/api/UserLifecycleTest.java';
+
+  it('rest-assured, JUnit: registers the DELETE in the TeardownRegistry and drains it in @AfterEach', () => {
+    const src = text(treeOf('single', { api: ['rest-assured'] }), LIFECYCLE);
+    expect(src).toContain('TeardownRegistry');
+    expect(src).toContain('TestDataFactory.uniqueId("user")');
+    expect(src).toContain('java.net.http.HttpClient');
+    expect(src).toContain('@AfterEach');
+    expect(src).toContain('@Tag("smoke")');
+    expect(src).toContain('deleteRequestedFor');
+    expect(src).not.toContain('org.testng');
+  });
+
+  it('TestNG: @AfterMethod(alwaysRun = true) and the smoke group', () => {
+    const src = text(treeOf('single', { runner: ['testng'], api: ['rest-assured'] }), LIFECYCLE);
+    expect(src).toContain('@AfterMethod(alwaysRun = true)');
+    expect(src).toContain('groups = "smoke"');
+    expect(src).not.toContain('org.junit');
+  });
+
+  it('is generated for Karate only, and the stubs serve POST and DELETE /api/users', () => {
+    const tree = treeOf('single', { api: ['karate'] });
+    expect(tree.has(LIFECYCLE)).toBe(true);
+    const stubs = text(tree, 'src/main/java/com/example/demo/core/ApiStubs.java');
+    expect(stubs).toContain('/api/users');
+    expect(stubs).toContain('.withStatus(201)');
+    expect(stubs).toContain('.withStatus(204)');
+  });
+
+  it('multi-module: lands in the API tests module only', () => {
+    const paths = [...treeOf('multi', { api: ['rest-assured'] }).keys()].filter((p) => p.endsWith('/UserLifecycleTest.java'));
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toContain('api-tests');
+  });
+
+  it('is not generated without an HTTP API option', () => {
+    const tree = treeOf('single', { api: [] });
+    expect([...tree.keys()].some((p) => p.endsWith('UserLifecycleTest.java'))).toBe(false);
+  });
+});
