@@ -1,0 +1,7 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.models;
+
+/** A row of the demo {@code users} table. */
+public record DbUser(long id, String username, String displayName, boolean active) {
+}
+{{/if}}

@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.jdbc;
+
+import {{project.basePackage}}.db.models.DbUser;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Optional;
+import javax.sql.DataSource;
+
+/** Reads the demo {@code users} table with plain JDBC. The SQL lives here; the tests only assert. */
+public final class JdbcUserRepository {
+
+    private final DataSource dataSource;
+
+    public JdbcUserRepository(DataSource dataSource) {
+        this.dataSource = dataSource;
+    }
+
+    /** The user with this user name, or empty. */
+    public Optional<DbUser> findByUsername(String username) {
+        String sql = "SELECT id, username, display_name, active FROM users WHERE username = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, username);
+            try (ResultSet rows = statement.executeQuery()) {
+                if (!rows.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new DbUser(
+                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active")));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot read the user '" + username + "'", e);
+        }
+    }
+
+    /** The number of rows in {@code users}. */
+    public long count() {
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM users");
+                ResultSet rows = statement.executeQuery()) {
+            rows.next();
+            return rows.getLong(1);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot count the users", e);
+        }
+    }
+}
+{{/if}}

@@ -1,0 +1,45 @@
+{
+  "project": {
+    "name": "DB JDBC JUnit6",
+    "artifactId": "db-jdbc-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbjdbc",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "JDBC with the automatic HikariCP, PostgreSQL and H2 demo database on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "jdbc"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullRunExceedsSmoke": false
+  }
+}

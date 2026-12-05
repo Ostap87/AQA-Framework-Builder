@@ -1,0 +1,44 @@
+id: mariadb
+step: db
+name: MariaDB
+summary:
+  en: >-
+    MariaDB Connector/J 4.0.0, the official MariaDB JDBC driver (Java 17). Set DB_URL to a MariaDB server for stage or prod.
+  uk: >-
+    MariaDB Connector/J 4.0.0 — офіційний JDBC-драйвер MariaDB (Java 17). Для stage чи prod вкажіть у DB_URL сервер MariaDB.
+details:
+  en: >-
+    Why chosen: the official driver for MariaDB, LGPL-2.1-or-later, with no required transitive dependencies. Version 4.0.0 needs Java 17; the 3.5.11 line (Java 8) is offered as the previous variant. When not: you use MySQL (take the MySQL driver).
+  uk: >-
+    Чому обирають: офіційний драйвер MariaDB, LGPL-2.1-or-later, без обов'язкових транзитивних залежностей. Версія 4.0.0 потребує Java 17; лінійка 3.5.11 (Java 8) доступна як попередня версія. Коли не підходить: ви використовуєте MySQL (оберіть драйвер MySQL).
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-or-later
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 4.0.0
+    artifacts:
+      - groupId: org.mariadb.jdbc
+        artifactId: mariadb-java-client
+        scope: runtime
+  - label: previous
+    version: 3.5.11
+    artifacts:
+      - groupId: org.mariadb.jdbc
+        artifactId: mariadb-java-client
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/maven-metadata.xml
+docsUrl: https://mariadb.com/docs/connectors/mariadb-connector-j

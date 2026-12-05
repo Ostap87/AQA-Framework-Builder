@@ -68,6 +68,8 @@ hbs.registerHelper('xml', (value: unknown) => escapeXml(String(value)));
 hbs.registerHelper('java', (value: unknown) => escapeJava(String(value)));
 // `{{#if (or has.a has.b)}}`: true when any argument is truthy (the last argument is Handlebars' options object).
 hbs.registerHelper('or', (...args: unknown[]) => args.slice(0, -1).some(Boolean));
+// `{{#if (eq env "dev")}}`: strict equality of two values (used to branch on the environment name).
+hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
 hbs.registerHelper('minorVersion', (value: unknown) => String(value).split('.').slice(0, 2).join('.'));
 // `{{json value}}` pretty-prints JSON; `{{json value 1}}` also indents continuation lines one level (2 spaces).

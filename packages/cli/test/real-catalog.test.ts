@@ -15,21 +15,29 @@ const SLICE_IDS = [
   'cucumber',
   'github-actions',
   'gson',
+  'h2',
+  'hikaricp',
   'jackson2',
   'jackson3',
   'java-17',
   'java-21',
   'java-25',
   'java-httpclient',
+  'jdbc',
   'json-schema-validator',
   'jsonunit',
   'junit5',
   'junit6',
   'karate',
+  'mariadb',
+  'mssql',
+  'mysql',
   'okhttp',
+  'oracle',
   'pact',
   'playwright',
   'playwright-api',
+  'postgresql',
   'rest-assured',
   'retrofit',
   'selenide',
@@ -37,6 +45,7 @@ const SLICE_IDS = [
   'selenium-jupiter',
   'serenity',
   'slf4j-logback',
+  'sqlite',
   'stagehand',
   'testng',
   'webdrivermanager',
@@ -49,7 +58,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 33 slice options', async () => {
+  it('contains exactly the 42 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -59,7 +68,6 @@ describe('real java catalog slice', () => {
     const stepFiles = readdirSync(join(catalogDir, 'steps')).filter((f) => f.endsWith('.yaml'));
     expect(stepFiles.length).toBe(catalog.steps.length);
     for (const step of catalog.steps) {
-      if (step.id === 'db') continue; // the Database step gets its options in the following tasks of Plan 3c
       expect(catalog.options.filter((o) => o.step === step.id), step.id).not.toHaveLength(0);
     }
   });

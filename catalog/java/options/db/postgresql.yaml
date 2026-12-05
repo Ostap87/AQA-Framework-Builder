@@ -1,0 +1,39 @@
+id: postgresql
+step: db
+name: PostgreSQL
+summary:
+  en: >-
+    The PostgreSQL JDBC driver 42.7.15. It is added automatically with JDBC unless you choose another driver. Point DB_URL at a PostgreSQL server for stage or prod.
+  uk: >-
+    JDBC-драйвер PostgreSQL 42.7.15. Додається автоматично разом з JDBC, якщо ви не обрали інший драйвер. Для stage чи prod вкажіть у DB_URL сервер PostgreSQL.
+details:
+  en: >-
+    Why chosen: BSD-2-Clause, the reference driver for PostgreSQL and the usual default. The dev environment keeps using the H2 demo database; set DB_URL such as jdbc:postgresql://host:5432/db for a real server. When not: your database is not PostgreSQL.
+  uk: >-
+    Чому обирають: BSD-2-Clause, еталонний драйвер PostgreSQL і типовий вибір. Середовище dev і далі використовує демонстраційну БД H2; для справжнього сервера задайте DB_URL на кшталт jdbc:postgresql://host:5432/db. Коли не підходить: ваша БД не PostgreSQL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 42.7.15
+    artifacts:
+      - groupId: org.postgresql
+        artifactId: postgresql
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/postgresql/postgresql/maven-metadata.xml
+  - https://jdbc.postgresql.org/
+docsUrl: https://jdbc.postgresql.org/documentation/

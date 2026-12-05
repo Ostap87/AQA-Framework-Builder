@@ -1,0 +1,24 @@
+package {{project.basePackage}}.db;
+
+import {{project.basePackage}}.core.config.Config;
+
+/**
+ * Connection settings of the database under test.
+ *
+ * @param url      JDBC URL ({@code db.url} or the environment variable {@code DB_URL})
+ * @param user     user name; may be empty when the URL carries the credentials
+ * @param password password, normally from the environment variable {@code DB_PASSWORD}; may be empty
+ */
+public record DbConfig(String url, String user, String password) {
+
+    /** The settings of the selected environment (see {@code config/<env>.properties} and the environment variables). */
+    public static DbConfig fromConfig() {
+        return new DbConfig(Config.dbUrl(), Config.dbUser(), Config.dbPassword());
+    }
+
+    /** The password is never printed. */
+    @Override
+    public String toString() {
+        return "DbConfig[url=" + url + ", user=" + user + ", password=" + (password.isEmpty() ? "<empty>" : "<hidden>") + "]";
+    }
+}

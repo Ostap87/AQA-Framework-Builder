@@ -21,3 +21,17 @@ ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else
 {{/if}}
 browser.headless=true
 timeout.seconds=10
+{{#if has.relationalDb}}
+{{#if (eq env "dev")}}
+# Demo database: H2 in memory, created by DemoDatabase from db/schema.sql. No server and no Docker needed.
+db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
+db.user=sa
+db.password=
+{{else}}
+# Set DB_URL, DB_USER and DB_PASSWORD as environment variables (or -Ddb.url, -Ddb.user, -Ddb.password).
+# Never write the database password into this file.
+db.url=
+db.user=
+db.password=
+{{/if}}
+{{/if}}

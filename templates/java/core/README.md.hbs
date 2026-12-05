@@ -171,7 +171,7 @@ non-blank one wins:
 2. Environment variable, upper case with underscores: `BASE_URL`
 3. The selected `config/<env>.properties` file
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -299,6 +299,28 @@ Pact JVM has a consumer module for JUnit 5 only, so this option needs JUnit 5 (n
 
 Put the model (a record) in `api.models` and a service class for the endpoint next to the client's other classes; the service holds
 the call and returns the model. Assertions stay in the tests{{#if has.bdd}} and steps{{/if}}.
+
+{{/if}}
+{{#if has.relationalDb}}
+## Database
+
+The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in the framework DB module{{/if}}) opens a HikariCP connection pool with `DataSources.create(DbConfig.fromConfig())`. The settings are the configuration keys `db.url`, `db.user` and `db.password`, which can be overridden by the environment variables `DB_URL`, `DB_USER` and `DB_PASSWORD` (or `-Ddb.url=...`).
+{{#if project.includeExamples}}
+
+**Demo database.** In the `dev` environment `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
+{{#if has.dbMigrations}}
+`DemoDatabase.ensureSchema` only checks the connection; the schema comes from the migration tool.
+{{else}}
+`DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
+{{/if}}
+{{#unless has.bdd}}
+`JdbcUserSmokeTest` is the example test{{#if root.children.length}} (in the DB tests module){{/if}}.
+{{/unless}}
+{{/if}}
+
+**Pointing at a real database.** In every other environment the three values are empty on purpose. Provide them as environment variables (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store), for example `DB_URL=jdbc:postgresql://host:5432/app`. The password never belongs in a properties file. The JDBC driver for your database must be on the classpath: choose it in the Database step.
+
+**Layer rule.** Tests call repositories{{#if has.bdd}} and steps{{/if}}; repositories hold the SQL and queries; the connection settings come from `core`. Assertions stay in the tests, and tests do not write SQL.
 
 {{/if}}
 ## Test suites (Maven profiles)

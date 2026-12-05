@@ -1,0 +1,45 @@
+id: h2
+step: db
+name: H2 (demo database)
+summary:
+  en: >-
+    The H2 2.4.240 in-memory database, added automatically with JDBC as the demo database of the dev environment. It lets the smoke test run with no server and no Docker.
+  uk: >-
+    БД H2 2.4.240 в пам'яті — додається автоматично разом із JDBC як демонстраційна БД середовища dev. Завдяки їй smoke-тест працює без сервера й без Docker.
+details:
+  en: >-
+    Why chosen: it runs inside the test JVM with no dependencies. The dev environment uses jdbc:h2:mem:demo and DemoDatabase creates a small users table, so the framework works out of the box; stage and prod use your own DB_URL. 2.4.240 is the version Hibernate 7.4 is tested against; 2.5.252 is offered as the newer variant. Its scope is compile because DemoDatabase runs in the tests' JVM. When not: you never want an embedded database.
+  uk: >-
+    Чому обирають: працює всередині JVM тестів без залежностей. Середовище dev використовує jdbc:h2:mem:demo, а DemoDatabase створює невелику таблицю users, тож фреймворк працює одразу; stage і prod використовують ваш DB_URL. 2.4.240 — версія, з якою тестується Hibernate 7.4; 2.5.252 доступна як новіша версія. Область compile, бо DemoDatabase виконується в JVM тестів. Коли не підходить: вам ніколи не потрібна вбудована БД.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0 OR EPL-1.0
+constraints:
+  - type: requiresAnyOf
+    options: [jdbc]
+    reason:
+      en: A JDBC driver needs a database access library.
+      uk: JDBC-драйверу потрібна бібліотека доступу до БД.
+    fixStep: db
+depth: wired
+module: db
+versions:
+  - label: current
+    version: 2.4.240
+    artifacts:
+      - groupId: com.h2database
+        artifactId: h2
+        scope: compile
+  - label: newer
+    version: 2.5.252
+    artifacts:
+      - groupId: com.h2database
+        artifactId: h2
+        scope: compile
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/h2database/h2/maven-metadata.xml
+  - https://github.com/hibernate/hibernate-orm/blob/7.4/gradle/libs.versions.toml
+docsUrl: https://h2database.com/html/main.html

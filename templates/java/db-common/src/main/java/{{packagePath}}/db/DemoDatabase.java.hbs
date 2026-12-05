@@ -1,0 +1,71 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db;
+
+{{#unless has.dbMigrations}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.sql.Statement;
+{{else}}
+import java.sql.Connection;
+import java.sql.SQLException;
+{{/unless}}
+import javax.sql.DataSource;
+
+/**
+ * The demo database of the {@code dev} environment: an in-memory H2 database with a small {@code users} table.
+{{#if has.dbMigrations}}
+ * The schema comes from the migration tool, so {@link #ensureSchema(DataSource)} only checks that the connection works.
+{{else}}
+ * {@link #ensureSchema(DataSource)} creates it from {@code db/schema.sql}. It does nothing for any other database, so
+ * a real database is never changed by the framework.
+{{/if}}
+ */
+public final class DemoDatabase {
+
+{{#unless has.dbMigrations}}
+    private static final String H2_URL_PREFIX = "jdbc:h2:";
+
+{{/unless}}
+    private DemoDatabase() {
+    }
+
+    /** Makes sure the demo schema and its seed row exist; safe to call any number of times. */
+    public static synchronized void ensureSchema(DataSource dataSource) {
+{{#if has.dbMigrations}}
+        try (Connection ignored = dataSource.getConnection()) {
+            return;
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot connect to the database", e);
+        }
+{{else}}
+        try (Connection connection = dataSource.getConnection()) {
+            if (!connection.getMetaData().getURL().startsWith(H2_URL_PREFIX)) {
+                return;
+            }
+            try (Statement statement = connection.createStatement()) {
+                statement.execute(readSchema());
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot create the demo schema", e);
+        }
+{{/if}}
+    }
+{{#unless has.dbMigrations}}
+
+    private static String readSchema() {
+        try (InputStream in = DemoDatabase.class.getResourceAsStream("/db/schema.sql")) {
+            if (in == null) {
+                throw new IllegalStateException("db/schema.sql is not on the classpath");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read db/schema.sql", e);
+        }
+    }
+{{/unless}}
+}
+{{/if}}

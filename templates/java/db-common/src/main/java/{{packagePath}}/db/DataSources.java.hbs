@@ -1,0 +1,28 @@
+package {{project.basePackage}}.db;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+/** Creates the HikariCP connection pool for the database under test. */
+public final class DataSources {
+
+    private static final int POOL_SIZE = 4;
+
+    private DataSources() {
+    }
+
+    /** A pool for {@code config}; close it when the tests are done. */
+    public static HikariDataSource create(DbConfig config) {
+        HikariConfig pool = new HikariConfig();
+        pool.setJdbcUrl(config.url());
+        if (!config.user().isEmpty()) {
+            pool.setUsername(config.user());
+        }
+        if (!config.password().isEmpty()) {
+            pool.setPassword(config.password());
+        }
+        pool.setMaximumPoolSize(POOL_SIZE);
+        pool.setPoolName("tests-db");
+        return new HikariDataSource(pool);
+    }
+}

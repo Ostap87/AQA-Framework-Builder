@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { defaultSelection, resolve } from '@fb/engine';
+import { XMLParser } from 'fast-xml-parser';
+import { defaultSelection, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Option, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
@@ -129,5 +130,203 @@ describe('Database step: defaults stay database-free', () => {
   it('db step is the sixth step; later steps are shifted by one', () => {
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
     expect(order).toMatchObject({ db: 6, assertions: 7, logging: 8, reports: 9, ci: 10 });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// JDBC access, HikariCP, relational drivers and the H2 demo database (Task 2)
+// ---------------------------------------------------------------------------------------------------------------
+
+const pomXml = (xml: string) =>
+  new XMLParser({ isArray: (n) => ['dependency', 'plugin', 'profile'].includes(n) }).parse(xml).project;
+
+const text = (tree: FileTree, path: string): string => {
+  const entry = tree.get(path);
+  if (!entry) throw new Error(`missing ${path}; have:\n${[...tree.keys()].join('\n')}`);
+  if (typeof entry.content !== 'string') throw new Error(`${path} is binary`);
+  return entry.content;
+};
+
+/** Database-only selection (no web, no api) with the catalog defaults for the rest. */
+function dbTree(
+  structure: 'single' | 'multi',
+  db: string[],
+  extra: Record<string, string[]> = {},
+  over: Partial<ProjectInfo> = {},
+): { resolved: ResolvedProject; tree: FileTree } {
+  const base = defaultSelection(catalog, { ...project, ...over });
+  const selection: Selection = {
+    ...base,
+    structure,
+    choices: { ...base.choices, web: [], api: [], db, ...extra },
+  };
+  const resolved = resolve(catalog, selection);
+  return { resolved, tree: generate(resolved, templates, META) };
+}
+
+describe('JDBC, single module (JUnit 6)', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('single', ['jdbc']).tree;
+  });
+
+  it('generates the repository, the DB library classes, the schema and the smoke test', () => {
+    for (const path of [
+      `${MAIN}/db/DbConfig.java`,
+      `${MAIN}/db/DataSources.java`,
+      `${MAIN}/db/DemoDatabase.java`,
+      `${MAIN}/db/models/DbUser.java`,
+      `${MAIN}/db/jdbc/JdbcUserRepository.java`,
+      `${TEST}/tests/db/JdbcUserSmokeTest.java`,
+      'src/main/resources/db/schema.sql',
+    ]) {
+      expect(tree.has(path), path).toBe(true);
+    }
+  });
+
+  it('dev uses the H2 demo database', () => {
+    const dev = text(tree, 'src/main/resources/config/dev.properties');
+    expect(dev).toContain('db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1');
+    expect(dev).toMatch(/^db\.user=sa$/m);
+    expect(dev).toMatch(/^db\.password=$/m);
+  });
+
+  it('stage has empty values and names the environment variables, with no password value', () => {
+    const stage = text(tree, 'src/main/resources/config/stage.properties');
+    expect(stage).toMatch(/^db\.url=$/m);
+    expect(stage).toMatch(/^db\.user=$/m);
+    expect(stage).toMatch(/^db\.password=$/m);
+    expect(stage).not.toMatch(/^db\.password=\S/m);
+    for (const name of ['DB_URL', 'DB_USER', 'DB_PASSWORD']) expect(stage).toContain(name);
+  });
+
+  it('.env.example lists the three keys, empty; Config has the accessors', () => {
+    const env = text(tree, '.env.example');
+    for (const key of ['DB_URL', 'DB_USER', 'DB_PASSWORD']) expect(env).toMatch(new RegExp(`^${key}=$`, 'm'));
+    const config = text(tree, `${MAIN}/core/config/Config.java`);
+    for (const accessor of ['dbUrl()', 'dbUser()', 'dbPassword()']) expect(config).toContain(accessor);
+  });
+
+  it('the smoke test is tagged for JUnit and the repository holds the SQL', () => {
+    const smoke = text(tree, `${TEST}/tests/db/JdbcUserSmokeTest.java`);
+    expect(smoke).toContain('@Tag("smoke")');
+    expect(smoke).not.toContain('SELECT');
+    expect(text(tree, `${MAIN}/db/jdbc/JdbcUserRepository.java`)).toContain('SELECT');
+    expect(text(tree, 'src/main/resources/db/schema.sql')).toContain("'demo-user'");
+  });
+
+  it('the POM has HikariCP, postgresql and h2, each with a version in dependencyManagement', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; version?: string }[];
+    for (const artifactId of ['HikariCP', 'postgresql', 'h2']) {
+      expect(direct, artifactId).toContain(artifactId);
+      expect(managed.find((d) => d.artifactId === artifactId)?.version, artifactId).toBeTruthy();
+    }
+  });
+});
+
+describe('JDBC with TestNG', () => {
+  it('uses TestNG groups and no JUnit tag', () => {
+    const { tree } = dbTree('single', ['jdbc'], { runner: ['testng'] });
+    const smoke = text(tree, `${TEST}/tests/db/JdbcUserSmokeTest.java`);
+    expect(smoke).toContain('groups = "smoke"');
+    expect(smoke).not.toContain('org.junit');
+  });
+});
+
+describe('JDBC without examples (includeExamples: false)', () => {
+  it('keeps the connection classes and drops the demo schema, repository and smoke test', () => {
+    const { tree } = dbTree('single', ['jdbc'], {}, { includeExamples: false });
+    expect(tree.has(`${TEST}/tests/db/JdbcUserSmokeTest.java`)).toBe(false);
+    expect(tree.has(`${MAIN}/db/DbConfig.java`)).toBe(true);
+    expect(tree.has(`${MAIN}/db/DataSources.java`)).toBe(true);
+    for (const path of [`${MAIN}/db/jdbc/JdbcUserRepository.java`, `${MAIN}/db/DemoDatabase.java`, `${MAIN}/db/models/DbUser.java`, 'src/main/resources/db/schema.sql']) {
+      expect(tree.has(path), path).toBe(false);
+    }
+  });
+});
+
+describe('JDBC, multi-module (TestNG, MySQL, SQLite)', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('multi', ['jdbc', 'mysql', 'sqlite'], { runner: ['testng'] }).tree;
+  });
+
+  it('puts the library in framework-db and the smoke test only in db-tests', () => {
+    const all = [...tree.keys()];
+    expect(all.filter((p) => p.endsWith('JdbcUserSmokeTest.java'))).toEqual([
+      `db-tests/${TEST}/tests/db/JdbcUserSmokeTest.java`,
+    ]);
+    expect(all.filter((p) => p.endsWith('JdbcUserRepository.java'))).toEqual([
+      `framework/framework-db/${MAIN}/db/jdbc/JdbcUserRepository.java`,
+    ]);
+    expect(tree.has('framework/framework-db/src/main/resources/db/schema.sql')).toBe(true);
+  });
+
+  it('framework-db declares the chosen drivers and H2 but not PostgreSQL', () => {
+    const pom = pomXml(text(tree, 'framework/framework-db/pom.xml'));
+    const ids = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(ids).toEqual(expect.arrayContaining(['HikariCP', 'h2', 'mysql-connector-j', 'sqlite-jdbc']));
+    expect(ids).not.toContain('postgresql');
+  });
+});
+
+describe('relationalDb flag', () => {
+  const dbKeys = (tree: FileTree) => {
+    const dev = text(tree, 'src/main/resources/config/dev.properties');
+    const config = text(tree, `${MAIN}/core/config/Config.java`);
+    return {
+      props: /^db\.url=/m.test(dev),
+      accessors: config.includes('dbUrl()'),
+      env: /^DB_URL=/m.test(text(tree, '.env.example')),
+    };
+  };
+
+  it('is true with jdbc: properties, accessors and .env.example keys are present', () => {
+    expect(dbKeys(dbTree('single', ['jdbc']).tree)).toEqual({ props: true, accessors: true, env: true });
+  });
+
+  it('is false with no database: no DB keys anywhere', () => {
+    expect(dbKeys(dbTree('single', []).tree)).toEqual({ props: false, accessors: false, env: false });
+  });
+
+  it('is false with a database option that is not an access library (synthetic option, no jdbc)', () => {
+    expect(dbKeys(synthetic('single').tree)).toEqual({ props: false, accessors: false, env: false });
+  });
+
+  it('a driver alone is not a valid selection, so it never reaches the flags', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = {
+      ...base,
+      structure: 'single',
+      choices: { ...base.choices, web: [], api: [], db: ['postgresql'] },
+    };
+    expect(validateSelection(catalog, selection).map((i) => [i.code, i.optionId])).toContainEqual([
+      'SELECTED_DISABLED',
+      'postgresql',
+    ]);
+    expect(() => resolve(catalog, selection)).toThrow("SELECTED_DISABLED(postgresql)");
+  });
+});
+
+describe('JDBC alongside web and api (multi-module)', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('multi', ['jdbc'], { web: ['selenium'], api: ['rest-assured'], runner: ['testng'] }).tree;
+  });
+
+  it('has e2e-tests, which does not depend on framework-db', () => {
+    const e2e = pomXml(text(tree, 'tests/e2e-tests/pom.xml'));
+    const ids = (e2e.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(ids.some((i) => i.endsWith('framework-db'))).toBe(false);
+    expect(ids.some((i) => i.endsWith('framework-ui'))).toBe(true);
+    expect(ids.some((i) => i.endsWith('framework-api'))).toBe(true);
+  });
+
+  it('puts the DB smoke test only in db-tests', () => {
+    const smokes = [...tree.keys()].filter((p) => p.endsWith('JdbcUserSmokeTest.java'));
+    expect(smokes).toHaveLength(1);
+    expect(smokes[0]).toContain('db-tests/');
   });
 });
