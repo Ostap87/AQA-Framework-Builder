@@ -417,6 +417,42 @@ against one system without depending on each other. The classes are in `{{projec
   The actions run newest first, also when the test failed; one failing action does not stop the others, and all
   failures are reported together.
 - **Layers.** The data classes are in `core`; assertions stay in the tests.
+{{#if has.dataSources}}
+
+### Test data files
+
+`TestDataLoader` (`{{project.basePackage}}.core.data`) reads users from `testdata/<env>/<file>` on the classpath, where
+`<env>` is the environment (`-Denv`). The files are in `src/test/resources/testdata/<env>/`{{#if root.children.length}} of each tests module{{/if}}, one folder per environment:
+
+| Format | File | Method |
+| --- | --- | --- |
+{{#if has.data-json}}
+| JSON | `users.json` | `TestDataLoader.usersFromJson("users.json")` |
+{{/if}}
+{{#if has.data-yaml}}
+| YAML | `users.yaml` | `TestDataLoader.usersFromYaml("users.yaml")` |
+{{/if}}
+{{#if has.data-csv}}
+| CSV | `users.csv` (header `id,name,email`) | `TestDataLoader.usersFromCsv("users.csv")` |
+{{/if}}
+{{#if has.data-excel}}
+| Excel | `users.xlsx` (first sheet, header `id`, `name`, `email`) | `TestDataLoader.usersFromExcel("users.xlsx")` |
+{{/if}}
+
+The rows in the generated files are fixed example data (reference values, no secrets). Use them as input; whatever a test
+creates in the system under test still gets its id from `TestDataFactory.uniqueId`.
+{{#if project.includeExamples}}
+The smoke test `UsersDataDrivenTest` runs once for every user of every file above: add a row and the test runs for it.
+{{/if}}
+{{#if has.data-excel}}
+A generated project holds text files only, so `users.xlsx` is not generated; the example test writes it into
+`target/test-classes` from three rows before it reads it. To use your own workbook, put `users.xlsx` in the folder above.
+{{/if}}
+{{#if has.bdd}}
+This is a BDD project: there is no data-driven scenario. `TestDataLoader` is available to your step definitions{{#if project.includeExamples}}; the
+plain smoke test above runs next to the scenarios{{/if}}.
+{{/if}}
+{{/if}}
 
 ## Test suites (Maven profiles)
 

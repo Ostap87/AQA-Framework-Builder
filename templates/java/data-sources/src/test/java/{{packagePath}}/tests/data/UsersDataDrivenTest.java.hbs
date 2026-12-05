@@ -1,0 +1,146 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.data;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertFalse;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertFalse;
+{{/if}}
+
+{{#if has.data-excel}}
+import {{project.basePackage}}.core.config.Config;
+{{/if}}
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.core.data.TestDataLoader;
+{{#if has.data-excel}}
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+{{/if}}
+import java.util.ArrayList;
+import java.util.List;
+{{#unless has.testng}}
+import java.util.stream.Stream;
+{{/unless}}
+{{#if has.data-excel}}
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+{{/if}}
+{{#if has.testng}}
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+{{/if}}
+
+/**
+ * Data-driven example: one test, run once for every user of every selected test data file
+ * ({@code src/test/resources/testdata/<env>/users.*}). Add a row to a file and the test runs for it too.
+ */
+{{#unless has.testng}}
+@Tag("smoke")
+@DisplayName("Data-driven example")
+{{/unless}}
+{{#if has.testng}}public {{/if}}class UsersDataDrivenTest {
+{{#if has.data-excel}}
+
+    /** The rows of the Excel file. A generated project holds text files only, so the workbook is written from these rows. */
+    private static final String[][] EXCEL_ROWS = {
+        {"user-1", "Ada Lovelace", "ada.lovelace@example.test"},
+        {"user-2", "Grace Hopper", "grace.hopper@example.test"},
+        {"user-3", "Alan Turing", "alan.turing@example.test"},
+    };
+{{/if}}
+
+{{#if has.testng}}
+    @DataProvider(name = "users")
+    public static Object[][] users() {
+        List<Object[]> rows = new ArrayList<>();
+{{else}}
+    static Stream<Arguments> users() {
+        List<Arguments> rows = new ArrayList<>();
+{{/if}}
+{{#if has.data-excel}}
+        writeWorkbook();
+{{/if}}
+{{#if has.data-json}}
+        add(rows, "JSON", TestDataLoader.usersFromJson("users.json"));
+{{/if}}
+{{#if has.data-yaml}}
+        add(rows, "YAML", TestDataLoader.usersFromYaml("users.yaml"));
+{{/if}}
+{{#if has.data-csv}}
+        add(rows, "CSV", TestDataLoader.usersFromCsv("users.csv"));
+{{/if}}
+{{#if has.data-excel}}
+        add(rows, "Excel", TestDataLoader.usersFromExcel("users.xlsx"));
+{{/if}}
+{{#if has.testng}}
+        return rows.toArray(new Object[0][]);
+{{else}}
+        return rows.stream();
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(dataProvider = "users", groups = "smoke", description = "every user has an id, a name and an e-mail address")
+    public void everyUserIsComplete(String format, DemoUser user) {
+{{else}}
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("users")
+    @DisplayName("every user has an id, a name and an e-mail address")
+    void everyUserIsComplete(String format, DemoUser user) {
+{{/if}}
+        assertFalse(user.id() == null || user.id().isBlank(), format + ": the id is blank in " + user);
+        assertFalse(user.name() == null || user.name().isBlank(), format + ": the name is blank in " + user);
+        assertFalse(user.email() == null || user.email().isBlank(), format + ": the e-mail address is blank in " + user);
+    }
+
+{{#if has.testng}}
+    private static void add(List<Object[]> rows, String format, List<DemoUser> users) {
+        for (DemoUser user : users) {
+            rows.add(new Object[] {format, user});
+        }
+    }
+{{else}}
+    private static void add(List<Arguments> rows, String format, List<DemoUser> users) {
+        for (DemoUser user : users) {
+            rows.add(Arguments.of(format, user));
+        }
+    }
+{{/if}}
+{{#if has.data-excel}}
+
+    /** Writes testdata/&lt;env&gt;/users.xlsx into the test classes folder, where TestDataLoader finds it on the classpath. */
+    private static void writeWorkbook() {
+        try {
+            Path root = Path.of(UsersDataDrivenTest.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            Path folder = Files.createDirectories(root.resolve("testdata").resolve(Config.env()));
+            try (XSSFWorkbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(folder.resolve("users.xlsx"))) {
+                Sheet sheet = workbook.createSheet("users");
+                Row header = sheet.createRow(0);
+                header.createCell(0).setCellValue("id");
+                header.createCell(1).setCellValue("name");
+                header.createCell(2).setCellValue("email");
+                for (int i = 0; i < EXCEL_ROWS.length; i++) {
+                    Row row = sheet.createRow(i + 1);
+                    row.createCell(0).setCellValue(Config.env() + "-" + EXCEL_ROWS[i][0]);
+                    row.createCell(1).setCellValue(EXCEL_ROWS[i][1]);
+                    row.createCell(2).setCellValue(EXCEL_ROWS[i][2]);
+                }
+                workbook.write(out);
+            }
+        } catch (IOException | URISyntaxException e) {
+            throw new IllegalStateException("Cannot write the example workbook", e);
+        }
+    }
+{{/if}}
+}
+{{/if}}

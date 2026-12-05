@@ -1,0 +1,64 @@
+id: data-yaml
+step: data
+name: YAML test data
+summary:
+  en: >-
+    Reads test users from testdata/<env>/users.yaml on the classpath with Jackson. Adds
+    TestDataLoader.usersFromYaml and a data-driven smoke example. Uses Jackson 2 unless Jackson 3 is selected.
+  uk: >-
+    Читає тестових користувачів із testdata/<env>/users.yaml у classpath за допомогою Jackson. Додає
+    TestDataLoader.usersFromYaml і data-driven smoke-приклад. Використовує Jackson 2, якщо не обрано
+    Jackson 3.
+details:
+  en: >-
+    Why chosen: YAML is easier to write by hand than JSON (no quotes or braces) and allows comments. The loader
+    uses the Jackson YAML module of the selected Jackson line, which the project adds automatically (Jackson 2
+    unless Jackson 3 is selected, plus jackson-dataformat-yaml of the same line). Jackson 2 brings snakeyaml 2.5;
+    the project pins it to 2.7, the version Datafaker 3 asks for, so the build has one version. Jackson 3 uses
+    snakeyaml-engine and needs no pin. One file per environment, three demo users each. YAML needs Jackson, so it
+    cannot be combined with Gson. When not: the data are large tables; use CSV or Excel.
+  uk: >-
+    Чому обирають: YAML простіше писати вручну, ніж JSON (без лапок і дужок), і він дозволяє коментарі.
+    Завантажувач використовує YAML-модуль Jackson обраної лінійки, який проєкт додає автоматично (Jackson 2,
+    якщо не обрано Jackson 3, плюс jackson-dataformat-yaml тієї самої лінійки). Jackson 2 тягне snakeyaml 2.5;
+    проєкт фіксує його на 2.7 — версії, яку просить Datafaker 3, тож у збірці одна версія. Jackson 3
+    використовує snakeyaml-engine і не потребує фіксації. Один файл на середовище, по три демо-користувачі.
+    YAML потребує Jackson, тому не поєднується з Gson. Коли не підходить: дані — великі таблиці; оберіть CSV
+    або Excel.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library of its own; the YAML module is Apache-2.0 (see the hidden Jackson YAML options).
+    uk: Власної бібліотеки немає; YAML-модуль має ліцензію Apache-2.0 (див. приховані опції Jackson YAML).
+constraints:
+  - type: conflictsWith
+    options: [gson]
+    reason:
+      en: The YAML loader uses Jackson, and a project uses one JSON library; YAML test data cannot be combined with Gson.
+      uk: YAML-завантажувач використовує Jackson, а в проєкті одна JSON-бібліотека; YAML-дані не поєднуються з Gson.
+    fixStep: api
+    alternatives: [data-json, data-csv]
+depth: wired
+module: core
+autoInclude:
+  - option: jackson2
+    unlessSelected: [jackson3, gson]
+  - option: jackson2-yaml
+    ifSelected: [jackson2]
+  - option: jackson3-yaml
+    ifSelected: [jackson3]
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - data-sources
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
+  - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.21.9/jackson-dataformat-yaml-2.21.9.pom
+  - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/3.1.9/jackson-dataformat-yaml-3.1.9.pom

@@ -13,6 +13,10 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'data-csv',
+  'data-excel',
+  'data-json',
+  'data-yaml',
   'datafaker',
   'easy-random',
   'flyway',
@@ -27,7 +31,9 @@ const SLICE_IDS = [
   'hikaricp',
   'instancio',
   'jackson2',
+  'jackson2-yaml',
   'jackson3',
+  'jackson3-yaml',
   'java-17',
   'java-21',
   'java-25',
@@ -81,7 +87,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 65 slice options', async () => {
+  it('contains exactly the 71 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

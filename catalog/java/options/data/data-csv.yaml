@@ -1,0 +1,60 @@
+id: data-csv
+step: data
+name: CSV test data
+summary:
+  en: >-
+    Reads test users from testdata/<env>/users.csv on the classpath with Apache Commons CSV. Adds
+    TestDataLoader.usersFromCsv and a data-driven smoke example.
+  uk: >-
+    Читає тестових користувачів із testdata/<env>/users.csv у classpath за допомогою Apache Commons CSV.
+    Додає TestDataLoader.usersFromCsv і data-driven smoke-приклад.
+details:
+  en: >-
+    Why chosen: CSV is the simplest tabular format; it opens in any spreadsheet and diffs well. Commons CSV
+    1.14.1 (Apache-2.0, Java 8) reads the header row and the records. It brings commons-io 2.20.0 and
+    commons-codec 1.19.0; the project pins them to 2.22.0 and 1.23.0 (managedOnly), the highest versions any
+    option asks for (Apache POI 6, WebDriverManager), so the build has one version of each. One file per
+    environment, three demo users each. Values with a comma must be quoted. When not: the values need types
+    or nesting; use JSON or YAML.
+  uk: >-
+    Чому обирають: CSV — найпростіший табличний формат; він відкривається в будь-якій таблиці й добре
+    порівнюється в diff. Commons CSV 1.14.1 (Apache-2.0, Java 8) читає рядок заголовка й записи. Він тягне
+    commons-io 2.20.0 і commons-codec 1.19.0; проєкт фіксує їх на 2.22.0 та 1.23.0 (managedOnly) — найвищих
+    версіях, яких просить будь-яка опція (Apache POI 6, WebDriverManager), тож у збірці по одній версії
+    кожної. Один файл на середовище, по три демо-користувачі. Значення з комою беруться в лапки. Коли не
+    підходить: значенням потрібні типи чи вкладеність — оберіть JSON або YAML.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.14.1
+    artifacts:
+      - groupId: org.apache.commons
+        artifactId: commons-csv
+        scope: compile
+      # commons-csv 1.14.1 brings commons-io 2.20.0 and commons-codec 1.19.0; Apache POI 6.0.0 asks for 2.22.0 and 1.23.0.
+      # Same pins as data-excel and WebDriverManager (identical coordinates are written once).
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-codec
+        artifactId: commons-codec
+        version: 1.23.0
+        scope: compile
+        managedOnly: true
+templates:
+  - data-sources
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/commons/commons-csv/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/commons/commons-csv/1.14.1/commons-csv-1.14.1.pom
+  - https://repo1.maven.org/maven2/commons-io/commons-io/maven-metadata.xml
+  - https://repo1.maven.org/maven2/commons-codec/commons-codec/maven-metadata.xml
+docsUrl: https://commons.apache.org/proper/commons-csv/

@@ -79,7 +79,7 @@ versions:
         managedOnly: true
       - groupId: commons-codec
         artifactId: commons-codec
-        version: 1.22.0
+        version: 1.23.0
         scope: compile
         managedOnly: true
       - groupId: org.apache.commons

@@ -213,7 +213,7 @@ describe('resolve', () => {
 
   describe('Karate', () => {
     const karate = (runner: string, extra: Record<string, string[]> = {}) =>
-      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], ...extra }))['karate'];
+      evaluate(catalog, sel(runner, { build: ['java-21'], api: ['karate'], data: [], ...extra }))['karate'];
     const disabledReasons = (state: ReturnType<typeof karate>) => {
       expect(state?.state).toBe('disabled');
       if (state?.state !== 'disabled') throw new Error('unreachable');
@@ -262,7 +262,7 @@ describe('resolve', () => {
     });
 
     it('resolves to 2.1.4 with karate-junit6 and WireMock, and auto-includes no JSON library', () => {
-      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'] }));
+      const r = resolve(catalog, sel('junit6', { build: ['java-21'], api: ['karate'], data: [] }));
       const k = find(r, 'karate');
       expect(k?.variant.version).toBe('2.1.4');
       expect(k?.variant.artifacts.map((a) => [a.groupId, a.artifactId, a.scope])).toEqual(
@@ -284,7 +284,7 @@ describe('resolve', () => {
 
   describe('API extras (JSON Schema Validator, JsonUnit, Pact JVM)', () => {
     const state = (id: string, runner: string, api: string[], extra: Record<string, string[]> = {}) =>
-      evaluate(catalog, sel(runner, { build: ['java-21'], api, ...extra }))[id];
+      evaluate(catalog, sel(runner, { build: ['java-21'], api, data: [], ...extra }))[id];
     const reasonsOf = (s: ReturnType<typeof state>) => {
       expect(s?.state).toBe('disabled');
       if (s?.state !== 'disabled') throw new Error('unreachable');

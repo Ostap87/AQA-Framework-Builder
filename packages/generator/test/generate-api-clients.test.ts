@@ -381,7 +381,7 @@ describe('Playwright APIRequestContext', () => {
 });
 
 describe('Karate', () => {
-  const KARATE = { build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'] };
+  const KARATE = { build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'], data: [] };
   const RUNNER = `${TEST}/tests/api/karate/UsersKarateTest.java`;
   const FEATURE_FILE = 'src/test/resources/karate/users.feature';
 

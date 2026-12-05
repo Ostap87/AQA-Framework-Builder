@@ -297,3 +297,132 @@ describe('data generators: Datafaker, Instancio, EasyRandom', () => {
     expect(ng).not.toContain('org.junit');
   });
 });
+
+describe('data sources: JSON, YAML, CSV, Excel', () => {
+  const ids = (choices: Record<string, string[]>): string[] => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, data: [], ...choices } };
+    return resolve(catalog, selection).options.map((o) => o.option.id);
+  };
+  const LOADER = `${CORE_SINGLE}/TestDataLoader.java`;
+  const TESTDATA = 'src/test/resources/testdata';
+  const TEST = 'src/test/java/com/example/demo/tests/data/UsersDataDrivenTest.java';
+  const loader = (data: string[], extra: Record<string, string[]> = {}, runner = 'junit6'): string =>
+    text(treeOf('single', { runner: [runner], data, ...extra }), LOADER);
+
+  it('data-yaml with jackson3 resolves to jackson3-yaml and no jackson2', () => {
+    const resolved = ids({ data: ['data-yaml'], api: ['jackson3'] });
+    expect(resolved).toContain('jackson3-yaml');
+    expect(resolved).toContain('jackson3');
+    expect(resolved).not.toContain('jackson2');
+    expect(resolved).not.toContain('jackson2-yaml');
+  });
+
+  it('data-yaml without a Jackson option auto-includes jackson2 and jackson2-yaml', () => {
+    const resolved = ids({ data: ['data-yaml'] });
+    expect(resolved).toEqual(expect.arrayContaining(['jackson2', 'jackson2-yaml']));
+    expect(resolved).not.toContain('jackson3-yaml');
+  });
+
+  it('data-json with neither Jackson auto-includes jackson2; with jackson3 or gson it does not', () => {
+    expect(ids({ data: ['data-json'] })).toContain('jackson2');
+    expect(ids({ data: ['data-json'], api: ['jackson3'] })).not.toContain('jackson2');
+    expect(ids({ data: ['data-json'], api: ['gson'] })).not.toContain('jackson2');
+  });
+
+  it('data-json is a default; data-yaml cannot be combined with Gson', () => {
+    expect(catalog.options.find((o) => o.id === 'data-json')!.default).toBe(true);
+    const yaml = catalog.options.find((o) => o.id === 'data-yaml')!;
+    expect(yaml.constraints?.some((c) => c.type === 'conflictsWith' && c.options.includes('gson'))).toBe(true);
+  });
+
+  it('the hidden YAML options mirror the labels and versions of jackson2 and jackson3', () => {
+    const find = (id: string) => catalog.options.find((o) => o.id === id)!;
+    for (const [hidden, parent] of [['jackson2-yaml', 'jackson2'], ['jackson3-yaml', 'jackson3']] as const) {
+      expect(find(hidden).status).toBe('hidden');
+      expect(find(hidden).versions.map((v) => [v.label, v.version])).toEqual(find(parent).versions.map((v) => [v.label, v.version]));
+    }
+  });
+
+  it('testdata/<env>/users.<ext> exists only for the selected formats, once per environment', () => {
+    const none = treeOf('single', { data: ['datafaker'] });
+    expect([...none.keys()].filter((p) => p.startsWith(TESTDATA))).toEqual([]);
+    expect(none.has(LOADER)).toBe(false);
+    const csv = treeOf('single', { data: ['data-csv'] });
+    expect([...csv.keys()].filter((p) => p.startsWith(TESTDATA)).sort()).toEqual([
+      `${TESTDATA}/dev/users.csv`,
+      `${TESTDATA}/stage/users.csv`,
+    ]);
+    const all = treeOf('single', { data: ['data-json', 'data-yaml', 'data-csv', 'data-excel'] });
+    expect([...all.keys()].filter((p) => p.startsWith(TESTDATA)).sort()).toEqual([
+      `${TESTDATA}/dev/users.csv`,
+      `${TESTDATA}/dev/users.json`,
+      `${TESTDATA}/dev/users.yaml`,
+      `${TESTDATA}/stage/users.csv`,
+      `${TESTDATA}/stage/users.json`,
+      `${TESTDATA}/stage/users.yaml`,
+    ]);
+    expect(text(csv, `${TESTDATA}/dev/users.csv`)).toContain('id,name,email');
+    expect(text(csv, `${TESTDATA}/dev/users.csv`)).toContain('dev');
+    expect(text(csv, `${TESTDATA}/stage/users.csv`)).toContain('stage');
+  });
+
+  it('TestDataLoader has a method only for each selected format', () => {
+    expect(loader(['data-json'])).toContain('List<DemoUser> usersFromJson(String name)');
+    expect(loader(['data-json'])).not.toContain('usersFromYaml');
+    expect(loader(['data-json'])).not.toContain('usersFromCsv');
+    expect(loader(['data-csv'])).toContain('List<DemoUser> usersFromCsv(String name)');
+    expect(loader(['data-csv'])).not.toContain('usersFromJson');
+    expect(loader(['data-excel'])).toContain('List<DemoUser> usersFromExcel(String name)');
+    expect(loader(['data-yaml'])).toContain('List<DemoUser> usersFromYaml(String name)');
+    expect(loader(['data-json'])).toContain('"testdata/" + Config.env() + "/" + name');
+  });
+
+  it('the Jackson line decides the imports: Jackson 3 has no .fasterxml.', () => {
+    const j2 = loader(['data-json', 'data-yaml']);
+    expect(j2).toContain('com.fasterxml.jackson.databind.ObjectMapper');
+    expect(j2).toContain('com.fasterxml.jackson.dataformat.yaml.YAMLFactory');
+    const j3 = loader(['data-json', 'data-yaml'], { api: ['jackson3'] });
+    expect(j3).toContain('tools.jackson.databind.json.JsonMapper');
+    expect(j3).toContain('tools.jackson.dataformat.yaml.YAMLMapper');
+    expect(j3).not.toContain('.fasterxml.');
+    const gson = loader(['data-json'], { api: ['gson'] });
+    expect(gson).toContain('com.google.gson.Gson');
+    expect(gson).not.toContain('jackson');
+  });
+
+  it('data-driven example: tagged smoke, JUnit @MethodSource, TestNG @DataProvider, over every selected format', () => {
+    const junit = text(treeOf('single', { data: ['data-json', 'data-csv', 'data-excel'] }), TEST);
+    expect(junit).toContain('@Tag("smoke")');
+    expect(junit).toContain('@ParameterizedTest');
+    expect(junit).toContain('@MethodSource');
+    expect(junit).toContain('usersFromJson("users.json")');
+    expect(junit).toContain('usersFromCsv("users.csv")');
+    expect(junit).toContain('usersFromExcel("users.xlsx")');
+    expect(junit).not.toContain('usersFromYaml');
+    expect(junit).not.toContain('org.testng');
+    const ng = text(treeOf('single', { runner: ['testng'], data: ['data-yaml'] }), TEST);
+    expect(ng).toContain('@DataProvider');
+    expect(ng).toContain('groups = "smoke"');
+    expect(ng).toContain('usersFromYaml("users.yaml")');
+    expect(ng).not.toContain('org.junit');
+    expect(treeOf('single', { data: ['datafaker'] }).has(TEST)).toBe(false);
+  });
+
+  it('the README says BDD projects get no data-driven scenario', () => {
+    const bdd = text(treeOf('single', { data: ['data-json'], approach: ['cucumber'] }), 'README.md');
+    expect(bdd).toContain('no data-driven scenario');
+    const classic = text(treeOf('single', { data: ['data-json'] }), 'README.md');
+    expect(classic).not.toContain('no data-driven scenario');
+  });
+
+  it('pins: snakeyaml 2.7 on jackson2-yaml; commons-io 2.22.0 and commons-codec 1.23.0 everywhere they are declared', () => {
+    const pins = (id: string): string[] =>
+      catalog.options.find((o) => o.id === id)!.versions.flatMap((v) => v.artifacts.filter((a) => a.managedOnly).map((a) => `${a.artifactId}:${a.version}`));
+    expect(pins('jackson2-yaml')).toContain('snakeyaml:2.7');
+    expect(pins('data-csv')).toEqual(expect.arrayContaining(['commons-io:2.22.0', 'commons-codec:1.23.0']));
+    expect(pins('data-excel')).toEqual(expect.arrayContaining(['commons-io:2.22.0', 'commons-codec:1.23.0']));
+    expect(pins('webdrivermanager')).toContain('commons-codec:1.23.0');
+    expect(pins('webdrivermanager')).toContain('commons-io:2.22.0');
+  });
+});

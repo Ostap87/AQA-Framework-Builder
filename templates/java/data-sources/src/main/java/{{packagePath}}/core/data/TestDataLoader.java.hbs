@@ -1,0 +1,194 @@
+package {{project.basePackage}}.core.data;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+{{#if has.data-json}}
+{{#if has.jackson3}}
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+{{else}}
+{{#if has.gson}}
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import java.lang.reflect.Type;
+{{else}}
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if has.data-yaml}}
+{{#if has.jackson3}}
+{{#unless has.data-json}}
+import tools.jackson.core.type.TypeReference;
+{{/unless}}
+import tools.jackson.dataformat.yaml.YAMLMapper;
+{{else}}
+{{#unless has.data-json}}
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+{{/unless}}
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+{{/if}}
+{{/if}}
+{{#if has.data-csv}}
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+{{/if}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+{{#if has.data-csv}}
+import java.util.ArrayList;
+{{/if}}
+{{#if has.data-excel}}
+{{#unless has.data-csv}}
+import java.util.ArrayList;
+{{/unless}}
+{{/if}}
+import java.util.List;
+{{#if has.data-csv}}
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+{{/if}}
+{{#if has.data-excel}}
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
+{{/if}}
+
+/**
+ * Reads test data files from the classpath: {@code testdata/<env>/<name>}, where {@code <env>} is the selected
+ * environment ({@code -Denv}). The files live in {@code src/test/resources/testdata}, one folder per environment.
+ * Every reader returns the users of the file in file order; a missing file or a bad row fails with a clear message.
+ */
+public final class TestDataLoader {
+
+{{#if has.data-json}}
+{{#if has.jackson3}}
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+{{else}}
+{{#if has.gson}}
+    private static final Gson GSON = new Gson();
+    private static final Type USERS = new TypeToken<List<DemoUser>>() { }.getType();
+{{else}}
+    private static final ObjectMapper JSON = new ObjectMapper();
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if has.data-yaml}}
+{{#if has.jackson3}}
+    private static final YAMLMapper YAML = YAMLMapper.builder().build();
+{{else}}
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+{{/if}}
+{{/if}}
+{{#if has.data-json}}
+{{#unless has.gson}}
+    private static final TypeReference<List<DemoUser>> USERS = new TypeReference<>() { };
+{{/unless}}
+{{else}}
+{{#if has.data-yaml}}
+    private static final TypeReference<List<DemoUser>> USERS = new TypeReference<>() { };
+{{/if}}
+{{/if}}
+
+    private TestDataLoader() {
+    }
+{{#if has.data-json}}
+
+    /** The users in {@code testdata/<env>/<name>}, a JSON array of {@code {id, name, email}}. */
+    public static List<DemoUser> usersFromJson(String name) {
+        try (InputStream in = open(name)) {
+{{#if has.gson}}
+            return GSON.fromJson(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), USERS);
+{{else}}
+            return JSON.readValue(in, USERS);
+{{/if}}
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read test data " + path(name), e);
+        }
+    }
+{{/if}}
+{{#if has.data-yaml}}
+
+    /** The users in {@code testdata/<env>/<name>}, a YAML list of {@code {id, name, email}}. */
+    public static List<DemoUser> usersFromYaml(String name) {
+        try (InputStream in = open(name)) {
+            return YAML.readValue(in, USERS);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read test data " + path(name), e);
+        }
+    }
+{{/if}}
+{{#if has.data-csv}}
+
+    /** The users in {@code testdata/<env>/<name>}, a CSV file with the header row {@code id,name,email}. */
+    public static List<DemoUser> usersFromCsv(String name) {
+        CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).setTrim(true).get();
+        try (Reader reader = new InputStreamReader(open(name), StandardCharsets.UTF_8);
+                CSVParser parser = format.parse(reader)) {
+            List<DemoUser> users = new ArrayList<>();
+            for (CSVRecord row : parser) {
+                users.add(new DemoUser(row.get("id"), row.get("name"), row.get("email")));
+            }
+            return users;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read test data " + path(name), e);
+        }
+    }
+{{/if}}
+{{#if has.data-excel}}
+
+    /** The users on the first sheet of {@code testdata/<env>/<name>} (.xlsx); the first row holds the headers {@code id}, {@code name}, {@code email}. */
+    public static List<DemoUser> usersFromExcel(String name) {
+        DataFormatter formatter = new DataFormatter();
+        try (InputStream in = open(name); Workbook workbook = WorkbookFactory.create(in)) {
+            Sheet sheet = workbook.getSheetAt(0);
+            Row header = sheet.getRow(sheet.getFirstRowNum());
+            int id = column(header, "id", formatter);
+            int userName = column(header, "name", formatter);
+            int email = column(header, "email", formatter);
+            List<DemoUser> users = new ArrayList<>();
+            for (int i = sheet.getFirstRowNum() + 1; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row != null) {
+                    users.add(new DemoUser(
+                            formatter.formatCellValue(row.getCell(id)),
+                            formatter.formatCellValue(row.getCell(userName)),
+                            formatter.formatCellValue(row.getCell(email))));
+                }
+            }
+            return users;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read test data " + path(name), e);
+        }
+    }
+
+    private static int column(Row header, String title, DataFormatter formatter) {
+        for (int i = header.getFirstCellNum(); i < header.getLastCellNum(); i++) {
+            if (title.equalsIgnoreCase(formatter.formatCellValue(header.getCell(i)).trim())) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException("Column \"" + title + "\" is missing in the header row");
+    }
+{{/if}}
+
+    private static String path(String name) {
+        return "testdata/" + Config.env() + "/" + name;
+    }
+
+    private static InputStream open(String name) {
+        String path = path(name);
+        InputStream in = TestDataLoader.class.getClassLoader().getResourceAsStream(path);
+        if (in == null) {
+            throw new IllegalArgumentException("Test data file not found on the classpath: " + path);
+        }
+        return in;
+    }
+}

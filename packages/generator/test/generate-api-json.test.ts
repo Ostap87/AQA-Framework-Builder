@@ -183,7 +183,7 @@ describe('no JSON library selected', () => {
 describe('no JSON library selected (real catalog: Karate only)', () => {
   // Karate has its own JSON, so it auto-includes no JSON library (ruling R5).
   const karate = (): FileTree =>
-    build({ build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'] });
+    build({ build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'], data: [] });
 
   it('emits no Json.java, and User is a plain record without any com.fasterxml import', () => {
     const t = karate();
