@@ -41,7 +41,6 @@
 | `pact` | 4.7.7 | `au.com.dius.pact.consumer:junit5`; лише JUnit 5; Groovy 4.0.33, Kotlin 2.3.21, netty 4.2.19.Final |
 | `rest-assured` | 6.3.0 / 7.0.0 / 5.5.7 | кожен варіант додає `rest-assured-bom`; 5.5.7 — `requiresAnyOf [jackson2, gson]` |
 
-
 ## План 3c: Database (повторна перевірка 2026-12-05)
 
 Джерело: Maven Central (`maven-metadata.xml`, POM, байткод jar), GitHub і документація проєктів; докладно — у розділі «Повторна перевірка (2026-12-05, план 3c: Database)» у [decisions.md](decisions.md) і в `docs/research/2026-12-05-plan-3c-db-versions.md`.
@@ -67,3 +66,5 @@
 | `testcontainers` | 2.0.5; 1.21.4 — попередня | `testcontainers-bom` і по модулю на драйвер (у 1.x без префікса `testcontainers-`); Redis — `GenericContainer` |
 | `flyway` | 13.13.0; 12.11.0 — попередня | `flyway-core` і приховані модулі БД; community — Apache-2.0 |
 | `liquibase` | 5.0.4; 4.33.0 — попередня | `liquibase-core`; 5.x — FSL-1.1-ALv2, обмежувальна; 4.33.0 — Apache-2.0 |
+| `flyway-postgresql`, `flyway-mysql`, `flyway-sqlserver`, `flyway-oracle` | як у `flyway` (приховані) | `flyway-database-postgresql`, `flyway-mysql` (MySQL і MariaDB), `flyway-sqlserver`, `flyway-database-oracle`; мітки варіантів дзеркалять `flyway` |
+| `testcontainers-postgresql`, `-mysql`, `-mariadb`, `-oracle`, `-mssql`, `-mongodb` | як у `testcontainers` (приховані) | `testcontainers-postgresql`, `-mysql`, `-mariadb`, `-oracle-free`, `-mssqlserver`, `-mongodb` (2.x; у 1.x без префікса `testcontainers-`); додаються лише в `db-tests` |

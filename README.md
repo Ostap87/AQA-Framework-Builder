@@ -57,9 +57,10 @@ What the generated project can use:
   marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle FUTC, marked restrictive), SQL Server, SQLite and H2. Migrations:
   Flyway 13.13.0 (or 12.11.0) or Liquibase 5.0.4 (FSL-1.1-ALv2, marked restrictive; 4.33.0 is Apache-2.0); one tool per
   project. Containers: Testcontainers 2.0.5 (or 1.21.4). NoSQL: MongoDB, Jedis (8.1.0 with `RedisClient`, 7.5.3 with
-  `JedisPooled`) and Lettuce; one Redis client per project. A database project gets the `db` module (and `tests-db`
-  in multi-module), an in-memory H2 demo database in the default environment (`db.url`, `db.user`, `db.password`;
-  `mongo.uri`, `redis.uri`), and `stage`/`prod` read `DB_URL`, `DB_USER` and `DB_PASSWORD` from the environment. No
+  `JedisPooled`) and Lettuce; one Redis client per project. A database project gets a `db` module (`framework-db` and,
+  in multi-module, `db-tests`), an in-memory H2 demo database in the default environment (`db.url`, `db.user`,
+  `db.password`), and `stage`/`prod` read `DB_URL`, `DB_USER` and `DB_PASSWORD` from the environment. `mongo.uri` and
+  `redis.uri` are empty everywhere and are set through `MONGO_URI` / `REDIS_URI`. No
   database step definitions are generated for Cucumber.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
