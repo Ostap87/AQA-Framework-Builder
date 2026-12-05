@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.RowMapper;
 public final class SpringJdbcUserRepository {
 
     private static final RowMapper<DbUser> USER_MAPPER = (rows, rowNumber) ->
-            new DbUser(rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active"));
+            new DbUser(rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getInt("active") == 1);
 
     private final JdbcTemplate jdbc;
 

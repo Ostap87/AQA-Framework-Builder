@@ -29,6 +29,7 @@
       "spring-jdbc",
       "jdbi",
       "mybatis",
+      "flyway",
       "mariadb"
     ],
     "assertions": [

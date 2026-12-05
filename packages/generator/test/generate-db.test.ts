@@ -571,6 +571,37 @@ describe('Flyway migrations', () => {
     expect(demo).not.toContain('H2_URL_PREFIX');
   });
 
+  it('the migration, the changelog and schema.sql use SMALLINT and no BOOLEAN or TRUE', () => {
+    const sql = text(tree, 'src/main/resources/db/migration/V1__users.sql');
+    expect(sql).toContain('SMALLINT');
+    expect(sql).toContain('INTEGER NOT NULL PRIMARY KEY');
+    expect(sql).not.toMatch(/BOOLEAN|TRUE|BIGINT/);
+    const schema = text(dbTree('single', ['jdbc']).tree, 'src/main/resources/db/schema.sql');
+    expect(schema).toContain('SMALLINT');
+    expect(schema).not.toMatch(/BOOLEAN|TRUE|BIGINT/);
+    const changelog = text(dbTree('single', ['jdbc', 'liquibase']).tree, 'src/main/resources/db/changelog/db.changelog-master.yaml');
+    expect(changelog).toContain('type: smallint');
+    expect(changelog).not.toMatch(/boolean/i);
+  });
+
+  it('flyway with mssql, and with mssql plus postgresql, resolves the matching modules', () => {
+    const directOf = (db: string[]) =>
+      (pomXml(text(dbTree('single', db).tree, 'pom.xml')).dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    const mssql = directOf(['jdbc', 'flyway', 'mssql']);
+    expect(mssql).toEqual(expect.arrayContaining(['flyway-sqlserver', 'mssql-jdbc']));
+    expect(mssql).not.toContain('flyway-database-postgresql');
+    const both = directOf(['jdbc', 'flyway', 'mssql', 'postgresql']);
+    expect(both).toEqual(expect.arrayContaining(['flyway-sqlserver', 'flyway-database-postgresql']));
+    expect(directOf(['jdbc', 'flyway', 'oracle'])).toEqual(expect.arrayContaining(['flyway-database-oracle', 'ojdbc17']));
+  });
+
+  it('multi-module: the migration and Migrations land in framework-db', () => {
+    const t = dbTree('multi', ['jdbi', 'flyway', 'mariadb']).tree;
+    expect(t.has(`framework/framework-db/${MAIN}/db/Migrations.java`)).toBe(true);
+    expect(t.has('framework/framework-db/src/main/resources/db/migration/V1__users.sql')).toBe(true);
+    expect([...t.keys()].filter((p) => p.endsWith('V1__users.sql'))).toHaveLength(1);
+  });
+
   it('the README says migrations run for every database URL and schema.sql is not generated', () => {
     const readme = text(tree, 'README.md');
     expect(readme).toContain('V1__users.sql');

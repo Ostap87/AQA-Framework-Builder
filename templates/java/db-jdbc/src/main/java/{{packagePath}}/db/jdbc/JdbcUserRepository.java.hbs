@@ -29,7 +29,7 @@ public final class JdbcUserRepository {
                     return Optional.empty();
                 }
                 return Optional.of(new DbUser(
-                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active")));
+                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getInt("active") == 1));
             }
         } catch (SQLException e) {
             throw new IllegalStateException("Cannot read the user '" + username + "'", e);

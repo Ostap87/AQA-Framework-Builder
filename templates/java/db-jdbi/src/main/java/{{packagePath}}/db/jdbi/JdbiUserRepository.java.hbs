@@ -21,7 +21,7 @@ public final class JdbiUserRepository {
                 .createQuery("SELECT id, username, display_name, active FROM users WHERE username = :username")
                 .bind("username", username)
                 .map((rows, context) -> new DbUser(
-                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active")))
+                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getInt("active") == 1))
                 .findOne());
     }
 

@@ -10,24 +10,24 @@ databaseChangeLog:
             columns:
               - column:
                   name: id
-                  type: BIGINT
+                  type: int
                   constraints:
                     primaryKey: true
                     nullable: false
               - column:
                   name: username
-                  type: VARCHAR(64)
+                  type: varchar(64)
                   constraints:
                     nullable: false
                     unique: true
               - column:
                   name: display_name
-                  type: VARCHAR(128)
+                  type: varchar(128)
                   constraints:
                     nullable: false
               - column:
                   name: active
-                  type: BOOLEAN
+                  type: smallint
                   constraints:
                     nullable: false
         - insert:
@@ -44,5 +44,5 @@ databaseChangeLog:
                   value: Demo User
               - column:
                   name: active
-                  valueBoolean: true
+                  valueNumeric: 1
 {{/if}}
