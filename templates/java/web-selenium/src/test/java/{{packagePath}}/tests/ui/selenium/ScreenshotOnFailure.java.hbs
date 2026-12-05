@@ -2,6 +2,7 @@
 {{#unless has.serenity}}
 package {{project.basePackage}}.tests.ui.selenium;
 
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
 import {{project.basePackage}}.ui.selenium.DriverFactory;
 {{#if has.allure}}
 import io.qameta.allure.Allure;
@@ -11,9 +12,9 @@ import io.qameta.allure.AttachmentOptions;
 import java.io.ByteArrayInputStream;
 {{/if}}
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
@@ -22,15 +23,21 @@ import org.testng.IInvokedMethod;
 import org.testng.IInvokedMethodListener;
 import org.testng.ITestResult;
 {{else}}
+import org.junit.jupiter.api.extension.AfterTestExecutionCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
-import org.junit.jupiter.api.extension.TestExecutionExceptionHandler;
 {{/if}}
 
 /**
- * Takes a screenshot when a Selenium test fails, before the browser is closed, and saves it as
- * {@code target/screenshots/<Class>.<method>.png}{{#if has.allure}}; it is also attached to the Allure report{{/if}}.
+ * Takes a screenshot and saves the page source when a Selenium test fails, before the browser is closed.
+ * The files are {@code target/screenshots/<Class>.<method>.png} and {@code target/page-sources/<Class>.<method>.html}
+ * ({@code -2}, {@code -3} and so on for a retried or repeated test, so every attempt keeps its own evidence){{#if has.allure}}; both are
+ * also attached to the Allure report{{/if}}. A failure while collecting the evidence is added to the test failure as a
+ * suppressed exception; it never replaces the test failure.
 {{#if has.testng}}
  * A method listener runs right after the test method, before {@code @AfterMethod} quits the browser.
+{{else}}
+ * It runs after the test method and before {@code @AfterEach}, while the browser is still open, and it also sees a
+ * failure that a retry extension turned into an aborted test.
 {{/if}}
  */
 {{#if has.testng}}
@@ -38,38 +45,46 @@ public class ScreenshotOnFailure implements IInvokedMethodListener {
 
     @Override
     public void afterInvocation(IInvokedMethod method, ITestResult result) {
-        WebDriver driver = DriverFactory.current();
-        if (!method.isTestMethod() || result.getThrowable() == null || !(driver instanceof TakesScreenshot)) {
+        Throwable failure = result.getThrowable();
+        if (!method.isTestMethod() || failure == null) {
             return;
         }
-        String name = result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName();
-        try {
-            save(name, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
-        } catch (RuntimeException | IOException e) {
-            result.getThrowable().addSuppressed(e);
-        }
+        collect(result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName(), failure);
     }
 {{else}}
-public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
+public class ScreenshotOnFailure implements AfterTestExecutionCallback {
 
     @Override
-    public void handleTestExecutionException(ExtensionContext context, Throwable throwable) throws Throwable {
-        WebDriver driver = DriverFactory.current();
-        if (driver instanceof TakesScreenshot) {
-            String name = context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName();
-            try {
-                save(name, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
-            } catch (RuntimeException | IOException e) {
-                throwable.addSuppressed(e);
-            }
+    public void afterTestExecution(ExtensionContext context) {
+        Throwable failure = context.getExecutionException().orElse(null);
+        if (failure == null) {
+            return;
         }
-        throw throwable;
+        collect(context.getRequiredTestClass().getSimpleName() + "." + context.getRequiredTestMethod().getName(), failure);
     }
 {{/if}}
 
-    private static void save(String name, byte[] png) throws IOException {
-        Path file = Paths.get("target", "screenshots", name + ".png");
-        Files.createDirectories(file.getParent());
+    private static void collect(String name, Throwable failure) {
+        WebDriver driver = DriverFactory.current();
+        if (driver == null) {
+            return;
+        }
+        if (driver instanceof TakesScreenshot) {
+            try {
+                saveScreenshot(name, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+            } catch (RuntimeException | IOException e) {
+                failure.addSuppressed(e);
+            }
+        }
+        try {
+            savePageSource(name, driver.getPageSource());
+        } catch (RuntimeException | IOException e) {
+            failure.addSuppressed(e);
+        }
+    }
+
+    private static void saveScreenshot(String name, byte[] png) throws IOException {
+        Path file = ArtifactPaths.next("screenshots", name, "png");
         Files.write(file, png);
 {{#if has.allure}}
 {{#if has.junit5}}
@@ -77,6 +92,20 @@ public class ScreenshotOnFailure implements TestExecutionExceptionHandler {
 {{else}}
         Allure.attachment("Screenshot on failure", "image/png", new ByteArrayInputStream(png),
                 AttachmentOptions.withFileExtension("png"));
+{{/if}}
+{{/if}}
+    }
+
+    private static void savePageSource(String name, String html) throws IOException {
+        byte[] bytes = (html == null ? "" : html).getBytes(StandardCharsets.UTF_8);
+        Path file = ArtifactPaths.next("page-sources", name, "html");
+        Files.write(file, bytes);
+{{#if has.allure}}
+{{#if has.junit5}}
+        Allure.addAttachment("Page source", "text/html", new ByteArrayInputStream(bytes), "html");
+{{else}}
+        Allure.attachment("Page source", "text/html", new ByteArrayInputStream(bytes),
+                AttachmentOptions.withFileExtension("html"));
 {{/if}}
 {{/if}}
     }

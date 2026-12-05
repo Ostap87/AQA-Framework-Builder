@@ -664,6 +664,29 @@ Allure Report collects the results of {{#if root.children.length}}all modules{{e
 goal only in the project root, where the results are. On the first run the Allure Maven plugin downloads its own
 Node.js and Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed.
 {{/if}}
+{{#unless has.serenity}}
+{{#if (or has.playwright has.selenium has.selenide)}}
+{{#if has.allure}}
+
+### Failure evidence
+{{else}}
+
+## Reports
+
+### Failure evidence
+{{/if}}
+
+When a UI test fails, the browser is still open and the framework saves, in `target/`:
+
+- `screenshots/<Class>.<method>.png`: a screenshot of the page;
+- `page-sources/<Class>.<method>.html`: the HTML of the page{{#if has.allure}};
+- the same screenshot and page source as attachments of the test in the Allure report{{/if}}.
+
+A retried or repeated test keeps the evidence of every attempt: the files get the suffix `-2`, `-3` and so on
+(`ArtifactPaths` reserves the names). {{#if has.cucumber}}A scenario attaches both to the scenario as well. {{/if}}If collecting the
+evidence itself fails, that error is added to the test failure as a suppressed exception; it never hides the failure.
+{{/if}}
+{{/unless}}
 {{#if has.github-actions}}
 
 ## Continuous integration
@@ -675,7 +698,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 - manually (Actions tab, "Run workflow"): the chosen suite (`smoke` or `regression`) against the chosen environment.
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports{{#if has.serenity}},
-Serenity results{{/if}} and failure screenshots (`test-logs`) as artifacts.
+Serenity results{{/if}} and failure screenshots and page sources (`test-logs`) as artifacts.
 {{/if}}
 {{#if caveats.length}}
 

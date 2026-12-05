@@ -3,6 +3,7 @@
 package {{project.basePackage}}.ui.selenide;
 
 import {{project.basePackage}}.ui.BrowserSession;
+import com.codeborne.selenide.WebDriverRunner;
 
 /** {@link BrowserSession} on Selenide: the browser opens on the first page the test opens. */
 public final class SelenideSession implements BrowserSession {
@@ -20,6 +21,11 @@ public final class SelenideSession implements BrowserSession {
     @Override
     public byte[] screenshot() {
         return SelenideFactory.screenshot();
+    }
+
+    @Override
+    public String pageSource() {
+        return SelenideFactory.started() ? WebDriverRunner.source() : null;
     }
 }
 {{/if}}

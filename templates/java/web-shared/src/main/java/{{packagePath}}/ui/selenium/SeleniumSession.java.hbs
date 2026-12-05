@@ -25,6 +25,12 @@ public final class SeleniumSession implements BrowserSession {
         WebDriver driver = DriverFactory.current();
         return driver instanceof TakesScreenshot ? ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES) : null;
     }
+
+    @Override
+    public String pageSource() {
+        WebDriver driver = DriverFactory.current();
+        return driver == null ? null : driver.getPageSource();
+    }
 }
 {{/if}}
 {{/if}}

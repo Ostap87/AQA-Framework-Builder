@@ -155,3 +155,64 @@ describe('derived flag logging', () => {
     expect(tree.has('src/test/java/com/example/demo/tests/support/TestNameMdcExtension.java')).toBe(false);
   });
 });
+
+describe('Failure evidence: page source and one file per attempt', () => {
+  const find = (tree: FileTree, suffix: string): string => {
+    const key = [...tree.keys()].find((p) => p.endsWith(suffix));
+    return text(tree, key ?? `<no file ending ${suffix}>`);
+  };
+  const engines = [
+    { web: 'playwright', call: 'page.content()' },
+    { web: 'selenium', call: 'driver.getPageSource()' },
+    { web: 'selenide', call: 'WebDriverRunner.source()' },
+  ];
+
+  for (const { web, call } of engines) {
+    for (const runner of ['junit5', 'junit6', 'testng']) {
+      it(`${web} + ${runner}: screenshot and page source go through ArtifactPaths.next`, () => {
+        const tree = treeOf('single', { runner: [runner], web: [web] });
+        const shot = find(tree, `/tests/ui/${web}/ScreenshotOnFailure.java`);
+        expect(shot).toContain(call);
+        expect(shot).toContain('ArtifactPaths.next("page-sources"');
+        expect(shot).toContain('ArtifactPaths.next("screenshots"');
+        expect(shot).toContain('"Page source"');
+        expect(shot).toContain('"text/html"');
+        if (runner === 'testng') {
+          expect(shot).toContain('implements IInvokedMethodListener');
+        } else {
+          expect(shot).toContain('implements AfterTestExecutionCallback');
+          expect(shot).not.toContain('TestExecutionExceptionHandler');
+          expect(shot).toContain('context.getExecutionException()');
+        }
+      });
+    }
+  }
+
+  it('keeps the Allure per-line style: 2.x for JUnit 5, 3.x for JUnit 6', () => {
+    const j5 = find(treeOf('single', { runner: ['junit5'], web: ['playwright'] }), '/playwright/ScreenshotOnFailure.java');
+    expect(j5).toContain('Allure.addAttachment("Page source"');
+    const j6 = find(treeOf('single', { runner: ['junit6'], web: ['playwright'] }), '/playwright/ScreenshotOnFailure.java');
+    expect(j6).toContain('Allure.attachment("Page source"');
+  });
+
+  it('the CI workflow uploads page sources next to screenshots', () => {
+    expect(text(treeOf('single'), '.github/workflows/tests.yml')).toContain('**/target/page-sources/');
+  });
+
+  it('BDD hooks attach the page source to the scenario and write it through ArtifactPaths', () => {
+    for (const web of ['playwright', 'selenium', 'selenide']) {
+      const hooks = find(treeOf('single', { approach: ['cucumber'], web: [web] }), '/tests/hooks/Hooks.java');
+      expect(hooks, web).toContain('ArtifactPaths.next("page-sources"');
+      expect(hooks, web).toContain('scenario.attach(');
+      expect(hooks, web).toContain('"text/html", "Page source"');
+    }
+  });
+
+  it('multi-engine BDD goes through BrowserSession.pageSource()', () => {
+    const tree = treeOf('single', { approach: ['cucumber'], web: ['playwright', 'selenium'] });
+    expect(find(tree, '/ui/BrowserSession.java')).toContain('String pageSource()');
+    expect(find(tree, '/ui/playwright/PlaywrightSession.java')).toContain('page.content()');
+    expect(find(tree, '/ui/selenium/SeleniumSession.java')).toContain('getPageSource()');
+    expect(find(tree, '/tests/hooks/Hooks.java')).toContain('current.pageSource()');
+  });
+});

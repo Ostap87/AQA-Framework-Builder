@@ -23,6 +23,12 @@ public final class PlaywrightSession implements BrowserSession {
         Page page = PlaywrightFactory.currentPage();
         return page == null ? null : page.screenshot(new Page.ScreenshotOptions().setFullPage(true));
     }
+
+    @Override
+    public String pageSource() {
+        Page page = PlaywrightFactory.currentPage();
+        return page == null ? null : page.content();
+    }
 }
 {{/if}}
 {{/if}}

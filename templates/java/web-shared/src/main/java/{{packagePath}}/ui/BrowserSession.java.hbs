@@ -12,5 +12,8 @@ public interface BrowserSession {
 
     /** A PNG screenshot of the current page, or {@code null} when no browser is open. */
     byte[] screenshot();
+
+    /** The HTML of the current page, or {@code null} when no browser is open. */
+    String pageSource();
 }
 {{/if}}
