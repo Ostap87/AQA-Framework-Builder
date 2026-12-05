@@ -1,0 +1,109 @@
+package {{project.basePackage}}.tests.config;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.stream.Stream;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Checks where {@link ConfigLoader#dotenvDirectory(Path)} looks for {@code .env}: up to the project root and never above it.
+ * The trees are built in a temporary directory, so no real {@code .env} is touched.
+ */
+{{#if has.testng}}
+public class DotenvDirectoryTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Where .env is searched")
+class DotenvDirectoryTest {
+{{/if}}
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "a submodule finds the .env of the project root (mvnw)"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("a submodule finds the .env of the project root (mvnw)")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void submoduleFindsRootEnv() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            Path root = project(temp, true);
+            Files.writeString(temp.resolve(".env"), "OUTER=1");
+            Files.writeString(root.resolve(".env"), "ROOT=1");
+            assertEquals(ConfigLoader.dotenvDirectory(root.resolve("tests/api-tests")), root);
+            assertEquals(ConfigLoader.dotenvDirectory(root), root);
+        } finally {
+            delete(temp);
+        }
+    }
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "a root with only pom.xml is still the root: an outer .env is never chosen"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("a root with only pom.xml is still the root: an outer .env is never chosen")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void outerEnvIsNeverChosen() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            for (boolean withMvnw : new boolean[] {true, false}) {
+                Path root = project(temp.resolve(withMvnw ? "a" : "b"), withMvnw);
+                Files.writeString(temp.resolve(".env"), "OUTER=1");
+                Path module = root.resolve("tests/api-tests");
+                // No .env in the project: the working directory is returned, not the outer directory.
+                assertEquals(ConfigLoader.dotenvDirectory(module), module);
+                assertEquals(ConfigLoader.dotenvDirectory(root), root);
+            }
+        } finally {
+            delete(temp);
+        }
+    }
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "the walk never goes above a directory without pom.xml"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("the walk never goes above a directory without pom.xml")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void walkStopsAtDirectoryWithoutPom() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            Path plain = Files.createDirectories(temp.resolve("plain/inner"));
+            Files.writeString(temp.resolve(".env"), "OUTER=1");
+            Files.writeString(temp.resolve("plain/.env"), "PLAIN=1");
+            // inner has no pom.xml, so the walk ends there even though plain has a .env
+            assertEquals(ConfigLoader.dotenvDirectory(plain), plain);
+            assertEquals(ConfigLoader.dotenvDirectory(temp.resolve("plain")), temp.resolve("plain"));
+        } finally {
+            delete(temp);
+        }
+    }
+
+    /** root (optionally with mvnw) / tests / api-tests, each with a pom.xml; every parent lists its child as a module. */
+    private static Path project(Path base, boolean withMvnw) throws IOException {
+        Path root = Files.createDirectories(base.resolve("project"));
+        Path tests = Files.createDirectories(root.resolve("tests"));
+        Path module = Files.createDirectories(tests.resolve("api-tests"));
+        Files.writeString(root.resolve("pom.xml"), "<project><modules><module>tests</module></modules></project>");
+        Files.writeString(tests.resolve("pom.xml"), "<project><modules><module>api-tests</module></modules></project>");
+        Files.writeString(module.resolve("pom.xml"), "<project/>");
+        if (withMvnw) {
+            Files.writeString(root.resolve("mvnw"), "#!/bin/sh");
+        }
+        return root;
+    }
+
+    private static void delete(Path directory) throws IOException {
+        try (Stream<Path> paths = Files.walk(directory)) {
+            paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+        }
+    }
+}

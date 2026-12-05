@@ -127,7 +127,7 @@ describe('Cucumber, JUnit 6, single module (Playwright + REST Assured + Allure)'
     expect(paths(tree).some((p) => p.endsWith('/LoginSmokeTest.java'))).toBe(false);
     expect(paths(tree).some((p) => p.endsWith('/UserSmokeTest.java'))).toBe(false);
     expect(tree.has(`${TEST}/tests/FrameworkSmokeTest.java`)).toBe(true);
-    expect(tree.has(`${TEST}/tests/ConfigPrecedenceTest.java`)).toBe(true);
+    expect(tree.has(`${TEST}/tests/config/ConfigPrecedenceTest.java`)).toBe(true);
   });
 
   it('configures glue and the pretty, html, json and Allure plugins in junit-platform.properties', () => {
@@ -412,7 +412,7 @@ describe('Serenity BDD, JUnit 6, single module (Selenium + REST Assured)', () =>
     }
     expect([...tree.values()].some(({ content }) => String(content).includes('DriverFactory'))).toBe(false);
     expect(tree.has(`${TEST}/tests/FrameworkSmokeTest.java`)).toBe(true);
-    expect(tree.has(`${TEST}/tests/ConfigPrecedenceTest.java`)).toBe(true);
+    expect(tree.has(`${TEST}/tests/config/ConfigPrecedenceTest.java`)).toBe(true);
   });
 
   it('POM: Serenity, Selenium, Groovy and the Cucumber line converge through BOMs; aggregate is not bound to test', () => {

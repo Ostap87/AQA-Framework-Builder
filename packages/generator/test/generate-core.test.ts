@@ -153,7 +153,7 @@ describe('generate — single module, JUnit 6 (core defaults)', () => {
       'src/main/resources/demo-sut/login.html',
       `${SRC_TEST}/tests/BaseTest.java`,
       `${SRC_TEST}/tests/FrameworkSmokeTest.java`,
-      `${SRC_TEST}/tests/ConfigPrecedenceTest.java`,
+      `${SRC_TEST}/tests/config/ConfigPrecedenceTest.java`,
       `${SRC_TEST}/tests/support/TestNameMdcExtension.java`,
       'src/test/resources/junit-platform.properties',
       'src/test/resources/logback-test.xml',
@@ -421,7 +421,7 @@ describe('generate — includeExamples: false (core only)', () => {
         `${dir}${SRC_MAIN}/core/config/ConfigLoader.java`,
         `${dir}${SRC_TEST}/tests/BaseTest.java`,
         `${dir}${SRC_TEST}/tests/FrameworkSmokeTest.java`,
-        `${dir}${SRC_TEST}/tests/ConfigPrecedenceTest.java`,
+        `${dir}${SRC_TEST}/tests/config/ConfigPrecedenceTest.java`,
         `${dir}src/test/resources/logback-test.xml`,
       ]) {
         expect(tree.has(path), path).toBe(true);

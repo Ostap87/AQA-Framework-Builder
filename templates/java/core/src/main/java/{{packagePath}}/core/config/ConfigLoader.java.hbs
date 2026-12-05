@@ -2,6 +2,7 @@ package {{project.basePackage}}.core.config;
 
 {{#if has.dotenv}}
 import io.github.cdimascio.dotenv.Dotenv;
+import io.github.cdimascio.dotenv.DotenvException;
 {{/if}}
 {{#if has.typesafeConfig}}
 import com.typesafe.config.ConfigException;
@@ -18,17 +19,29 @@ import org.aeonbits.owner.ConfigFactory;
 {{#unless has.configLayer}}
 import java.io.InputStreamReader;
 {{/unless}}
+{{#if has.dotenv}}
+import java.io.IOException;
+{{else}}
 {{#unless (or has.typesafeConfig has.ownerConfig)}}
 import java.io.IOException;
+{{/unless}}
+{{/if}}
+{{#unless (or has.typesafeConfig has.ownerConfig)}}
 import java.io.UncheckedIOException;
 {{/unless}}
+{{#if has.dotenv}}
+import java.nio.charset.StandardCharsets;
+{{else}}
 {{#unless has.configLayer}}
 import java.nio.charset.StandardCharsets;
 {{/unless}}
+{{/if}}
 {{#if has.dotenv}}
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.regex.Pattern;
 {{/if}}
 import java.net.URL;
 import java.util.Locale;
@@ -45,7 +58,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *   <li>the JVM system property {@code -Dbase.url=...};</li>
  *   <li>the environment variable {@code BASE_URL} (upper case, dots and dashes become underscores);</li>
 {{#if has.dotenv}}
- *   <li>the same name in the git-ignored {@code .env} file (see {@link #dotenvDirectory()});</li>
+ *   <li>the same name in the git-ignored {@code .env} file (see {@link #dotenvDirectory(Path)});</li>
 {{/if}}
  *   <li><code>config/&lt;env&gt;.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}</code> on the classpath{{#if has.typesafeConfig}}, read with Typesafe Config{{/if}}{{#if has.smallryeConfig}}, read with SmallRye Config{{/if}}{{#if has.ownerConfig}}, read through the Owner interface {@link ProjectConfig}{{/if}}, where {@code <env>} is {@code -Denv}
  *       (default {@value #DEFAULT_ENV}).</li>
@@ -66,6 +79,10 @@ public final class ConfigLoader {
     private static final Map<String, Properties> FILES = new ConcurrentHashMap<>();
 {{/if}}
 
+{{#if has.dotenv}}
+    private static volatile Map<String, String> dotenv;
+
+{{/if}}
     private ConfigLoader() {
     }
 
@@ -83,7 +100,7 @@ public final class ConfigLoader {
         }
 {{#if has.dotenv}}
         if (isBlank(value)) {
-            value = dotenv().get(envVarName(key));
+            value = dotenvValues().get(envVarName(key));
         }
 {{/if}}
         if (isBlank(value)) {
@@ -129,35 +146,80 @@ public final class ConfigLoader {
     }
 {{#if has.dotenv}}
 
-    /** Loads {@code .env} once; a project without that file just has no entries. */
-    private static Dotenv dotenv() {
-        return DotenvHolder.INSTANCE;
+    /**
+     * The values declared in the {@code .env} file, loaded once. Only the entries of the file are used (never the real environment
+     * variables that dotenv-java would return first), so that {@link #find(String)} alone decides the order of the sources.
+     */
+    private static Map<String, String> dotenvValues() {
+        Map<String, String> values = dotenv;
+        if (values == null) {
+            synchronized (ConfigLoader.class) {
+                values = dotenv;
+                if (values == null) {
+                    values = readDotenv(dotenvDirectory(Paths.get("").toAbsolutePath()));
+                    dotenv = values;
+                }
+            }
+        }
+        return values;
     }
 
-    private static final class DotenvHolder {
-        static final Dotenv INSTANCE = Dotenv.configure()
-                .directory(dotenvDirectory().toString())
-                .ignoreIfMissing()
-                .load();
+    private static Map<String, String> readDotenv(Path directory) {
+        try {
+            Map<String, String> values = new HashMap<>();
+            Dotenv.configure()
+                    .directory(directory.toString())
+                    .ignoreIfMissing()
+                    .load()
+                    .entries(Dotenv.Filter.DECLARED_IN_ENV_FILE)
+                    .forEach(entry -> values.put(entry.getKey(), entry.getValue()));
+            return values;
+        } catch (DotenvException e) {
+            throw new IllegalStateException("Cannot read " + directory.resolve(".env") + ": " + e.getMessage(), e);
+        }
     }
 
     /**
-     * The directory that holds {@code .env}. Maven runs the tests in the module directory, which is not the project root in a
-     * multi-module project, so the search starts in the working directory and goes up through the parent directories: the first
-     * directory with a {@code .env} file wins, and the search stops at the project root (the directory with {@code mvnw}).
-     * Without a {@code .env} the working directory is returned and the file is simply absent.
+     * The directory that holds {@code .env}, searched upwards from {@code start} (the working directory). Maven runs the tests in
+     * the module directory, which is not the project root in a multi-module project. The walk visits a directory, uses its
+     * {@code .env} if it has one, and otherwise goes to the parent, with these limits:
+     * <ul>
+     *   <li>it stops after the project root: a directory with {@code mvnw} or {@code .mvn}, or with a {@code pom.xml} whose parent
+     *       directory has no {@code pom.xml} that lists it as a module;</li>
+     *   <li>it never goes above the first directory without a {@code pom.xml}.</li>
+     * </ul>
+     * So a {@code .env} outside the project (a home directory, a parent repository) is never read. Without a {@code .env} in
+     * the allowed directories, {@code start} is returned and the file is simply absent.
      */
-    static Path dotenvDirectory() {
-        Path start = Paths.get("").toAbsolutePath();
-        for (Path dir = start; dir != null; dir = dir.getParent()) {
+    public static Path dotenvDirectory(Path start) {
+        Path dir = start.toAbsolutePath().normalize();
+        while (dir != null) {
             if (Files.isRegularFile(dir.resolve(".env"))) {
                 return dir;
             }
-            if (Files.exists(dir.resolve("mvnw"))) {
+            if (Files.exists(dir.resolve("mvnw")) || Files.isDirectory(dir.resolve(".mvn")) || !Files.isRegularFile(dir.resolve("pom.xml"))) {
                 break;
             }
+            Path parent = dir.getParent();
+            if (parent == null || !listsAsModule(parent.resolve("pom.xml"), dir.getFileName().toString())) {
+                break;
+            }
+            dir = parent;
         }
-        return start;
+        return start.toAbsolutePath().normalize();
+    }
+
+    /** {@code true} when {@code pom} exists and has a {@code <module>} entry that ends with {@code name}. */
+    private static boolean listsAsModule(Path pom, String name) {
+        if (!Files.isRegularFile(pom)) {
+            return false;
+        }
+        try {
+            String xml = Files.readString(pom, StandardCharsets.UTF_8);
+            return Pattern.compile("<module>\s*(?:[^<]*/)?" + Pattern.quote(name) + "\s*</module>").matcher(xml).find();
+        } catch (IOException e) {
+            return false;
+        }
     }
 {{/if}}
 

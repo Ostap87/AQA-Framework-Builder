@@ -205,8 +205,10 @@ for example from a git-ignored `.env` file based on `.env.example` that your she
 2. Environment variable, upper case with underscores: `BASE_URL`
 {{#if has.dotenv}}
 3. The git-ignored `.env` file, with the same name as the environment variable (`BASE_URL=https://...`). The file is optional. In a
-   multi-module project Maven runs the tests in a module directory, so `ConfigLoader` searches the working directory and then its
-   parent directories, up to the project root (the directory with `mvnw`), and uses the first `.env` it finds.
+   multi-module project Maven runs the tests in a module directory, so `ConfigLoader` searches upwards from the working directory
+   and uses the first `.env` it finds. The search stops after the project root (a directory with `mvnw` or `.mvn`, or with a
+   `pom.xml` whose parent directory has no `pom.xml` that lists it as a module) and never goes above a directory without a
+   `pom.xml`, so a `.env` outside the project is never read. Only entries written in the file count.
 4. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file
 {{else}}
 3. The selected `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` file

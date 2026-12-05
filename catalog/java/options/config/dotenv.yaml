@@ -15,8 +15,12 @@ details:
     the environment variable, then .env, then the file layer (config/<env>.properties, or the file of the selected configuration
     library); the .env key is the environment variable name (base.url is BASE_URL). The file is optional
     (Dotenv.configure().ignoreIfMissing()), so a project without a .env still runs. In a multi-module project Maven runs the tests
-    in a submodule, so the loader looks for .env in the working directory and then in its parent directories up to the project root
-    (the directory with mvnw), and uses the first .env it finds. The file stays git-ignored; .env.example lists the keys with empty
+    in a submodule, so the loader searches upwards from the working directory and uses the first .env it finds. The search stops
+    after the project root, which is a directory with mvnw or .mvn, or with a pom.xml whose parent directory has no pom.xml that
+    lists it as a module, and it never goes above a directory that has no pom.xml. A .env outside the project (a home directory,
+    a parent repository) is therefore never read; without a project .env only the real environment is used. Only the entries
+    written in the file count, so ConfigLoader alone decides the order of the sources; a malformed file fails with a message
+    that names its path. The file stays git-ignored; .env.example lists the keys with empty
     values. dotenv-java 3.2.0 needs Java 11 and has no dependencies; Apache-2.0. When not: you load secrets from a vault or only
     from CI variables, which need no file at all. dotenv combines with any one of Typesafe Config, SmallRye Config and Owner, which
     only replace the config/<env> file layer.
@@ -26,8 +30,11 @@ details:
     системна властивість -D, потім змінна середовища, потім .env, потім шар файлів (config/<env>.properties або файл обраної
     бібліотеки конфігурації); ключ у .env — це назва змінної середовища (base.url — це BASE_URL). Файл необов'язковий
     (Dotenv.configure().ignoreIfMissing()), тож проєкт без .env теж працює. У багатомодульному проєкті Maven запускає тести в
-    підмодулі, тому завантажувач шукає .env у робочій теці, а потім у батьківських теках аж до кореня проєкту (теки з mvnw) і бере
-    перший знайдений .env. Файл лишається в git-ignore; .env.example перелічує ключі з порожніми значеннями. dotenv-java 3.2.0
+    підмодулі, тому завантажувач шукає вгору від робочої теки й бере перший знайдений .env. Пошук зупиняється після кореня
+    проєкту — теки з mvnw або .mvn чи з pom.xml, чия батьківська тека не має pom.xml, що перелічує її як модуль, — і ніколи не
+    піднімається вище за теку без pom.xml. Тому .env поза проєктом (домашня тека, батьківський репозиторій) ніколи не читається;
+    без .env проєкту використовується лише справжнє середовище. Враховуються лише записи з файлу, тож порядок джерел визначає
+    лише ConfigLoader; зіпсований файл завершується повідомленням із його шляхом. Файл лишається в git-ignore; .env.example перелічує ключі з порожніми значеннями. dotenv-java 3.2.0
     потребує Java 11 і не має залежностей; Apache-2.0. Коли не підходить: секрети беруться зі сховища секретів або лише зі змінних
     CI, і файл не потрібен взагалі. dotenv поєднується з однією з бібліотек Typesafe Config, SmallRye Config і Owner, які
     замінюють лише шар файлів config/<env>.
@@ -39,6 +46,8 @@ license:
 default: true
 depth: wired
 module: core
+templates:
+  - config-dotenv
 versions:
   - label: current
     version: 3.2.0

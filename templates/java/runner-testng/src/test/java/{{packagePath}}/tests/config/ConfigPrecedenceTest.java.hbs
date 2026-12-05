@@ -3,6 +3,7 @@ package {{project.basePackage}}.tests.config;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
 
 import {{project.basePackage}}.core.config.ConfigLoader;
 import java.util.Optional;
@@ -40,5 +41,12 @@ public class ConfigPrecedenceTest {
         }
         // Cleared again: the value comes from the lower layers and is no longer the override.
         assertNotEquals(ConfigLoader.find(key).orElse(""), override);
+    }
+
+    @Test(groups = "regression", description = "a missing key names every source")
+    public void missingKeyNamesEverySource() {
+        IllegalStateException error = expectThrows(IllegalStateException.class, () -> ConfigLoader.get("no.such.key"));
+        assertTrue(error.getMessage().contains("-Dno.such.key"), error.getMessage());
+        assertTrue(error.getMessage().contains("NO_SUCH_KEY"), error.getMessage());
     }
 }

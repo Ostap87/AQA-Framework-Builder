@@ -84,8 +84,8 @@ describe('configuration options: ConfigLoader branches', () => {
       expect(order[0]).toBeLessThan(order[1]!);
     }
     const src = text(treeOf('single'), LOADER);
-    expect(src.indexOf('System.getenv(envVarName(key))')).toBeLessThan(src.indexOf('dotenv().get('));
-    expect(src.indexOf('dotenv().get(')).toBeLessThan(src.indexOf('fileValue(key)'));
+    expect(src.indexOf('System.getenv(envVarName(key))')).toBeLessThan(src.indexOf('dotenvValues().get('));
+    expect(src.indexOf('dotenvValues().get(')).toBeLessThan(src.indexOf('fileValue(key)'));
   });
 
   it('typesafe-config: the file layer is ConfigFactory over config/<env>.conf', () => {
@@ -122,6 +122,55 @@ describe('configuration options: ConfigLoader branches', () => {
     const plain = text(treeOf('single', { config: [] }), facade);
     for (const config of LAYERS) {
       expect(text(treeOf('single', { config }), facade), config.join()).toBe(plain);
+    }
+  });
+});
+
+describe('dotenv: bounded, file-only lookup', () => {
+  it('reads only the entries declared in the file and wraps a malformed file in IllegalStateException', () => {
+    const src = text(treeOf('single'), LOADER);
+    expect(src).toContain('Dotenv.Filter.DECLARED_IN_ENV_FILE');
+    expect(src).toContain('catch (DotenvException e)');
+    expect(src).toContain('throw new IllegalStateException("Cannot read " + directory.resolve(".env")');
+    expect(src).not.toContain('static final Dotenv');
+    expect(src).not.toContain('dotenv().get(');
+  });
+
+  it('the walk stops at mvnw, .mvn or the root pom.xml and never goes above a directory without pom.xml', () => {
+    const src = text(treeOf('single'), LOADER);
+    expect(src).toContain('public static Path dotenvDirectory(Path start)');
+    expect(src).toContain('dir.resolve("mvnw")');
+    expect(src).toContain('dir.resolve(".mvn")');
+    expect(src).toContain('dir.resolve("pom.xml")');
+    expect(src).toContain('listsAsModule(');
+  });
+
+  it('DotenvDirectoryTest is generated only with dotenv, for both runners and in every tests module', () => {
+    const junit = text(treeOf('single'), `${TEST_DIR}/config/DotenvDirectoryTest.java`);
+    expect(junit).toContain('@Tag("smoke")');
+    expect(junit).toContain('@Test');
+    expect(junit).toContain('outerEnvIsNeverChosen');
+    const testng = text(treeOf('single', { runner: ['testng'] }), `${TEST_DIR}/config/DotenvDirectoryTest.java`);
+    expect(testng).toContain('groups = "smoke"');
+    expect(testng).not.toContain('org.junit');
+    expect(treeOf('single', { config: [] }).has(`${TEST_DIR}/config/DotenvDirectoryTest.java`)).toBe(false);
+    expect(treeOf('single', { config: ['owner'] }).has(`${TEST_DIR}/config/DotenvDirectoryTest.java`)).toBe(false);
+    const multi = [...treeOf('multi').keys()].filter((p) => p.endsWith('/tests/config/DotenvDirectoryTest.java'));
+    expect(multi.length).toBeGreaterThan(0);
+  });
+
+  it('the old regression ConfigPrecedenceTest is gone; the new class keeps the missing-key check as a regression test', () => {
+    const tree = treeOf('single');
+    expect(tree.has(`${TEST_DIR}/ConfigPrecedenceTest.java`)).toBe(false);
+    expect(text(tree, `${TEST_DIR}/config/ConfigPrecedenceTest.java`)).toContain('NO_SUCH_KEY');
+    expect(text(tree, `${TEST_DIR}/config/ConfigPrecedenceTest.java`)).toContain('@Tag("regression")');
+    expect(text(treeOf('single', { runner: ['testng'] }), `${TEST_DIR}/config/ConfigPrecedenceTest.java`)).toContain('NO_SUCH_KEY');
+  });
+
+  it('FrameworkSmokeTest has no properties imports with Typesafe Config', () => {
+    const smoke = text(treeOf('single', { config: ['typesafe-config'] }), `${TEST_DIR}/FrameworkSmokeTest.java`);
+    for (const unused of ['java.util.Properties', 'java.io.InputStream;', 'StandardCharsets', 'assertNotNull']) {
+      expect(smoke, unused).not.toContain(unused);
     }
   });
 });
@@ -221,6 +270,7 @@ describe('ConfigPrecedenceTest (smoke)', () => {
     const src = text(treeOf('single'), `${TEST_DIR}/config/ConfigPrecedenceTest.java`);
     expect(src).toContain('package com.example.demo.tests.config;');
     expect(src).toContain('@Tag("smoke")');
+    expect(src).not.toMatch(/^@Tag/m);
     expect(src).toContain('ConfigLoader.find(');
     expect(src).toContain('System.setProperty(');
     expect(src).toContain('System.clearProperty(');

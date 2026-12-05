@@ -2,7 +2,9 @@ package {{project.basePackage}}.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+{{#unless has.typesafeConfig}}
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/unless}}
 {{#if project.includeExamples}}
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
@@ -10,16 +12,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.config.ConfigLoader;
 import java.io.IOException;
+{{#unless has.typesafeConfig}}
 import java.io.InputStream;
 import java.io.InputStreamReader;
+{{/unless}}
 {{#if project.includeExamples}}
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 {{/if}}
+{{#unless has.typesafeConfig}}
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+{{/unless}}
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
