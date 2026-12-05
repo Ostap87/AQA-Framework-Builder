@@ -350,6 +350,10 @@ try ({{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPoole
     String value = redis.get("greeting");
 }
 {{else}}
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.api.sync.RedisCommands;
+
 RedisClient client = RedisClients.fromConfig();
 try (StatefulRedisConnection<String, String> connection = client.connect()) {
     RedisCommands<String, String> redis = connection.sync();

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "DB API Testcontainers JUnit5 Multi",
+    "artifactId": "db-api-testcontainers-junit5-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbapitc",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "REST Assured with JDBC, PostgreSQL and Testcontainers on JUnit 5 in a multi-module project: Testcontainers stays in db-tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured",
+      "json-schema-validator"
+    ],
+    "db": [
+      "jdbc",
+      "postgresql",
+      "testcontainers"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

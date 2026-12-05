@@ -1103,4 +1103,29 @@ describe('MongoDB and Redis clients', () => {
     const legacy = generate(resolve(catalog, selection, { jedis: 'previous' }), templates, META);
     expect(text(legacy, `framework/framework-db/${MAIN}/db/redis/RedisClients.java`)).toContain('JedisPooled');
   });
+
+  describe('Testcontainers placement in multi-module projects', () => {
+    const deps = (tree: FileTree, path: string): string[] => {
+      const d = pomXml(text(tree, path)).dependencies?.dependency as { artifactId: string }[] | undefined;
+      return (d ?? []).map((x) => x.artifactId);
+    };
+
+    it('api + db + testcontainers: only db-tests has the Testcontainers artifacts', () => {
+      const { tree } = dbTree('multi', ['jdbc', 'postgresql', 'mongodb', 'testcontainers'], { api: ['rest-assured', 'json-schema-validator'] });
+      const poms = [...tree.keys()].filter((p) => p.endsWith('pom.xml'));
+      expect(poms.some((p) => p.startsWith('tests/api-tests') || p.startsWith('api-tests'))).toBe(true);
+      const holders = poms.filter((p) => deps(tree, p).some((a) => a.includes('testcontainers')));
+      expect(holders.map((p) => p.split('/').slice(-2, -1)[0])).toEqual(['db-tests']);
+      const api = poms.find((p) => p.endsWith('api-tests/pom.xml'))!;
+      expect(deps(tree, api).filter((a) => a.includes('testcontainers'))).toEqual([]);
+      const db = poms.find((p) => p.endsWith('db-tests/pom.xml'))!;
+      expect(deps(tree, db)).toEqual(expect.arrayContaining(['testcontainers', 'testcontainers-postgresql', 'testcontainers-mongodb']));
+    });
+
+    it('other tests-kind options keep their own tests module; runner and assertions stay in every tests module', () => {
+      const { tree } = dbTree('multi', ['jdbc', 'testcontainers', 'postgresql'], { api: ['rest-assured', 'json-schema-validator'] });
+      const api = [...tree.keys()].find((p) => p.endsWith('api-tests/pom.xml'))!;
+      expect(deps(tree, api)).toEqual(expect.arrayContaining(['json-schema-validator', 'assertj-core']));
+    });
+  });
 });

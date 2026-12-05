@@ -2,11 +2,10 @@ package {{project.basePackage}}.db.redis;
 
 {{!-- Main code is placed in framework-db, where no here flags are set, so this template tests has.*. Jedis 8 replaced JedisPooled with RedisClient (same API, built through RedisClient.create); Jedis 7 only has JedisPooled. --}}
 {{#if has.jedis}}
-{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}
 import java.net.URI;
+{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}
 import redis.clients.jedis.JedisPooled;
 {{else}}
-import java.net.URI;
 import redis.clients.jedis.RedisClient;
 {{/if}}
 {{else}}

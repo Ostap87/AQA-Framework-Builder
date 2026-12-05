@@ -180,8 +180,25 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
   }
   return allArtifacts(resolved).filter(({ owners, artifact }) => {
     if (artifact.scope === 'import' || artifact.managedOnly || isAgent(artifact)) return false;
-    return artifact.scope === 'test' ? takesTestScope : owners.some((id) => owned.has(id));
+    if (artifact.scope !== 'test') return owners.some((id) => owned.has(id));
+    return takesTestScope && testScopeFits(resolved, module, owners);
   });
+}
+
+/**
+ * In a multi-module project the test-scoped artifacts of a database option (module `db`) or of a `tests-<kind>` option
+ * belong to the tests module of that kind only (the one that holds its tests), as its test templates do; the others would
+ * get dependencies they never use (Testcontainers' old jackson-annotations breaks REST Assured in the API tests). Without
+ * such a tests module, or for any other owner, every tests module takes them.
+ */
+function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: string[]): boolean {
+  if (resolved.structure === 'single') return true;
+  const byId = new Map(resolved.options.map((o) => [o.option.id, o.option]));
+  const tests = walk(resolved.modules).filter(isTestsModule);
+  const domains: (string | undefined)[] = owners.map((id) => byId.get(id)?.module).map((m) => (m === 'db' ? 'tests-db' : m?.startsWith('tests-') ? m : undefined));
+  if (domains.some((d) => d === undefined)) return true;
+  const own = tests.filter((m) => domains.includes(m.kind));
+  return own.length === 0 || own.includes(module);
 }
 
 function dependency(a: MavenArtifact, extra: { version?: string } = {}): XmlNode {
