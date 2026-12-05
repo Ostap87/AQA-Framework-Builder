@@ -9,8 +9,8 @@ import org.springframework.context.annotation.Scope;
 
 /**
  * The Spring context of the tests: the beans a test can {@code @Autowired}. Add your own helpers here.
- * {@link TeardownRegistry} is a prototype bean, so every injection gets a registry of its own and tests do not share
- * cleanup actions.
+ * {@link TeardownRegistry} is a prototype bean, so every injection gets a registry of its own. With JUnit that is one per
+ * test method; TestNG uses a single instance per test class, so the tests of one class share the registry injected into it.
  */
 @Configuration(proxyBeanMethods = false)
 public class TestContext {

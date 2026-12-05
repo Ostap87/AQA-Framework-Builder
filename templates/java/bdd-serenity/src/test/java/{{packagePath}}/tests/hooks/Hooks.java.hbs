@@ -1,6 +1,9 @@
 {{#if has.slf4j-logback}}
 package {{project.basePackage}}.tests.hooks;
 
+{{#if has.guice}}
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
@@ -10,6 +13,9 @@ import org.slf4j.MDC;
  * Cucumber hooks of this test module: the running scenario's name goes into the logging context (see
  * logback-test.xml). Serenity BDD itself opens and closes the browser and takes the screenshots (serenity.conf).
  */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
 public class Hooks {
 
     /** MDC key read by logback-test.xml. */

@@ -529,6 +529,12 @@ selection with, for example, `./mvnw test -Dcucumber.filter.tags="@regression{{#
 Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
 `./mvnw test -Dgroups="regression & !ui"`.
 {{/if}}
+{{#if has.bddDi}}
+
+**Sharing state between step classes.** Steps of one scenario share values through `ScenarioContext` (`tests.steps`): a step class takes it in its
+constructor{{#if has.spring-di}} and Spring (`CucumberSpringConfig`, with `@ScenarioScope`){{else if has.guice}} and Guice (`InjectorSource`, found on the glue path; `ScenarioContext` and every step class are `@ScenarioScoped`){{else}} and PicoContainer{{/if}} gives every step class of the scenario the same instance, and the next scenario gets a new, empty one. Keep a value in a field of the step class
+when no other class needs it.
+{{/if}}
 
 Each run writes `target/cucumber-report.html` and `target/cucumber.json`{{#if root.children.length}} in every tests module{{/if}}{{#if has.allure}}; the
 scenarios also appear in the Allure report{{/if}}.
@@ -551,6 +557,12 @@ demo application{{#if root.children.length}}, in the UI tests module{{/if}}){{/i
 Tags select scenarios: `@smoke` and `@regression` as in the suites above{{#if has.selenium}}, `@ui` for scenarios that need a browser{{/if}}.
 Cucumber tags are JUnit tags, so `-Psmoke` selects scenarios like tests; choose another selection with, for example,
 `./mvnw test -Dgroups="regression & !ui"`.
+{{#if has.bddDi}}
+
+**Sharing state between step classes.** Steps of one scenario share values through `ScenarioContext` (`tests.steps`): a step class takes it in its
+constructor and PicoContainer gives every step class of the scenario the same instance, and the next scenario gets a new, empty one. Keep a value in a field of the step class
+when no other class needs it.
+{{/if}}
 
 Each run writes the Serenity results to `target/site/serenity`{{#if root.children.length}} of every tests module{{/if}}{{#if has.selenium}}, with a
 screenshot of every failed step{{/if}}. Build the HTML report from them with `./mvnw serenity:aggregate` after a test run, or

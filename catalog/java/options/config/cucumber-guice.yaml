@@ -1,0 +1,47 @@
+id: cucumber-guice
+step: config
+name: cucumber-guice
+summary:
+  en: >-
+    The Cucumber object factory for Guice, added automatically when Guice and Cucumber are both selected. Step classes are created
+    by an injector and ScenarioContext is scoped to the scenario.
+  uk: >-
+    Фабрика об'єктів Cucumber для Guice — додається автоматично, коли обрано і Guice, і Cucumber. Класи кроків створює injector, а
+    ScenarioContext має область сценарію.
+details:
+  en: >-
+    Added automatically, not selectable. The version comes from the cucumber-bom of the approach: 8.1.0 (JUnit 6 and TestNG) or
+    7.34.9 (JUnit 5); both are built against Guice 7.0.0. cucumber-guice does not bring Guice: it comes from the Guice option.
+    License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Версію задає cucumber-bom підходу: 8.1.0 (JUnit 6 і TestNG) або 7.34.9
+    (JUnit 5); обидві зібрано під Guice 7.0.0. cucumber-guice не приносить Guice: він надходить з опції Guice. Ліцензія MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 8.1.0
+    requiresAnyOf: [junit6, testng]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-guice
+        bomManaged: true
+        scope: test
+  - label: previous
+    version: 7.34.9
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-guice
+        bomManaged: true
+        scope: test
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-guice/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-guice/8.1.0/cucumber-guice-8.1.0.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom

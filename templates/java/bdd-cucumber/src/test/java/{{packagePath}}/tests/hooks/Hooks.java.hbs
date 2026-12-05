@@ -21,6 +21,9 @@ import {{project.basePackage}}.ui.selenium.DriverFactory;
 import {{project.basePackage}}.ui.selenide.SelenideFactory;
 {{/if}}
 {{/if}}
+{{#if has.guice}}
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
 import io.cucumber.java.After;
 {{#if here.playwright}}
 import io.cucumber.java.AfterAll;
@@ -55,6 +58,9 @@ import org.slf4j.MDC;
  * HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
 {{/if}}
  */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
 public class Hooks {
 {{#if has.slf4j-logback}}
 

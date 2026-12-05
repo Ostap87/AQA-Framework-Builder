@@ -653,6 +653,149 @@ describe('dependency injection containers (classic projects)', () => {
   });
 });
 
+describe('dependency injection for BDD (PicoContainer, cucumber-spring, cucumber-guice)', () => {
+  const ids = (r: ReturnType<typeof resolve>) => r.options.map((o) => o.option.id);
+
+  it('cucumber alone auto-includes picocontainer and the hidden cucumber-picocontainer', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.variant.version).toBe('8.1.0');
+    expect(ids(r)).not.toContain('cucumber-spring');
+    expect(ids(r)).not.toContain('cucumber-guice');
+  });
+
+  it('cucumber-picocontainer follows the Cucumber line (7.34.9 with JUnit 5, 8.1.0 with TestNG, 8.0.4 with Serenity) and has no version in the POM', () => {
+    expect(find(resolve(catalog, sel('junit5', { approach: ['cucumber'] })), 'cucumber-picocontainer')?.variant.version).toBe('7.34.9');
+    expect(find(resolve(catalog, sel('testng', { approach: ['cucumber'] })), 'cucumber-picocontainer')?.variant.version).toBe('8.1.0');
+    const serenity = resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }));
+    expect(find(serenity, 'cucumber-picocontainer')?.variant.version).toBe('8.0.4');
+    for (const r of [serenity, resolve(catalog, sel('junit6', { approach: ['cucumber'] }))]) {
+      const artifacts = find(r, 'cucumber-picocontainer')!.variant.artifacts;
+      expect(artifacts).toHaveLength(1);
+      expect(artifacts[0]).toMatchObject({ groupId: 'io.cucumber', artifactId: 'cucumber-picocontainer', bomManaged: true, scope: 'test' });
+    }
+  });
+
+  it('the picocontainer version follows the Cucumber line', () => {
+    expect(find(resolve(catalog, sel('junit6', { approach: ['cucumber'] })), 'picocontainer')?.variant.version).toBe('2.16');
+    expect(find(resolve(catalog, sel('junit5', { approach: ['cucumber'] })), 'picocontainer')?.variant.version).toBe('2.15.2');
+    expect(find(resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] })), 'picocontainer')?.variant.version).toBe('2.16');
+  });
+
+  it('serenity auto-includes picocontainer too', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(true);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+  });
+
+  it('an explicit picocontainer is selected, not auto, and cucumber-picocontainer still follows it', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'], config: ['dotenv', 'picocontainer'] }));
+    expect(find(r, 'picocontainer')?.auto).toBe(false);
+    expect(find(r, 'cucumber-picocontainer')?.auto).toBe(true);
+  });
+
+  it('cucumber + spring-di gives cucumber-spring and no picocontainer', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['cucumber'], config: ['spring-di'] }));
+    expect(find(r, 'cucumber-spring')?.auto).toBe(true);
+    expect(find(r, 'cucumber-spring')?.variant.version).toBe('8.1.0');
+    expect(ids(r)).not.toContain('picocontainer');
+    expect(ids(r)).not.toContain('cucumber-picocontainer');
+    expect(ids(r)).not.toContain('cucumber-guice');
+  });
+
+  it('cucumber + guice gives cucumber-guice on the Cucumber line of the runner, and no picocontainer', () => {
+    for (const [runner, version] of [['junit6', '8.1.0'], ['testng', '8.1.0'], ['junit5', '7.34.9']] as const) {
+      const r = resolve(catalog, sel(runner, { approach: ['cucumber'], config: ['guice'] }));
+      expect(find(r, 'cucumber-guice')?.variant.version, runner).toBe(version);
+      expect(ids(r), runner).not.toContain('picocontainer');
+      expect(ids(r), runner).not.toContain('cucumber-picocontainer');
+    }
+  });
+
+  it('spring-di and guice without BDD add no Cucumber module and no picocontainer', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const r = resolve(catalog, sel('junit6', { approach: ['classic'], config: [id] }));
+      expect(ids(r), id).not.toContain('cucumber-spring');
+      expect(ids(r), id).not.toContain('cucumber-guice');
+      expect(ids(r), id).not.toContain('picocontainer');
+    }
+  });
+
+  it('classic projects get no DI container', () => {
+    const r = resolve(catalog, sel('junit6', { approach: ['classic'] }));
+    expect(ids(r)).not.toContain('picocontainer');
+    expect(ids(r)).not.toContain('cucumber-picocontainer');
+  });
+
+  it('picocontainer without BDD is disabled, fixStep approach', () => {
+    const s = sel('junit6', { approach: ['classic'], config: ['picocontainer'] });
+    const state = evaluate(catalog, s)['picocontainer'];
+    if (state?.state !== 'disabled') throw new Error(`picocontainer is ${state?.state}`);
+    expect(state.reasons[0]).toMatchObject({ fixStep: 'approach' });
+    expect(state.reasons[0]?.reason.en.length).toBeGreaterThan(10);
+    expect(state.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    expect(() => resolve(catalog, s)).toThrow(ResolveError);
+  });
+
+  it('picocontainer is enabled with Cucumber and with Serenity', () => {
+    expect(evaluate(catalog, sel('junit6', { approach: ['cucumber'] }))['picocontainer']?.state).toBe('enabled');
+    expect(evaluate(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'] }))['picocontainer']?.state).toBe('enabled');
+  });
+
+  it('the hidden Cucumber DI modules are hidden', () => {
+    const states = evaluate(catalog, sel('junit6', { approach: ['cucumber'] }));
+    for (const id of ['cucumber-picocontainer', 'cucumber-spring', 'cucumber-guice']) expect(states[id]?.state, id).toBe('hidden');
+  });
+
+  it('the three containers conflict pairwise, each declared on both sides, fixStep config', () => {
+    const pairs = [['picocontainer', 'spring-di'], ['picocontainer', 'guice'], ['spring-di', 'guice']] as const;
+    for (const [a, b] of pairs) {
+      const s = sel('junit6', { approach: ['cucumber'], config: [a, b] });
+      const issues = validateSelection(catalog, s).filter((i) => i.code === 'SELECTED_DISABLED');
+      expect(issues.map((i) => i.optionId).sort(), `${a}+${b}`).toEqual([a, b].sort());
+      const states = evaluate(catalog, s);
+      for (const id of [a, b]) {
+        const state = states[id];
+        if (state?.state !== 'disabled') throw new Error(`${id} is ${state?.state}`);
+        expect(state.reasons.some((r) => r.fixStep === 'config'), `${id} in ${a}+${b}`).toBe(true);
+      }
+    }
+  });
+
+  it('serenity with spring-di or guice: both sides are disabled (the conflict is declared on both options)', () => {
+    for (const id of ['spring-di', 'guice']) {
+      const states = evaluate(catalog, sel('junit6', { approach: ['serenity'], web: ['selenium'], config: [id] }));
+      const container = states[id];
+      const serenity = states['serenity'];
+      if (container?.state !== 'disabled') throw new Error(`${id} is ${container?.state}`);
+      if (serenity?.state !== 'disabled') throw new Error(`serenity is ${serenity?.state} next to ${id}`);
+      expect(container.reasons[0]).toMatchObject({ fixStep: 'approach', alternatives: ['picocontainer'] });
+      expect(serenity.reasons[0]).toMatchObject({ fixStep: 'config', alternatives: ['cucumber'] });
+      expect(serenity.reasons[0]?.reason.en).toContain('PicoContainer');
+      expect(serenity.reasons[0]?.reason.uk.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('spring-di chosen first, then serenity: the selection is invalid on both options and does not resolve', () => {
+    const s = sel('junit6', { approach: ['serenity'], web: ['selenium'], config: ['spring-di'] });
+    const issues = validateSelection(catalog, s).filter((i) => i.code === 'SELECTED_DISABLED').map((i) => i.optionId).sort();
+    expect(issues).toEqual(['serenity', 'spring-di']);
+    expect(() => resolve(catalog, s)).toThrow(ResolveError);
+  });
+
+  it('every conflictsWith among the BDD, DI and approach options is declared on both sides', () => {
+    const scope = new Set(['serenity', 'cucumber', 'picocontainer', 'spring-di', 'guice']);
+    const conflicts = (id: string) =>
+      (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
+    for (const id of scope) {
+      for (const other of conflicts(id).filter((o) => scope.has(o))) {
+        expect(conflicts(other), `${other} should also conflict with ${id}`).toContain(id);
+      }
+    }
+  });
+});
+
 describe('pickVariant', () => {
   const option = {
     id: 'x',

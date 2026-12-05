@@ -6,8 +6,9 @@ import com.google.inject.AbstractModule;
 
 /**
  * The Guice module of the tests: the bindings a test can inject. Add your own helpers here.
- * {@link TeardownRegistry} is bound without a scope, so every injection gets a registry of its own and tests do not
- * share cleanup actions.
+ * {@link TeardownRegistry} is bound without a scope, so every injection gets a registry of its own. With JUnit the example
+ * builds an injector for every test method; TestNG uses a single instance per test class, so the tests of one class share
+ * the registry injected into it.
  */
 public class TestModule extends AbstractModule {
 

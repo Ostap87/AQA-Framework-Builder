@@ -31,10 +31,16 @@ import {{project.basePackage}}.api.playwright.PlaywrightUserService;
 {{#unless (or here.rest-assured here.retrofit here.okhttp here.java-httpclient)}}
 import io.cucumber.java.After;
 {{/unless}}
+{{#if has.guice}}
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 /** Steps of {@code users.feature}: calls go through the users service of the API client ({{#if here.rest-assured}}REST Assured{{else if here.retrofit}}Retrofit{{else if here.okhttp}}OkHttp{{else if here.java-httpclient}}Java HttpClient{{else}}Playwright{{/if}}). Cucumber creates a new instance per scenario. */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
 public class UserSteps {
 
 {{#if here.rest-assured}}

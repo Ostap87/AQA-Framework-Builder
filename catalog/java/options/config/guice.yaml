@@ -15,19 +15,27 @@ details:
     Why chosen: you want constructor and field injection without an application context, and the same code works with JUnit 5,
     JUnit 6 and TestNG. guice is a compile dependency of the core module (TestModule lives there); the example builds the injector
     with Guice.createInjector(new TestModule()) in a before-hook (@BeforeEach, or @BeforeClass with TestNG). A binding without a
-    scope gives a new object per injection, so TeardownRegistry is not shared between tests. Apache-2.0. Guice 7 uses
+    scope gives a new object per injection, so every injection gets its own TeardownRegistry: with JUnit one per test method (the
+    injector is built before each test), with TestNG one per test class, because the injector is built once per class and TestNG
+    uses a single instance per class. With Cucumber the injector is built per scenario, from a generated InjectorSource found on
+    the glue path, and ScenarioContext, the step classes and the hooks are @ScenarioScoped (cucumber-guice creates a new instance for
+    every step otherwise, so a field set by one step would be lost). Apache-2.0. Guice 7 uses
     jakarta.inject and brings guava and error_prone_annotations. The last release, 7.0.0, is from 2023-05-12; the repository
-    is still active, but no newer release exists. Only one DI container per project: it cannot be combined with Spring, and it is
-    not offered with Serenity BDD, whose documentation covers only PicoContainer. When not: you need a release line with fresh
+    is still active, but no newer release exists. Only one DI container per project: it cannot be combined with Spring or PicoContainer (PicoContainer is added by itself with Cucumber and
+    Serenity BDD, and Guice replaces it), and it is not offered with Serenity BDD, whose documentation covers only PicoContainer. When not: you need a release line with fresh
     dependency updates, or Spring features such as test contexts shared by many classes (use Spring).
   uk: >-
     Чому обирають: потрібне впровадження через конструктор і поля без контексту застосунку, а той самий код працює з JUnit 5,
     JUnit 6 і TestNG. guice — залежність compile модуля core (там лежить TestModule); приклад створює injector через
     Guice.createInjector(new TestModule()) у before-хуку (@BeforeEach, а з TestNG — @BeforeClass). Прив'язка без області дає новий
-    об'єкт на кожне впровадження, тому TeardownRegistry не ділиться між тестами. Apache-2.0. Guice 7 використовує jakarta.inject і
+    об'єкт на кожне впровадження, тому кожне впровадження отримує власний TeardownRegistry: з JUnit — один на тестовий метод (injector
+    створюється перед кожним тестом), з TestNG — один на тестовий клас, бо injector створюється раз на клас, а TestNG використовує
+    один екземпляр на клас. З Cucumber injector створюється на сценарій зі згенерованого InjectorSource, який знаходиться в шляху glue,
+    а ScenarioContext, класи кроків і хуки мають @ScenarioScoped (інакше cucumber-guice створює новий екземпляр для кожного
+    кроку, і поле, задане одним кроком, пропало б). Apache-2.0. Guice 7 використовує jakarta.inject і
     тягне guava та error_prone_annotations. Останній реліз 7.0.0 — від 2023-05-12; репозиторій і далі активний, але новішого
-    релізу немає. Лише один DI-контейнер на проєкт: не поєднується зі Spring і не пропонується із Serenity BDD, документація
-    якого описує лише PicoContainer. Коли не підходить: потрібна лінійка зі свіжими оновленнями залежностей або можливості Spring,
+    релізу немає. Лише один DI-контейнер на проєкт: не поєднується зі Spring чи PicoContainer (PicoContainer додається сам з
+    Cucumber і Serenity BDD, а Guice його замінює) і не пропонується із Serenity BDD, документація якого описує лише PicoContainer. Коли не підходить: потрібна лінійка зі свіжими оновленнями залежностей або можливості Spring,
     як-от спільні контексти тестів для багатьох класів (використовуйте Spring).
 status: deprecated
 deprecatedNote:
@@ -39,18 +47,21 @@ license:
   spdx: Apache-2.0
 constraints:
   - type: conflictsWith
-    options: [spring-di]
+    options: [spring-di, picocontainer]
     reason:
-      en: A project has one dependency-injection container; Guice cannot be combined with Spring.
-      uk: У проєкті один контейнер впровадження залежностей; Guice не поєднується зі Spring.
+      en: A project has one dependency-injection container; Guice cannot be combined with Spring or PicoContainer.
+      uk: У проєкті один контейнер впровадження залежностей; Guice не поєднується зі Spring чи PicoContainer.
     fixStep: config
-  # The alternative is the PicoContainer option, which the catalog gets in a later task; `alternatives` cannot name it before it exists.
   - type: conflictsWith
     options: [serenity]
     reason:
       en: Serenity BDD documents only PicoContainer for dependency injection, so Guice is not offered with it; use PicoContainer.
       uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому Guice із ним не пропонується; використовуйте PicoContainer.
     fixStep: approach
+    alternatives: [picocontainer]
+autoInclude:
+  - option: cucumber-guice
+    ifSelected: [cucumber]
 depth: wired
 module: core
 versions:

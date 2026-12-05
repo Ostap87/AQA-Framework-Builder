@@ -1,0 +1,59 @@
+{{#if has.bddDi}}
+package {{project.basePackage}}.tests.steps;
+
+{{#if has.spring-di}}
+import io.cucumber.spring.ScenarioScope;
+{{else if has.guice}}
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * State shared by the step classes of one scenario: a step class writes a value, another one reads it. A step class
+ * asks for it in its constructor and {{#if has.spring-di}}Spring{{else if has.guice}}Guice{{else}}PicoContainer{{/if}} (through Cucumber) hands every step class of a scenario the same instance
+{{#if has.spring-di}}
+ * ({@code @ScenarioScope}: the bean lives as long as the scenario).
+{{else if has.guice}}
+ * ({@code @ScenarioScoped}: the instance lives as long as the scenario).
+{{else}}
+ * (one container per scenario).
+{{/if}}
+ * The next scenario gets a new, empty one, so scenarios never see each other's values.
+ * <p>
+ * Keep it to values that cross step classes; state used by one class only belongs in a field of that class.
+ */
+{{#if has.spring-di}}
+@ScenarioScope
+{{else if has.guice}}
+@ScenarioScoped
+{{/if}}
+public class ScenarioContext {
+
+    /** Key of the user name written by the login step. */
+    public static final String USER_NAME = "userName";
+
+    /** Key of the environment name written by the configuration step. */
+    public static final String ENVIRONMENT = "environment";
+
+    private final Map<String, String> values = new LinkedHashMap<>();
+
+    public void put(String key, String value) {
+        values.put(key, value);
+    }
+
+    /** The value stored under {@code key}, or {@code null} when no step has stored one in this scenario. */
+    public String get(String key) {
+        return values.get(key);
+    }
+
+    public boolean isEmpty() {
+        return values.isEmpty();
+    }
+
+    /** A copy of everything stored so far, for messages. */
+    public Map<String, String> asMap() {
+        return new LinkedHashMap<>(values);
+    }
+}
+{{/if}}

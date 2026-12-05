@@ -176,6 +176,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['junit5'] || has['junit6']) has['jupiter'] = true;
   // Derived flag: Cucumber and Serenity BDD both run Gherkin scenarios (they replace the classic example tests).
   if (has['cucumber'] || has['serenity']) has['bdd'] = true;
+  // Derived flag: a BDD project with a dependency-injection container (PicoContainer, Spring or Guice): step classes take
+  // the shared ScenarioContext in their constructor. The catalog gives every BDD project exactly one container.
+  if (has['bdd'] && (has['picocontainer'] || has['spring-di'] || has['guice'])) has['bddDi'] = true;
   // Derived flag: at least two web UI engines are selected, so the shared engine layer (ui.Ui) is generated.
   if ((['playwright', 'selenium', 'selenide'] as const).filter((id) => has[id]).length >= 2) has['multiWeb'] = true;
 

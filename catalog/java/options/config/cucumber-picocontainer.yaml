@@ -1,0 +1,60 @@
+id: cucumber-picocontainer
+step: config
+name: cucumber-picocontainer
+summary:
+  en: >-
+    The Cucumber object factory for PicoContainer, added automatically with the PicoContainer option. It creates one instance
+    of every step class per scenario and fills their constructors.
+  uk: >-
+    Фабрика об'єктів Cucumber для PicoContainer — додається автоматично з опцією PicoContainer. Вона створює один екземпляр
+    кожного класу кроків на сценарій і заповнює їхні конструктори.
+details:
+  en: >-
+    Added automatically, not selectable. The version comes from the cucumber-bom of the approach, so it always equals the Cucumber
+    version of the project: 8.1.0 (JUnit 6 and TestNG), 7.34.9 (JUnit 5), and 8.0.4 under Serenity BDD 5.4.2, which is built on
+    Cucumber 8.0.4 (adding 8.1.0 there would pull cucumber-core 8.1.0 next to Serenity's 8.0.4). The module brings picocontainer
+    2.16 (2.15.2 with 7.34.9). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Версію задає cucumber-bom підходу, тож вона завжди дорівнює версії Cucumber
+    проєкту: 8.1.0 (JUnit 6 і TestNG), 7.34.9 (JUnit 5) і 8.0.4 під Serenity BDD 5.4.2, який зібрано на Cucumber 8.0.4 (додавання
+    8.1.0 там потягло б cucumber-core 8.1.0 поруч із 8.0.4 від Serenity). Модуль приносить picocontainer 2.16 (2.15.2 з 7.34.9).
+    Ліцензія MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  # Serenity first: with Serenity both this and the JUnit 6 variant would match, and Serenity's own Cucumber line wins.
+  - label: current
+    version: 8.0.4
+    requiresAnyOf: [serenity]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-picocontainer
+        bomManaged: true
+        scope: test
+  - label: current
+    version: 8.1.0
+    requiresAnyOf: [junit6, testng]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-picocontainer
+        bomManaged: true
+        scope: test
+  - label: previous
+    version: 7.34.9
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-picocontainer
+        bomManaged: true
+        scope: test
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.1.0/cucumber-picocontainer-8.1.0.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.0.4/cucumber-picocontainer-8.0.4.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom

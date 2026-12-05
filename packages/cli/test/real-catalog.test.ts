@@ -13,6 +13,9 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'cucumber-guice',
+  'cucumber-picocontainer',
+  'cucumber-spring',
   'data-csv',
   'data-excel',
   'data-json',
@@ -59,6 +62,7 @@ const SLICE_IDS = [
   'oracle',
   'owner',
   'pact',
+  'picocontainer',
   'playwright',
   'playwright-api',
   'postgresql',
@@ -93,7 +97,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 77 slice options', async () => {
+  it('contains exactly the 81 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

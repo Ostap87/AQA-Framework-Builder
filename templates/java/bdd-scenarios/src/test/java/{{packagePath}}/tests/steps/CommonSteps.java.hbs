@@ -1,0 +1,68 @@
+{{#if project.includeExamples}}
+{{#if has.bddDi}}
+package {{project.basePackage}}.tests.steps;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+{{#if has.guice}}
+import com.google.inject.Inject;
+import io.cucumber.guice.ScenarioScoped;
+{{/if}}
+import io.cucumber.java.en.Then;
+
+/**
+ * Steps that read what other step classes stored in the {@link ScenarioContext} of the scenario (see
+ * {@code context.feature}{{#if (or here.playwright here.selenium here.selenide)}} and {@code login.feature}{{/if}}). They live in their own class on purpose: the
+ * values reach them only through the shared context, not through a field of the class that wrote them.
+ */
+{{#if has.guice}}
+@ScenarioScoped
+{{/if}}
+public class CommonSteps {
+
+    private final ScenarioContext context;
+
+{{#if has.guice}}
+    @Inject
+{{/if}}
+    public CommonSteps(ScenarioContext context) {
+        this.context = context;
+    }
+
+    @Then("the scenario context remembers the selected environment")
+    public void theContextRemembersTheEnvironment() {
+{{#if has.testng}}
+        assertEquals(context.get(ScenarioContext.ENVIRONMENT), ConfigLoader.env());
+{{else}}
+        assertEquals(ConfigLoader.env(), context.get(ScenarioContext.ENVIRONMENT));
+{{/if}}
+    }
+{{#if (or here.playwright here.selenium here.selenide)}}
+
+    @Then("the scenario context remembers the user name {string}")
+    public void theContextRemembersTheUserName(String username) {
+        assertNotNull(context.get(ScenarioContext.USER_NAME), "no step stored a user name in this scenario");
+{{#if has.testng}}
+        assertEquals(context.get(ScenarioContext.USER_NAME), username);
+{{else}}
+        assertEquals(username, context.get(ScenarioContext.USER_NAME));
+{{/if}}
+    }
+{{/if}}
+
+    @Then("the scenario context is empty")
+    public void theContextIsEmpty() {
+        assertTrue(context.isEmpty(), "the scenario context was not empty at the start: " + context.asMap());
+    }
+}
+{{/if}}
+{{/if}}

@@ -1,0 +1,42 @@
+id: cucumber-spring
+step: config
+name: cucumber-spring
+summary:
+  en: >-
+    The Cucumber object factory for Spring, added automatically when Spring and Cucumber are both selected. Step classes become
+    Spring beans and ScenarioContext is scoped to the scenario.
+  uk: >-
+    Фабрика об'єктів Cucumber для Spring — додається автоматично, коли обрано і Spring, і Cucumber. Класи кроків стають бінами
+    Spring, а ScenarioContext має область сценарію.
+details:
+  en: >-
+    Added automatically, not selectable. The version comes from the cucumber-bom of the approach (8.1.0 with JUnit 6 and TestNG;
+    Spring 7 needs one of them). cucumber-spring does not bring Spring: spring-context and spring-test come from the Spring
+    option, at 7.1.0, while cucumber-spring 8.1.0 is built against Spring 7.0.10, so this pairing is verified by the framework
+    builder's harness and not by the vendor. License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Версію задає cucumber-bom підходу (8.1.0 з JUnit 6 і TestNG; Spring 7
+    потребує одного з них). cucumber-spring не приносить Spring: spring-context і spring-test надходять з опції Spring, версії
+    7.1.0, тоді як cucumber-spring 8.1.0 зібрано під Spring 7.0.10, тож цю пару перевіряє harness конструктора, а не вендор.
+    Ліцензія MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 8.1.0
+    requiresAnyOf: [junit6, testng]
+    artifacts:
+      - groupId: io.cucumber
+        artifactId: cucumber-spring
+        bomManaged: true
+        scope: test
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-spring/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-spring/8.1.0/cucumber-spring-8.1.0.pom
+  - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom
