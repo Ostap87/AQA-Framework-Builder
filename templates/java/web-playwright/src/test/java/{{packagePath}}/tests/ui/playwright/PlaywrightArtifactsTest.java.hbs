@@ -1,0 +1,114 @@
+{{!-- With Cucumber or Serenity BDD there are no class-based Playwright tests. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.playwright;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
+import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Stream;
+{{#if has.testng}}
+import org.testng.Assert;
+import org.testng.SkipException;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Checks that the Playwright trace and video are kept only for a test that is marked as failed. The tests close the
+ * context themselves; the default modes ({@code playwright.trace} and {@code playwright.video} =
+ * {@code retain-on-failure}) are required, so with another mode they are skipped.
+ */
+{{#if has.testng}}
+public class PlaywrightArtifactsTest extends PlaywrightTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Playwright trace and video")
+class PlaywrightArtifactsTest extends PlaywrightTest {
+{{/if}}
+
+    private static final Path TRACES = Path.of("target", "traces");
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a passing test leaves no trace and no video")
+    public void passingTestLeavesNoTrace() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("a passing test leaves no trace and no video")
+    void passingTestLeavesNoTrace() throws IOException {
+{{/if}}
+        requireDefaultModes();
+        long tracesBefore = countFiles(TRACES);
+        new LoginPage(page).open();
+
+        List<Path> saved = PlaywrightFactory.closeContext();
+
+{{#if has.testng}}
+        Assert.assertTrue(saved.isEmpty(), "an unmarked context must save nothing, but saved " + saved);
+        Assert.assertEquals(countFiles(TRACES), tracesBefore, "target/traces must have no new file");
+{{else}}
+        Assertions.assertTrue(saved.isEmpty(), () -> "an unmarked context must save nothing, but saved " + saved);
+        Assertions.assertEquals(tracesBefore, countFiles(TRACES), "target/traces must have no new file");
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a context marked as failed keeps its trace and video")
+    public void markedContextKeepsTraceAndVideo() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("a context marked as failed keeps its trace and video")
+    void markedContextKeepsTraceAndVideo() throws IOException {
+{{/if}}
+        requireDefaultModes();
+        new LoginPage(page).open();
+        PlaywrightFactory.keepArtifacts("PlaywrightArtifactsTest.markedContextKeepsTraceAndVideo");
+
+        List<Path> saved = PlaywrightFactory.closeContext();
+
+{{#if has.testng}}
+        Assert.assertEquals(saved.size(), 2, "expected a trace and a video, but saved " + saved);
+{{else}}
+        Assertions.assertEquals(2, saved.size(), () -> "expected a trace and a video, but saved " + saved);
+{{/if}}
+        for (Path file : saved) {
+{{#if has.testng}}
+            Assert.assertTrue(Files.size(file) > 0, file + " is empty");
+{{else}}
+            Assertions.assertTrue(Files.size(file) > 0, () -> file + " is empty");
+{{/if}}
+            Files.delete(file);
+        }
+    }
+
+    private static void requireDefaultModes() {
+        boolean defaults = "retain-on-failure".equals(Config.playwrightTrace()) && "retain-on-failure".equals(Config.playwrightVideo());
+{{#if has.testng}}
+        if (!defaults) {
+            throw new SkipException("This test needs playwright.trace and playwright.video = retain-on-failure");
+        }
+{{else}}
+        Assumptions.assumeTrue(defaults, "This test needs playwright.trace and playwright.video = retain-on-failure");
+{{/if}}
+    }
+
+    private static long countFiles(Path directory) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            return 0;
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.count();
+        }
+    }
+}
+{{/if}}
+{{/unless}}

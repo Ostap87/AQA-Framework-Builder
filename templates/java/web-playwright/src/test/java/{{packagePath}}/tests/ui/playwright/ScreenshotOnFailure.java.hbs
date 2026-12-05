@@ -24,7 +24,8 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 {{/if}}
 
 /**
- * Takes a full-page screenshot and saves the page source when a Playwright test fails, before the page is closed.
+ * Takes a full-page screenshot and saves the page source when a Playwright test fails, before the page is closed, and
+ * marks the context so that its trace and video are kept (see {@code PlaywrightFactory.keepArtifacts}).
  * The files are {@code target/screenshots/<Class>.<method>.png} and {@code target/page-sources/<Class>.<method>.html}
  * ({@code -2}, {@code -3} and so on for a retried or repeated test, so every attempt keeps its own evidence){{#if has.allure}}; both are
  * also attached to the Allure report{{/if}}. A failure while collecting the evidence is added to the test failure as a
@@ -65,6 +66,7 @@ public class ScreenshotOnFailure implements AfterTestExecutionCallback {
         if (page == null) {
             return;
         }
+        PlaywrightFactory.keepArtifacts(name);
         try {
             saveScreenshot(name, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
         } catch (RuntimeException | IOException e) {

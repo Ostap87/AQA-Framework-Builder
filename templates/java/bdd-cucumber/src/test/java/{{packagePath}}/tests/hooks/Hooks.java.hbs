@@ -42,6 +42,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+{{#if (or here.playwright has.multiWeb)}}
+import java.util.List;
+{{/if}}
 import java.util.function.Supplier;
 {{/if}}
 {{#unless has.multiWeb}}
@@ -61,6 +64,9 @@ import org.openqa.selenium.WebDriver;
  * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and, when they fail, a screenshot and the page source:
  * they are saved as {@code target/screenshots/<scenario>.png} and {@code target/page-sources/<scenario>.html} ({@code -2}, {@code -3}
  * for a repeated scenario) and attached to the scenario, so they appear in the Cucumber HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
+{{#if (or here.playwright has.multiWeb)}}
+ * A failed Playwright scenario also keeps its trace and video ({@code target/traces}, {@code target/videos}) and attaches them to the scenario.
+{{/if}}
 {{/if}}
  */
 {{#if has.guice}}
@@ -102,11 +108,13 @@ public class Hooks {
         }
         try {
             if (scenario.isFailed()) {
+                current.keepArtifacts(scenario.getName());
                 captureScreenshot(scenario, current::screenshot);
                 capturePageSource(scenario, current::pageSource);
             }
         } finally {
-            current.stop();
+            List<Path> recordings = current.stop();
+            attachRecordings(scenario, recordings);
         }
     }
 {{#if here.playwright}}
@@ -130,11 +138,13 @@ public class Hooks {
         Page page = PlaywrightFactory.currentPage();
         try {
             if (scenario.isFailed() && page != null) {
+                PlaywrightFactory.keepArtifacts(scenario.getName());
                 captureScreenshot(scenario, () -> page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
                 capturePageSource(scenario, page::content);
             }
         } finally {
-            PlaywrightFactory.closeContext();
+            List<Path> recordings = PlaywrightFactory.closeContext();
+            attachRecordings(scenario, recordings);
         }
     }
 
@@ -219,6 +229,24 @@ public class Hooks {
         save(scenario, ArtifactPaths.next("page-sources", scenario.getName(), "html"), bytes, "page source");
     }
 
+{{#if (or here.playwright has.multiWeb)}}
+    /** The Playwright trace and video of a failed scenario; reading a file may fail without failing the scenario. */
+    private static void attachRecordings(Scenario scenario, List<Path> files) {
+        for (Path file : files) {
+            try {
+                byte[] bytes = Files.readAllBytes(file);
+                if (file.getFileName().toString().endsWith(".webm")) {
+                    scenario.attach(bytes, "video/webm", "Video");
+                } else {
+                    scenario.attach(bytes, "application/zip", "Playwright trace");
+                }
+            } catch (IOException | RuntimeException e) {
+                scenario.log("Could not attach " + file + ": " + e);
+            }
+        }
+    }
+
+{{/if}}
     private static void save(Scenario scenario, Path file, byte[] content, String what) {
         try {
             Files.write(file, content);

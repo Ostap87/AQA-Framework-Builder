@@ -3,6 +3,18 @@ package {{project.basePackage}}.tests.ui.playwright;
 import {{project.basePackage}}.tests.BaseTest;
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
 import com.microsoft.playwright.Page;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+{{#unless has.junit5}}
+import io.qameta.allure.AttachmentOptions;
+{{/unless}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+{{/if}}
 {{#if has.testng}}
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterMethod;
@@ -15,7 +27,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 {{/if}}
 
-/** Base of the Playwright tests: a fresh browser context and page per test, and a screenshot when a test fails. */
+/**
+ * Base of the Playwright tests: a fresh browser context and page per test, and a screenshot, the page source, a trace and
+ * a video when a test fails{{#if has.allure}} (the trace and the video are attached to the Allure report too){{/if}}.
+ */
 {{#if has.testng}}
 @Listeners(ScreenshotOnFailure.class)
 public abstract class PlaywrightTest extends BaseTest {
@@ -29,13 +44,38 @@ public abstract class PlaywrightTest extends BaseTest {
 
     @AfterMethod(alwaysRun = true)
     public void closePage() {
+{{#if has.allure}}
+        attachRecordings(PlaywrightFactory.closeContext());
+{{else}}
         PlaywrightFactory.closeContext();
+{{/if}}
     }
 
     @AfterClass(alwaysRun = true)
     public void closeBrowser() {
         PlaywrightFactory.close();
     }
+{{#if has.allure}}
+
+    /** Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}. */
+    private static void attachRecordings(List<Path> files) {
+        for (Path file : files) {
+            boolean video = file.getFileName().toString().endsWith(".webm");
+            String name = video ? "Video" : "Playwright trace";
+            String type = video ? "video/webm" : "application/zip";
+            String extension = video ? "webm" : "zip";
+            try (InputStream content = Files.newInputStream(file)) {
+{{#if has.junit5}}
+                Allure.addAttachment(name, type, content, extension);
+{{else}}
+                Allure.attachment(name, type, content, AttachmentOptions.withFileExtension(extension));
+{{/if}}
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot attach " + file, e);
+            }
+        }
+    }
+{{/if}}
 }
 {{else}}
 @ExtendWith(ScreenshotOnFailure.class)
@@ -50,12 +90,37 @@ public abstract class PlaywrightTest extends BaseTest {
 
     @AfterEach
     void closePage() {
+{{#if has.allure}}
+        attachRecordings(PlaywrightFactory.closeContext());
+{{else}}
         PlaywrightFactory.closeContext();
+{{/if}}
     }
 
     @AfterAll
     static void closeBrowser() {
         PlaywrightFactory.close();
     }
+{{#if has.allure}}
+
+    /** Attaches the trace and the video that {@code closeContext()} kept for a failed test; open the trace with {@code show-trace}. */
+    private static void attachRecordings(List<Path> files) {
+        for (Path file : files) {
+            boolean video = file.getFileName().toString().endsWith(".webm");
+            String name = video ? "Video" : "Playwright trace";
+            String type = video ? "video/webm" : "application/zip";
+            String extension = video ? "webm" : "zip";
+            try (InputStream content = Files.newInputStream(file)) {
+{{#if has.junit5}}
+                Allure.addAttachment(name, type, content, extension);
+{{else}}
+                Allure.attachment(name, type, content, AttachmentOptions.withFileExtension(extension));
+{{/if}}
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot attach " + file, e);
+            }
+        }
+    }
+{{/if}}
 }
 {{/if}}

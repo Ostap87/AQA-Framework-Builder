@@ -4,6 +4,8 @@ package {{project.basePackage}}.ui.playwright;
 
 import {{project.basePackage}}.ui.BrowserSession;
 import com.microsoft.playwright.Page;
+import java.nio.file.Path;
+import java.util.List;
 
 /** {@link BrowserSession} on Playwright: one browser context with one page per test. */
 public final class PlaywrightSession implements BrowserSession {
@@ -14,8 +16,13 @@ public final class PlaywrightSession implements BrowserSession {
     }
 
     @Override
-    public void stop() {
-        PlaywrightFactory.closeContext();
+    public List<Path> stop() {
+        return PlaywrightFactory.closeContext();
+    }
+
+    @Override
+    public void keepArtifacts(String testName) {
+        PlaywrightFactory.keepArtifacts(testName);
     }
 
     @Override

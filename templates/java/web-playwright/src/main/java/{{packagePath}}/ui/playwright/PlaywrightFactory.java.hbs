@@ -1,16 +1,27 @@
 package {{project.basePackage}}.ui.playwright;
 
 import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.Tracing;
+import com.microsoft.playwright.Video;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Playwright, browser and browser context per thread, so that tests can later run in parallel.
  * The browser is Chromium, headless unless {@code browser.headless=false}. Playwright downloads its
  * browsers on the first run.
+ *
+ * <p>Every context records a trace and a video, but they are kept only for a failed test: the failure hook calls
+ * {@link #keepArtifacts(String)} and {@link #closeContext()} then saves {@code target/traces/<test>.zip} and
+ * {@code target/videos/<test>.webm}; for any other test they are discarded. {@code playwright.trace} and
+ * {@code playwright.video} change this: {@code off}, {@code on} (always keep) or {@code retain-on-failure} (default).
  */
 public final class PlaywrightFactory {
 
@@ -18,16 +29,35 @@ public final class PlaywrightFactory {
     private static final ThreadLocal<Browser> BROWSER = new ThreadLocal<>();
     private static final ThreadLocal<BrowserContext> CONTEXT = new ThreadLocal<>();
     private static final ThreadLocal<Page> PAGE = new ThreadLocal<>();
+    /** The test name of a context marked as failed; absent while the context is not marked. */
+    private static final ThreadLocal<String> FAILED_TEST = new ThreadLocal<>();
+
+    private static final String OFF = "off";
+    private static final String ON = "on";
+    private static final Path VIDEO_TEMP_DIR = Path.of("target", "videos", ".tmp");
 
     private PlaywrightFactory() {
     }
 
-    /** Opens a fresh browser context with one page for the current thread, closing the previous context. */
+    /**
+     * Opens a fresh browser context with one page for the current thread, closing the previous context. Unless
+     * {@code playwright.trace} is {@code off} it starts tracing, and unless {@code playwright.video} is {@code off} it
+     * records a video into {@code target/videos/.tmp}.
+     */
     public static Page newPage() {
         closeContext();
-        BrowserContext context = browser().newContext();
+        String traceMode = Config.playwrightTrace();
+        String videoMode = Config.playwrightVideo();
+        Browser.NewContextOptions options = new Browser.NewContextOptions();
+        if (!OFF.equals(videoMode)) {
+            options.setRecordVideoDir(VIDEO_TEMP_DIR);
+        }
+        BrowserContext context = browser().newContext(options);
         context.setDefaultTimeout(Config.timeoutSeconds() * 1000.0);
         CONTEXT.set(context);
+        if (!OFF.equals(traceMode)) {
+            context.tracing().start(new Tracing.StartOptions().setScreenshots(true).setSnapshots(true).setSources(false));
+        }
         Page page = context.newPage();
         PAGE.set(page);
         return page;
@@ -38,14 +68,64 @@ public final class PlaywrightFactory {
         return PAGE.get();
     }
 
-    /** Closes the current thread's browser context (and its pages). */
-    public static void closeContext() {
+    /**
+     * Marks the current thread's context as failed, so that {@link #closeContext()} keeps its trace and video under the
+     * name of {@code testName}. Call it from a failure hook, before the context is closed.
+     */
+    public static void keepArtifacts(String testName) {
+        FAILED_TEST.set(testName == null ? "" : testName);
+    }
+
+    /**
+     * Closes the current thread's browser context (and its pages) and returns the files it saved: the trace
+     * ({@code target/traces/<test>.zip}) and the video ({@code target/videos/<test>.webm}), each only when the context
+     * was marked with {@link #keepArtifacts(String)} or its mode is {@code on}. The list is empty otherwise. The mark
+     * is cleared.
+     */
+    public static List<Path> closeContext() {
         BrowserContext context = CONTEXT.get();
+        Page page = PAGE.get();
+        String failedTest = FAILED_TEST.get();
         CONTEXT.remove();
         PAGE.remove();
-        if (context != null) {
-            context.close();
+        FAILED_TEST.remove();
+        List<Path> saved = new ArrayList<>();
+        if (context == null) {
+            return saved;
         }
+        String traceMode = Config.playwrightTrace();
+        String videoMode = Config.playwrightVideo();
+        String testName = failedTest == null ? "" : failedTest;
+        Video video = OFF.equals(videoMode) || page == null ? null : page.video();
+        try {
+            if (!OFF.equals(traceMode)) {
+                if (keep(traceMode, failedTest)) {
+                    Path trace = ArtifactPaths.next("traces", testName, "zip");
+                    context.tracing().stop(new Tracing.StopOptions().setPath(trace));
+                    saved.add(trace);
+                } else {
+                    context.tracing().stop();
+                }
+            }
+        } finally {
+            context.close();
+            if (video != null) {
+                try {
+                    if (keep(videoMode, failedTest)) {
+                        Path file = ArtifactPaths.next("videos", testName, "webm");
+                        video.saveAs(file);
+                        saved.add(file);
+                    }
+                } finally {
+                    video.delete();
+                }
+            }
+        }
+        return saved;
+    }
+
+    private static boolean keep(String mode, String failedTest) {
+        return ON.equals(mode) || failedTest != null;
     }
 
     /** Closes the context, the browser and Playwright of the current thread. */

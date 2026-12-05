@@ -4,6 +4,8 @@ package {{project.basePackage}}.ui.selenide;
 
 import {{project.basePackage}}.ui.BrowserSession;
 import com.codeborne.selenide.WebDriverRunner;
+import java.nio.file.Path;
+import java.util.List;
 
 /** {@link BrowserSession} on Selenide: the browser opens on the first page the test opens. */
 public final class SelenideSession implements BrowserSession {
@@ -14,8 +16,9 @@ public final class SelenideSession implements BrowserSession {
     }
 
     @Override
-    public void stop() {
+    public List<Path> stop() {
         SelenideFactory.quit();
+        return List.of();
     }
 
     @Override

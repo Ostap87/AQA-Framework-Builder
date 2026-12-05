@@ -76,6 +76,10 @@ jobs:
             **/target/surefire-reports/
             **/target/screenshots/
             **/target/page-sources/
+{{#if has.playwright}}
+            **/target/traces/
+            **/target/videos/
+{{/if}}
 {{#if has.serenity}}
             **/target/site/serenity/
 {{/if}}

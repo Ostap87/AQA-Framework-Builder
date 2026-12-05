@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "Playwright TestNG Single",
+    "artifactId": "playwright-testng-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.playwrighttestng",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "TestNG with Playwright in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 27,
+    "smokeTestsMax": 27,
+    "fullRunExceedsSmoke": true
+  }
+}

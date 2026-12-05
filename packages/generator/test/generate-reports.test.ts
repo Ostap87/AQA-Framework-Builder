@@ -224,7 +224,7 @@ describe('Failure evidence: page source and one file per attempt', () => {
       expect(hooks, web).toContain('scenario.log("Could not capture the page source: "');
       expect(hooks, web).toContain('scenario.log("Could not capture the screenshot: "');
       expect(hooks, web).not.toMatch(/^\s+(screenshot|pageSource)\(scenario, [^)]*(screenshot|getPageSource|source|content)\(/m);
-      expect(hooks, web).toMatch(/} finally {\s+[\w.]+\.(stop|quit|closeContext|quit)\(\);/);
+      expect(hooks, web).toMatch(/} finally {\s+(?:List<Path> \w+ = )?[\w.]+\.(stop|quit|closeContext)\(\);/);
     }
     const multi = find(treeOf('single', { approach: ['cucumber'], web: ['playwright', 'selenium'] }), '/tests/hooks/Hooks.java');
     expect(multi).toContain('captureScreenshot(scenario, current::screenshot)');
@@ -247,5 +247,88 @@ describe('Failure evidence: page source and one file per attempt', () => {
     expect(bdd).not.toContain('<Class>.<method>');
     expect(bdd).not.toContain('suppressed exception');
     expect(bdd).toContain('scenario log');
+  });
+});
+
+describe('Playwright trace and video kept for failed tests only', () => {
+  const find = (tree: FileTree, suffix: string): string => {
+    const key = [...tree.keys()].find((p) => p.endsWith(suffix));
+    return text(tree, key ?? `<no file ending ${suffix}>`);
+  };
+
+  it('PlaywrightFactory starts tracing and video, and keeps them only for marked tests', () => {
+    const factory = find(treeOf('single', { web: ['playwright'] }), '/ui/playwright/PlaywrightFactory.java');
+    expect(factory).toContain('tracing().start');
+    expect(factory).toContain('setRecordVideoDir');
+    expect(factory).toContain('public static void keepArtifacts(String testName)');
+    expect(factory).toContain('public static List<Path> closeContext()');
+    expect(factory).toContain('ArtifactPaths.next("traces"');
+    expect(factory).toContain('ArtifactPaths.next("videos"');
+    expect(factory).toContain('setSources(false)');
+  });
+
+  it('Config reads playwright.trace and playwright.video and fails fast on an invalid value', () => {
+    const config = find(treeOf('single', { web: ['playwright'] }), '/core/config/Config.java');
+    expect(config).toContain('public static String playwrightTrace()');
+    expect(config).toContain('public static String playwrightVideo()');
+    expect(config).toContain('"playwright.trace"');
+    expect(config).toContain('"playwright.video"');
+    expect(config).toContain('retain-on-failure');
+    expect(config).toContain('IllegalArgumentException');
+    expect(find(treeOf('single', { web: ['selenium'] }), '/core/config/Config.java')).not.toContain('playwrightTrace');
+  });
+
+  it('every environment file carries both keys only with Playwright', () => {
+    const withPw = treeOf('single', { web: ['playwright'] });
+    expect(text(withPw, 'src/main/resources/config/dev.properties')).toContain('playwright.trace=retain-on-failure');
+    expect(text(withPw, 'src/main/resources/config/stage.properties')).toContain('playwright.video=retain-on-failure');
+    const typesafe = treeOf('single', { web: ['playwright'], config: ['typesafe-config'] });
+    expect(text(typesafe, 'src/main/resources/config/dev.conf')).toContain('playwright.trace = "retain-on-failure"');
+    expect(text(typesafe, 'src/main/resources/config/dev.conf')).toContain('playwright.video = "retain-on-failure"');
+    const noPw = treeOf('single', { web: ['selenium'] });
+    expect(text(noPw, 'src/main/resources/config/dev.properties')).not.toContain('playwright.');
+  });
+
+  it('the CI workflow uploads traces and videos only with Playwright', () => {
+    const yml = text(treeOf('single', { web: ['playwright'] }), '.github/workflows/tests.yml');
+    expect(yml).toContain('**/target/traces/');
+    expect(yml).toContain('**/target/videos/');
+    const other = text(treeOf('single', { web: ['selenium'] }), '.github/workflows/tests.yml');
+    expect(other).not.toContain('target/traces');
+    expect(other).not.toContain('target/videos');
+  });
+
+  it('failure hooks mark the context before it is closed', () => {
+    for (const runner of ['junit5', 'junit6', 'testng']) {
+      const tree = treeOf('single', { runner: [runner], web: ['playwright'] });
+      expect(find(tree, '/playwright/ScreenshotOnFailure.java'), runner).toContain('PlaywrightFactory.keepArtifacts(name)');
+      const base = find(tree, '/playwright/PlaywrightTest.java');
+      expect(base, runner).toContain('PlaywrightFactory.closeContext()');
+      expect(base, runner).toContain('"Playwright trace"');
+      expect(base, runner).toContain('"video/webm"');
+    }
+    const bdd = find(treeOf('single', { approach: ['cucumber'], web: ['playwright'] }), '/tests/hooks/Hooks.java');
+    expect(bdd).toContain('PlaywrightFactory.keepArtifacts(scenario.getName())');
+    expect(bdd).toContain('"application/zip", "Playwright trace"');
+    const multi = treeOf('single', { approach: ['cucumber'], web: ['playwright', 'selenium'] });
+    expect(find(multi, '/tests/hooks/Hooks.java')).toContain('current.keepArtifacts(scenario.getName())');
+    expect(find(multi, '/ui/BrowserSession.java')).toContain('List<Path> stop()');
+    expect(find(multi, '/ui/playwright/PlaywrightSession.java')).toContain('PlaywrightFactory.keepArtifacts(testName)');
+  });
+
+  it('the smoke test PlaywrightArtifactsTest exists only with Playwright examples', () => {
+    expect(find(treeOf('single', { web: ['playwright'] }), '/tests/ui/playwright/PlaywrightArtifactsTest.java')).toContain('markedContextKeepsTraceAndVideo');
+    const keys = (tree: FileTree) => [...tree.keys()].filter((p) => p.endsWith('PlaywrightArtifactsTest.java'));
+    expect(keys(treeOf('single', { web: ['playwright'] }, false))).toEqual([]);
+    expect(keys(treeOf('single', { approach: ['cucumber'], web: ['playwright'] }))).toEqual([]);
+    expect(keys(treeOf('single', { web: ['selenium'] }))).toEqual([]);
+  });
+
+  it('README explains the trace and video modes only with Playwright', () => {
+    const readme = text(treeOf('single', { web: ['playwright'] }), 'README.md');
+    expect(readme).toContain('Playwright trace and video');
+    expect(readme).toContain('playwright.trace');
+    expect(readme).toContain('show-trace');
+    expect(text(treeOf('single', { web: ['selenium'] }), 'README.md')).not.toContain('Playwright trace and video');
   });
 });

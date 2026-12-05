@@ -687,6 +687,31 @@ A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the 
 the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
 {{/if}}
+{{#if has.playwright}}
+
+### Playwright trace and video
+
+Every Playwright browser context records a trace (screenshots and DOM snapshots) and a video, but they are kept only for a failed
+{{#if has.cucumber}}scenario{{else}}test{{/if}}: the framework saves them in `target/` and discards them for a passing one.
+
+- `traces/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.zip`: the Playwright trace;
+- `videos/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.webm`: the video of the page{{#if has.allure}};
+- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{/if}}.
+
+A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the files of every attempt (suffix `-2`, `-3` and so on).
+Open a trace with the Playwright trace viewer; it needs Node.js, and the version should match the Playwright Java library
+(`{{minorVersion (lookup versions "playwright.version")}}`):
+
+```bash
+npx playwright@{{minorVersion (lookup versions "playwright.version")}} show-trace target/traces/<file>.zip
+```
+
+Two settings change this, in `src/main/resources/config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}`, with `-D` or as environment variables:
+`playwright.trace` and `playwright.video`. The values are `retain-on-failure` (default), `on` (keep it for every
+{{#if has.cucumber}}scenario{{else}}test{{/if}}, named `test.zip` and so on unless the {{#if has.cucumber}}scenario{{else}}test{{/if}} is marked as failed) and `off` (do not record). Any other value stops the run with an error that names the key.
+Tracing and video recording slow a test a little; set `off` for a fast local run.
+The CI workflow uploads `target/traces/` and `target/videos/` with the logs.
+{{/if}}
 {{/unless}}
 {{#if has.github-actions}}
 
