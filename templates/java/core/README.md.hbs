@@ -759,6 +759,16 @@ ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`
 **ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
 The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, which does not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
 {{/if}}
+{{#if has.chaintest}}
+
+## ChainTest
+
+ChainTest 1.0.12 writes one HTML report per run to `target/chaintest/Index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test. Open the file in a browser; it needs no server.
+{{#if has.testng}}`ChainTestListener` (registered with `@Listeners` on `tests.BaseTest`){{else}}`ChainTestExecutionCallback` (registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results; the adapter is `{{#if has.testng}}chaintest-testng{{else}}chaintest-junit5{{/if}}`, in test scope.
+`src/test/resources/chaintest.properties` switches on **only the simple local report**. ChainLP (the ChainTest server), the e-mail report and the cloud storage service are switched off, so the tests make no network call. `tests.reporting.ChainTestConfigTest` (tagged `smoke`) fails if the file switches any of them on.
+
+**ChainTest has had no release or commit since 2025-03-28 and has no JUnit 6 module.** It still works with {{#if has.testng}}TestNG{{else}}JUnit 5{{/if}}, but gets no new features. Its core brings the Azure Storage and AWS S3 SDKs (about 100 artifacts, for its optional cloud storage) into the test classpath; they are not used, but they make the first dependency download longer. The adapter also brings `logback-classic`, which is why ChainTest is not offered with Log4j 2.
+{{/if}}
 {{#if has.retry}}
 
 ## Retries

@@ -1,0 +1,68 @@
+package {{project.basePackage}}.tests.reporting;
+
+{{#if has.jupiter}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{else}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+{{#if has.jupiter}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{else}}
+import org.testng.annotations.Test;
+{{/if}}
+
+/**
+ * Checks the ChainTest configuration that the project ships: {@code chaintest.properties} switches on only the simple
+ * local report and switches off ChainLP, the e-mail report and the storage service, so no test makes a network call.
+ */
+{{#if has.jupiter}}
+@Tag("smoke")
+@DisplayName("ChainTest configuration")
+class ChainTestConfigTest extends BaseTest {
+{{else}}
+@Test(groups = "smoke")
+public class ChainTestConfigTest extends BaseTest {
+{{/if}}
+
+{{#if has.jupiter}}
+    @Test
+    @DisplayName("only the local simple report is on")
+    void onlyTheLocalReportIsOn() throws IOException {
+{{else}}
+    @Test(description = "only the local simple report is on")
+    public void onlyTheLocalReportIsOn() throws IOException {
+{{/if}}
+        Properties file = load();
+        check(file, "chaintest.generator.simple.enabled", "true", "the simple report");
+        check(file, "chaintest.generator.simple.class-name", "com.aventstack.chaintest.generator.ChainTestSimpleGenerator", "the simple report class");
+        check(file, "chaintest.generator.chainlp.enabled", "false", "ChainLP (chainlp)");
+        check(file, "chaintest.generator.email.enabled", "false", "the e-mail report (email)");
+        check(file, "chaintest.storage.service.enabled", "false", "the cloud storage service (storage)");
+    }
+
+    private static void check(Properties file, String key, String expected, String what) {
+{{#if has.jupiter}}
+        assertEquals(expected, file.getProperty(key), what + " (" + key + ") in chaintest.properties");
+{{else}}
+        assertEquals(file.getProperty(key), expected, what + " (" + key + ") in chaintest.properties");
+{{/if}}
+    }
+
+    private static Properties load() throws IOException {
+        try (InputStream in = ChainTestConfigTest.class.getClassLoader().getResourceAsStream("chaintest.properties")) {
+            assertNotNull(in, "chaintest.properties is not on the test classpath");
+            Properties properties = new Properties();
+            properties.load(in);
+            return properties;
+        }
+    }
+}

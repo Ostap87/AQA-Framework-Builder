@@ -6,6 +6,9 @@ import {{project.basePackage}}.core.DemoSut;
 {{#if has.logging}}
 import {{project.basePackage}}.tests.support.TestLog;
 {{/if}}
+{{#if has.chaintest}}
+import com.aventstack.chaintest.plugins.ChainTestListener;
+{{/if}}
 {{#if has.reportportal}}
 import com.epam.reportportal.testng.ReportPortalTestNGListener;
 {{/if}}
@@ -28,7 +31,7 @@ import org.testng.annotations.BeforeMethod;
 {{#if project.includeExamples}}
 import org.testng.annotations.BeforeClass;
 {{/if}}
-{{#if (or has.reportportal has.extentreports)}}
+{{#if (or has.reportportal has.extentreports has.chaintest)}}
 import org.testng.annotations.Listeners;
 {{/if}}
 {{#unless has.assertj}}
@@ -47,6 +50,10 @@ import org.testng.asserts.SoftAssert;
  * when a suite selects tests by group.
 {{/if}}
  */
+{{#if has.chaintest}}
+@Listeners({
+{{~#if has.reportportal}}ReportPortalTestNGListener.class, {{/if}}{{#if has.extentreports}}ExtentReportListener.class, {{/if}}ChainTestListener.class})
+{{else}}
 {{#if has.reportportal}}
 {{#if has.extentreports}}
 @Listeners({ReportPortalTestNGListener.class, ExtentReportListener.class})
@@ -56,6 +63,7 @@ import org.testng.asserts.SoftAssert;
 {{else}}
 {{#if has.extentreports}}
 @Listeners(ExtentReportListener.class)
+{{/if}}
 {{/if}}
 {{/if}}
 public abstract class BaseTest {

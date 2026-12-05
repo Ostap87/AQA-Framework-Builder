@@ -364,3 +364,20 @@ test('ticking Gson on the API step replaces the automatic Jackson 2 row in the S
   await expect(summaryRow(page, 'Gson')).toContainText('com.google.code.gson:gson:2.15.0');
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
+
+test('ChainTest carries the deprecation warning, is disabled with JUnit 6 and enabled with JUnit 5', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+
+  // JUnit 6 is the default runner: ChainTest has no JUnit 6 module, so it is disabled and says why.
+  await expect(page.getByRole('checkbox', { name: /^ChainTest/ })).toBeDisabled();
+  await expect(card('ChainTest')).toContainText('No release or commit since 2025-03-28');
+  await expect(card('ChainTest')).toContainText('JUnit 6');
+
+  // With JUnit 5 it can be ticked.
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'JUnit 5');
+  await navButton(page, 'Reports').click();
+  await expect(page.getByRole('checkbox', { name: /^ChainTest/ })).toBeEnabled();
+});

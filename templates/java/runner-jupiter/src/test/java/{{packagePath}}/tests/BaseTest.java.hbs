@@ -3,6 +3,9 @@ package {{project.basePackage}}.tests;
 {{#if project.includeExamples}}
 import {{project.basePackage}}.core.DemoSut;
 {{/if}}
+{{#if has.chaintest}}
+import com.aventstack.chaintest.plugins.ChainTestExecutionCallback;
+{{/if}}
 {{#if has.reportportal}}
 import com.epam.reportportal.junit5.ReportPortalExtension;
 {{/if}}
@@ -15,7 +18,7 @@ import org.junit.jupiter.api.Assertions;
 {{#if project.includeExamples}}
 import org.junit.jupiter.api.BeforeAll;
 {{/if}}
-{{#if (or has.logging has.reportportal has.extentreports)}}
+{{#if (or has.logging has.reportportal has.extentreports has.chaintest)}}
 import org.junit.jupiter.api.extension.ExtendWith;
 {{/if}}
 {{#unless has.assertj}}
@@ -40,6 +43,10 @@ import {{project.basePackage}}.tests.support.ExtentReportExtension;
  * Shared setup of your tests goes here.
 {{/if}}
  */
+{{#if has.chaintest}}
+@ExtendWith({
+{{~#if has.logging}}TestNameMdcExtension.class, {{/if}}{{#if has.reportportal}}ReportPortalExtension.class, {{/if}}{{#if has.extentreports}}ExtentReportExtension.class, {{/if}}ChainTestExecutionCallback.class})
+{{else}}
 {{#if has.extentreports}}
 {{#if (or has.logging has.reportportal)}}
 @ExtendWith({
@@ -57,6 +64,7 @@ import {{project.basePackage}}.tests.support.ExtentReportExtension;
 {{else}}
 {{#if has.reportportal}}
 @ExtendWith(ReportPortalExtension.class)
+{{/if}}
 {{/if}}
 {{/if}}
 {{/if}}
