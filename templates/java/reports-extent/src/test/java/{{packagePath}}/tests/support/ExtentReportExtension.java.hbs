@@ -1,0 +1,46 @@
+{{#if has.jupiter}}
+package {{project.basePackage}}.tests.support;
+
+import com.aventstack.extentreports.Status;
+import java.util.Optional;
+import org.junit.jupiter.api.extension.BeforeAllCallback;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.TestWatcher;
+
+/**
+ * Records the result of every test in the ExtentReports report ({@link ExtentReport}). Registered on
+ * {@code tests.BaseTest}.
+ */
+public class ExtentReportExtension implements BeforeAllCallback, TestWatcher {
+
+    @Override
+    public void beforeAll(ExtensionContext context) {
+        ExtentReport.instance();
+    }
+
+    @Override
+    public void testSuccessful(ExtensionContext context) {
+        ExtentReport.record(nameOf(context), Status.PASS, null);
+    }
+
+    @Override
+    public void testFailed(ExtensionContext context, Throwable cause) {
+        ExtentReport.record(nameOf(context), Status.FAIL, cause);
+    }
+
+    @Override
+    public void testAborted(ExtensionContext context, Throwable cause) {
+        ExtentReport.record(nameOf(context), Status.SKIP, cause);
+    }
+
+    @Override
+    public void testDisabled(ExtensionContext context, Optional<String> reason) {
+        ExtentReport.record(nameOf(context), Status.SKIP, null);
+    }
+
+    private static String nameOf(ExtensionContext context) {
+        String className = context.getRequiredTestClass().getSimpleName();
+        return context.getTestMethod().map(method -> className + "." + method.getName()).orElse(className);
+    }
+}
+{{/if}}

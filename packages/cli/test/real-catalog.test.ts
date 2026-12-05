@@ -24,6 +24,7 @@ const SLICE_IDS = [
   'datafaker',
   'dotenv',
   'easy-random',
+  'extentreports',
   'flyway',
   'flyway-mysql',
   'flyway-oracle',
@@ -106,7 +107,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 90 slice options', async () => {
+  it('contains exactly the 91 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -293,8 +294,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation); not generated.
-      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest']);
+      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {

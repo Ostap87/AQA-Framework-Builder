@@ -9,6 +9,9 @@ import {{project.basePackage}}.tests.support.TestLog;
 {{#if has.reportportal}}
 import com.epam.reportportal.testng.ReportPortalTestNGListener;
 {{/if}}
+{{#if has.extentreports}}
+import {{project.basePackage}}.tests.support.ExtentReportListener;
+{{/if}}
 {{#if has.logging}}
 import java.lang.reflect.Method;
 {{/if}}
@@ -25,7 +28,7 @@ import org.testng.annotations.BeforeMethod;
 {{#if project.includeExamples}}
 import org.testng.annotations.BeforeClass;
 {{/if}}
-{{#if has.reportportal}}
+{{#if (or has.reportportal has.extentreports)}}
 import org.testng.annotations.Listeners;
 {{/if}}
 {{#unless has.assertj}}
@@ -45,7 +48,15 @@ import org.testng.asserts.SoftAssert;
 {{/if}}
  */
 {{#if has.reportportal}}
+{{#if has.extentreports}}
+@Listeners({ReportPortalTestNGListener.class, ExtentReportListener.class})
+{{else}}
 @Listeners(ReportPortalTestNGListener.class)
+{{/if}}
+{{else}}
+{{#if has.extentreports}}
+@Listeners(ExtentReportListener.class)
+{{/if}}
 {{/if}}
 public abstract class BaseTest {
 {{#if has.logging}}

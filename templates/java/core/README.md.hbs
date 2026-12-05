@@ -748,6 +748,17 @@ When reporting is on, the ReportPortal Java client sends anonymous usage statist
 JUnit 6: the agent is built for JUnit 5 and ReportPortal does not document JUnit 6; check the results of your first launch.
 {{/if}}
 {{/if}}
+{{#if has.extentreports}}
+
+## ExtentReports
+
+ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test (passed, failed with its error, or skipped). Open the file in a browser; it needs no server.
+{{#if has.testng}}`tests.support.ExtentReportListener` (an `ITestListener`, registered with `@Listeners` on `tests.BaseTest`){{else}}`tests.support.ExtentReportExtension` (a JUnit `TestWatcher`, registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results through `tests.support.ExtentReport`, which holds one `ExtentReports` instance per JVM and writes the file under a lock after each test, so parallel tests do not corrupt it.
+`tests.reporting.ExtentReportTest` (tagged `smoke`) checks that the file is written.
+
+**ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
+The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, which does not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
+{{/if}}
 {{#if has.retry}}
 
 ## Retries

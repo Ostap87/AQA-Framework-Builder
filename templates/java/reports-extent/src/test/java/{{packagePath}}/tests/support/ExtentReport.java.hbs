@@ -1,0 +1,64 @@
+package {{project.basePackage}}.tests.support;
+
+import com.aventstack.extentreports.ExtentReports;
+import com.aventstack.extentreports.ExtentTest;
+import com.aventstack.extentreports.Status;
+import com.aventstack.extentreports.reporter.ExtentSparkReporter;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * The one ExtentReports report of this JVM, written to {@code target/extent/index.html}.
+ *
+ * <p>{@link #record} adds one entry per test and writes the file after each one, under a lock, so tests that run in
+ * parallel threads never corrupt it.
+ */
+public final class ExtentReport {
+
+    /** The report file, relative to the module directory that runs the tests. */
+    public static final String FILE = "target/extent/index.html";
+
+    private static final Object LOCK = new Object();
+
+    private ExtentReport() {
+    }
+
+    /** Creates the report on first use; the holder class makes that thread-safe and happen once per JVM. */
+    private static final class Holder {
+        static final ExtentReports REPORT = create();
+
+        private static ExtentReports create() {
+            try {
+                Files.createDirectories(Path.of(FILE).getParent());
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot create the folder of " + FILE, e);
+            }
+            ExtentReports report = new ExtentReports();
+            report.attachReporter(new ExtentSparkReporter(FILE));
+            return report;
+        }
+    }
+
+    /** The shared report: one instance per JVM, with a Spark reporter on {@code target/extent/index.html}. */
+    public static ExtentReports instance() {
+        return Holder.REPORT;
+    }
+
+    /**
+     * Adds an entry for the test with its result and writes the report. {@code error} may be {@code null}; for a
+     * failed test it is shown with its stack trace.
+     */
+    public static void record(String testName, Status status, Throwable error) {
+        synchronized (LOCK) {
+            ExtentTest entry = instance().createTest(testName);
+            if (error != null) {
+                entry.log(status, error);
+            } else {
+                entry.log(status, status.getName());
+            }
+            instance().flush();
+        }
+    }
+}

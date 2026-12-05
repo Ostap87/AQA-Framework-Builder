@@ -1,0 +1,52 @@
+package {{project.basePackage}}.tests.reporting;
+
+{{#if has.jupiter}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{else}}
+import static org.testng.Assert.assertTrue;
+{{/if}}
+
+import com.aventstack.extentreports.Status;
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.tests.support.ExtentReport;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+{{#if has.jupiter}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{else}}
+import org.testng.annotations.Test;
+{{/if}}
+
+/**
+ * Checks that the ExtentReports report is written: after a result is recorded, {@code target/extent/index.html} exists
+ * and names the test.
+ */
+{{#if has.jupiter}}
+@Tag("smoke")
+@DisplayName("ExtentReports report")
+class ExtentReportTest extends BaseTest {
+{{else}}
+@Test(groups = "smoke")
+public class ExtentReportTest extends BaseTest {
+{{/if}}
+
+    private static final String RECORDED_NAME = "ExtentReportTest.recordedEntry";
+
+{{#if has.jupiter}}
+    @Test
+    @DisplayName("the report file is written and names the recorded test")
+    void reportFileIsWritten() throws IOException {
+{{else}}
+    @Test(description = "the report file is written and names the recorded test")
+    public void reportFileIsWritten() throws IOException {
+{{/if}}
+        ExtentReport.record(RECORDED_NAME, Status.PASS, null);
+
+        Path file = Path.of("target/extent/index.html");
+        assertTrue(Files.exists(file), "target/extent/index.html was not written");
+        assertTrue(Files.readString(file).contains(RECORDED_NAME), "the report does not name " + RECORDED_NAME);
+    }
+}
