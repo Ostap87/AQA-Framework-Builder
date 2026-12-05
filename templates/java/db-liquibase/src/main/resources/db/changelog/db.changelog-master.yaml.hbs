@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+# Demo schema. Liquibase records the change set, so it runs once per database.
+databaseChangeLog:
+  - changeSet:
+      id: 1-users
+      author: framework
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: display_name
+                  type: VARCHAR(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  valueNumeric: 1
+              - column:
+                  name: username
+                  value: demo-user
+              - column:
+                  name: display_name
+                  value: Demo User
+              - column:
+                  name: active
+                  valueBoolean: true
+{{/if}}

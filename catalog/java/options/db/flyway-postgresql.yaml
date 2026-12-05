@@ -1,0 +1,38 @@
+id: flyway-postgresql
+step: db
+name: Flyway PostgreSQL support
+summary:
+  en: >-
+    The Flyway module for PostgreSQL, added automatically when Flyway and that driver are both selected. It lets Flyway migrate that database.
+  uk: >-
+    Модуль Flyway для PostgreSQL — додається автоматично, коли обрано Flyway і відповідний драйвер. Завдяки йому Flyway може виконувати міграції цієї БД.
+details:
+  en: >-
+    Added automatically, not selectable. Flyway 10 and later keep each database in its own module (flyway-database-postgresql); the module has the same version as flyway-core, which follows the Flyway variant you choose. Community edition, Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Починаючи з Flyway 10 кожна БД має власний модуль (flyway-database-postgresql); він має ту саму версію, що й flyway-core, яка залежить від обраного варіанта Flyway. Community-редакція, Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 13.13.0
+    artifacts:
+      - groupId: org.flywaydb
+        artifactId: flyway-database-postgresql
+        scope: runtime
+  - label: previous
+    version: 12.11.0
+    artifacts:
+      - groupId: org.flywaydb
+        artifactId: flyway-database-postgresql
+        scope: runtime
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/flywaydb/flyway-database-postgresql/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/flywaydb/flyway-database-postgresql/13.13.0/flyway-database-postgresql-13.13.0.pom
+docsUrl: https://documentation.red-gate.com/flyway

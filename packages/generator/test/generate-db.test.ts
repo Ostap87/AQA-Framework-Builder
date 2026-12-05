@@ -537,3 +537,151 @@ describe('hibernate access library', () => {
     ]);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Flyway and Liquibase migrations (Task 5)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('Flyway migrations', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('single', ['jdbc', 'flyway']).tree;
+  });
+
+  it('generates V1__users.sql and Migrations, and no schema.sql', () => {
+    expect(tree.has('src/main/resources/db/migration/V1__users.sql')).toBe(true);
+    expect(tree.has('src/main/resources/db/schema.sql')).toBe(false);
+    expect(tree.has(`${MAIN}/db/Migrations.java`)).toBe(true);
+    expect(text(tree, `${MAIN}/db/Migrations.java`)).toContain('Flyway.configure()');
+  });
+
+  it('the migration has the users table and the seed row, in portable SQL', () => {
+    const sql = text(tree, 'src/main/resources/db/migration/V1__users.sql');
+    expect(sql).toContain('CREATE TABLE users');
+    expect(sql).not.toContain('IF NOT EXISTS');
+    expect(sql).not.toContain('MERGE');
+    expect(sql).toContain('INSERT INTO users');
+    expect(sql).toContain("'demo-user'");
+  });
+
+  it('DemoDatabase calls Migrations.migrate for every URL', () => {
+    const demo = text(tree, `${MAIN}/db/DemoDatabase.java`);
+    expect(demo).toContain('Migrations.migrate(dataSource)');
+    expect(demo).not.toContain('schema.sql');
+    expect(demo).not.toContain('H2_URL_PREFIX');
+  });
+
+  it('the README says migrations run for every database URL and schema.sql is not generated', () => {
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('V1__users.sql');
+    expect(readme).toContain('for every database URL');
+    expect(readme).toContain('`db/schema.sql` is not generated');
+  });
+
+  it('without a migration tool schema.sql stays and there is no Migrations class', () => {
+    const t = dbTree('single', ['jdbc']).tree;
+    expect(t.has('src/main/resources/db/schema.sql')).toBe(true);
+    expect(t.has(`${MAIN}/db/Migrations.java`)).toBe(false);
+  });
+
+  it('declares flyway-core 13.13.0 (current) and 12.11.0 (previous)', () => {
+    const flyway = catalog.options.find((o) => o.id === 'flyway')!;
+    expect(flyway.versions.map((v) => [v.label, v.version])).toEqual([
+      ['current', '13.13.0'],
+      ['previous', '12.11.0'],
+    ]);
+    const pom = pomXml(text(tree, 'pom.xml'));
+    expect(pom.properties['flyway.version']).toBe('13.13.0');
+  });
+
+  it('every smoke test applies the schema twice before querying (idempotency)', () => {
+    const smoke = text(tree, `${TEST}/tests/db/JdbcUserSmokeTest.java`);
+    expect(smoke.match(/DemoDatabase\.ensureSchema\(/g)).toHaveLength(2);
+  });
+
+  it('flyway-postgresql comes with PostgreSQL, flyway-mysql with MySQL and MariaDB, the others by driver', () => {
+    const directOf = (db: string[]) =>
+      (pomXml(text(dbTree('single', db).tree, 'pom.xml')).dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(directOf(['jdbc', 'flyway'])).toContain('flyway-database-postgresql');
+    expect(directOf(['jdbc', 'flyway'])).not.toContain('flyway-mysql');
+    expect(directOf(['jdbc', 'flyway', 'mariadb'])).toContain('flyway-mysql');
+    expect(directOf(['jdbc', 'flyway', 'mysql'])).toContain('flyway-mysql');
+    expect(directOf(['jdbc', 'flyway', 'mssql'])).toContain('flyway-sqlserver');
+    expect(directOf(['jdbc', 'flyway', 'oracle'])).toContain('flyway-database-oracle');
+    expect(directOf(['jdbc', 'flyway', 'mariadb'])).not.toContain('flyway-database-postgresql');
+  });
+
+  it('the hidden flyway-* options mirror the flyway variants', () => {
+    const flyway = catalog.options.find((o) => o.id === 'flyway')!;
+    for (const id of ['flyway-postgresql', 'flyway-mysql', 'flyway-sqlserver', 'flyway-oracle']) {
+      const o = catalog.options.find((x) => x.id === id)!;
+      expect(o.status, id).toBe('hidden');
+      expect(o.versions.map((v) => [v.label, v.version]), id).toEqual(flyway.versions.map((v) => [v.label, v.version]));
+    }
+  });
+
+  it('flyway together with liquibase is a conflict', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['jdbc', 'flyway', 'liquibase'] } };
+    expect(validateSelection(catalog, selection).length).toBeGreaterThan(0);
+    const only: Selection = { ...selection, choices: { ...selection.choices, db: ['jdbc', 'flyway'] } };
+    expect(evaluate(catalog, only)['liquibase']?.state).toBe('disabled');
+  });
+
+  it('flyway needs an access library', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['flyway'] } };
+    expect(validateSelection(catalog, selection).map((i) => [i.code, i.optionId])).toContainEqual(['SELECTED_DISABLED', 'flyway']);
+  });
+});
+
+describe('Liquibase migrations', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('single', ['jdbi', 'liquibase', 'mariadb'], { runner: ['testng'] }).tree;
+  });
+
+  it('generates the changelog and Migrations with CommandScope, and no schema.sql', () => {
+    expect(tree.has('src/main/resources/db/changelog/db.changelog-master.yaml')).toBe(true);
+    expect(tree.has('src/main/resources/db/schema.sql')).toBe(false);
+    const migrations = text(tree, `${MAIN}/db/Migrations.java`);
+    expect(migrations).toContain('CommandScope("update")');
+    expect(migrations).toContain('db/changelog/db.changelog-master.yaml');
+    const changelog = text(tree, 'src/main/resources/db/changelog/db.changelog-master.yaml');
+    expect(changelog).toContain('createTable');
+    expect(changelog).toContain('demo-user');
+    expect(text(tree, `${MAIN}/db/DemoDatabase.java`)).toContain('Migrations.migrate(dataSource)');
+  });
+
+  it('is FSL-1.1-ALv2, restrictive, and names 4.33.0 as the Apache-2.0 previous variant', () => {
+    const liquibase = catalog.options.find((o) => o.id === 'liquibase')!;
+    expect(liquibase.license.spdx).toBe('FSL-1.1-ALv2');
+    expect(liquibase.license.restrictive).toBe(true);
+    expect(liquibase.versions.map((v) => [v.label, v.version])).toEqual([
+      ['current', '5.0.4'],
+      ['previous', '4.33.0'],
+    ]);
+    expect(liquibase.details.en).toContain('4.33.0');
+    expect(liquibase.details.en).toContain('Apache-2.0');
+  });
+
+  it('pins commons-lang3, commons-collections4 and commons-text as managed only', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; version: string }[];
+    expect(Object.fromEntries(['commons-lang3', 'commons-collections4', 'commons-text'].map((a) => [a, pom.properties[`${a}.version`]]))).toEqual({
+      'commons-lang3': '3.22.0',
+      'commons-collections4': '4.6.0',
+      'commons-text': '1.15.0',
+    });
+    for (const a of ['commons-lang3', 'commons-collections4', 'commons-text']) {
+      expect(managed.some((d) => d.artifactId === a), a).toBe(true);
+    }
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(direct).not.toContain('commons-text');
+  });
+
+  it('applies the schema twice in the smoke test', () => {
+    const smoke = text(tree, `${TEST}/tests/db/JdbiUserSmokeTest.java`);
+    expect(smoke.match(/DemoDatabase\.ensureSchema\(/g)).toHaveLength(2);
+  });
+});

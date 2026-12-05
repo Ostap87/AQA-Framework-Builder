@@ -49,6 +49,7 @@ class HibernateUserSmokeTest extends BaseTest {
     public void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
         DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
         users = new HibernateUserRepository(dataSource);
     }
 
@@ -88,6 +89,7 @@ class HibernateUserSmokeTest extends BaseTest {
     static void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
         DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
         users = new HibernateUserRepository(dataSource);
     }
 

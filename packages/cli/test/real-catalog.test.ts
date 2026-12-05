@@ -13,6 +13,11 @@ const SLICE_IDS = [
   'assertj',
   'classic',
   'cucumber',
+  'flyway',
+  'flyway-mysql',
+  'flyway-oracle',
+  'flyway-postgresql',
+  'flyway-sqlserver',
   'github-actions',
   'gson',
   'h2',
@@ -31,6 +36,7 @@ const SLICE_IDS = [
   'junit5',
   'junit6',
   'karate',
+  'liquibase',
   'mariadb',
   'mssql',
   'mybatis',
@@ -62,7 +68,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 42 slice options', async () => {
+  it('contains exactly the 52 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

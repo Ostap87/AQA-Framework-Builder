@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.dbhibernate",
     "version": "0.1.0-SNAPSHOT",
-    "description": "Hibernate ORM with the PostgreSQL driver and the H2 demo database on JUnit 6 in a single-module project",
+    "description": "Hibernate ORM with Flyway migrations, the PostgreSQL driver and the H2 demo database on JUnit 6 in a single-module project",
     "environments": [
       "dev",
       "stage"
@@ -27,6 +27,7 @@
     "api": [],
     "db": [
       "hibernate",
+      "flyway",
       "postgresql"
     ],
     "assertions": [

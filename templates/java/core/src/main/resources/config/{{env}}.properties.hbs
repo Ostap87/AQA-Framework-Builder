@@ -23,7 +23,7 @@ browser.headless=true
 timeout.seconds=10
 {{#if has.relationalDb}}
 {{#if (eq env defaultEnv)}}
-# Demo database of the default environment: H2 in memory, created by DemoDatabase from db/schema.sql. No server and no Docker needed.
+# Demo database of the default environment: H2 in memory, created by DemoDatabase from {{#if has.dbMigrations}}the migrations{{else}}db/schema.sql{{/if}}. No server and no Docker needed.
 db.url=jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1
 db.user=sa
 db.password=

@@ -49,6 +49,7 @@ class JdbcUserSmokeTest extends BaseTest {
     public void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
         DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
         users = new JdbcUserRepository(dataSource);
     }
 
@@ -85,6 +86,7 @@ class JdbcUserSmokeTest extends BaseTest {
     static void openPool() {
         dataSource = DataSources.create(DbConfig.fromConfig());
         DemoDatabase.ensureSchema(dataSource);
+        DemoDatabase.ensureSchema(dataSource); // applying the schema again must be harmless
         users = new JdbcUserRepository(dataSource);
     }
 

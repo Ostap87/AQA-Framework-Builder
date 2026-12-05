@@ -309,7 +309,7 @@ The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in
 
 **Demo database.** In the default environment (`{{defaultEnv}}`) `db.url` is `jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1`: an in-memory H2 database, so the example tests need no server and no Docker.
 {{#if has.dbMigrations}}
-`DemoDatabase.ensureSchema` only checks the connection; the schema comes from the migration tool.
+The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{else}}Liquibase (`db/changelog/db.changelog-master.yaml`){{/if}}, so `db/schema.sql` is not generated. `DemoDatabase.ensureSchema` calls `Migrations.migrate(DataSource)` for every database URL, not only for H2: that is the purpose of a migration tool, so a real database you point `DB_URL` at is migrated too (use a database you own). Applying the migrations again is harmless.
 {{else}}
 `DemoDatabase.ensureSchema` creates the `users` table and one seed row from `db/schema.sql` and is safe to call repeatedly; for any other database it does nothing, so a real database is never changed by the framework.
 {{/if}}

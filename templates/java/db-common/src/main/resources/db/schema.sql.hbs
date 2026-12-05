@@ -1,4 +1,4 @@
-{{#if project.includeExamples}}
+{{#if project.includeExamples}}{{#unless has.dbMigrations}}
 -- Demo schema of the default environment (H2). DemoDatabase runs it; every statement is safe to run again.
 CREATE TABLE IF NOT EXISTS users (
     id BIGINT PRIMARY KEY,
@@ -8,4 +8,4 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 MERGE INTO users (id, username, display_name, active) KEY (id) VALUES (1, 'demo-user', 'Demo User', TRUE);
-{{/if}}
+{{/unless}}{{/if}}

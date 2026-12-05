@@ -9,16 +9,14 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-{{else}}
-import java.sql.Connection;
-import java.sql.SQLException;
 {{/unless}}
 import javax.sql.DataSource;
 
 /**
  * The demo database of the default environment: an in-memory H2 database with a small {@code users} table.
 {{#if has.dbMigrations}}
- * The schema comes from the migration tool, so {@link #ensureSchema(DataSource)} only checks that the connection works.
+ * The schema comes from the migration tool: {@link #ensureSchema(DataSource)} runs {@link Migrations#migrate(DataSource)}
+ * for every database URL, so a real database you point {@code db.url} at is migrated too.
 {{else}}
  * {@link #ensureSchema(DataSource)} creates it from {@code db/schema.sql}. It does nothing for any other database, so
  * a real database is never changed by the framework.
@@ -36,11 +34,7 @@ public final class DemoDatabase {
     /** Makes sure the demo schema and its seed row exist; safe to call any number of times. */
     public static synchronized void ensureSchema(DataSource dataSource) {
 {{#if has.dbMigrations}}
-        try (Connection ignored = dataSource.getConnection()) {
-            return;
-        } catch (SQLException e) {
-            throw new IllegalStateException("Cannot connect to the database", e);
-        }
+        Migrations.migrate(dataSource);
 {{else}}
         try (Connection connection = dataSource.getConnection()) {
             if (!connection.getMetaData().getURL().startsWith(H2_URL_PREFIX)) {
