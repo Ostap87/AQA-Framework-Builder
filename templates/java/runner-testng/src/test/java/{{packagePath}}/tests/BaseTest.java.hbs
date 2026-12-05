@@ -5,6 +5,12 @@ import {{project.basePackage}}.core.DemoSut;
 {{/if}}
 {{#if has.logging}}
 import java.lang.reflect.Method;
+{{/if}}
+import java.util.function.Consumer;
+{{#if has.assertj}}
+import org.assertj.core.api.SoftAssertions;
+{{/if}}
+{{#if has.logging}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -14,16 +20,18 @@ import org.testng.annotations.BeforeMethod;
 {{#if project.includeExamples}}
 import org.testng.annotations.BeforeClass;
 {{/if}}
-{{#if (or project.includeExamples has.logging)}}
+{{#unless has.assertj}}
+import org.testng.asserts.SoftAssert;
+{{/unless}}
 
-{{/if}}
 /**
 {{#if project.includeExamples}}
  * Base class for tests: starts the shared demo SUT{{#if has.logging}} and puts the running test's name into the
  * logging context{{/if}}. Configuration methods use {@code alwaysRun = true} so that they also run when a suite
- * selects tests by group.
+ * selects tests by group. {@code softly(...)} groups checks so that every failed one is reported together.
 {{else}}
  * Base class for tests{{#if has.logging}}: puts the running test's name into the logging context{{/if}}.
+ * {@code softly(...)} groups checks so that every failed one is reported together.
  * Shared setup of your tests goes here; give configuration methods {@code alwaysRun = true} so that they also run
  * when a suite selects tests by group.
 {{/if}}
@@ -56,6 +64,21 @@ public abstract class BaseTest {
     @AfterMethod(alwaysRun = true)
     public void removeTestName() {
         MDC.remove(TEST_NAME_KEY);
+    }
+{{/if}}
+{{#if has.assertj}}
+
+    /** Runs the checks with AssertJ soft assertions: all of them run, and every failed one is reported together. */
+    protected static void softly(Consumer<SoftAssertions> checks) {
+        SoftAssertions.assertSoftly(checks);
+    }
+{{else}}
+
+    /** Runs the checks on a TestNG {@code SoftAssert}: all of them run, and every failed one is reported together. */
+    protected static void softly(Consumer<SoftAssert> checks) {
+        SoftAssert softAssert = new SoftAssert();
+        checks.accept(softAssert);
+        softAssert.assertAll();
     }
 {{/if}}
 }

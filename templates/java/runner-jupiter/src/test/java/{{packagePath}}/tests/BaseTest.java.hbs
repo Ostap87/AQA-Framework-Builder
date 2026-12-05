@@ -2,23 +2,35 @@ package {{project.basePackage}}.tests;
 
 {{#if project.includeExamples}}
 import {{project.basePackage}}.core.DemoSut;
+{{/if}}
+{{#if has.assertj}}
+import java.util.function.Consumer;
+import org.assertj.core.api.SoftAssertions;
+{{else}}
+import org.junit.jupiter.api.Assertions;
+{{/if}}
+{{#if project.includeExamples}}
 import org.junit.jupiter.api.BeforeAll;
 {{/if}}
 {{#if has.logging}}
 import org.junit.jupiter.api.extension.ExtendWith;
+{{/if}}
+{{#unless has.assertj}}
+import org.junit.jupiter.api.function.Executable;
+{{/unless}}
+{{#if has.logging}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import {{project.basePackage}}.tests.support.TestNameMdcExtension;
 {{/if}}
-{{#if (or project.includeExamples has.logging)}}
 
-{{/if}}
 /**
 {{#if project.includeExamples}}
  * Base class for tests: starts the shared demo SUT{{#if has.logging}} and puts the running test's name into the
- * logging context{{/if}}.
+ * logging context{{/if}}. {@code softly(...)} groups checks so that every failed one is reported together.
 {{else}}
  * Base class for tests{{#if has.logging}}: puts the running test's name into the logging context{{/if}}.
+ * {@code softly(...)} groups checks so that every failed one is reported together.
  * Shared setup of your tests goes here.
 {{/if}}
  */
@@ -40,6 +52,19 @@ public abstract class BaseTest {
     @BeforeAll
     static void startDemoSut() {
         demoSut = DemoSut.shared();
+    }
+{{/if}}
+{{#if has.assertj}}
+
+    /** Runs the checks with AssertJ soft assertions: all of them run, and every failed one is reported together. */
+    protected static void softly(Consumer<SoftAssertions> checks) {
+        SoftAssertions.assertSoftly(checks);
+    }
+{{else}}
+
+    /** Runs all the checks and reports every failed one together ({@code Assertions.assertAll}). */
+    protected static void softly(Executable... checks) {
+        Assertions.assertAll(checks);
     }
 {{/if}}
 }

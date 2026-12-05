@@ -1,0 +1,61 @@
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.assertions;
+
+{{#unless has.assertj}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+{{/unless}}
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Shows {@code softly(...)} of {@link BaseTest}: every check inside runs, and all failures are reported together
+ * instead of only the first one.
+ */
+@Tag("smoke")
+@DisplayName("Soft assertions")
+class SoftAssertionsExampleTest extends BaseTest {
+
+    @Test
+    @DisplayName("checks three configuration values in one softly call")
+    void collectsEveryFailureBeforeReporting() {
+{{#if has.assertj}}
+        softly(s -> {
+            s.assertThat(Config.env()).as("env").isNotBlank();
+            s.assertThat(Config.baseUrl()).as("base URL").isNotBlank();
+            s.assertThat(Config.timeoutSeconds() > 0).as("timeout is positive").isTrue();
+        });
+{{else}}
+        softly(
+                () -> assertFalse(Config.env().isBlank(), "env"),
+                () -> assertFalse(Config.baseUrl().isBlank(), "base URL"),
+                () -> assertTrue(Config.timeoutSeconds() > 0, "timeout is positive"));
+{{/if}}
+    }
+
+    @Test
+    @DisplayName("reports all failed checks together")
+    void reportsAllFailedChecksTogether() {
+{{#if has.assertj}}
+        AssertionError error = assertThrows(AssertionError.class, () -> softly(s -> {
+            s.assertThat(1).as("first check").isEqualTo(2);
+            s.assertThat("a").as("second check").isEqualTo("b");
+        }));
+{{else}}
+        AssertionError error = assertThrows(AssertionError.class, () -> softly(
+                () -> assertEquals(2, 1, "first check"),
+                () -> assertEquals("b", "a", "second check")));
+{{/if}}
+        assertTrue(error.getMessage().contains("first check"), error.getMessage());
+        assertTrue(error.getMessage().contains("second check"), error.getMessage());
+    }
+}
+{{/unless}}
+{{/if}}

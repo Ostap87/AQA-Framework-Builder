@@ -493,6 +493,56 @@ plain smoke test above runs next to the scenarios{{/if}}.
 {{/if}}
 {{/if}}
 
+## Assertions
+
+Assertion libraries of this project: {{#if has.assertj}}AssertJ{{#if has.truth}} and Google Truth{{/if}}{{else if has.truth}}Google Truth{{else}}none selected, so only the assertions of {{#if has.testng}}TestNG{{else}}JUnit{{/if}} are available{{/if}}{{#if (or has.assertj has.truth)}}, next to the assertions of {{#if has.testng}}TestNG{{else}}JUnit{{/if}}{{/if}}.
+{{#if has.truth}}
+Truth's own soft assertions (`Expect`) are a JUnit 4 rule and do not work with {{#if has.testng}}TestNG{{else}}JUnit 5 and JUnit 6{{/if}}; Truth also puts JUnit 4 (`junit:junit` 4.13.2) on the test classpath, but no JUnit 4 tests run.
+{{/if}}
+
+`BaseTest` has a helper, `softly(...)`, that runs several checks and reports every failed one together instead of stopping at the first:
+
+{{#if has.assertj}}
+```java
+softly(s -> {
+    s.assertThat(Config.env()).isNotBlank();
+    s.assertThat(Config.timeoutSeconds()).isPositive();
+});
+```
+
+`softly` uses AssertJ soft assertions (`SoftAssertions.assertSoftly`).
+{{else if has.testng}}
+```java
+softly(s -> {
+    s.assertFalse(Config.env().isBlank());
+    s.assertTrue(Config.timeoutSeconds() > 0);
+});
+```
+
+`softly` runs the checks on a TestNG `SoftAssert` and calls `assertAll()` at the end.
+{{else}}
+```java
+softly(
+        () -> assertFalse(Config.env().isBlank()),
+        () -> assertTrue(Config.timeoutSeconds() > 0));
+```
+
+`softly` calls JUnit's `Assertions.assertAll`.
+{{/if}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+
+`SoftAssertionsExampleTest` shows it{{#if has.truth}}, and `TruthExampleTest` shows Truth's `assertThat(...)`{{/if}}.
+{{/unless}}
+{{/if}}
+
+Hamcrest is not a separate choice: {{#if has.rest-assured}}it comes with REST Assured{{else}}it is added only by libraries that need it, such as REST Assured{{/if}}.
+{{#if has.truth}}
+{{#if has.rest-assured}}
+Truth adds `hamcrest-core` 1.3 through JUnit 4, so the test classpath holds two Hamcrest artifacts with overlapping classes.
+{{/if}}
+{{/if}}
+
 ## Test suites (Maven profiles)
 
 | Command | Runs |
