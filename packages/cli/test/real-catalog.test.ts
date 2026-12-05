@@ -16,6 +16,7 @@ const SLICE_IDS = [
   'github-actions',
   'gson',
   'h2',
+  'hibernate',
   'hikaricp',
   'jackson2',
   'jackson3',

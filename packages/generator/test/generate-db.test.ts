@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { XMLParser } from 'fast-xml-parser';
-import { defaultSelection, resolve, validateSelection } from '@fb/engine';
+import { defaultSelection, evaluate, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Option, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
@@ -421,9 +421,119 @@ describe('all three access libraries together (multi-module)', () => {
 });
 
 describe('relational drivers accept any access library', () => {
-  it.each(['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'sqlite', 'h2'])('%s requires one of jdbc, spring-jdbc, jdbi, mybatis', (id) => {
+  it.each(['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'sqlite', 'h2'])('%s requires one of jdbc, spring-jdbc, jdbi, mybatis, hibernate', (id) => {
     const driver = catalog.options.find((o) => o.id === id)!;
     const constraint = driver.constraints?.find((c) => c.type === 'requiresAnyOf');
-    expect(constraint && 'options' in constraint ? constraint.options : []).toEqual(['jdbc', 'spring-jdbc', 'jdbi', 'mybatis']);
+    expect(constraint && 'options' in constraint ? constraint.options : []).toEqual(['jdbc', 'spring-jdbc', 'jdbi', 'mybatis', 'hibernate']);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Hibernate ORM (Task 4)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('hibernate access library', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('single', ['hibernate']).tree;
+  });
+
+  it('emits the entity, the session factory, the repository and the smoke test, and no JDBC repository', () => {
+    for (const path of [
+      `${MAIN}/db/hibernate/UserEntity.java`,
+      `${MAIN}/db/hibernate/HibernateSessions.java`,
+      `${MAIN}/db/hibernate/HibernateUserRepository.java`,
+      `${TEST}/tests/db/HibernateUserSmokeTest.java`,
+      `${MAIN}/db/DataSources.java`,
+    ]) {
+      expect(tree.has(path), path).toBe(true);
+    }
+    expect([...tree.keys()].some((p) => /\/JdbcUserRepository|\/JdbcUserSmokeTest/.test(p))).toBe(false);
+  });
+
+  it('declares hibernate-core 7.4.17.Final and auto-includes HikariCP, H2 and PostgreSQL', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(direct).toEqual(expect.arrayContaining(['hibernate-core', 'HikariCP', 'h2', 'postgresql']));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; groupId: string; version?: string }[];
+    expect(managed.find((d) => d.artifactId === 'hibernate-core')).toMatchObject({
+      groupId: 'org.hibernate.orm',
+      version: '${hibernate.version}',
+    });
+    expect(pom.properties['hibernate.version']).toBe('7.4.17.Final');
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('db.url=jdbc:h2:mem:demo');
+  });
+
+  it('pins jboss-logging as managed only (never a direct dependency)', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; groupId: string }[];
+    expect(managed.some((d) => d.groupId === 'org.jboss.logging' && d.artifactId === 'jboss-logging')).toBe(true);
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(direct).not.toContain('jboss-logging');
+  });
+
+  it('the entity maps the users table and the session factory leaves the dialect to auto-detection', () => {
+    const entity = text(tree, `${MAIN}/db/hibernate/UserEntity.java`);
+    expect(entity).toContain('@Entity');
+    expect(entity).toContain('@Table(name = "users")');
+    expect(entity).toContain('display_name');
+    const sessions = text(tree, `${MAIN}/db/hibernate/HibernateSessions.java`);
+    expect(sessions).toContain('hbm2ddl.auto');
+    expect(sessions).not.toMatch(/hibernate\.dialect/);
+  });
+
+  it('the repository holds the query and the smoke test only asserts', () => {
+    expect(text(tree, `${MAIN}/db/hibernate/HibernateUserRepository.java`)).toContain('from UserEntity');
+    const smoke = text(tree, `${TEST}/tests/db/HibernateUserSmokeTest.java`);
+    expect(smoke).not.toContain('from UserEntity');
+    expect(smoke).toContain('@Tag("smoke")');
+  });
+
+  it('with TestNG the smoke test uses groups and no JUnit', () => {
+    const smoke = text(dbTree('single', ['hibernate'], { runner: ['testng'] }).tree, `${TEST}/tests/db/HibernateUserSmokeTest.java`);
+    expect(smoke).toContain('groups = "smoke"');
+    expect(smoke).not.toContain('org.junit');
+  });
+
+  it('without examples only the connection classes remain', () => {
+    const t = dbTree('single', ['hibernate'], {}, { includeExamples: false }).tree;
+    expect(t.has(`${MAIN}/db/hibernate/HibernateUserRepository.java`)).toBe(false);
+    expect(t.has(`${MAIN}/db/hibernate/UserEntity.java`)).toBe(false);
+    expect(t.has(`${TEST}/tests/db/HibernateUserSmokeTest.java`)).toBe(false);
+    expect(t.has(`${MAIN}/db/DataSources.java`)).toBe(true);
+    expect(text(t, `${MAIN}/db/hibernate/HibernateSessions.java`)).not.toContain('UserEntity.class');
+  });
+
+  it('offers the 7.4 line as current and 6.6 as previous, both on .Final releases', () => {
+    const hibernate = catalog.options.find((o) => o.id === 'hibernate')!;
+    expect(hibernate.versions.map((v) => [v.label, v.version])).toEqual([
+      ['current', '7.4.17.Final'],
+      ['previous', '6.6.59.Final'],
+    ]);
+    expect(hibernate.details.en).toContain('LGPL-2.1');
+    expect(hibernate.details.en).toContain('Apache-2.0');
+  });
+
+  it('hibernate with sqlite is enabled with the community-dialects warning, not disabled', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, choices: { ...base.choices, web: [], api: [], db: ['hibernate', 'sqlite'] } };
+    const state = evaluate(catalog, selection)['hibernate'];
+    expect(state?.state).toBe('enabled');
+    if (state?.state !== 'enabled') throw new Error('unreachable');
+    expect(state.warnings).toHaveLength(1);
+    expect(state.warnings[0]?.en).toContain('hibernate-community-dialects');
+    expect(state.warnings[0]?.uk).toContain('hibernate-community-dialects');
+    const without: Selection = { ...selection, choices: { ...selection.choices, db: ['hibernate', 'postgresql'] } };
+    expect(evaluate(catalog, without)['hibernate']).toEqual({ state: 'enabled', warnings: [] });
+  });
+
+  it('is generated together with another access library in one multi-module project', () => {
+    const { tree: t } = dbTree('multi', ['jdbi', 'hibernate', 'mariadb']);
+    expect([...t.keys()].filter((p) => p.endsWith('HibernateUserRepository.java'))).toEqual([
+      `framework/framework-db/${MAIN}/db/hibernate/HibernateUserRepository.java`,
+    ]);
+    expect([...t.keys()].filter((p) => p.endsWith('HibernateUserSmokeTest.java'))).toEqual([
+      `db-tests/${TEST}/tests/db/HibernateUserSmokeTest.java`,
+    ]);
   });
 });

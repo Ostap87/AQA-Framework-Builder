@@ -18,7 +18,7 @@ license:
   spdx: MPL-2.0 OR EPL-1.0
 constraints:
   - type: requiresAnyOf
-    options: [jdbc, spring-jdbc, jdbi, mybatis]
+    options: [jdbc, spring-jdbc, jdbi, mybatis, hibernate]
     reason:
       en: A JDBC driver needs a database access library.
       uk: JDBC-драйверу потрібна бібліотека доступу до БД.

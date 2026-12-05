@@ -1,0 +1,38 @@
+package {{project.basePackage}}.db.hibernate;
+
+import javax.sql.DataSource;
+import org.hibernate.SessionFactory;
+import org.hibernate.boot.MetadataSources;
+import org.hibernate.boot.registry.StandardServiceRegistry;
+import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
+
+/** Builds the Hibernate {@link SessionFactory} in code, on the HikariCP pool; no hibernate.cfg.xml or persistence.xml is needed. */
+public final class HibernateSessions {
+
+    private HibernateSessions() {
+    }
+
+    /**
+     * A session factory over {@code dataSource}. The schema is never generated (the tables belong to your database),
+     * and the SQL dialect is left out so Hibernate detects it from the database. Close the factory when the tests
+     * are done; closing it does not close the pool.
+     */
+    public static SessionFactory create(DataSource dataSource) {
+        StandardServiceRegistry registry = new StandardServiceRegistryBuilder()
+                .applySetting("hibernate.connection.datasource", dataSource)
+                .applySetting("hibernate.hbm2ddl.auto", "none")
+                .build();
+        try {
+            MetadataSources sources = new MetadataSources(registry);
+{{#if project.includeExamples}}
+            sources.addAnnotatedClass(UserEntity.class);
+{{else}}
+            // Register your entities here: sources.addAnnotatedClass(YourEntity.class);
+{{/if}}
+            return sources.buildMetadata().buildSessionFactory();
+        } catch (RuntimeException e) {
+            StandardServiceRegistryBuilder.destroy(registry);
+            throw e;
+        }
+    }
+}
