@@ -4,7 +4,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { defaultSelection, resolve } from '@fb/engine';
 import type { Catalog, MavenArtifact, ModuleKind, ModuleNode, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
-import { buildPom, versionProperties } from '../src/pom.ts';
+import { buildPom, PLUGIN_VERSIONS, versionProperties } from '../src/pom.ts';
 
 const project: ProjectInfo = {
   name: 'Demo & <Tests>',
@@ -584,5 +584,39 @@ describe('buildPom — BDD approach (Cucumber, Serenity)', () => {
     const six = pomOf({ web: ['selenium'], approach: ['serenity'] });
     expect(six.pom.properties['serenity.version']).toBe('5.4.2');
     expect(depIds(six.pom)).toEqual(expect.arrayContaining(['serenity-core', 'serenity-junit5', 'serenity-cucumber']));
+  });
+});
+
+describe('buildPom: Allure Report runtime (allure-maven reportVersion)', () => {
+  const reportVersion = (choices: Record<string, string[]>, structure: 'single' | 'multi' = 'single'): string | undefined => {
+    const r = resolveWith(structure, choices);
+    const pom = parse(buildPom(r, r.modules, NO_FRAGMENTS));
+    return plugin(pom.build.pluginManagement.plugins.plugin, 'allure-maven')?.configuration?.reportVersion;
+  };
+
+  it('pins Allure Report 2.46.2 with allure alone', () => {
+    expect(PLUGIN_VERSIONS.allureReport2).toBe('2.46.2');
+    expect(reportVersion({ reports: ['allure'] })).toBe('2.46.2');
+    expect(reportVersion({ reports: ['allure'] }, 'multi')).toBe('2.46.2');
+  });
+
+  it('the catalog defaults (allure) pin Allure Report 2', () => {
+    expect(reportVersion({})).toBe('2.46.2');
+  });
+
+  it('allure + allure3 selects Allure Report 3.33.0', () => {
+    expect(PLUGIN_VERSIONS.allureReport3).toBe('3.33.0');
+    expect(reportVersion({ reports: ['allure', 'allure3'] })).toBe('3.33.0');
+    expect(reportVersion({ reports: ['allure', 'allure3'] }, 'multi')).toBe('3.33.0');
+  });
+
+  it('keeps allure-maven out of the POM without allure', () => {
+    const r = resolveWith('single', { reports: [] });
+    expect(buildPom(r, r.modules, NO_FRAGMENTS)).not.toContain('allure-maven');
+  });
+
+  it('the allure3 catalog variant equals PLUGIN_VERSIONS.allureReport3 (R-P4)', () => {
+    const allure3 = catalog.options.find((o) => o.id === 'allure3');
+    expect(allure3?.versions.map((v) => v.version)).toEqual([PLUGIN_VERSIONS.allureReport3]);
   });
 });

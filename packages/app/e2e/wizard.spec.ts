@@ -124,7 +124,7 @@ test('a blocking problem disables Build, lists the issue and links to its field'
 test('switching the runner to TestNG switches the Allure adapter in the Summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Project').click();
-  const allure = summaryRow(page, 'Allure Report');
+  const allure = summaryRow(page, 'Allure Report 2');
   await expect(allure).toContainText('io.qameta.allure:allure-jupiter:3.1.1');
   await expect(allure).not.toContainText('allure-testng');
 
@@ -306,6 +306,27 @@ test('the Utilities step offers three retry options; with JUnit 6 only Surefire 
   await page.locator('label.card-label', { hasText: 'Surefire re-run' }).click();
   await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).not.toBeChecked();
   await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeEnabled();
+});
+
+test('the Reports step offers Allure Report 2 and Allure Report 3; Allure Report 3 needs Allure Report 2', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  await expect(stepHeading(page)).toHaveText('Reports');
+  const allure2 = page.getByRole('checkbox', { name: /Allure Report 2/ });
+  const allure3 = page.getByRole('checkbox', { name: /Allure Report 3/ });
+  await expect(allure2).toBeChecked();
+  await expect(allure3).toBeEnabled();
+  await expect(allure3).not.toBeChecked();
+
+  await page.locator('label.card-label', { hasText: 'Allure Report 3' }).click();
+  await expect(allure3).toBeChecked();
+
+  // Without Allure Report 2 (the adapters) the option is disabled and says why.
+  await page.locator('label.card-label', { hasText: 'Allure Report 3' }).click();
+  await expect(allure3).not.toBeChecked();
+  await page.locator('label.card-label', { hasText: 'Allure Report 2' }).click();
+  await expect(allure2).not.toBeChecked();
+  await expect(allure3).toBeDisabled();
 });
 
 test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {

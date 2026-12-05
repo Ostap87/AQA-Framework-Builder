@@ -1,0 +1,58 @@
+id: allure3
+step: reports
+name: Allure Report 3
+summary:
+  en: >-
+    Builds the report with Allure Report 3 (3.33.0) instead of Allure Report 2. It reads the same results
+    that the Allure adapters write, so no test code changes. The Allure Maven plugin downloads a private
+    Node.js into .allure/ on the first run.
+  uk: >-
+    Будує звіт через Allure Report 3 (3.33.0) замість Allure Report 2. Він читає ті самі результати, які
+    пишуть адаптери Allure, тож код тестів не змінюється. Плагін Allure Maven завантажує власний Node.js у
+    .allure/ під час першого запуску.
+details:
+  en: >-
+    Why chosen: Allure Report 3 is the current major version of the report generator, with a new report
+    UI and configuration in allurerc files. The migration guide says the result files are the same as with
+    Allure 2 and all official integrations stay compatible; only the report generator changes, so this
+    option only sets reportVersion 3.33.0 on the allure-maven plugin and changes the README commands.
+    The plugin downloads a private Node.js (the npm package allure needs Node.js 22.18 or newer) and
+    the report into .allure/, which is git-ignored; no Node.js installation is needed, but the first run needs
+    network access. Apache-2.0. Requires the Allure option: the adapters write the results. When not: you
+    do not want a Node.js download in the build or in CI, or you rely on Allure 2 features (the Allure 2
+    commandline comes from Maven Central and needs only Java).
+  uk: >-
+    Чому обирають: Allure Report 3 — поточна основна версія генератора звітів, з новим інтерфейсом звіту та
+    налаштуванням у файлах allurerc. Посібник з міграції каже, що файли результатів такі самі, як в Allure 2,
+    а всі офіційні інтеграції лишаються сумісними; змінюється лише генератор звіту, тож ця опція лише
+    задає reportVersion 3.33.0 для плагіна allure-maven і змінює команди в README. Плагін завантажує
+    власний Node.js (npm-пакет allure потребує Node.js 22.18 або новішого) і звіт у .allure/, який
+    додано до .gitignore; встановлювати Node.js не потрібно, але перший запуск потребує мережі. Ліцензія
+    Apache-2.0. Потребує опції Allure: адаптери пишуть результати. Коли не підходить: ви не хочете
+    завантаження Node.js у збірці чи CI, або покладаєтеся на можливості Allure 2 (командний рядок Allure 2
+    надходить з Maven Central і потребує лише Java).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [allure]
+    reason:
+      en: Allure Report 3 builds the report from the results of the Allure adapters; select Allure Report 2 (the adapters) as well.
+      uk: Allure Report 3 будує звіт з результатів адаптерів Allure; оберіть також Allure Report 2 (адаптери).
+    fixStep: reports
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 3.33.0
+    artifacts: []
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://registry.npmjs.org/allure
+  - https://raw.githubusercontent.com/allure-framework/allure-maven/3.2.0/README.md
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-maven/maven-metadata.xml
+  - https://allurereport.org/docs/v3/migrate/
+docsUrl: https://allurereport.org/docs/v3/

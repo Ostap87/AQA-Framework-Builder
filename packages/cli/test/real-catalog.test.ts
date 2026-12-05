@@ -9,6 +9,7 @@ const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'
 const SLICE_IDS = [
   'allure',
   'allure-cucumber',
+  'allure3',
   'aspectj',
   'assertj',
   'classic',
@@ -102,7 +103,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 86 slice options', async () => {
+  it('contains exactly the 87 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

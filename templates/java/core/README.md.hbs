@@ -653,7 +653,7 @@ per JVM, at the first test, and `LoggingSmokeTest` checks it. Loggers of librari
 
 ## Reports
 
-Allure Report collects the results of {{#if root.children.length}}all modules{{else}}the tests{{/if}} in `target/allure-results` of the project root
+Allure collects the results of {{#if root.children.length}}all modules{{else}}the tests{{/if}} in `target/allure-results` of the project root
 (set by the root `pom.xml`). After a test run, build and open the report from the project root:
 
 ```bash
@@ -661,8 +661,19 @@ Allure Report collects the results of {{#if root.children.length}}all modules{{e
 ```
 
 `./mvnw -N allure:report` writes a static report to `target/site/allure-maven-plugin/index.html` instead. `-N` runs the
-goal only in the project root, where the results are. On the first run the Allure Maven plugin downloads its own
-Node.js and Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed.
+goal only in the project root, where the results are.
+
+{{#if has.allure3}}
+The report is built by **Allure Report 3** (`reportVersion` 3.33.0 of the `allure-maven` plugin in the root `pom.xml`). On the first run the
+plugin downloads a private Node.js and the Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed, but the first run
+needs network access. Allure Report 3 reads an optional `allurerc.mjs` (or `.json`, `.yaml`) in the project root. To build the report with
+Allure Report 2 instead, set `reportVersion` to `2.46.2`: the plugin then downloads the Allure 2 commandline from Maven Central.
+{{else}}
+The report is built by **Allure Report 2** (`reportVersion` 2.46.2 of the `allure-maven` plugin in the root `pom.xml`). On the first run the
+plugin downloads the Allure 2 commandline from Maven Central like any other Maven artifact; it needs Java only. The version is pinned because
+the plugin builds Allure Report 3 when `reportVersion` is not set (that runtime downloads a Node.js into `.allure/`). To use Allure Report 3,
+set `reportVersion` to `3.33.0`.
+{{/if}}
 {{/if}}
 {{#unless has.serenity}}
 {{#if (or has.playwright has.selenium has.selenide)}}

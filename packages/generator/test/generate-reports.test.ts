@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { defaultSelection, resolve } from '@fb/engine';
+import { defaultSelection, evaluate, resolve } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
@@ -330,5 +330,66 @@ describe('Playwright trace and video kept for failed tests only', () => {
     expect(readme).toContain('playwright.trace');
     expect(readme).toContain('show-trace');
     expect(text(treeOf('single', { web: ['selenium'] }), 'README.md')).not.toContain('Playwright trace and video');
+  });
+});
+
+describe('Allure Report 2 runtime and the Allure Report 3 option', () => {
+  it('allure3 without allure is disabled, with the reports step as the fix', () => {
+    const base = defaultSelection(catalog, project);
+    const states = evaluate(catalog, { ...base, structure: 'single', choices: { ...base.choices, reports: [] } });
+    const state = states['allure3'];
+    if (state?.state !== 'disabled') throw new Error(`expected disabled, got ${state?.state}`);
+    expect(state.reasons[0]?.fixStep).toBe('reports');
+    expect(state.reasons[0]?.reason.en).toMatch(/Allure/);
+    expect(state.reasons[0]?.reason.uk).toMatch(/Allure/);
+  });
+
+  it('allure3 is enabled next to allure', () => {
+    const base = defaultSelection(catalog, project);
+    const states = evaluate(catalog, { ...base, structure: 'single', choices: { ...base.choices, reports: ['allure'] } });
+    expect(states['allure3']?.state).toBe('enabled');
+  });
+
+  it('Review Focus 5: reports [allure] differs from reports [allure, allure3] only in pom.xml, README, framework-builder.json', () => {
+    const old = treeOf('multi', { reports: ['allure'] });
+    const withAllure3 = treeOf('multi', { reports: ['allure', 'allure3'] });
+    expect([...withAllure3.keys()].sort()).toEqual([...old.keys()].sort());
+    const changed = [...old.keys()].filter((p) => JSON.stringify(old.get(p)) !== JSON.stringify(withAllure3.get(p))).sort();
+    expect(changed).toEqual(['README.md', 'framework-builder.json', 'pom.xml']);
+  });
+
+  it('README Reports: Allure 2 downloads the commandline from Maven Central, no Node.js', () => {
+    const readme = text(treeOf('single', { reports: ['allure'] }), 'README.md');
+    expect(readme).toContain('Allure Report 2');
+    expect(readme).toContain('./mvnw -N allure:serve');
+    expect(readme).toContain('./mvnw -N allure:report');
+    expect(readme).toContain('Maven Central');
+    expect(readme).toContain('2.46.2');
+    expect(readme).toContain('Allure 2 commandline');
+    expect(readme).toContain('needs Java only');
+    expect(readme).not.toContain('private Node.js');
+    expect(readme).not.toContain('Allure Report 3** (');
+  });
+
+  it('README Reports: Allure 3 downloads a private Node.js into .allure/', () => {
+    const readme = text(treeOf('single', { reports: ['allure', 'allure3'] }), 'README.md');
+    expect(readme).toContain('Allure Report 3');
+    expect(readme).toContain('3.33.0');
+    expect(readme).toContain('./mvnw -N allure:serve');
+    expect(readme).toContain('./mvnw -N allure:report');
+    expect(readme).toContain('private Node.js');
+    expect(readme).toContain('.allure/');
+  });
+
+  it('the Allure options name their runtime in en and uk', () => {
+    const allure = catalog.options.find((o) => o.id === 'allure');
+    const allure3 = catalog.options.find((o) => o.id === 'allure3');
+    expect(allure?.name).toBe('Allure Report 2');
+    expect(allure?.summary.en).toContain('2.46.2');
+    expect(allure?.details.en).toContain('Allure Report 3');
+    expect(allure3?.name).toBe('Allure Report 3');
+    expect(allure3?.status).toBe('active');
+    expect(allure3?.default).not.toBe(true);
+    expect(allure3?.sourceUrls?.some((u) => u.includes('registry.npmjs.org/allure'))).toBe(true);
   });
 });
