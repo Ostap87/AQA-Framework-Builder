@@ -4,25 +4,25 @@ package {{project.basePackage}}.tests;
 import {{project.basePackage}}.core.DemoSut;
 import org.junit.jupiter.api.BeforeAll;
 {{/if}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import {{project.basePackage}}.tests.support.TestNameMdcExtension;
 {{/if}}
-{{#if (or project.includeExamples has.slf4j-logback)}}
+{{#if (or project.includeExamples has.logging)}}
 
 {{/if}}
 /**
 {{#if project.includeExamples}}
- * Base class for tests: starts the shared demo SUT{{#if has.slf4j-logback}} and puts the running test's name into the
+ * Base class for tests: starts the shared demo SUT{{#if has.logging}} and puts the running test's name into the
  * logging context{{/if}}.
 {{else}}
- * Base class for tests{{#if has.slf4j-logback}}: puts the running test's name into the logging context{{/if}}.
+ * Base class for tests{{#if has.logging}}: puts the running test's name into the logging context{{/if}}.
  * Shared setup of your tests goes here.
 {{/if}}
  */
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 @ExtendWith(TestNameMdcExtension.class)
 {{/if}}
 public abstract class BaseTest {
@@ -31,7 +31,7 @@ public abstract class BaseTest {
     /** The embedded demo application, shared by all tests of this JVM. */
     protected static DemoSut demoSut;
 {{/if}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 
     protected final Logger log = LoggerFactory.getLogger(getClass());
 {{/if}}

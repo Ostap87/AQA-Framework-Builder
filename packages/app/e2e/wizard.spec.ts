@@ -278,6 +278,14 @@ test('the web step takes several engines; both show in the Summary dependency ta
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
 
+test('the Utilities step shows its heading and hint with no option cards while it has no options', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Utilities').click();
+  await expect(stepHeading(page)).toHaveText('Utilities');
+  await expect(page.locator('main .step-hint')).toHaveText('Choose any');
+  await expect(page.locator('main .cards .card')).toHaveCount(0);
+});
+
 test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Project').click();

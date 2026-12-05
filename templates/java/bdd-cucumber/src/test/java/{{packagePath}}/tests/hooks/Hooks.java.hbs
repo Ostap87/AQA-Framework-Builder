@@ -1,4 +1,4 @@
-{{#if (or has.slf4j-logback here.playwright here.selenium here.selenide)}}
+{{#if (or has.logging here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.hooks;
 
 {{#if has.multiWeb}}
@@ -43,13 +43,13 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 {{/if}}
 {{/unless}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 import org.slf4j.MDC;
 {{/if}}
 
 /**
  * Cucumber hooks of this test module.
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
  * The running scenario's name goes into the logging context (see logback-test.xml).
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
@@ -62,7 +62,7 @@ import org.slf4j.MDC;
 @ScenarioScoped
 {{/if}}
 public class Hooks {
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 
     /** MDC key read by logback-test.xml. */
     private static final String TEST_NAME_KEY = "testName";

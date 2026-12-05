@@ -71,7 +71,7 @@ versions:
         scope: test
 templates:
   - reports-allure
-verifiedAt: "2026-12-03"
+verifiedAt: "2026-12-05"
 sourceUrls:
   - https://github.com/allure-framework/allure-java
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml

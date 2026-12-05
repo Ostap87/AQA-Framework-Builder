@@ -106,7 +106,8 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const stepFiles = readdirSync(join(catalogDir, 'steps')).filter((f) => f.endsWith('.yaml'));
     expect(stepFiles.length).toBe(catalog.steps.length);
-    for (const step of catalog.steps) {
+    // The Utilities step is created before its first option (added by later tasks of plan 3d) and is empty until then.
+    for (const step of catalog.steps.filter((s) => s.id !== 'utilities')) {
       expect(catalog.options.filter((o) => o.step === step.id), step.id).not.toHaveLength(0);
     }
   });
@@ -125,9 +126,10 @@ describe('real java catalog slice', () => {
       ['config', 'multi', false],
       ['logging', 'single', false],
       ['reports', 'multi', false],
+      ['utilities', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.5');
+    expect(catalog.catalogVersion).toBe('2026.12.6');
     expect(catalog.language).toBe('java');
   });
 
@@ -168,7 +170,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
-      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['ci', 12],
+      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['utilities', 12], ['ci', 13],
     ]);
   });
 

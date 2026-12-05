@@ -1,0 +1,60 @@
+package {{project.basePackage}}.core.reporting;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Chooses the file for a per-test artifact (a log, a screenshot, a trace, a page source) under {@code target/<kind>/}.
+ *
+ * <p>The file name is made of the test name, and a retried or repeated test gets {@code -2}, {@code -3} and so on, so
+ * the evidence of every attempt is kept. The path is reserved when it is returned (the file is created empty), so
+ * parallel threads and retry attempts never share a path.
+ */
+public final class ArtifactPaths {
+
+    private static final Path ROOT = Path.of("target");
+    private static final int MAX_NAME_LENGTH = 120;
+    private static final String FALLBACK_NAME = "test";
+
+    private ArtifactPaths() {
+    }
+
+    /**
+     * Turns a test name into a file name: every character outside {@code [A-Za-z0-9._-]} becomes {@code _}, the result
+     * is cut to 120 characters, and a blank name gives {@code "test"}.
+     */
+    public static String safeName(String testName) {
+        if (testName == null || testName.isBlank()) {
+            return FALLBACK_NAME;
+        }
+        String safe = testName.replaceAll("[^A-Za-z0-9._-]", "_");
+        return safe.length() > MAX_NAME_LENGTH ? safe.substring(0, MAX_NAME_LENGTH) : safe;
+    }
+
+    /**
+     * Reserves and returns {@code target/<kind>/<safeName>.<extension>}, or {@code <safeName>-2.<extension>},
+     * {@code -3} and so on when the file already exists. The parent directories are created. {@code kind} may contain
+     * {@code /}, for example {@code logs/tests}.
+     */
+    public static Path next(String kind, String testName, String extension) {
+        Path directory = ROOT.resolve(kind);
+        String name = safeName(testName);
+        String suffix = extension.startsWith(".") ? extension : "." + extension;
+        try {
+            Files.createDirectories(directory);
+            for (int attempt = 1; ; attempt++) {
+                Path candidate = directory.resolve(attempt == 1 ? name + suffix : name + "-" + attempt + suffix);
+                try {
+                    return Files.createFile(candidate);
+                } catch (FileAlreadyExistsException taken) {
+                    // another attempt or thread owns this path: try the next number
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot reserve an artifact path under " + directory, e);
+        }
+    }
+}

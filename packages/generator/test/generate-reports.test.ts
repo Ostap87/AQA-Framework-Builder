@@ -1,0 +1,157 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { defaultSelection, resolve } from '@fb/engine';
+import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import type { TemplateSource } from '../src/template-source.ts';
+
+const TEMPLATES = join(import.meta.dirname, '../../../templates/java');
+const META = { generatorVersion: '0.1.0' };
+
+const project: ProjectInfo = {
+  name: 'Demo Tests',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Automated tests for the demo product',
+  environments: ['dev', 'stage'],
+  includeExamples: true,
+};
+
+function fsSource(root: string): TemplateSource {
+  return {
+    list(folder) {
+      const dir = join(root, folder);
+      if (!existsSync(dir)) return [];
+      return (readdirSync(dir, { recursive: true }) as string[])
+        .filter((name) => statSync(join(dir, name)).isFile())
+        .map((name) => `${folder}/${name.split(sep).join('/')}`)
+        .sort();
+    },
+    read(path) {
+      return readFileSync(join(root, path), 'utf8');
+    },
+  };
+}
+
+let catalog: Catalog;
+let templates: TemplateSource;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+  templates = fsSource(TEMPLATES);
+});
+
+const text = (tree: FileTree, path: string): string => {
+  const entry = tree.get(path);
+  if (!entry) throw new Error(`missing ${path}; have:\n${[...tree.keys()].join('\n')}`);
+  if (typeof entry.content !== 'string') throw new Error(`${path} is binary`);
+  return entry.content;
+};
+
+function treeOf(structure: 'single' | 'multi', choices: Record<string, string[]> = {}, includeExamples = true): FileTree {
+  const base = defaultSelection(catalog, { ...project, includeExamples });
+  const selection: Selection = { ...base, structure, choices: { ...base.choices, ...choices } };
+  return generate(resolve(catalog, selection), templates, META);
+}
+
+const CORE_SINGLE = 'src/main/java/com/example/demo/core/reporting/ArtifactPaths.java';
+const TEST_SINGLE = 'src/test/java/com/example/demo/tests/reporting/ArtifactPathsTest.java';
+
+describe('Utilities step and catalog version', () => {
+  it('the step order ends with reports, utilities, ci', () => {
+    const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
+    expect(ordered).toEqual([
+      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'ci',
+    ]);
+  });
+
+  it('utilities is an optional multi-select step with en and uk titles', () => {
+    const utilities = catalog.steps.find((s) => s.id === 'utilities');
+    expect(utilities).toMatchObject({
+      order: 12,
+      select: 'multi',
+      required: false,
+      title: { en: 'Utilities', uk: 'Утиліти' },
+    });
+    expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(13);
+  });
+
+  it('the generated framework-builder.json carries the catalog version 2026.12.6', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.6');
+    const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
+    expect(json.catalogVersion).toBe('2026.12.6');
+  });
+});
+
+describe('ArtifactPaths (generated for every project)', () => {
+  it('defaults-multi: ArtifactPaths in framework-core, ArtifactPathsTest in every tests module', () => {
+    const tree = treeOf('multi');
+    expect(tree.has(`framework/framework-core/${CORE_SINGLE}`)).toBe(true);
+    const tests = [...tree.keys()].filter((p) => p.endsWith('/tests/reporting/ArtifactPathsTest.java'));
+    expect(tests.length).toBeGreaterThanOrEqual(1);
+    expect(tests.every((p) => p.includes('-tests/'))).toBe(true);
+  });
+
+  it('single-module: the class and its test land in the one module', () => {
+    const tree = treeOf('single');
+    expect(tree.has(CORE_SINGLE)).toBe(true);
+    expect(tree.has(TEST_SINGLE)).toBe(true);
+  });
+
+  it('exposes the agreed API', () => {
+    const src = text(treeOf('single'), CORE_SINGLE);
+    expect(src).toContain('package com.example.demo.core.reporting;');
+    expect(src).toContain('public static String safeName(String testName)');
+    expect(src).toContain('public static Path next(String kind, String testName, String extension)');
+    expect(src).toContain('Files.createFile');
+  });
+
+  it('the test is tagged smoke: JUnit @Tag, TestNG groups', () => {
+    const junit = text(treeOf('single'), TEST_SINGLE);
+    expect(junit).toContain('@Tag("smoke")');
+    expect(junit).toContain('org.junit.jupiter');
+    const testng = text(treeOf('single', { runner: ['testng'] }), TEST_SINGLE);
+    expect(testng).toContain('groups = "smoke"');
+    expect(testng).toContain('org.testng');
+    expect(testng).not.toContain('org.junit');
+  });
+
+  it('the test asserts the agreed behaviour', () => {
+    const src = text(treeOf('single'), TEST_SINGLE);
+    for (const name of ['safeNameReplacesCharactersIllegalInFileNames', 'nextNeverReturnsTheSamePathTwice', 'kindMayBeNested']) {
+      expect(src).toContain(name);
+    }
+    expect(src).toContain('Login____admin___ok_');
+  });
+});
+
+describe('Review Focus 5: a selection without a utilities key', () => {
+  it('resolves, and generates the old file set plus only ArtifactPaths and its test', () => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const choices = { ...base.choices };
+    delete choices['utilities'];
+    const withoutKey = generate(resolve(catalog, { ...base, structure: 'multi', choices }), templates, META);
+    const explicitEmpty = treeOf('multi', { utilities: [] }, false);
+    expect([...withoutKey.keys()].sort()).toEqual([...explicitEmpty.keys()].sort());
+    const added = [...withoutKey.keys()].filter((p) => /\/core\/reporting\/|\/tests\/reporting\//.test(p));
+    expect(added.length).toBeGreaterThan(0);
+    for (const p of added) expect(p).toMatch(/\/(ArtifactPaths|ArtifactPathsTest)\.java$/);
+  });
+});
+
+describe('derived flag logging', () => {
+  it('slf4j-logback keeps the logging output (TestNameMdcExtension, MDC in BaseTest)', () => {
+    const tree = treeOf('single');
+    expect(tree.has('src/test/java/com/example/demo/tests/support/TestNameMdcExtension.java')).toBe(true);
+    expect(text(tree, 'src/test/java/com/example/demo/tests/BaseTest.java')).toContain('logging context');
+  });
+
+  it('without a logging backend, nothing logging-specific is generated', () => {
+    const tree = treeOf('single', { logging: [] });
+    expect(tree.has('src/test/java/com/example/demo/tests/support/TestNameMdcExtension.java')).toBe(false);
+  });
+});

@@ -1,0 +1,7 @@
+id: utilities
+order: 12
+title:
+  en: Utilities
+  uk: Утиліти
+select: multi
+required: false

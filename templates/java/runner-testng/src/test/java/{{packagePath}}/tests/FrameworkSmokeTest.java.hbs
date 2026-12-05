@@ -42,7 +42,7 @@ public class FrameworkSmokeTest extends BaseTest {
     public void demoSutServesIndexPage() throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(URI.create(demoSut.baseUrl() + "/")).GET().build();
         HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
         log.info("GET {} -> {}", request.uri(), response.statusCode());
 {{/if}}
         assertEquals(response.statusCode(), 200);
