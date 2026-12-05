@@ -68,3 +68,29 @@
 | `liquibase` | 5.0.4; 4.33.0 — попередня | `liquibase-core`; 5.x — FSL-1.1-ALv2, обмежувальна; 4.33.0 — Apache-2.0 |
 | `flyway-postgresql`, `flyway-mysql`, `flyway-sqlserver`, `flyway-oracle` | як у `flyway` (приховані) | `flyway-database-postgresql`, `flyway-mysql` (MySQL і MariaDB), `flyway-sqlserver`, `flyway-database-oracle`; мітки варіантів дзеркалять `flyway` |
 | `testcontainers-postgresql`, `-mysql`, `-mariadb`, `-oracle`, `-mssql`, `-mongodb` | як у `testcontainers` (приховані) | `testcontainers-postgresql`, `-mysql`, `-mariadb`, `-oracle-free`, `-mssqlserver`, `-mongodb` (2.x; у 1.x без префікса `testcontainers-`); додаються лише в `db-tests` |
+
+## План 3c2: тестові дані, конфігурація та DI (повторна перевірка 2026-12-05)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM, байткод jar, дерева залежностей), GitHub і документація проєктів; докладно — у розділі «Повторна перевірка (2026-12-05, план 3c2: тестові дані, конфігурація, DI)» у [decisions.md](decisions.md) і в `docs/research/2026-12-05-plan-3c2-versions.md`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `datafaker` | 2.7.0; 3.0.0 — новіша | `net.datafaker:datafaker`; Java 17; Apache-2.0; шаблони використовують лише API, спільний для обох ліній; за замовчуванням |
+| `instancio` | 6.2.2 (JUnit 6 і TestNG); 5.6.0 (JUnit 5) | `instancio-core`, плюс `instancio-junit` лише для варіантів JUnit; модуля TestNG немає |
+| `easy-random` | 6.0.1 | `org.jeasy:easy-random`; MIT; Java 17; приносить Datafaker 2.7.0 і slf4j-api 2.0.18; README: «maintenance mode» |
+| `data-json` | без власного артефакту | автододає `jackson2` (або `jackson3`); за замовчуванням |
+| `data-yaml` | без власного артефакту | автододає `jackson2` (або `jackson3`) і приховану `jackson2-yaml` / `jackson3-yaml` |
+| `jackson2-yaml` (прихована) | 2.21.9 (за `jackson2`) | `com.fasterxml.jackson.dataformat:jackson-dataformat-yaml`; приносить snakeyaml 2.5 |
+| `jackson3-yaml` (прихована) | 3.1.9; 3.3.0 — новіша (за `jackson3`) | `tools.jackson.dataformat:jackson-dataformat-yaml`; приносить snakeyaml-engine 3.0.1 |
+| `data-csv` | 1.14.1 | `org.apache.commons:commons-csv`; приносить commons-io 2.20.0 і commons-codec 1.19.0 |
+| `data-excel` | 5.5.1; 6.0.0 — новіша | `org.apache.poi:poi-ooxml`; 6.0.0 — Java 17; log4j-api, xmlbeans, commons-compress 1.28.0, commons-collections4, commons-io, commons-codec 1.23.0 |
+| `dotenv` | 3.2.0 | `io.github.cdimascio:dotenv-java`; Java 11; без залежностей; за замовчуванням |
+| `typesafe-config` | 1.4.10 | `com.typesafe:config`; без залежностей; Serenity 5.4.2 приносить 1.4.5 → закріплення 1.4.10 |
+| `smallrye-config` | 4.3.0; 3.18.3 — попередня | `io.smallrye.config:smallrye-config`; Java 17; внутрішній конфлікт jboss-logging 3.6.0 / 3.6.3 → закріплення 3.6.3.Final |
+| `owner` | 1.0.12, `deprecated` ⚠ | `org.aeonbits.owner:owner`; BSD-3-Clause; без релізу з 2020-06-06 |
+| `spring-di` | 7.1.0 | `spring-context` і `spring-test`; лише JUnit 6 і TestNG; `SpringExtension` 7.x потребує Jupiter 6 |
+| `guice` | 7.0.0, `deprecated` ⚠ | `com.google.inject:guice`; без релізу з 2023-05-12, репозиторій активний; приносить guava 31.0.1-jre → закріплення 33.8.0-jre |
+| `picocontainer` | 2.16 | `org.picocontainer:picocontainer` через `cucumber-picocontainer`; BSD-3-Clause; автододається з BDD |
+| `cucumber-picocontainer`, `cucumber-spring`, `cucumber-guice` (приховані) | за `cucumber-bom`: 8.1.0 / 7.34.9; з Serenity 8.0.4 | `io.cucumber:<id>`, scope test; `cucumber-spring` і `cucumber-guice` не приносять Spring і Guice |
+
+Закріплення збіжності (`managedOnly`): slf4j-api 2.0.20, snakeyaml 2.7, datafaker 2.7.0, jboss-logging 3.6.3.Final, `com.typesafe:config` 1.4.10, guava 33.8.0-jre, commons-logging 1.3.5; commons-codec піднято до 1.23.0.
