@@ -868,6 +868,15 @@ describe('Testcontainers', () => {
     });
   });
 
+  it('the SQL Server container test trusts the self-signed certificate of the container (mssql-jdbc 13 encrypts by default)', () => {
+    for (const runner of ['junit6', 'testng']) {
+      const { tree } = dbTree('single', ['jdbc', 'mssql', 'testcontainers'], { runner: [runner] });
+      const t = text(tree, `${TEST}/tests/db/docker/MssqlContainerTest.java`);
+      expect(t, runner).toContain(';trustServerCertificate=true');
+      expect(t.split('container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE').length - 1, runner).toBe(1);
+    }
+  });
+
   it('without examples no container test and no schema resource are generated', () => {
     const { tree } = dbTree('single', ['jdbc', 'postgresql', 'testcontainers'], {}, { includeExamples: false });
     expect([...tree.keys()].some((p) => p.includes('/tests/db/docker/'))).toBe(false);
@@ -878,5 +887,220 @@ describe('Testcontainers', () => {
     const xml = text(dbTree('single', ['jdbc']).tree, 'pom.xml');
     expect(xml).not.toContain('<id>docker</id>');
     expect(xml).not.toContain('excludedGroups');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// MongoDB and Redis (Jedis, Lettuce) (Task 7)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('MongoDB and Redis clients', () => {
+  const dbKeys = (tree: FileTree, env = 'stage') => {
+    const props = text(tree, `src/main/resources/config/${env}.properties`);
+    const config = text(tree, `${MAIN}/core/config/Config.java`);
+    return {
+      mongoProp: /^mongo\.uri=$/m.test(props),
+      redisProp: /^redis\.uri=$/m.test(props),
+      mongoAccessor: config.includes('mongoUri()'),
+      redisAccessor: config.includes('redisUri()'),
+      mongoEnv: /^MONGO_URI=$/m.test(text(tree, '.env.example')),
+      redisEnv: /^REDIS_URI=$/m.test(text(tree, '.env.example')),
+      relational: /^db\.url=/m.test(props),
+    };
+  };
+  const artifactIds = (tree: FileTree): string[] =>
+    (pomXml(text(tree, 'pom.xml')).dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+
+  it('mongodb: factory, mongo.uri, accessor and MONGO_URI; nothing relational', () => {
+    const { tree } = dbTree('single', ['mongodb']);
+    expect(dbKeys(tree)).toEqual({
+      mongoProp: true, redisProp: false, mongoAccessor: true, redisAccessor: false, mongoEnv: true, redisEnv: false, relational: false,
+    });
+    expect(text(tree, `${MAIN}/db/mongo/MongoClients.java`)).toContain('MongoClient');
+    expect(tree.has(`${MAIN}/db/DbConfig.java`)).toBe(false);
+    expect([...tree.keys()].some((p) => p.endsWith('SmokeTest.java') && p.includes('/db/'))).toBe(false);
+    const dev = text(tree, 'src/main/resources/config/dev.properties');
+    expect(dev).toMatch(/^mongo\.uri=$/m);
+    expect(dev).toContain('MONGO_URI');
+    const ids = artifactIds(tree);
+    expect(ids).toContain('mongodb-driver-sync');
+    expect(ids).not.toContain('HikariCP');
+    expect(ids).not.toContain('h2');
+  });
+
+  it('jedis 8: RedisClient factory (JedisPooled is gone in 8), redis.uri, accessor and REDIS_URI', () => {
+    const { tree } = dbTree('single', ['jedis']);
+    expect(dbKeys(tree)).toMatchObject({ redisProp: true, redisAccessor: true, redisEnv: true, mongoProp: false });
+    const factory = text(tree, `${MAIN}/db/redis/RedisClients.java`);
+    expect(factory).toContain('import redis.clients.jedis.RedisClient;');
+    expect(factory).toContain('RedisClient.create(URI.create(uri))');
+    expect(factory).not.toContain('JedisPooled');
+    expect(factory).not.toContain('lettuce');
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('REDIS_URI');
+  });
+
+  it('jedis 7 (previous): JedisPooled factory', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['jedis', 'testcontainers'] } };
+    const tree = generate(resolve(catalog, selection, { jedis: 'previous' }), templates, META);
+    const factory = text(tree, `${MAIN}/db/redis/RedisClients.java`);
+    expect(factory).toContain('import redis.clients.jedis.JedisPooled;');
+    expect(factory).toContain('new JedisPooled(URI.create(uri))');
+    expect(factory).not.toContain('jedis.RedisClient');
+    const test = text(tree, `${TEST}/tests/db/docker/RedisContainerTest.java`);
+    expect(test).toContain('JedisPooled redis');
+    expect(text(tree, 'README.md')).toContain('JedisPooled redis = RedisClients.fromConfig()');
+  });
+
+  it('lettuce: RedisClient factory', () => {
+    const { tree } = dbTree('single', ['lettuce']);
+    const factory = text(tree, `${MAIN}/db/redis/RedisClients.java`);
+    expect(factory).toContain('io.lettuce.core.RedisClient');
+    expect(factory).not.toContain('JedisPooled');
+    expect(dbKeys(tree)).toMatchObject({ redisProp: true, redisAccessor: true, redisEnv: true });
+  });
+
+  it('jedis and lettuce are a conflict; each disables the other', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['jedis', 'lettuce'] } };
+    expect(validateSelection(catalog, selection).length).toBeGreaterThan(0);
+    const only: Selection = { ...selection, choices: { ...selection.choices, db: ['jedis'] } };
+    const state = evaluate(catalog, only)['lettuce'];
+    expect(state?.state).toBe('disabled');
+    expect(JSON.stringify(state)).toContain('jedis');
+  });
+
+  it('jdbc with lettuce: relational and Redis keys side by side', () => {
+    const { tree } = dbTree('single', ['jdbc', 'lettuce']);
+    expect(dbKeys(tree)).toMatchObject({ relational: true, redisProp: true, mongoProp: false });
+  });
+
+  it('versions: mongodb 5.16.0; jedis 8.1.0 / 7.5.3; lettuce 7.9.0.RELEASE / 6.9.0.RELEASE; all wired', () => {
+    const get = (id: string) => catalog.options.find((o) => o.id === id)!;
+    expect(get('mongodb').versions.map((v) => [v.label, v.version])).toEqual([['current', '5.16.0']]);
+    expect(get('jedis').versions.map((v) => [v.label, v.version])).toEqual([['current', '8.1.0'], ['previous', '7.5.3']]);
+    expect(get('lettuce').versions.map((v) => [v.label, v.version])).toEqual([['current', '7.9.0.RELEASE'], ['previous', '6.9.0.RELEASE']]);
+    for (const id of ['mongodb', 'jedis', 'lettuce']) {
+      expect(get(id).depth, id).toBe('wired');
+      expect(get(id).module, id).toBe('db');
+    }
+  });
+
+  it('jedis pins slf4j-api (it brings 1.7.36) as managedOnly', () => {
+    const pom = pomXml(text(dbTree('single', ['jedis'], { logging: [] }).tree, 'pom.xml'));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; version: string }[];
+    expect(managed.some((d) => d.artifactId === 'slf4j-api')).toBe(true);
+    expect(pom.properties['slf4j-api.version']).toBe('2.0.20');
+    expect(artifactIds(dbTree('single', ['jedis'], { logging: [] }).tree)).not.toContain('slf4j-api');
+  });
+
+  it('the README has a Database section with a usage example per client, also without a relational library', () => {
+    for (const [db, needle] of [['mongodb', 'MongoClients'], ['jedis', 'RedisClient redis = RedisClients.fromConfig()'], ['lettuce', 'RedisClients']] as const) {
+      const readme = text(dbTree('single', [db]).tree, 'README.md');
+      expect(readme, db).toContain('## Database');
+      expect(readme, db).toContain(needle);
+      expect(readme, db).not.toContain('HikariCP');
+    }
+  });
+
+  it('with Cucumber the README says that no DB step definitions are generated', () => {
+    const { tree } = dbTree('single', ['jdbc', 'lettuce'], { approach: ['cucumber'] });
+    expect(text(tree, 'README.md')).toMatch(/no step definitions for the database/i);
+    expect([...tree.keys()].some((p) => /steps\/.*(Db|Redis|Mongo)/i.test(p))).toBe(false);
+  });
+
+  describe('Testcontainers with MongoDB and Redis', () => {
+    const tcTest = (tree: FileTree, name: string) => text(tree, `${TEST}/tests/db/docker/${name}.java`);
+
+    it('is enabled by mongodb, jedis or lettuce alone', () => {
+      const base = defaultSelection(catalog, project);
+      for (const db of ['mongodb', 'jedis', 'lettuce']) {
+        const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: [db] } };
+        expect(evaluate(catalog, selection)['testcontainers']?.state, db).not.toBe('disabled');
+      }
+    });
+
+    it('hidden testcontainers-mongodb mirrors the variants (2.x testcontainers-mongodb, 1.x mongodb)', () => {
+      const tc = catalog.options.find((o) => o.id === 'testcontainers')!;
+      const o = catalog.options.find((x) => x.id === 'testcontainers-mongodb')!;
+      expect(o.status).toBe('hidden');
+      expect(o.versions.map((v) => [v.label, v.version])).toEqual(tc.versions.map((v) => [v.label, v.version]));
+      expect(o.versions.find((v) => v.label === 'current')!.artifacts.map((a) => a.artifactId)).toEqual(['testcontainers-mongodb']);
+      expect(o.versions.find((v) => v.label === 'previous')!.artifacts.map((a) => a.artifactId)).toEqual(['mongodb']);
+    });
+
+    it('MongoContainerTest inserts and reads a document (JUnit 6), guarded on Docker, tagged docker', () => {
+      const { tree } = dbTree('single', ['mongodb', 'testcontainers']);
+      const t = tcTest(tree, 'MongoContainerTest');
+      expect(t).toContain('@Tag("docker")');
+      expect(t).toContain('Assumptions.assumeTrue(');
+      expect(t).toContain('mongo:8.0');
+      expect(t).toContain('org.testcontainers.mongodb.MongoDBContainer');
+      expect(t).toContain('MongoClients.create(');
+      expect(t).toContain('insertOne');
+      expect(t).toContain('assertEquals(');
+      expect(tree.has('src/test/resources/db/container-schema.sql')).toBe(false);
+      expect(tree.has(`${TEST}/tests/db/docker/ContainerSchema.java`)).toBe(false);
+      expect(artifactIds(tree)).toEqual(expect.arrayContaining(['testcontainers', 'testcontainers-mongodb']));
+    });
+
+    it('RedisContainerTest uses GenericContainer redis:7-alpine and the selected client', () => {
+      const jedisTree = dbTree('single', ['jedis', 'testcontainers']).tree;
+      const jedis = tcTest(jedisTree, 'RedisContainerTest');
+      expect(jedis).toContain('GenericContainer');
+      expect(jedis).toContain('redis:7-alpine');
+      expect(jedis).toContain('6379');
+      expect(jedis).toContain('import redis.clients.jedis.RedisClient;');
+      expect(jedis).not.toContain('JedisPooled');
+      expect(jedis).toContain('Assumptions.assumeTrue(');
+      expect(jedis).toContain('@Tag("docker")');
+      const lettuce = tcTest(dbTree('single', ['lettuce', 'testcontainers']).tree, 'RedisContainerTest');
+      expect(lettuce).toContain('import io.lettuce.core.RedisClient;');
+      expect(lettuce).not.toContain('redis.clients');
+      expect(artifactIds(jedisTree)).not.toContain('testcontainers-mongodb');
+    });
+
+    it('TestNG variants use groups and SkipException', () => {
+      const { tree } = dbTree('single', ['mongodb', 'lettuce', 'testcontainers'], { runner: ['testng'] });
+      for (const name of ['MongoContainerTest', 'RedisContainerTest']) {
+        const t = tcTest(tree, name);
+        expect(t, name).toContain('groups = "docker"');
+        expect(t, name).toContain('throw new SkipException("Docker is not available")');
+        expect(t, name).not.toContain('org.junit');
+      }
+    });
+
+    it('the 1.x line uses the old packages', () => {
+      const base = defaultSelection(catalog, project);
+      const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['mongodb', 'testcontainers'] } };
+      const resolved = resolve(catalog, selection, { testcontainers: 'previous', 'testcontainers-mongodb': 'previous' });
+      const tree = generate(resolved, templates, META);
+      expect(tcTest(tree, 'MongoContainerTest')).toContain('org.testcontainers.containers.MongoDBContainer');
+    });
+
+    it('no container tests with BDD or without examples; multi-module puts them in db-tests', () => {
+      const bdd = dbTree('single', ['mongodb', 'jedis', 'testcontainers'], { approach: ['cucumber'] }).tree;
+      expect([...bdd.keys()].some((p) => p.endsWith('ContainerTest.java'))).toBe(false);
+      const none = dbTree('single', ['mongodb', 'jedis', 'testcontainers'], {}, { includeExamples: false }).tree;
+      expect([...none.keys()].some((p) => p.endsWith('ContainerTest.java'))).toBe(false);
+      const multi = dbTree('multi', ['mongodb', 'jedis', 'testcontainers']).tree;
+      const names = [...multi.keys()].filter((p) => p.endsWith('ContainerTest.java'));
+      expect(names.map((p) => p.split('/').pop()).sort()).toEqual(['MongoContainerTest.java', 'RedisContainerTest.java']);
+      expect(names.every((p) => p.startsWith('db-tests/'))).toBe(true);
+    });
+  });
+
+  it('multi-module: the factories live in framework-db and match the selected client (main templates see no here flags)', () => {
+    const jedis = dbTree('multi', ['jedis', 'mongodb']).tree;
+    const factory = text(jedis, `framework/framework-db/${MAIN}/db/redis/RedisClients.java`);
+    expect(factory).toContain('redis.clients.jedis.RedisClient');
+    expect(factory).not.toContain('io.lettuce');
+    expect(jedis.has(`framework/framework-db/${MAIN}/db/mongo/MongoClients.java`)).toBe(true);
+    const lettuce = text(dbTree('multi', ['lettuce']).tree, `framework/framework-db/${MAIN}/db/redis/RedisClients.java`);
+    expect(lettuce).toContain('io.lettuce.core.RedisClient');
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'multi', choices: { ...base.choices, web: [], api: [], db: ['jedis'] } };
+    const legacy = generate(resolve(catalog, selection, { jedis: 'previous' }), templates, META);
+    expect(text(legacy, `framework/framework-db/${MAIN}/db/redis/RedisClients.java`)).toContain('JedisPooled');
   });
 });

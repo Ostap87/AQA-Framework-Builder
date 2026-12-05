@@ -1,0 +1,29 @@
+package {{project.basePackage}}.db.mongo;
+
+import com.mongodb.client.MongoClient;
+import {{project.basePackage}}.core.config.Config;
+
+/**
+ * Opens clients of the MongoDB sync driver. The connection string is the configuration key {@code mongo.uri}
+ * (environment variable {@code MONGO_URI}); it is empty in the properties files because it usually carries credentials.
+ * The caller owns the client and closes it, for example with try-with-resources.
+ */
+public final class MongoClients {
+
+    private MongoClients() {
+    }
+
+    /** A client for the connection string of the selected environment; fails with a hint while {@code mongo.uri} is empty. */
+    public static MongoClient fromConfig() {
+        String uri = Config.mongoUri();
+        if (uri.isBlank()) {
+            throw new IllegalStateException("mongo.uri is empty: set the environment variable MONGO_URI (or -Dmongo.uri=...)");
+        }
+        return create(uri);
+    }
+
+    /** A client for {@code connectionString}, for example {@code mongodb://host:27017}. */
+    public static MongoClient create(String connectionString) {
+        return com.mongodb.client.MongoClients.create(connectionString);
+    }
+}

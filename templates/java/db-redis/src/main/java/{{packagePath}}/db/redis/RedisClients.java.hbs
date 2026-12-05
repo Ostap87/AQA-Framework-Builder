@@ -1,0 +1,71 @@
+package {{project.basePackage}}.db.redis;
+
+{{!-- Main code is placed in framework-db, where no here flags are set, so this template tests has.*. Jedis 8 replaced JedisPooled with RedisClient (same API, built through RedisClient.create); Jedis 7 only has JedisPooled. --}}
+{{#if has.jedis}}
+{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}
+import java.net.URI;
+import redis.clients.jedis.JedisPooled;
+{{else}}
+import java.net.URI;
+import redis.clients.jedis.RedisClient;
+{{/if}}
+{{else}}
+import io.lettuce.core.RedisClient;
+{{/if}}
+import {{project.basePackage}}.core.config.Config;
+
+/**
+ * Opens Redis clients ({{#if has.jedis}}Jedis{{else}}Lettuce{{/if}}). The URI is the configuration key {@code redis.uri}
+ * (environment variable {@code REDIS_URI}), for example {@code redis://host:6379}; it is empty in the properties files
+ * because it may carry a password. The caller owns the client and closes it.
+ */
+public final class RedisClients {
+
+    private RedisClients() {
+    }
+
+{{#if has.jedis}}
+{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}
+    /** A pooled client for the URI of the selected environment; fails with a hint while {@code redis.uri} is empty. */
+    public static JedisPooled fromConfig() {
+        return create(requireUri());
+    }
+
+    /** A pooled client for {@code uri}; closing it closes its pool. */
+    public static JedisPooled create(String uri) {
+        return new JedisPooled(URI.create(uri));
+    }
+{{else}}
+    /** A pooled client for the URI of the selected environment; fails with a hint while {@code redis.uri} is empty. */
+    public static RedisClient fromConfig() {
+        return create(requireUri());
+    }
+
+    /** A pooled client for {@code uri}; closing it closes its pool. */
+    public static RedisClient create(String uri) {
+        return RedisClient.create(URI.create(uri));
+    }
+{{/if}}
+{{else}}
+    /**
+     * A client for the URI of the selected environment; fails with a hint while {@code redis.uri} is empty.
+     * Open a connection with {@code client.connect()} and call {@code client.shutdown()} when done.
+     */
+    public static RedisClient fromConfig() {
+        return create(requireUri());
+    }
+
+    /** A client for {@code uri}. */
+    public static RedisClient create(String uri) {
+        return RedisClient.create(uri);
+    }
+{{/if}}
+
+    private static String requireUri() {
+        String uri = Config.redisUri();
+        if (uri.isBlank()) {
+            throw new IllegalStateException("redis.uri is empty: set the environment variable REDIS_URI (or -Dredis.uri=...)");
+        }
+        return uri;
+    }
+}

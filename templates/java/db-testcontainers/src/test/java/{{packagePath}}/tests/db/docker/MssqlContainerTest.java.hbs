@@ -67,6 +67,8 @@ class MssqlContainerTest extends BaseTest {
 {{/if}}
 
     private static final String IMAGE = "mcr.microsoft.com/mssql/server:2022-latest";
+    /** mssql-jdbc 13 encrypts by default and the container's certificate is self-signed, so the test trusts it. */
+    private static final String TRUST_SERVER_CERTIFICATE = ";trustServerCertificate=true";
 
 {{#if has.testng}}
     private JdbcDatabaseContainer<?> container;
@@ -83,7 +85,7 @@ class MssqlContainerTest extends BaseTest {
         container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
 {{/if}}
         container.start();
-        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl(), container.getUsername(), container.getPassword()));
+        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
 {{#if has.dbMigrations}}
         Migrations.migrate(dataSource);
 {{else}}
@@ -134,7 +136,7 @@ class MssqlContainerTest extends BaseTest {
         container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
 {{/if}}
         container.start();
-        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl(), container.getUsername(), container.getPassword()));
+        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
 {{#if has.dbMigrations}}
         Migrations.migrate(dataSource);
 {{else}}

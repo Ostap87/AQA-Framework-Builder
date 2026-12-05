@@ -62,6 +62,20 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.mongodb}}
+    /** MongoDB connection string ({@code mongo.uri}, environment variable {@code MONGO_URI}); it may carry credentials, so keep it out of properties files. */
+    public static String mongoUri() {
+        return ConfigLoader.get("mongo.uri", "");
+    }
+
+{{/if}}
+{{#if has.redis}}
+    /** Redis URI such as {@code redis://host:6379} ({@code redis.uri}, environment variable {@code REDIS_URI}); it may carry a password, so keep it out of properties files. */
+    public static String redisUri() {
+        return ConfigLoader.get("redis.uri", "");
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

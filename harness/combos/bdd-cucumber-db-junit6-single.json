@@ -1,0 +1,46 @@
+{
+  "project": {
+    "name": "BDD Cucumber DB JUnit6",
+    "artifactId": "bdd-cucumber-db-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.bdddb",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Cucumber on JUnit 6 with JDBC and Lettuce in a single-module project: a BDD project with a database still passes",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "jdbc",
+      "lettuce"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}

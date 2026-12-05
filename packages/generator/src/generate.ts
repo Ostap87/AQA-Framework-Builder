@@ -184,9 +184,10 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     has['httpApi'] = true;
   }
 
-  // Derived flags of the Database step: a relational access library, a migration tool, any database client at all.
+  // Derived flags of the Database step: a relational access library, a migration tool, a Redis client, any database client at all.
   if ((['jdbc', 'spring-jdbc', 'jdbi', 'hibernate', 'mybatis'] as const).some((id) => has[id])) has['relationalDb'] = true;
   if ((['flyway', 'liquibase'] as const).some((id) => has[id])) has['dbMigrations'] = true;
+  if ((['jedis', 'lettuce'] as const).some((id) => has[id])) has['redis'] = true;
   if (has['relationalDb'] || (['mongodb', 'jedis', 'lettuce'] as const).some((id) => has[id])) has['anyDb'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).

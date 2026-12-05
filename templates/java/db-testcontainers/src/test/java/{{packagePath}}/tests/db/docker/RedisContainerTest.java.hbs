@@ -1,0 +1,138 @@
+{{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the other database tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (or here.jedis here.lettuce)}}
+package {{project.basePackage}}.tests.db.docker;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+{{#if here.jedis}}
+import redis.clients.jedis.{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}};
+{{else}}
+import io.lettuce.core.RedisClient;
+import io.lettuce.core.api.StatefulRedisConnection;
+import io.lettuce.core.api.sync.RedisCommands;
+{{/if}}
+import {{project.basePackage}}.db.redis.RedisClients;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.utility.DockerImageName;
+
+/**
+ * Runs against a throwaway Redis container that the class set-up starts and the class tear-down stops.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker -Denv=dev} runs it, and it is skipped when Docker is not available.
+ */
+{{#if has.testng}}
+public class RedisContainerTest extends BaseTest {
+{{else}}
+@Tag("docker")
+@DisplayName("Keys ({{#if here.jedis}}Jedis{{else}}Lettuce{{/if}}, Redis container)")
+class RedisContainerTest extends BaseTest {
+{{/if}}
+
+    private static final String IMAGE = "redis:7-alpine";
+    private static final int REDIS_PORT = 6379;
+
+{{#if has.testng}}
+    private GenericContainer<?> container;
+
+    @BeforeClass(alwaysRun = true)
+    public void startContainer() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("Docker is not available");
+        }
+        container = new GenericContainer<>(DockerImageName.parse(IMAGE)).withExposedPorts(REDIS_PORT);
+        container.start();
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void stopContainer() {
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+    @Test(groups = "docker", description = "reads back a key that was set in the Redis container")
+    public void readsBackKey() {
+        String uri = "redis://" + container.getHost() + ":" + container.getMappedPort(REDIS_PORT);
+{{#if here.jedis}}
+        try ({{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}} redis = RedisClients.create(uri)) {
+            redis.set("greeting", "hello");
+
+            assertEquals(redis.get("greeting"), "hello");
+        }
+{{else}}
+        RedisClient client = RedisClients.create(uri);
+        try (StatefulRedisConnection<String, String> connection = client.connect()) {
+            RedisCommands<String, String> redis = connection.sync();
+            redis.set("greeting", "hello");
+
+            assertEquals(redis.get("greeting"), "hello");
+        } finally {
+            client.shutdown();
+        }
+{{/if}}
+    }
+{{else}}
+    private static GenericContainer<?> container;
+
+    @BeforeAll
+    static void startContainer() {
+        boolean available = DockerClientFactory.instance().isDockerAvailable();
+        Assumptions.assumeTrue(available, "Docker is not available");
+        container = new GenericContainer<>(DockerImageName.parse(IMAGE)).withExposedPorts(REDIS_PORT);
+        container.start();
+    }
+
+    @AfterAll
+    static void stopContainer() {
+        if (container != null) {
+            container.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("reads back a key that was set in the Redis container")
+    void readsBackKey() {
+        String uri = "redis://" + container.getHost() + ":" + container.getMappedPort(REDIS_PORT);
+{{#if here.jedis}}
+        try ({{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}} redis = RedisClients.create(uri)) {
+            redis.set("greeting", "hello");
+
+            assertEquals("hello", redis.get("greeting"));
+        }
+{{else}}
+        RedisClient client = RedisClients.create(uri);
+        try (StatefulRedisConnection<String, String> connection = client.connect()) {
+            RedisCommands<String, String> redis = connection.sync();
+            redis.set("greeting", "hello");
+
+            assertEquals("hello", redis.get("greeting"));
+        } finally {
+            client.shutdown();
+        }
+{{/if}}
+    }
+{{/if}}
+}
+{{/if}}
+{{/if}}
+{{/unless}}

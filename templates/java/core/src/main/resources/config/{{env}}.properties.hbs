@@ -35,3 +35,11 @@ db.user=
 db.password=
 {{/if}}
 {{/if}}
+{{#if has.mongodb}}
+# MongoDB connection string. Set MONGO_URI as an environment variable (or -Dmongo.uri=...); it usually carries credentials, so never write it into this file.
+mongo.uri=
+{{/if}}
+{{#if has.redis}}
+# Redis URI, for example redis://host:6379. Set REDIS_URI as an environment variable (or -Dredis.uri=...); never write a password into this file.
+redis.uri=
+{{/if}}

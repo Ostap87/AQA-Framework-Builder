@@ -144,7 +144,7 @@ async function runCombo(name) {
     return fail(`the smoke run executed ${smoke} tests, expected at most ${expect.smokeTestsMax}`);
   }
   // Tests tagged docker never run in the smoke run or in the default run, not even as skipped tests.
-  const containerTestsRan = () => reportedSuites(projectDir).some((f) => /ContainerTest/.test(f));
+  const containerTestsRan = () => containerTestReports(projectDir).length > 0;
   if (expect.docker && containerTestsRan()) return fail('the smoke run ran a container test (tagged docker)');
   if (expect.fullRunExceedsSmoke || expect.docker) {
     clearSurefireReports(projectDir);
@@ -204,9 +204,18 @@ function surefireReportDirs(dir) {
   return found;
 }
 
-/** File names of the Surefire XML reports (TEST-*.xml) of every module of `projectDir`. */
-function reportedSuites(projectDir) {
-  return surefireReportDirs(projectDir).flatMap((dir) => readdirSync(dir).filter((f) => /^TEST-.*\.xml$/.test(f)));
+/**
+ * The Surefire XML reports (TEST-*.xml) of every module of `projectDir` that contain a container test. Two signals, because
+ * the runners differ: JUnit writes one report per class, named after the class (TEST-...ContainerTest.xml), and records the
+ * display name as the test case's classname; TestNG may write one report for the whole suite, whose test cases carry the real
+ * class name (`<testcase classname="...ContainerTest">`). A report counts if either signal is present; skipped test cases count too.
+ */
+function containerTestReports(projectDir) {
+  return surefireReportDirs(projectDir).flatMap((dir) =>
+    readdirSync(dir)
+      .filter((f) => /^TEST-.*\.xml$/.test(f))
+      .filter((f) => /ContainerTest\.xml$/.test(f) || /classname="[^"]*ContainerTest"/.test(readFileSync(join(dir, f), 'utf8'))),
+  );
 }
 
 /** Tests executed (run minus skipped) according to the Surefire XML reports of every module of `projectDir`. */

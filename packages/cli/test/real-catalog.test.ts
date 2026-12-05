@@ -31,13 +31,16 @@ const SLICE_IDS = [
   'java-httpclient',
   'jdbc',
   'jdbi',
+  'jedis',
   'json-schema-validator',
   'jsonunit',
   'junit5',
   'junit6',
   'karate',
+  'lettuce',
   'liquibase',
   'mariadb',
+  'mongodb',
   'mssql',
   'mybatis',
   'mysql',
@@ -59,6 +62,7 @@ const SLICE_IDS = [
   'stagehand',
   'testcontainers',
   'testcontainers-mariadb',
+  'testcontainers-mongodb',
   'testcontainers-mssql',
   'testcontainers-mysql',
   'testcontainers-oracle',
@@ -74,7 +78,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 58 slice options', async () => {
+  it('contains exactly the 62 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

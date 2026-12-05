@@ -171,7 +171,7 @@ non-blank one wins:
 2. Environment variable, upper case with underscores: `BASE_URL`
 3. The selected `config/<env>.properties` file
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -301,9 +301,10 @@ Put the model (a record) in `api.models` and a service class for the endpoint ne
 the call and returns the model. Assertions stay in the tests{{#if has.bdd}} and steps{{/if}}.
 
 {{/if}}
-{{#if has.relationalDb}}
+{{#if has.anyDb}}
 ## Database
 
+{{#if has.relationalDb}}
 The database layer (`{{project.basePackage}}.db`{{#if root.children.length}}, in the framework DB module{{/if}}) opens a HikariCP connection pool with `DataSources.create(DbConfig.fromConfig())`. The settings are the configuration keys `db.url`, `db.user` and `db.password`, which can be overridden by the environment variables `DB_URL`, `DB_USER` and `DB_PASSWORD` (or `-Ddb.url=...`).
 {{#if project.includeExamples}}
 
@@ -321,6 +322,61 @@ The schema comes from {{#if has.flyway}}Flyway (`db/migration/V1__users.sql`){{e
 **Pointing at a real database.** In every other environment the three values are empty on purpose. Provide them as environment variables (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store), for example `DB_URL=jdbc:postgresql://host:5432/app`. The password never belongs in a properties file. The JDBC driver for your database must be on the classpath: choose it in the Database step.
 
 **Layer rule.** Tests call repositories{{#if has.bdd}} and steps{{/if}}; repositories hold the SQL and queries; the connection settings come from `core`. Assertions stay in the tests, and tests do not write SQL.
+{{/if}}
+{{#if has.mongodb}}
+
+### MongoDB
+
+`{{project.basePackage}}.db.mongo.MongoClients` opens a `MongoClient` of the MongoDB sync driver from the configuration key `mongo.uri`, which can be overridden by the environment variable `MONGO_URI` (or `-Dmongo.uri=...`). The value is empty in every environment on purpose, because a connection string usually carries credentials: provide it as an environment variable (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store). The factory throws an `IllegalStateException` that names `MONGO_URI` while it is empty.
+
+```java
+try (MongoClient client = MongoClients.fromConfig()) {
+    MongoCollection<Document> users = client.getDatabase("app").getCollection("users");
+    users.insertOne(new Document("username", "demo-user"));
+    Document found = users.find(Filters.eq("username", "demo-user")).first();
+}
+```
+{{/if}}
+{{#if has.redis}}
+
+### Redis
+
+`{{project.basePackage}}.db.redis.RedisClients` opens a {{#if has.jedis}}`{{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}}` (Jedis){{else}}`RedisClient` (Lettuce){{/if}} from the configuration key `redis.uri`, which can be overridden by the environment variable `REDIS_URI` (or `-Dredis.uri=...`), for example `redis://host:6379`. The value is empty in every environment on purpose, because a URI may carry a password: provide it as an environment variable. The factory throws an `IllegalStateException` that names `REDIS_URI` while it is empty.
+
+```java
+{{#if has.jedis}}
+try ({{#if (eq (majorVersion (lookup versions "jedis.version")) "7")}}JedisPooled{{else}}RedisClient{{/if}} redis = RedisClients.fromConfig()) {
+    redis.set("greeting", "hello");
+    String value = redis.get("greeting");
+}
+{{else}}
+RedisClient client = RedisClients.fromConfig();
+try (StatefulRedisConnection<String, String> connection = client.connect()) {
+    RedisCommands<String, String> redis = connection.sync();
+    redis.set("greeting", "hello");
+    String value = redis.get("greeting");
+} finally {
+    client.shutdown();
+}
+{{/if}}
+```
+{{/if}}
+{{#if has.testcontainers}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+
+**Container tests.** Tests tagged `docker` start a throwaway database in a Docker container (Testcontainers). The default run and `-Psmoke` skip them; `./mvnw test -Pdocker -Denv=dev` runs only them and needs a Docker daemon (without Docker they are reported as skipped).
+{{/if}}
+{{/unless}}
+{{/if}}
+{{#if has.bdd}}
+
+**Cucumber.** No step definitions for the database are generated. Write your own steps in `tests.steps` that call a repository or client factory from the `db` package; keep the queries there, not in the steps.
+{{/if}}
+{{#unless has.relationalDb}}
+
+**Layer rule.** Tests call the factories in `{{project.basePackage}}.db`{{#if has.bdd}} through steps{{/if}}; the connection settings come from `core`, and assertions stay in the tests.
+{{/unless}}
 
 {{/if}}
 ## Test suites (Maven profiles)

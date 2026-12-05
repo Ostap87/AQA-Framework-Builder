@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.dbtc",
     "version": "0.1.0-SNAPSHOT",
-    "description": "JDBC with PostgreSQL in a Testcontainers container (docker profile) on JUnit 6 in a single-module project",
+    "description": "JDBC with PostgreSQL, MongoDB and Jedis, with Testcontainers container tests (docker profile) on JUnit 6 in a single-module project",
     "environments": [
       "dev",
       "stage"
@@ -28,6 +28,8 @@
     "db": [
       "jdbc",
       "postgresql",
+      "mongodb",
+      "jedis",
       "testcontainers"
     ],
     "assertions": [

@@ -1,4 +1,4 @@
-{{#if project.includeExamples}}{{#unless has.dbMigrations}}{{#unless has.bdd}}
+{{#if project.includeExamples}}{{#if has.relationalDb}}{{#unless has.dbMigrations}}{{#unless has.bdd}}
 package {{project.basePackage}}.tests.db.docker;
 
 import java.io.IOException;
@@ -50,4 +50,4 @@ final class ContainerSchema {
         }
     }
 }
-{{/unless}}{{/unless}}{{/if}}
+{{/unless}}{{/unless}}{{/if}}{{/if}}
