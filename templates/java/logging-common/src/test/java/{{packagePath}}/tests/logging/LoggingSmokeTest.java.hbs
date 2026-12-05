@@ -1,0 +1,136 @@
+package {{project.basePackage}}.tests.logging;
+
+{{#if has.jupiter}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{else}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.logging.LogLevels;
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.tests.support.TestLog;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.UUID;
+{{#if has.jupiter}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Isolated;
+{{else}}
+import org.testng.annotations.Test;
+{{/if}}
+
+/**
+ * Checks the logging set-up: the level comes from the configuration, {@code -Dlog.level} overrides it, and each test
+ * writes its own log file.
+ *
+{{#if has.jupiter}}
+ * {@code @Isolated}: the tests change a JVM-wide system property and a logger level, so no other test runs at the same
+ * time when parallel execution is switched on.
+{{else}}
+ * {@code singleThreaded = true}: the tests of this class never run at the same time, because they change a JVM-wide
+ * system property and a logger level. TestNG cannot keep other classes from running beside them, so if you run classes in
+ * parallel, put this class into a suite of its own.
+{{/if}}
+ */
+{{#if has.jupiter}}
+@Tag("smoke")
+@Isolated
+@DisplayName("Logging")
+class LoggingSmokeTest extends BaseTest {
+{{else}}
+@Test(groups = "smoke", singleThreaded = true)
+public class LoggingSmokeTest extends BaseTest {
+{{/if}}
+
+    private static final String LEVEL_KEY = "log.level";
+
+{{#if has.jupiter}}
+    @Test
+    @DisplayName("the log level comes from the configuration of the environment")
+    void levelComesFromTheEnvironmentConfig() {
+        assertEquals(Config.logLevel().toUpperCase(Locale.ROOT), LogLevels.currentLevel());
+    }
+
+    @Test
+    @DisplayName("-Dlog.level overrides the level of the environment file")
+    void systemPropertyOverridesTheFileLevel() {
+        String previous = overrideLevel("TRACE");
+        try {
+            assertEquals("TRACE", LogLevels.currentLevel());
+        } finally {
+            restoreLevel(previous);
+        }
+    }
+
+    @Test
+    @DisplayName("each test writes its own log file")
+    void eachTestWritesItsOwnLogFile() throws IOException {
+        String line = "log line " + UUID.randomUUID();
+        String previous = overrideLevel("INFO");
+        try {
+            log.info(line);
+        } finally {
+            restoreLevel(previous);
+        }
+        Path file = TestLog.currentFile();
+        assertTrue(Files.exists(file), file + " does not exist");
+        assertTrue(file.getFileName().toString().startsWith("LoggingSmokeTest.eachTestWritesItsOwnLogFile"), file.toString());
+        assertTrue(Files.readString(file).contains(line), file + " does not contain the line that this test logged");
+    }
+{{else}}
+    @Test(description = "the log level comes from the configuration of the environment")
+    public void levelComesFromTheEnvironmentConfig() {
+        assertEquals(LogLevels.currentLevel(), Config.logLevel().toUpperCase(Locale.ROOT));
+    }
+
+    @Test(description = "-Dlog.level overrides the level of the environment file")
+    public void systemPropertyOverridesTheFileLevel() {
+        String previous = overrideLevel("TRACE");
+        try {
+            assertEquals(LogLevels.currentLevel(), "TRACE");
+        } finally {
+            restoreLevel(previous);
+        }
+    }
+
+    @Test(description = "each test writes its own log file")
+    public void eachTestWritesItsOwnLogFile() throws IOException {
+        String line = "log line " + UUID.randomUUID();
+        String previous = overrideLevel("INFO");
+        try {
+            log.info(line);
+        } finally {
+            restoreLevel(previous);
+        }
+        Path file = TestLog.currentFile();
+        assertTrue(Files.exists(file), file + " does not exist");
+        assertTrue(file.getFileName().toString().startsWith("LoggingSmokeTest.eachTestWritesItsOwnLogFile"), file.toString());
+        assertTrue(Files.readString(file).contains(line), file + " does not contain the line that this test logged");
+    }
+{{/if}}
+
+    /** Sets {@code -Dlog.level} and applies it; returns the previous value of the property ({@code null} when it was not set). */
+    private static String overrideLevel(String level) {
+        String previous = System.getProperty(LEVEL_KEY);
+        System.setProperty(LEVEL_KEY, level);
+        LogLevels.apply();
+        return previous;
+    }
+
+    /** Puts the property back as it was and applies the level of the configuration again. */
+    private static void restoreLevel(String previous) {
+        if (previous == null) {
+            System.clearProperty(LEVEL_KEY);
+        } else {
+            System.setProperty(LEVEL_KEY, previous);
+        }
+        LogLevels.apply();
+    }
+}

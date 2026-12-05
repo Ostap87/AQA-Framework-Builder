@@ -43,7 +43,7 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 14,
-    "smokeTestsMax": 14
+    "smokeTestsMin": 17,
+    "smokeTestsMax": 17
   }
 }

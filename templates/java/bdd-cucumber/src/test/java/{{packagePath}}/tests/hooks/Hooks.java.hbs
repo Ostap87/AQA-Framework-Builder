@@ -1,6 +1,9 @@
 {{#if (or has.logging here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.hooks;
 
+{{#if has.logging}}
+import {{project.basePackage}}.tests.support.TestLog;
+{{/if}}
 {{#if has.multiWeb}}
 {{#if (or here.playwright here.selenium here.selenide)}}
 import {{project.basePackage}}.ui.BrowserSession;
@@ -43,14 +46,11 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 {{/if}}
 {{/unless}}
-{{#if has.logging}}
-import org.slf4j.MDC;
-{{/if}}
 
 /**
  * Cucumber hooks of this test module.
 {{#if has.logging}}
- * The running scenario's name goes into the logging context (see logback-test.xml).
+ * Each scenario writes its own log file, {@code target/logs/tests/<scenario>.log} (see logback-test.xml and {@code TestLog}).
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
  * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
@@ -64,17 +64,14 @@ import org.slf4j.MDC;
 public class Hooks {
 {{#if has.logging}}
 
-    /** MDC key read by logback-test.xml. */
-    private static final String TEST_NAME_KEY = "testName";
-
     @Before(order = 0)
-    public void putScenarioName(Scenario scenario) {
-        MDC.put(TEST_NAME_KEY, scenario.getName());
+    public void startTestLog(Scenario scenario) {
+        TestLog.start(scenario.getName());
     }
 
     @After(order = 0)
-    public void removeScenarioName() {
-        MDC.remove(TEST_NAME_KEY);
+    public void finishTestLog() {
+        TestLog.finish();
     }
 {{/if}}
 {{#if has.multiWeb}}

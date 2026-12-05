@@ -4,10 +4,12 @@ name: SLF4J + Logback
 summary:
   en: >-
     SLF4J 2 as the logging API with Logback 1.6 as the implementation, the default logging setup.
-    Logs go to the console and to target/logs, with the test name in the MDC.
+    Logs go to the console and to target/logs, one file per test, and the log level is set per environment
+    (log.level).
   uk: >-
     SLF4J 2 як API логування і Logback 1.6 як реалізація — налаштування логування за замовчуванням.
-    Логи пишуться в консоль і в target/logs, назва тесту передається через MDC.
+    Логи пишуться в консоль і в target/logs, окремий файл на кожен тест, а рівень логування задається для
+    кожного середовища (log.level).
 details:
   en: >-
     Why chosen: SLF4J is the common logging facade, and Logback 1.6 is the current line (1.5 is
@@ -43,6 +45,7 @@ versions:
         scope: compile
 templates:
   - logging-logback
+  - logging-common
 verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml

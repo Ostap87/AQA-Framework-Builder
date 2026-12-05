@@ -1,0 +1,106 @@
+package {{project.basePackage}}.tests.support;
+
+{{#unless has.log4j2}}
+import ch.qos.logback.classic.ClassicConstants;
+{{/unless}}
+import {{project.basePackage}}.core.logging.LogLevels;
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+{{#unless has.junit5}}
+import io.qameta.allure.AttachmentOptions;
+{{/unless}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+{{/if}}
+import java.nio.file.Path;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+
+/**
+ * The log of one test: {@code target/logs/tests/<test name>.log}. The runner integrations call {@link #start} before
+ * a test (or scenario) and {@link #finish()} after it.
+ *
+ * <p>{@code start} puts two keys into the MDC of the current thread: {@value #TEST_NAME_KEY}, shown in every log line, and
+ * {@value #TEST_LOG_FILE_KEY}, the file that the per-test appender of the logging configuration writes to. A retried or
+ * repeated test gets {@code -2}, {@code -3} and so on (see {@link ArtifactPaths}).
+ */
+public final class TestLog {
+
+    /** MDC key with the name of the running test, read by the log pattern. */
+    public static final String TEST_NAME_KEY = "testName";
+
+    /** MDC key with the path of the log file of the running test, read by the per-test appender. */
+    public static final String TEST_LOG_FILE_KEY = "testLogFile";
+
+    private static final Logger LOG = LoggerFactory.getLogger("testlog");
+    private static volatile boolean levelsApplied;
+
+    private TestLog() {
+    }
+
+    /** Starts the log of {@code testName} on the current thread; the configured log level is applied once per JVM. */
+    public static void start(String testName) {
+        applyLevelsOnce();
+        MDC.put(TEST_NAME_KEY, testName);
+        MDC.put(TEST_LOG_FILE_KEY, ArtifactPaths.next("logs/tests", testName, "log").toString());
+    }
+
+    /** The log file of the test running on the current thread. */
+    public static Path currentFile() {
+        String file = MDC.get(TEST_LOG_FILE_KEY);
+        if (file == null) {
+            throw new IllegalStateException("No test log is running on this thread: TestLog.start was not called");
+        }
+        return Path.of(file);
+    }
+
+    /**
+     * Ends the log of the current test: closes its file{{#if has.allure}}, attaches it to the Allure report as "Test log"{{/if}}
+     * and clears the MDC keys. Without a started log it does nothing.
+     */
+    public static void finish() {
+        String file = MDC.get(TEST_LOG_FILE_KEY);
+        try {
+            if (file != null) {
+{{#unless has.log4j2}}
+                // Logback closes the per-test file when it sees this marker, so open files do not pile up.
+                LOG.info(ClassicConstants.FINALIZE_SESSION_MARKER, "End of the test log");
+{{/unless}}
+{{#if has.allure}}
+                attach(Path.of(file));
+{{/if}}
+            }
+        } finally {
+            MDC.remove(TEST_LOG_FILE_KEY);
+            MDC.remove(TEST_NAME_KEY);
+        }
+    }
+{{#if has.allure}}
+
+    private static void attach(Path file) {
+        try (InputStream content = Files.newInputStream(file)) {
+{{#if has.junit5}}
+            Allure.addAttachment("Test log", "text/plain", content, "log");
+{{else}}
+            Allure.attachment("Test log", "text/plain", content, AttachmentOptions.withFileExtension("log"));
+{{/if}}
+        } catch (IOException e) {
+            LOG.warn("Could not attach the test log {} to the report: {}", file, e.toString());
+        }
+    }
+{{/if}}
+
+    private static void applyLevelsOnce() {
+        if (!levelsApplied) {
+            synchronized (TestLog.class) {
+                if (!levelsApplied) {
+                    LogLevels.apply();
+                    levelsApplied = true;
+                }
+            }
+        }
+    }
+}

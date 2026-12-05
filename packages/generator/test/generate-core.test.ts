@@ -446,7 +446,7 @@ describe('generate — includeExamples: false (core only)', () => {
     expect(baseTest).toContain('@ExtendWith(TestNameMdcExtension.class)');
     expect(baseTest).not.toContain('BeforeAll');
     const testngBase = text(withoutExamples('single', { runner: ['testng'] }), `${SRC_TEST}/tests/BaseTest.java`);
-    expect(testngBase).toContain('MDC.put(TEST_NAME_KEY');
+    expect(testngBase).toContain('TestLog.start(');
     expect(testngBase).not.toContain('BeforeClass');
   });
 });

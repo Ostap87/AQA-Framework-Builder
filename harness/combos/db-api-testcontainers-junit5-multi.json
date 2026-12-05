@@ -43,7 +43,7 @@
     "ci": []
   },
   "expect": {
-    "smokeTestsMin": 30,
+    "smokeTestsMin": 48,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

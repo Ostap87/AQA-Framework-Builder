@@ -4,6 +4,7 @@ package {{project.basePackage}}.tests;
 import {{project.basePackage}}.core.DemoSut;
 {{/if}}
 {{#if has.logging}}
+import {{project.basePackage}}.tests.support.TestLog;
 import java.lang.reflect.Method;
 {{/if}}
 import java.util.function.Consumer;
@@ -13,7 +14,6 @@ import org.assertj.core.api.SoftAssertions;
 {{#if has.logging}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 {{/if}}
@@ -39,9 +39,6 @@ import org.testng.asserts.SoftAssert;
 public abstract class BaseTest {
 {{#if has.logging}}
 
-    /** MDC key read by logback-test.xml. */
-    public static final String TEST_NAME_KEY = "testName";
-
     protected final Logger log = LoggerFactory.getLogger(getClass());
 {{/if}}
 {{#if project.includeExamples}}
@@ -58,12 +55,12 @@ public abstract class BaseTest {
 
     @BeforeMethod(alwaysRun = true)
     public void putTestName(Method method) {
-        MDC.put(TEST_NAME_KEY, getClass().getSimpleName() + "." + method.getName());
+        TestLog.start(getClass().getSimpleName() + "." + method.getName());
     }
 
     @AfterMethod(alwaysRun = true)
     public void removeTestName() {
-        MDC.remove(TEST_NAME_KEY);
+        TestLog.finish();
     }
 {{/if}}
 {{#if has.assertj}}

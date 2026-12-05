@@ -76,6 +76,16 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.logging}}
+    /**
+     * The log level of this project's loggers ({@code log.level}, environment variable {@code LOG_LEVEL}): TRACE, DEBUG, INFO,
+     * WARN, ERROR or OFF. The default is INFO; the environment files set DEBUG for the default environment ({{defaultEnv}}) and INFO for the others.
+     */
+    public static String logLevel() {
+        return ConfigLoader.get("log.level", "INFO");
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

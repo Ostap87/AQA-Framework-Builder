@@ -631,9 +631,23 @@ Serenity report.{{/if}}
 
 ## Logging
 
-SLF4J with Logback. Test logs go to the console and to `target/logs/run.log` of the module that runs the tests,
-each line with the name of the running test (MDC key `testName`). Configure it in
+SLF4J with Logback. Test logs go to the console, to `target/logs/run.log` (the whole run, overwritten on each run) and to
+one file per test, `target/logs/tests/<test name>.log`, in the module that runs the tests. Each line shows the name of
+the running test (MDC key `testName`). A retried or repeated test gets `-2`, `-3`, ... after its name, so every attempt keeps its
+log. Lines logged while no test runs go to `target/logs/outside-tests.log`. Configure the appenders in
 `src/test/resources/logback-test.xml`.
+{{#if has.allure}}
+
+Each test's log is attached to the Allure report as "Test log".
+{{/if}}
+
+The runner integration (`tests.support.TestLog`, called from {{#if has.bdd}}the Cucumber hooks{{else if has.testng}}`BaseTest`{{else}}`TestNameMdcExtension`{{/if}}) starts and finishes the log of each test{{#if has.bdd}} or scenario{{/if}}. In your own
+tests call `TestLog.start(name)` and `TestLog.finish()` the same way.
+
+**Log level per environment.** The level of the loggers of `{{project.basePackage}}` is the configuration key `log.level`
+(TRACE, DEBUG, INFO, WARN, ERROR or OFF). `config/{{defaultEnv}}` sets DEBUG and the other environments INFO; the usual order applies, so
+`-Dlog.level=TRACE` or the environment variable `LOG_LEVEL` overrides the file. `LogLevels.apply()` (in `core.logging`) reads it once
+per JVM, at the first test, and `LoggingSmokeTest` checks it. Loggers of libraries keep the level of `logback-test.xml`.
 {{/if}}
 {{#if has.allure}}
 

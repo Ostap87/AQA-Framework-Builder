@@ -1,0 +1,39 @@
+package {{project.basePackage}}.core.logging;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import {{project.basePackage}}.core.config.Config;
+import java.util.Locale;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Applies the configured log level ({@code log.level}, see {@link Config#logLevel()}) to the logger of this project's
+ * base package, so the level can differ per environment ({@code config/<env>}) and per run ({@code -Dlog.level=TRACE}).
+ * Loggers of libraries keep the level of logback-test.xml.
+ */
+public final class LogLevels {
+
+    private static final String LOGGER_NAME = "{{project.basePackage}}";
+
+    private LogLevels() {
+    }
+
+    /** Sets the level of the base package logger to {@link Config#logLevel()}. It can be called again: the latest value wins. */
+    public static void apply() {
+        String name = Config.logLevel().trim();
+        Level level = Level.toLevel(name, null);
+        if (level == null) {
+            throw new IllegalStateException("Unknown log level '" + name + "' in log.level: use TRACE, DEBUG, INFO, WARN, ERROR or OFF");
+        }
+        logger().setLevel(level);
+    }
+
+    /** The effective level of the base package logger, in upper case. */
+    public static String currentLevel() {
+        return logger().getEffectiveLevel().toString().toUpperCase(Locale.ROOT);
+    }
+
+    private static Logger logger() {
+        return (Logger) LoggerFactory.getLogger(LOGGER_NAME);
+    }
+}
