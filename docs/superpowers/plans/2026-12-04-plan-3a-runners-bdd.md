@@ -17,7 +17,7 @@ Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is t
 - **3a (this plan):** steps 2–3 — JUnit 5, Approach step, Cucumber, Serenity; `warnWith` constraint.
 - **3b:** step 4 (this split: see plan-3b-web) — multi-select web engines, Selenide, web extras.
 - **3b2 (done 2026-12-04):** step 6 API clients + JSON + extras. Next: 3c.
-- **3c:** step 8 Database, step 10 test data, step 11 configuration & DI (incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
+- **3c (Database done 2026-12-05):** step 8 Database (Spring-free JDBC, Jdbi, MyBatis, Hibernate, migrations, Testcontainers, MongoDB, Redis). Next: 3c2 — steps 10 + 11 (test data, configuration & DI, incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG) and the test-data rules; then 3d.
 - **3d:** steps 9, 12, 13, 14, 16 — assertions, Log4j 2, report options, utilities, patterns.
 - **3e:** step 17 — VCS hosting, Jenkins and code-quality options.
 - **3f:** wizard features A1 ADRs, A2 starters, A3 comparison, A5 complexity, C1 freshness badge.
@@ -25,7 +25,7 @@ Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is t
 Additions accepted 2026-12-04 (from a review of colleagues' framework layouts and tool maps):
 
 - **3b:** Playwright page objects use role-first locators (`getByRole` / `getByLabel`) instead of CSS ids; the demo SUT gets the labels and roles this needs. Selenium keeps ids/CSS (no role locator API).
-- **3c:** test data rules — data factories prefix generated IDs with a run id (no two tests share a record), a teardown registry deletes entities created through the API, and the generated README states both rules.
+- **3c2:** test data rules — data factories prefix generated IDs with a run id (no two tests share a record), a teardown registry deletes entities created through the API, and the generated README states both rules.
 - **3d:** close the gap with decisions 13.2 — Playwright trace (and video) kept for failed tests; templates have no tracing yet. Check how it combines with step 14 retries (JUnit Pioneer, Surefire `rerunFailingTestsCount`); "trace on first retry" is a Playwright Test (TypeScript) setting with no Java equivalent, so it is done manually or not at all.
 - **3d:** new option — generated `AGENTS.md` (plus a `CLAUDE.md` that points to it) with rules for AI assistants built from the selection: layers, no assertions in page objects, `@smoke` tagging, secrets only in env, the `mvnw -Psmoke -Denv=` commands. Guidance only; CI stays the real gate.
 - Not taken: a separate e2e (UI+API) layer, non-Java tools (excluded by decisions.md), Gauge, TestingBot/TestGrid (Release 2 at most), Mockoon, Checkov.
