@@ -1,0 +1,220 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { defaultSelection, resolve } from '@fb/engine';
+import type { Catalog, Option, ProjectInfo, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import type { TemplateSource } from '../src/template-source.ts';
+
+const TEMPLATES = join(import.meta.dirname, '../../../templates/java');
+const META = { generatorVersion: '0.1.0' };
+
+const project: ProjectInfo = {
+  name: 'Demo Tests',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Automated tests for the demo product',
+  environments: ['dev', 'stage'],
+  includeExamples: true,
+};
+
+function fsSource(root: string): TemplateSource {
+  return {
+    list(folder) {
+      const dir = join(root, folder);
+      if (!existsSync(dir)) return [];
+      return (readdirSync(dir, { recursive: true }) as string[])
+        .filter((name) => statSync(join(dir, name)).isFile())
+        .map((name) => `${folder}/${name.split(sep).join('/')}`)
+        .sort();
+    },
+    read(path) {
+      return readFileSync(join(root, path), 'utf8');
+    },
+  };
+}
+
+function withFiles(base: TemplateSource, files: Record<string, string>): TemplateSource {
+  return {
+    list: (folder) => [...base.list(folder), ...Object.keys(files).filter((p) => p.startsWith(`${folder}/`))].sort(),
+    read: (path) => files[path] ?? base.read(path),
+  };
+}
+
+let catalog: Catalog;
+let templates: TemplateSource;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+  templates = fsSource(TEMPLATES);
+});
+
+const text = (tree: FileTree, path: string): string => {
+  const entry = tree.get(path);
+  if (!entry) throw new Error(`missing ${path}; have:\n${[...tree.keys()].join('\n')}`);
+  if (typeof entry.content !== 'string') throw new Error(`${path} is binary`);
+  return entry.content;
+};
+
+function treeOf(structure: 'single' | 'multi', choices: Record<string, string[]> = {}): FileTree {
+  const base = defaultSelection(catalog, project);
+  const selection: Selection = { ...base, structure, choices: { ...base.choices, ...choices } };
+  return generate(resolve(catalog, selection), templates, META);
+}
+
+const CORE_MULTI = 'framework/framework-core/src/main/java/com/example/demo/core/data';
+const CORE_SINGLE = 'src/main/java/com/example/demo/core/data';
+
+describe('Test data and Configuration steps', () => {
+  it('the step order is build, runner, approach, web, api, db, assertions, data, config, logging, reports, ci', () => {
+    const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
+    expect(ordered).toEqual([
+      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'ci',
+    ]);
+    const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
+    expect(order).toMatchObject({ db: 6, assertions: 7, data: 8, config: 9, logging: 10, reports: 11, ci: 12 });
+  });
+
+  it('both steps are optional multi-select steps with en and uk titles', () => {
+    const data = catalog.steps.find((s) => s.id === 'data');
+    const config = catalog.steps.find((s) => s.id === 'config');
+    expect(data).toMatchObject({ select: 'multi', required: false, title: { en: 'Test data', uk: 'Тестові дані' } });
+    expect(config).toMatchObject({
+      select: 'multi',
+      required: false,
+      title: { en: 'Configuration & DI', uk: 'Конфігурація та DI' },
+    });
+  });
+
+  it('the catalog version is 2026.12.5', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.5');
+  });
+});
+
+describe('core test-data classes (R-P7: generated for every project)', () => {
+  it('defaults-multi: core/data classes in framework-core, the two data tests in every tests module', () => {
+    const tree = treeOf('multi');
+    for (const name of ['RunId', 'TestDataFactory', 'TeardownRegistry']) {
+      expect(tree.has(`${CORE_MULTI}/${name}.java`), name).toBe(true);
+    }
+    const tests = [...tree.keys()].filter((p) => /\/tests\/data\/(TestDataFactoryTest|TeardownRegistryTest)\.java$/.test(p));
+    expect(tests.length).toBeGreaterThanOrEqual(2);
+    expect(tests.every((p) => p.includes('-tests/'))).toBe(true);
+    expect(tests.some((p) => p.endsWith('TestDataFactoryTest.java'))).toBe(true);
+    expect(tests.some((p) => p.endsWith('TeardownRegistryTest.java'))).toBe(true);
+  });
+
+  it('single-module: main classes and the tests land in the one module', () => {
+    const tree = treeOf('single');
+    for (const name of ['RunId', 'TestDataFactory', 'TeardownRegistry']) expect(tree.has(`${CORE_SINGLE}/${name}.java`)).toBe(true);
+    for (const name of ['TestDataFactoryTest', 'TeardownRegistryTest']) {
+      expect(tree.has(`src/test/java/com/example/demo/tests/data/${name}.java`), name).toBe(true);
+    }
+  });
+
+  it('exposes the agreed API', () => {
+    const tree = treeOf('single');
+    const runId = text(tree, `${CORE_SINGLE}/RunId.java`);
+    expect(runId).toContain('package com.example.demo.core.data;');
+    expect(runId).toContain('public static String value()');
+    expect(runId).toContain('static String compute(');
+    expect(runId).toContain('"run.id"');
+    const factory = text(tree, `${CORE_SINGLE}/TestDataFactory.java`);
+    expect(factory).toContain('public static String uniqueId(String entity)');
+    expect(factory).toContain('public static DemoUser user()');
+    expect(factory).toContain('record DemoUser(String id, String name, String email)');
+    expect(factory).toContain('AtomicLong');
+    const registry = text(tree, `${CORE_SINGLE}/TeardownRegistry.java`);
+    expect(registry).toContain('void register(String description, ThrowingRunnable action)');
+    expect(registry).toContain('void cleanup()');
+    expect(registry).toContain('public static TeardownRegistry forCurrentThread()');
+    expect(registry).toContain('void run() throws Exception');
+  });
+
+  it('the data tests are tagged smoke: JUnit @Tag, TestNG groups', () => {
+    const junit = treeOf('single');
+    for (const name of ['TestDataFactoryTest', 'TeardownRegistryTest']) {
+      const src = text(junit, `src/test/java/com/example/demo/tests/data/${name}.java`);
+      expect(src).toContain('@Tag("smoke")');
+      expect(src).toContain('org.junit.jupiter');
+    }
+    const testng = treeOf('single', { runner: ['testng'] });
+    for (const name of ['TestDataFactoryTest', 'TeardownRegistryTest']) {
+      const src = text(testng, `src/test/java/com/example/demo/tests/data/${name}.java`);
+      expect(src).toContain('groups = "smoke"');
+      expect(src).toContain('org.testng');
+      expect(src).not.toContain('org.junit');
+    }
+  });
+
+  it('the README has a "Test data rules" section', () => {
+    const readme = text(treeOf('single'), 'README.md');
+    expect(readme).toContain('## Test data rules');
+    expect(readme).toContain('TestDataFactory.uniqueId');
+    expect(readme).toContain('TeardownRegistry');
+    expect(readme).toContain('-Drun.id=');
+  });
+});
+
+describe('Review Focus 1: a selection without data and config keys', () => {
+  it('generates the old file set plus only the new data files', () => {
+    const withoutKeys = treeOf('multi');
+    const explicitEmpty = treeOf('multi', { data: [], config: [] });
+    expect([...withoutKeys.keys()].sort()).toEqual([...explicitEmpty.keys()].sort());
+    const added = [...withoutKeys.keys()].filter((p) => /\/core\/data\/|\/tests\/data\//.test(p));
+    expect(added.length).toBeGreaterThan(0);
+    // The new files are exactly the main classes and the two tests (per tests module).
+    for (const p of added) expect(p).toMatch(/(RunId|TestDataFactory|TeardownRegistry|TestDataFactoryTest|TeardownRegistryTest)\.java$/);
+  });
+
+  it('a saved selection with no data / config keys still resolves', () => {
+    const base = defaultSelection(catalog, project);
+    const choices = { ...base.choices };
+    delete choices['data'];
+    delete choices['config'];
+    expect(() => resolve(catalog, { ...base, choices })).not.toThrow();
+  });
+});
+
+describe('flags testData and dataSources', () => {
+  const synth = (id: string, step: string): Option => ({
+    id,
+    step,
+    name: id,
+    summary: { en: 'Synthetic.', uk: 'Синтетична.' },
+    details: { en: 'Synthetic.', uk: 'Синтетична.' },
+    status: 'active',
+    pricing: { model: 'free' },
+    license: { spdx: 'Apache-2.0' },
+    depth: 'dependency',
+    module: 'core',
+    versions: [{ label: 'current', version: '1.0.0', artifacts: [] }],
+    verifiedAt: '2026-12-05',
+    sourceUrls: ['https://example.com'],
+  });
+
+  /** A tree whose option `id` is selected, with a probe template that prints the two flags. */
+  function probe(id: string, step: string): string {
+    const withOption: Catalog = { ...catalog, options: [...catalog.options, { ...synth(id, step), templates: ['probe'] }] };
+    const base = defaultSelection(withOption, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, [step]: [id] } };
+    const files = { 'probe/PROBE.txt.hbs': 'testData={{#if has.testData}}yes{{else}}no{{/if}} dataSources={{#if has.dataSources}}yes{{else}}no{{/if}}' };
+    const tree = generate(resolve(withOption, selection), withFiles(templates, files), META);
+    return text(tree, 'PROBE.txt');
+  }
+
+  it.each(['datafaker', 'instancio', 'easy-random'])('%s sets testData only', (id) => {
+    expect(probe(id, 'data')).toBe('testData=yes dataSources=no');
+  });
+
+  it.each(['data-json', 'data-yaml', 'data-csv', 'data-excel'])('%s sets dataSources only', (id) => {
+    expect(probe(id, 'data')).toBe('testData=no dataSources=yes');
+  });
+
+  it('no data option sets neither flag', () => {
+    expect(probe('dotenv', 'config')).toBe('testData=no dataSources=no');
+  });
+});

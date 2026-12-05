@@ -1,0 +1,61 @@
+package {{project.basePackage}}.tests.data;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertSame;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
+
+import {{project.basePackage}}.core.data.TeardownRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import org.testng.annotations.Test;
+
+/** Checks that cleanup runs newest first and that one failing action does not stop the others. */
+public class TeardownRegistryTest {
+
+    @Test(groups = "smoke", description = "runs the actions last-in, first-out")
+    public void runsLastInFirstOut() {
+        List<String> order = new ArrayList<>();
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("first", () -> order.add("first"));
+        registry.register("second", () -> order.add("second"));
+        registry.register("third", () -> order.add("third"));
+        registry.cleanup();
+        assertEquals(order, List.of("third", "second", "first"));
+    }
+
+    @Test(groups = "smoke", description = "a failing action does not stop the others and the error is reported")
+    public void failingActionDoesNotStopOthers() {
+        List<String> order = new ArrayList<>();
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("first", () -> order.add("first"));
+        registry.register("broken", () -> {
+            throw new IllegalStateException("boom");
+        });
+        registry.register("third", () -> order.add("third"));
+        AssertionError error = expectThrows(AssertionError.class, registry::cleanup);
+        assertEquals(order, List.of("third", "first"));
+        assertTrue(error.getMessage().contains("broken"));
+        assertTrue(error.getCause() instanceof IllegalStateException);
+    }
+
+    @Test(groups = "smoke", description = "later failures are suppressed and the registry is empty afterwards")
+    public void reportsAllFailuresAndEmpties() {
+        TeardownRegistry registry = new TeardownRegistry();
+        registry.register("one", () -> {
+            throw new IllegalStateException("one");
+        });
+        registry.register("two", () -> {
+            throw new IllegalStateException("two");
+        });
+        AssertionError error = expectThrows(AssertionError.class, registry::cleanup);
+        assertTrue(error.getMessage().contains("two"));
+        assertEquals(error.getSuppressed().length, 1);
+        registry.cleanup();
+    }
+
+    @Test(groups = "smoke", description = "forCurrentThread returns the same registry on one thread")
+    public void currentThreadRegistryIsStable() {
+        assertSame(TeardownRegistry.forCurrentThread(), TeardownRegistry.forCurrentThread());
+    }
+}

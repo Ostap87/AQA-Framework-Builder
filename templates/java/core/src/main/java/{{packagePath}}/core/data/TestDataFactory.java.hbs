@@ -1,0 +1,35 @@
+package {{project.basePackage}}.core.data;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Creates test data that is unique per run and per call, so that tests can run in parallel and in several runs
+ * against one system without clashing. Every identifier starts with {@link RunId#value()}.
+ */
+public final class TestDataFactory {
+
+    private static final AtomicLong SEQUENCE = new AtomicLong();
+
+    private TestDataFactory() {
+    }
+
+    /** A demo user, as the generated examples use it. */
+    public record DemoUser(String id, String name, String email) {
+    }
+
+    /** {@code <runId>-<entity>-<n>}, where {@code n} counts the calls in this JVM. */
+    public static String uniqueId(String entity) {
+        return idOf(entity, SEQUENCE.incrementAndGet());
+    }
+
+    /** A new demo user with a unique id; the name and the e-mail address are derived from that id's number. */
+    public static DemoUser user() {
+        long n = SEQUENCE.incrementAndGet();
+        String id = idOf("user", n);
+        return new DemoUser(id, "User " + n, id + "@example.test");
+    }
+
+    private static String idOf(String entity, long n) {
+        return RunId.value() + "-" + entity + "-" + n;
+    }
+}

@@ -398,6 +398,24 @@ try (StatefulRedisConnection<String, String> connection = client.connect()) {
 {{/unless}}
 
 {{/if}}
+## Test data rules
+
+Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs
+against one system without depending on each other. The classes are in `{{project.basePackage}}.core.data`.
+
+- **Unique values.** Never hard-code names, e-mail addresses or ids that the system requires to be unique. Call
+  `TestDataFactory.uniqueId("order")` or `TestDataFactory.user()`: every value starts with the run id
+  (`RunId.value()`) and ends with a counter, so two tests of one run, and two runs, get different values.
+- **Run id.** By default the run id is a timestamp plus four random characters. Set it with `-Drun.id=<value>`
+  (for example the CI build number) to find the data of one run in the system under test.
+- **Own the data.** A test creates its data in the test, not in a shared fixture, and never relies on data
+  that another test created.
+- **Clean up.** Register how to delete each created record with
+  `TeardownRegistry.forCurrentThread().register("description", () -> ...)` and call `cleanup()` in the after-hook.
+  The actions run newest first, also when the test failed; one failing action does not stop the others, and all
+  failures are reported together.
+- **Layers.** The data classes are in `core`; assertions stay in the tests.
+
 ## Test suites (Maven profiles)
 
 | Command | Runs |
