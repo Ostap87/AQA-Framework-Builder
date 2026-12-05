@@ -11,10 +11,13 @@
 // - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
-//     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true }
+//     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
+//   With `docker` (Testcontainers tests tagged docker), the default run must not run any container test, and with
+//   HARNESS_DOCKER=1 (needs a Docker daemon; CI sets it on Linux only) a further run `test -Pdocker -Denv=dev` must pass
+//   and execute at least one test (skipped tests do not count). Without HARNESS_DOCKER it prints that the docker run was skipped.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve as resolvePath } from 'node:path';
@@ -28,9 +31,11 @@ const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
 const MAVEN_GOALS_FULL = ['-B', '-q', 'test', '-Denv=dev'];
-const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke']);
+const MAVEN_GOALS_DOCKER = ['-B', '-q', 'test', '-Pdocker', '-Denv=dev'];
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker']);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
+const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
 
 /** Major version printed by `<javaBin> -version`, or undefined if it cannot run. */
 function javaMajor(javaBin) {
@@ -138,13 +143,32 @@ async function runCombo(name) {
   if (expect.smokeTestsMax !== undefined && smoke > expect.smokeTestsMax) {
     return fail(`the smoke run executed ${smoke} tests, expected at most ${expect.smokeTestsMax}`);
   }
-  if (expect.fullRunExceedsSmoke) {
+  // Tests tagged docker never run in the smoke run or in the default run, not even as skipped tests.
+  const containerTestsRan = () => reportedSuites(projectDir).some((f) => /ContainerTest/.test(f));
+  if (expect.docker && containerTestsRan()) return fail('the smoke run ran a container test (tagged docker)');
+  if (expect.fullRunExceedsSmoke || expect.docker) {
     clearSurefireReports(projectDir);
     const full = await mvnw(MAVEN_GOALS_FULL);
     if (full.code !== 0) return mavenFailure(full, 'run without profile');
     const all = executedTests(projectDir);
     counts.push(`no profile: ${all} tests`);
-    if (all <= smoke) return fail(`the run without profile executed ${all} tests, not more than the smoke run (${smoke})`);
+    if (expect.fullRunExceedsSmoke && all <= smoke) {
+      return fail(`the run without profile executed ${all} tests, not more than the smoke run (${smoke})`);
+    }
+    if (expect.docker && containerTestsRan()) return fail('the run without profile ran a container test (tagged docker)');
+  }
+  if (expect.docker) {
+    if (RUN_DOCKER) {
+      clearSurefireReports(projectDir);
+      const docker = await mvnw(MAVEN_GOALS_DOCKER);
+      if (docker.code !== 0) return mavenFailure(docker, 'docker run');
+      const ran = executedTests(projectDir);
+      counts.push(`docker: ${ran} tests`);
+      if (ran < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
   }
   return { result: 'PASS', note: counts.join(', ') };
 }
@@ -159,8 +183,8 @@ function expectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
-    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  for (const key of ['fullRunExceedsSmoke', 'docker']) {
+    if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
 }
@@ -178,6 +202,11 @@ function surefireReportDirs(dir) {
     }
   }
   return found;
+}
+
+/** File names of the Surefire XML reports (TEST-*.xml) of every module of `projectDir`. */
+function reportedSuites(projectDir) {
+  return surefireReportDirs(projectDir).flatMap((dir) => readdirSync(dir).filter((f) => /^TEST-.*\.xml$/.test(f)));
 }
 
 /** Tests executed (run minus skipped) according to the Surefire XML reports of every module of `projectDir`. */

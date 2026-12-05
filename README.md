@@ -89,6 +89,11 @@ API combos include `api-only-multi`, `api-clients-junit6-multi`,
 `playwright-api-junit6-multi`, `bdd-cucumber-okhttp-junit6-single`, `bdd-cucumber-junit6-playwright-api-multi` and
 `bdd-cucumber-testng-api-single`.
 
+`"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
+must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs
+`test -Pdocker -Denv=dev`, which must execute at least one test. Without the variable it prints
+`docker run skipped (HARNESS_DOCKER not set)`. Locally without Docker, `-Pdocker` reports the container tests as skipped.
+
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.

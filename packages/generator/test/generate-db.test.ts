@@ -716,3 +716,167 @@ describe('Liquibase migrations', () => {
     expect(smoke.match(/DemoDatabase\.ensureSchema\(/g)).toHaveLength(2);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Testcontainers and the docker profile (Task 6)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe('Testcontainers', () => {
+  const MODULES = ['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql'] as const;
+  const directOf = (tree: FileTree): string[] =>
+    (pomXml(text(tree, 'pom.xml')).dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+
+  type Cfg = Record<string, unknown>;
+  const profileConfig = (xml: string, id: string): Cfg | undefined => {
+    const profiles = pomXml(xml).profiles.profile as { id: string; build?: { pluginManagement: { plugins: { plugin: { configuration: Cfg }[] } } } }[];
+    return profiles.find((p) => p.id === id)?.build?.pluginManagement.plugins.plugin[0]?.configuration;
+  };
+
+  it('testcontainers alone is disabled; it needs a relational driver', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['testcontainers'] } };
+    expect(validateSelection(catalog, selection).map((i) => [i.code, i.optionId])).toContainEqual(['SELECTED_DISABLED', 'testcontainers']);
+    expect(evaluate(catalog, selection)['testcontainers']?.state).toBe('disabled');
+    const withDriver = evaluate(catalog, { ...selection, choices: { ...selection.choices, db: ['jdbc', 'postgresql'] } });
+    expect(withDriver['testcontainers']?.state).not.toBe('disabled');
+  });
+
+  it('declares 2.0.5 (current) and 1.21.4 (previous); hidden modules mirror the variants', () => {
+    const tc = catalog.options.find((o) => o.id === 'testcontainers')!;
+    expect(tc.versions.map((v) => [v.label, v.version])).toEqual([
+      ['current', '2.0.5'],
+      ['previous', '1.21.4'],
+    ]);
+    const ids = (o: Option, label: string) => o.versions.find((v) => v.label === label)!.artifacts.map((a) => a.artifactId);
+    const expected: Record<string, [string, string]> = {
+      postgresql: ['testcontainers-postgresql', 'postgresql'],
+      mysql: ['testcontainers-mysql', 'mysql'],
+      mariadb: ['testcontainers-mariadb', 'mariadb'],
+      oracle: ['testcontainers-oracle-free', 'oracle-free'],
+      mssql: ['testcontainers-mssqlserver', 'mssqlserver'],
+    };
+    for (const m of MODULES) {
+      const o = catalog.options.find((x) => x.id === `testcontainers-${m}`)!;
+      expect(o.status, m).toBe('hidden');
+      expect(o.versions.map((v) => [v.label, v.version]), m).toEqual(tc.versions.map((v) => [v.label, v.version]));
+      expect(ids(o, 'current'), m).toEqual([expected[m]![0]]);
+      expect(ids(o, 'previous'), m).toEqual([expected[m]![1]]);
+    }
+  });
+
+  it('adds the core artifact and the module of each selected driver as dependencies, never the BOM', () => {
+    const direct = directOf(dbTree('single', ['jdbc', 'postgresql', 'mariadb', 'testcontainers']).tree);
+    expect(direct).toEqual(expect.arrayContaining(['testcontainers', 'testcontainers-postgresql', 'testcontainers-mariadb']));
+    expect(direct).not.toContain('testcontainers-mysql');
+    expect(direct).not.toContain('testcontainers-bom');
+  });
+
+  it('the 1.x line uses the module ids without the prefix', () => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = { ...base, structure: 'single', choices: { ...base.choices, web: [], api: [], db: ['jdbc', 'postgresql', 'testcontainers'] } };
+    const resolved = resolve(catalog, selection, { testcontainers: 'previous', 'testcontainers-postgresql': 'previous' });
+    const direct = directOf(generate(resolved, templates, META));
+    expect(direct).toEqual(expect.arrayContaining(['testcontainers', 'postgresql']));
+    expect(direct).not.toContain('testcontainers-postgresql');
+  });
+
+  it('pins slf4j-api in dependencyManagement without declaring it (Testcontainers 2.x brings 1.7.36, Hikari 2.0.17)', () => {
+    const pom = pomXml(text(dbTree('single', ['jdbc', 'postgresql', 'testcontainers'], { logging: [] }).tree, 'pom.xml'));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string }[];
+    expect(managed.some((d) => d.artifactId === 'slf4j-api')).toBe(true);
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(direct).not.toContain('slf4j-api');
+  });
+
+  describe('JUnit 6, single module', () => {
+    let tree: FileTree;
+    beforeAll(() => {
+      tree = dbTree('single', ['jdbc', 'postgresql', 'testcontainers']).tree;
+    });
+
+    it('PostgresqlContainerTest is tagged docker, guards on Docker and has no smoke tag', () => {
+      const t = text(tree, `${TEST}/tests/db/docker/PostgresqlContainerTest.java`);
+      expect(t).toContain('@Tag("docker")');
+      expect(t).not.toContain('@Tag("smoke")');
+      expect(t).toContain('DockerClientFactory.instance().isDockerAvailable()');
+      expect(t).toContain('Assumptions.assumeTrue(');
+      expect(t).toContain('"Docker is not available"');
+      expect(t).toContain('JdbcUserRepository');
+      expect(t).not.toContain('org.testcontainers.junit');
+    });
+
+    it('only the selected driver gets a container test', () => {
+      expect([...tree.keys()].filter((p) => p.endsWith('ContainerTest.java'))).toEqual([
+        `${TEST}/tests/db/docker/PostgresqlContainerTest.java`,
+      ]);
+    });
+
+    it('without migrations the schema comes from a portable test resource', () => {
+      const sql = text(tree, 'src/test/resources/db/container-schema.sql');
+      expect(sql).toContain('CREATE TABLE users');
+      expect(sql).toContain("'demo-user'");
+      expect(sql).not.toMatch(/MERGE|IF NOT EXISTS|BOOLEAN/);
+    });
+
+    it('the POM has the docker profile (groups docker); smoke keeps groups smoke; the default run excludes docker', () => {
+      const xml = text(tree, 'pom.xml');
+      expect(profileConfig(xml, 'docker')?.['groups']).toBe('docker');
+      expect(profileConfig(xml, 'smoke')?.['groups']).toBe('smoke');
+      expect(xml.match(/<excludedGroups>docker<\/excludedGroups>/g)).toHaveLength(1);
+      // The docker profile lifts the exclusion again.
+      expect(profileConfig(xml, 'docker')).toHaveProperty('excludedGroups');
+      expect(profileConfig(xml, 'docker')?.['excludedGroups']).toBe('');
+      // Maven merges an empty element with the inherited value unless it overrides it.
+      expect(xml).toContain('<excludedGroups combine.self="override"></excludedGroups>');
+    });
+  });
+
+  describe('migrations replace the schema resource', () => {
+    it('with Flyway the container test migrates the container database', () => {
+      const { tree } = dbTree('single', ['jdbc', 'postgresql', 'flyway', 'testcontainers']);
+      expect(tree.has('src/test/resources/db/container-schema.sql')).toBe(false);
+      expect(text(tree, `${TEST}/tests/db/docker/PostgresqlContainerTest.java`)).toContain('Migrations.migrate(dataSource)');
+    });
+  });
+
+  describe('TestNG', () => {
+    it('uses groups, SkipException and the instance lifecycle', () => {
+      const { tree } = dbTree('single', ['jdbc', 'postgresql', 'testcontainers'], { runner: ['testng'] });
+      const t = text(tree, `${TEST}/tests/db/docker/PostgresqlContainerTest.java`);
+      expect(t).toContain('groups = "docker"');
+      expect(t).toContain('throw new SkipException("Docker is not available")');
+      expect(t).toContain('@BeforeClass(alwaysRun = true)');
+      expect(t).not.toContain('org.junit');
+    });
+  });
+
+  describe('all five relational drivers, multi-module', () => {
+    it('emits one container test per driver, only in db-tests, and uses plain JDBC without jdbc', () => {
+      const { tree } = dbTree('multi', ['jdbi', 'postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'testcontainers']);
+      const names = [...tree.keys()].filter((p) => p.endsWith('ContainerTest.java')).sort();
+      expect(names.map((p) => p.split('/').pop())).toEqual([
+        'MariadbContainerTest.java',
+        'MssqlContainerTest.java',
+        'MysqlContainerTest.java',
+        'OracleContainerTest.java',
+        'PostgresqlContainerTest.java',
+      ]);
+      expect(names.every((p) => p.startsWith('db-tests/'))).toBe(true);
+      const pg = text(tree, names.find((p) => p.endsWith('PostgresqlContainerTest.java'))!);
+      expect(pg).not.toContain('JdbcUserRepository');
+      expect(pg).toContain('SELECT username FROM users WHERE id = 1');
+    });
+  });
+
+  it('without examples no container test and no schema resource are generated', () => {
+    const { tree } = dbTree('single', ['jdbc', 'postgresql', 'testcontainers'], {}, { includeExamples: false });
+    expect([...tree.keys()].some((p) => p.includes('/tests/db/docker/'))).toBe(false);
+    expect(tree.has('src/test/resources/db/container-schema.sql')).toBe(false);
+  });
+
+  it('a project without Testcontainers has no docker profile and no excludedGroups', () => {
+    const xml = text(dbTree('single', ['jdbc']).tree, 'pom.xml');
+    expect(xml).not.toContain('<id>docker</id>');
+    expect(xml).not.toContain('excludedGroups');
+  });
+});

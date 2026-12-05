@@ -57,6 +57,12 @@ const SLICE_IDS = [
   'spring-jdbc',
   'sqlite',
   'stagehand',
+  'testcontainers',
+  'testcontainers-mariadb',
+  'testcontainers-mssql',
+  'testcontainers-mysql',
+  'testcontainers-oracle',
+  'testcontainers-postgresql',
   'testng',
   'webdrivermanager',
 ];
@@ -68,7 +74,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 52 slice options', async () => {
+  it('contains exactly the 58 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

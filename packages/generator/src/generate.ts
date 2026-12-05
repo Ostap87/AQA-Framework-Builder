@@ -12,7 +12,8 @@
  *   single-module → the project root.
  * - `pom/<target>/<section>.xml[.hbs]` is a POM fragment, never emitted as a file. `<section>` is
  *   `plugins` (→ `<build><plugins>`), `profiles` (→ `<profiles>`), `dependencies` (→ `<dependencies>`) or
- *   `smoke` (→ the Surefire `<configuration>` of the standard `smoke` profile; `root` target only);
+ *   `smoke` (→ the Surefire `<configuration>` of the standard `smoke` profile; `root` target only) or
+ *   `surefire` (→ the Surefire `<configuration>` in the root `pluginManagement`, used by every run; `root` target only);
  *   `<target>` is `root` (the project root POM), `library` (the option's library module, as for
  *   `src/main`) or `tests` (the option's tests modules, as for `src/test`). In single-module all targets are
  *   the root POM. Fragments are appended in option order.
@@ -42,7 +43,7 @@ export interface GeneratorMeta {
 
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['packagePath', 'env']);
-const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke)\.xml(?:\.hbs)?$/;
+const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke|surefire)\.xml(?:\.hbs)?$/;
 
 function walk(node: ModuleNode): ModuleNode[] {
   return [node, ...node.children.flatMap(walk)];
@@ -223,7 +224,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const fragments = new Map<ModuleNode, Required<PomFragments>>();
   const fragmentsOf = (m: ModuleNode): Required<PomFragments> => {
     let f = fragments.get(m);
-    if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [], smoke: [] }));
+    if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [], smoke: [], surefire: [] }));
     return f;
   };
 
@@ -261,12 +262,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
           const match = FRAGMENT.exec(rel);
           if (!match) {
             throw new Error(
-              `Unknown POM fragment "${source}": expected pom/<root|library|tests>/<plugins|profiles|dependencies|smoke>.xml[.hbs].`,
+              `Unknown POM fragment "${source}": expected pom/<root|library|tests>/<plugins|profiles|dependencies|smoke|surefire>.xml[.hbs].`,
             );
           }
           const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof PomFragments];
           if (section === 'smoke' && target !== 'root') {
             throw new Error(`POM fragment "${source}": the smoke profile is in the root POM, use pom/root/smoke.xml.`);
+          }
+          if (section === 'surefire' && target !== 'root') {
+            throw new Error(`POM fragment "${source}": the Surefire settings of every run are in the root POM, use pom/root/surefire.xml.`);
           }
           const modules =
             target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);

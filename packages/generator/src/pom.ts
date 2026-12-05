@@ -8,6 +8,8 @@ export interface PomFragments {
   dependencies: string[];
   /** Children of the Surefire `<configuration>` in the standard `smoke` profile; root POM only. */
   smoke?: string[];
+  /** Children of the Surefire `<configuration>` in the root `pluginManagement`, which every run uses; root POM only. */
+  surefire?: string[];
 }
 
 const MAVEN_PLUGINS = 'org.apache.maven.plugins';
@@ -237,7 +239,7 @@ function plugin(groupId: string, artifactId: string, content: Child[] = []): Xml
   return el('plugin', [el('groupId', groupId), el('artifactId', artifactId), ...content]);
 }
 
-function pluginManagement(resolved: ResolvedProject): XmlNode {
+function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): XmlNode {
   const has = (id: string): ResolvedOption | undefined => resolved.options.find((o) => o.option.id === id);
   const aspectj = has('aspectj');
   const agent = aspectj?.variant.artifacts.find(isAgent);
@@ -261,6 +263,7 @@ function pluginManagement(resolved: ResolvedProject): XmlNode {
           // One results directory for all modules, so a single report covers the whole project.
           el('allure.results.directory', '${maven.multiModuleProjectDirectory}/target/allure-results'),
         ]),
+      ...surefireExtras.map(raw),
     ]),
     agentVersion !== undefined &&
       el('dependencies', [dependency({ ...ASPECTJ_WEAVER }, { version: agentVersion })]),
@@ -388,12 +391,13 @@ export function buildPom(resolved: ResolvedProject, module: ModuleNode, fragment
       modulesSection(module),
       dependencyManagement(resolved),
       dependencies,
-      el('build', [pluginManagement(resolved), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
+      el('build', [pluginManagement(resolved, fragments.surefire ?? []), el('plugins', [enforcer(resolved.javaVersion), ...pluginFragments])]),
       el('profiles', [...standardProfiles(fragments.smoke ?? []), ...profileFragments]),
     ]);
   }
 
   if (fragments.smoke?.length) throw new Error(`Smoke profile fragments belong to the root POM, not to "${module.name}".`);
+  if (fragments.surefire?.length) throw new Error(`Surefire fragments belong to the root POM, not to "${module.name}".`);
   const parent = parentOf(resolved.modules, module);
   if (!parent) throw new Error(`Module "${module.name}" is not part of the resolved module tree.`);
   const relativePath = relativeDir(module.dir, parent.dir);

@@ -101,6 +101,8 @@ jobs:
         env:
           # A combo whose JDK is missing fails instead of being skipped.
           HARNESS_REQUIRE_ALL: '1'
+          # Combos with Testcontainers tests also run `-Pdocker`: Linux runners have Docker, Windows runners have no Linux containers.
+          HARNESS_DOCKER: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
 
       - name: Upload the harness Maven logs
         if: failure()
