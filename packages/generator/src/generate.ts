@@ -67,11 +67,11 @@ function placement(resolved: ResolvedProject): Placement {
   const everyTests = tests.length ? tests : [core];
   return {
     root,
-    library: (option) => (option.module === 'ui' || option.module === 'api' ? byKind(option.module) : core),
+    library: (option) => (option.module === 'ui' || option.module === 'api' || option.module === 'db' ? byKind(option.module) : core),
     tests: (option) => {
       // An option of a tests-<kind> module (for example the API extras: tests-api) is written to that module only.
       const domain =
-        option.module === 'ui' || option.module === 'api'
+        option.module === 'ui' || option.module === 'api' || option.module === 'db'
           ? `tests-${option.module}`
           : option.module.startsWith('tests-')
             ? option.module
@@ -90,8 +90,10 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   core: 'configuration, demo SUT, shared code',
   ui: 'UI library: browser setup, page objects',
   api: 'API library: client, services, models, stubs',
+  db: 'DB library: connection pool, repositories, schema',
   'tests-ui': 'UI tests',
   'tests-api': 'API tests',
+  'tests-db': 'database tests',
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
@@ -180,6 +182,11 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if ((['rest-assured', 'retrofit', 'okhttp', 'java-httpclient', 'playwright-api', 'karate'] as const).some((id) => has[id])) {
     has['httpApi'] = true;
   }
+
+  // Derived flags of the Database step: a relational access library, a migration tool, any database client at all.
+  if ((['jdbc', 'spring-jdbc', 'jdbi', 'hibernate', 'mybatis'] as const).some((id) => has[id])) has['relationalDb'] = true;
+  if ((['flyway', 'liquibase'] as const).some((id) => has[id])) has['dbMigrations'] = true;
+  if (has['relationalDb'] || (['mongodb', 'jedis', 'lettuce'] as const).some((id) => has[id])) has['anyDb'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

@@ -2,7 +2,7 @@ export type Lang = 'en' | 'uk';
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
-export type ModuleKind = 'core' | 'ui' | 'api' | 'tests-ui' | 'tests-api' | 'tests-e2e' | 'root';
+export type ModuleKind = 'core' | 'ui' | 'api' | 'db' | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-e2e' | 'root';
 
 export interface MavenArtifact {
   groupId: string;

@@ -37,7 +37,7 @@
     },
     "default": { "type": "boolean" },
     "depth": { "enum": ["full", "wired", "dependency"] },
-    "module": { "enum": ["core", "ui", "api", "tests-ui", "tests-api", "root"] },
+    "module": { "enum": ["core", "ui", "api", "db", "tests-ui", "tests-api", "tests-db", "root"] },
     "constraints": {
       "type": "array",
       "items": {

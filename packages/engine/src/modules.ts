@@ -31,7 +31,8 @@ export function validateModuleName(name: string): string | null {
 }
 
 const DEFAULT_MODULE_NAMES = [
-  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'ui-tests', 'api-tests', 'e2e-tests',
+  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'ui-tests', 'api-tests',
+  'db-tests', 'e2e-tests',
 ];
 
 interface Spec {
@@ -78,18 +79,21 @@ function multiRootSpec(options: ModuleSource[]): Spec {
   const ids = (kind: ModuleKind): OptionId[] => options.filter((o) => o.module === kind).map((o) => o.id);
   const hasUi = options.some((o) => o.module === 'ui');
   const hasApi = options.some((o) => o.module === 'api');
+  const hasDb = options.some((o) => o.module === 'db');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
       spec('framework-core', 'core', 'jar', { optionIds: ids('core') }),
       ...(hasUi ? [spec('framework-ui', 'ui', 'jar', { dependsOn: ['framework-core'], optionIds: ids('ui') })] : []),
       ...(hasApi ? [spec('framework-api', 'api', 'jar', { dependsOn: ['framework-core'], optionIds: ids('api') })] : []),
+      ...(hasDb ? [spec('framework-db', 'db', 'jar', { dependsOn: ['framework-core'], optionIds: ids('db') })] : []),
     ],
   });
   const tests = spec('tests', 'group', 'pom', {
     children: [
       ...(hasUi ? [spec('ui-tests', 'tests-ui', 'jar', { dependsOn: ['framework-ui'] })] : []),
       ...(hasApi ? [spec('api-tests', 'tests-api', 'jar', { dependsOn: ['framework-api'] })] : []),
+      ...(hasDb ? [spec('db-tests', 'tests-db', 'jar', { dependsOn: ['framework-db'] })] : []),
       ...(hasUi && hasApi
         ? [spec('e2e-tests', 'tests-e2e', 'jar', { dependsOn: ['framework-ui', 'framework-api'] })]
         : []),
