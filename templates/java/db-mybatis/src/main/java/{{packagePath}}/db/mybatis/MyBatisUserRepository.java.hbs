@@ -1,0 +1,39 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.mybatis;
+
+import {{project.basePackage}}.db.models.DbUser;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.apache.ibatis.mapping.Environment;
+import org.apache.ibatis.session.Configuration;
+import org.apache.ibatis.session.SqlSession;
+import org.apache.ibatis.session.SqlSessionFactory;
+import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+import org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory;
+
+/** Reads the demo {@code users} table through the annotated {@link UserMapper}. The SqlSessionFactory is built here in code, so no XML is needed. */
+public final class MyBatisUserRepository {
+
+    private final SqlSessionFactory sessions;
+
+    public MyBatisUserRepository(DataSource dataSource) {
+        Configuration configuration = new Configuration(new Environment("tests-db", new JdbcTransactionFactory(), dataSource));
+        configuration.addMapper(UserMapper.class);
+        this.sessions = new SqlSessionFactoryBuilder().build(configuration);
+    }
+
+    /** The user with this user name, or empty. */
+    public Optional<DbUser> findByUsername(String username) {
+        try (SqlSession session = sessions.openSession()) {
+            return Optional.ofNullable(session.getMapper(UserMapper.class).findByUsername(username));
+        }
+    }
+
+    /** The number of rows in {@code users}. */
+    public long count() {
+        try (SqlSession session = sessions.openSession()) {
+            return session.getMapper(UserMapper.class).count();
+        }
+    }
+}
+{{/if}}

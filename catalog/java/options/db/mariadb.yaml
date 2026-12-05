@@ -18,7 +18,7 @@ license:
   spdx: LGPL-2.1-or-later
 constraints:
   - type: requiresAnyOf
-    options: [jdbc]
+    options: [jdbc, spring-jdbc, jdbi, mybatis]
     reason:
       en: A JDBC driver needs a database access library.
       uk: JDBC-драйверу потрібна бібліотека доступу до БД.

@@ -347,3 +347,83 @@ describe('demo database in the default environment', () => {
     expect(text(tree, 'src/main/resources/config/prod.properties')).toMatch(/^db\.url=$/m);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Spring JdbcTemplate, Jdbi and MyBatis (Task 3)
+// ---------------------------------------------------------------------------------------------------------------
+
+const ACCESS = [
+  { id: 'spring-jdbc', cls: 'SpringJdbc', pkg: 'springjdbc', artifactId: 'spring-jdbc', groupId: 'org.springframework', version: '7.1.0' },
+  { id: 'jdbi', cls: 'Jdbi', pkg: 'jdbi', artifactId: 'jdbi3-core', groupId: 'org.jdbi', version: '3.55.0' },
+  { id: 'mybatis', cls: 'MyBatis', pkg: 'mybatis', artifactId: 'mybatis', groupId: 'org.mybatis', version: '3.6.0' },
+] as const;
+
+describe.each(ACCESS)('$id access library', ({ id, cls, pkg, artifactId, groupId, version }) => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = dbTree('single', [id]).tree;
+  });
+
+  it('emits its repository and smoke test, and no JDBC repository', () => {
+    expect(tree.has(`${MAIN}/db/${pkg}/${cls}UserRepository.java`)).toBe(true);
+    expect(tree.has(`${TEST}/tests/db/${cls}UserSmokeTest.java`)).toBe(true);
+    expect(tree.has(`${MAIN}/db/DataSources.java`)).toBe(true);
+    expect([...tree.keys()].some((p) => /\/(Jdbc)UserRepository|\/(Jdbc)UserSmokeTest/.test(p))).toBe(false);
+  });
+
+  it('auto-includes HikariCP, H2 and PostgreSQL and gets the demo database keys without jdbc', () => {
+    const pom = pomXml(text(tree, 'pom.xml'));
+    const direct = (pom.dependencies.dependency as { artifactId: string }[]).map((d) => d.artifactId);
+    expect(direct).toEqual(expect.arrayContaining([artifactId, 'HikariCP', 'h2', 'postgresql']));
+    const managed = pom.dependencyManagement.dependencies.dependency as { artifactId: string; groupId: string; version?: string }[];
+    expect(managed.find((d) => d.artifactId === artifactId)).toMatchObject({ groupId, version: `\${${id}.version}` });
+    expect(pom.properties[`${id}.version`]).toBe(version);
+    expect(text(tree, 'src/main/resources/config/dev.properties')).toContain('db.url=jdbc:h2:mem:demo');
+    expect(text(tree, `${MAIN}/core/config/Config.java`)).toContain('dbUrl()');
+  });
+
+  it('the repository holds the SQL and the smoke test only asserts', () => {
+    // MyBatis keeps its SQL in the annotated mapper next to the repository.
+    const sqlFile = id === 'mybatis' ? 'UserMapper' : `${cls}UserRepository`;
+    expect(text(tree, `${MAIN}/db/${pkg}/${sqlFile}.java`)).toContain('SELECT');
+    const smoke = text(tree, `${TEST}/tests/db/${cls}UserSmokeTest.java`);
+    expect(smoke).not.toContain('SELECT');
+    expect(smoke).toContain('@Tag("smoke")');
+  });
+
+  it('with TestNG the smoke test uses groups and no JUnit', () => {
+    const smoke = text(dbTree('single', [id], { runner: ['testng'] }).tree, `${TEST}/tests/db/${cls}UserSmokeTest.java`);
+    expect(smoke).toContain('groups = "smoke"');
+    expect(smoke).not.toContain('org.junit');
+  });
+
+  it('without examples only the connection classes remain', () => {
+    const t = dbTree('single', [id], {}, { includeExamples: false }).tree;
+    expect(t.has(`${MAIN}/db/${pkg}/${cls}UserRepository.java`)).toBe(false);
+    expect(t.has(`${TEST}/tests/db/${cls}UserSmokeTest.java`)).toBe(false);
+    expect(t.has(`${MAIN}/db/DataSources.java`)).toBe(true);
+  });
+});
+
+describe('all three access libraries together (multi-module)', () => {
+  it('emits each repository once in framework-db and each smoke test once in db-tests', () => {
+    const { tree } = dbTree('multi', ['spring-jdbc', 'jdbi', 'mybatis', 'mariadb']);
+    for (const { cls, pkg } of ACCESS) {
+      expect([...tree.keys()].filter((p) => p.endsWith(`${cls}UserRepository.java`))).toEqual([
+        `framework/framework-db/${MAIN}/db/${pkg}/${cls}UserRepository.java`,
+      ]);
+      expect([...tree.keys()].filter((p) => p.endsWith(`${cls}UserSmokeTest.java`))).toEqual([
+        `db-tests/${TEST}/tests/db/${cls}UserSmokeTest.java`,
+      ]);
+    }
+    expect([...tree.keys()].some((p) => /\/JdbcUserRepository/.test(p))).toBe(false);
+  });
+});
+
+describe('relational drivers accept any access library', () => {
+  it.each(['postgresql', 'mysql', 'mariadb', 'oracle', 'mssql', 'sqlite', 'h2'])('%s requires one of jdbc, spring-jdbc, jdbi, mybatis', (id) => {
+    const driver = catalog.options.find((o) => o.id === id)!;
+    const constraint = driver.constraints?.find((c) => c.type === 'requiresAnyOf');
+    expect(constraint && 'options' in constraint ? constraint.options : []).toEqual(['jdbc', 'spring-jdbc', 'jdbi', 'mybatis']);
+  });
+});

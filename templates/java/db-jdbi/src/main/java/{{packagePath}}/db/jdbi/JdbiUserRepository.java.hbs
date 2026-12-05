@@ -1,0 +1,33 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.jdbi;
+
+import {{project.basePackage}}.db.models.DbUser;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.jdbi.v3.core.Jdbi;
+
+/** Reads the demo {@code users} table with Jdbi's fluent API. The SQL lives here; the tests only assert. */
+public final class JdbiUserRepository {
+
+    private final Jdbi jdbi;
+
+    public JdbiUserRepository(DataSource dataSource) {
+        this.jdbi = Jdbi.create(dataSource);
+    }
+
+    /** The user with this user name, or empty. */
+    public Optional<DbUser> findByUsername(String username) {
+        return jdbi.withHandle(handle -> handle
+                .createQuery("SELECT id, username, display_name, active FROM users WHERE username = :username")
+                .bind("username", username)
+                .map((rows, context) -> new DbUser(
+                        rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active")))
+                .findOne());
+    }
+
+    /** The number of rows in {@code users}. */
+    public long count() {
+        return jdbi.withHandle(handle -> handle.createQuery("SELECT COUNT(*) FROM users").mapTo(Long.class).one());
+    }
+}
+{{/if}}

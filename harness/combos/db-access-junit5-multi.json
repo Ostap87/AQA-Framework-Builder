@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "DB Access JUnit5",
+    "artifactId": "db-access-junit5-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbaccess",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Spring JdbcTemplate, Jdbi and MyBatis with the MariaDB driver and the H2 demo database on JUnit 5 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "spring-jdbc",
+      "jdbi",
+      "mybatis",
+      "mariadb"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullRunExceedsSmoke": false
+  }
+}

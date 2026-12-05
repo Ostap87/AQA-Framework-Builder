@@ -1,0 +1,40 @@
+id: jdbi
+step: db
+name: Jdbi
+summary:
+  en: >-
+    Jdbi 3 (jdbi3-core 3.55.0), a fluent wrapper over JDBC, on a HikariCP pool. The generator creates DbConfig, DataSources, a DemoDatabase and a JdbiUserRepository with a smoke test. It also adds the H2 in-memory demo database and, unless you pick another driver, the PostgreSQL driver.
+  uk: >-
+    Jdbi 3 (jdbi3-core 3.55.0) — гнучка обгортка над JDBC — на пулі HikariCP. Генератор створює DbConfig, DataSources, DemoDatabase та JdbiUserRepository зі smoke-тестом. Також додається демонстраційна БД H2 в пам'яті та, якщо ви не обрали інший драйвер, драйвер PostgreSQL.
+details:
+  en: >-
+    Why chosen: a small library with a fluent API (handle, query, map) that keeps the SQL in your hands and needs no annotations or XML. The generated repository uses jdbi.withHandle with an explicit row mapper; the optional SqlObject and Kotlin plugins are not added. Jdbi 3.55 needs Java 17. When not: you want an object-relational mapper (Hibernate) or a team-wide standard on Spring or MyBatis.
+  uk: >-
+    Чому обирають: невелика бібліотека з гнучким API (handle, query, map), що лишає SQL у ваших руках і не потребує анотацій чи XML. Згенерований репозиторій використовує jdbi.withHandle з явним мапером рядків; необов'язкові плагіни SqlObject і Kotlin не додаються. Jdbi 3.55 потребує Java 17. Коли не підходить: потрібен об'єктно-реляційний мапер (Hibernate) або командний стандарт на Spring чи MyBatis.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: db
+autoInclude:
+  - hikaricp
+  - h2
+  - option: postgresql
+    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite]
+versions:
+  - label: current
+    version: 3.55.0
+    artifacts:
+      - groupId: org.jdbi
+        artifactId: jdbi3-core
+        scope: compile
+templates:
+  - db-common
+  - db-jdbi
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/jdbi/jdbi3-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/jdbi/jdbi3-bom/3.55.0/jdbi3-bom-3.55.0.pom
+docsUrl: https://jdbi.org/

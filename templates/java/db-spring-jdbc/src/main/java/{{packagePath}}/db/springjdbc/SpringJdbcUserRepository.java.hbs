@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.db.springjdbc;
+
+import {{project.basePackage}}.db.models.DbUser;
+import java.util.List;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+
+/** Reads the demo {@code users} table with Spring's JdbcTemplate (no Spring context). The SQL lives here; the tests only assert. */
+public final class SpringJdbcUserRepository {
+
+    private static final RowMapper<DbUser> USER_MAPPER = (rows, rowNumber) ->
+            new DbUser(rows.getLong("id"), rows.getString("username"), rows.getString("display_name"), rows.getBoolean("active"));
+
+    private final JdbcTemplate jdbc;
+
+    public SpringJdbcUserRepository(DataSource dataSource) {
+        this.jdbc = new JdbcTemplate(dataSource);
+    }
+
+    /** The user with this user name, or empty. */
+    public Optional<DbUser> findByUsername(String username) {
+        List<DbUser> users = jdbc.query(
+                "SELECT id, username, display_name, active FROM users WHERE username = ?", USER_MAPPER, username);
+        return users.stream().findFirst();
+    }
+
+    /** The number of rows in {@code users}. */
+    public long count() {
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class);
+        return count == null ? 0L : count;
+    }
+}
+{{/if}}

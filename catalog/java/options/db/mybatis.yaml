@@ -1,0 +1,40 @@
+id: mybatis
+step: db
+name: MyBatis
+summary:
+  en: >-
+    MyBatis 3.6.0, an SQL mapper with annotation-based mapper interfaces, on a HikariCP pool. The generator creates DbConfig, DataSources, a DemoDatabase and a MyBatisUserRepository with an annotated UserMapper and a smoke test. It also adds the H2 in-memory demo database and, unless you pick another driver, the PostgreSQL driver.
+  uk: >-
+    MyBatis 3.6.0 — SQL-мапер з інтерфейсами мапперів на анотаціях — на пулі HikariCP. Генератор створює DbConfig, DataSources, DemoDatabase та MyBatisUserRepository з анотованим UserMapper і smoke-тестом. Також додається демонстраційна БД H2 в пам'яті та, якщо ви не обрали інший драйвер, драйвер PostgreSQL.
+details:
+  en: >-
+    Why chosen: you write the SQL yourself and MyBatis maps the rows to Java types. The generated UserMapper uses @Select annotations, so no XML files are needed, and the MyBatis session factory is built in code from the connection pool. MyBatis 3.6.0 has no required dependencies. When not: you want the library to generate SQL (Hibernate) or you prefer a fluent API without mapper interfaces (Jdbi).
+  uk: >-
+    Чому обирають: SQL пишете самі, а MyBatis відображає рядки на типи Java. Згенерований UserMapper використовує анотації @Select, тож XML-файли не потрібні, а фабрика сесій MyBatis будується в коді з пулу з'єднань. MyBatis 3.6.0 не має обов'язкових залежностей. Коли не підходить: хочете, щоб бібліотека сама генерувала SQL (Hibernate), або віддаєте перевагу гнучкому API без інтерфейсів мапперів (Jdbi).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: db
+autoInclude:
+  - hikaricp
+  - h2
+  - option: postgresql
+    unlessSelected: [mysql, mariadb, oracle, mssql, sqlite]
+versions:
+  - label: current
+    version: 3.6.0
+    artifacts:
+      - groupId: org.mybatis
+        artifactId: mybatis
+        scope: compile
+templates:
+  - db-common
+  - db-mybatis
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mybatis/mybatis/maven-metadata.xml
+  - https://github.com/mybatis/mybatis-3
+docsUrl: https://mybatis.org/mybatis-3/
