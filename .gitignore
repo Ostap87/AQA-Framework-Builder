@@ -32,3 +32,6 @@ Thumbs.db
 
 # Harness output (generated projects and Maven logs)
 harness/.out/
+
+# Local agent workspaces (plans' scratch: ledgers, briefs, review diffs)
+.superpowers/
