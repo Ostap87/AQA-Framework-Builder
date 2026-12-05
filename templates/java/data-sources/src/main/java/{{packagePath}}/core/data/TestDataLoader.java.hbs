@@ -4,6 +4,7 @@ import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
 {{#if has.data-json}}
 {{#if has.jackson3}}
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 {{else}}
@@ -20,6 +21,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 {{#if has.data-yaml}}
 {{#if has.jackson3}}
 {{#unless has.data-json}}
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 {{/unless}}
 import tools.jackson.dataformat.yaml.YAMLMapper;
@@ -32,8 +34,8 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 {{/if}}
 {{/if}}
 {{#if has.data-csv}}
-import java.io.InputStreamReader;
 import java.io.Reader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 {{/if}}
 import java.io.IOException;
@@ -105,12 +107,20 @@ public final class TestDataLoader {
     public static List<DemoUser> usersFromJson(String name) {
         try (InputStream in = open(name)) {
 {{#if has.gson}}
-            return GSON.fromJson(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), USERS);
+            List<DemoUser> users = GSON.fromJson(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), USERS);
+            if (users == null) {
+                throw new IllegalArgumentException("Test data file is empty: " + path(name));
+            }
+            return users;
 {{else}}
             return JSON.readValue(in, USERS);
 {{/if}}
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read test data " + path(name), e);
+{{#if has.jackson3}}
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("Cannot parse test data " + path(name) + ": " + e.getOriginalMessage(), e);
+{{/if}}
         }
     }
 {{/if}}
@@ -122,6 +132,10 @@ public final class TestDataLoader {
             return YAML.readValue(in, USERS);
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read test data " + path(name), e);
+{{#if has.jackson3}}
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("Cannot parse test data " + path(name) + ": " + e.getOriginalMessage(), e);
+{{/if}}
         }
     }
 {{/if}}
@@ -130,7 +144,8 @@ public final class TestDataLoader {
     /** The users in {@code testdata/<env>/<name>}, a CSV file with the header row {@code id,name,email}. */
     public static List<DemoUser> usersFromCsv(String name) {
         CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).setTrim(true).get();
-        try (Reader reader = new InputStreamReader(open(name), StandardCharsets.UTF_8);
+        try (InputStream in = open(name);
+                Reader reader = new StringReader(withoutBom(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
                 CSVParser parser = format.parse(reader)) {
             List<DemoUser> users = new ArrayList<>();
             for (CSVRecord row : parser) {
@@ -148,6 +163,9 @@ public final class TestDataLoader {
     public static List<DemoUser> usersFromExcel(String name) {
         DataFormatter formatter = new DataFormatter();
         try (InputStream in = open(name); Workbook workbook = WorkbookFactory.create(in)) {
+            if (workbook.getNumberOfSheets() == 0 || workbook.getSheetAt(0).getPhysicalNumberOfRows() == 0) {
+                throw new IllegalArgumentException("Test data workbook is empty: " + path(name));
+            }
             Sheet sheet = workbook.getSheetAt(0);
             Row header = sheet.getRow(sheet.getFirstRowNum());
             int id = column(header, "id", formatter);
@@ -179,6 +197,12 @@ public final class TestDataLoader {
     }
 {{/if}}
 
+{{#if has.data-csv}}
+    private static String withoutBom(String text) {
+        return text.startsWith("\uFEFF") ? text.substring(1) : text;
+    }
+
+{{/if}}
     private static String path(String name) {
         return "testdata/" + Config.env() + "/" + name;
     }

@@ -198,6 +198,27 @@ describe('no JSON library selected (real catalog: Karate only)', () => {
   });
 });
 
+describe('Karate with the wizard default data-json (Jackson 2 for the test data)', () => {
+  const tree = (): FileTree => build({ build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'], data: ['datafaker', 'data-json'] });
+
+  it('resolves jackson2 through data-json', () => {
+    const r = resolveWith('single', { build: ['java-21'], runner: ['junit6'], approach: ['classic'], api: ['karate'], data: ['datafaker', 'data-json'] });
+    const ids = r.options.map((o) => o.option.id);
+    expect(ids).toContain('jackson2');
+    expect(r.options.find((o) => o.option.id === 'jackson2')?.auto).toBe(true);
+  });
+
+  it('generates the Karate files, the Jackson Json class, the loader and the data test side by side', () => {
+    const t = tree();
+    expect(t.has(JSON_FILE)).toBe(true);
+    expect(t.has('src/test/resources/karate/users.feature')).toBe(true);
+    expect(t.has('src/main/java/com/example/demo/core/data/TestDataLoader.java')).toBe(true);
+    expect(t.has('src/test/java/com/example/demo/tests/data/UsersDataDrivenTest.java')).toBe(true);
+    expect(text(t, 'pom.xml')).toContain('jackson-databind');
+    expect(text(t, 'pom.xml')).toContain('karate');
+  });
+});
+
 describe('without example tests', () => {
   it('ApiTarget reads api.base.url only; no stubs, no User', () => {
     const r = resolveWith('single', { api: ['rest-assured'] }, { ...project, includeExamples: false });

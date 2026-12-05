@@ -1,0 +1,52 @@
+{
+  "project": {
+    "name": "Karate Data JSON JUnit6",
+    "artifactId": "api-karate-data-json-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.karatedatajson",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Karate with the default JSON test data (adds Jackson 2)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "karate"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 18,
+    "smokeTestsMax": 18,
+    "fullRunExceedsSmoke": true
+  }
+}
