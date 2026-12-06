@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { httpDateToDay, httpMavenClient, parseMetadataVersions } from '../src/freshness/maven.ts';
+
+const METADATA = `<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>io.rest-assured</groupId>
+  <artifactId>rest-assured</artifactId>
+  <versioning>
+    <latest>7.0.0-RC1</latest>
+    <release>7.0.0-RC1</release>
+    <versions>
+      <version>6.2.0</version>
+      <version>6.3.0</version>
+      <version>7.0.0-RC1</version>
+    </versions>
+  </versioning>
+</metadata>`;
+
+interface Call {
+  url: string;
+  method: string;
+}
+
+function fakeFetch(responses: ((call: Call) => Response | Error)[]): { fetch: typeof fetch; calls: Call[] } {
+  const calls: Call[] = [];
+  const fn = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const call = { url: String(input), method: init?.method ?? 'GET' };
+    calls.push(call);
+    const next = responses.shift();
+    if (next === undefined) throw new Error('unexpected request');
+    const result = next(call);
+    if (result instanceof Error) throw result;
+    return result;
+  };
+  return { fetch: fn as typeof fetch, calls };
+}
+
+describe('maven helpers', () => {
+  it('parses metadata versions in order', () => {
+    expect(parseMetadataVersions(METADATA)).toEqual(['6.2.0', '6.3.0', '7.0.0-RC1']);
+    expect(parseMetadataVersions('<metadata/>')).toEqual([]);
+  });
+
+  it('turns Last-Modified into a UTC day', () => {
+    expect(httpDateToDay('Fri, 23 Oct 2026 23:30:00 GMT')).toBe('2026-10-23');
+    expect(httpDateToDay(null)).toBeUndefined();
+    expect(httpDateToDay('not a date')).toBeUndefined();
+  });
+});
+
+describe('httpMavenClient', () => {
+  it('reads metadata from the group path and caches it', async () => {
+    const { fetch, calls } = fakeFetch([() => new Response(METADATA)]);
+    const client = httpMavenClient({ fetch, baseUrl: 'https://repo.test/m2/', retryDelayMs: 0 });
+    expect(await client.versions('io.rest-assured', 'rest-assured')).toEqual(['6.2.0', '6.3.0', '7.0.0-RC1']);
+    expect(await client.versions('io.rest-assured', 'rest-assured')).toHaveLength(3);
+    expect(calls).toEqual([{ url: 'https://repo.test/m2/io/rest-assured/rest-assured/maven-metadata.xml', method: 'GET' }]);
+  });
+
+  it('reads the release date with HEAD on the POM', async () => {
+    const { fetch, calls } = fakeFetch([
+      () => new Response(null, { headers: { 'last-modified': 'Fri, 23 Oct 2026 10:00:00 GMT' } }),
+    ]);
+    const client = httpMavenClient({ fetch, retryDelayMs: 0 });
+    expect(await client.releasedAt('org.example', 'lib', '1.2.3')).toBe('2026-10-23');
+    expect(calls).toEqual([{ url: 'https://repo1.maven.org/maven2/org/example/lib/1.2.3/lib-1.2.3.pom', method: 'HEAD' }]);
+  });
+
+  it('retries 5xx and network errors, then succeeds', async () => {
+    const { fetch, calls } = fakeFetch([
+      () => new Response('busy', { status: 503 }),
+      () => new Error('socket hang up'),
+      () => new Response(METADATA),
+    ]);
+    const client = httpMavenClient({ fetch, retryDelayMs: 0 });
+    expect(await client.versions('io.rest-assured', 'rest-assured')).toHaveLength(3);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('fails on 404 without retrying and after the last retry', async () => {
+    const notFound = fakeFetch([() => new Response('', { status: 404 })]);
+    await expect(httpMavenClient({ fetch: notFound.fetch, retryDelayMs: 0 }).versions('a.b', 'c')).rejects.toThrow(/HTTP 404/);
+    expect(notFound.calls).toHaveLength(1);
+
+    const down = fakeFetch([() => new Error('down'), () => new Error('down'), () => new Error('down')]);
+    await expect(httpMavenClient({ fetch: down.fetch, retryDelayMs: 0 }).versions('a.b', 'c')).rejects.toThrow(/down/);
+    expect(down.calls).toHaveLength(3);
+  });
+
+  it('keeps at most `concurrency` requests in flight', async () => {
+    let active = 0;
+    let peak = 0;
+    const fetchFn = (async () => {
+      active++;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active--;
+      return new Response(METADATA);
+    }) as typeof fetch;
+    const client = httpMavenClient({ fetch: fetchFn, concurrency: 2, retryDelayMs: 0 });
+    await Promise.all(['a', 'b', 'c', 'd', 'e'].map((id) => client.versions('g', id)));
+    expect(peak).toBe(2);
+  });
+});

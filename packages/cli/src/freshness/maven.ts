@@ -1,0 +1,99 @@
+/** Read-only access to Maven Central; tests inject a fake (no network in unit tests). */
+export interface MavenClient {
+  /** Every version listed in the artifact's `maven-metadata.xml`, pre-releases included. Throws when unavailable. */
+  versions(groupId: string, artifactId: string): Promise<string[]>;
+  /** The release date (`YYYY-MM-DD`, UTC) of one version: the `Last-Modified` header of its POM. */
+  releasedAt(groupId: string, artifactId: string, version: string): Promise<string | undefined>;
+}
+
+export interface HttpMavenClientOptions {
+  fetch?: typeof fetch;
+  baseUrl?: string;
+  concurrency?: number;
+  retries?: number;
+  /** Wait before retry `n` (1-based); tests pass 0. */
+  retryDelayMs?: number;
+}
+
+export const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
+
+export function artifactUrl(baseUrl: string, groupId: string, artifactId: string): string {
+  return `${baseUrl.replace(/\/+$/, '')}/${groupId.split('.').join('/')}/${artifactId}`;
+}
+
+/** The versions of `<versioning><versions>` in document order. */
+export function parseMetadataVersions(xml: string): string[] {
+  const block = /<versions>([\s\S]*?)<\/versions>/.exec(xml);
+  if (block === null) return [];
+  return [...block[1]!.matchAll(/<version>\s*([^<\s]+)\s*<\/version>/g)].map((m) => m[1]!);
+}
+
+/** `Last-Modified` (an HTTP date) → `YYYY-MM-DD` in UTC; undefined when missing or unreadable. */
+export function httpDateToDay(header: string | null): string | undefined {
+  if (header === null) return undefined;
+  const time = Date.parse(header);
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10);
+}
+
+function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const waiting: (() => void)[] = [];
+  return async <T>(task: () => Promise<T>): Promise<T> => {
+    if (active >= concurrency) await new Promise<void>((resolve) => waiting.push(resolve));
+    active++;
+    try {
+      return await task();
+    } finally {
+      active--;
+      waiting.shift()?.();
+    }
+  };
+}
+
+export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClient {
+  const doFetch = options.fetch ?? fetch;
+  const baseUrl = options.baseUrl ?? MAVEN_CENTRAL;
+  const retries = options.retries ?? 2;
+  const retryDelayMs = options.retryDelayMs ?? 1000;
+  const limit = limiter(options.concurrency ?? 8);
+  const cache = new Map<string, Promise<unknown>>();
+
+  async function request(url: string, method: 'GET' | 'HEAD'): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      let response: Response | undefined;
+      let failure: unknown;
+      try {
+        response = await limit(() => doFetch(url, { method, headers: { 'user-agent': 'aqa-framework-builder-freshness' } }));
+      } catch (error) {
+        failure = error;
+      }
+      const retryable = response === undefined || response.status >= 500;
+      if (!retryable || attempt >= retries) {
+        if (response === undefined) throw new Error(`${method} ${url}: ${String(failure)}`);
+        if (!response.ok) throw new Error(`${method} ${url}: HTTP ${response.status}`);
+        return response;
+      }
+      if (retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
+    }
+  }
+
+  function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    let entry = cache.get(key) as Promise<T> | undefined;
+    if (entry === undefined) {
+      entry = load();
+      cache.set(key, entry);
+    }
+    return entry;
+  }
+
+  return {
+    versions(groupId, artifactId) {
+      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/maven-metadata.xml`;
+      return cached(url, async () => parseMetadataVersions(await (await request(url, 'GET')).text()));
+    },
+    releasedAt(groupId, artifactId, version) {
+      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
+      return cached(url, async () => httpDateToDay((await request(url, 'HEAD')).headers.get('last-modified')));
+    },
+  };
+}
