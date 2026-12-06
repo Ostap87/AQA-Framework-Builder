@@ -27,7 +27,7 @@ Every allowed combination still builds, passes smoke offline (every TMS stays sw
   - `agents-md` (default on) emits `AGENTS.md` plus a `CLAUDE.md` that imports it.
 
   The generated README gets an "Architecture and patterns" section that names the layers and every pattern the project already uses.
-- **Derived flags** in `generate.ts`: `has.tms` (any TMS option) and `has.tmsUpload` (any CI-upload TMS). Templates test only `has.<flag>`.
+- **Derived flags** in `generate.ts`: `has.tms` (any TMS option) plus camel-case aliases (`zephyrScale`, `allureTestops`, `pageFactory`, `objectMother`, `agentsMd`). Templates test only `has.<flag>`.
 
 **Tech Stack:** TypeScript (engine, generator, app), Handlebars templates, Maven/Java 17–25 generated projects, Vitest, Playwright E2E, Maven harness, GitHub Actions YAML.
 
@@ -55,7 +55,7 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
 ## Global Constraints
 
 - `packages/engine` and `packages/generator` stay pure: no `fs`, `path`, `process` or DOM. The purity test keeps passing.
-- The catalog is data. No option id appears in engine logic. Templates test only `has.<flag>` / `here.<optionId>`. The new derived flags `tms` and `tmsUpload` are lists of option ids in `generate.ts`, like the existing `utilities` list.
+- The catalog is data. No option id appears in engine logic. Templates test only `has.<flag>` / `here.<optionId>`. The new derived flag `tms` is a list of option ids in `generate.ts`, like the existing `utilities` list.
 - Every new option YAML has:
   - `summary` (≤ 3 sentences) and `details` ("Why chosen … When not …"), each in `en` and `uk`;
   - `verifiedAt: "2026-12-06"`;
@@ -188,7 +188,7 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
   - `catalog/java/options/tms/xray.yaml`;
   - `templates/java/tms-xray/src/test/resources/META-INF/services/org.junit.platform.launcher.TestExecutionListener.hbs`;
   - `templates/java/tms-xray/src/test/resources/xray-junit-extensions.properties.hbs`;
-  - `templates/java/tms-xray/src/test/java/{{packagePath}}/tests/reporting/XrayReportTest.java.hbs` (`@XrayTest`, `@Requirement` on a trivial check).
+  - `templates/java/tms-xray/src/test/java/{{packagePath}}/tests/reporting/XrayLinkedTest.java.hbs` (`@XrayTest`, `@Requirement` on a trivial check).
 - Modify: `templates/java/ci-github-actions/.github/workflows/tests.yml.hbs` (collect + `xray:import-results` step).
 - Test: the generator test (variants by JUnit version, TestNG disabled, CI step guarded, YAML parses).
 
@@ -201,10 +201,10 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
 - Modify:
   - `tests.yml.hbs` (three guarded steps, with `allurectl watch` wrapping the test command);
   - `templates/java/core/README.md.hbs` ("Test management" section for all five options);
-  - `generate.ts` (`tmsUpload` flag).
+  - `generate.ts` (`zephyrScale` and `allureTestops` flags, camel-case aliases for Handlebars).
 - Test: the generator test (each step present only with its option; YAML parses; allure-testops disabled without Allure).
 
-- [ ] Tests → implement → harness `tms-testrail-testng-single` (compile/run unaffected) → commit `feat(tms): Zephyr Scale, TestRail and Allure TestOps uploads in CI`.
+- [ ] Tests → implement → harness `tms-allure-testops-junit5-single` (compile/run unaffected; TestRail and Zephyr Scale change only the workflow and README) → commit `feat(tms): Zephyr Scale, TestRail and Allure TestOps uploads in CI`.
 
 ### Task 5: Page Factory and Object Mother
 
@@ -256,3 +256,10 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
 
 - Every option has a task. Every ruling names a cost. CI-only behaviour is marked NOT VERIFIED (R-P11).
 - No ids are renamed, and only `ci`'s order changes. The engine stays generic over steps.
+
+## Execution notes (2026-12-06)
+
+- Tasks 1-4 landed in one commit (`871fb2d`): the TMS step file needs its options, and the CI and README sections are shared by all five options. Tasks 5-6 landed in one commit (`6a95d66`) for the same reason (the `patterns` step file and the README section); the harness combos of Task 7 were committed with the task they cover.
+- R-P8 as built: `UserMotherTest` lives in the runner templates (`runner-jupiter`, `runner-testng`) under `has.objectMother`, so BDD projects get `UserMother` without a test. In multi-module projects the test is copied into every tests module, like the other runner examples.
+- R-P9 as built: the Claude Code memory docs (code.claude.com/docs/en/memory) say recent versions read `AGENTS.md` themselves, older ones read only `CLAUDE.md`, and an `@AGENTS.md` import never loads the file twice, so the import line stays.
+- Measured `expect` counts: `tms-qase-junit6-single` 28, `tms-qase-testng-multi` 79, `tms-xray-junit6-single` 28, `tms-xray-junit5-multi` 94, `tms-allure-testops-junit5-single` 25, `patterns-page-factory-junit6-single` 33, `patterns-object-mother-testng-multi` 100; `defaults-multi` stays 100 with `patterns: [agents-md]`.

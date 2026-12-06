@@ -118,6 +118,18 @@ What the generated project can use:
   Most utilities are a dependency plus a short usage snippet in the generated README ("Utilities" section; the snippets use
   placeholders and read hosts and secrets from the environment). The snippets are compiled only for the four wired options
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
+- **Test management** (step 13, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
+  off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
+  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
+  its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
+  TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
+  example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
+  secret is set. ⚠ The uploads were not run against live services. Azure Test Plans and Zephyr Essential are not offered.
+- **Patterns & architecture** (step 14, multi-select, optional). Page Factory (`@FindBy` fields in the Selenium page
+  objects; Selenium only, not with Serenity; ⚠ legacy in the Selenium documentation), Object Mother (`UserMother` personas
+  on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
+  with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
+  Nothing is added to the build.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -170,6 +182,10 @@ Utilities combos include `utilities-processors-junit6-single`, `utilities-proces
 `utilities-aws-minio-junit6-single`, `utilities-azure-testng-multi`, `utilities-gcp-junit5-single`,
 `utilities-gcp-selenium-wdm-junit5-single`, `utilities-security-junit6-multi`, `utilities-all-junit6-single` and
 `utilities-all-testng-multi`.
+
+Test management and patterns combos include `tms-qase-junit6-single`, `tms-qase-testng-multi`, `tms-xray-junit6-single`,
+`tms-xray-junit5-multi`, `tms-allure-testops-junit5-single`, `patterns-page-factory-junit6-single` and
+`patterns-object-mother-testng-multi`.
 
 Test data combos include `data-generators-junit6-single`, `data-instancio-junit5-single`, `data-instancio-testng-multi`,
 `data-sources-junit6-multi`, `data-jackson3-httpclient-junit6-multi`, `data-yaml-jackson3-testng-single` and
