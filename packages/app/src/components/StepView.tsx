@@ -1,6 +1,6 @@
 import { useContext, useId } from 'react';
 import type { Ref } from 'react';
-import type { Catalog, OptionId, OptionState, Step, StepId } from '@fb/engine';
+import type { Catalog, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { OptionCard } from './OptionCard.tsx';
 
@@ -26,10 +26,14 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
   const hint = !single ? t('hint.multi') : step.required ? t('hint.single') : t('hint.singleOptional');
   const optionName = (optionId: string) => catalog.options.find((o) => o.id === optionId)?.name ?? optionId;
 
-  const cards = catalog.options.flatMap((option) => {
+  const visible = catalog.options.filter((option) => {
     const state = states[option.id];
-    if (option.step !== step.id || option.status === 'hidden' || state === undefined || state.state === 'hidden') return [];
-    return [
+    return option.step === step.id && option.status !== 'hidden' && state !== undefined && state.state !== 'hidden';
+  });
+  const card = (option: Option) => {
+    const state = states[option.id];
+    if (state === undefined || state.state === 'hidden') return null;
+    return (
       <OptionCard
         key={option.id}
         option={option}
@@ -41,9 +45,24 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
         onGoToStep={onGoToStep}
         stepTitle={stepTitle}
         optionName={optionName}
-      />,
+      />
+    );
+  };
+  const groups = step.groups ?? [];
+  const sections = groups.flatMap((g) => {
+    const members = visible.filter((o) => o.group === g.id);
+    if (members.length === 0) return [];
+    return [
+      <section key={g.id} className="card-group" aria-labelledby={`${id}-group-${g.id}`}>
+        <h3 id={`${id}-group-${g.id}`} className="card-group-title">
+          {g.title[lang]}
+        </h3>
+        <div className="cards">{members.map(card)}</div>
+      </section>,
     ];
   });
+  const ungrouped = visible.filter((o) => !groups.some((g) => g.id === o.group));
+  const cards = visible.map(card);
 
   const current = chosen[0];
   const none = single && !step.required && (
@@ -76,13 +95,20 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
         {hint}
       </p>
       <div
-        className="cards"
+        className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}
         aria-labelledby={headingId}
         aria-describedby={hintId}
         aria-required={single && step.required ? true : undefined}
       >
-        {cards}
+        {groups.length > 0 ? (
+          <>
+            {sections}
+            {ungrouped.length > 0 && <div className="cards">{ungrouped.map(card)}</div>}
+          </>
+        ) : (
+          cards
+        )}
         {none}
       </div>
     </section>

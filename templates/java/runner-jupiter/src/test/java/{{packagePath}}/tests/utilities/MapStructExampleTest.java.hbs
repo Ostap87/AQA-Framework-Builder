@@ -1,0 +1,39 @@
+{{#if has.mapstruct}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.utilities;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.factory.Mappers;
+
+/** Shows MapStruct: the annotation processor writes the mapper class at compile time; {@code Mappers.getMapper} loads it. */
+@Tag("smoke")
+@DisplayName("MapStruct")
+class MapStructExampleTest {
+
+    record UserRecord(String fullName) {}
+
+    record UserDto(String name) {}
+
+    @Mapper
+    interface UserMapper {
+        @Mapping(source = "fullName", target = "name")
+        UserDto toDto(UserRecord user);
+    }
+
+    @Test
+    @DisplayName("a field is mapped under a new name")
+    void fieldIsMappedUnderANewName() {
+        UserMapper mapper = Mappers.getMapper(UserMapper.class);
+        assertEquals("Ann Lee", mapper.toDto(new UserRecord("Ann Lee")).name());
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

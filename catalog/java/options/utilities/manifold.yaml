@@ -1,0 +1,55 @@
+id: manifold
+step: utilities
+group: A
+name: Manifold
+summary:
+  en: >-
+    Manifold is a javac plugin that adds extension methods, type-safe reflection and other language features to Java.
+    An example test reads a private member with @Jailbreak.
+  uk: >-
+    Manifold — плагін javac, що додає до Java методи-розширення, типобезпечну рефлексію та інші можливості мови.
+    Приклад-тест читає приватний член через @Jailbreak.
+details:
+  en: >-
+    Why chosen: manifold-ext adds extension methods to classes you do not own (for example String) and @Jailbreak, a
+    compile-checked way to reach private members without hand-written reflection, which helps in test code that must
+    reach an internal member (Apache-2.0, Java 8 to 27 documented). It works as a compiler plugin: the generated
+    maven-compiler-plugin runs javac in a forked process (fork true), passes -Xplugin:Manifold, and lists manifold-ext in
+    annotationProcessorPaths; the runtime library manifold-ext-rt is a compile dependency. The extra javac flags that Manifold
+    documents are for Java 26 and newer only, so they are not generated. When not: the team does not want a compiler
+    plugin in the build, or an IDE without the Manifold plugin would show false errors for the extra syntax. Free, no paid plan.
+  uk: >-
+    Чому обирають: manifold-ext додає методи-розширення до чужих класів (наприклад String) і @Jailbreak — перевірений
+    компілятором спосіб дістатися до приватних членів без рефлексії вручну, що корисно в тестовому коді, якому потрібен
+    внутрішній член (Apache-2.0, задокументовано Java 8–27). Працює як плагін компілятора: згенерований
+    maven-compiler-plugin запускає javac в окремому процесі (fork true), передає -Xplugin:Manifold і вказує manifold-ext в
+    annotationProcessorPaths; бібліотека часу виконання manifold-ext-rt — залежність compile. Додаткові прапори javac, які
+    описує Manifold, потрібні лише для Java 26 і новіших, тому не генеруються. Коли не підходить: команда не хоче плагіна
+    компілятора в збірці, або IDE без плагіна Manifold показуватиме хибні помилки для додаткового синтаксису.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2026.1.16
+    artifacts:
+      - groupId: systems.manifold
+        artifactId: manifold-ext-rt
+        scope: compile
+      - groupId: systems.manifold
+        artifactId: manifold-ext
+        scope: compile
+        managedOnly: true
+        annotationProcessor: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/systems/manifold/manifold-ext/maven-metadata.xml
+  - https://repo1.maven.org/maven2/systems/manifold/manifold-ext-rt/maven-metadata.xml
+  - https://github.com/manifold-systems/manifold
+  - https://github.com/manifold-systems/manifold/tree/master/manifold-deps-parent/manifold-ext
+docsUrl: https://github.com/manifold-systems/manifold/tree/master/manifold-deps-parent/manifold-ext

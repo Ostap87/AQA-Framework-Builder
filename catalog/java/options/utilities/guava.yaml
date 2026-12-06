@@ -1,0 +1,48 @@
+id: guava
+step: utilities
+group: B
+name: Guava
+summary:
+  en: >-
+    Guava (Google) adds immutable collections, Multimap, Table, caches and preconditions.
+    The README shows an ImmutableList.
+  uk: >-
+    Guava (Google) додає незмінні колекції, Multimap, Table, кеші та перевірки передумов.
+    У README показано ImmutableList.
+details:
+  en: >-
+    Why chosen: immutable collections, Multimap and Table make test data and expected results shorter and safe from accidental
+    change; Apache-2.0, 33.8.0-jre is the current release of the JRE flavour (the -android flavour is not used). Guava 33.8.0
+    brings error_prone_annotations 2.52.0, and the option pins the 2.53.0 that Gson, Playwright and Selenide use, so the build keeps
+    one version. When not: JDK collection factories (List.of, Map.of) and streams already cover the need. Free, no paid plan.
+  uk: >-
+    Чому обирають: незмінні колекції, Multimap і Table роблять тестові дані й очікувані результати коротшими та захищеними від
+    випадкової зміни; Apache-2.0, 33.8.0-jre — поточний випуск варіанта JRE (варіант -android не використовується). Guava 33.8.0
+    тягне error_prone_annotations 2.52.0, а опція закріплює 2.53.0, яку використовують Gson, Playwright і Selenide, тож у збірці
+    одна версія. Коли не підходить: потребу вже покривають фабрики колекцій JDK (List.of, Map.of) і потоки. Безкоштовно,
+    платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 33.8.0-jre
+    artifacts:
+      - groupId: com.google.guava
+        artifactId: guava
+        scope: compile
+      # Same pin (2.53.0) as gson, playwright, selenide, truth and webdrivermanager; written once.
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml
+  - https://github.com/google/guava
+docsUrl: https://github.com/google/guava/wiki

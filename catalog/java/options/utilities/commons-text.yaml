@@ -1,0 +1,48 @@
+id: commons-text
+step: utilities
+group: B
+name: Apache Commons Text
+summary:
+  en: >-
+    Commons Text adds text tools such as StringSubstitutor, string similarity and escaping.
+    The README shows filling a template with values.
+  uk: >-
+    Commons Text додає текстові інструменти: StringSubstitutor, подібність рядків і екранування.
+    У README показано заповнення шаблону значеннями.
+details:
+  en: >-
+    Why chosen: StringSubstitutor replaces ${name} placeholders from a map, and the similarity classes compare strings for
+    fuzzy checks; Apache-2.0, 1.15.0 is the current release. It depends on Commons Lang3 3.20.0, so the option pins Lang3 3.22.0
+    (the same version as the Commons Lang3 option and Liquibase) and a project has one Lang3 jar. When not: String.format and
+    text blocks are enough for your messages. Free, no paid plan.
+  uk: >-
+    Чому обирають: StringSubstitutor підставляє заповнювачі ${name} з відображення, а класи подібності порівнюють рядки для
+    нечітких перевірок; Apache-2.0, 1.15.0 — поточний випуск. Залежить від Commons Lang3 3.20.0, тому опція закріплює Lang3 3.22.0
+    (ту саму версію, що й опція Commons Lang3 та Liquibase), і в проєкті один jar Lang3. Коли не підходить: вам вистачає
+    String.format і текстових блоків. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 1.15.0
+    artifacts:
+      - groupId: org.apache.commons
+        artifactId: commons-text
+        scope: compile
+      # commons-text 1.15.0 brings commons-lang3 3.20.0; this pin (managedOnly) is the 3.22.0 used by the Commons Lang3 option,
+      # Selenide, WebDriverManager and Liquibase.
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/commons/commons-text/maven-metadata.xml
+  - https://commons.apache.org/proper/commons-text/
+docsUrl: https://commons.apache.org/proper/commons-text/apidocs/

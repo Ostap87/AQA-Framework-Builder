@@ -1,0 +1,62 @@
+id: mapstruct
+step: utilities
+group: A
+name: MapStruct
+summary:
+  en: >-
+    MapStruct generates the code that maps one Java type to another at compile time, from an annotated interface.
+    An example test maps one field with a rename.
+  uk: >-
+    MapStruct на етапі компіляції генерує код перетворення одного типу Java в інший за анотованим інтерфейсом.
+    Приклад-тест перетворює одне поле з перейменуванням.
+details:
+  en: >-
+    Why chosen: mapping between API payloads, database rows and domain objects is plain, repetitive code; MapStruct writes
+    it at compile time as ordinary Java without reflection, and reports a missing or mistyped field as a compile error
+    (Apache-2.0, Java 8 or newer, 1.6.3 is the stable release; the 1.7.0 betas are not offered). The processor mapstruct-processor
+    runs from annotationProcessorPaths and stays off the runtime classpath, while mapstruct itself (the annotations) is a compile
+    dependency. With Lombok, the generator also lists lombok-mapstruct-binding 0.2.0, in the order lombok, binding, MapStruct, as
+    the MapStruct reference guide requires. MapStruct 1.6.3 does not document Java 25 support (a Java 21 build was checked; Java
+    25 was not), so the option carries a warning on Java 25. When not: the project maps almost no objects between layers,
+    or you prefer to write mappers by hand. Free, no paid plan.
+  uk: >-
+    Чому обирають: перетворення між даними API, рядками бази й доменними об'єктами — це проста повторювана робота; MapStruct
+    пише її на етапі компіляції як звичайний Java без рефлексії, а відсутнє чи неправильно набране поле стає помилкою
+    компіляції (Apache-2.0, Java 8 або новіша, стабільний випуск — 1.6.3; бета-випуски 1.7.0 не пропонуються). Процесор
+    mapstruct-processor запускається з annotationProcessorPaths і не потрапляє в runtime classpath, а сам mapstruct (анотації)
+    — залежність compile. Разом із Lombok генератор додає також lombok-mapstruct-binding 0.2.0 у порядку lombok, binding,
+    MapStruct, як вимагає посібник MapStruct. MapStruct 1.6.3 не документує підтримку Java 25 (збірку на Java 21 перевірено,
+    на Java 25 — ні), тому на Java 25 опція має попередження. Коли не підходить: проєкт майже не перетворює об'єкти між
+    шарами, або ви пишете мапери вручну. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [java-25]
+    reason:
+      en: MapStruct 1.6.3 does not document Java 25 support; 1.7.0 is still in beta
+      uk: MapStruct 1.6.3 не документує підтримку Java 25; 1.7.0 ще в бета-версії
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.6.3
+    artifacts:
+      - groupId: org.mapstruct
+        artifactId: mapstruct
+        scope: compile
+      # The processor only runs from annotationProcessorPaths; managedOnly keeps it out of <dependencies>.
+      - groupId: org.mapstruct
+        artifactId: mapstruct-processor
+        scope: compile
+        managedOnly: true
+        annotationProcessor: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mapstruct/mapstruct/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/mapstruct/mapstruct-processor/maven-metadata.xml
+  - https://mapstruct.org/documentation/stable/reference/html/
+docsUrl: https://mapstruct.org/documentation/stable/reference/html/

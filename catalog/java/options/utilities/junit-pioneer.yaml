@@ -1,5 +1,6 @@
 id: junit-pioneer
 step: utilities
+group: C
 name: JUnit Pioneer (retrying tests)
 summary:
   en: >-

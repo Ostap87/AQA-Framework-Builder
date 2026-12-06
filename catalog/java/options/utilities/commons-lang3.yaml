@@ -1,0 +1,43 @@
+id: commons-lang3
+step: utilities
+group: B
+name: Apache Commons Lang3
+summary:
+  en: >-
+    Commons Lang3 adds helpers for strings, numbers, arrays, dates and object comparison that the JDK does not have.
+    It is on by default. The README shows one StringUtils call.
+  uk: >-
+    Commons Lang3 додає помічники для рядків, чисел, масивів, дат і порівняння об'єктів, яких немає в JDK.
+    Увімкнено за замовчуванням. У README наведено один виклик StringUtils.
+details:
+  en: >-
+    Why chosen: StringUtils, ArrayUtils, RandomStringUtils and Validate remove small repetitive helper code from page models and test
+    data builders; Apache-2.0, no runtime dependencies, 3.22.0 is the current release and its main classes target Java 8. The version
+    is the same 3.22.0 that Selenide, WebDriverManager and Liquibase pin, so one Lang3 jar is used whichever of them you select.
+    When not: you only need a call or two that the JDK already covers (String.isBlank, Objects.requireNonNullElse). Free, no paid plan.
+  uk: >-
+    Чому обирають: StringUtils, ArrayUtils, RandomStringUtils і Validate прибирають дрібний повторюваний допоміжний код із моделей
+    сторінок і побудовників тестових даних; Apache-2.0, без залежностей під час виконання, 3.22.0 — поточний випуск, основні класи
+    орієнтовані на Java 8. Версія та сама 3.22.0, яку закріплюють Selenide, WebDriverManager і Liquibase, тому незалежно від вибору
+    використовується один jar Lang3. Коли не підходить: потрібні один-два виклики, які вже покриває JDK (String.isBlank,
+    Objects.requireNonNullElse). Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 3.22.0
+    artifacts:
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/maven-metadata.xml
+  - https://commons.apache.org/proper/commons-lang/
+docsUrl: https://commons.apache.org/proper/commons-lang/apidocs/

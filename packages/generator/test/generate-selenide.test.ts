@@ -120,10 +120,9 @@ describe('Selenide, classic JUnit 6, single module', () => {
     const pom = pomXml(text(tree, 'pom.xml'));
     const declared = (pom.dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
     const managed = (pom.dependencyManagement.dependencies.dependency as Record<string, string>[]).map((d) => d.artifactId);
-    for (const id of ['commons-lang3', 'error_prone_annotations']) {
-      expect(declared, id).not.toContain(id);
-      expect(managed, id).toContain(id);
-    }
+    // Commons Lang3 is a default utility and so a direct dependency as well; the Selenide pin only manages its version.
+    expect(declared).not.toContain('error_prone_annotations');
+    for (const id of ['commons-lang3', 'error_prone_annotations']) expect(managed, id).toContain(id);
   });
 
   it('attaches the screenshot to Allure with the 3.x API (JUnit 6)', () => {

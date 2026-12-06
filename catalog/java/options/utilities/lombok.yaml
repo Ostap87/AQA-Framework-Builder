@@ -1,0 +1,53 @@
+id: lombok
+step: utilities
+group: A
+name: Lombok
+summary:
+  en: >-
+    Lombok generates getters, constructors, builders, equals and toString from annotations at compile time. It is on by default.
+    An example test shows a @Value class with a builder.
+  uk: >-
+    Lombok на етапі компіляції генерує геттери, конструктори, білдери, equals і toString за анотаціями. Увімкнено за
+    замовчуванням. Приклад-тест показує клас @Value з білдером.
+details:
+  en: >-
+    Why chosen: it removes the boilerplate of data classes and page-model beans (@Value, @Builder, @Slf4j), MIT licence,
+    works on every runner and approach. Lombok 1.18.48 supports Java 21 (needs 1.18.30 or newer) and Java 25 (needs 1.18.40
+    or newer). Since JDK 23 javac no longer runs annotation processors found on the classpath, so the generated
+    maven-compiler-plugin lists Lombok in annotationProcessorPaths, with an explicit version; the library is also a
+    compile dependency, because its annotations are used in source. With MapStruct, the generator adds
+    lombok-mapstruct-binding 0.2.0 to the processor paths, in the order MapStruct documents. ExtentReports brings an old
+    Lombok (1.18.26) at compile scope; the build pins it to the same 1.18.48, so a project has one Lombok. When not: your
+    team forbids generated code, or the data classes are Java records, which need no Lombok. Free, no paid plan.
+  uk: >-
+    Чому обирають: прибирає шаблонний код класів даних і бінів моделі сторінок (@Value, @Builder, @Slf4j), ліцензія MIT,
+    працює з будь-яким раннером і підходом. Lombok 1.18.48 підтримує Java 21 (потрібна 1.18.30 або новіша) і Java 25
+    (потрібна 1.18.40 або новіша). Починаючи з JDK 23 javac більше не запускає процесори анотацій, знайдені в classpath,
+    тому згенерований maven-compiler-plugin вказує Lombok в annotationProcessorPaths із явною версією; бібліотека також є
+    залежністю compile, бо її анотації використовуються в коді. Разом із MapStruct генератор додає
+    lombok-mapstruct-binding 0.2.0 до шляхів процесорів у порядку, який описує MapStruct. ExtentReports приносить старий
+    Lombok (1.18.26) з областю compile; збірка закріплює його на тій самій 1.18.48, тож у проєкті один Lombok. Коли не
+    підходить: команда забороняє згенерований код, або класи даних — це records Java, яким Lombok не потрібен.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.18.48
+    artifacts:
+      - groupId: org.projectlombok
+        artifactId: lombok
+        scope: compile
+        annotationProcessor: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/projectlombok/lombok/maven-metadata.xml
+  - https://github.com/projectlombok/lombok/blob/master/doc/changelog.markdown
+  - https://www.oracle.com/java/technologies/javase/23-relnote-issues.html
+docsUrl: https://projectlombok.org/features/

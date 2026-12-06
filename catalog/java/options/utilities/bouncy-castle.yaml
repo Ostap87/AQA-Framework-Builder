@@ -1,0 +1,47 @@
+id: bouncy-castle
+step: utilities
+group: G
+name: Bouncy Castle
+summary:
+  en: >-
+    Bouncy Castle is a cryptography library with extra algorithms, key formats and certificate tools for Java. The README shows
+    registering the provider with Security.addProvider.
+  uk: >-
+    Bouncy Castle — бібліотека криптографії з додатковими алгоритмами, форматами ключів та інструментами для сертифікатів у Java.
+    У README показано реєстрацію провайдера через Security.addProvider.
+details:
+  en: >-
+    Why chosen: tests that read PEM keys and certificates, build test certificates or use algorithms the JDK does not have;
+    bcprov and bcpkix 1.87 (Java 8 or newer, multi-release classes) are the current release, and bcpkix brings bcutil 1.87. The
+    licence is the Bouncy Castle Licence (MIT-style; the catalog lists it as MIT). It can be combined with MinIO, which brings
+    Bouncy Castle 1.86; MinIO pins 1.87 so that the build keeps one version. When not: the JDK providers already cover the
+    algorithms that the tests need. Free, no paid plan.
+  uk: >-
+    Чому обирають: тести, що читають ключі й сертифікати PEM, створюють тестові сертифікати або використовують алгоритми, яких
+    немає в JDK; bcprov і bcpkix 1.87 (Java 8 або новіша, багаторелізні класи) — поточний випуск, а bcpkix тягне bcutil 1.87.
+    Ліцензія — Bouncy Castle Licence (у стилі MIT; у каталозі вказано як MIT). Її можна поєднувати з MinIO, який приносить
+    Bouncy Castle 1.86; MinIO закріплює 1.87, тож у збірці одна версія. Коли не підходить: провайдерів JDK уже достатньо для
+    алгоритмів, потрібних тестам. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: "1.87"
+    artifacts:
+      - groupId: org.bouncycastle
+        artifactId: bcprov-jdk18on
+        scope: compile
+      - groupId: org.bouncycastle
+        artifactId: bcpkix-jdk18on
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk18on/maven-metadata.xml
+  - https://www.bouncycastle.org/licence.html
+docsUrl: https://www.bouncycastle.org/documentation/

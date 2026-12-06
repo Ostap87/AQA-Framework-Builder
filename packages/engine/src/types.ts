@@ -17,6 +17,13 @@ export interface MavenArtifact {
    * `<dependency>`, so it fixes the version of a transitive library without making it a direct dependency.
    */
   managedOnly?: boolean;
+  /**
+   * An annotation processor: written, with an explicit version, to `<annotationProcessorPaths>` of the root
+   * `maven-compiler-plugin` (JDK 23+ javac no longer runs processors found on the classpath). It is also a
+   * `<dependency>` unless `managedOnly` is set, so a library that is both an API and a processor (Lombok) has the flag
+   * alone and a processor-only artifact (`mapstruct-processor`) has the flag plus `managedOnly`.
+   */
+  annotationProcessor?: boolean;
 }
 
 export interface VersionVariant {
@@ -61,6 +68,8 @@ export interface Option {
   default?: boolean;
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
+  /** Id of one of the step's `groups`; the wizard shows the option under that heading. */
+  group?: string;
   constraints?: Constraint[];
   /**
    * Options added automatically: an id always, or `{ option, ifSelected?, unlessSelected? }` (at least one list)
@@ -82,6 +91,8 @@ export interface Step {
   title: I18n;
   select: 'single' | 'multi';
   required: boolean;
+  /** Optional headings that split a long step into sections, in display order. */
+  groups?: { id: string; title: I18n }[];
 }
 
 export interface Catalog {

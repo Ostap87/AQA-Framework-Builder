@@ -1,0 +1,39 @@
+{{#if has.lombok}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.utilities;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+
+import lombok.Builder;
+import lombok.Value;
+import org.testng.annotations.Test;
+
+/** Shows Lombok: {@code @Value} writes the getters, equals, hashCode and toString, {@code @Builder} the builder. */
+public class LombokExampleTest {
+
+    @Value
+    @Builder
+    static class Customer {
+        String name;
+        int age;
+    }
+
+    @Test(groups = "smoke", description = "two customers built with the same values are equal")
+    public void customersWithTheSameValuesAreEqual() {
+        Customer first = Customer.builder().name("Ann").age(30).build();
+        Customer second = Customer.builder().name("Ann").age(30).build();
+        assertEquals(first, second);
+        assertEquals(first.getName(), "Ann");
+    }
+
+    @Test(groups = "smoke", description = "toString lists the fields")
+    public void toStringListsTheFields() {
+        Customer customer = Customer.builder().name("Ann").age(30).build();
+        assertTrue(customer.toString().endsWith("(name=Ann, age=30)"), customer.toString());
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

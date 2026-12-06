@@ -10,10 +10,19 @@ const SLICE_IDS = [
   'allure',
   'allure-cucumber',
   'allure3',
+  'angus-mail',
   'aspectj',
   'assertj',
+  'awaitility',
+  'aws-sdk',
+  'azure-sdk',
+  'bouncy-castle',
   'chaintest',
+  'classgraph',
   'classic',
+  'commons-io',
+  'commons-lang3',
+  'commons-text',
   'cucumber',
   'cucumber-guice',
   'cucumber-picocontainer',
@@ -32,10 +41,14 @@ const SLICE_IDS = [
   'flyway-postgresql',
   'flyway-sqlserver',
   'github-actions',
+  'google-cloud',
+  'greenmail',
   'gson',
+  'guava',
   'guice',
   'h2',
   'hibernate',
+  'hibernate-validator',
   'hikaricp',
   'instancio',
   'jackson2',
@@ -49,8 +62,10 @@ const SLICE_IDS = [
   'jdbc',
   'jdbi',
   'jedis',
+  'jsch',
   'json-schema-validator',
   'jsonunit',
+  'jsoup',
   'junit-pioneer',
   'junit5',
   'junit6',
@@ -58,19 +73,28 @@ const SLICE_IDS = [
   'lettuce',
   'liquibase',
   'log4j2',
+  'lombok',
+  'manifold',
+  'mapstruct',
   'mariadb',
+  'minio',
+  'mockito',
+  'mockito-junit',
   'mongodb',
   'mssql',
   'mybatis',
   'mysql',
+  'nimbus-jose-jwt',
   'okhttp',
   'oracle',
   'owner',
   'pact',
+  'pdfbox',
   'picocontainer',
   'playwright',
   'playwright-api',
   'postgresql',
+  'reflections',
   'reportportal',
   'reportportal-log4j',
   'reportportal-logback',
@@ -108,7 +132,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 92 slice options', async () => {
+  it('contains exactly the 114 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -139,7 +163,7 @@ describe('real java catalog slice', () => {
       ['utilities', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.6');
+    expect(catalog.catalogVersion).toBe('2026.12.7');
     expect(catalog.language).toBe('java');
   });
 

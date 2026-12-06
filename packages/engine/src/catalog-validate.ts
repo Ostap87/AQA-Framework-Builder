@@ -68,6 +68,15 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     if (!stepIds.has(option.step)) {
       issues.push({ optionId: option.id, message: `step '${option.step}' is not defined in steps` });
     }
+    if (option.group !== undefined) {
+      const declared = catalog.steps.find((s) => s.id === option.step)?.groups ?? [];
+      if (!declared.some((g) => g.id === option.group)) {
+        issues.push({
+          optionId: option.id,
+          message: `option ${option.id}: group ${option.group} is not declared by step ${option.step}`,
+        });
+      }
+    }
     for (const c of option.constraints ?? []) {
       for (const id of c.options ?? []) unknownOption(option, 'constraints[].options', id);
       for (const id of c.alternatives ?? []) unknownOption(option, 'constraints[].alternatives', id);

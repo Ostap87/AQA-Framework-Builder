@@ -1,0 +1,49 @@
+id: reflections
+step: utilities
+group: D
+name: Reflections
+summary:
+  en: >-
+    Reflections scans the classpath for subtypes, annotated classes and resources. The README shows
+    getSubTypesOf for the base package. Not maintained: the last release is from October 2021.
+  uk: >-
+    Reflections сканує classpath у пошуку підтипів, класів з анотаціями та ресурсів. У README показано
+    getSubTypesOf для базового пакета. Не підтримується: останній реліз вийшов у жовтні 2021 року.
+details:
+  en: >-
+    Why chosen: the simplest way to find all implementations of an interface or all classes with an annotation, with a
+    fluent query API; 0.10.2 is the current release, Java 8 bytecode, and it is still widely used. When not: the project
+    is new and can use ClassGraph (maintained, same kind of scan), or the lookup is a small fixed list. The library is
+    unmaintained: the last release 0.10.2 is from October 2021 (over 5 years ago), the last commit is from 2023-06-15 and
+    the README says it is not under active development; it was not run on Java 21 or 25 for this catalog. It brings
+    javassist 3.28.0-GA, jsr305 and slf4j-api 1.7.32. Free, WTFPL and Apache-2.0 (the POM lists both).
+  uk: >-
+    Чому обирають: найпростіший спосіб знайти всі реалізації інтерфейсу чи всі класи з анотацією, із зручним
+    API запитів; 0.10.2 — поточний випуск, байткод Java 8, бібліотека досі широко використовується. Коли не підходить:
+    проєкт новий і може взяти ClassGraph (підтримується, той самий вид сканування), або пошук — це короткий фіксований
+    список. Бібліотеку не підтримують: останній реліз 0.10.2 вийшов у жовтні 2021 року (понад 5 років тому), останній
+    коміт — 2023-06-15, а README каже, що активної розробки немає; для цього каталогу її не запускали на Java 21 чи 25.
+    Вона приносить javassist 3.28.0-GA, jsr305 і slf4j-api 1.7.32. Безкоштовно, WTFPL та Apache-2.0 (POM вказує обидві).
+status: deprecated
+deprecatedNote:
+  en: "⚠ Unmaintained: the last release is 0.10.2 from October 2021 (over 5 years ago). ClassGraph is the maintained alternative."
+  uk: "⚠ Не підтримується: останній реліз 0.10.2 — жовтень 2021 року (понад 5 років тому). Підтримувана альтернатива — ClassGraph."
+pricing:
+  model: free
+license:
+  spdx: WTFPL OR Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 0.10.2
+    artifacts:
+      - groupId: org.reflections
+        artifactId: reflections
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/reflections/reflections/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/reflections/reflections/0.10.2/reflections-0.10.2.pom
+  - https://github.com/ronmamo/reflections
+docsUrl: https://github.com/ronmamo/reflections#readme

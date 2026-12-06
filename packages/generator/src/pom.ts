@@ -24,6 +24,16 @@ export const PLUGIN_VERSIONS = {
   allureReport3: '3.33.0',
 } as const;
 const MIN_MAVEN = '[3.9.0,)';
+/**
+ * The order of `<annotationProcessorPaths>`: Lombok first, its MapStruct binding next, then MapStruct, then Manifold. MapStruct's
+ * reference guide (section "Lombok") requires lombok, lombok-mapstruct-binding and mapstruct-processor in this order; a processor
+ * that is not listed goes last, in selection order.
+ */
+const PROCESSOR_ORDER = ['lombok', 'lombok-mapstruct-binding', 'mapstruct-processor', 'manifold-ext'];
+/** `lombok-mapstruct-binding` is not an option: Lombok together with MapStruct needs it as a processor (0.2.0 is the only stable release for Lombok 1.18.16+). */
+const LOMBOK_MAPSTRUCT_BINDING = { groupId: 'org.projectlombok', artifactId: 'lombok-mapstruct-binding', version: '0.2.0' } as const;
+/** `mockito-core` is a test dependency and also the Mockito `-javaagent` (R-P7). */
+const MOCKITO_CORE = { groupId: 'org.mockito', artifactId: 'mockito-core' } as const;
 /** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
 const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
 
@@ -155,6 +165,36 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
   return out;
 }
 
+interface ProcessorPath {
+  groupId: string;
+  artifactId: string;
+  /** A literal version or a `${property}` reference (javac gets the processor jar from the path, so the version is explicit). */
+  version: string;
+}
+
+/** The annotation processors of the selection (R-P5): every artifact flagged `annotationProcessor`, once per coordinate, plus the Lombok/MapStruct binding. */
+function processorPaths(resolved: ResolvedProject): ProcessorPath[] {
+  const has = (id: string): boolean => resolved.options.some((o) => o.option.id === id);
+  const paths = new Map<string, ProcessorPath>();
+  for (const { option, variant } of resolved.options) {
+    for (const artifact of variant.artifacts) {
+      if (artifact.annotationProcessor !== true) continue;
+      const key = `${artifact.groupId}:${artifact.artifactId}`;
+      if (paths.has(key)) continue;
+      paths.set(key, { groupId: artifact.groupId, artifactId: artifact.artifactId, version: `\${${propertyName(option, artifact)}}` });
+    }
+  }
+  if (has('lombok') && has('mapstruct')) {
+    paths.set(`${LOMBOK_MAPSTRUCT_BINDING.groupId}:${LOMBOK_MAPSTRUCT_BINDING.artifactId}`, { ...LOMBOK_MAPSTRUCT_BINDING });
+  }
+  const rank = (p: ProcessorPath): number => {
+    const i = PROCESSOR_ORDER.indexOf(p.artifactId);
+    return i < 0 ? PROCESSOR_ORDER.length : i;
+  };
+  // Array.prototype.sort is stable, so processors with the same rank keep the selection order.
+  return [...paths.values()].sort((a, b) => rank(a) - rank(b));
+}
+
 function walk(node: ModuleNode): ModuleNode[] {
   return [node, ...node.children.flatMap(walk)];
 }
@@ -264,19 +304,26 @@ function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): 
   const agent = aspectj?.variant.artifacts.find(isAgent);
   const agentVersion = aspectj && agent ? `\${${propertyName(aspectj.option, agent)}}` : undefined;
 
+  const mockito = has('mockito');
+  const mockitoCore = mockito?.variant.artifacts.find((a) => a.groupId === MOCKITO_CORE.groupId && a.artifactId === MOCKITO_CORE.artifactId);
+  const mockitoVersion = mockito && mockitoCore ? `\${${propertyName(mockito.option, mockitoCore)}}` : undefined;
+  // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
+  // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
+  const agents = [
+    agentVersion !== undefined &&
+      `-javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
+    // Mockito (JDK 21+) asks for its agent at start-up; the jar is a test dependency, so it is in the local repository.
+    mockitoVersion !== undefined &&
+      `-javaagent:"\${settings.localRepository}/org/mockito/mockito-core/${mockitoVersion}/mockito-core-${mockitoVersion}.jar"`,
+  ].filter((a): a is string => typeof a === 'string');
+
   // Project-wide Surefire settings belong here, not in a root `plugins` fragment: in a single-module project
   // the runner's Surefire fragment also lands on the root, and two `<plugin>`s with one key make Maven warn
   // that plugin keys "must be unique".
   const surefire = plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [
     el('version', PLUGIN_VERSIONS.surefire),
     section('configuration', [
-      agentVersion !== undefined &&
-        // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
-        // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
-        el(
-          'argLine',
-          `@{argLine} \${argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
-        ),
+      agents.length > 0 && el('argLine', ['@{argLine} ${argLine}', ...agents].join(' ')),
       has('allure') &&
         el('systemPropertyVariables', [
           // One results directory for all modules, so a single report covers the whole project.
@@ -292,7 +339,19 @@ function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): 
     el('plugins', [
       plugin(MAVEN_PLUGINS, 'maven-compiler-plugin', [
         el('version', PLUGIN_VERSIONS.compiler),
-        el('configuration', [el('release', '${maven.compiler.release}')]),
+        el('configuration', [
+          el('release', '${maven.compiler.release}'),
+          // Manifold runs as a javac plugin in a forked compiler.
+          has('manifold') && el('fork', 'true'),
+          has('manifold') && el('compilerArgs', [el('arg', '-Xplugin:Manifold')]),
+          // Absent without a processor: javac then keeps its default discovery.
+          section(
+            'annotationProcessorPaths',
+            processorPaths(resolved).map((p) =>
+              el('path', [el('groupId', p.groupId), el('artifactId', p.artifactId), el('version', p.version)]),
+            ),
+          ),
+        ]),
       ]),
       plugin(MAVEN_PLUGINS, 'maven-resources-plugin', [el('version', PLUGIN_VERSIONS.resources)]),
       surefire,

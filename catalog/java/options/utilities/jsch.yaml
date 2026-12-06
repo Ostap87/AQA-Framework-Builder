@@ -1,0 +1,43 @@
+id: jsch
+step: utilities
+group: H
+name: JSch
+summary:
+  en: >-
+    JSch (the maintained mwiede fork) is an SSH and SFTP client for Java, for tests that reach a host over SSH. The README shows
+    opening a session with the host, user and key path read from the configuration, with host key checking left on.
+  uk: >-
+    JSch (підтримуваний форк mwiede) — клієнт SSH і SFTP для Java, для тестів, що звертаються до хоста через SSH. У README
+    показано відкриття сесії, де хост, користувач і шлях до ключа беруться з конфігурації, а перевірка ключа хоста залишається
+    ввімкненою.
+details:
+  en: >-
+    Why chosen: the fork of the classic JSch that is still released (2.28.9 was the current version at the time of the check, see verifiedAt), with no dependencies and Java 8 as the floor. The licence is Revised BSD (BSD-3-Clause); the POM also lists
+    ISC. Newer key and exchange algorithms (ssh-ed25519, curve25519, chacha20-poly1305) need Java 11 or 15, or Bouncy Castle on
+    the classpath; ssh-rsa (SHA-1) keys are off by default. When not: the tests do not use SSH or SFTP, or you need a client with
+    a different API. Free, no paid plan.
+  uk: >-
+    Чому обирають: форк класичного JSch, який і далі випускається (2.28.9 — поточна версія на момент перевірки, див. verifiedAt), без
+    залежностей і з Java 8 як нижньою межею. Ліцензія — Revised BSD (BSD-3-Clause); у POM також указано ISC. Новіші алгоритми
+    ключів і обміну (ssh-ed25519, curve25519, chacha20-poly1305) потребують Java 11 або 15 чи Bouncy Castle у classpath; ключі
+    ssh-rsa (SHA-1) вимкнено за замовчуванням. Коли не підходить: тести не використовують SSH чи SFTP, або потрібен клієнт з
+    іншим API. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.28.9
+    artifacts:
+      - groupId: com.github.mwiede
+        artifactId: jsch
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/github/mwiede/jsch/maven-metadata.xml
+  - https://github.com/mwiede/jsch
+docsUrl: https://github.com/mwiede/jsch

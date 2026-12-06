@@ -1,0 +1,105 @@
+id: minio
+step: utilities
+group: F
+name: MinIO Java SDK
+summary:
+  en: >-
+    The MinIO Java SDK is a client for MinIO and other S3-compatible storage servers, for tests that prepare and check files in a
+    bucket. The README shows listing the objects of a bucket, with the endpoint and the keys read from environment variables.
+  uk: >-
+    MinIO Java SDK — клієнт для MinIO та інших S3-сумісних серверів сховища, для тестів, що готують і перевіряють файли в
+    бакеті. У README показано перелік об'єктів бакета, а адреса та ключі читаються зі змінних середовища.
+details:
+  en: >-
+    Why chosen: a small client for a local S3-compatible server (MinIO in a container), so storage tests need no cloud account;
+    Apache-2.0, 9.0.4 is the current release (Java 8 or newer). The tree has 22 artifacts, including OkHttp 5, Jackson 2.21, Guava
+    and Bouncy Castle. The option imports jackson-bom 2.21.9 (the Jackson line of the REST Assured option) and pins the versions the other options use (commons-codec,
+    commons-io, commons-lang3, Guava, error_prone_annotations, the Kotlin standard library, the JetBrains annotations) and Bouncy Castle 1.87 (bcprov, bcpkix and bcutil), so the build keeps one
+    version of each and the Maven Enforcer convergence rule passes. It can be combined with one cloud SDK. When not: you use a
+    real cloud service only, or the application does not store files. Free, no paid plan for the client library.
+  uk: >-
+    Чому обирають: невеликий клієнт для локального S3-сумісного сервера (MinIO у контейнері), тож для тестів сховища не
+    потрібен обліковий запис у хмарі; Apache-2.0, 9.0.4 — поточний випуск (Java 8 або новіша). Дерево має 22 артефакти, серед
+    них OkHttp 5, Jackson 2.21, Guava та Bouncy Castle. Опція імпортує jackson-bom 2.21.9 (лінія Jackson опції REST Assured) і закріплює версії, які використовують інші опції (commons-codec,
+    commons-io, commons-lang3, Guava, error_prone_annotations, стандартна бібліотека Kotlin, анотації JetBrains), і Bouncy Castle 1.87 (bcprov, bcpkix та
+    bcutil), тож у збірці по одній версії кожної, а правило збіжності Maven Enforcer проходить. Її можна поєднувати з одним
+    хмарним SDK. Коли не підходить: ви використовуєте лише справжній хмарний сервіс, або застосунок не зберігає файли.
+    Безкоштовно, платного плану для клієнтської бібліотеки немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 9.0.4
+    artifacts:
+      - groupId: io.minio
+        artifactId: minio
+        scope: compile
+      # Keeps every Jackson module on the 2.21.9 line of the jackson2 option and of jackson-bom in Cucumber and Serenity.
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        scope: import
+        type: pom
+      # Pins (managedOnly) put the transitive tree on the versions that other options use.
+      - groupId: commons-codec
+        artifactId: commons-codec
+        version: 1.23.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
+      # Guava and error_prone_annotations: MinIO brings 33.7.2-jre and 2.50.0; Kotlin standard library and JetBrains annotations:
+      # MinIO's OkHttp 5 brings 2.1.21 and 13.0. The values are the ones the guava, okhttp and retrofit options pin.
+      - groupId: com.google.guava
+        artifactId: guava
+        version: 33.8.0-jre
+        scope: compile
+        managedOnly: true
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains
+        artifactId: annotations
+        version: 26.1.0
+        scope: compile
+        managedOnly: true
+      - groupId: org.bouncycastle
+        artifactId: bcprov-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+      - groupId: org.bouncycastle
+        artifactId: bcpkix-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+      - groupId: org.bouncycastle
+        artifactId: bcutil-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/minio/minio/maven-metadata.xml
+  - https://github.com/minio/minio-java
+docsUrl: https://min.io/docs/minio/linux/developers/java/minio-java.html

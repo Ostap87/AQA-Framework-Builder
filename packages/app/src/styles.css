@@ -304,6 +304,16 @@ a {
   gap: 0.75rem;
 }
 
+.card-groups {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.card-group-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
 .card {
   position: relative;
   padding: 0.9rem 1rem;

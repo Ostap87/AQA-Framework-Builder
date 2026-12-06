@@ -1,0 +1,32 @@
+{{#if has.manifold}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.utilities;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import manifold.ext.rt.api.Jailbreak;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Shows Manifold: {@code @Jailbreak} lets the compiler check a call to a private member, without hand-written reflection. */
+@Tag("smoke")
+@DisplayName("Manifold")
+class ManifoldExampleTest {
+
+    @Test
+    @DisplayName("a private field is read through @Jailbreak")
+    void privateFieldIsRead() {
+        @Jailbreak ManifoldVault vault = new ManifoldVault();
+        assertEquals("sealed", vault.label);
+    }
+}
+
+/** Not nested, so that its private field is out of reach for plain Java code in the test. */
+class ManifoldVault {
+    private final String label = "sealed";
+}
+{{/unless}}
+{{/if}}
+{{/if}}

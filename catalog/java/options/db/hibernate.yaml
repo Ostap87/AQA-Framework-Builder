@@ -66,17 +66,17 @@ versions:
         scope: compile
         managedOnly: true
       # hibernate-core 6.6.59.Final brings jakarta.xml.bind-api 4.0.0 (with jakarta.activation-api 2.1.0) while jaxb-runtime 4.0.2
-      # brings jakarta.activation-api 2.1.1; the enforcer's convergence rule fails on that. This pin (managedOnly) is 2.1.1, the
-      # highest version in the tree.
+      # brings jakarta.activation-api 2.1.1; the enforcer's convergence rule fails on that. This pin (managedOnly) is 2.1.4, the
+      # highest version any catalog option requests (Angus Mail 2.0.5 and GreenMail bring 2.1.4; R-P6).
       - groupId: jakarta.activation
         artifactId: jakarta.activation-api
-        version: 2.1.1
+        version: 2.1.4
         scope: compile
         managedOnly: true
 templates:
   - db-common
   - db-hibernate
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-06"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/7.4.17.Final/hibernate-core-7.4.17.Final.pom

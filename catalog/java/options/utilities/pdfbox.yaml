@@ -1,0 +1,51 @@
+id: pdfbox
+step: utilities
+group: E
+name: Apache PDFBox
+summary:
+  en: >-
+    PDFBox reads and writes PDF files; a test can extract the text of a downloaded PDF.
+    The README shows loading a PDF and stripping its text.
+  uk: >-
+    PDFBox читає й створює PDF-файли; тест може витягти текст завантаженого PDF.
+    У README показано завантаження PDF і вилучення його тексту.
+details:
+  en: >-
+    Why chosen: checking the content of a downloaded invoice or report is the usual PDF task in tests; Loader.loadPDF and
+    PDFTextStripper do it in a few lines (Apache-2.0, 3.0.8 is the current 3.x release, Java 8; the 2.x line has a different API).
+    PDFBox brings commons-logging 1.4.0, so the option pins that version, the same as the Spring options, and the build has one
+    commons-logging. When not: you only compare file sizes or names, or you need page rendering or OCR beyond text extraction.
+    Free, no paid plan.
+  uk: >-
+    Чому обирають: перевірка вмісту завантаженого рахунку чи звіту — типове завдання з PDF у тестах; Loader.loadPDF і
+    PDFTextStripper виконують його кількома рядками (Apache-2.0, 3.0.8 — поточний випуск 3.x, Java 8; лінія 2.x має інший API).
+    PDFBox тягне commons-logging 1.4.0, тому опція закріплює цю версію, так само як опції Spring, і в збірці один
+    commons-logging. Коли не підходить: ви лише порівнюєте розміри чи назви файлів, або потрібні рендеринг сторінок чи OCR
+    понад вилучення тексту. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 3.0.8
+    artifacts:
+      - groupId: org.apache.pdfbox
+        artifactId: pdfbox
+        scope: compile
+      # pdfbox 3.0.8 brings commons-logging 1.4.0, while REST Assured (httpclient 4.5.14) brings 1.2; the enforcer's convergence
+      # rule fails on that. This pin (managedOnly) is the same 1.4.0 as in spring-di.yaml and spring-jdbc.yaml (written once).
+      - groupId: commons-logging
+        artifactId: commons-logging
+        version: 1.4.0
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/pdfbox/pdfbox/3.0.8/pdfbox-3.0.8.pom
+  - https://repo1.maven.org/maven2/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.pom
+docsUrl: https://pdfbox.apache.org/3.0/getting-started.html

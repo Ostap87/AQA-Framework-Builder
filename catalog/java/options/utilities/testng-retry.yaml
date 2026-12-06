@@ -1,5 +1,6 @@
 id: testng-retry
 step: utilities
+group: C
 name: TestNG retry analyzer
 summary:
   en: >-

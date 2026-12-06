@@ -1,0 +1,57 @@
+id: angus-mail
+step: utilities
+group: H
+name: Angus Mail
+summary:
+  en: >-
+    Angus Mail (the Jakarta Mail implementation) sends and reads mail from Java code. The README shows building a message and
+    sending it to a host that you set in the configuration.
+  uk: >-
+    Angus Mail (реалізація Jakarta Mail) надсилає й читає пошту з коду Java. У README показано створення листа та
+    надсилання на хост, який ви задаєте в конфігурації.
+details:
+  en: >-
+    Why chosen: the reference implementation of Jakarta Mail 2.1, for tests that send or read real mail through SMTP,
+    IMAP or POP3; Angus Mail 2.0.5 (Java 8 or newer) is the current stable release. It does not bring the API, so the
+    generator also adds jakarta.mail-api 2.1.5; both are compile dependencies. Licence: EPL-2.0, or GPL-2.0 with the
+    Classpath exception, or BSD-3-Clause. Release cadence is slow (the last release was in September 2025), but the
+    repository is active. It cannot be combined with GreenMail, which already includes Angus Mail. When not: you only
+    need a fake mail server for tests (use GreenMail) or the application under test never sends mail. Free, no paid plan.
+  uk: >-
+    Чому обирають: еталонна реалізація Jakarta Mail 2.1 для тестів, що надсилають або читають справжню пошту через SMTP,
+    IMAP чи POP3; Angus Mail 2.0.5 (Java 8 або новіша) — поточний стабільний випуск. API він не приносить, тому генератор
+    додає також jakarta.mail-api 2.1.5; обидва — залежності compile. Ліцензія: EPL-2.0, або GPL-2.0 з винятком Classpath,
+    або BSD-3-Clause. Випуски виходять рідко (останній — у вересні 2025), проте репозиторій активний. Не поєднується з
+    GreenMail, який уже містить Angus Mail. Коли не підходить: потрібен лише фіктивний поштовий сервер для тестів
+    (скористайтеся GreenMail) або застосунок не надсилає пошти. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0 OR BSD-3-Clause
+constraints:
+  - type: conflictsWith
+    options: [greenmail]
+    reason:
+      en: GreenMail already brings Angus Mail (org.eclipse.angus:jakarta.mail), so selecting both would put the same classes on the classpath twice.
+      uk: GreenMail уже приносить Angus Mail (org.eclipse.angus:jakarta.mail), тож вибір обох двічі додав би ті самі класи в classpath.
+    fixStep: utilities
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.0.5
+    artifacts:
+      - groupId: org.eclipse.angus
+        artifactId: angus-mail
+        scope: compile
+      - groupId: jakarta.mail
+        artifactId: jakarta.mail-api
+        version: 2.1.5
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/eclipse/angus/angus-mail/maven-metadata.xml
+  - https://repo1.maven.org/maven2/jakarta/mail/jakarta.mail-api/maven-metadata.xml
+  - https://github.com/eclipse-ee4j/angus-mail
+docsUrl: https://eclipse-ee4j.github.io/angus-mail/

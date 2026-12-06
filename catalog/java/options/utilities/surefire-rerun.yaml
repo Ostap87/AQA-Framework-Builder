@@ -1,5 +1,6 @@
 id: surefire-rerun
 step: utilities
+group: C
 name: Surefire re-run of failed tests
 summary:
   en: >-

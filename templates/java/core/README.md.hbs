@@ -757,7 +757,7 @@ ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`
 `tests.reporting.ExtentReportTest` (tagged `smoke`) checks that the file is written.
 
 **ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
-The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
+The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, {{#if has.lombok}}and Lombok is also a direct dependency of this project (the Lombok option), at the same version{{else}}so no direct Lombok dependency exists{{/if}}.
 {{/if}}
 {{#if has.chaintest}}
 
@@ -810,6 +810,434 @@ Every attempt is a separate test run with its own browser context. A failed atte
 on); the attempt that passes leaves nothing, so the evidence you find always belongs to a failed attempt. Open a trace as described under
 "Playwright trace and video" above.
 {{/unless}}
+{{/if}}
+{{/if}}
+{{#if has.utilities}}
+
+## Utilities
+
+Each utility library you selected is listed below with a small example. The examples are not compiled with the project{{#if project.includeExamples}}, except where a generated example test (`tests/utilities`) exercises the library{{/if}}.
+{{#if has.lombok}}
+
+### Lombok
+
+Lombok writes the getters, `equals`, `hashCode` and `toString` of a data class, and a builder, at compile time:
+
+```java
+import lombok.Builder;
+import lombok.Value;
+
+@Value
+@Builder
+public class Customer {
+    String name;
+    int age;
+}
+
+Customer customer = Customer.builder().name("Ann").age(30).build();
+```
+
+Lombok runs as an annotation processor listed in `annotationProcessorPaths` of `maven-compiler-plugin` in the root `pom.xml`: since JDK 23, javac no longer runs processors that are only on the classpath.{{#if project.includeExamples}}{{#unless has.bdd}} `LombokExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.mapstruct}}
+
+### MapStruct
+
+MapStruct writes the mapping code between two types at compile time from an interface:
+
+```java
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.factory.Mappers;
+
+@Mapper
+public interface UserMapper {
+    @Mapping(source = "fullName", target = "name")
+    UserDto toDto(User user);
+}
+
+UserMapper mapper = Mappers.getMapper(UserMapper.class);
+```
+
+`mapstruct-processor` is listed in `annotationProcessorPaths` of the root `pom.xml`{{#if has.lombok}}, after Lombok and `lombok-mapstruct-binding` (MapStruct requires this order when both are used){{/if}}.{{#if project.includeExamples}}{{#unless has.bdd}} `MapStructExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.manifold}}
+
+### Manifold
+
+Manifold is a compiler plugin (`-Xplugin:Manifold`, with `fork` set to `true`, both in the root `pom.xml`). `@Jailbreak` gives the compiler a checked way to reach a private member:
+
+```java
+import manifold.ext.rt.api.Jailbreak;
+
+@Jailbreak Vault vault = new Vault();
+String label = vault.label; // label is private in Vault
+```
+
+`manifold-ext` also adds extension methods to classes you do not own (see the `manifold-ext` page in the Manifold repository). An IDE needs the Manifold plugin to understand the extra syntax.{{#if project.includeExamples}}{{#unless has.bdd}} `ManifoldExampleTest` shows `@Jailbreak`.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.commons-lang3}}
+
+### Apache Commons Lang3
+
+`StringUtils` shortens, pads, compares and splits strings without null checks:
+
+```java
+import org.apache.commons.lang3.StringUtils;
+
+String shortName = StringUtils.abbreviate("A very long product title", 12); // "A very lo..."
+```
+{{/if}}
+{{#if has.commons-io}}
+
+### Apache Commons IO
+
+`FileUtils` reads, copies and deletes files in one call:
+
+```java
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.apache.commons.io.FileUtils;
+
+String content = FileUtils.readFileToString(new File("target/downloads/report.txt"), StandardCharsets.UTF_8);
+```
+{{/if}}
+{{#if has.commons-text}}
+
+### Apache Commons Text
+
+`StringSubstitutor` replaces `${name}` placeholders with values from a map:
+
+```java
+import java.util.Map;
+import org.apache.commons.text.StringSubstitutor;
+
+String message = new StringSubstitutor(Map.of("user", "Ann")).replace("Hello, ${user}!"); // "Hello, Ann!"
+```
+
+The build pins `commons-lang3` 3.22.0 (Commons Text brings an older one), so the project has one Lang3 jar.
+{{/if}}
+{{#if has.guava}}
+
+### Guava
+
+`ImmutableList` and the other immutable collections cannot change after they are built:
+
+```java
+import com.google.common.collect.ImmutableList;
+
+ImmutableList<String> roles = ImmutableList.of("admin", "editor", "viewer");
+```
+{{/if}}
+{{#if has.awaitility}}
+
+### Awaitility
+
+Awaitility polls a condition until it is true or the time limit passes. It is a test-scope dependency, so use it from test code:
+
+```java
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+AtomicBoolean done = new AtomicBoolean(false);
+// ... start the asynchronous work that sets `done` ...
+await().atMost(Duration.ofSeconds(5)).until(done::get);
+```
+{{/if}}
+{{#if has.reflections}}
+
+### Reflections
+
+`getSubTypesOf` lists the classes below a package that implement an interface or extend a class. Reflections is not maintained (last release October 2021):
+
+```java
+import java.util.Set;
+import org.reflections.Reflections;
+
+Set<Class<? extends Runnable>> found = new Reflections("{{project.basePackage}}").getSubTypesOf(Runnable.class);
+```
+{{/if}}
+{{#if has.classgraph}}
+
+### ClassGraph
+
+`ClassGraph` scans the classes of a package without loading them; close the result with try-with-resources:
+
+```java
+import io.github.classgraph.ClassGraph;
+import io.github.classgraph.ScanResult;
+
+try (ScanResult scan = new ClassGraph().acceptPackages("{{project.basePackage}}").enableClassInfo().scan()) {
+    int classes = scan.getAllClasses().size();
+}
+```
+{{/if}}
+{{#if has.pdfbox}}
+
+### Apache PDFBox
+
+`Loader.loadPDF` opens a PDF and `PDFTextStripper` extracts its text:
+
+```java
+import java.io.File;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+
+try (PDDocument document = Loader.loadPDF(new File("target/downloads/invoice.pdf"))) {
+    String text = new PDFTextStripper().getText(document);
+}
+```
+
+The build pins `commons-logging` 1.4.0, the version PDFBox brings, so the project has one version of it.
+{{/if}}
+{{#if has.jsoup}}
+
+### jsoup
+
+`Jsoup.parse` reads an HTML string and `select` finds elements with a CSS selector:
+
+```java
+import org.jsoup.Jsoup;
+import org.jsoup.select.Elements;
+
+Elements links = Jsoup.parse("<a href=\"/home\">Home</a>").select("a[href]");
+```
+{{/if}}
+{{#if has.aws-sdk}}
+
+### AWS SDK for Java 2 (S3)
+
+`S3Client.create()` takes the region and the credentials from the default AWS provider chain (environment variables such as `AWS_REGION`, a profile, or a role), so no key appears in the code. The bucket name below is read from a system property:
+
+```java
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+
+try (S3Client s3 = S3Client.create()) {
+    int objects = s3.listObjectsV2(ListObjectsV2Request.builder().bucket(System.getProperty("storage.bucket")).build()).contents().size();
+}
+```
+
+The build imports the AWS SDK BOM, so the `s3` dependency has no version of its own. Choose one cloud SDK per project.
+{{/if}}
+{{#if has.azure-sdk}}
+
+### Azure SDK for Java (Blob Storage)
+
+The client is built from a connection string that you keep in an environment variable (never in the code or in a file under version control); the container name is read from a system property:
+
+```java
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+
+BlobServiceClient service = new BlobServiceClientBuilder()
+        .connectionString(System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
+        .buildClient();
+long blobs = service.getBlobContainerClient(System.getProperty("storage.container")).listBlobs().stream().count();
+```
+
+To sign in with `DefaultAzureCredential` instead, add the `azure-identity` dependency yourself (it is not part of this option). Choose one cloud SDK per project.
+{{/if}}
+{{#if has.google-cloud}}
+
+### Google Cloud Storage
+
+`StorageOptions.getDefaultInstance()` uses Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, or the credentials of the environment the tests run in), so no key appears in the code. The bucket name is read from a system property:
+
+```java
+import com.google.cloud.storage.Blob;
+import com.google.cloud.storage.Storage;
+import com.google.cloud.storage.StorageOptions;
+
+Storage storage = StorageOptions.getDefaultInstance().getService();
+int blobs = 0;
+for (Blob blob : storage.list(System.getProperty("storage.bucket")).iterateAll()) {
+    blobs++;
+}
+```
+
+The build imports the Google Cloud libraries BOM, so `google-cloud-storage` has no version of its own. Choose one cloud SDK per project.
+{{/if}}
+{{#if has.minio}}
+
+### MinIO Java SDK
+
+`MinioClient` talks to MinIO or another S3-compatible server. The endpoint and the keys are read from environment variables, never written into the code; the bucket name is read from a system property:
+
+```java
+import io.minio.ListObjectsArgs;
+import io.minio.MinioClient;
+import io.minio.Result;
+import io.minio.messages.Item;
+
+MinioClient client = MinioClient.builder()
+        .endpoint(System.getenv("MINIO_ENDPOINT"))
+        .credentials(System.getenv("MINIO_ACCESS_KEY"), System.getenv("MINIO_SECRET_KEY"))
+        .build();
+// in a method that declares "throws Exception"
+for (Result<Item> result : client.listObjects(ListObjectsArgs.builder().bucket(System.getProperty("storage.bucket")).build())) {
+    String name = result.get().objectName();
+}
+```
+{{/if}}
+{{#if has.bouncy-castle}}
+
+### Bouncy Castle
+
+Register the provider once (for example in a test base class or a static initializer), then ask the JCA for its algorithms by name:
+
+```java
+import java.security.Security;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
+Security.addProvider(new BouncyCastleProvider());
+```
+
+The build has `bcprov` and `bcpkix` (which brings `bcutil`), all on one version.
+{{/if}}
+{{#if has.nimbus-jose-jwt}}
+
+### Nimbus JOSE + JWT
+
+The shared secret comes from the configuration (an environment variable here); it must be at least 32 bytes long for HS256. Nothing is written into the code:
+
+```java
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+
+// in a method that declares "throws Exception"
+byte[] secret = System.getenv("JWT_SECRET").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder().subject("test-user").build());
+jwt.sign(new MACSigner(secret));
+boolean valid = jwt.verify(new MACVerifier(secret));
+```
+{{/if}}
+{{#if has.jsch}}
+
+### JSch (SSH)
+
+The host, the user, the key path and the known_hosts file come from the configuration (environment variables here), never from the code. Host key checking stays on (`StrictHostKeyChecking` defaults to `ask`, and without a `UserInfo` prompt an unknown host is rejected), so the host must already be listed in the known_hosts file:
+
+```java
+import com.jcraft.jsch.ChannelSftp;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
+
+// in a method that declares "throws Exception"
+JSch jsch = new JSch();
+jsch.setKnownHosts(System.getenv("SSH_KNOWN_HOSTS"));
+jsch.addIdentity(System.getenv("SSH_KEY_PATH"));
+Session session = jsch.getSession(System.getenv("SSH_USER"), System.getenv("SSH_HOST"), 22);
+session.connect(10_000);
+try {
+    ChannelSftp sftp = (ChannelSftp) session.openChannel("sftp");
+    sftp.connect();
+    sftp.disconnect();
+} finally {
+    session.disconnect();
+}
+```
+
+The `ssh-ed25519` key type needs Java 15 or newer (or Bouncy Castle on the classpath).
+{{/if}}
+{{#if has.mockito}}
+
+### Mockito
+
+`mock` creates a stand-in object, `when` stubs an answer and `verify` checks a call:
+
+```java
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+List<String> names = mock(List.class);
+when(names.get(0)).thenReturn("Ann");
+names.get(0);
+verify(names).get(0);
+```
+
+The Surefire `argLine` in the root `pom.xml` loads the Mockito agent (`-javaagent` with the `mockito-core` jar from the local Maven repository), which JDK 21 and newer need for the inline mock maker.{{#if has.testng}} Call `MockitoAnnotations.openMocks(this)` to create the `@Mock` fields of a test class.{{else}} `@ExtendWith(MockitoExtension.class)` creates the `@Mock` fields of a test class.{{/if}}{{#if project.includeExamples}}{{#unless has.bdd}} `MockitoExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.greenmail}}
+
+### GreenMail
+
+GreenMail is a mail server in memory. Start it before a test and stop it after; the application sends to `localhost` on the port of the setup:
+
+```java
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.ServerSetupTest;
+
+GreenMail greenMail = new GreenMail(ServerSetupTest.SMTP);
+greenMail.start();
+// ... run the code that sends mail to localhost:3025 ...
+int received = greenMail.getReceivedMessages().length;
+greenMail.stop();
+```
+
+Only the core `greenmail` artifact is added (test scope), so this works with every runner.
+{{/if}}
+{{#if has.angus-mail}}
+
+### Angus Mail
+
+`Session`, `MimeMessage` and `Transport.send` build and send a message; take the host from your configuration (the one below is a placeholder) and never write credentials into the code:
+
+```java
+import jakarta.mail.Message;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
+
+Properties properties = new Properties();
+properties.put("mail.smtp.host", System.getProperty("mail.host", "smtp.example.com"));
+properties.put("mail.smtp.port", "25");
+Session session = Session.getInstance(properties);
+
+MimeMessage message = new MimeMessage(session);
+message.setFrom(new InternetAddress("tests@example.com"));
+message.setRecipients(Message.RecipientType.TO, InternetAddress.parse("team@example.com"));
+message.setSubject("Test run finished");
+message.setText("All smoke tests passed.");
+Transport.send(message);
+```
+
+`jakarta.mail-api` is a direct dependency next to `angus-mail`.
+{{/if}}
+{{#if has.hibernate-validator}}
+
+### Hibernate Validator
+
+Annotate a data class with Jakarta Validation constraints and ask a validator for the violations:
+
+```java
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotNull;
+
+public class Customer {
+    @NotNull
+    String name;
+}
+
+Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+int violations = validator.validate(new Customer()).size(); // 1: name is null
+```
+
+`org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
 {{/if}}
 {{/if}}
 {{#if has.github-actions}}

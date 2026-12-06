@@ -80,10 +80,10 @@ describe('Utilities step and catalog version', () => {
     expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(13);
   });
 
-  it('the generated framework-builder.json carries the catalog version 2026.12.6', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.6');
+  it('the generated framework-builder.json carries the catalog version 2026.12.7', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.7');
     const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
-    expect(json.catalogVersion).toBe('2026.12.6');
+    expect(json.catalogVersion).toBe('2026.12.7');
   });
 });
 

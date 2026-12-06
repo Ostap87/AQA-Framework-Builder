@@ -17,9 +17,10 @@ Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is t
 - **3a (this plan):** steps 2–3 — JUnit 5, Approach step, Cucumber, Serenity; `warnWith` constraint.
 - **3b:** step 4 (this split: see plan-3b-web) — multi-select web engines, Selenide, web extras.
 - **3b2 (done 2026-12-04):** step 6 API clients + JSON + extras. Next: 3c (Database).
-- **3c (Database) done; 3c2 (test data, configuration & DI) done; 3d (assertions, logging, reports, retries) done; then 3d2.** Done 2026-12-05: spec step 8 (wizard step 6) Database — JDBC, Spring JDBC, Jdbi, MyBatis, Hibernate, migrations, Testcontainers, MongoDB, Redis. 3c2: spec steps 10 (test data) and 11 (configuration & DI, incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
+- **3c (Database) done; 3c2 (test data, configuration & DI) done; 3d (assertions, logging, reports, retries) done; 3d2 (utilities) done; then 3d3 (TMS, patterns, AGENTS.md).** Done 2026-12-05: spec step 8 (wizard step 6) Database — JDBC, Spring JDBC, Jdbi, MyBatis, Hibernate, migrations, Testcontainers, MongoDB, Redis. 3c2: spec steps 10 (test data) and 11 (configuration & DI, incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
 - **3d (done 2026-12-05):** steps 9, 12, 13.1–13.2 (with failure attachments) and 14 part C — assertions (Truth, soft assertions), Log4j 2 and logging features, report options (Allure 2/3, ReportPortal, ExtentReports ⚠, ChainTest ⚠), Playwright trace/video, retries. Plan: `2026-12-05-plan-3d-assertions-logging-reports.md`.
-- **3d2:** the rest of step 14 (utilities), step 16 (patterns), 13.3 TMS integrations (moved from 3d, ruling R-P2 of plan 3d) and the `AGENTS.md`/`CLAUDE.md` option.
+- **3d2 (done 2026-12-06):** the rest of step 14 - the utility options in groups A-H (annotation processors, helpers, cloud SDKs, security, mail, Mockito, JSch). Plan: `2026-12-06-plan-3d2-utilities.md`.
+- **3d3:** step 13.3 TMS integrations (moved from 3d, then from 3d2, ruling R-P1 of plan 3d2), step 16 (patterns) and the `AGENTS.md`/`CLAUDE.md` option.
 - **3e:** step 17 — VCS hosting, Jenkins and code-quality options.
 - **3f:** wizard features A1 ADRs, A2 starters, A3 comparison, A5 complexity, C1 freshness badge.
 
@@ -28,7 +29,7 @@ Additions accepted 2026-12-04 (from a review of colleagues' framework layouts an
 - **3b:** Playwright page objects use role-first locators (`getByRole` / `getByLabel`) instead of CSS ids; the demo SUT gets the labels and roles this needs. Selenium keeps ids/CSS (no role locator API).
 - **3c2:** test data rules — data factories prefix generated IDs with a run id (no two tests share a record), a teardown registry deletes entities created through the API, and the generated README states both rules.
 - **3d:** close the gap with decisions 13.2 — Playwright trace (and video) kept for failed tests; templates have no tracing yet. Check how it combines with step 14 retries (JUnit Pioneer, Surefire `rerunFailingTestsCount`); "trace on first retry" is a Playwright Test (TypeScript) setting with no Java equivalent, so it is done manually or not at all.
-- **3d2:** new option — generated `AGENTS.md` (plus a `CLAUDE.md` that points to it) with rules for AI assistants built from the selection: layers, no assertions in page objects, `@smoke` tagging, secrets only in env, the `mvnw -Psmoke -Denv=` commands. Guidance only; CI stays the real gate.
+- **3d3:** new option — generated `AGENTS.md` (plus a `CLAUDE.md` that points to it) with rules for AI assistants built from the selection: layers, no assertions in page objects, `@smoke` tagging, secrets only in env, the `mvnw -Psmoke -Denv=` commands. Guidance only; CI stays the real gate.
 - Not taken: a separate e2e (UI+API) layer, non-Java tools (excluded by decisions.md), Gauge, TestingBot/TestGrid (Release 2 at most), Mockoon, Checkov.
 
 ## Global Constraints

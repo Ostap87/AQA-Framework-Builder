@@ -1,0 +1,40 @@
+id: nimbus-jose-jwt
+step: utilities
+group: G
+name: Nimbus JOSE + JWT
+summary:
+  en: >-
+    Nimbus JOSE + JWT creates, signs and verifies JSON Web Tokens and other JOSE objects. The README shows signing and verifying
+    an HS256 token with a secret from the configuration.
+  uk: >-
+    Nimbus JOSE + JWT створює, підписує та перевіряє JSON Web Token та інші об'єкти JOSE. У README показано підпис і перевірку
+    токена HS256 із секретом із конфігурації.
+details:
+  en: >-
+    Why chosen: tests that build tokens for an API under test or check the tokens it returns; 10.11 is the current release,
+    Apache-2.0, with no dependencies and Java 8 as the floor. Bouncy Castle is optional and is not added. When not: the tests
+    only pass an opaque token that they get from a login call, or the project already has a JWT library. Free, no paid plan.
+  uk: >-
+    Чому обирають: тести, що створюють токени для API, яке перевіряється, або перевіряють токени, які воно повертає; 10.11 —
+    поточний випуск, Apache-2.0, без залежностей і з Java 8 як нижньою межею. Bouncy Castle необов'язковий і не додається. Коли
+    не підходить: тести лише передають непрозорий токен, отриманий із виклику входу, або в проєкті вже є бібліотека JWT.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: "10.11"
+    artifacts:
+      - groupId: com.nimbusds
+        artifactId: nimbus-jose-jwt
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/nimbusds/nimbus-jose-jwt/maven-metadata.xml
+  - https://bitbucket.org/connect2id/nimbus-jose-jwt
+docsUrl: https://connect2id.com/products/nimbus-jose-jwt

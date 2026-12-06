@@ -1,0 +1,50 @@
+id: hibernate-validator
+step: utilities
+group: H
+name: Hibernate Validator
+summary:
+  en: >-
+    Hibernate Validator checks Jakarta Validation annotations such as @NotNull on objects, for example the data classes
+    your tests build. The README shows creating a validator and listing the violations.
+  uk: >-
+    Hibernate Validator перевіряє анотації Jakarta Validation, як-от @NotNull, на об'єктах, наприклад на класах даних,
+    які будують ваші тести. У README показано створення валідатора та перелік порушень.
+details:
+  en: >-
+    Why chosen: the reference implementation of Jakarta Validation, useful to check that the DTOs of an API test satisfy
+    their constraints; Hibernate Validator 9.2.0.Final (Apache-2.0) needs Java 17 or newer. In a Java SE project the
+    specification requires an Expression Language implementation for messages, so the generator adds
+    org.glassfish.expressly:expressly 6.0.0 (EPL-2.0 or GPL-2.0 with the Classpath exception); both are compile
+    dependencies. When not: your project does not use validation annotations, or it runs on Java 11 (version 8.0 would be
+    needed and is not offered). Free, no paid plan.
+  uk: >-
+    Чому обирають: еталонна реалізація Jakarta Validation, корисна, щоб перевіряти, що DTO API-тесту відповідають своїм
+    обмеженням; Hibernate Validator 9.2.0.Final (Apache-2.0) потребує Java 17 або новішої. У проєкті Java SE специфікація
+    вимагає реалізацію Expression Language для повідомлень, тому генератор додає org.glassfish.expressly:expressly 6.0.0
+    (EPL-2.0 або GPL-2.0 з винятком Classpath); обидва — залежності compile. Коли не підходить: проєкт не
+    використовує анотацій валідації, або працює на Java 11 (потрібна була б версія 8.0, її не пропонуємо).
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 9.2.0.Final
+    artifacts:
+      - groupId: org.hibernate.validator
+        artifactId: hibernate-validator
+        scope: compile
+      - groupId: org.glassfish.expressly
+        artifactId: expressly
+        version: 6.0.0
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/hibernate/validator/hibernate-validator/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/glassfish/expressly/expressly/maven-metadata.xml
+  - https://docs.jboss.org/hibernate/validator/9.2/reference/en-US/html_single/
+docsUrl: https://hibernate.org/validator/documentation/
