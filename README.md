@@ -19,6 +19,15 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
+- **Starters.** The first step offers six preset selections (Web UI + API, API only, BDD with Cucumber,
+  Minimal, TestNG + Selenium on Java 17, API + database). A starter replaces the choices and keeps the
+  project details; the notice offers your previous selection back. Each starter is a harness combo.
+- **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
+  Maven artifacts, constraints, the date the facts were verified and the documentation link.
+- **Complexity and freshness.** The Project step rates the selection Lean, Moderate or Heavy (options plus
+  distinct dependencies), warns when a step has many tools, lists deprecated, restrictive-license and paid
+  choices, and shows the catalog version with the verification dates. An option verified more than 90
+  days ago gets a "Check freshness" badge. None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
   (`npm run fb -- generate --selection <file> --out <dir> --zip`).
@@ -125,7 +134,9 @@ What the generated project can use:
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
   secret is set. ⚠ The uploads were not run against live services. Azure Test Plans and Zephyr Essential are not offered.
-- **Patterns & architecture** (step 14, multi-select, optional). Page Factory (`@FindBy` fields in the Selenium page
+- **Patterns & architecture** (step 14, multi-select, optional). Architecture decision records (default): one MADR
+  4.0.0 record per step with a choice in `docs/adr/`, written from the catalog texts (the chosen option, the alternatives
+  and when each one fits), dated by the catalog verification date, never the clock. Page Factory (`@FindBy` fields in the Selenium page
   objects; Selenium only, not with Serenity; ⚠ legacy in the Selenium documentation), Object Mother (`UserMother` personas
   on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.

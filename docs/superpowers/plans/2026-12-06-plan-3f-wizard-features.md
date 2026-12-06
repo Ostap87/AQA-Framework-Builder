@@ -74,44 +74,63 @@ Generation stays deterministic: no generated file ever depends on the clock, and
 
 **Files:** `catalog/java/catalog.json`, `catalog/java/options/patterns/adr.yaml`, `catalog/java/steps/{web,api,assertions,reports}.yaml`, `catalog/java/schema/{step,starter}.schema.json`, `catalog/java/starters/*.json`, `packages/engine/src/{types,resolve,catalog-validate,complexity,staleness,index}.ts`, `packages/cli/src/fs-catalog.ts`, `packages/app/src/data/catalog-bundle.ts`.
 
-- [ ] `Step.overloadAt?`, `Catalog.starters?`, `Starter` type, `CatalogSchemas.starter?`; schemas.
-- [ ] `ResolvedProject.catalog`.
-- [ ] `complexity(resolved)`, `staleness(verifiedAt, today)`.
-- [ ] `validateCatalog`: starter schema, unknown option / step, option outside its step.
-- [ ] Loaders read `starters/*.json` (sorted by path) into `catalog.starters`.
-- [ ] `adr` option; `defaults-multi` combo gains `adr`.
-- [ ] Tests: complexity on synthetic and real resolutions; staleness boundaries; starter validation (bad id, wrong step); every starter equals its combo and validates.
+- [x] `Step.overloadAt?`, `Catalog.starters?`, `Starter` type, `CatalogSchemas.starter?`; schemas.
+- [x] `ResolvedProject.catalog`.
+- [x] `complexity(resolved)`, `staleness(verifiedAt, today)`.
+- [x] `validateCatalog`: starter schema, unknown option / step, option outside its step.
+- [x] Loaders read `starters/*.json` (sorted by path) into `catalog.starters`.
+- [x] `adr` option; `defaults-multi` combo gains `adr`.
+- [x] Tests: complexity on synthetic and real resolutions; staleness boundaries; starter validation (bad id, wrong step); every starter equals its combo and validates.
 
 ### Task 2: ADR generation
 
 **Files:** `packages/generator/src/{generate,render,adr}.ts`, `templates/java/adr/docs/adr/{README.md.hbs,{{adr}}.md.hbs}`, `templates/java/core/README.md.hbs`, `templates/java/agents-md/AGENTS.md.hbs`.
 
-- [ ] `adrRecords(resolved)`; `{{adr}}` token; context `adrs`, `adr`.
-- [ ] README "Architecture decision records" subsection; one AGENTS.md line.
-- [ ] Tests: records for the defaults (numbers, file names, date = max verifiedAt, considered options, auto options listed under the owner), no `docs/adr` without `adr`, determinism, AGENTS.md size limit.
+- [x] `adrRecords(resolved)`; `{{adr}}` token; context `adrs`, `adr`.
+- [x] README "Architecture decision records" subsection; one AGENTS.md line.
+- [x] Tests: records for the defaults (numbers, file names, date = max verifiedAt, considered options, auto options listed under the owner), no `docs/adr` without `adr`, determinism, AGENTS.md size limit.
 
 ### Task 3: App
 
 **Files:** `packages/app/src/{App.tsx,components/{StartersPanel,CompareTable,ComplexityPanel,OptionCard,Badges,StepView,ProjectStep}.tsx,i18n/ui.ts,styles.css,model/state.ts}`.
 
-- [ ] Starters panel on the first step; notice with restore.
-- [ ] Compare disclosure per step.
-- [ ] Verified date and stale badge (`today` injected); catalog version + verified range on the Project step.
-- [ ] Complexity panel on the Project step.
-- [ ] Component tests; i18n keys en/uk.
+- [x] Starters panel on the first step; notice with restore.
+- [x] Compare disclosure per step.
+- [x] Verified date and stale badge (`today` injected); catalog version + verified range on the Project step.
+- [x] Complexity panel on the Project step.
+- [x] Component tests; i18n keys en/uk.
 
 ### Task 4: E2E and accessibility
 
 **Files:** `packages/app/e2e/{wizard,a11y}.spec.ts`.
 
-- [ ] Starter applies and keeps the project name; compare table opens; complexity shown; stale badge with `page.clock`; axe on the step with the compare table open and on the Project step.
+- [x] Starter applies and keeps the project name; compare table opens; complexity shown; stale badge with `page.clock`; axe on the step with the compare table open and on the Project step.
 
 ### Task 5: Harness and verification
 
-- [ ] `defaults-multi` (with `adr`) passes; the full harness (require-all) passes.
-- [ ] `npm test`, `npm run typecheck`, `npm run app:e2e`.
+- [x] `defaults-multi` (with `adr`) passes; the full harness (require-all) passes.
+- [x] `npm test`, `npm run typecheck`, `npm run app:e2e`.
 
 ### Task 6: Docs
 
-- [ ] `docs/decisions.md`: 3f rulings, statuses of A1/A2/A3/A5/C1, "Відкладені відомі обмеження (план 3f)".
-- [ ] Roadmap entry 3f done; README; `docs/improvements.md` statuses.
+- [x] `docs/decisions.md`: 3f rulings, statuses of A1/A2/A3/A5/C1, "Відкладені відомі обмеження (план 3f)".
+- [x] Roadmap entry 3f done; README; `docs/improvements.md` statuses.
+
+## Execution notes
+
+- Tasks 1 and 2 were committed together: with `adr` on by default, the generator tests fail until the ADR templates exist.
+- ADR bullets read "Good:" / "Bad:" (MADR 4.0.0 style); the considered options are every visible option of the step,
+  incompatible ones included (a known limit in `docs/decisions.md`).
+- ADRs quote the catalog's `details`, so they can name example classes even with `includeExamples: false`; the tests that
+  check for absent examples exclude `docs/adr/`.
+- The extra renders made generation slower; `render.ts` now caches compiled templates.
+- R-P8: the moderate limit is 45, not 40 (`defaults-multi` scores 40); add-ons (an option requiring another option of the
+  same step) do not count toward overload. `bomManaged` artifacts count as dependencies (only `managedOnly` pins and
+  `plugin` artifacts are excluded). Measured: `minimal-junit6-single` 7, the other combos 13-47, `defaults-multi` 40,
+  `utilities-all-*` 76-79.
+- An optional step a starter does not name stays empty, so five starters lost the ADRs; they and their combos
+  (`api-only-multi`, `bdd-cucumber-junit6-playwright-api-multi`, `db-api-testcontainers-junit5-multi`,
+  `minimal-junit6-single`, `testng-selenium-java17-single`) gained `patterns: [adr]`.
+- "Restore previous choices" restores the whole previous state, the step index included. The starter match treats an empty
+  step as different from an absent one.
+- Step 1 now has two `h2` headings (the step and the starters), so the e2e step heading is `main h2[tabindex="-1"]`.
