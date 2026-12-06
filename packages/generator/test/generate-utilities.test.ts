@@ -400,9 +400,14 @@ describe('test tools and mail: pom', () => {
     expect(entryOf(validator, 'expressly')).not.toContain('<scope>test</scope>');
   });
 
-  it('the previous Hibernate line pins jakarta.activation-api at 2.1.4', () => {
-    const pom = text(treeWith([], { choices: { db: ['hibernate'] } }), 'pom.xml');
-    expect(pom).not.toContain('<jakarta.activation-api.version>2.1.1<');
+  it('the previous Hibernate line (6.6) pins jakarta.activation-api at 2.1.4, managed only', () => {
+    // The engine has no input that selects a `previous` variant (the CLI never does), so assert on the catalog data.
+    const previous = catalog.options.find((o) => o.id === 'hibernate')?.versions.find((v) => v.label === 'previous');
+    expect(previous?.version).toBe('6.6.59.Final');
+    const pins = previous?.artifacts.filter((a) => a.groupId === 'jakarta.activation' && a.artifactId === 'jakarta.activation-api');
+    expect(pins).toHaveLength(1);
+    expect(pins?.[0]?.version).toBe('2.1.4');
+    expect(pins?.[0]?.managedOnly).toBe(true);
   });
 });
 
