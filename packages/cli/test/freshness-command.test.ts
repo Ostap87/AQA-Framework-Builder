@@ -1,0 +1,97 @@
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { validateCatalog } from '@fb/engine';
+import type { MavenClient } from '../src/freshness/maven.ts';
+import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
+import { run } from '../src/main.ts';
+
+const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
+const GUAVA = 'com.google.guava:guava';
+
+/** Maven Central with one newer Guava patch (shared by a library option and several pins) and nothing else. */
+const client: MavenClient = {
+  async versions(g, a) {
+    return `${g}:${a}` === GUAVA ? ['33.8.0-jre', '33.8.1-jre', '34.0.0-jre-rc1'] : [];
+  },
+  async releasedAt() {
+    return '2026-11-01';
+  },
+};
+
+function capture() {
+  const out = { stdout: '', stderr: '' };
+  return { out, io: { stdout: (s: string) => void (out.stdout += s), stderr: (s: string) => void (out.stderr += s) } };
+}
+
+function snapshot(dir: string): Map<string, string> {
+  const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
+  return new Map(files.map((e) => [join(e.parentPath, e.name), readFileSync(join(e.parentPath, e.name), 'utf8')]));
+}
+
+const dirs: string[] = [];
+function copyCatalog(): string {
+  const root = mkdtempSync(join(tmpdir(), 'fb-freshness-'));
+  dirs.push(root);
+  const dir = join(root, 'java');
+  cpSync(CATALOG, dir, { recursive: true });
+  return dir;
+}
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+describe('fb freshness', () => {
+  it('dry run prints the Markdown report, writes the JSON report and leaves the catalog untouched', async () => {
+    const dir = copyCatalog();
+    const before = snapshot(dir);
+    const json = join(dir, '..', 'report.json');
+    const { out, io } = capture();
+    expect(await run(['freshness', '--catalog', dir, '--today', '2026-12-06', '--json', json], io, { mavenClient: client })).toBe(0);
+    expect(snapshot(dir)).toEqual(before);
+    expect(out.stdout).toContain('# Catalog freshness check (2026-12-06)');
+    expect(out.stdout).toContain('Dry run: nothing was written.');
+    expect(out.stdout).toMatch(/\| `com\.google\.guava:guava` \| 33\.8\.0-jre \| 33\.8\.1-jre \| 2026-11-01 \|/);
+    const report = JSON.parse(readFileSync(json, 'utf8'));
+    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.10', nextCatalogVersion: '2026.12.11' });
+    expect(report.changedFiles[0]).toBe('catalog.json');
+  });
+
+  it('--apply bumps every use of a shared coordinate, keeps the rest of each file and validates', async () => {
+    const dir = copyCatalog();
+    const before = snapshot(dir);
+    const { out, io } = capture();
+    const md = join(dir, '..', 'report.md');
+    expect(await run(['freshness', '--apply', '--catalog', dir, '--markdown', md], io, { mavenClient: client, now: () => new Date('2026-12-06T10:00:00Z') })).toBe(0);
+    expect(out.stdout).toMatch(/^freshness 2026-12-06: 1 bump\(s\) applied/);
+    expect(readFileSync(md, 'utf8')).toContain('## Applied bumps');
+
+    const after = snapshot(dir);
+    const changed = [...after].filter(([path, text]) => before.get(path) !== text).map(([path]) => path);
+    expect(changed.length).toBeGreaterThan(3);
+    for (const path of changed) {
+      const oldLines = before.get(path)!.split('\n');
+      const newLines = after.get(path)!.split('\n');
+      expect(newLines).toHaveLength(oldLines.length);
+      const diff = newLines.filter((line, i) => line !== oldLines[i]);
+      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-06|"catalogVersion": "2026\.12\.11"/);
+    }
+    const catalog = await loadCatalogFromDir(dir);
+    expect(catalog.catalogVersion).toBe('2026.12.11');
+    expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
+    const guavaVersions = catalog.options.flatMap((o) =>
+      o.versions.flatMap((v) => v.artifacts.filter((a) => `${a.groupId}:${a.artifactId}` === GUAVA).map((a) => a.version ?? v.version)),
+    );
+    expect(guavaVersions.length).toBeGreaterThan(3);
+    expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
+  });
+
+  it('rejects bad arguments with the usage exit code', async () => {
+    for (const argv of [['--today', '2026/12/06'], ['--min-age-days', '-1'], ['--bogus']]) {
+      const { out, io } = capture();
+      expect(await run(['freshness', ...argv], io, { mavenClient: client })).toBe(64);
+      expect(out.stderr).toContain('Usage: fb freshness');
+    }
+  });
+});
