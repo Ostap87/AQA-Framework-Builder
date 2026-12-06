@@ -1,0 +1,62 @@
+id: mockito
+step: utilities
+group: H
+name: Mockito
+summary:
+  en: >-
+    Mockito creates mock objects and checks calls to them. The generator loads its Java agent in Surefire and, with JUnit,
+    adds the Mockito extension for JUnit. An example test shows a stubbed and a verified mock.
+  uk: >-
+    Mockito створює mock-об'єкти й перевіряє виклики до них. Генератор підключає його Java-агент у Surefire і, з JUnit,
+    додає розширення Mockito для JUnit. Приклад-тест показує підмінений і перевірений mock.
+details:
+  en: >-
+    Why chosen: the most used mocking library for Java; stubbing with when/thenReturn and checks with verify keep unit-level
+    tests of helper classes independent of real services. Mockito 5.25.0 (MIT) needs Java 11 or newer and uses the inline mock
+    maker, which can mock final classes. From Java 21 the JDK restricts a library that attaches an agent to its own JVM, so
+    Mockito documents loading its agent at start-up: the generated Surefire argLine gets -javaagent for mockito-core from the
+    local Maven repository, in the same argLine as the AspectJ agent when Allure is selected. Without it Mockito self-attaches
+    and the JVM prints a warning. With JUnit 5 or JUnit 6 the hidden mockito-junit-jupiter 5.25.0 is added automatically; with
+    TestNG there is no extension and the example calls MockitoAnnotations.openMocks. JUnit 6: Mockito does not document it,
+    but a run with MockitoExtension on JUnit 6.1.3 passed, so the combination carries a warning. When not: you test through
+    the real application (browser or API) and have nothing to isolate. Free, no paid plan.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека мокінгу для Java; підміна через when/thenReturn і перевірка через verify роблять
+    модульні тести допоміжних класів незалежними від реальних сервісів. Mockito 5.25.0 (MIT) потребує Java 11 або новішої й
+    використовує inline mock maker, який уміє мокати final-класи. Починаючи з Java 21 JDK обмежує бібліотеки, що підключають
+    агент до власної JVM, тож Mockito радить завантажувати агент на старті: згенерований argLine Surefire отримує -javaagent
+    для mockito-core з локального репозиторію Maven, в тому ж argLine, що й агент AspectJ, коли обрано Allure. Без нього
+    Mockito підключається сам, а JVM друкує попередження. З JUnit 5 або JUnit 6 автоматично додається прихований
+    mockito-junit-jupiter 5.25.0; з TestNG розширення немає, і приклад викликає MockitoAnnotations.openMocks. JUnit 6: Mockito
+    цього не документує, але запуск із MockitoExtension на JUnit 6.1.3 пройшов, тому таке поєднання супроводжується
+    попередженням. Коли не підходить: ви тестуєте через справжній застосунок (браузер чи API) і нема чого ізолювати.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [junit6]
+    reason:
+      en: Mockito does not document JUnit 6 support (a run with JUnit 6.1.3 passed).
+      uk: Mockito не документує підтримку JUnit 6 (запуск із JUnit 6.1.3 пройшов).
+autoInclude:
+  - option: mockito-junit
+    ifSelected: [junit5, junit6]
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 5.25.0
+    artifacts:
+      - groupId: org.mockito
+        artifactId: mockito-core
+        scope: test
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mockito/mockito-core/maven-metadata.xml
+  - https://raw.githubusercontent.com/mockito/mockito/main/mockito-core/src/main/java/org/mockito/Mockito.java
+  - https://github.com/mockito/mockito/releases/tag/v5.25.0
+docsUrl: https://site.mockito.org/

@@ -1,0 +1,41 @@
+id: mockito-junit
+step: utilities
+group: H
+name: Mockito extension for JUnit
+summary:
+  en: >-
+    The Mockito extension for JUnit Jupiter, added automatically when Mockito and JUnit 5 or JUnit 6 are selected.
+    It creates the @Mock fields of a test class.
+  uk: >-
+    Розширення Mockito для JUnit Jupiter — додається автоматично, коли обрано Mockito і JUnit 5 або JUnit 6.
+    Воно створює поля @Mock тестового класу.
+details:
+  en: >-
+    Added automatically, not selectable. mockito-junit-jupiter 5.25.0 (MIT) provides MockitoExtension, used as
+    @ExtendWith(MockitoExtension.class); it creates the mocks before each test and checks for unused stubbings. It is in
+    test scope and has the same version as mockito-core. TestNG has no such extension, so it is not added there.
+  uk: >-
+    Додається автоматично, самостійно не обирається. mockito-junit-jupiter 5.25.0 (MIT) надає MockitoExtension, що
+    підключається як @ExtendWith(MockitoExtension.class); він створює mock-об'єкти перед кожним тестом і перевіряє
+    невикористані підміни. Має область видимості test і ту саму версію, що й mockito-core. TestNG такого розширення
+    не має, тому там він не додається.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 5.25.0
+    requiresAnyOf: [junit5, junit6]
+    artifacts:
+      - groupId: org.mockito
+        artifactId: mockito-junit-jupiter
+        scope: test
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/mockito/mockito-junit-jupiter/maven-metadata.xml
+  - https://github.com/mockito/mockito
+docsUrl: https://javadoc.io/doc/org.mockito/mockito-junit-jupiter/latest/org/mockito/junit/jupiter/MockitoExtension.html

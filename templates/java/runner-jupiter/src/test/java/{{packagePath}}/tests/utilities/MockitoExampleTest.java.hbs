@@ -1,0 +1,52 @@
+{{#if has.mockito}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.utilities;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+/** Shows Mockito: {@code @Mock} creates a stand-in object, {@code when} stubs an answer and {@code verify} checks a call. */
+@Tag("smoke")
+@DisplayName("Mockito")
+@ExtendWith(MockitoExtension.class)
+class MockitoExampleTest {
+
+    /** A final class: the inline mock maker (the default of Mockito 5) can mock it. */
+    static final class Clock {
+        String now() {
+            return "real time";
+        }
+    }
+
+    @Mock
+    private Clock clock;
+
+    @Test
+    @DisplayName("a stubbed mock returns the stubbed value and the call can be verified")
+    void stubbedMockReturnsTheStubbedValue() {
+        when(clock.now()).thenReturn("12:00");
+        assertEquals("12:00", clock.now());
+        verify(clock).now();
+    }
+
+    @Test
+    @DisplayName("a mock created in code answers the same way")
+    void mockCreatedInCode() {
+        Clock other = mock(Clock.class);
+        when(other.now()).thenReturn("13:00");
+        assertEquals("13:00", other.now());
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

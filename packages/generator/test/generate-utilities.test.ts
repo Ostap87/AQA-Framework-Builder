@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { defaultSelection, resolve } from '@fb/engine';
+import { defaultSelection, evaluate, resolve } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { generate } from '../src/generate.ts';
@@ -336,5 +336,132 @@ describe('helpers and documents: README', () => {
   it('a helper alone writes the Utilities section', () => {
     expect(text(treeWith(['jsoup']), 'README.md')).toContain('## Utilities');
     expect(text(treeWith([]), 'README.md')).not.toContain('## Utilities');
+  });
+});
+
+// ---------------------------------------------------------------- Task 4: test tools and mail
+
+/** The root Surefire `argLine` of a generated project. */
+const argLineOf = (pom: string): string | undefined => /<argLine>(@[^<]*)<\/argLine>/.exec(pom)?.[1];
+
+const stateOf = (choices: Record<string, string[]>, id: string) => {
+  const base = defaultSelection(catalog, project);
+  return evaluate(catalog, { project, structure: 'single', choices: { ...base.choices, ...choices } })[id];
+};
+
+describe('test tools and mail: pom', () => {
+  it('argLine with allure + mockito has the AspectJ agent first, then the Mockito agent, in one argLine', () => {
+    const pom = text(treeWith(['mockito'], { choices: { reports: ['allure'] } }), 'pom.xml');
+    const argLine = argLineOf(pom);
+    expect(argLine).toBeDefined();
+    expect(argLine).toMatch(/^@\{argLine\} \$\{argLine\} -javaagent:.*aspectjweaver.* -javaagent:.*mockito-core/);
+    expect(argLine).toContain('org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar');
+    expect(pom.match(/<argLine>@/g)).toHaveLength(1);
+    expect(pom).not.toContain('maven-dependency-plugin');
+  });
+
+  it('mockito alone still writes the argLine, with the Mockito agent only', () => {
+    const argLine = argLineOf(text(treeWith(['mockito'], { choices: { reports: [] } }), 'pom.xml'));
+    expect(argLine).toMatch(/^@\{argLine\} \$\{argLine\} -javaagent:.*mockito-core/);
+    expect(argLine).not.toContain('aspectjweaver');
+  });
+
+  it('without mockito and allure there is no agent', () => {
+    expect(argLineOf(text(treeWith([], { choices: { reports: [] } }), 'pom.xml'))).toBeUndefined();
+  });
+
+  it('mockito with TestNG does not include mockito-junit-jupiter; with JUnit 5 and JUnit 6 it does', () => {
+    const testng = text(treeWith(['mockito'], { choices: { runner: ['testng'] } }), 'pom.xml');
+    expect(testng).toContain('<artifactId>mockito-core</artifactId>');
+    expect(testng).not.toContain('mockito-junit-jupiter');
+    for (const runner of ['junit5', 'junit6']) {
+      const pom = text(treeWith(['mockito'], { choices: { runner: [runner] } }), 'pom.xml');
+      expect(entryOf(pom, 'mockito-junit-jupiter'), runner).toContain('<scope>test</scope>');
+      expect(entryOf(pom, 'mockito-core'), runner).toContain('<scope>test</scope>');
+    }
+  });
+
+  it('greenmail is a test-scope core artifact without the JUnit 5 extension', () => {
+    const pom = text(treeWith(['greenmail']), 'pom.xml');
+    expect(entryOf(pom, 'greenmail')).toContain('<scope>test</scope>');
+    expect(pom).not.toContain('greenmail-junit5');
+  });
+
+  it('angus-mail and hibernate-validator are compile dependencies, with jakarta.mail-api and expressly', () => {
+    const mail = text(treeWith(['angus-mail']), 'pom.xml');
+    for (const artifactId of ['angus-mail', 'jakarta.mail-api']) {
+      const entry = entryOf(mail, artifactId);
+      expect(entry, artifactId).toBeDefined();
+      expect(entry, artifactId).not.toContain('<scope>test</scope>');
+    }
+    const validator = text(treeWith(['hibernate-validator']), 'pom.xml');
+    expect(entryOf(validator, 'hibernate-validator')).toBeDefined();
+    expect(entryOf(validator, 'expressly')).toBeDefined();
+    expect(entryOf(validator, 'expressly')).not.toContain('<scope>test</scope>');
+  });
+
+  it('the previous Hibernate line pins jakarta.activation-api at 2.1.4', () => {
+    const pom = text(treeWith([], { choices: { db: ['hibernate'] } }), 'pom.xml');
+    expect(pom).not.toContain('<jakarta.activation-api.version>2.1.1<');
+  });
+});
+
+describe('test tools and mail: option states', () => {
+  it('angus-mail and greenmail exclude each other, with a reason and a way out', () => {
+    for (const [picked, other] of [
+      ['angus-mail', 'greenmail'],
+      ['greenmail', 'angus-mail'],
+    ] as const) {
+      const state = stateOf({ utilities: [picked] }, other);
+      if (state?.state !== 'disabled') throw new Error(`${other} with ${picked}: expected disabled`);
+      expect(state.reasons.some((r) => r.fixStep === 'utilities' && r.reason.en.length > 10 && r.reason.uk.length > 10)).toBe(true);
+    }
+  });
+
+  it('greenmail and mockito carry a warning with JUnit 6, and none with JUnit 5', () => {
+    for (const id of ['greenmail', 'mockito']) {
+      const warnings = (runner: string) => {
+        const state = stateOf({ runner: [runner], utilities: [id] }, id);
+        return state?.state === 'hidden' ? [] : (state?.warnings ?? []);
+      };
+      expect(warnings('junit6'), id).toHaveLength(1);
+      expect(warnings('junit5'), id).toHaveLength(0);
+    }
+  });
+
+  it('mockito-junit is hidden and the new options are in group H', () => {
+    expect(catalog.options.find((o) => o.id === 'mockito-junit')?.status).toBe('hidden');
+    for (const id of ['mockito', 'mockito-junit', 'greenmail', 'angus-mail', 'hibernate-validator']) {
+      expect(catalog.options.find((o) => o.id === id)?.group, id).toBe('H');
+    }
+  });
+});
+
+describe('test tools and mail: examples and README', () => {
+  const EXAMPLE = 'src/test/java/com/example/demo/tests/utilities/MockitoExampleTest.java';
+
+  it('MockitoExampleTest uses the extension on JUnit and openMocks on TestNG', () => {
+    const junit = text(treeWith(['mockito'], { choices: { runner: ['junit5'] } }), EXAMPLE);
+    expect(junit).toContain('@ExtendWith(MockitoExtension.class)');
+    const testng = text(treeWith(['mockito'], { choices: { runner: ['testng'] } }), EXAMPLE);
+    expect(testng).toContain('MockitoAnnotations.openMocks');
+    expect(testng).not.toContain('MockitoExtension');
+  });
+
+  it('no example without includeExamples', () => {
+    const tree = treeWith(['mockito'], { project: { includeExamples: false } });
+    expect([...tree.keys()].some((p) => p.endsWith('MockitoExampleTest.java'))).toBe(false);
+  });
+
+  it('one README snippet per selected option', () => {
+    const readme = text(treeWith(['mockito', 'angus-mail', 'hibernate-validator']), 'README.md');
+    expect(readme).toContain('### Mockito');
+    expect(readme).toContain('Transport.send(message)');
+    expect(readme).toContain('Validation.buildDefaultValidatorFactory().getValidator()');
+    expect(readme).not.toContain('### GreenMail');
+    const greenmail = text(treeWith(['greenmail']), 'README.md');
+    expect(greenmail).toContain('new GreenMail(ServerSetupTest.SMTP)');
+    expect(greenmail).not.toContain('### Mockito');
+    expect(greenmail).toContain('## Utilities');
   });
 });

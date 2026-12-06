@@ -10,6 +10,7 @@ const SLICE_IDS = [
   'allure',
   'allure-cucumber',
   'allure3',
+  'angus-mail',
   'aspectj',
   'assertj',
   'awaitility',
@@ -36,11 +37,13 @@ const SLICE_IDS = [
   'flyway-postgresql',
   'flyway-sqlserver',
   'github-actions',
+  'greenmail',
   'gson',
   'guava',
   'guice',
   'h2',
   'hibernate',
+  'hibernate-validator',
   'hikaricp',
   'instancio',
   'jackson2',
@@ -68,6 +71,8 @@ const SLICE_IDS = [
   'manifold',
   'mapstruct',
   'mariadb',
+  'mockito',
+  'mockito-junit',
   'mongodb',
   'mssql',
   'mybatis',
@@ -118,7 +123,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 102 slice options', async () => {
+  it('contains exactly the 107 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

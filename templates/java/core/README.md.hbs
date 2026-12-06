@@ -979,6 +979,97 @@ import org.jsoup.select.Elements;
 Elements links = Jsoup.parse("<a href=\"/home\">Home</a>").select("a[href]");
 ```
 {{/if}}
+{{#if has.mockito}}
+
+### Mockito
+
+`mock` creates a stand-in object, `when` stubs an answer and `verify` checks a call:
+
+```java
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+List<String> names = mock(List.class);
+when(names.get(0)).thenReturn("Ann");
+names.get(0);
+verify(names).get(0);
+```
+
+The Surefire `argLine` in the root `pom.xml` loads the Mockito agent (`-javaagent` with the `mockito-core` jar from the local Maven repository), which JDK 21 and newer need for the inline mock maker.{{#if has.testng}} Call `MockitoAnnotations.openMocks(this)` to create the `@Mock` fields of a test class.{{else}} `@ExtendWith(MockitoExtension.class)` creates the `@Mock` fields of a test class.{{/if}}{{#if project.includeExamples}}{{#unless has.bdd}} `MockitoExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.greenmail}}
+
+### GreenMail
+
+GreenMail is a mail server in memory. Start it before a test and stop it after; the application sends to `localhost` on the port of the setup:
+
+```java
+import com.icegreen.greenmail.util.GreenMail;
+import com.icegreen.greenmail.util.ServerSetupTest;
+
+GreenMail greenMail = new GreenMail(ServerSetupTest.SMTP);
+greenMail.start();
+// ... run the code that sends mail to localhost:3025 ...
+int received = greenMail.getReceivedMessages().length;
+greenMail.stop();
+```
+
+Only the core `greenmail` artifact is added (test scope), so this works with every runner.
+{{/if}}
+{{#if has.angus-mail}}
+
+### Angus Mail
+
+`Session`, `MimeMessage` and `Transport.send` build and send a message; take the host from your configuration (the one below is a placeholder) and never write credentials into the code:
+
+```java
+import jakarta.mail.Message;
+import jakarta.mail.Session;
+import jakarta.mail.Transport;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.util.Properties;
+
+Properties properties = new Properties();
+properties.put("mail.smtp.host", System.getProperty("mail.host", "smtp.example.com"));
+properties.put("mail.smtp.port", "25");
+Session session = Session.getInstance(properties);
+
+MimeMessage message = new MimeMessage(session);
+message.setFrom(new InternetAddress("tests@example.com"));
+message.setRecipients(Message.RecipientType.TO, InternetAddress.parse("team@example.com"));
+message.setSubject("Test run finished");
+message.setText("All smoke tests passed.");
+Transport.send(message);
+```
+
+`jakarta.mail-api` is a direct dependency next to `angus-mail`; the build pins `jakarta.activation-api` where Hibernate ORM is also selected.
+{{/if}}
+{{#if has.hibernate-validator}}
+
+### Hibernate Validator
+
+Annotate a data class with Jakarta Validation constraints and ask a validator for the violations:
+
+```java
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotNull;
+
+public class Customer {
+    @NotNull
+    String name;
+}
+
+Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+int violations = validator.validate(new Customer()).size(); // 1: name is null
+```
+
+`org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
+{{/if}}
 {{/if}}
 {{#if has.github-actions}}
 

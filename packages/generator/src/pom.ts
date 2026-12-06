@@ -32,6 +32,8 @@ const MIN_MAVEN = '[3.9.0,)';
 const PROCESSOR_ORDER = ['lombok', 'lombok-mapstruct-binding', 'mapstruct-processor', 'manifold-ext'];
 /** `lombok-mapstruct-binding` is not an option: Lombok together with MapStruct needs it as a processor (0.2.0 is the only stable release for Lombok 1.18.16+). */
 const LOMBOK_MAPSTRUCT_BINDING = { groupId: 'org.projectlombok', artifactId: 'lombok-mapstruct-binding', version: '0.2.0' } as const;
+/** `mockito-core` is a test dependency and also the Mockito `-javaagent` (R-P7). */
+const MOCKITO_CORE = { groupId: 'org.mockito', artifactId: 'mockito-core' } as const;
 /** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
 const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
 
@@ -302,19 +304,26 @@ function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): 
   const agent = aspectj?.variant.artifacts.find(isAgent);
   const agentVersion = aspectj && agent ? `\${${propertyName(aspectj.option, agent)}}` : undefined;
 
+  const mockito = has('mockito');
+  const mockitoCore = mockito?.variant.artifacts.find((a) => a.groupId === MOCKITO_CORE.groupId && a.artifactId === MOCKITO_CORE.artifactId);
+  const mockitoVersion = mockito && mockitoCore ? `\${${propertyName(mockito.option, mockitoCore)}}` : undefined;
+  // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
+  // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
+  const agents = [
+    agentVersion !== undefined &&
+      `-javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
+    // Mockito (JDK 21+) asks for its agent at start-up; the jar is a test dependency, so it is in the local repository.
+    mockitoVersion !== undefined &&
+      `-javaagent:"\${settings.localRepository}/org/mockito/mockito-core/${mockitoVersion}/mockito-core-${mockitoVersion}.jar"`,
+  ].filter((a): a is string => typeof a === 'string');
+
   // Project-wide Surefire settings belong here, not in a root `plugins` fragment: in a single-module project
   // the runner's Surefire fragment also lands on the root, and two `<plugin>`s with one key make Maven warn
   // that plugin keys "must be unique".
   const surefire = plugin(MAVEN_PLUGINS, 'maven-surefire-plugin', [
     el('version', PLUGIN_VERSIONS.surefire),
     section('configuration', [
-      agentVersion !== undefined &&
-        // `${argLine}` is interpolated at model build, where a CLI -DargLine wins over the empty root property;
-        // `@{argLine}` stays late-bound for plugins that set it during the build (e.g. JaCoCo). R13.
-        el(
-          'argLine',
-          `@{argLine} \${argLine} -javaagent:"\${settings.localRepository}/org/aspectj/aspectjweaver/${agentVersion}/aspectjweaver-${agentVersion}.jar"`,
-        ),
+      agents.length > 0 && el('argLine', ['@{argLine} ${argLine}', ...agents].join(' ')),
       has('allure') &&
         el('systemPropertyVariables', [
           // One results directory for all modules, so a single report covers the whole project.

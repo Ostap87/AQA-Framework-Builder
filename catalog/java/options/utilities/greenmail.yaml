@@ -1,0 +1,62 @@
+id: greenmail
+step: utilities
+group: H
+name: GreenMail
+summary:
+  en: >-
+    GreenMail is a mail server in memory (SMTP, IMAP, POP3) for tests, so no real mail is sent. The README shows starting
+    it before a test and stopping it after.
+  uk: >-
+    GreenMail — поштовий сервер у пам'яті (SMTP, IMAP, POP3) для тестів, тож справжня пошта не надсилається. У README
+    показано запуск перед тестом і зупинку після нього.
+details:
+  en: >-
+    Why chosen: it lets a test check what the application sends by mail without a real mail account or server; Apache-2.0,
+    2.1.16 is the current release (Jakarta EE 10, Java 8 bytecode, built on Java 11 or newer). The generator adds the core
+    greenmail artifact only, in test scope, and the snippet starts and stops GreenMail in the test's setup and teardown,
+    which works with every runner; the greenmail-junit5 extension is not added. GreenMail brings its own Angus Mail
+    (org.eclipse.angus:jakarta.mail), so it cannot be combined with the Angus Mail option, which would duplicate classes.
+    JUnit 6: GreenMail has no JUnit 6 module and does not document it (issue 934 is open); a run on JUnit 6.1.3 passed, so the
+    combination carries a warning. When not: you only send mail and never read it back, or you test against a real mail
+    service. Free, no paid plan.
+  uk: >-
+    Чому обирають: дозволяє тесту перевірити, що застосунок надсилає поштою, без справжнього поштового облікового запису чи
+    сервера; Apache-2.0, 2.1.16 — поточний випуск (Jakarta EE 10, байт-код Java 8, збірка на Java 11 або новішій). Генератор
+    додає лише основний артефакт greenmail з областю test, а фрагмент запускає й зупиняє GreenMail у налаштуванні та
+    завершенні тесту, що працює з будь-яким раннером; розширення greenmail-junit5 не додається. GreenMail приносить власний
+    Angus Mail (org.eclipse.angus:jakarta.mail), тому його не можна поєднувати з опцією Angus Mail: класи дублювалися б.
+    JUnit 6: у GreenMail немає модуля для JUnit 6 і він його не документує (issue 934 відкрита); запуск на JUnit 6.1.3
+    пройшов, тому таке поєднання супроводжується попередженням. Коли не підходить: ви лише надсилаєте пошту й ніколи не
+    читаєте її назад, або тестуєте проти справжнього поштового сервісу. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [angus-mail]
+    reason:
+      en: GreenMail already brings Angus Mail (org.eclipse.angus:jakarta.mail), so selecting both would put the same classes on the classpath twice.
+      uk: GreenMail уже приносить Angus Mail (org.eclipse.angus:jakarta.mail), тож вибір обох двічі додав би ті самі класи в classpath.
+    fixStep: utilities
+  - type: warnWith
+    options: [junit6]
+    reason:
+      en: GreenMail does not document JUnit 6 support (a run with JUnit 6.1.3 passed).
+      uk: GreenMail не документує підтримку JUnit 6 (запуск із JUnit 6.1.3 пройшов).
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.1.16
+    artifacts:
+      - groupId: com.icegreen
+        artifactId: greenmail
+        scope: test
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/icegreen/greenmail/maven-metadata.xml
+  - https://github.com/greenmail-mail-test/greenmail
+  - https://github.com/greenmail-mail-test/greenmail/issues/934
+docsUrl: https://greenmail-mail-test.github.io/greenmail/

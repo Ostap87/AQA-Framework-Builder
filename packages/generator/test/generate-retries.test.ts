@@ -72,16 +72,21 @@ describe('retry options: constraints', () => {
   it('the Utilities step offers the three retry options next to the other utilities', () => {
     const ids = catalog.options.filter((o) => o.step === 'utilities').map((o) => o.id);
     expect(ids.sort()).toEqual([
+      'angus-mail',
       'awaitility',
       'commons-io',
       'commons-lang3',
       'commons-text',
+      'greenmail',
       'guava',
+      'hibernate-validator',
       'jsoup',
       'junit-pioneer',
       'lombok',
       'manifold',
       'mapstruct',
+      'mockito',
+      'mockito-junit',
       'pdfbox',
       'surefire-rerun',
       'testng-retry',
