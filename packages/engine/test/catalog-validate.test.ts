@@ -53,6 +53,27 @@ describe('validateCatalog', () => {
     expect(validateCatalog(catalog(), schemas)).toEqual([]);
   });
 
+  describe('step groups', () => {
+    const groups = [{ id: 'A', title: i18n('Group A') }];
+
+    it('accepts an option whose group is declared by its step', () => {
+      expect(validateCatalog(catalog({ steps: [step({ groups })], options: [option({ group: 'A' })] }), schemas)).toEqual([]);
+    });
+
+    it('reports an option whose group is not declared by its step', () => {
+      expect(messages(catalog({ steps: [step({ groups })], options: [option({ group: 'Z' })] }))).toContain(
+        'option java-21: group Z is not declared by step build',
+      );
+      expect(messages(catalog({ options: [option({ group: 'Z' })] }))).toContain(
+        'option java-21: group Z is not declared by step build',
+      );
+    });
+
+    it('accepts a step without groups and an option without a group', () => {
+      expect(validateCatalog(catalog(), schemas)).toEqual([]);
+    });
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;

@@ -36,3 +36,15 @@ test('the Project step (uk) has no axe violations', async ({ page }) => {
   await expect(page.locator('.file-tree')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test('the Utilities step shows its group headings (en and uk) and has no axe violations', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Utilities').click();
+  await expect(stepHeading(page)).toHaveText('Utilities');
+  await expect(page.locator('main section[aria-labelledby] h3')).not.toHaveCount(0);
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(stepHeading(page)).toHaveText('Утиліти');
+  await expect(page.locator('main section[aria-labelledby] h3').first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});

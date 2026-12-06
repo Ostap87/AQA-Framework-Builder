@@ -284,6 +284,8 @@ test('the Utilities step offers three retry options; with JUnit 6 only Surefire 
   await expect(stepHeading(page)).toHaveText('Utilities');
   await expect(page.locator('main .step-hint')).toHaveText('Choose any');
   await expect(page.locator('main .cards .card')).toHaveCount(3);
+  // Only the group that has visible options gets a heading.
+  await expect(page.locator('main h3')).toHaveText(['Waiting and retries']);
 
   const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
   // JUnit 6 is the default runner: Pioneer and the TestNG analyzer are not available, with the reason and the way out.

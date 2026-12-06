@@ -61,6 +61,8 @@ export interface Option {
   default?: boolean;
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
+  /** Id of one of the step's `groups`; the wizard shows the option under that heading. */
+  group?: string;
   constraints?: Constraint[];
   /**
    * Options added automatically: an id always, or `{ option, ifSelected?, unlessSelected? }` (at least one list)
@@ -82,6 +84,8 @@ export interface Step {
   title: I18n;
   select: 'single' | 'multi';
   required: boolean;
+  /** Optional headings that split a long step into sections, in display order. */
+  groups?: { id: string; title: I18n }[];
 }
 
 export interface Catalog {

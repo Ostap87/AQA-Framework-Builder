@@ -5,3 +5,36 @@ title:
   uk: Утиліти
 select: multi
 required: false
+groups:
+  - id: A
+    title:
+      en: "Code generation"
+      uk: "Генерація коду"
+  - id: B
+    title:
+      en: "Core helpers"
+      uk: "Базові помічники"
+  - id: C
+    title:
+      en: "Waiting and retries"
+      uk: "Очікування та повтори"
+  - id: D
+    title:
+      en: "Classpath scanning"
+      uk: "Сканування classpath"
+  - id: E
+    title:
+      en: "Documents and HTML"
+      uk: "Документи та HTML"
+  - id: F
+    title:
+      en: "Cloud storage SDKs"
+      uk: "SDK хмарних сховищ"
+  - id: G
+    title:
+      en: "Security and tokens"
+      uk: "Безпека та токени"
+  - id: H
+    title:
+      en: "Mail, validation, mocks, SSH"
+      uk: "Пошта, валідація, моки, SSH"

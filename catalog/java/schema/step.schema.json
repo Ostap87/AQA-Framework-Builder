@@ -10,7 +10,19 @@
     "order": { "type": "integer", "minimum": 0 },
     "title": { "$ref": "#/$defs/i18n" },
     "select": { "enum": ["single", "multi"] },
-    "required": { "type": "boolean" }
+    "required": { "type": "boolean" },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "$ref": "#/$defs/i18n" }
+        }
+      }
+    }
   },
   "$defs": {
     "i18n": {

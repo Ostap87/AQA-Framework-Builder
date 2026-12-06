@@ -139,7 +139,7 @@ describe('real java catalog slice', () => {
       ['utilities', 'multi', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.6');
+    expect(catalog.catalogVersion).toBe('2026.12.7');
     expect(catalog.language).toBe('java');
   });
 
