@@ -366,6 +366,46 @@ test('Test management is off by default; Patterns ticks AGENTS.md, and Page Fact
   await expect(page.getByRole('checkbox', { name: /Page Factory/ })).toBeEnabled();
 });
 
+test('GitHub is the default host; with GitLab, GitHub Actions and Dependabot say why they do not fit, Jenkins works', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Version control').click();
+  await expect(stepHeading(page)).toHaveText('Version control');
+  await expect(page.locator('main .cards .card')).toHaveCount(4);
+  await expect(page.getByRole('radio', { name: /^GitHub/ })).toBeChecked();
+
+  await navButton(page, 'Code quality').click();
+  await expect(stepHeading(page)).toHaveText('Code quality');
+  await expect(page.getByRole('checkbox', { name: /Spotless/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Dependabot/ })).toBeEnabled();
+  await page.locator('label.card-label', { hasText: 'Checkstyle' }).click();
+  await expect(page.getByRole('checkbox', { name: /Checkstyle/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Checkstyle')).toContainText('build plugin');
+
+  await navButton(page, 'Version control').click();
+  await chooseOption(page, 'GitLab');
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  await navButton(page, 'CI/CD').click();
+  await expect(stepHeading(page)).toHaveText('CI/CD');
+  // GitHub Actions stays ticked (so it can be unticked) and says why it no longer fits; the Project step blocks the build.
+  await expect(page.getByRole('checkbox', { name: /GitHub Actions/ })).toBeChecked();
+  await expect(card('GitHub Actions')).toContainText('only for repositories hosted on GitHub');
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('region', { name: /^Fix before building/ })).toContainText('GitHub Actions');
+  await navButton(page, 'CI/CD').click();
+  await page.locator('label.card-label', { hasText: 'GitHub Actions' }).click();
+  await expect(page.getByRole('checkbox', { name: /GitHub Actions/ })).toBeDisabled();
+  await page.locator('label.card-label', { hasText: 'Jenkins' }).click();
+  await expect(page.getByRole('checkbox', { name: /Jenkins/ })).toBeChecked();
+  await navButton(page, 'Code quality').click();
+  await expect(page.getByRole('checkbox', { name: /Dependabot/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Renovate/ })).toBeEnabled();
+
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('region', { name: /^Fix before building/ })).toHaveCount(0);
+  await expect(buildButton(page)).toBeEnabled();
+});
+
 test('the Reports step offers Allure Report 2 and Allure Report 3; Allure Report 3 needs Allure Report 2', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Reports').click();
