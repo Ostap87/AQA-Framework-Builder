@@ -70,3 +70,19 @@ describe('Summary: BOM-managed artifacts', () => {
     expect(versions).toEqual(['—', 'n/a', '21']);
   });
 });
+
+describe('Summary: build plugin artifacts', () => {
+  it('marks a build plugin and its engine with the localized note', () => {
+    const base = resolved('junit6');
+    const choices = { ...base.selection.choices, quality: ['spotless', 'pmd'] };
+    const r = resolve(catalog, { ...base.selection, choices });
+    show(r);
+    expect(screen.getByText(/spotless-maven-plugin/).closest('code')!.textContent).toBe(
+      'com.diffplug.spotless:spotless-maven-plugin:3.12.0 (build plugin)',
+    );
+    expect(screen.getByText(/net\.sourceforge\.pmd:pmd-java:/).closest('code')!.textContent).toMatch(/^net\.sourceforge\.pmd:pmd-java:\S+ \(build plugin\)$/);
+    cleanup();
+    show(r, 'uk');
+    expect(screen.getByText(/spotless-maven-plugin/).closest('code')!.textContent).toContain('(плагін збірки)');
+  });
+});

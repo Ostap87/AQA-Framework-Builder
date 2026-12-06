@@ -36,6 +36,14 @@ license:
     en: Hosted GitHub service; the generated workflow file belongs to your project.
     uk: Хмарний сервіс GitHub; згенерований файл workflow належить вашому проєкту.
 default: true
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: GitHub Actions runs only for repositories hosted on GitHub. With another host, use Jenkins.
+      uk: GitHub Actions працює лише для репозиторіїв на GitHub. З іншим хостингом оберіть Jenkins.
+    fixStep: vcs
+    alternatives: [jenkins]
 depth: full
 module: root
 versions:

@@ -24,6 +24,11 @@ export interface MavenArtifact {
    * alone and a processor-only artifact (`mapstruct-processor`) has the flag plus `managedOnly`.
    */
   annotationProcessor?: boolean;
+  /**
+   * A Maven build plugin, or a tool engine a plugin runs: only its version property is written to the root
+   * `<properties>` (a POM fragment of the option refers to it); never a `<dependency>` or a `dependencyManagement` entry.
+   */
+  plugin?: boolean;
 }
 
 export interface VersionVariant {

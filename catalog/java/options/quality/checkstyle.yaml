@@ -1,0 +1,68 @@
+id: checkstyle
+step: quality
+group: checks
+name: Checkstyle
+summary:
+  en: >-
+    Checkstyle checks main and test code on every mvnw verify against config/checkstyle/checkstyle.xml: imports, naming,
+    braces, common coding mistakes and a line length of 140.
+  uk: >-
+    Checkstyle під час кожного mvnw verify перевіряє основний і тестовий код за config/checkstyle/checkstyle.xml:
+    імпорти, іменування, фігурні дужки, типові помилки в коді та довжину рядка до 140.
+details:
+  en: >-
+    Why chosen: a style gate for a team that reviews many test classes - the rules catch star imports, unused imports,
+    missing braces, wrong names and empty statements before review. The rule set is generated into the project and
+    passes on the generated code, so the team owns and tightens it; Sun checks would fail the first build with about
+    1,800 errors and Google checks only print thousands of warnings. Checkstyle 13 and later need Java 21, so a Java 17
+    project gets 12.3.1, the last release that runs on Java 17. When not: Spotless alone is enough for your team, or
+    you use Sonar rules instead. Free, LGPL-2.1 (used at build time only).
+  uk: >-
+    Чому обирають: контроль стилю для команди, яка рецензує багато тестових класів — правила ловлять імпорти через *,
+    невикористані імпорти, відсутні фігурні дужки, неправильні імена й порожні інструкції ще до рецензії. Набір правил
+    генерується в проєкт і проходить на згенерованому коді, тож команда володіє ним і посилює його; Sun checks завалили б
+    першу збірку приблизно 1800 помилками, а Google checks лише друкують тисячі попереджень. Checkstyle 13 і новіші
+    потребують Java 21, тому проєкт на Java 17 отримує 12.3.1 — останній випуск, що працює на Java 17. Коли не
+    підходить: команді достатньо Spotless або ви використовуєте правила Sonar. Безкоштовно, LGPL-2.1 (лише під час
+    збірки).
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-or-later
+  note:
+    en: Runs only inside the Maven build; the plugin is Apache-2.0 and nothing is added to the test classpath.
+    uk: Працює лише всередині збірки Maven; плагін — Apache-2.0, до classpath тестів нічого не додається.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 14.5.0
+    requiresAnyOf: [java-21, java-25]
+    artifacts:
+      - groupId: com.puppycrawl.tools
+        artifactId: checkstyle
+        plugin: true
+      - groupId: org.apache.maven.plugins
+        artifactId: maven-checkstyle-plugin
+        version: 3.6.0
+        plugin: true
+  - label: previous
+    version: 12.3.1
+    requiresAnyOf: [java-17]
+    artifacts:
+      - groupId: com.puppycrawl.tools
+        artifactId: checkstyle
+        plugin: true
+      - groupId: org.apache.maven.plugins
+        artifactId: maven-checkstyle-plugin
+        version: 3.6.0
+        plugin: true
+templates:
+  - quality-checkstyle
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/puppycrawl/tools/checkstyle/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-checkstyle-plugin/maven-metadata.xml
+  - https://checkstyle.org/releasenotes.html
+docsUrl: https://maven.apache.org/plugins/maven-checkstyle-plugin/

@@ -188,3 +188,24 @@ jobs:
             **/target/chaintest/
 {{/if}}
           if-no-files-found: ignore
+{{#if has.qualityChecks}}
+
+  # The code checks (mvnw verify without the tests) run on pull requests and manual runs, not on the nightly run.
+  quality:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '{{javaVersion}}'
+          cache: maven
+
+      - name: Make the Maven Wrapper executable
+        run: chmod +x mvnw
+
+      - name: Run the code checks
+        run: ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+{{/if}}

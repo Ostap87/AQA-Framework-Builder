@@ -1,7 +1,7 @@
 id: ci
-order: 15
+order: 16
 title:
   en: CI/CD
   uk: CI/CD
-select: single
+select: multi
 required: false

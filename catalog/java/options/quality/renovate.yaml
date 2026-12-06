@@ -1,0 +1,55 @@
+id: renovate
+step: quality
+group: updates
+name: Renovate
+summary:
+  en: >-
+    renovate.json configures Renovate to open pull requests that update the Maven dependencies, plugins and the Maven
+    Wrapper, on GitHub, GitLab, Bitbucket or Azure DevOps.
+  uk: >-
+    renovate.json налаштовує Renovate відкривати pull request з оновленнями залежностей і плагінів Maven та Maven
+    Wrapper на GitHub, GitLab, Bitbucket чи Azure DevOps.
+details:
+  en: >-
+    Why chosen: one update bot for every code host, with the recommended preset (grouped monorepo updates, a dependency
+    dashboard, no updates of unstable versions). It runs as the hosted Mend Renovate app on GitHub, or self-hosted
+    (for example from Jenkins) for other hosts. When not: the code is on GitHub and the built-in Dependabot is enough.
+    The generated file is yours; Renovate itself is AGPL-3.0, which matters only if you self-host and modify it.
+  uk: >-
+    Чому обирають: один бот оновлень для будь-якого хостингу коду з рекомендованим пресетом (згруповані оновлення
+    монорепозиторіїв, панель залежностей, без оновлень до нестабільних версій). Працює як хмарний застосунок Mend
+    Renovate на GitHub або на власних серверах (наприклад, із Jenkins) для інших хостингів. Коли не підходить: код на
+    GitHub і вбудованого Dependabot достатньо. Згенерований файл належить вам; сам Renovate має ліцензію AGPL-3.0, що
+    важливо лише тоді, коли ви розгортаєте й змінюєте його самі.
+status: active
+pricing:
+  model: free
+  note:
+    en: The Mend Renovate app for GitHub is free; self-hosting needs your own runner.
+    uk: Застосунок Mend Renovate для GitHub безкоштовний; власне розгортання потребує вашого runner.
+license:
+  spdx: AGPL-3.0-only
+  note:
+    en: Only renovate.json is generated; the bot runs outside your project.
+    uk: Генерується лише renovate.json; бот працює поза вашим проєктом.
+constraints:
+  - type: conflictsWith
+    options: [dependabot]
+    reason:
+      en: Renovate and Dependabot would open duplicate update pull requests. Keep one of them.
+      uk: Renovate і Dependabot відкривали б однакові pull request з оновленнями. Залиште один із них.
+    fixStep: quality
+    alternatives: [dependabot]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - quality-renovate
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://docs.renovatebot.com/
+  - https://github.com/renovatebot/renovate
+docsUrl: https://docs.renovatebot.com/presets-config/

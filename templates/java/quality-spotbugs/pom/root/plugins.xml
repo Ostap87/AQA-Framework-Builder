@@ -1,0 +1,21 @@
+<!-- SpotBugs: `mvnw verify` analyses the compiled main and test classes and fails on medium and high priority bugs.
+     config/spotbugs/exclude.xml lists the bug patterns a test framework triggers by design. -->
+<plugin>
+  <groupId>com.github.spotbugs</groupId>
+  <artifactId>spotbugs-maven-plugin</artifactId>
+  <version>${spotbugs-maven-plugin.version}</version>
+  <configuration>
+    <effort>Default</effort>
+    <threshold>Medium</threshold>
+    <includeTests>true</includeTests>
+    <excludeFilterFile>${maven.multiModuleProjectDirectory}/config/spotbugs/exclude.xml</excludeFilterFile>
+  </configuration>
+  <executions>
+    <execution>
+      <id>spotbugs-check</id>
+      <goals>
+        <goal>check</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

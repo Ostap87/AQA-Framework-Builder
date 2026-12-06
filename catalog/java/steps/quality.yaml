@@ -1,0 +1,16 @@
+id: quality
+order: 17
+title:
+  en: Code quality
+  uk: Якість коду
+select: multi
+required: false
+groups:
+  - id: checks
+    title:
+      en: "Build checks (mvnw verify)"
+      uk: "Перевірки під час збірки (mvnw verify)"
+  - id: updates
+    title:
+      en: "Dependency updates"
+      uk: "Оновлення залежностей"

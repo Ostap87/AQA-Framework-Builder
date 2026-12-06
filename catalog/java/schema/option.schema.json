@@ -100,7 +100,8 @@
                 "type": { "enum": ["pom", "jar"] },
                 "bomManaged": { "type": "boolean" },
                 "managedOnly": { "type": "boolean" },
-                "annotationProcessor": { "type": "boolean" }
+                "annotationProcessor": { "type": "boolean" },
+                "plugin": { "type": "boolean" }
               }
             }
           }

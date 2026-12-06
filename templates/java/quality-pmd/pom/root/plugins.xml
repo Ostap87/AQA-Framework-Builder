@@ -1,0 +1,50 @@
+<!-- PMD: `mvnw verify` checks main and test sources against config/pmd/ruleset.xml and fails on any violation.
+     The PMD engine of the plugin is replaced by a newer one (the four pmd-* dependencies). -->
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-pmd-plugin</artifactId>
+  <version>${maven-pmd-plugin.version}</version>
+  <configuration>
+    <rulesets>
+      <ruleset>${maven.multiModuleProjectDirectory}/config/pmd/ruleset.xml</ruleset>
+    </rulesets>
+    <targetJdk>${maven.compiler.release}</targetJdk>
+    <includeTests>true</includeTests>
+    <excludeRoots>
+      <excludeRoot>${project.build.directory}/generated-sources</excludeRoot>
+      <excludeRoot>${project.build.directory}/generated-test-sources</excludeRoot>
+    </excludeRoots>
+    <printFailingErrors>true</printFailingErrors>
+    <linkXRef>false</linkXRef>
+  </configuration>
+  <dependencies>
+    <dependency>
+      <groupId>net.sourceforge.pmd</groupId>
+      <artifactId>pmd-core</artifactId>
+      <version>${pmd.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>net.sourceforge.pmd</groupId>
+      <artifactId>pmd-java</artifactId>
+      <version>${pmd.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>net.sourceforge.pmd</groupId>
+      <artifactId>pmd-javascript</artifactId>
+      <version>${pmd.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>net.sourceforge.pmd</groupId>
+      <artifactId>pmd-jsp</artifactId>
+      <version>${pmd.version}</version>
+    </dependency>
+  </dependencies>
+  <executions>
+    <execution>
+      <id>pmd-check</id>
+      <goals>
+        <goal>check</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

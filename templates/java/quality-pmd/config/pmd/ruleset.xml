@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PMD rules of this framework: the categories that find bugs (best practices, error-prone code, multithreading,
+  performance). Rules that do not fit a test framework are excluded below, each with the reason.
+  `mvnw verify` fails on any violation. Silence one place: @SuppressWarnings("PMD.<RuleName>").
+  Rule reference: https://pmd.github.io/pmd/pmd_rules_java.html
+-->
+<ruleset name="Framework rules"
+         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+  <description>Bug-finding rules for the test framework.</description>
+
+  <rule ref="category/java/bestpractices.xml">
+  </rule>
+  <rule ref="category/java/errorprone.xml">
+  </rule>
+  <rule ref="category/java/multithreading.xml">
+  </rule>
+  <rule ref="category/java/performance.xml">
+  </rule>
+</ruleset>

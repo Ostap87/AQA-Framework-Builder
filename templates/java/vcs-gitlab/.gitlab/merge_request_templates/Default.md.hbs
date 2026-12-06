@@ -1,0 +1,13 @@
+## What changed
+
+<!-- One or two sentences: the feature or fix covered, and why. Link the issue. -->
+
+## Checklist
+
+- [ ] The smoke suite passes locally: `./mvnw test -Psmoke -Denv={{defaultEnv}}`
+{{#if has.qualityChecks}}
+- [ ] The code checks pass: `./mvnw verify -DskipTests`
+{{/if}}
+- [ ] New tests are tagged (`smoke` only for fast, critical checks) and create their own data
+- [ ] No secrets, tokens or real user data in code, config or logs
+- [ ] Failure evidence (report, screenshot, log) is attached for a changed or flaky test

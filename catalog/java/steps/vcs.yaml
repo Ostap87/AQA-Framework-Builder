@@ -1,0 +1,7 @@
+id: vcs
+order: 15
+title:
+  en: Version control
+  uk: Система контролю версій
+select: single
+required: true

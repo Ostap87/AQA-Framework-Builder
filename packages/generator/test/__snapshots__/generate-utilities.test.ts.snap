@@ -36,6 +36,8 @@ exports[`a selection made before the utilities step grew (3d era) > generates th
     ".editorconfig",
     ".env.example",
     ".gitattributes",
+    ".github/CODEOWNERS",
+    ".github/pull_request_template.md",
     ".github/workflows/tests.yml",
     ".gitignore",
     ".mvn/wrapper/maven-wrapper.properties",

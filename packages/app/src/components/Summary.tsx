@@ -10,12 +10,12 @@ const DASH = '—';
 /**
  * `groupId:artifactId:version` (the variant version when the artifact has none of its own), plus the scope.
  * A `bomManaged` artifact has no version of its own and the variant version is not its version: it shows
- * `bomNote` ("version from BOM") instead.
+ * `bomNote` ("version from BOM") instead. A `plugin` artifact is a build plugin or its engine, not a dependency: `pluginNote`.
  */
-export function coordinates(artifact: MavenArtifact, variantVersion: string, bomNote: string): string {
+export function coordinates(artifact: MavenArtifact, variantVersion: string, bomNote: string, pluginNote: string): string {
   const ga = `${artifact.groupId}:${artifact.artifactId}`;
   const gav = artifact.bomManaged ? ga : `${ga}:${artifact.version ?? variantVersion}`;
-  const notes = [artifact.scope, artifact.bomManaged ? bomNote : undefined].filter((n) => n !== undefined);
+  const notes = [artifact.scope, artifact.bomManaged ? bomNote : undefined, artifact.plugin ? pluginNote : undefined].filter((n) => n !== undefined);
   return notes.length > 0 ? `${gav} (${notes.join(', ')})` : gav;
 }
 
@@ -78,7 +78,7 @@ export function Summary({
                     {variant.artifacts.map((a) => (
                       <li key={`${a.groupId}:${a.artifactId}`}>
                         <code>
-                          <Breakable text={coordinates(a, variant.version, t('summary.bomManaged'))} />
+                          <Breakable text={coordinates(a, variant.version, t('summary.bomManaged'), t('summary.plugin'))} />
                         </code>
                       </li>
                     ))}
