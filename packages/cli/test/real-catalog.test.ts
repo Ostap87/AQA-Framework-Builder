@@ -58,6 +58,9 @@ const SLICE_IDS = [
   'lettuce',
   'liquibase',
   'log4j2',
+  'lombok',
+  'manifold',
+  'mapstruct',
   'mariadb',
   'mongodb',
   'mssql',
@@ -108,7 +111,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 92 slice options', async () => {
+  it('contains exactly the 95 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

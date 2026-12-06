@@ -69,9 +69,9 @@ const RERUN = '<rerunFailingTestsCount>2</rerunFailingTestsCount>';
 const stateOf = (choices: Record<string, string[]>, id: string) => evaluate(catalog, selectionOf(choices))[id];
 
 describe('retry options: constraints', () => {
-  it('the Utilities step offers the three retry options', () => {
+  it('the Utilities step offers the three retry options next to the code generators', () => {
     const ids = catalog.options.filter((o) => o.step === 'utilities').map((o) => o.id);
-    expect(ids.sort()).toEqual(['junit-pioneer', 'surefire-rerun', 'testng-retry']);
+    expect(ids.sort()).toEqual(['junit-pioneer', 'lombok', 'manifold', 'mapstruct', 'surefire-rerun', 'testng-retry']);
   });
 
   it('JUnit Pioneer is disabled with JUnit 6, with the runner step as the fix and Surefire re-run as the alternative', () => {

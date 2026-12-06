@@ -99,7 +99,8 @@
                 "scope": { "enum": ["compile", "test", "runtime", "provided", "import"] },
                 "type": { "enum": ["pom", "jar"] },
                 "bomManaged": { "type": "boolean" },
-                "managedOnly": { "type": "boolean" }
+                "managedOnly": { "type": "boolean" },
+                "annotationProcessor": { "type": "boolean" }
               }
             }
           }

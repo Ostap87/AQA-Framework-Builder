@@ -24,6 +24,14 @@ export const PLUGIN_VERSIONS = {
   allureReport3: '3.33.0',
 } as const;
 const MIN_MAVEN = '[3.9.0,)';
+/**
+ * The order of `<annotationProcessorPaths>`: Lombok first, its MapStruct binding next, then MapStruct, then Manifold. MapStruct's
+ * reference guide (section "Lombok") requires lombok, lombok-mapstruct-binding and mapstruct-processor in this order; a processor
+ * that is not listed goes last, in selection order.
+ */
+const PROCESSOR_ORDER = ['lombok', 'lombok-mapstruct-binding', 'mapstruct-processor', 'manifold-ext'];
+/** `lombok-mapstruct-binding` is not an option: Lombok together with MapStruct needs it as a processor (0.2.0 is the only stable release for Lombok 1.18.16+). */
+const LOMBOK_MAPSTRUCT_BINDING = { groupId: 'org.projectlombok', artifactId: 'lombok-mapstruct-binding', version: '0.2.0' } as const;
 /** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
 const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
 
@@ -153,6 +161,36 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
     }
   }
   return out;
+}
+
+interface ProcessorPath {
+  groupId: string;
+  artifactId: string;
+  /** A literal version or a `${property}` reference (javac gets the processor jar from the path, so the version is explicit). */
+  version: string;
+}
+
+/** The annotation processors of the selection (R-P5): every artifact flagged `annotationProcessor`, once per coordinate, plus the Lombok/MapStruct binding. */
+function processorPaths(resolved: ResolvedProject): ProcessorPath[] {
+  const has = (id: string): boolean => resolved.options.some((o) => o.option.id === id);
+  const paths = new Map<string, ProcessorPath>();
+  for (const { option, variant } of resolved.options) {
+    for (const artifact of variant.artifacts) {
+      if (artifact.annotationProcessor !== true) continue;
+      const key = `${artifact.groupId}:${artifact.artifactId}`;
+      if (paths.has(key)) continue;
+      paths.set(key, { groupId: artifact.groupId, artifactId: artifact.artifactId, version: `\${${propertyName(option, artifact)}}` });
+    }
+  }
+  if (has('lombok') && has('mapstruct')) {
+    paths.set(`${LOMBOK_MAPSTRUCT_BINDING.groupId}:${LOMBOK_MAPSTRUCT_BINDING.artifactId}`, { ...LOMBOK_MAPSTRUCT_BINDING });
+  }
+  const rank = (p: ProcessorPath): number => {
+    const i = PROCESSOR_ORDER.indexOf(p.artifactId);
+    return i < 0 ? PROCESSOR_ORDER.length : i;
+  };
+  // Array.prototype.sort is stable, so processors with the same rank keep the selection order.
+  return [...paths.values()].sort((a, b) => rank(a) - rank(b));
 }
 
 function walk(node: ModuleNode): ModuleNode[] {
@@ -292,7 +330,19 @@ function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): 
     el('plugins', [
       plugin(MAVEN_PLUGINS, 'maven-compiler-plugin', [
         el('version', PLUGIN_VERSIONS.compiler),
-        el('configuration', [el('release', '${maven.compiler.release}')]),
+        el('configuration', [
+          el('release', '${maven.compiler.release}'),
+          // Manifold runs as a javac plugin in a forked compiler.
+          has('manifold') && el('fork', 'true'),
+          has('manifold') && el('compilerArgs', [el('arg', '-Xplugin:Manifold')]),
+          // Absent without a processor: javac then keeps its default discovery.
+          section(
+            'annotationProcessorPaths',
+            processorPaths(resolved).map((p) =>
+              el('path', [el('groupId', p.groupId), el('artifactId', p.artifactId), el('version', p.version)]),
+            ),
+          ),
+        ]),
       ]),
       plugin(MAVEN_PLUGINS, 'maven-resources-plugin', [el('version', PLUGIN_VERSIONS.resources)]),
       surefire,

@@ -1,0 +1,50 @@
+{
+  "project": {
+    "name": "Utilities Lombok Testng Java17 Multi",
+    "artifactId": "utilities-lombok-testng-java17-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.utilitieslombok",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Lombok on TestNG and Java 17 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 26,
+    "smokeTestsMax": 26
+  }
+}

@@ -1,0 +1,45 @@
+{{#if has.lombok}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.utilities;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import lombok.Builder;
+import lombok.Value;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Shows Lombok: {@code @Value} writes the getters, equals, hashCode and toString, {@code @Builder} the builder. */
+@Tag("smoke")
+@DisplayName("Lombok")
+class LombokExampleTest {
+
+    @Value
+    @Builder
+    static class Customer {
+        String name;
+        int age;
+    }
+
+    @Test
+    @DisplayName("two customers built with the same values are equal")
+    void customersWithTheSameValuesAreEqual() {
+        Customer first = Customer.builder().name("Ann").age(30).build();
+        Customer second = Customer.builder().name("Ann").age(30).build();
+        assertEquals(first, second);
+        assertEquals("Ann", first.getName());
+    }
+
+    @Test
+    @DisplayName("toString lists the fields")
+    void toStringListsTheFields() {
+        Customer customer = Customer.builder().name("Ann").age(30).build();
+        assertTrue(customer.toString().endsWith("(name=Ann, age=30)"), customer.toString());
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

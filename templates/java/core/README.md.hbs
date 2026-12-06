@@ -757,7 +757,7 @@ ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`
 `tests.reporting.ExtentReportTest` (tagged `smoke`) checks that the file is written.
 
 **ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
-The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
+The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, {{#if has.lombok}}and Lombok is also a direct dependency of this project (the Lombok option), at the same version{{else}}so no direct Lombok dependency exists{{/if}}.
 {{/if}}
 {{#if has.chaintest}}
 
@@ -810,6 +810,71 @@ Every attempt is a separate test run with its own browser context. A failed atte
 on); the attempt that passes leaves nothing, so the evidence you find always belongs to a failed attempt. Open a trace as described under
 "Playwright trace and video" above.
 {{/unless}}
+{{/if}}
+{{/if}}
+{{#if has.utilities}}
+
+## Utilities
+
+Each utility library you selected is listed below with a small example. The examples are not compiled with the project{{#if project.includeExamples}}, except where a generated example test (`tests/utilities`) exercises the library{{/if}}.
+{{#if has.lombok}}
+
+### Lombok
+
+Lombok writes the getters, `equals`, `hashCode` and `toString` of a data class, and a builder, at compile time:
+
+```java
+import lombok.Builder;
+import lombok.Value;
+
+@Value
+@Builder
+public class Customer {
+    String name;
+    int age;
+}
+
+Customer customer = Customer.builder().name("Ann").age(30).build();
+```
+
+Lombok runs as an annotation processor listed in `annotationProcessorPaths` of `maven-compiler-plugin` in the root `pom.xml`: since JDK 23, javac no longer runs processors that are only on the classpath.{{#if project.includeExamples}}{{#unless has.bdd}} `LombokExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.mapstruct}}
+
+### MapStruct
+
+MapStruct writes the mapping code between two types at compile time from an interface:
+
+```java
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.factory.Mappers;
+
+@Mapper
+public interface UserMapper {
+    @Mapping(source = "fullName", target = "name")
+    UserDto toDto(User user);
+}
+
+UserMapper mapper = Mappers.getMapper(UserMapper.class);
+```
+
+`mapstruct-processor` is listed in `annotationProcessorPaths` of the root `pom.xml`{{#if has.lombok}}, after Lombok and `lombok-mapstruct-binding` (MapStruct requires this order when both are used){{/if}}.{{#if project.includeExamples}}{{#unless has.bdd}} `MapStructExampleTest` shows this.{{/unless}}{{/if}}
+{{/if}}
+{{#if has.manifold}}
+
+### Manifold
+
+Manifold is a compiler plugin (`-Xplugin:Manifold`, with `fork` set to `true`, both in the root `pom.xml`). `@Jailbreak` gives the compiler a checked way to reach a private member:
+
+```java
+import manifold.ext.rt.api.Jailbreak;
+
+@Jailbreak Vault vault = new Vault();
+String label = vault.label; // label is private in Vault
+```
+
+`manifold-ext` also adds extension methods to classes you do not own (see the `manifold-ext` page in the Manifold repository). An IDE needs the Manifold plugin to understand the extra syntax.{{#if project.includeExamples}}{{#unless has.bdd}} `ManifoldExampleTest` shows `@Jailbreak`.{{/unless}}{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.github-actions}}

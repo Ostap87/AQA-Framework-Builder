@@ -17,6 +17,13 @@ export interface MavenArtifact {
    * `<dependency>`, so it fixes the version of a transitive library without making it a direct dependency.
    */
   managedOnly?: boolean;
+  /**
+   * An annotation processor: written, with an explicit version, to `<annotationProcessorPaths>` of the root
+   * `maven-compiler-plugin` (JDK 23+ javac no longer runs processors found on the classpath). It is also a
+   * `<dependency>` unless `managedOnly` is set, so a library that is both an API and a processor (Lombok) has the flag
+   * alone and a processor-only artifact (`mapstruct-processor`) has the flag plus `managedOnly`.
+   */
+  annotationProcessor?: boolean;
 }
 
 export interface VersionVariant {
