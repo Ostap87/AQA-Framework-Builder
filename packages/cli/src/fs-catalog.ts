@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { parse } from 'yaml';
 import type { Catalog, CatalogSchemas, Option, Starter, Step } from '@fb/engine';
 
@@ -43,6 +43,20 @@ export async function loadSchemas(dir: string): Promise<CatalogSchemas> {
     readJson<object>(join(dir, 'schema', 'starter.schema.json')),
   ]);
   return { option, step, starter };
+}
+
+/**
+ * Reads every option file under `<dir>/options/` with its text, for tools that edit the catalog in place (the
+ * freshness bot); `path` is relative to `dir` with `/` separators, files are sorted by path.
+ */
+export async function loadOptionFiles(dir: string): Promise<{ path: string; text: string; option: Option }[]> {
+  const files = await listYaml(join(dir, 'options'), true);
+  return Promise.all(
+    files.map(async (file) => {
+      const text = await readFile(file, 'utf8');
+      return { path: relative(dir, file).split(sep).join('/'), text, option: parse(text) as Option };
+    }),
+  );
 }
 
 /**

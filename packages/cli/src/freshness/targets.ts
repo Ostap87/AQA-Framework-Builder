@@ -1,0 +1,192 @@
+import type { Option } from '@fb/engine';
+
+/** One option file of the catalog: its path relative to the catalog folder (`/` separators), text and parsed value. */
+export interface CatalogFile {
+  path: string;
+  text: string;
+  option: Option;
+}
+
+/**
+ * One version scalar of the catalog:
+ * - `artifact`: an artifact's own `version`;
+ * - `variant`: a variant's `version` that its artifacts without an own version inherit (`coordinates` lists them);
+ * - `display`: a variant's `version` that no artifact inherits (every artifact `bomManaged` or explicit): it only
+ *   mirrors another version and follows the group it is linked to.
+ */
+export interface Target {
+  id: string;
+  file: string;
+  optionId: string;
+  variantIndex: number;
+  variantLabel: string;
+  artifactIndex?: number;
+  kind: 'artifact' | 'variant' | 'display';
+  version: string;
+  /** `groupId:artifactId` the version applies to (none for a display target). */
+  coordinates: string[];
+  /** Every artifact behind the target is a `managedOnly` pin. */
+  pin: boolean;
+  hold?: string;
+  /** Display target: the version of an explicit artifact of the same variant equals the display version. */
+  sameVariantArtifactId?: string;
+  /** Display target: `groupId`s of the variant's `bomManaged` artifacts. */
+  bomGroupIds: string[];
+  /** YAML path of the scalar. */
+  path: (string | number)[];
+}
+
+/** A set of targets that must keep one version (R-P4). */
+export interface Group {
+  version: string;
+  targets: Target[];
+  coordinates: string[];
+  holds: string[];
+  pinOnly: boolean;
+}
+
+/** A variant version with nothing to check: no artifacts, or a display version that mirrors no catalog version. */
+export interface UncheckedVersion {
+  optionId: string;
+  variantLabel: string;
+  version: string;
+  reason: 'no-artifacts' | 'unlinked-display';
+}
+
+export function coordinateOf(groupId: string, artifactId: string): string {
+  return `${groupId}:${artifactId}`;
+}
+
+export function collectTargets(files: CatalogFile[]): { targets: Target[]; unchecked: UncheckedVersion[] } {
+  const targets: Target[] = [];
+  const unchecked: UncheckedVersion[] = [];
+  for (const file of files) {
+    const option = file.option;
+    (option.versions ?? []).forEach((variant, vi) => {
+      const artifacts = variant.artifacts ?? [];
+      const base = { file: file.path, optionId: option.id, variantIndex: vi, variantLabel: variant.label };
+      const inheriting = artifacts.filter((a) => a.bomManaged !== true && a.version === undefined);
+      const variantId = `${file.path}#${vi}`;
+      artifacts.forEach((a, ai) => {
+        if (a.bomManaged === true || a.version === undefined) return;
+        targets.push({
+          ...base,
+          id: `${variantId}.${ai}`,
+          artifactIndex: ai,
+          kind: 'artifact',
+          version: a.version,
+          coordinates: [coordinateOf(a.groupId, a.artifactId)],
+          pin: a.managedOnly === true,
+          ...(a.versionHold === undefined ? {} : { hold: a.versionHold }),
+          bomGroupIds: [],
+          path: ['versions', vi, 'artifacts', ai, 'version'],
+        });
+      });
+      const hold = variant.versionHold === undefined ? {} : { hold: variant.versionHold };
+      const path = ['versions', vi, 'version'];
+      if (inheriting.length > 0) {
+        targets.push({
+          ...base,
+          ...hold,
+          id: variantId,
+          kind: 'variant',
+          version: variant.version,
+          coordinates: [...new Set(inheriting.map((a) => coordinateOf(a.groupId, a.artifactId)))].sort(),
+          pin: inheriting.every((a) => a.managedOnly === true),
+          bomGroupIds: [],
+          path,
+        });
+      } else if (artifacts.length === 0) {
+        unchecked.push({ optionId: option.id, variantLabel: variant.label, version: variant.version, reason: 'no-artifacts' });
+      } else {
+        const same = artifacts.find((a) => a.bomManaged !== true && a.version === variant.version);
+        targets.push({
+          ...base,
+          ...hold,
+          id: variantId,
+          kind: 'display',
+          version: variant.version,
+          coordinates: [],
+          pin: false,
+          ...(same === undefined ? {} : { sameVariantArtifactId: `${variantId}.${artifacts.indexOf(same)}` }),
+          bomGroupIds: [...new Set(artifacts.filter((a) => a.bomManaged === true).map((a) => a.groupId))].sort(),
+          path,
+        });
+      }
+    });
+  }
+  return { targets, unchecked };
+}
+
+/**
+ * Joins targets that must keep one version: one coordinate in one version anywhere in the catalog, and a display
+ * version with the artifact of its own variant that has that version or, failing that, with every target of the same
+ * version whose coordinates share a `groupId` with the variant's `bomManaged` artifacts. Display targets that link to
+ * nothing are returned as `unchecked`.
+ */
+export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: UncheckedVersion[] } {
+  const parent = new Map<string, string>(targets.map((t) => [t.id, t.id]));
+  const find = (id: string): string => {
+    let root = id;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(id, root);
+    return root;
+  };
+  const union = (a: string, b: string): void => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(rb < ra ? ra : rb, rb < ra ? rb : ra);
+  };
+
+  const byCoordinateVersion = new Map<string, string>();
+  for (const t of targets) {
+    for (const c of t.coordinates) {
+      const key = `${c}@${t.version}`;
+      const first = byCoordinateVersion.get(key);
+      if (first === undefined) byCoordinateVersion.set(key, t.id);
+      else union(first, t.id);
+    }
+  }
+
+  const unchecked: UncheckedVersion[] = [];
+  const linked = new Set<string>();
+  for (const t of targets) {
+    if (t.kind !== 'display') continue;
+    if (t.sameVariantArtifactId !== undefined) {
+      union(t.sameVariantArtifactId, t.id);
+      linked.add(t.id);
+      continue;
+    }
+    for (const other of targets) {
+      if (other.kind === 'display' || other.version !== t.version) continue;
+      if (other.coordinates.some((c) => t.bomGroupIds.includes(c.slice(0, c.indexOf(':'))))) {
+        union(other.id, t.id);
+        linked.add(t.id);
+      }
+    }
+    if (!linked.has(t.id)) {
+      unchecked.push({ optionId: t.optionId, variantLabel: t.variantLabel, version: t.version, reason: 'unlinked-display' });
+    }
+  }
+
+  const text = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  const byRoot = new Map<string, Target[]>();
+  for (const t of targets) {
+    if (t.kind === 'display' && !linked.has(t.id)) continue;
+    const root = find(t.id);
+    byRoot.set(root, [...(byRoot.get(root) ?? []), t]);
+  }
+  const groups = [...byRoot.values()].map((members): Group => {
+    members.sort((a, b) => text(a.id, b.id));
+    const versioned = members.filter((m) => m.kind !== 'display');
+    return {
+      version: members[0]!.version,
+      targets: members,
+      coordinates: [...new Set(versioned.flatMap((m) => m.coordinates))].sort(),
+      holds: [...new Set(members.flatMap((m) => (m.hold === undefined ? [] : [m.hold])))].sort(),
+      pinOnly: versioned.every((m) => m.pin),
+    };
+  });
+  groups.sort((a, b) => text(a.coordinates[0] ?? '', b.coordinates[0] ?? '') || text(a.version, b.version));
+  return { groups, unchecked };
+}
