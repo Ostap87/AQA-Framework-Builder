@@ -1,0 +1,63 @@
+{
+  "project": {
+    "name": "Utilities Aws Minio Junit6 Single",
+    "artifactId": "utilities-aws-minio-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.utilitiesawsminiojunit6single",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "AWS SDK and MinIO on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility",
+      "aws-sdk",
+      "minio"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 38,
+    "smokeTestsMax": 38
+  }
+}

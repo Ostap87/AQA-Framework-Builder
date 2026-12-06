@@ -520,3 +520,79 @@ describe('classpath scanning', () => {
     expect(text(treeWith(['reflections']), 'README.md')).toContain('## Utilities');
   });
 });
+
+
+// ---------------------------------------------------------------- Task 6: cloud storage SDKs
+
+describe('cloud storage SDKs', () => {
+  const CLOUDS = ['aws-sdk', 'azure-sdk', 'google-cloud'] as const;
+
+  it('the three clouds are pairwise disabled, with the reason and a way out', () => {
+    for (const picked of CLOUDS) {
+      for (const other of CLOUDS.filter((c) => c !== picked)) {
+        const state = stateOf({ utilities: [picked] }, other);
+        if (state?.state !== 'disabled') throw new Error(`${other} with ${picked}: expected disabled`);
+        const reason = state.reasons.find((r) => r.fixStep === 'utilities');
+        expect(reason?.reason.en).toBe('One cloud SDK per project; together they bring both netty 4.1 and 4.2 and 181 artifacts.');
+        expect(reason?.reason.uk.length).toBeGreaterThan(10);
+      }
+    }
+  });
+
+  it('MinIO combines with every cloud SDK', () => {
+    for (const cloud of CLOUDS) expect(stateOf({ utilities: [cloud] }, 'minio')?.state).not.toBe('disabled');
+  });
+
+  it('google-cloud is disabled with webdrivermanager, with a reason (declared in google-cloud only)', () => {
+    const withWdm = stateOf({ web: ['selenium', 'webdrivermanager'] }, 'google-cloud');
+    if (withWdm?.state !== 'disabled') throw new Error('google-cloud with webdrivermanager: expected disabled');
+    expect(withWdm.reasons.some((r) => r.reason.en.includes('jackson-annotations') && r.reason.uk.length > 10 && r.fixStep === 'utilities')).toBe(true);
+    expect(catalog.options.find((o) => o.id === 'webdrivermanager')?.constraints?.some((c) => c.type === 'conflictsWith')).toBeFalsy();
+  });
+
+  it('the SDK BOMs are imported in dependencyManagement and the modules carry no version', () => {
+    const managed = (pom: string): string => /<dependencyManagement>([\s\S]*?)<\/dependencyManagement>/.exec(pom)?.[1] ?? '';
+    const isImport = (block: string, groupId: string, artifactId: string): boolean =>
+      new RegExp(`<groupId>${groupId}</groupId>[ \r\n]*<artifactId>${artifactId}</artifactId>[ \r\n]*<version>[^<]+</version>[ \r\n]*<type>pom</type>[ \r\n]*<scope>import</scope>`).test(block);
+    const aws = text(treeWith(['aws-sdk']), 'pom.xml');
+    expect(isImport(managed(aws), 'software.amazon.awssdk', 'bom')).toBe(true);
+    expect(aws).toContain('<aws-sdk.version>2.59.16</aws-sdk.version>');
+    expect(entryOf(aws, 's3')).not.toContain('<version>');
+    const azure = text(treeWith(['azure-sdk']), 'pom.xml');
+    expect(isImport(managed(azure), 'com.azure', 'azure-sdk-bom')).toBe(true);
+    expect(isImport(managed(azure), 'io.netty', 'netty-bom')).toBe(true);
+    expect(entryOf(azure, 'azure-storage-blob')).not.toContain('<version>');
+    const gcp = text(treeWith(['google-cloud']), 'pom.xml');
+    expect(isImport(managed(gcp), 'com.google.cloud', 'libraries-bom')).toBe(true);
+    expect(gcp).toContain('<google-cloud.version>26.94.0</google-cloud.version>');
+    expect(entryOf(gcp, 'google-cloud-storage')).not.toContain('<version>');
+  });
+
+  it('jackson-bom comes before libraries-bom, so the Google libraries stay on the Jackson line of the project', () => {
+    const gcp = text(treeWith(['google-cloud']), 'pom.xml');
+    expect(gcp.indexOf('<artifactId>jackson-bom</artifactId>')).toBeGreaterThan(-1);
+    expect(gcp.indexOf('<artifactId>jackson-bom</artifactId>')).toBeLessThan(gcp.indexOf('<artifactId>libraries-bom</artifactId>'));
+  });
+
+  it('MinIO pins commons-codec, commons-io, commons-lang3 and Bouncy Castle 1.87 (management only)', () => {
+    const pom = text(treeWith(['minio']), 'pom.xml');
+    for (const id of ['bcprov-jdk18on', 'bcpkix-jdk18on', 'bcutil-jdk18on']) {
+      expect(managedArtifacts(pom), id).toContain(id);
+      expect(directArtifacts(pom), id).not.toContain(id);
+    }
+    expect(pom).toContain('<bcprov-jdk18on.version>1.87</bcprov-jdk18on.version>');
+    expect(pom).toContain('<commons-codec.version>1.23.0</commons-codec.version>');
+    expect(directArtifacts(pom)).toContain('minio');
+  });
+
+  it('one README snippet per selected SDK, with placeholders and no key', () => {
+    const readme = text(treeWith(['aws-sdk', 'minio']), 'README.md');
+    expect(readme).toContain('S3Client.create()');
+    expect(readme).toContain('MinioClient.builder()');
+    expect(readme).toContain('System.getenv("MINIO_SECRET_KEY")');
+    expect(readme).not.toContain('### Azure SDK');
+    expect(readme).not.toContain('### Google Cloud');
+    expect(text(treeWith(['azure-sdk']), 'README.md')).toContain('System.getenv("AZURE_STORAGE_CONNECTION_STRING")');
+    expect(text(treeWith(['google-cloud']), 'README.md')).toContain('StorageOptions.getDefaultInstance().getService()');
+  });
+});

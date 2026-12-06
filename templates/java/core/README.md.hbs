@@ -1007,6 +1007,83 @@ import org.jsoup.select.Elements;
 Elements links = Jsoup.parse("<a href=\"/home\">Home</a>").select("a[href]");
 ```
 {{/if}}
+{{#if has.aws-sdk}}
+
+### AWS SDK for Java 2 (S3)
+
+`S3Client.create()` takes the region and the credentials from the default AWS provider chain (environment variables such as `AWS_REGION`, a profile, or a role), so no key appears in the code. The bucket name below is read from a system property:
+
+```java
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+
+try (S3Client s3 = S3Client.create()) {
+    int objects = s3.listObjectsV2(ListObjectsV2Request.builder().bucket(System.getProperty("storage.bucket")).build()).contents().size();
+}
+```
+
+The build imports the AWS SDK BOM, so the `s3` dependency has no version of its own. Choose one cloud SDK per project.
+{{/if}}
+{{#if has.azure-sdk}}
+
+### Azure SDK for Java (Blob Storage)
+
+The client is built from a connection string that you keep in an environment variable (never in the code or in a file under version control); the container name is read from a system property:
+
+```java
+import com.azure.storage.blob.BlobServiceClient;
+import com.azure.storage.blob.BlobServiceClientBuilder;
+
+BlobServiceClient service = new BlobServiceClientBuilder()
+        .connectionString(System.getenv("AZURE_STORAGE_CONNECTION_STRING"))
+        .buildClient();
+long blobs = service.getBlobContainerClient(System.getProperty("storage.container")).listBlobs().stream().count();
+```
+
+To sign in with `DefaultAzureCredential` instead, add the `azure-identity` dependency yourself (it is not part of this option). Choose one cloud SDK per project.
+{{/if}}
+{{#if has.google-cloud}}
+
+### Google Cloud Storage
+
+`StorageOptions.getDefaultInstance()` uses Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, or the credentials of the environment the tests run in), so no key appears in the code. The bucket name is read from a system property:
+
+```java
+import com.google.cloud.storage.Blob;
+import com.google.cloud.storage.Storage;
+import com.google.cloud.storage.StorageOptions;
+
+Storage storage = StorageOptions.getDefaultInstance().getService();
+int blobs = 0;
+for (Blob blob : storage.list(System.getProperty("storage.bucket")).iterateAll()) {
+    blobs++;
+}
+```
+
+The build imports the Google Cloud libraries BOM, so `google-cloud-storage` has no version of its own. Choose one cloud SDK per project.
+{{/if}}
+{{#if has.minio}}
+
+### MinIO Java SDK
+
+`MinioClient` talks to MinIO or another S3-compatible server. The endpoint and the keys are read from environment variables, never written into the code; the bucket name is read from a system property:
+
+```java
+import io.minio.ListObjectsArgs;
+import io.minio.MinioClient;
+import io.minio.Result;
+import io.minio.messages.Item;
+
+MinioClient client = MinioClient.builder()
+        .endpoint(System.getenv("MINIO_ENDPOINT"))
+        .credentials(System.getenv("MINIO_ACCESS_KEY"), System.getenv("MINIO_SECRET_KEY"))
+        .build();
+// in a method that declares "throws Exception"
+for (Result<Item> result : client.listObjects(ListObjectsArgs.builder().bucket(System.getProperty("storage.bucket")).build())) {
+    String name = result.get().objectName();
+}
+```
+{{/if}}
 {{#if has.mockito}}
 
 ### Mockito

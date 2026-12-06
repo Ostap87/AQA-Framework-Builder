@@ -1,0 +1,86 @@
+id: aws-sdk
+step: utilities
+group: F
+name: AWS SDK for Java 2 (S3)
+summary:
+  en: >-
+    The AWS SDK for Java 2 gives tests a client for Amazon S3, so they can prepare and check files in a bucket. The README shows
+    listing the objects of a bucket that you set in the configuration. Credentials come from the default AWS credential chain.
+  uk: >-
+    AWS SDK for Java 2 дає тестам клієнт для Amazon S3, щоб готувати й перевіряти файли в бакеті. У README показано
+    перелік об'єктів бакета, який ви задаєте в конфігурації. Облікові дані беруться зі стандартного ланцюжка AWS.
+details:
+  en: >-
+    Why chosen: the official client for S3, used for test data in buckets and for checking files that the application writes;
+    Apache-2.0. The option imports the SDK BOM 2.59.16 and adds the s3 module without a version, so every SDK module has one
+    version (the newer 2.60.0 of 4 December 2026 is not used yet). SDK version 1 is not offered: it reached end of support on
+    31 December 2025. The SDK officially supports Java 8, 11, 17 and 21; Java 25 is not named in its documentation. The s3
+    tree has 46 artifacts and brings Netty 4.1 and slf4j-api 1.7.36; the option pins slf4j-api at 2.0.20 and
+    Apache HttpClient 5 (httpclient5 5.6.5, httpcore5 and httpcore5-h2 5.4.4, the versions Selenide brings), so the build keeps one
+    version of each. Only one cloud SDK can be chosen, because AWS, Azure and Google Cloud together bring both Netty 4.1 and 4.2.
+    When not: the application under test does not use S3, or you want an S3-compatible server without an AWS dependency (use
+    MinIO). The library is free; the AWS service is paid.
+  uk: >-
+    Чому обирають: офіційний клієнт для S3 — для тестових даних у бакетах і перевірки файлів, які записує застосунок;
+    Apache-2.0. Опція імпортує BOM SDK 2.59.16 і додає модуль s3 без версії, тож усі модулі SDK мають одну версію (новіший
+    2.60.0 від 4 грудня 2026 поки не використовується). SDK версії 1 не пропонується: підтримка завершилася 31 грудня 2025.
+    SDK офіційно підтримує Java 8, 11, 17 і 21; Java 25 у документації не названо. Дерево s3 має 46 артефактів і приносить
+    Netty 4.1 та slf4j-api 1.7.36; опція закріплює slf4j-api на 2.0.20 та
+    Apache HttpClient 5 (httpclient5 5.6.5, httpcore5 і httpcore5-h2 5.4.4 — версії, які приносить Selenide), щоб у збірці була
+    одна версія кожної. Можна обрати лише
+    один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і 4.2. Коли не підходить: застосунок не
+    використовує S3, або потрібен S3-сумісний сервер без залежності від AWS (скористайтеся MinIO). Бібліотека безкоштовна;
+    сервіс AWS платний.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [azure-sdk, google-cloud]
+    reason:
+      en: One cloud SDK per project; together they bring both netty 4.1 and 4.2 and 181 artifacts.
+      uk: Один хмарний SDK на проєкт; разом вони приносять і netty 4.1, і 4.2 та 181 артефакт.
+    fixStep: utilities
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.59.16
+    artifacts:
+      - groupId: software.amazon.awssdk
+        artifactId: bom
+        scope: import
+        type: pom
+      - groupId: software.amazon.awssdk
+        artifactId: s3
+        bomManaged: true
+        scope: compile
+      # Apache HttpClient 5: the SDK brings 5.6.4 and httpcore5 5.4.3; Selenide brings 5.6.5 and 5.4.4 (the version webdrivermanager pins).
+      - groupId: org.apache.httpcomponents.client5
+        artifactId: httpclient5
+        version: 5.6.5
+        scope: compile
+        managedOnly: true
+      - groupId: org.apache.httpcomponents.core5
+        artifactId: httpcore5
+        version: 5.4.4
+        scope: compile
+        managedOnly: true
+      - groupId: org.apache.httpcomponents.core5
+        artifactId: httpcore5-h2
+        version: 5.4.4
+        scope: compile
+        managedOnly: true
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/software/amazon/awssdk/bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/software/amazon/awssdk/s3/maven-metadata.xml
+  - https://github.com/aws/aws-sdk-java-v2
+docsUrl: https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html
