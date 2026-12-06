@@ -96,11 +96,13 @@ function errorText(error: unknown): string {
 
 /**
  * The candidates of R-P5 for one version and its coordinates, newest first, with the G11 holdback, plus the newest
- * release on a newer major line (R-P6) for a coordinate whose highest catalog version is `version`.
+ * release on a newer major line (R-P6) for a coordinate whose highest catalog version is `version`. A `versionLine`
+ * (R-P14) narrows the line to its numbers.
  */
 async function evaluate(
   coordinates: string[],
   version: string,
+  lines: string[],
   catalogVersions: Map<string, Set<string>>,
   client: MavenClient,
   options: CheckOptions,
@@ -108,6 +110,11 @@ async function evaluate(
   const known = (c: string): string[] => [...(catalogVersions.get(c) ?? [version])];
   const published = new Map<string, string[]>();
   const errors: string[] = [];
+  const lineNumbers = (l: string): number => l.split('.').length;
+  for (const l of lines) {
+    if (lineOf(version, lineNumbers(l)) !== l) errors.push(`version ${version} is not on its versionLine ${l}`);
+  }
+  const fixedDepth = Math.max(0, ...lines.map(lineNumbers));
   await Promise.all(
     coordinates.map(async (c) => {
       const [g, a] = c.split(':') as [string, string];
@@ -121,7 +128,7 @@ async function evaluate(
   if (errors.length > 0) return { heldBack: [], errors: errors.sort() };
 
   const stable = (v: string): boolean => sameQualifier(v, version) && !isPreRelease(v);
-  const depth = Math.max(0, ...coordinates.map((c) => lineDepth(version, known(c))));
+  const depth = Math.max(fixedDepth, ...coordinates.map((c) => lineDepth(version, known(c))));
   let common: Set<string> | undefined;
   for (const c of coordinates) {
     const higher = known(c).filter((v) => compareVersions(v, version) > 0);
@@ -164,7 +171,7 @@ async function evaluate(
   for (const c of coordinates) {
     const catalog = known(c);
     const highest = catalog.reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
-    const depthOfLine = lineDepth(version, catalog);
+    const depthOfLine = Math.max(fixedDepth, lineDepth(version, catalog));
     if (highest !== version || depthOfLine === 0) continue;
     const lines = new Set(catalog.map((v) => lineOf(v, depthOfLine)));
     for (const v of published.get(c)!) {
@@ -199,7 +206,7 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
 
   const results = await Promise.all(
     groups.map(async (group): Promise<GroupResult> => {
-      const evaluation = await evaluate(group.coordinates, group.version, catalogVersions, client, options);
+      const evaluation = await evaluate(group.coordinates, group.version, group.lines, catalogVersions, client, options);
       return withoutUndefined({
         status: statusOf(group, evaluation),
         version: group.version,
@@ -231,7 +238,7 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
         return withoutUndefined({ key: pin.key, version: pin.version, status: 'not-checked', heldBack: [], errors: [], note: pin.notOnCentral });
       }
       const coordinate = coordinateOf(pin.groupId, pin.artifactId);
-      const evaluation = await evaluate([coordinate], pin.version, new Map(), client, options);
+      const evaluation = await evaluate([coordinate], pin.version, [], new Map(), client, options);
       const status =
         evaluation.errors.length > 0
           ? 'error'

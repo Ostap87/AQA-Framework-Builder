@@ -43,6 +43,7 @@ versions:
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
         version: 2.21.9
+        versionLine: "2.21"
         scope: import
         type: pom
       # Pins (managedOnly) put the transitive tree on the versions that other options use.

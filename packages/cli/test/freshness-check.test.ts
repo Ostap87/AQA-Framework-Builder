@@ -136,6 +136,22 @@ describe('checkFreshness candidates', () => {
     expect(groupOf(report.groups, 'h:h2', '1.0.5')).toMatchObject({ proposed: '1.0.6' });
   });
 
+  it('keeps a versionLine (an LTS line) and reports the newer line; a version off its line is an error', async () => {
+    const files = [
+      option('lts', `  - label: current\n    version: 2.21.9\n    versionLine: "2.21"\n    artifacts:\n      - { groupId: j, artifactId: databind }\n`),
+      option('bom', `  - label: current\n    version: "1"\n    artifacts:\n      - { groupId: j, artifactId: bom, version: 2.21.9, versionLine: "2.20" }\n`),
+    ];
+    const report = await check(
+      files,
+      fakeClient({
+        'j:databind': { '2.21.9': OLD, '2.21.10': OLD, '2.22.0': OLD, '2.23.0': OLD },
+        'j:bom': { '2.21.9': OLD, '2.21.10': OLD },
+      }),
+    );
+    expect(groupOf(report.groups, 'j:databind')).toMatchObject({ status: 'bump', proposed: '2.21.10', newLine: '2.23.0' });
+    expect(groupOf(report.groups, 'j:bom')).toMatchObject({ status: 'error', errors: ['version 2.21.9 is not on its versionLine 2.20'] });
+  });
+
   it('holds back releases younger than the minimum age and falls back to an older one', async () => {
     const files = [option('fresh', `  - label: current\n    version: 1.0.0\n    artifacts:\n      - { groupId: f, artifactId: f }\n`)];
     const client = fakeClient({ 'f:f': { '1.0.0': OLD, '1.0.1': '2026-12-03', '1.0.2': '2026-12-04', '1.0.3': undefined } });

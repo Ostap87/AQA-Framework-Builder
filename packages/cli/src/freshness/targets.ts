@@ -28,6 +28,8 @@ export interface Target {
   /** Every artifact behind the target is a `managedOnly` pin. */
   pin: boolean;
   hold?: string;
+  /** `versionLine` of the artifact or variant (R-P14). */
+  line?: string;
   /** Display target: the version of an explicit artifact of the same variant equals the display version. */
   sameVariantArtifactId?: string;
   /** Display target: `groupId`s of the variant's `bomManaged` artifacts. */
@@ -42,6 +44,8 @@ export interface Group {
   targets: Target[];
   coordinates: string[];
   holds: string[];
+  /** Distinct `versionLine` values of the members, sorted. */
+  lines: string[];
   pinOnly: boolean;
 }
 
@@ -78,11 +82,15 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
           coordinates: [coordinateOf(a.groupId, a.artifactId)],
           pin: a.managedOnly === true,
           ...(a.versionHold === undefined ? {} : { hold: a.versionHold }),
+          ...(a.versionLine === undefined ? {} : { line: a.versionLine }),
           bomGroupIds: [],
           path: ['versions', vi, 'artifacts', ai, 'version'],
         });
       });
-      const hold = variant.versionHold === undefined ? {} : { hold: variant.versionHold };
+      const hold = {
+        ...(variant.versionHold === undefined ? {} : { hold: variant.versionHold }),
+        ...(variant.versionLine === undefined ? {} : { line: variant.versionLine }),
+      };
       const path = ['versions', vi, 'version'];
       if (inheriting.length > 0) {
         targets.push({
@@ -184,6 +192,7 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
       targets: members,
       coordinates: [...new Set(versioned.flatMap((m) => m.coordinates))].sort(),
       holds: [...new Set(members.flatMap((m) => (m.hold === undefined ? [] : [m.hold])))].sort(),
+      lines: [...new Set(members.flatMap((m) => (m.line === undefined ? [] : [m.line])))].sort(),
       pinOnly: versioned.every((m) => m.pin),
     };
   });
