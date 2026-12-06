@@ -85,7 +85,8 @@ class MssqlContainerTest extends BaseTest {
         container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
 {{/if}}
         container.start();
-        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
+        dataSource = DataSources.create(
+                new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
 {{#if has.dbMigrations}}
         Migrations.migrate(dataSource);
 {{else}}
@@ -136,7 +137,8 @@ class MssqlContainerTest extends BaseTest {
         container = new MSSQLServerContainer<>(IMAGE).acceptLicense();
 {{/if}}
         container.start();
-        dataSource = DataSources.create(new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
+        dataSource = DataSources.create(
+                new DbConfig(container.getJdbcUrl() + TRUST_SERVER_CERTIFICATE, container.getUsername(), container.getPassword()));
 {{#if has.dbMigrations}}
         Migrations.migrate(dataSource);
 {{else}}

@@ -4,11 +4,15 @@ package {{project.basePackage}}.tests.steps;
 
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
+{{#if (or here.playwright here.selenium here.selenide)}}
 import static org.testng.Assert.assertNotNull;
+{{/if}}
 import static org.testng.Assert.assertTrue;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
+{{#if (or here.playwright here.selenium here.selenide)}}
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/if}}
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
 

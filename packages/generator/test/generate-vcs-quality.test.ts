@@ -83,6 +83,9 @@ describe('Version control step', () => {
     const filled = applyRequiredDefaults(catalog, { ...selectionOf({}), choices: old });
     expect(filled.choices['vcs']).toEqual(['github']);
     expect(validateSelection(catalog, filled)).toEqual([]);
+    const { quality: _quality, ...noQuality } = filled.choices;
+    const tree = generate(resolve(catalog, applyRequiredDefaults(catalog, { ...filled, choices: noQuality })), templates, META);
+    expect(text(tree, 'pom.xml')).not.toContain('spotless');
   });
 
   it.each(Object.entries(VCS_FILES))('%s writes only its own host files', (host, files) => {

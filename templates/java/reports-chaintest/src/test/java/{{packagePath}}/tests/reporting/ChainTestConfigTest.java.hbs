@@ -43,7 +43,8 @@ public class ChainTestConfigTest extends BaseTest {
 {{/if}}
         Properties file = load();
         check(file, "chaintest.generator.simple.enabled", "true", "the simple report");
-        check(file, "chaintest.generator.simple.class-name", "com.aventstack.chaintest.generator.ChainTestSimpleGenerator", "the simple report class");
+        check(file, "chaintest.generator.simple.class-name", "com.aventstack.chaintest.generator.ChainTestSimpleGenerator",
+                "the simple report class");
         check(file, "chaintest.generator.chainlp.enabled", "false", "ChainLP (chainlp)");
         check(file, "chaintest.generator.email.enabled", "false", "the e-mail report (email)");
         check(file, "chaintest.storage.service.enabled", "false", "the cloud storage service (storage)");

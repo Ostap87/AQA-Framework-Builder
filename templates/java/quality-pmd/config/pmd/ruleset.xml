@@ -12,11 +12,74 @@
   <description>Bug-finding rules for the test framework.</description>
 
   <rule ref="category/java/bestpractices.xml">
+    <!-- Test style: a test reads best as a few plain assertions; the assertion libraries already print what differed. -->
+    <exclude name="UnitTestAssertionsShouldIncludeMessage"/>
+    <exclude name="UnitTestContainsTooManyAsserts"/>
+    <exclude name="SimplifiableTestAssertion"/>
+    <!-- Assertions also live in step classes, page objects and soft-assertion blocks, which PMD does not see. -->
+    <exclude name="UnitTestShouldIncludeAssert"/>
+    <!-- Test sources also hold hooks, steps, listeners and helpers with ordinary control flow. -->
+    <exclude name="ControlFlowInTest"/>
+    <!-- Classes in test sources with a test-like name (TestContext, TestDataFactory) are not tests. -->
+    <exclude name="UnitTestShouldUseTestAnnotation"/>
+    <!-- SLF4J placeholders make a log call cheap without an isXxxEnabled() guard. -->
+    <exclude name="GuardLogStatement"/>
+    <!-- BaseTest and BasePage are abstract only so that nobody instantiates them directly. -->
+    <exclude name="AbstractClassWithoutAbstractMethod"/>
+    <!-- Local stubs and the demo system under test listen on 127.0.0.1 on purpose. -->
+    <exclude name="AvoidUsingHardCodedIP"/>
+    <!-- Compared values come from the framework's own configuration and are never null. -->
+    <exclude name="LiteralsFirstInComparisons"/>
+    <!-- Browser sessions, API clients and data sources live across tests and are closed in teardown. -->
+    <exclude name="UseTryWithResources"/>
+    <!-- The demo repository reads a row it has just written; the examples keep JDBC code short. -->
+    <exclude name="CheckResultSet"/>
+    <!-- Mapper interfaces (MapStruct) are not functional interfaces even when they have one method. -->
+    <exclude name="ImplicitFunctionalInterface"/>
+    <!-- The Manifold example keeps a small helper type next to the test that uses it. -->
+    <exclude name="TypeNameMismatch"/>
+    <!-- A default branch keeps the browser switch failing loudly for an unknown configuration value. -->
+    <exclude name="ExhaustiveSwitchHasDefault"/>
+    <!-- Driver types (MongoDB Document) are used as returned by the client API. -->
+    <exclude name="LooseCoupling"/>
   </rule>
   <rule ref="category/java/errorprone.xml">
+    <!-- PMD guesses the test framework from the classpath; with TestNG and a JUnit-based library it flags every TestNG annotation. -->
+    <exclude name="WrongTestAnnotation"/>
+    <!-- Classes in test sources with a test-like name (TestDataLoader, CucumberTest runner) are not test cases. -->
+    <exclude name="TestClassWithoutTestCases"/>
+    <!-- Records and value types expose fields through accessor methods of the same name. -->
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
+    <!-- Test data repeats literals (user names, URLs, keys) on purpose, so each test reads on its own. -->
+    <exclude name="AvoidDuplicateLiterals"/>
+    <exclude name="AvoidLiteralsInIfCondition"/>
+    <!-- A J2EE rule: the framework runs in a plain JVM, where the class's own class loader is the right one. -->
+    <exclude name="UseProperClassLoader"/>
+    <!-- Teardown, screenshots and reporting must not fail the test run on any error; they log it instead. -->
+    <exclude name="AvoidCatchingGenericException"/>
+    <exclude name="EmptyCatchBlock"/>
+    <exclude name="AvoidInstanceofChecksInCatchClause"/>
+    <!-- Browsers, pages and clients live across tests and are closed in teardown, not where they are created. -->
+    <exclude name="CloseResource"/>
+    <!-- null means "nothing to attach" (no browser open, no screenshot taken). -->
+    <exclude name="ReturnEmptyCollectionRatherThanNull"/>
+    <!-- Hooks drop the session of the finished test by setting the field to null. -->
+    <exclude name="NullAssignment"/>
+    <!-- The TestNG retry analyzer sets its count through the TestNG base class, as TestNG documents. -->
+    <exclude name="ConstructorCallsOverridableMethod"/>
   </rule>
   <rule ref="category/java/multithreading.xml">
+    <!-- J2EE rules: tests run in a plain JVM, and the framework guards its lazy singletons (sessions, demo system,
+         registries) with synchronized methods and volatile fields so that parallel tests share them safely. -->
+    <exclude name="DoNotUseThreads"/>
+    <exclude name="AvoidSynchronizedAtMethodLevel"/>
+    <exclude name="AvoidSynchronizedStatement"/>
+    <exclude name="AvoidUsingVolatile"/>
+    <!-- Maps confined to one thread or one scenario do not need ConcurrentHashMap. -->
+    <exclude name="UseConcurrentHashMap"/>
   </rule>
   <rule ref="category/java/performance.xml">
+    <!-- Test data is built in loops on purpose; the cost is irrelevant next to a browser or an HTTP call. -->
+    <exclude name="AvoidInstantiatingObjectsInLoops"/>
   </rule>
 </ruleset>

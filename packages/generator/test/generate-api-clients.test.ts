@@ -343,8 +343,8 @@ describe('Playwright APIRequestContext', () => {
     expect(t).toContain('package com.example.demo.tests.api.playwright;');
     expect(t).toContain('@Tag("smoke")');
     expect(t).toContain('class PlaywrightUserSmokeTest extends BaseTest');
-    expect(t).toContain('private static final PlaywrightUserService users = PlaywrightUserService.create();');
-    expect(t).toMatch(/@AfterAll\s+static void closeService\(\) \{\s+users\.close\(\);/);
+    expect(t).toContain('private static final PlaywrightUserService USERS = PlaywrightUserService.create();');
+    expect(t).toMatch(/@AfterAll\s+static void closeService\(\) \{\s+USERS\.close\(\);/);
     expect(t).toContain('"demo-user"');
   });
 

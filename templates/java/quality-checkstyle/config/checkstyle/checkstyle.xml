@@ -19,7 +19,8 @@
   </module>
   <module name="LineLength">
     <property name="max" value="140"/>
-    <property name="ignorePattern" value="^(package|import) |https?://"/>
+    <!-- Imports, URLs and comment lines (Javadoc explains the framework at length) may be longer; code may not. -->
+    <property name="ignorePattern" value="^(package|import) |https?://|^\s*(/\*\*|\*|//)"/>
   </module>
 
   <module name="TreeWalker">
