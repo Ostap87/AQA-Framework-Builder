@@ -36,6 +36,9 @@
     "reports": [
       "allure"
     ],
+    "patterns": [
+      "adr"
+    ],
     "vcs": [
       "github"
     ],

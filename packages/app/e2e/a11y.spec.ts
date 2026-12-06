@@ -48,3 +48,26 @@ test('the Utilities step shows its group headings (en and uk) and has no axe vio
   await expect(page.locator('main section[aria-labelledby] h3').first()).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test('the starters (uk) and an open option comparison have no axe violations', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.locator('.starter-list button')).toHaveCount(6);
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: 'English' }).click();
+  await navButton(page, 'Web UI').click();
+  await page.getByRole('button', { name: 'Compare options' }).click();
+  await expect(page.getByRole('table', { name: 'Options of the step Web UI' })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+test('freshness badges and the stale catalog note have no axe violations', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  await openApp(page);
+  await expect(page.getByRole('img', { name: /^Check freshness/ }).first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await navButton(page, 'Project').click();
+  await expect(page.locator('.file-tree')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});

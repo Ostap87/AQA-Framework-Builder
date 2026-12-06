@@ -38,6 +38,9 @@
       "slf4j-logback"
     ],
     "reports": [],
+    "patterns": [
+      "adr"
+    ],
     "vcs": [
       "github"
     ],

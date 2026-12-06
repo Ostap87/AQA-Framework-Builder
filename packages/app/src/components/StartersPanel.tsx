@@ -8,10 +8,12 @@ export interface StartersPanelProps {
   onApply: (starter: Starter) => void;
 }
 
-/** The choices of a selection as a stable string (steps sorted, empty steps dropped), to compare with a starter. */
+/**
+ * The choices of a selection as a stable string (steps and ids sorted), to compare with a starter. An empty list (the
+ * user chose nothing) differs from an absent step (the step's defaults apply).
+ */
 function choicesKey(structure: Selection['structure'], choices: Selection['choices']): string {
   const entries = Object.entries(choices)
-    .filter(([, ids]) => ids.length > 0)
     .map(([step, ids]) => [step, [...ids].sort()] as const)
     .sort(([a], [b]) => a.localeCompare(b));
   return JSON.stringify([structure, entries]);
