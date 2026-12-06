@@ -210,4 +210,16 @@ describe('ChainTest: generated project', () => {
     }
     expect(text(tree, `tests/api-tests/${BASE}`)).toContain('ChainTestListener');
   });
+
+  it('README: only the JUnit 5 adapter is said to bring logback-classic; CI uploads target/chaintest', () => {
+    const junit = text(treeOf({ runner: ['junit5'], ...CT }), 'README.md');
+    expect(junit).toContain('The adapter also brings `logback-classic`');
+    const testng = text(treeOf({ runner: ['testng'], ...CT }), 'README.md');
+    expect(testng).not.toContain('The adapter also brings `logback-classic`');
+    expect(testng).toContain('`chaintest-junit5` brings `logback-classic`');
+    expect(text(treeOf({ runner: ['junit5'], ...CT }), '.github/workflows/tests.yml')).toContain('**/target/chaintest/');
+    expect(text(treeOf({}), '.github/workflows/tests.yml')).not.toContain('target/chaintest');
+    expect(junit).toContain('the ChainTest report');
+    expect(junit).toContain('from a CDN');
+  });
 });

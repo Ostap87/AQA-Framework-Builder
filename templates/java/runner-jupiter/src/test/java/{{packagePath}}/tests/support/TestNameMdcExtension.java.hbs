@@ -7,7 +7,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 
 /**
  * Starts the log of each test ({@link TestLog}) under the name {@code ClassName.method}: the name goes into the MDC
- * and the test writes its own log file (see logback-test.xml).
+ * and the test writes its own log file (see {{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}).
  */
 public class TestNameMdcExtension implements BeforeEachCallback, AfterEachCallback {
 

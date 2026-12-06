@@ -4,11 +4,11 @@ name: JUnit 6
 summary:
   en: >-
     JUnit 6 (Jupiter API), the default test runner. The generated project gets
-    junit-platform.properties and a BaseTest that starts the demo app; with Logback, a JUnit extension
+    junit-platform.properties and a BaseTest that starts the demo app; with a logging option, a JUnit extension
     puts the test name into the logging context.
   uk: >-
     JUnit 6 (Jupiter API) — тест-раннер за замовчуванням. Згенерований проєкт отримує
-    junit-platform.properties і BaseTest, що запускає демо-застосунок; з Logback JUnit-розширення
+    junit-platform.properties і BaseTest, що запускає демо-застосунок; з опцією логування JUnit-розширення
     додає назву тесту в контекст логування.
 details:
   en: >-

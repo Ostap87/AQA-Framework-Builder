@@ -108,7 +108,7 @@
 | `testng-retry` | 7.12.0 (версія TestNG), без артефактів | згенерований `RetryAnalyzer extends RetryAnalyzerCount`; лише TestNG |
 | `surefire-rerun` | 3.6.1 (версія Surefire), без артефактів | `rerunFailingTestsCount` 2 у `pluginManagement`; документація: JUnit 4, JUnit 5, TestNG; BDD — ⚠ |
 | `allure` («Allure Report 2») | адаптери 3.1.1 (JUnit 6, TestNG), 2.35.6 (JUnit 5); `allure-maven` 3.2.0 з `reportVersion` **2.46.2** | `allure-maven` 3.x без `reportVersion` будує Allure 3, тому Allure 2 закріплено; Allure Java 3.2.0 (2026-12-04) не взято (R-P1) |
-| `allure3` | 3.33.0 | npm `allure` 3.33.0; Node.js ≥ 22.18 (завантажує `allure-maven` у `.allure/`); Apache-2.0; вимагає `allure`; генерацію перевірено лише вручну |
+| `allure3` | 3.33.0 | npm `allure` 3.33.0; Node.js ≥ 22.18 (завантажує `allure-maven` у `.allure/`); Apache-2.0; вимагає `allure`; генерацію звіту (`allure:report`) не запускали ні локально, ні в CI; потрібен ручний запуск користувачем |
 | `reportportal` | 5.5.8 (JUnit 5, JUnit 6 ⚠); 5.6.8 (TestNG) | `com.epam.reportportal:agent-java-junit5` / `agent-java-testng`; Java 11; Apache-2.0; `agent-java-junit6` не існує; `rp.enable=false` за замовчуванням |
 | `reportportal-logback`, `reportportal-log4j` (приховані) | 5.4.0 | `com.epam.reportportal:logger-java-logback` / `logger-java-log4j`, scope `test`; поріг Java не виміряно |
 | `extentreports` | 5.1.2, `deprecated` ⚠ | `com.aventstack:extentreports`; Java 11; Apache-2.0; закріплення lombok 1.18.48 (бо 1.18.26 у POM) і gson 2.15.0 |

@@ -242,4 +242,18 @@ describe('Log4j 2 backend', () => {
       expect(src).not.toMatch(/Logger|LoggerFactory|LOG/);
     }
   });
+
+  it('README and hook Javadoc name log4j2-test.xml, never logback-test.xml', () => {
+    const tree = treeOf(LOG4J);
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('log4j2-test.xml');
+    expect(readme).not.toContain('logback-test.xml');
+    expect(readme).toContain('SLF4J with Log4j 2');
+    const javaFiles = [...tree.keys()].filter((p) => p.endsWith('TestNameMdcExtension.java'));
+    for (const p of javaFiles) expect(text(tree, p), p).not.toContain('logback-test.xml');
+    const logback = text(treeOf(), 'README.md');
+    expect(logback).toContain('logback-test.xml');
+    expect(logback).toContain('SLF4J with Logback');
+    expect(logback).not.toContain('log4j2-test.xml');
+  });
 });

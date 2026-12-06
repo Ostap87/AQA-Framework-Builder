@@ -12,8 +12,8 @@ summary:
     Релізів і комітів від 2025-03-28 немає, JUnit 6 не підтримується.
 details:
   en: >-
-    Why chosen: ChainTest is the successor that the ExtentReports author points to, and it gives a self-contained HTML
-    report that needs no server to open (ChainTest 1.0.12, Apache-2.0, Java 11 or newer). The project holds the adapter
+    Why chosen: ChainTest is the successor that the ExtentReports author points to, and it gives an HTML
+    report that opens in a browser without a server; the page loads its styles and scripts from a CDN (ChainTest 1.0.12, Apache-2.0, Java 11 or newer). The project holds the adapter
     for the selected runner (chaintest-junit5 for JUnit 5, chaintest-testng for TestNG), registered on tests.BaseTest, and
     src/test/resources/chaintest.properties, which switches on only the simple local generator and switches off ChainLP, the
     e-mail generator and the storage service, so the tests run without any external service. Cost to know: the library core
@@ -26,8 +26,8 @@ details:
     it is disabled with JUnit 6; Allure is the maintained choice. It is also disabled with Cucumber and Serenity BDD, because
     the generated set-up needs the JUnit or TestNG base class. Free, no paid plan.
   uk: >-
-    Чому обирають: ChainTest — наступник, на який вказує автор ExtentReports, і він дає самодостатній HTML-звіт, якому
-    не потрібен сервер для відкриття (ChainTest 1.0.12, Apache-2.0, Java 11 або новіша). Проєкт містить адаптер
+    Чому обирають: ChainTest — наступник, на який вказує автор ExtentReports, і він дає HTML-звіт, який відкривається
+    в браузері без сервера; сторінка завантажує стилі й скрипти з CDN (ChainTest 1.0.12, Apache-2.0, Java 11 або новіша). Проєкт містить адаптер
     обраного раннера (chaintest-junit5 для JUnit 5, chaintest-testng для TestNG), підключений до tests.BaseTest, і файл
     src/test/resources/chaintest.properties, який вмикає лише простий локальний генератор і вимикає ChainLP, генератор
     листів e-mail та сервіс сховища, тож тести працюють без жодного зовнішнього сервісу. Ціна, яку варто знати: ядро

@@ -8,7 +8,7 @@ import io.cucumber.java.Scenario;
 
 /**
  * Cucumber hooks of this test module: each scenario writes its own log file,
- * {@code target/logs/tests/<scenario>.log} (see logback-test.xml and {@code TestLog}). Serenity BDD itself opens and closes the browser and takes the screenshots (serenity.conf).
+ * {@code target/logs/tests/<scenario>.log} (see {{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}} and {@code TestLog}). Serenity BDD itself opens and closes the browser and takes the screenshots (serenity.conf).
  */
 public class Hooks {
 

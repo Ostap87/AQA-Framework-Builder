@@ -95,7 +95,7 @@ Notes to the table:
 2. Failure attachments today: screenshot for Playwright, Selenium and Selenide (`ScreenshotOnFailure`, classic and BDD hooks), HTTP request/response through `AllureRestAssured` (`api-rest-assured` `ApiClient`). Missing: page source and test log.
 3. **The report generator today is Allure 3, not Allure 2.** The generated root POM declares `allure-maven` 3.2.0 without `reportVersion`; the plugin README at tag 3.2.0 says "By default, the plugin uses Allure 3 ... blank or unset: Allure 3 `3.33.0` ... `2.x`: Allure 2 commandline", and it provisions a private Node.js into `.allure/`. Allure Maven 3.0.0 (2026-05-01) introduced this ("Add support for Allure 3", "Require Java 17+"). So `decisions.md` 13.1 "Allure Report 2 (default)" is not what generated projects build today. Sources: https://raw.githubusercontent.com/allure-framework/allure-maven/3.2.0/README.md ; https://api.github.com/repos/allure-framework/allure-maven/releases
 4. Allure 2 via the same plugin: `reportVersion` 2.46.2 selects the Allure 2 commandline zip from Maven Central (needs a JRE, no Node.js). Allure 3: `reportVersion` 3.33.0 or blank. The plugin auto-detects `allurerc.{js,mjs,cjs,json,yaml,yml}` in the project root for Allure 3.
-5. Allure 3 report generation was not run in this check (needs a download of Node.js and the npm package). NOT VERIFIED here; the plan runs it once manually.
+5. Allure 3 report generation was not run in this check (needs a download of Node.js and the npm package). NOT VERIFIED: it was not run locally or in CI, and needs a manual run by the user.
 6. Allure 3.x adds `allure-playwright`, `allure-okhttp3`, `allure-java-httpclient`, `allure-selenium-bidi` (allure-bom 3.1.1). Not used in plan 3d.
 
 ### 4.2 ReportPortal agents
@@ -152,7 +152,7 @@ Not re-verified in this pass: moved to plan 3d2 (Ruling R-P2 in the plan). The 2
 | Surefire re-run | yes | yes | yes (docs) | NOT VERIFIED | - |
 
 ## 8. NOT VERIFIED (collected)
-1. Allure Report 3 generation from this project's results (needs Node.js download; run manually in the plan).
+1. Allure Report 3 generation from this project's results (needs Node.js download; not run locally or in CI, needs a manual run by the user).
 2. Allure 2 commandline minimum JRE.
 3. Truth on guava 33.8.0-jre; Surefire provider selection with `junit:junit` 4.13.2 on the classpath; Truth + REST Assured hamcrest/hamcrest-core overlap.
 4. Log4j 2 `previous` 2.25.6 managing POI 6.0.0's log4j-api 2.26.1 down.

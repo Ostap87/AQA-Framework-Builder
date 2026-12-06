@@ -12,27 +12,28 @@ summary:
     генеруються в проєкті.
 details:
   en: >-
-    Why chosen: a familiar, self-contained HTML report that needs no server and no extra tool to open (ExtentReports
+    Why chosen: a familiar HTML report that opens in a browser without a server or an extra tool; the page loads its styles and scripts from a CDN (ExtentReports
     5.1.2, Apache-2.0, Java 11 or newer, test scope). The library has no runner adapter of its own, so the project holds
     a small ExtentReport class (one ExtentReports instance per JVM with an ExtentSparkReporter, written after every
     test) and, for JUnit 5 and JUnit 6, ExtentReportExtension (a TestWatcher) or, for TestNG, ExtentReportListener
     (an ITestListener); both are registered on tests.BaseTest. The report shows the result of each test and the error of
     a failed one; it does not carry logs, screenshots or other attachments. Two pins keep the build sound: ExtentReports
-    brings Lombok 1.18.26 at compile scope, which javac may find as an annotation processor, and Lombok supports Java 21
-    only from 1.18.30 and Java 25 from 1.18.40, so the build pins Lombok 1.18.48 (dependencyManagement only); the Gson it
+    brings Lombok 1.18.26 at compile scope, which javac may find as an annotation processor, and that old Lombok release
+    may not support newer Java versions (Java 21 or 25; per the Lombok changelog, not re-verified), so the build pins Lombok 1.18.48 (dependencyManagement only); the Gson it
     brings (2.10.1) is pinned to 2.15.0, the version of the Gson option. When not: ExtentReports is being sunset by its
     author (the project describes itself as replaced by ChainTest; last commit 2025-01-07, the repository is not archived),
     so a new project is better served by Allure; and you use Cucumber or Serenity BDD (the generated set-up needs the
     JUnit or TestNG base class). Free, no paid plan.
   uk: >-
-    Чому обирають: знайомий самодостатній HTML-звіт, якому не потрібні ні сервер, ні додатковий інструмент для
-    відкриття (ExtentReports 5.1.2, Apache-2.0, Java 11 або новіша, область видимості test). Власного адаптера до
+    Чому обирають: знайомий HTML-звіт, який відкривається в браузері без сервера й додаткового інструмента; сторінка завантажує
+    стилі й скрипти з CDN (ExtentReports 5.1.2, Apache-2.0, Java 11 або новіша, область видимості test). Власного адаптера до
     раннерів бібліотека не має, тому проєкт містить невеликий клас ExtentReport (один екземпляр ExtentReports на JVM з
     ExtentSparkReporter, звіт записується після кожного тесту) і, для JUnit 5 та JUnit 6, ExtentReportExtension
     (TestWatcher) або, для TestNG, ExtentReportListener (ITestListener); обидва підключаються до tests.BaseTest. Звіт
     показує результат кожного тесту й помилку впалого; логів, скриншотів чи інших вкладень у ньому немає. Два
     закріплення зберігають збірку справною: ExtentReports приносить Lombok 1.18.26 з областю compile, який javac може
-    знайти як процесор анотацій, а Lombok підтримує Java 21 лише з 1.18.30 і Java 25 з 1.18.40, тому збірка фіксує Lombok
+    знайти як процесор анотацій, а цей старий випуск Lombok може не підтримувати новіші версії Java (21 або 25; за
+    журналом змін Lombok, повторно не перевірено), тому збірка фіксує Lombok
     1.18.48 (лише dependencyManagement); Gson, який він приносить (2.10.1), закріплено на 2.15.0 — версії опції Gson.
     Коли не підходить: автор згортає ExtentReports (проєкт сам пише, що його замінює ChainTest; останній коміт
     2025-01-07, репозиторій не заархівовано), тому для нового проєкту краще Allure; і ви використовуєте Cucumber або

@@ -631,11 +631,11 @@ Serenity report.{{/if}}
 
 ## Logging
 
-SLF4J with Logback. Test logs go to the console, to `target/logs/run.log` (the whole run, overwritten on each run) and to
+SLF4J with {{#if has.log4j2}}Log4j 2{{else}}Logback{{/if}}. Test logs go to the console, to `target/logs/run.log` (the whole run, overwritten on each run) and to
 one file per test, `target/logs/tests/<test name>.log`, in the module that runs the tests. Each line shows the name of
 the running test (MDC key `testName`). A retried or repeated test gets `-2`, `-3`, ... after its name, so every attempt keeps its
 log. Lines logged while no test runs go to `target/logs/outside-tests.log`. Configure the appenders in
-`src/test/resources/logback-test.xml`.
+`src/test/resources/{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`.{{#if has.log4j2}} Log4j 2 closes the file of a test after 3 idle seconds (`IdlePurgePolicy`).{{/if}}
 {{#if has.allure}}
 
 Each test's log is attached to the Allure report as "Test log".
@@ -647,7 +647,7 @@ tests call `TestLog.start(name)` and `TestLog.finish()` the same way.
 **Log level per environment.** The level of the loggers of `{{project.basePackage}}` is the configuration key `log.level`
 (TRACE, DEBUG, INFO, WARN, ERROR or OFF). `config/{{defaultEnv}}` sets DEBUG and the other environments INFO; the usual order applies, so
 `-Dlog.level=TRACE` or the environment variable `LOG_LEVEL` overrides the file. `LogLevels.apply()` (in `core.logging`) reads it once
-per JVM, at the first test, and `LoggingSmokeTest` checks it. Loggers of libraries keep the level of `logback-test.xml`.
+per JVM, at the first test, and `LoggingSmokeTest` checks it. Loggers of libraries keep the level of `{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`.
 {{/if}}
 {{#if has.allure}}
 
@@ -752,22 +752,22 @@ JUnit 6: the agent is built for JUnit 5 and ReportPortal does not document JUnit
 
 ## ExtentReports
 
-ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test (passed, failed with its error, or skipped). Open the file in a browser; it needs no server.
+ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test (passed, failed with its error, or skipped). Open the file in a browser; it needs no server, but the page loads its styles and scripts (and the icon font) from a CDN, so the first view needs internet access.
 {{#if has.testng}}`tests.support.ExtentReportListener` (an `ITestListener`, registered with `@Listeners` on `tests.BaseTest`){{else}}`tests.support.ExtentReportExtension` (a JUnit `TestWatcher`, registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results through `tests.support.ExtentReport`, which holds one `ExtentReports` instance per JVM and writes the file under a lock after each test, so parallel tests do not corrupt it.
 `tests.reporting.ExtentReportTest` (tagged `smoke`) checks that the file is written.
 
 **ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
-The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, which does not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
+The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
 {{/if}}
 {{#if has.chaintest}}
 
 ## ChainTest
 
-ChainTest 1.0.12 writes one HTML report per run to `target/chaintest/Index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test. Open the file in a browser; it needs no server.
+ChainTest 1.0.12 writes one HTML report per run to `target/chaintest/Index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test. Open the file in a browser; it needs no server, but the page loads its styles and scripts (and a web font) from a CDN, so the first view needs internet access.
 {{#if has.testng}}`ChainTestListener` (registered with `@Listeners` on `tests.BaseTest`){{else}}`ChainTestExecutionCallback` (registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results; the adapter is `{{#if has.testng}}chaintest-testng{{else}}chaintest-junit5{{/if}}`, in test scope.
 `src/test/resources/chaintest.properties` switches on **only the simple local report**. ChainLP (the ChainTest server), the e-mail report and the cloud storage service are switched off, so the tests make no network call. `tests.reporting.ChainTestConfigTest` (tagged `smoke`) fails if the file switches any of them on.
 
-**ChainTest has had no release or commit since 2025-03-28 and has no JUnit 6 module.** It still works with {{#if has.testng}}TestNG{{else}}JUnit 5{{/if}}, but gets no new features. Its core brings the Azure Storage and AWS S3 SDKs (about 100 artifacts, for its optional cloud storage) into the test classpath; they are not used, but they make the first dependency download longer. The adapter also brings `logback-classic`, which is why ChainTest is not offered with Log4j 2.
+**ChainTest has had no release or commit since 2025-03-28 and has no JUnit 6 module.** It still works with {{#if has.testng}}TestNG{{else}}JUnit 5{{/if}}, but gets no new features. Its core brings the Azure Storage and AWS S3 SDKs (about 100 artifacts, for its optional cloud storage) into the test classpath; they are not used, but they make the first dependency download longer. {{#if has.testng}}ChainTest is not offered with Log4j 2: `chaintest-junit5` brings `logback-classic`, and the catalog keeps one rule for both runners.{{else}}The adapter also brings `logback-classic`, which is why ChainTest is not offered with Log4j 2.{{/if}}
 {{/if}}
 {{#if has.retry}}
 
@@ -823,7 +823,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 - manually (Actions tab, "Run workflow"): the chosen suite (`smoke` or `regression`) against the chosen environment.
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
-Serenity results{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
 {{/if}}
 {{#if caveats.length}}
 

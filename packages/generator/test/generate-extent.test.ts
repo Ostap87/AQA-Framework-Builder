@@ -219,4 +219,10 @@ describe('ExtentReports: generated project', () => {
     }
     expect(text(tree, `tests/api-tests/${BASE}`)).toContain('ExtentReportExtension');
   });
+
+  it('CI uploads target/extent only with ExtentReports, and the README says so', () => {
+    expect(text(treeOf(EX), '.github/workflows/tests.yml')).toContain('**/target/extent/');
+    expect(text(treeOf({}), '.github/workflows/tests.yml')).not.toContain('target/extent');
+    expect(text(treeOf(EX), 'README.md')).toContain('the ExtentReports report');
+  });
 });

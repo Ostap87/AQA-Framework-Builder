@@ -91,7 +91,7 @@ What the generated project can use:
   the others) with the usual precedence `-D` > environment variable > `.env` > file, for example `-Dlog.level=TRACE`.
 - **Reports** (step 11, multi-select). Allure Report 2 (default; adapters 3.1.1 with JUnit 6 and TestNG, 2.35.6 with
   JUnit 5; the report runtime is pinned to Allure 2.46.2, because `allure-maven` 3.x builds Allure 3 when no version
-  is set) and Allure Report 3 (3.33.0; needs Allure Report; `allure-maven` downloads its own Node.js, 22.18 or newer).
+  is set) and Allure Report 3 (3.33.0; needs Allure Report 2 (its adapters write the results); `allure-maven` downloads its own Node.js, 22.18 or newer).
   ReportPortal (agents 5.5.8 for JUnit 5 and JUnit 6 (⚠), 5.6.8 for TestNG; configuration only, no server; `rp.enable=false`
   and no key in `reportportal.properties`, `RP_ENABLE=true` plus `RP_*` turn it on; not with Cucumber or Serenity).
   ExtentReports 5.1.2 (⚠ being sunset) and ChainTest 1.0.12 (⚠ no release since 2025-03-28, no JUnit 6 module, not with

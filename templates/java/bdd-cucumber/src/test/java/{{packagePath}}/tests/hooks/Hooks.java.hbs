@@ -58,7 +58,7 @@ import org.openqa.selenium.WebDriver;
 /**
  * Cucumber hooks of this test module.
 {{#if has.logging}}
- * Each scenario writes its own log file, {@code target/logs/tests/<scenario>.log} (see logback-test.xml and {@code TestLog}).
+ * Each scenario writes its own log file, {@code target/logs/tests/<scenario>.log} (see {{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}} and {@code TestLog}).
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
  * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and, when they fail, a screenshot and the page source:
