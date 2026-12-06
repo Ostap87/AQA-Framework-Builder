@@ -62,10 +62,10 @@ const CORE_SINGLE = 'src/main/java/com/example/demo/core/reporting/ArtifactPaths
 const TEST_SINGLE = 'src/test/java/com/example/demo/tests/reporting/ArtifactPathsTest.java';
 
 describe('Utilities step and catalog version', () => {
-  it('the step order ends with reports, utilities, tms, ci', () => {
+  it('the step order ends with reports, utilities, tms, patterns, ci', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'tms', 'ci',
+      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'tms', 'patterns', 'ci',
     ]);
   });
 

@@ -4,12 +4,38 @@ package {{project.basePackage}}.ui.selenium.pages;
 {{#if has.multiWeb}}
 import {{project.basePackage}}.ui.LoginScreen;
 {{/if}}
+{{#if has.pageFactory}}
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+{{else}}
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+{{/if}}
 
 /** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
 public final class LoginPage extends BasePage{{#if has.multiWeb}} implements LoginScreen{{/if}} {
 
+{{#if has.pageFactory}}
+    // Page Factory proxies: every call looks the element up again, so a re-rendered page never gives a stale element.
+    @FindBy(id = "username")
+    private WebElement username;
+
+    @FindBy(id = "password")
+    private WebElement password;
+
+    @FindBy(id = "login-button")
+    private WebElement loginButton;
+
+    @FindBy(id = "message")
+    private WebElement message;
+
+    public LoginPage(WebDriver driver) {
+        super(driver);
+        PageFactory.initElements(driver, this);
+    }
+{{else}}
     private static final By USERNAME = By.id("username");
     private static final By PASSWORD = By.id("password");
     private static final By LOGIN_BUTTON = By.id("login-button");
@@ -18,6 +44,7 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
     public LoginPage(WebDriver driver) {
         super(driver);
     }
+{{/if}}
 
 {{#if has.multiWeb}}    @Override
 {{/if}}    public LoginPage open() {
@@ -27,15 +54,21 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
 
 {{#if has.multiWeb}}    @Override
 {{/if}}    public LoginPage loginAs(String user, String secret) {
+{{#if has.pageFactory}}
+        visible(username).sendKeys(user);
+        visible(password).sendKeys(secret);
+        visible(loginButton).click();
+{{else}}
         visible(USERNAME).sendKeys(user);
         visible(PASSWORD).sendKeys(secret);
         visible(LOGIN_BUTTON).click();
+{{/if}}
         return this;
     }
 
     /** Waits for the status message shown after a login attempt and returns its text. */
     public String message() {
-        return visible(MESSAGE).getText();
+        return visible({{#if has.pageFactory}}message{{else}}MESSAGE{{/if}}).getText();
     }
 {{#if has.multiWeb}}
 

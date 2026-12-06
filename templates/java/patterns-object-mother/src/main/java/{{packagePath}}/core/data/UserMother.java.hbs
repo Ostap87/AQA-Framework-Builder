@@ -1,0 +1,31 @@
+package {{project.basePackage}}.core.data;
+
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+
+/**
+ * Object Mother: named, ready-made test users. Tests ask for a persona ({@code UserMother.admin()}) instead of
+ * assembling one, so what a persona is lives in one place. Every user comes from {@link TestDataFactory#user()},
+ * so its id and e-mail stay unique per run.
+ */
+public final class UserMother {
+
+    private UserMother() {
+    }
+
+    /** An ordinary user. */
+    public static DemoUser standard() {
+        return TestDataFactory.user();
+    }
+
+    /** An administrator: the name starts with {@code "Admin "}. */
+    public static DemoUser admin() {
+        DemoUser user = TestDataFactory.user();
+        return new DemoUser(user.id(), "Admin " + user.name(), user.email());
+    }
+
+    /** An ordinary user with the given e-mail address, for checks of address validation or uniqueness. */
+    public static DemoUser withEmail(String email) {
+        DemoUser user = TestDataFactory.user();
+        return new DemoUser(user.id(), user.name(), email);
+    }
+}

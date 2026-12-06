@@ -50,6 +50,9 @@
       "commons-lang3",
       "awaitility"
     ],
+    "patterns": [
+      "agents-md"
+    ],
     "ci": [
       "github-actions"
     ]

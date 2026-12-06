@@ -1,0 +1,48 @@
+id: agents-md
+step: patterns
+name: AGENTS.md for coding agents
+summary:
+  en: >-
+    AGENTS.md at the project root tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to
+    build and run the tests, where each layer lives and which conventions to keep; CLAUDE.md imports it for Claude Code.
+  uk: >-
+    AGENTS.md у корені проєкту пояснює агентам ШІ для програмування (GitHub Copilot, Codex, Cursor, Gemini CLI та
+    іншим), як зібрати проєкт і запустити тести, де лежить кожен шар і яких домовленостей дотримуватися; CLAUDE.md
+    імпортує його для Claude Code.
+details:
+  en: >-
+    Why chosen: AGENTS.md is the open, tool-neutral instruction file that most coding agents read, so an agent that
+    adds a test follows the generated structure (page objects, services, BaseTest, unique test data, tags) instead of
+    guessing. The file is written for this selection only, names no library versions (they live in pom.xml), and stays
+    under 8 KiB. Recent Claude Code versions read AGENTS.md themselves, but older versions and some sessions read only
+    CLAUDE.md, so CLAUDE.md holds the import line @AGENTS.md (the import never makes Claude read the file twice). When not:
+    nobody on the team uses a coding agent - delete both files or clear the option. Free, no paid plan.
+  uk: >-
+    Чому обирають: AGENTS.md — відкритий, не прив'язаний до інструмента файл інструкцій, який читає більшість агентів
+    для програмування, тож агент, що додає тест, дотримується згенерованої структури (сторінкові об'єкти, сервіси,
+    BaseTest, унікальні тестові дані, теги), а не вгадує. Файл пишеться лише для цього вибору, не називає версій
+    бібліотек (вони в pom.xml) і має менше 8 КіБ. Нові версії Claude Code читають AGENTS.md самі, але старіші версії та деякі сесії
+    читають лише CLAUDE.md, тож CLAUDE.md містить рядок імпорту @AGENTS.md (імпорт ніколи не змушує Claude читати файл двічі). Коли не підходить: ніхто в команді не користується агентами — видаліть обидва файли
+    або зніміть опцію. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the two Markdown files are generated into your project.
+    uk: Жодна бібліотека не додається; два файли Markdown генеруються у ваш проєкт.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - agents-md
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://agents.md/
+  - https://code.claude.com/docs/en/memory
+docsUrl: https://agents.md/

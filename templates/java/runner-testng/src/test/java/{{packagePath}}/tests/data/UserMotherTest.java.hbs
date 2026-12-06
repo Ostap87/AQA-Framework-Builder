@@ -1,0 +1,29 @@
+{{#if has.objectMother}}
+package {{project.basePackage}}.tests.data;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.core.data.UserMother;
+import org.testng.annotations.Test;
+
+/** Checks the personas of {@link UserMother}: each is what its name says and still unique per run. */
+public class UserMotherTest {
+
+    @Test(groups = "smoke", description = "an admin is marked as one and has a run-scoped id")
+    public void adminIsMarked() {
+        DemoUser admin = UserMother.admin();
+        assertTrue(admin.name().startsWith("Admin "));
+        assertTrue(admin.id().startsWith(RunId.value() + "-user-"));
+    }
+
+    @Test(groups = "smoke", description = "withEmail keeps the given address and two standard users differ")
+    public void personasDiffer() {
+        assertEquals(UserMother.withEmail("qa@example.test").email(), "qa@example.test");
+        assertNotEquals(UserMother.standard().id(), UserMother.standard().id());
+    }
+}
+{{/if}}

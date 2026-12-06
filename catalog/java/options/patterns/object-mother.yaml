@@ -1,0 +1,43 @@
+id: object-mother
+step: patterns
+name: Object Mother
+summary:
+  en: >-
+    UserMother in core.data returns ready-made, named test users (standard, admin, with a given e-mail) built on
+    TestDataFactory, so tests ask for a persona instead of assembling one; with a runner test that checks it.
+  uk: >-
+    UserMother у core.data повертає готових іменованих тестових користувачів (звичайний, адміністратор, із заданою
+    поштою), побудованих на TestDataFactory, тож тести просять персону, а не збирають її; із тестом раннера, що це перевіряє.
+details:
+  en: >-
+    Why chosen: an Object Mother gives the common test objects one name and one place, so a change of what a standard
+    user is touches one method, and the persona keeps the unique, run-scoped ids of TestDataFactory. It is plain Java,
+    so nothing is added to the build. When not: your tests need many slightly different objects - a builder (or
+    Lombok's @Builder, Instancio) scales better than one method per variant. With Cucumber or Serenity BDD the class is
+    generated without its runner test. Free, no paid plan.
+  uk: >-
+    Чому обирають: Object Mother дає типовим тестовим об'єктам одну назву й одне місце, тож зміна того, що таке
+    звичайний користувач, зачіпає один метод, а персона зберігає унікальні ідентифікатори запуску з TestDataFactory.
+    Це звичайна Java, тож до збірки нічого не додається. Коли не підходить: тестам потрібно багато трохи різних
+    об'єктів — будівник (або @Builder з Lombok, Instancio) масштабується краще, ніж окремий метод на кожен варіант. З
+    Cucumber або Serenity BDD клас генерується без тесту раннера. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the class is generated into your project.
+    uk: Жодна бібліотека не додається; клас генерується у ваш проєкт.
+depth: full
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - patterns-object-mother
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://martinfowler.com/bliki/ObjectMother.html
+docsUrl: https://martinfowler.com/bliki/ObjectMother.html

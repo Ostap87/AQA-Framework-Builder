@@ -129,7 +129,7 @@ describe('Database step: defaults stay database-free', () => {
 
   it('db step is the sixth step; the Test data and Configuration steps follow assertions', () => {
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ db: 6, assertions: 7, data: 8, config: 9, logging: 10, reports: 11, utilities: 12, tms: 13, ci: 15 });
+    expect(order).toMatchObject({ db: 6, assertions: 7, data: 8, config: 9, logging: 10, reports: 11, utilities: 12, tms: 13, patterns: 14, ci: 15 });
   });
 });
 

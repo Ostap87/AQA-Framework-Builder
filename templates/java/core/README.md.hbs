@@ -1240,6 +1240,46 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 `org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
 {{/if}}
 {{/if}}
+{{#if (or has.pageFactory has.objectMother has.agentsMd)}}
+
+## Architecture and patterns
+{{#if has.pageFactory}}
+
+### Page Factory
+
+The Selenium page objects declare their elements as `@FindBy` fields, and the constructor fills them in with
+`PageFactory.initElements(driver, this)`. Each field is a proxy that looks the element up again on every call, and
+`BasePage.visible(WebElement)` waits for it as `visible(By)` does for a locator:
+
+```java
+@FindBy(id = "username")
+private WebElement username;
+
+visible(username).sendKeys(user);
+```
+
+The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
+keep one style per project.
+{{/if}}
+{{#if has.objectMother}}
+
+### Object Mother
+
+`UserMother` (`{{project.basePackage}}.core.data`) gives the common test users a name: `UserMother.standard()`,
+`UserMother.admin()` and `UserMother.withEmail("qa@example.test")`. Each persona is built on `TestDataFactory.user()`, so
+its id stays unique per run. Add a method when several tests need the same kind of user; build one-off variations in the
+test.{{#unless has.bdd}} `tests.data.UserMotherTest` (smoke) checks the personas.{{/unless}}
+{{/if}}
+{{#if has.agentsMd}}
+
+### Instructions for coding agents
+
+`AGENTS.md` tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to build and run the
+tests, where each layer lives and which conventions to keep. `CLAUDE.md` holds the line `@AGENTS.md`, which imports it
+for Claude Code. Update `AGENTS.md` when you change the structure or the conventions; delete both files if nobody uses
+a coding agent.
+{{/if}}
+{{/if}}
 {{#if has.tms}}
 
 ## Test management

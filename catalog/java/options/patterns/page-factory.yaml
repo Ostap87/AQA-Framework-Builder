@@ -1,0 +1,55 @@
+id: page-factory
+step: patterns
+name: Page Factory
+summary:
+  en: >-
+    The Selenium page objects declare their elements as @FindBy fields that PageFactory.initElements fills in,
+    instead of By locator constants. The README explains the difference.
+  uk: >-
+    Сторінкові об'єкти Selenium оголошують елементи полями @FindBy, які заповнює PageFactory.initElements,
+    замість констант-локаторів By. У README пояснено різницю.
+details:
+  en: >-
+    Why chosen: teams that already use Page Factory keep the familiar @FindBy style; the fields are proxies that look
+    the element up again on every call, and the explicit wait of BasePage still applies. Page Factory is part of
+    selenium-support, which comes with Selenium, so nothing is added to the build. When not: you start a new project -
+    the Selenium documentation now lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends plain
+    page objects with By locators, which the generated project uses without this option. Page Factory is Selenium API,
+    so it is not available for Selenide, Playwright or Serenity BDD (which has its own page objects). Free, no paid plan.
+  uk: >-
+    Чому обирають: команди, що вже користуються Page Factory, зберігають звичний стиль @FindBy; поля — це проксі, які
+    шукають елемент заново під час кожного виклику, а явне очікування BasePage діє й надалі. Page Factory входить до
+    selenium-support, що постачається разом із Selenium, тож до збірки нічого не додається. Коли не підходить: ви
+    починаєте новий проєкт — документація Selenium тепер відносить Page Factory до застарілих сторінок (Selenium 2 і 3)
+    і радить звичайні сторінкові об'єкти з локаторами By, які згенерований проєкт використовує без цієї опції. Page
+    Factory — це API Selenium, тому вона недоступна для Selenide, Playwright і Serenity BDD (який має власні сторінкові
+    об'єкти). Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: Page Factory is part of the Selenium API; select Selenium WebDriver on the Web UI step.
+      uk: Page Factory — частина API Selenium; оберіть Selenium WebDriver на кроці «Web UI».
+    fixStep: web
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD manages its own page objects and element proxies; use the classic approach or Cucumber.
+      uk: Serenity BDD керує власними сторінковими об'єктами та проксі елементів; оберіть класичний підхід або Cucumber.
+    fixStep: approach
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://www.selenium.dev/documentation/legacy/selenium_2/page_factory/
+  - https://www.selenium.dev/documentation/test_practices/encouraged/page_object_models/
+docsUrl: https://www.selenium.dev/selenium/docs/api/java/org/openqa/selenium/support/PageFactory.html
