@@ -1,6 +1,6 @@
 # Plan 4: Catalog Freshness Bot (C2) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Implement Plan 4 of the roadmap in `2026-12-03-plan-1-foundation-generator.md` ("catalog freshness bot (C2) — weekly G9 check → PR, gated by harness") and `docs/improvements.md` C2:
 - a **freshness check** (`fb freshness`) that reads the catalog, asks Maven Central for newer releases of every catalog artifact, applies the G11 rules (no pre-releases, hold back releases one or two days old, stay within the version line the catalog chose) and writes a deterministic report (JSON + Markdown);
@@ -51,13 +51,14 @@ It complements C1 (plan 3f: verified-on date and the 90-day "Check freshness" ba
 - **R-P3 (sources):** versions from `repo1.maven.org` `maven-metadata.xml`; the release date of a version is the `Last-Modified` header of its POM (`HEAD`), as a UTC date. `search.maven.org` is not used (its index lags, see `catalog-verification.md`). Requests run with a concurrency of 8 and two retries on network errors and 5xx; a failing coordinate becomes an `error` row of the report, never a crash. Cost if wrong: one client file.
 - **R-P4 (groups):** a group (see Architecture) is the unit of a bump; a candidate version must exist for **every** coordinate of the group. Cost if wrong: a group that is too wide only holds a bump back (reported); too narrow would fail `validateCatalog`, which `--apply` runs before writing.
 - **R-P5 (which version):** the candidate is the highest version that (a) is greater than the group's version; (b) has the same qualifier (`-jre`, `.Final`, `.RELEASE`, `.jre11` or none), which also drops every pre-release (`-RC1`, `.Beta2`, `-M3`, `-alpha`, `-SNAPSHOT` …); an extra marker check rejects pre-release words in any form; (c) stays on the group's **line**: the same major; the same major.minor when the major is 0 or when one of the group's coordinates has another catalog version with the same major (two variants of one major, e.g. Log4j 2.25 and 2.26); one line for single-number versions (dates such as `20260814`); (d) is lower than every higher catalog version of the same coordinates (a variant never overtakes another); (e) is at least **3 days** old on the run date for every coordinate (G11: releases 0–2 days old are held back), otherwise the next lower candidate is tried and the skipped ones are reported as held back. Cost if wrong: one function and its tests.
-- **R-P6 (new major lines):** a release on a newer line than any catalog version of a coordinate is reported as "new line available" and never applied: adding a `newer` variant or moving `current` is a G9/G11 ruling with templates, constraints and harness combos. Cost if wrong: a reviewer reads one more report section.
+- **R-P6 (new lines):** a release on a newer line (at the depth of R-P5 (c) or R-P14, so a newer minor line counts when two variants share a major) than any catalog version of a coordinate is reported as "new line available" and never applied; only the coordinate's highest catalog version reports it: adding a `newer` variant or moving `current` is a G9/G11 ruling with templates, constraints and harness combos. Cost if wrong: a reviewer reads one more report section.
 - **R-P7 (pins):** a group whose targets are all pins (`managedOnly`) is reported ("pin — re-check by hand") but not applied: a pin's value comes from a dependency tree ("the version Selenium brings"), not from "latest". A pin in a group with a direct use (Guava 33.8.0-jre, Lombok 1.18.48) follows the library. Cost if wrong: pins stay a manual G9 item.
 - **R-P8 (holds):** a new optional catalog field `versionHold` (a reason string) on an artifact or a variant keeps its group out of `--apply` and puts the reason into the report. Serenity's `cucumber-bom` 8.0.4 gets one ("the Cucumber line Serenity 5.4.2 is built on"). The field is bot metadata: the generator ignores it and generated projects do not change, so `catalogVersion` is not bumped for it. Cost if wrong: one schema property.
 - **R-P9 (apply):** edits are text replacements at the YAML source ranges of the version scalars (`yaml` `parseDocument` ranges; the quoting style is kept), so comments, folded text and key order stay byte-identical; each touched option's `verifiedAt` becomes the run date; `catalogVersion`'s last number goes up by one (it is a counter); the edited catalog must pass `validateCatalog` before any file is written. Mentions of an old version in `summary`, `details`, comments or `sourceUrls` are listed as **review notes** and not rewritten (prose needs a human). Cost if wrong: a reviewer fixes text in the bot's pull request.
 - **R-P10 (`verifiedAt`):** only options whose version changed get a new `verifiedAt`; a run that finds nothing new does not refresh dates, because the bot checks releases, not compatibility or "most used" (G9/G11), so C1's badge keeps meaning "a human has not looked for 90 days". The report lists the options C1 flags (older than 90 days on the run date). Cost if wrong: one line.
 - **R-P11 (workflow):** `.github/workflows/catalog-freshness.yml`, weekly (`cron: '0 4 * * 1'`, Monday 04:00 UTC) and `workflow_dispatch`; top-level `permissions: {}`, the job gets `contents: write` and `pull-requests: write`, only `GITHUB_TOKEN`. When `--apply` changed files it runs `typecheck`, `npm test` and the full harness (`HARNESS_REQUIRE_ALL=1`, `HARNESS_DOCKER=1`, Linux) as **gates** (they continue on error), then `peter-evans/create-pull-request` pinned to the v8.1.3 commit opens or updates one pull request from branch `bot/catalog-freshness` with the report and the gate results as its body. A failed gate makes the pull request a **draft** (unit tests name catalog versions, so a bump often needs a test edit by a human); nothing is merged automatically. The gates run inside this workflow because a `GITHUB_TOKEN` pull request does not trigger `ci.yml`. The report is uploaded as an artifact and written to the job summary on every run. Cost if wrong: one workflow file.
 - **R-P12 (generator constants):** `PLUGIN_VERSIONS` is checked and reported ("generator constant — edit `pom.ts`") but never edited: it is code. A test fails when a new key is added without a Maven coordinate (or an explicit "not on Maven Central" entry). Cost if wrong: the map in the bot.
+- **R-P14 (version lines, taken during execution):** the first real dry run proposed Jackson 2.23.0 for 2.21.9, but the catalog keeps Jackson 2 on the **2.21 LTS line** on purpose (`jackson2` details). A new optional field `versionLine` (a numeric prefix such as `"2.21"`) on an artifact or a variant narrows the line of R-P5 (c) to its numbers; newer lines are reported (R-P6). A version that is not on its own `versionLine` is an `error` row. Jackson 2 gets `versionLine: "2.21"` on `jackson2`, `jackson2-yaml`, every `jackson-bom` import and the `jackson-annotations` pin. Bot metadata like `versionHold`: the generator ignores it. Cost if wrong: one schema property; without it every weekly pull request would propose leaving the LTS line.
 - **R-P13 (this plan's catalog):** the real run against Maven Central is a **dry run**; no bump is applied in this plan (a bump needs the full harness and a G9 review). The report goes into the pull request comment. Cost if wrong: the first weekly run applies the same bumps.
 
 ## Review Focus
@@ -85,7 +86,7 @@ export interface MavenClient { versions(g: string, a: string): Promise<string[]>
 export function httpMavenClient(options?: { fetch?: typeof fetch; baseUrl?: string; concurrency?: number; retries?: number }): MavenClient;
 ```
 
-- [ ] Tests: ordering (`1.10.0 > 1.9.0`, `6.6.59.Final`, `33.8.0-jre`, `4.10.5.0`), qualifiers, pre-release markers (`-RC1`, `.CR2`, `-M3`, `.Beta1`, `-alpha-2`, `-SNAPSHOT`, `-preview`, `-ea`), lines; client: metadata parsing, `Last-Modified` → UTC date, 404 → error, retry on 503, URL building, caching.
+- [x] Tests: ordering (`1.10.0 > 1.9.0`, `6.6.59.Final`, `33.8.0-jre`, `4.10.5.0`), qualifiers, pre-release markers (`-RC1`, `.CR2`, `-M3`, `.Beta1`, `-alpha-2`, `-SNAPSHOT`, `-preview`, `-ea`), lines; client: metadata parsing, `Last-Modified` → UTC date, 404 → error, retry on 503, URL building, caching.
 
 ### Task 2: Groups, candidates and holds
 
@@ -99,29 +100,36 @@ export function groupTargets(targets: Target[]): Group[];
 export function checkFreshness(files: CatalogFile[], client: MavenClient, options: { today: string; minAgeDays: number; generatorPins?: GeneratorPin[] }): Promise<FreshnessReport>;
 ```
 
-- [ ] Tests (synthetic catalog files + fake client): shared coordinate across options bumps together; implicit artifacts of a variant need the version for every coordinate; display-only versions follow their group; pin-only groups are `pin`; `versionHold` → `held`; qualifier and pre-release filtering; line depth from sibling variants; no overtaking; holdback with fallback to the next lower release; new line reported; metadata error → `error` row; stale options listed; generator constants; deterministic order.
-- [ ] `versionHold` in schema and types; Serenity's `cucumber-bom` hold; real catalog still validates.
+- [x] Tests (synthetic catalog files + fake client): shared coordinate across options bumps together; implicit artifacts of a variant need the version for every coordinate; display-only versions follow their group; pin-only groups are `pin`; `versionHold` → `held`; qualifier and pre-release filtering; line depth from sibling variants; no overtaking; holdback with fallback to the next lower release; new line reported; metadata error → `error` row; stale options listed; generator constants; deterministic order.
+- [x] `versionHold` in schema and types; Serenity's `cucumber-bom` hold; real catalog still validates.
+- [x] `versionLine` (R-P14) in schema and types; Jackson 2 on 2.21; test: an LTS line keeps its patch and reports the newer line, a version off its line is an error.
 
 ### Task 3: Apply, report and command
 
 **Files:** `packages/cli/src/freshness/{apply,report,command}.ts`, `packages/cli/src/main.ts`, `packages/cli/test/freshness-apply.test.ts`, `packages/cli/test/freshness-command.test.ts`.
 
-- [ ] `applyEdits(text, edits)` by source range (quotes kept), `verifiedAt`, `catalogVersion` counter; validation before writing.
-- [ ] Markdown and JSON reports; review notes for prose / `sourceUrls` mentions.
-- [ ] `fb freshness`: usage errors (64), dry run prints Markdown, `--json` / `--markdown` files, `--apply` writes only changed files.
-- [ ] Tests: a YAML file with comments, folded text and quotes changes only in the version scalars and `verifiedAt`; the real catalog copy with a fake client that offers a newer patch of a shared coordinate validates after `--apply`; command dry run leaves files untouched.
+- [x] `applyEdits(text, edits)` by source range (quotes kept), `verifiedAt`, `catalogVersion` counter; validation before writing.
+- [x] Markdown and JSON reports; review notes for prose / `sourceUrls` mentions.
+- [x] `fb freshness`: usage errors (64), dry run prints Markdown, `--json` / `--markdown` files, `--apply` writes only changed files.
+- [x] Tests: a YAML file with comments, folded text and quotes changes only in the version scalars and `verifiedAt`; the real catalog copy with a fake client that offers a newer patch of a shared coordinate validates after `--apply`; command dry run leaves files untouched.
 
 ### Task 4: Workflow
 
 **Files:** `.github/workflows/catalog-freshness.yml`.
 
-- [ ] Weekly + manual; minimal permissions; gates; pinned `create-pull-request`; draft on a failed gate; report artifact and job summary.
-- [ ] Parse the file with `yaml`; `actionlint` through `go run` if it is available.
+- [x] Weekly + manual; minimal permissions; gates; pinned `create-pull-request`; draft on a failed gate; report artifact and job summary.
+- [x] Parse the file with `yaml`; `actionlint` through `go run` if it is available.
 
 ### Task 5: Real dry run, verification and docs
 
-- [ ] `fb freshness --json … --markdown …` against Maven Central (read only); keep the report outside the repository and quote it in the pull request comment.
-- [ ] `npm test`, `npm run typecheck`, `npm run app:e2e` (catalog schema changed). Harness: not needed — no template, generator or version change; the only catalog change is a field the generator does not read (stated in the PR).
-- [ ] `docs/decisions.md`: plan 4 rulings, C2 status, "Відкладені відомі обмеження (план 4)"; `docs/improvements.md` C2; roadmap (Plan 1 Plan 4 entry, 3a 3f2 entry); README (the bot and the command); `docs/catalog-verification.md` (how the bot relates to manual G9).
+- [x] `fb freshness --json … --markdown …` against Maven Central (read only); keep the report outside the repository and quote it in the pull request comment.
+- [x] `npm test`, `npm run typecheck`, `npm run app:e2e` (catalog schema changed). Harness: not needed — no template, generator or version change; the only catalog change is a field the generator does not read (stated in the PR).
+- [x] `docs/decisions.md`: plan 4 rulings, C2 status, "Відкладені відомі обмеження (план 4)"; `docs/improvements.md` C2; roadmap (Plan 1 Plan 4 entry, 3a 3f2 entry); README (the bot and the command); `docs/catalog-verification.md` (how the bot relates to manual G9).
 
 ## Execution notes
+
+- Real catalog grouping (2026-12-06): 277 version targets in 156 groups; 27 variant versions with nothing to check (no artifacts) and 1 display version without a source (`java-httpclient` "JDK").
+- First real dry run (Maven Central, 2026-12-06, `--min-age-days 3`, about 6 s) proposed 6 bumps, 4 of them Jackson 2.21.9 → 2.23.0 (non-LTS). That led to R-P14 (`versionLine`). The second run: **3 bumps** (OkHttp 4.12.0 → 4.12.1, `netty-bom` 4.2.19.Final → 4.2.21.Final in `azure-sdk`, `groovy-bom` 5.1.3 → 5.1.4 in REST Assured `newer`), 4 pins to re-check (`httpcore5`/`httpcore5-h2` 5.4.4 → 5.5, `kotlin-stdlib`/`-jdk8` 2.3.21 → 2.5.0), 6 held back by G11 (`libraries-bom` 26.95.0, GreenMail 2.1.17, ClassGraph 5.0.3 / 6.0.3, Allure 3.2.0, AWS SDK 2.60.0), 6 new lines (Jackson 2.23, OkHttp 5.5.1, Groovy 6.0.1), 0 errors, generator constants up to date. Not applied (R-P13).
+- `--apply` on a copy of the real catalog (outside the repository) changed only the three version scalars, `verifiedAt` of `okhttp`, `rest-assured` and `azure-sdk`, and `catalogVersion` 2026.12.10 → 2026.12.11, and passed `validateCatalog`.
+- Generated output: every one of the 105 `harness/combos` selections generates byte-identical files with the base catalog (`plan/3f-wizard-features`) and this branch's catalog (6732 files, 0 differences), so the harness was not run.
+- `actionlint` 1.7.12 (release binary, run outside the repository) reports nothing for `catalog-freshness.yml`; `go` is not installed, so `go run` was not used. The workflow has **not run on GitHub** (Actions is blocked by billing).

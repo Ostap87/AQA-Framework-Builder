@@ -14,7 +14,7 @@
 - **Plan 1 (this):** foundation vertical slice + harness.
 - **Plan 2:** wizard UI (React): steps, cards & badges, disabled reasons, summary, module editor, Build ZIP, JSON import/export, share URL (A4), i18n en/uk, WCAG 2.2 AA (D1), E2E, GitHub Pages.
 - **Plan 3:** catalog breadth for Release 1 (all R1 steps/options/templates: BDD, Selenide, DB, data, config/DI, utilities, patterns, Jenkins), ADRs (A1), starters (A2), comparison (A3), complexity (A5), freshness badge (C1).
-- **Plan 4:** catalog freshness bot (C2) — weekly G9 check → PR, gated by harness.
+- **Plan 4 (done 2026-12-06):** catalog freshness bot (C2) — weekly G9 check → PR, gated by harness (`docs/superpowers/plans/2026-12-06-plan-4-freshness-bot.md`). Repository status and GitHub metrics: plan 4b.
 
 ## Global Constraints
 
