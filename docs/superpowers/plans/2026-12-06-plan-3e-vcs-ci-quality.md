@@ -92,46 +92,52 @@ Releases one or two days old are held back (G11): none of the versions above is 
 
 **Files:** `catalog/java/catalog.json` (2026.12.9), `catalog/java/steps/{vcs,ci,quality}.yaml`, `catalog/java/options/vcs/*.yaml`, `catalog/java/options/ci/jenkins.yaml`, `catalog/java/options/ci/github-actions.yaml` (constraint), `catalog/java/options/quality/*.yaml`, `catalog/java/schema/option.schema.json`, `packages/engine/src/types.ts`, `packages/generator/src/pom.ts`, `packages/app/src/components/Summary.tsx`, `packages/app/src/i18n/ui.ts`.
 
-- [ ] `MavenArtifact.plugin?: boolean` (+ schema). `pom.ts`: `moduleArtifacts` and `dependencyManagement` skip plugin artifacts; `versionProperties` keeps them.
-- [ ] Steps and options as in the Versions table; `ci` → multi.
-- [ ] Summary: plugin artifacts carry the note "build plugin" / "плагін збірки".
-- [ ] Tests: `pom.ts` unit test (a plugin artifact gives a property and no dependency); real-catalog test (steps, orders, option count, Checkstyle variants by Java version, GHA disabled without GitHub); app Summary test.
+- [x] `MavenArtifact.plugin?: boolean` (+ schema). `pom.ts`: `moduleArtifacts` and `dependencyManagement` skip plugin artifacts; `versionProperties` keeps them.
+- [x] Steps and options as in the Versions table; `ci` → multi.
+- [x] Summary: plugin artifacts carry the note "build plugin" / "плагін збірки".
+- [x] Tests: `pom.ts` unit test (a plugin artifact gives a property and no dependency); real-catalog test (steps, orders, option count, Checkstyle variants by Java version, GHA disabled without GitHub); app Summary test.
 
 ### Task 2: VCS templates and README section
 
 **Files:** `templates/java/vcs-{github,gitlab,bitbucket,azure-repos}/…`, `templates/java/core/README.md.hbs`, `packages/generator/src/generate.ts`.
 
-- [ ] Files per R-P11; README "Version control".
-- [ ] Tests: generator test per host (paths present, other hosts' files absent).
+- [x] Files per R-P11; README "Version control".
+- [x] Tests: generator test per host (paths present, other hosts' files absent).
 
 ### Task 3: Jenkins and the CI quality job
 
 **Files:** `templates/java/ci-jenkins/Jenkinsfile.hbs`, `templates/java/ci-github-actions/.github/workflows/tests.yml.hbs`, README "Continuous integration".
 
-- [ ] Per R-P10. Tests: snapshot-style assertions on the Jenkinsfile (suite switch, allure only with Allure, quality stage only with a Maven quality tool) and on the workflow's `quality` job.
+- [x] Per R-P10. Tests: snapshot-style assertions on the Jenkinsfile (suite switch, allure only with Allure, quality stage only with a Maven quality tool) and on the workflow's `quality` job.
 
 ### Task 4: Quality tools
 
 **Files:** `templates/java/quality-{spotless,checkstyle,pmd,spotbugs,dependabot,renovate}/…`, generator derived flag, README "Code quality", `templates/java/agents-md/AGENTS.md.hbs`.
 
-- [ ] POM fragments, rulesets, exclude filter, bot configs.
-- [ ] Local sweep (R-P9); tune rulesets / fix templates until every combo passes; record removed rules with reasons.
-- [ ] Tests: generator tests (fragments, config files, flags); Dependabot ecosystems follow the CI choice.
+- [x] POM fragments, rulesets, exclude filter, bot configs.
+- [x] Local sweep (R-P9); tune rulesets / fix templates until every combo passes; record removed rules with reasons.
+- [x] Tests: generator tests (fragments, config files, flags); Dependabot ecosystems follow the CI choice.
 
 ### Task 5: Harness
 
 **Files:** `harness/run-harness.mjs` (`verify` key), `harness/combos/defaults-multi.json`, new `harness/combos/quality-*.json`.
 
-- [ ] Combos: all Maven tools on Java 17 (Checkstyle 12.3.1) single-module classic; on Java 21 multi-module Cucumber with Jenkins + GitLab; on Java 25 TestNG/Serenity mix; Azure Repos + Renovate. Each `verify: true`, counts measured.
+- [x] Combos: all Maven tools on Java 17 (Checkstyle 12.3.1) single-module classic; on Java 21 multi-module Cucumber with Jenkins + GitLab; on Java 25 TestNG/Serenity mix; Azure Repos + Renovate. Each `verify: true`, counts measured.
 
 ### Task 6: App E2E
 
 **Files:** `packages/app/e2e/wizard.spec.ts`.
 
-- [ ] Version control defaults to GitHub; choosing GitLab disables GitHub Actions and Dependabot with a reason; Code quality ticks Spotless.
+- [x] Version control defaults to GitHub; choosing GitLab disables GitHub Actions and Dependabot with a reason; Code quality ticks Spotless.
 
 ### Task 7: Docs and verification
 
 **Files:** `docs/decisions.md`, `docs/catalog-verification.md`, `README.md`, roadmap.
 
-- [ ] 3e rulings block, step 17 status, "Відкладені відомі обмеження (план 3e)"; full harness with real JDKs 17/21/25 and `HARNESS_REQUIRE_ALL=1`; PR comment with the local results.
+- [x] 3e rulings block, step 17 status, "Відкладені відомі обмеження (план 3e)"; full harness with real JDKs 17/21/25 and `HARNESS_REQUIRE_ALL=1`; PR comment with the local results.
+
+## Execution notes (2026-12-06)
+
+- Tasks 1-4 landed in one commit (`356fd68`); the harness `verify` key in `67aa9f3`, the e2e checks in `7d949f3`. The Task 4 sweep and the Task 5 quality combos were finished in a follow-up commit.
+- R-P9 as built: a one-off script added Spotless, Checkstyle, PMD and SpotBugs to every harness combo and ran `mvnw -B verify -DskipTests -Denv=dev` with each combo's JDK (17, 21 or 25). The first run (report mode) found template issues (an unused import, long lines, a trailing blank line, missing final newlines, a lower-case constant) and the rules listed with a reason in `config/pmd/ruleset.xml` (35) and `config/spotbugs/exclude.xml` (13 patterns). Checkstyle `LineLength` ignores comment lines and URLs. The strict run (no report flags) passed every combo; see `docs/catalog-verification.md`.
+- Task 5 as built: the "Java 25 TestNG/Serenity mix" became two combos because Serenity needs JUnit 6: `quality-java25-testng-multi` (TestNG, multi-module, GitHub Actions + Jenkins, Renovate) and `quality-serenity-azure-java25-single` (Serenity, Azure Repos, Jenkins, Renovate). Measured `expect` counts: `quality-all-java17-single` 25, `quality-cucumber-jenkins-gitlab-multi` 65 (72 without profile), `quality-java25-testng-multi` 67 (70), `quality-serenity-azure-java25-single` 23 (26).

@@ -130,6 +130,16 @@ What the generated project can use:
   on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
   Nothing is added to the build.
+- **Version control** (step 15, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
+  DevOps Repos: the host's pull / merge request template and a commented `CODEOWNERS` placeholder where the host reads one,
+  plus a README section. GitHub Actions and Dependabot need GitHub.
+- **CI/CD** (step 16, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
+  environment parameters, a nightly regression run, JUnit, artifacts and Allure). ⚠ The `Jenkinsfile` was not run on a
+  Jenkins server. GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI and SonarQube come in plan 3e2.
+- **Code quality** (step 17, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
+  newline, LF), Checkstyle (14.5.0; 12.3.1 on Java 17), PMD 7.30.0 and SpotBugs run in `./mvnw verify -DskipTests` with
+  rulesets generated into `config/`; Dependabot or Renovate keep dependencies up to date. With a check, the GitHub Actions
+  workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -186,6 +196,11 @@ Utilities combos include `utilities-processors-junit6-single`, `utilities-proces
 Test management and patterns combos include `tms-qase-junit6-single`, `tms-qase-testng-multi`, `tms-xray-junit6-single`,
 `tms-xray-junit5-multi`, `tms-allure-testops-junit5-single`, `patterns-page-factory-junit6-single` and
 `patterns-object-mother-testng-multi`.
+
+Code quality combos set `"verify": true` in `expect`: a further run `verify -DskipTests -Denv=dev` must pass, so every
+chosen check (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code. They include `quality-all-java17-single`,
+`quality-cucumber-jenkins-gitlab-multi`, `quality-java25-testng-multi`, `quality-serenity-azure-java25-single` and
+`defaults-multi`.
 
 Test data combos include `data-generators-junit6-single`, `data-instancio-junit5-single`, `data-instancio-testng-multi`,
 `data-sources-junit6-multi`, `data-jackson3-httpclient-junit6-multi`, `data-yaml-jackson3-testng-single` and
