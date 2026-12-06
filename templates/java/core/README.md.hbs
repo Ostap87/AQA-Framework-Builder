@@ -1084,6 +1084,70 @@ for (Result<Item> result : client.listObjects(ListObjectsArgs.builder().bucket(S
 }
 ```
 {{/if}}
+{{#if has.bouncy-castle}}
+
+### Bouncy Castle
+
+Register the provider once (for example in a test base class or a static initializer), then ask the JCA for its algorithms by name:
+
+```java
+import java.security.Security;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
+Security.addProvider(new BouncyCastleProvider());
+```
+
+The build has `bcprov` and `bcpkix` (which brings `bcutil`), all on one version.
+{{/if}}
+{{#if has.nimbus-jose-jwt}}
+
+### Nimbus JOSE + JWT
+
+The shared secret comes from the configuration (an environment variable here); it must be at least 32 bytes long for HS256. Nothing is written into the code:
+
+```java
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.crypto.MACVerifier;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+
+// in a method that declares "throws Exception"
+byte[] secret = System.getenv("JWT_SECRET").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.HS256), new JWTClaimsSet.Builder().subject("test-user").build());
+jwt.sign(new MACSigner(secret));
+boolean valid = jwt.verify(new MACVerifier(secret));
+```
+{{/if}}
+{{#if has.jsch}}
+
+### JSch (SSH)
+
+The host, the user, the key path and the known_hosts file come from the configuration (environment variables here), never from the code. Host key checking stays on (`StrictHostKeyChecking` is `yes` by default), so the host must already be listed in the known_hosts file:
+
+```java
+import com.jcraft.jsch.ChannelSftp;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
+
+// in a method that declares "throws Exception"
+JSch jsch = new JSch();
+jsch.setKnownHosts(System.getenv("SSH_KNOWN_HOSTS"));
+jsch.addIdentity(System.getenv("SSH_KEY_PATH"));
+Session session = jsch.getSession(System.getenv("SSH_USER"), System.getenv("SSH_HOST"), 22);
+session.connect(10_000);
+try {
+    ChannelSftp sftp = (ChannelSftp) session.openChannel("sftp");
+    sftp.connect();
+    sftp.disconnect();
+} finally {
+    session.disconnect();
+}
+```
+
+The `ssh-ed25519` key type needs Java 15 or newer (or Bouncy Castle on the classpath).
+{{/if}}
 {{#if has.mockito}}
 
 ### Mockito

@@ -16,6 +16,7 @@ const SLICE_IDS = [
   'awaitility',
   'aws-sdk',
   'azure-sdk',
+  'bouncy-castle',
   'chaintest',
   'classgraph',
   'classic',
@@ -61,6 +62,7 @@ const SLICE_IDS = [
   'jdbc',
   'jdbi',
   'jedis',
+  'jsch',
   'json-schema-validator',
   'jsonunit',
   'jsoup',
@@ -82,6 +84,7 @@ const SLICE_IDS = [
   'mssql',
   'mybatis',
   'mysql',
+  'nimbus-jose-jwt',
   'okhttp',
   'oracle',
   'owner',
@@ -129,7 +132,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 111 slice options', async () => {
+  it('contains exactly the 114 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

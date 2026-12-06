@@ -595,3 +595,48 @@ describe('cloud storage SDKs', () => {
     expect(text(treeWith(['google-cloud']), 'README.md')).toContain('StorageOptions.getDefaultInstance().getService()');
   });
 });
+
+
+// ---------------------------------------------------------------- Task 7: security and SSH
+
+describe('Bouncy Castle, Nimbus JOSE + JWT and JSch', () => {
+  const entryCount = (pom: string, artifactId: string): number => pom.split(`<artifactId>${artifactId}</artifactId>`).length - 1;
+
+  it('minio + bouncy-castle resolve one bcprov version, 1.87', () => {
+    const pom = text(treeWith(['minio', 'bouncy-castle']), 'pom.xml');
+    // bcprov and bcpkix share one property; bcutil has its own pin (minio); every version is 1.87.
+    expect([...pom.matchAll(/<(bouncy-castle|bcutil-jdk18on).version>([^<]*)</g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['bouncy-castle 1.87', 'bcutil-jdk18on 1.87']);
+    expect(pom).not.toContain('1.86');
+    expect(directArtifacts(pom)).toEqual(expect.arrayContaining(['bcprov-jdk18on', 'bcpkix-jdk18on', 'minio']));
+    expect(managedArtifacts(pom)).toContain('bcprov-jdk18on');
+    expect(entryCount(pom, 'bcprov-jdk18on')).toBe(2); // one managed, one direct
+  });
+
+  it('licences: Bouncy Castle is MIT-style, JSch is BSD-3-Clause, Nimbus is Apache-2.0', () => {
+    const spdx = (id: string): string | undefined => catalog.options.find((o) => o.id === id)?.license?.spdx;
+    expect(spdx('bouncy-castle')).toBe('MIT');
+    expect(spdx('jsch')).toBe('BSD-3-Clause');
+    expect(spdx('nimbus-jose-jwt')).toBe('Apache-2.0');
+  });
+
+  it('adds the three dependencies', () => {
+    const pom = text(treeWith(['bouncy-castle', 'nimbus-jose-jwt', 'jsch']), 'pom.xml');
+    expect(directArtifacts(pom)).toEqual(expect.arrayContaining(['bcprov-jdk18on', 'bcpkix-jdk18on', 'nimbus-jose-jwt', 'jsch']));
+    expect(pom).toContain('<nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>');
+    expect(pom).toContain('<jsch.version>2.28.9</jsch.version>');
+  });
+
+  it('one README snippet per selected option, with secrets and hosts only from the environment', () => {
+    const readme = text(treeWith(['bouncy-castle', 'nimbus-jose-jwt', 'jsch']), 'README.md');
+    expect(readme).toContain('Security.addProvider(new BouncyCastleProvider());');
+    expect(readme).toContain('new SignedJWT(new JWSHeader(JWSAlgorithm.HS256)');
+    expect(readme).toContain('System.getenv("JWT_SECRET")');
+    expect(readme).toContain('System.getenv("SSH_KEY_PATH")');
+    expect(readme).toContain('System.getenv("SSH_KNOWN_HOSTS")');
+    expect(readme).not.toContain('StrictHostKeyChecking", "no"');
+    const only = text(treeWith(['jsch']), 'README.md');
+    expect(only).toContain('## Utilities');
+    expect(only).not.toContain('### Bouncy Castle');
+    expect(only).not.toContain('### Nimbus');
+  });
+});
