@@ -470,3 +470,53 @@ describe('test tools and mail: examples and README', () => {
     expect(greenmail).toContain('## Utilities');
   });
 });
+
+
+// ---------------------------------------------------------------- Task 5: classpath scanning
+
+describe('classpath scanning', () => {
+  const classgraphVersion = (build: string): string | undefined => {
+    const base = defaultSelection(catalog, project);
+    const selection: Selection = {
+      project,
+      structure: 'single',
+      choices: { ...base.choices, build: [build], utilities: ['classgraph'] },
+    };
+    return resolve(catalog, selection).options.find((o) => o.option.id === 'classgraph')?.variant.version;
+  };
+
+  it('ClassGraph 5.0.2 on Java 17 and 21, 6.0.2 on Java 25', () => {
+    expect(classgraphVersion('java-17')).toBe('5.0.2');
+    expect(classgraphVersion('java-21')).toBe('5.0.2');
+    expect(classgraphVersion('java-25')).toBe('6.0.2');
+  });
+
+  it('the pom has the ClassGraph version of the Java choice', () => {
+    const java21 = text(treeWith(['classgraph'], { choices: { build: ['java-21'] } }), 'pom.xml');
+    expect(java21).toContain('<classgraph.version>5.0.2</classgraph.version>');
+    const java25 = text(treeWith(['classgraph'], { choices: { build: ['java-25'] } }), 'pom.xml');
+    expect(java25).toContain('<classgraph.version>6.0.2</classgraph.version>');
+  });
+
+  it('Reflections is deprecated with a warning that names 0.10.2 and October 2021 (en and uk)', () => {
+    const option = catalog.options.find((o) => o.id === 'reflections');
+    expect(option?.status).toBe('deprecated');
+    expect(option?.deprecatedNote?.en.startsWith('⚠')).toBe(true);
+    expect(option?.deprecatedNote?.en).toContain('0.10.2');
+    expect(option?.deprecatedNote?.en).toContain('October 2021');
+    expect(option?.deprecatedNote?.uk.startsWith('⚠')).toBe(true);
+    expect(option?.deprecatedNote?.uk).toContain('0.10.2');
+    expect(option?.deprecatedNote?.uk).toContain('2021');
+  });
+
+  it('one README snippet per selected option, with the project base package', () => {
+    const both = text(treeWith(['reflections', 'classgraph']), 'README.md');
+    expect(both).toContain('new Reflections("com.example.demo").getSubTypesOf(Runnable.class)');
+    expect(both).toContain('new ClassGraph().acceptPackages("com.example.demo").enableClassInfo().scan()');
+    expect(both).toContain('try (ScanResult scan');
+    const only = text(treeWith(['classgraph']), 'README.md');
+    expect(only).toContain('### ClassGraph');
+    expect(only).not.toContain('### Reflections');
+    expect(text(treeWith(['reflections']), 'README.md')).toContain('## Utilities');
+  });
+});

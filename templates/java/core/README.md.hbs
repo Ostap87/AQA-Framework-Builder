@@ -947,6 +947,34 @@ AtomicBoolean done = new AtomicBoolean(false);
 await().atMost(Duration.ofSeconds(5)).until(done::get);
 ```
 {{/if}}
+{{#if has.reflections}}
+
+### Reflections
+
+`getSubTypesOf` lists the classes below a package that implement an interface or extend a class. Reflections is not maintained (last release October 2021):
+
+```java
+import java.util.Set;
+import org.reflections.Reflections;
+
+Set<Class<? extends Runnable>> found = new Reflections("{{project.basePackage}}").getSubTypesOf(Runnable.class);
+```
+{{/if}}
+{{#if has.classgraph}}
+
+### ClassGraph
+
+`ClassGraph` scans the classes of a package without loading them; close the result with try-with-resources:
+
+```java
+import io.github.classgraph.ClassGraph;
+import io.github.classgraph.ScanResult;
+
+try (ScanResult scan = new ClassGraph().acceptPackages("{{project.basePackage}}").enableClassInfo().scan()) {
+    int classes = scan.getAllClasses().size();
+}
+```
+{{/if}}
 {{#if has.pdfbox}}
 
 ### Apache PDFBox

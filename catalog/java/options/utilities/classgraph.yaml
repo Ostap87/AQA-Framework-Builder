@@ -1,0 +1,53 @@
+id: classgraph
+step: utilities
+group: D
+name: ClassGraph
+summary:
+  en: >-
+    ClassGraph scans the classpath fast and reads class, annotation and resource information from the bytecode.
+    The README shows a scan of the base package. The build picks ClassGraph 5 on Java 17 and 21 and ClassGraph 6 on Java 25.
+  uk: >-
+    ClassGraph швидко сканує classpath і читає з байткоду відомості про класи, анотації та ресурси. У README
+    показано сканування базового пакета. Збірка бере ClassGraph 5 на Java 17 і 21 та ClassGraph 6 на Java 25.
+details:
+  en: >-
+    Why chosen: actively maintained, fast, finds classes without loading them and works with the module path and
+    nested jars; MIT, no third-party dependencies (four ClassGraph artifacts of one version). ClassGraph 6 is the
+    mainline release for JDK 25 and newer (bytecode 25); ClassGraph 5 has the same API and is for JDK 17 to 24
+    (bytecode 17), so the option uses 5.0.2 with Java 17 or 21 and 6.0.2 with Java 25. The 2026-12-04 releases (6.0.3,
+    5.0.3) are not used yet. When not: the lookup is a short fixed list, or you need only the JDK reflection API. Free,
+    no paid plan.
+  uk: >-
+    Чому обирають: активно підтримується, швидкий, знаходить класи без їх завантаження й працює з module path та
+    вкладеними jar; MIT, без сторонніх залежностей (чотири артефакти ClassGraph однієї версії). ClassGraph 6 — основний
+    випуск для JDK 25 і новіших (байткод 25); ClassGraph 5 має те саме API і призначений для JDK 17–24 (байткод 17),
+    тому опція бере 5.0.2 з Java 17 або 21 і 6.0.2 з Java 25. Випуски 2026-12-04 (6.0.3, 5.0.3) поки не використовуються.
+    Коли не підходить: пошук — це короткий фіксований список або вистачає JDK reflection API. Безкоштовно, платного
+    плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 5.0.2
+    requiresAnyOf: [java-17, java-21]
+    artifacts:
+      - groupId: io.github.classgraph
+        artifactId: classgraph
+        scope: compile
+  - label: current
+    version: 6.0.2
+    requiresAnyOf: [java-25]
+    artifacts:
+      - groupId: io.github.classgraph
+        artifactId: classgraph
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/github/classgraph/classgraph/maven-metadata.xml
+  - https://github.com/classgraph/classgraph
+docsUrl: https://github.com/classgraph/classgraph/wiki

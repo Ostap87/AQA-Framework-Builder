@@ -138,7 +138,7 @@
 - A: Manifold (Java 21/25 — G9), MapStruct
 - B: Commons IO, Commons Text, Guava
 - C: JUnit Pioneer (лише JUnit); для TestNG — `IRetryAnalyzer`; Surefire `rerunFailingTestsCount`
-- D: Reflections ⚠ (tooltip: останній реліз 0.10.2, >4 роки), ClassGraph
+- D: Reflections ⚠ (tooltip: останній реліз 0.10.2, жовтень 2021, понад 5 років тому), ClassGraph
 - E: PDFBox, JSoup, Apache POI
 - F: AWS SDK v2 (v1 — не пропонується, EOS 31.12.2025), Azure SDK, Google Cloud, MinIO
 - G: Bouncy Castle, Nimbus JOSE + JWT

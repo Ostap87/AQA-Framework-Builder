@@ -207,7 +207,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['surefire-rerun']) has['surefireRerun'] = true;
 
   // Derived flag: a utility that has a README snippet is selected; the README's "Utilities" section is written only then.
-  if ((['lombok', 'mapstruct', 'manifold', 'commons-lang3', 'commons-io', 'commons-text', 'guava', 'awaitility', 'pdfbox', 'jsoup', 'mockito', 'greenmail', 'angus-mail', 'hibernate-validator'] as const).some((id) => has[id])) has['utilities'] = true;
+  if ((['lombok', 'mapstruct', 'manifold', 'commons-lang3', 'commons-io', 'commons-text', 'guava', 'awaitility', 'pdfbox', 'jsoup', 'mockito', 'greenmail', 'angus-mail', 'hibernate-validator', 'reflections', 'classgraph'] as const).some((id) => has[id])) has['utilities'] = true;
 
   // Handlebars-friendly alias of the `easy-random` option id (`has.easyRandom`).
   if (has['easy-random']) has['easyRandom'] = true;

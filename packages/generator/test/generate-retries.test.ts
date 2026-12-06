@@ -74,6 +74,7 @@ describe('retry options: constraints', () => {
     expect(ids.sort()).toEqual([
       'angus-mail',
       'awaitility',
+      'classgraph',
       'commons-io',
       'commons-lang3',
       'commons-text',
@@ -88,6 +89,7 @@ describe('retry options: constraints', () => {
       'mockito',
       'mockito-junit',
       'pdfbox',
+      'reflections',
       'surefire-rerun',
       'testng-retry',
     ]);
