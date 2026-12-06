@@ -39,6 +39,9 @@
     "utilities": [
       "angus-mail"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ],

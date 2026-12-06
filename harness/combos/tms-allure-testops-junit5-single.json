@@ -41,6 +41,9 @@
     "tms": [
       "allure-testops"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

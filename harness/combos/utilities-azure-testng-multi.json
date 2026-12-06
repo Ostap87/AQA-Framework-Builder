@@ -51,6 +51,9 @@
       "awaitility",
       "azure-sdk"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

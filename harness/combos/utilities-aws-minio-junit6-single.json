@@ -52,6 +52,9 @@
       "aws-sdk",
       "minio"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

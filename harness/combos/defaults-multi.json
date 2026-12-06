@@ -53,13 +53,20 @@
     "patterns": [
       "agents-md"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
+    ],
+    "quality": [
+      "spotless"
     ]
   },
   "expect": {
     "smokeTestsMin": 100,
     "smokeTestsMax": 100,
-    "fullRunExceedsSmoke": true
+    "fullRunExceedsSmoke": true,
+    "verify": true
   }
 }

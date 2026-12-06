@@ -37,6 +37,9 @@
       "allure",
       "reportportal"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

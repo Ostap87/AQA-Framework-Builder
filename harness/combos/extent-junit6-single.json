@@ -37,6 +37,9 @@
       "allure",
       "extentreports"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

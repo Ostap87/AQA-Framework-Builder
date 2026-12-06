@@ -46,6 +46,9 @@
       "pdfbox",
       "jsoup"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

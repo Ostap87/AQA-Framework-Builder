@@ -39,6 +39,9 @@
     "utilities": [
       "mockito"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

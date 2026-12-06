@@ -41,6 +41,9 @@
       "mapstruct",
       "manifold"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

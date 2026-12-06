@@ -48,6 +48,9 @@
       "awaitility",
       "pdfbox"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

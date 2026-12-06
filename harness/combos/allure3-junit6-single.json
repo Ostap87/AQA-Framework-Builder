@@ -37,6 +37,9 @@
       "allure",
       "allure3"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

@@ -28,6 +28,9 @@
     "assertions": [],
     "logging": [],
     "reports": [],
+    "vcs": [
+      "github"
+    ],
     "ci": []
   },
   "expect": {

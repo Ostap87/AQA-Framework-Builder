@@ -51,6 +51,9 @@
       "awaitility",
       "google-cloud"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

@@ -41,6 +41,9 @@
       "lombok",
       "mapstruct"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]
