@@ -1,0 +1,44 @@
+id: awaitility
+step: utilities
+group: C
+name: Awaitility
+summary:
+  en: >-
+    Awaitility waits for an asynchronous result by polling a condition until a time limit. It is on by default.
+    The README shows an await call with a five-second limit.
+  uk: >-
+    Awaitility чекає на асинхронний результат, опитуючи умову до ліміту часу. Увімкнено за замовчуванням.
+    У README показано виклик await із лімітом п'ять секунд.
+details:
+  en: >-
+    Why chosen: a polling wait with a clear timeout message replaces Thread.sleep in tests of queues, jobs and eventual
+    consistency; Apache-2.0, 4.4.0 is the current release, Java 8 bytecode, works with every runner. It is a test-scope
+    dependency and brings Hamcrest 2.1. Its README does not state a Java version, so Java 21 and 25 support is not documented
+    (a run on Java 21 with JUnit 6 was checked). When not: the tool you test with already waits for its own condition (Playwright
+    and Selenide auto-wait). Free, no paid plan.
+  uk: >-
+    Чому обирають: очікування з опитуванням і зрозумілим повідомленням про тайм-аут замінює Thread.sleep у тестах черг, задач і
+    еволюційної узгодженості; Apache-2.0, 4.4.0 — поточний випуск, байт-код Java 8, працює з будь-яким раннером. Це залежність
+    області test, вона тягне Hamcrest 2.1. У README не вказано версію Java, тож підтримка Java 21 і 25 не задокументована
+    (запуск на Java 21 з JUnit 6 перевірено). Коли не підходить: інструмент тестування вже сам чекає на свою умову (Playwright
+    і Selenide очікують автоматично). Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 4.4.0
+    artifacts:
+      - groupId: org.awaitility
+        artifactId: awaitility
+        scope: test
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/awaitility/awaitility/maven-metadata.xml
+  - https://github.com/awaitility/awaitility
+docsUrl: https://github.com/awaitility/awaitility/wiki/Usage

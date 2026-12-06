@@ -876,6 +876,109 @@ String label = vault.label; // label is private in Vault
 
 `manifold-ext` also adds extension methods to classes you do not own (see the `manifold-ext` page in the Manifold repository). An IDE needs the Manifold plugin to understand the extra syntax.{{#if project.includeExamples}}{{#unless has.bdd}} `ManifoldExampleTest` shows `@Jailbreak`.{{/unless}}{{/if}}
 {{/if}}
+{{#if has.commons-lang3}}
+
+### Apache Commons Lang3
+
+`StringUtils` shortens, pads, compares and splits strings without null checks:
+
+```java
+import org.apache.commons.lang3.StringUtils;
+
+String shortName = StringUtils.abbreviate("A very long product title", 12); // "A very lo..."
+```
+{{/if}}
+{{#if has.commons-io}}
+
+### Apache Commons IO
+
+`FileUtils` reads, copies and deletes files in one call:
+
+```java
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.apache.commons.io.FileUtils;
+
+String content = FileUtils.readFileToString(new File("target/downloads/report.txt"), StandardCharsets.UTF_8);
+```
+{{/if}}
+{{#if has.commons-text}}
+
+### Apache Commons Text
+
+`StringSubstitutor` replaces `${name}` placeholders with values from a map:
+
+```java
+import java.util.Map;
+import org.apache.commons.text.StringSubstitutor;
+
+String message = new StringSubstitutor(Map.of("user", "Ann")).replace("Hello, ${user}!"); // "Hello, Ann!"
+```
+
+The build pins `commons-lang3` 3.22.0 (Commons Text brings an older one), so the project has one Lang3 jar.
+{{/if}}
+{{#if has.guava}}
+
+### Guava
+
+`ImmutableList` and the other immutable collections cannot change after they are built:
+
+```java
+import com.google.common.collect.ImmutableList;
+
+ImmutableList<String> roles = ImmutableList.of("admin", "editor", "viewer");
+```
+{{/if}}
+{{#if has.awaitility}}
+
+### Awaitility
+
+Awaitility polls a condition until it is true or the time limit passes. It is a test-scope dependency, so use it from test code:
+
+```java
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+AtomicBoolean done = new AtomicBoolean(false);
+// ... start the asynchronous work that sets `done` ...
+await().atMost(Duration.ofSeconds(5)).until(done::get);
+```
+{{/if}}
+{{#if has.pdfbox}}
+
+### Apache PDFBox
+
+`Loader.loadPDF` opens a PDF and `PDFTextStripper` extracts its text:
+
+```java
+import java.io.File;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+
+try (PDDocument document = Loader.loadPDF(new File("target/downloads/invoice.pdf"))) {
+    String text = new PDFTextStripper().getText(document);
+}
+```
+
+The build pins `commons-logging` 1.4.0, the version PDFBox brings, so the project has one version of it.
+{{/if}}
+{{#if has.jsoup}}
+
+### jsoup
+
+`Jsoup.parse` reads an HTML string and `select` finds elements with a CSS selector:
+
+```java
+import org.jsoup.Jsoup;
+import org.jsoup.select.Elements;
+
+Elements links = Jsoup.parse("<a href=\"/home\">Home</a>").select("a[href]");
+```
+{{/if}}
 {{/if}}
 {{#if has.github-actions}}
 

@@ -12,8 +12,12 @@ const SLICE_IDS = [
   'allure3',
   'aspectj',
   'assertj',
+  'awaitility',
   'chaintest',
   'classic',
+  'commons-io',
+  'commons-lang3',
+  'commons-text',
   'cucumber',
   'cucumber-guice',
   'cucumber-picocontainer',
@@ -33,6 +37,7 @@ const SLICE_IDS = [
   'flyway-sqlserver',
   'github-actions',
   'gson',
+  'guava',
   'guice',
   'h2',
   'hibernate',
@@ -51,6 +56,7 @@ const SLICE_IDS = [
   'jedis',
   'json-schema-validator',
   'jsonunit',
+  'jsoup',
   'junit-pioneer',
   'junit5',
   'junit6',
@@ -70,6 +76,7 @@ const SLICE_IDS = [
   'oracle',
   'owner',
   'pact',
+  'pdfbox',
   'picocontainer',
   'playwright',
   'playwright-api',
@@ -111,7 +118,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 95 slice options', async () => {
+  it('contains exactly the 102 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });

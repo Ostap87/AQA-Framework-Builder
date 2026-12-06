@@ -193,9 +193,9 @@ describe('annotation processors: pom', () => {
     expect(directArtifacts(text(tree, 'framework/framework-core/pom.xml'))).toEqual(expect.arrayContaining(['lombok', 'mapstruct']));
   });
 
-  it('Lombok is selected by default, MapStruct and Manifold are not', () => {
+  it('Lombok, Commons Lang3 and Awaitility are selected by default, MapStruct and Manifold are not', () => {
     const defaults = defaultSelection(catalog, project).choices.utilities ?? [];
-    expect(defaults).toContain('lombok');
+    expect(defaults).toEqual(expect.arrayContaining(['lombok', 'commons-lang3', 'awaitility']));
     expect(defaults).not.toContain('mapstruct');
     expect(defaults).not.toContain('manifold');
   });
@@ -254,5 +254,87 @@ describe('annotation processors: examples and README', () => {
     const without = text(treeWith([], { choices }), 'README.md');
     expect(without).toContain('no direct Lombok dependency exists');
     expect(without).not.toContain('Lombok is also a direct dependency');
+  });
+});
+
+// ---------------------------------------------------------------- Task 3: helpers and documents
+
+/** The `<dependency>` block of a direct dependency (the part after dependencyManagement) of a pom. */
+const entryOf = (pom: string, artifactId: string): string | undefined =>
+  new RegExp(`<dependency>\\s*<groupId>[^<]*</groupId>\\s*<artifactId>${artifactId}</artifactId>([\\s\\S]*?)</dependency>`).exec(
+    pom.slice(Math.max(0, pom.indexOf('</dependencyManagement>'))),
+  )?.[1];
+
+const HELPERS = ['commons-lang3', 'commons-io', 'commons-text', 'guava', 'awaitility', 'pdfbox', 'jsoup'];
+
+describe('helpers and documents: pom', () => {
+  it('commons-text keeps one commons-lang3 entry, version 3.22.0', () => {
+    const pom = text(treeWith(['commons-text', 'commons-lang3']), 'pom.xml');
+    expect(managedArtifacts(pom).filter((a) => a === 'commons-lang3')).toHaveLength(1);
+    expect(directArtifacts(pom).filter((a) => a === 'commons-lang3')).toHaveLength(1);
+    expect(pom).toMatch(/<commons-lang3?\.version>3\.22\.0<\/commons-lang3?\.version>/);
+    expect(pom).not.toContain('3.20.0');
+  });
+
+  it('commons-text alone pins commons-lang3 in dependencyManagement without a direct dependency', () => {
+    const pom = text(treeWith(['commons-text']), 'pom.xml');
+    expect(managedArtifacts(pom)).toContain('commons-lang3');
+    expect(directArtifacts(pom)).not.toContain('commons-lang3');
+    expect(directArtifacts(pom)).toContain('commons-text');
+  });
+
+  it('awaitility is a test-scope dependency; the other helpers are compile scope', () => {
+    const pom = text(treeWith(HELPERS), 'pom.xml');
+    expect(entryOf(pom, 'awaitility')).toContain('<scope>test</scope>');
+    for (const artifactId of ['commons-lang3', 'commons-io', 'commons-text', 'guava', 'pdfbox', 'jsoup']) {
+      const entry = entryOf(pom, artifactId);
+      expect(entry, artifactId).toBeDefined();
+      expect(entry, artifactId).not.toContain('<scope>test</scope>');
+    }
+  });
+
+  it('pdfbox pins commons-logging 1.4.0, the same as spring-di and spring-jdbc (written once)', () => {
+    const pom = text(treeWith(['pdfbox'], { choices: { config: ['spring-di'], db: ['spring-jdbc'] } }), 'pom.xml');
+    expect(managedArtifacts(pom).filter((a) => a === 'commons-logging')).toHaveLength(1);
+    expect(pom).toContain('<commons-logging.version>1.4.0</commons-logging.version>');
+    expect(pom).not.toContain('1.3.5');
+  });
+
+  it('guava pins error_prone_annotations 2.53.0', () => {
+    expect(text(treeWith(['guava']), 'pom.xml')).toContain('<error_prone_annotations.version>2.53.0</error_prone_annotations.version>');
+  });
+
+  it('in a multi-module project the six compile helpers are in framework-core and Awaitility is test scope in a tests module', () => {
+    const tree = treeWith(HELPERS, { structure: 'multi' });
+    const core = directArtifacts(text(tree, 'framework/framework-core/pom.xml'));
+    expect(core).toEqual(expect.arrayContaining(['commons-lang3', 'commons-io', 'commons-text', 'guava', 'pdfbox', 'jsoup']));
+    expect(core).not.toContain('awaitility');
+    const holders = [...tree.keys()].filter((p) => p.endsWith('/pom.xml') && directArtifacts(text(tree, p)).includes('awaitility'));
+    expect(holders.length).toBeGreaterThan(0);
+    for (const path of holders) expect(entryOf(text(tree, path), 'awaitility'), path).toContain('<scope>test</scope>');
+  });
+});
+
+describe('helpers and documents: README', () => {
+  it('has one snippet per selected helper and none for the others', () => {
+    const readme = text(treeWith(HELPERS), 'README.md');
+    expect(readme).toContain('StringUtils.abbreviate');
+    expect(readme).toContain('FileUtils.readFileToString');
+    expect(readme).toContain('new StringSubstitutor');
+    expect(readme).toContain('ImmutableList');
+    expect(readme).toContain('await().atMost(Duration.ofSeconds(5))');
+    expect(readme).toContain('Loader.loadPDF');
+    expect(readme).toContain('PDFTextStripper');
+    expect(readme).toContain('Jsoup.parse(');
+    const only = text(treeWith(['guava']), 'README.md');
+    expect(only).toContain('### Guava');
+    for (const heading of ['Apache Commons Lang3', 'Apache Commons IO', 'Awaitility', 'Apache PDFBox', 'jsoup']) {
+      expect(only, heading).not.toContain(`### ${heading}`);
+    }
+  });
+
+  it('a helper alone writes the Utilities section', () => {
+    expect(text(treeWith(['jsoup']), 'README.md')).toContain('## Utilities');
+    expect(text(treeWith([]), 'README.md')).not.toContain('## Utilities');
   });
 });

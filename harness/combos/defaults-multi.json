@@ -45,13 +45,18 @@
     "reports": [
       "allure"
     ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility"
+    ],
     "ci": [
       "github-actions"
     ]
   },
   "expect": {
-    "smokeTestsMin": 94,
-    "smokeTestsMax": 94,
+    "smokeTestsMin": 100,
+    "smokeTestsMax": 100,
     "fullRunExceedsSmoke": true
   }
 }

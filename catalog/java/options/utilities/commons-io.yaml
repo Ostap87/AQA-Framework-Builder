@@ -1,0 +1,41 @@
+id: commons-io
+step: utilities
+group: B
+name: Apache Commons IO
+summary:
+  en: >-
+    Commons IO adds file and stream helpers such as FileUtils, IOUtils and FilenameUtils.
+    The README shows reading a file into a string.
+  uk: >-
+    Commons IO додає помічники для файлів і потоків: FileUtils, IOUtils і FilenameUtils.
+    У README показано читання файлу в рядок.
+details:
+  en: >-
+    Why chosen: copying, reading, deleting and comparing files and directories takes one call, which suits download checks and report
+    cleanup; Apache-2.0, no runtime dependencies, 2.22.0 is the current release. It is the same 2.22.0 that the CSV, Excel and
+    WebDriverManager options pin. When not: java.nio.file.Files already covers what you need (Files.readString, Files.copy). Free,
+    no paid plan.
+  uk: >-
+    Чому обирають: копіювання, читання, видалення й порівняння файлів і каталогів — один виклик, що зручно для перевірки
+    завантажень і прибирання звітів; Apache-2.0, без залежностей під час виконання, 2.22.0 — поточний випуск. Це та сама 2.22.0, яку
+    закріплюють опції CSV, Excel і WebDriverManager. Коли не підходить: потрібне вже покриває java.nio.file.Files
+    (Files.readString, Files.copy). Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 2.22.0
+    artifacts:
+      - groupId: commons-io
+        artifactId: commons-io
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/commons-io/commons-io/maven-metadata.xml
+  - https://commons.apache.org/proper/commons-io/
+docsUrl: https://commons.apache.org/proper/commons-io/apidocs/

@@ -1,0 +1,41 @@
+id: jsoup
+step: utilities
+group: E
+name: jsoup
+summary:
+  en: >-
+    jsoup parses HTML and selects elements with CSS selectors; a test can check an HTML response or a saved page.
+    The README shows selecting links from a string.
+  uk: >-
+    jsoup розбирає HTML і вибирає елементи CSS-селекторами; тест може перевірити HTML-відповідь або збережену сторінку.
+    У README показано вибірку посилань із рядка.
+details:
+  en: >-
+    Why chosen: API tests often receive HTML (emails, server-rendered pages, report files), and Jsoup.parse with select reads
+    them without a browser; MIT licence, no dependencies, 1.24.1 is the current release, Java 8. When not: the page is
+    driven in a real browser (Playwright, Selenium and Selenide have their own locators), or the response is JSON. Free, no
+    paid plan.
+  uk: >-
+    Чому обирають: API-тести часто отримують HTML (листи, сторінки з боку сервера, файли звітів), а Jsoup.parse із select читає
+    їх без браузера; ліцензія MIT, без залежностей, 1.24.1 — поточний випуск, Java 8. Коли не підходить: сторінку
+    відкривають у справжньому браузері (Playwright, Selenium і Selenide мають власні локатори), або відповідь — JSON.
+    Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 1.24.1
+    artifacts:
+      - groupId: org.jsoup
+        artifactId: jsoup
+        scope: compile
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/jsoup/jsoup/maven-metadata.xml
+  - https://jsoup.org/
+docsUrl: https://jsoup.org/cookbook/
