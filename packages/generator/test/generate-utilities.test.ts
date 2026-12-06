@@ -533,7 +533,7 @@ describe('cloud storage SDKs', () => {
         const state = stateOf({ utilities: [picked] }, other);
         if (state?.state !== 'disabled') throw new Error(`${other} with ${picked}: expected disabled`);
         const reason = state.reasons.find((r) => r.fixStep === 'utilities');
-        expect(reason?.reason.en).toBe('One cloud SDK per project; together they bring both netty 4.1 and 4.2 and 181 artifacts.');
+        expect(reason?.reason.en).toBe('One cloud SDK per project; together they bring both netty 4.1 and 4.2.');
         expect(reason?.reason.uk.length).toBeGreaterThan(10);
       }
     }
@@ -543,11 +543,10 @@ describe('cloud storage SDKs', () => {
     for (const cloud of CLOUDS) expect(stateOf({ utilities: [cloud] }, 'minio')?.state).not.toBe('disabled');
   });
 
-  it('google-cloud is disabled with webdrivermanager, with a reason (declared in google-cloud only)', () => {
-    const withWdm = stateOf({ web: ['selenium', 'webdrivermanager'] }, 'google-cloud');
-    if (withWdm?.state !== 'disabled') throw new Error('google-cloud with webdrivermanager: expected disabled');
-    expect(withWdm.reasons.some((r) => r.reason.en.includes('jackson-annotations') && r.reason.uk.length > 10 && r.fixStep === 'utilities')).toBe(true);
-    expect(catalog.options.find((o) => o.id === 'webdrivermanager')?.constraints?.some((c) => c.type === 'conflictsWith')).toBeFalsy();
+  it('google-cloud is allowed with selenium and webdrivermanager (the harness combo passes the enforcer)', () => {
+    const state = stateOf({ web: ['selenium', 'webdrivermanager'] }, 'google-cloud');
+    expect(state?.state).not.toBe('disabled');
+    expect(catalog.options.find((o) => o.id === 'google-cloud')?.constraints?.some((c) => c.options.includes('webdrivermanager'))).toBeFalsy();
   });
 
   it('the SDK BOMs are imported in dependencyManagement and the modules carry no version', () => {

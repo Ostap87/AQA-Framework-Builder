@@ -40,8 +40,8 @@ constraints:
   - type: conflictsWith
     options: [azure-sdk, google-cloud]
     reason:
-      en: One cloud SDK per project; together they bring both netty 4.1 and 4.2 and 181 artifacts.
-      uk: Один хмарний SDK на проєкт; разом вони приносять і netty 4.1, і 4.2 та 181 артефакт.
+      en: One cloud SDK per project; together they bring both netty 4.1 and 4.2.
+      uk: Один хмарний SDK на проєкт; разом вони приносять і netty 4.1, і 4.2.
     fixStep: utilities
 depth: dependency
 module: core
