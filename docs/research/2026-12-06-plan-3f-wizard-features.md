@@ -632,3 +632,9 @@ Warnings (all thresholds are PROPOSALS):
 6. Any numeric industry threshold for "too many dependencies". None was found.
 7. Freshness of the search.maven.org index. The response read listed 1.52.0 as the newest doc while
    `maven-metadata.xml` says 1.65.2; the cause was not investigated.
+
+## Addendum: re-check against catalog 2026.12.7 (after plan 3d2, `79aeeca`)
+
+- `catalogVersion` is now `2026.12.7` (`catalog/java/catalog.json`); the `2026.12.6` values above are historical examples, the mechanism is unchanged.
+- The step list is still the same 13 steps; `utilities` now has 25 options in groups A–H (`catalog/java/steps/utilities.yaml`). The complexity score (C1) and ADR generator should treat utilities as many small, independent choices, and can use the option `group` field to summarise them.
+- `has.utilities` in `packages/generator/src/generate.ts` l.210 is a hard-coded id list; any feature that iterates "chosen utilities" (ADR, comparison) should derive the list from `step === 'utilities'` instead.
