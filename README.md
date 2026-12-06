@@ -99,10 +99,25 @@ What the generated project can use:
   page source and the test log under `target/` (and in Allure when selected); with Playwright the trace and video are kept
   for failed attempts only (`playwright.trace` and `playwright.video`: `off`, `on` or `retain-on-failure`). HTTP
   request/response attachments exist only for REST Assured.
-- **Utilities** (step 12, multi-select, optional; the rest of the utilities come in a later plan). Retries, one mechanism
-  per project: JUnit Pioneer 2.3.0 (`@RetryingTest`, JUnit 5 only), a TestNG `RetryAnalyzer` (opt-in per test) or Surefire
-  `rerunFailingTestsCount` 2 (global; ⚠ with Cucumber or Serenity, where re-running scenarios is not verified). Every
-  failed attempt keeps its own evidence files.
+- **Utilities** (step 12, multi-select, optional; eight groups with headings). Defaults: Lombok, Commons Lang3, Awaitility.
+  - A, code generation: Lombok 1.18.48 (default), MapStruct 1.6.3 (⚠ Java 25 is not documented) and Manifold 2026.1.16. They
+    are wired through `annotationProcessorPaths` (javac 23+ no longer runs processors from the classpath), with an example
+    test each.
+  - B, core helpers: Commons Lang3 3.22.0 (default), Commons IO 2.22.0, Commons Text 1.15.0, Guava 33.8.0-jre.
+  - C, waiting and retries: Awaitility 4.4.0 (default). Retries, one mechanism per project: JUnit Pioneer 2.3.0
+    (`@RetryingTest`, JUnit 5 only), a TestNG `RetryAnalyzer` (opt-in per test) or Surefire `rerunFailingTestsCount` 2
+    (global; ⚠ with Cucumber or Serenity, where re-running scenarios is not verified). Every failed attempt keeps its own
+    evidence files.
+  - D, classpath scanning: Reflections 0.10.2 (⚠ last release in 2021) and ClassGraph (5.0.2 on Java 17 and 21, 6.0.2 on Java 25).
+  - E, documents and HTML: PDFBox 3.0.8 and jsoup 1.24.1 (Apache POI comes with the data option for Excel).
+  - F, cloud storage SDKs: AWS SDK v2, Azure SDK, Google Cloud (one cloud SDK per project) and MinIO 9.0.4.
+  - G, security and tokens: Bouncy Castle 1.87 and Nimbus JOSE + JWT 10.11.
+  - H, mail, validation, mocks, SSH: Angus Mail 2.0.5, GreenMail 2.1.16 (⚠ with JUnit 6; not with Angus Mail),
+    Hibernate Validator 9.2.0.Final, Mockito 5.25.0 (⚠ with JUnit 6; `-javaagent` wired into Surefire) and JSch (mwiede) 2.28.9.
+
+  Most utilities are a dependency plus a short usage snippet in the generated README ("Utilities" section; the snippets use
+  placeholders and read hosts and secrets from the environment). The snippets are compiled only for the four wired options
+  (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -147,6 +162,14 @@ API combos include `api-only-multi`, `api-clients-junit6-multi`,
 Database combos include `db-jdbc-junit6-single`, `db-jdbc-testng-multi`, `db-access-junit5-multi`,
 `db-hibernate-junit6-single`, `db-liquibase-jdbi-testng-single`, `db-testcontainers-junit6-single`,
 `db-api-testcontainers-junit5-multi` and `bdd-cucumber-db-junit6-single`.
+
+Utilities combos include `utilities-processors-junit6-single`, `utilities-processors-extent-junit6-single`,
+`utilities-lombok-testng-java17-multi`, `java25-utilities-processors-single`, `utilities-helpers-junit5-single`,
+`utilities-helpers-spring-testng-multi`, `utilities-test-tools-junit6-single`, `utilities-mockito-allure-testng-multi`,
+`utilities-mail-junit5-single`, `utilities-scanning-junit6-single`, `java25-utilities-scanning-single`,
+`utilities-aws-minio-junit6-single`, `utilities-azure-testng-multi`, `utilities-gcp-junit5-single`,
+`utilities-gcp-selenium-wdm-junit5-single`, `utilities-security-junit6-multi`, `utilities-all-junit6-single` and
+`utilities-all-testng-multi`.
 
 Test data combos include `data-generators-junit6-single`, `data-instancio-junit5-single`, `data-instancio-testng-multi`,
 `data-sources-junit6-multi`, `data-jackson3-httpclient-junit6-multi`, `data-yaml-jackson3-testng-single` and

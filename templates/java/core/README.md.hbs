@@ -1124,7 +1124,7 @@ boolean valid = jwt.verify(new MACVerifier(secret));
 
 ### JSch (SSH)
 
-The host, the user, the key path and the known_hosts file come from the configuration (environment variables here), never from the code. Host key checking stays on (`StrictHostKeyChecking` is `yes` by default), so the host must already be listed in the known_hosts file:
+The host, the user, the key path and the known_hosts file come from the configuration (environment variables here), never from the code. Host key checking stays on (`StrictHostKeyChecking` defaults to `ask`, and without a `UserInfo` prompt an unknown host is rejected), so the host must already be listed in the known_hosts file:
 
 ```java
 import com.jcraft.jsch.ChannelSftp;

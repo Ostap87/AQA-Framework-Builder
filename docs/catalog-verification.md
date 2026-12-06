@@ -117,3 +117,37 @@
 | `lombok`, `gson` (закріплення) | 1.18.48; 2.15.0 | лише `managedOnly` в `extentreports` |
 
 Закріплення (`managedOnly`) у плані 3d: lombok 1.18.48 і gson 2.15.0 (`extentreports`); guava 33.8.0-jre і error_prone_annotations 2.53.0 (`truth`, скопійовано з наявних).
+
+## План 3d2: утиліти (повторна перевірка 2026-12-06)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM, байткод jar, дерева залежностей), GitHub і документація проєктів; докладно — у розділі «Повторна перевірка (2026-12-06, план 3d2: утиліти)» у [decisions.md](decisions.md) і в `docs/research/2026-12-06-plan-3d2-utilities-versions.md`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `lombok` | 1.18.48 | `org.projectlombok:lombok`; MIT; шлях процесора + compile; JDK 21 від 1.18.30, JDK 25 від 1.18.40; за замовчуванням |
+| `mapstruct` | 1.6.3; 1.7.0 лише бета | `mapstruct` + `mapstruct-processor`; Apache-2.0; Java 25 не задокументовано (⚠); з Lombok — `lombok-mapstruct-binding` 0.2.0 |
+| `manifold` | 2026.1.16 | `manifold-ext-rt` + `manifold-ext` (процесор); Apache-2.0; Java 8–27 за документацією |
+| `commons-lang3` | 3.22.0 | `org.apache.commons:commons-lang3`; Apache-2.0; за замовчуванням |
+| `commons-io` | 2.22.0 | `commons-io:commons-io`; Apache-2.0 |
+| `commons-text` | 1.15.0 | `org.apache.commons:commons-text`; закріплення commons-lang3 3.22.0 (приносить 3.20.0) |
+| `guava` | 33.8.0-jre | `com.google.guava:guava`; закріплення error_prone_annotations 2.53.0 |
+| `awaitility` | 4.4.0 | `org.awaitility:awaitility`, scope `test`; Apache-2.0; за замовчуванням |
+| `reflections` | 0.10.2, `deprecated` ⚠ | `org.reflections:reflections`; WTFPL / Apache-2.0; реліз 2021-10-25, останній коміт 2023-06-15 |
+| `classgraph` | 5.0.2 (Java 17, 21); 6.0.2 (Java 25) | `io.github.classgraph:classgraph`; MIT; 6.x — байткод 25, 5.x — 17; 6.0.3 / 5.0.3 (2026-12-04) утримано |
+| `pdfbox` | 3.0.8 | `org.apache.pdfbox:pdfbox`; Apache-2.0; закріплення commons-logging 1.4.0 |
+| `jsoup` | 1.24.1 | `org.jsoup:jsoup`; MIT |
+| `aws-sdk` | BOM 2.59.16 | `software.amazon.awssdk:bom` + `s3`; Apache-2.0; 2.60.0 (2026-12-04) утримано; v1 не пропонується; закріплення httpclient5, httpcore5, httpcore5-h2, slf4j-api |
+| `azure-sdk` | BOM 1.3.10 (storage-blob 12.37.2) | `com.azure:azure-sdk-bom` + `azure-storage-blob`; MIT; імпорт `jackson-bom` 2.21.9 і `netty-bom` 4.2.19.Final; закріплення jspecify, slf4j-api |
+| `google-cloud` | libraries-bom 26.94.0 | `com.google.cloud:libraries-bom` + `google-cloud-storage`; Apache-2.0; 26.95.0 (2026-12-05) утримано; імпорт `jackson-bom` 2.21.9 першим, `opentelemetry-bom` 1.68.0; закріплення commons-codec 1.23.0 |
+| `minio` | 9.0.4 | `io.minio:minio`; Apache-2.0; імпорт `jackson-bom`; закріплення commons-codec, commons-io, commons-lang3, guava, error_prone_annotations, kotlin-stdlib 2.3.21, annotations 26.1.0, Bouncy Castle 1.87 |
+| `bouncy-castle` | 1.87 | `bcprov-jdk18on` + `bcpkix-jdk18on`; ліцензія Bouncy Castle (подібна до MIT, `spdx: MIT`) |
+| `nimbus-jose-jwt` | 10.11 | `com.nimbusds:nimbus-jose-jwt`; Apache-2.0; Java 8 |
+| `angus-mail` | 2.0.5 | `org.eclipse.angus:angus-mail` + `jakarta.mail-api` 2.1.5; EPL-2.0 / GPL-2.0 з Classpath / BSD-3-Clause; 2.1.0-M1 — пре-реліз; конфлікт із `greenmail` |
+| `greenmail` | 2.1.16 | `com.icegreen:greenmail`, scope `test`; Apache-2.0; JUnit 6 не задокументовано (⚠); `greenmail-junit5` не береться (R-P8) |
+| `hibernate-validator` | 9.2.0.Final | `org.hibernate.validator:hibernate-validator` + `org.glassfish.expressly:expressly` 6.0.0; Apache-2.0; Java 17 |
+| `mockito` | 5.25.0 | `org.mockito:mockito-core`, scope `test`; MIT; Java 11, `-javaagent` на Java 21+; JUnit 6 не задокументовано (⚠, запуск із 6.1.3 пройшов) |
+| `mockito-junit` (прихована) | 5.25.0 | `org.mockito:mockito-junit-jupiter`, scope `test`; лише JUnit 5 і JUnit 6; додається автоматично з `mockito` |
+| `jsch` | 2.28.9 | `com.github.mwiede:jsch`; Revised BSD / ISC (`spdx: BSD-3-Clause`); `StrictHostKeyChecking` за замовчуванням `ask` (за кодом `JSch.java`) |
+| `aspectj`, `data-excel` (Apache POI) | без змін (1.9.27; 6.0.0 / 5.5.1) | повторно перевірено; окремої опції POI немає |
+
+Закріплення збіжності (`managedOnly`) у плані 3d2: нові — Bouncy Castle 1.87 (`minio`), `jackson-bom` 2.21.9, `netty-bom` 4.2.19.Final, `opentelemetry-bom` 1.68.0, kotlin-stdlib 2.3.21, annotations 26.1.0, jspecify 1.0.1, httpclient5 / httpcore5 / httpcore5-h2; наявні значення скопійовано (guava, error_prone_annotations, commons-lang3, commons-io, commons-codec, slf4j-api, lombok); підвищено commons-logging до 1.4.0 (`spring-di`, `spring-jdbc`) і jakarta.activation-api до 2.1.4 (варіант `previous` `hibernate`).

@@ -133,16 +133,16 @@
 - **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Перенесено в план 3d2** (рішення R-P2 плану 3d).
 
 ### Крок 14 — Утиліти ✅
-> Нумерація кроків майстра: Assertions — 7, Logging — 10, Reports — 11, Utilities — 12, CI — 13 (нумерація специфікації — 9, 12, 13, 14, 17). Крок «Утиліти» з'явився в плані 3d (частина C — повтори); решту утиліт додасть план 3d2.
+> Нумерація кроків майстра: Assertions — 7, Logging — 10, Reports — 11, Utilities — 12, CI — 13 (нумерація специфікації — 9, 12, 13, 14, 17). Крок «Утиліти» з'явився в плані 3d (частина C — повтори); решту утиліт додав план 3d2. Крок має групи A–H із заголовками (поле кроку `groups`, поле опції `group`).
 За замовчуванням увімкнено: **Lombok, Apache Commons Lang3, Awaitility**; AspectJ — автоматично з Allure. Решта — опції:
-- A: Manifold (Java 21/25 — G9), MapStruct
-- B: Commons IO, Commons Text, Guava
-- C: JUnit Pioneer (лише JUnit); для TestNG — `IRetryAnalyzer`; Surefire `rerunFailingTestsCount`
-- D: Reflections ⚠ (tooltip: останній реліз 0.10.2, жовтень 2021, понад 5 років тому), ClassGraph
-- E: PDFBox, JSoup, Apache POI
-- F: AWS SDK v2 (v1 — не пропонується, EOS 31.12.2025), Azure SDK, Google Cloud, MinIO
-- G: Bouncy Castle, Nimbus JOSE + JWT
-- H: Jakarta Mail (Angus), GreenMail, Hibernate Validator, Mockito, JSch (mwiede)
+- A «Генерація коду»: Lombok (за замовчуванням), MapStruct (⚠ Java 25 не задокументовано), Manifold (Java 8–27 за документацією)
+- B «Базові помічники»: Lang3 (за замовчуванням), Commons IO, Commons Text, Guava
+- C «Очікування та повтори»: Awaitility (за замовчуванням); JUnit Pioneer (лише JUnit 5); для TestNG — `IRetryAnalyzer`; Surefire `rerunFailingTestsCount`
+- D «Сканування classpath»: Reflections ⚠ (tooltip: останній реліз 0.10.2, жовтень 2021, понад 5 років тому), ClassGraph (5.0.2 для Java 17/21, 6.0.2 для Java 25)
+- E «Документи та HTML»: PDFBox, jsoup; Apache POI — через наявну опцію `data-excel` (окремої опції немає)
+- F «SDK хмарних сховищ»: AWS SDK v2 (v1 — не пропонується, EOS 31.12.2025), Azure SDK, Google Cloud, MinIO; один хмарний SDK на проєкт
+- G «Безпека та токени»: Bouncy Castle, Nimbus JOSE + JWT
+- H «Пошта, валідація, моки, SSH»: Jakarta Mail (Angus), GreenMail (⚠ з JUnit 6), Hibernate Validator, Mockito (⚠ з JUnit 6), JSch (mwiede)
 
 ### Крок 15 — Нефункціональне тестування ✅
 - Необов'язковий, за замовчуванням вимкнено. Не-Java інструменти (k6, Locust, Lighthouse) — не включаємо.
@@ -381,6 +381,40 @@
 - 🔵 Нові комбо в harness: `assertions-truth-junit6-single`, `assertions-truth-assertj-testng-multi`, `logging-log4j2-junit6-single`, `logging-log4j2-testng-multi`, `logging-log4j2-cucumber-junit5-single`, `logging-log4j2-excel-junit6-single`, `playwright-testng-single`, `retry-pioneer-playwright-junit5-single`, `retry-testng-playwright-single`, `retry-surefire-playwright-junit6-multi`, `retry-surefire-testng-single`, `retry-surefire-cucumber-junit6-single`, `allure3-junit6-single`, `reportportal-junit6-single`, `reportportal-testng-single`, `reportportal-log4j2-junit5-multi`, `extent-junit5-java17-single`, `extent-junit6-single`, `extent-testng-multi`, `chaintest-junit5-single`, `chaintest-testng-multi`; у всіх комбо оновлено блок `expect` (нові згенеровані smoke-тести).
 - ✅ Старі збережені вибори без ключа `utilities` і зі `reports: [allure]` завантажуються й генерують ті самі файли, що й раніше, окрім нових допоміжних класів і smoke-тестів, `log.level` у файлах конфігурації, закріпленого середовища Allure 2 (`reportVersion`) і позначки версії каталогу.
 
+**Повторна перевірка (2026-12-06, план 3d2: утиліти)**
+
+Джерела: Maven Central (`maven-metadata.xml`, POM, байткод jar, дерева залежностей Maven 3.9.11 з `dependencyConvergence`), GitHub (стан репозиторіїв, README, журнали змін) і документація проєктів; повний перелік — у `docs/research/2026-12-06-plan-3d2-utilities-versions.md`. Крок «Утиліти» (12) отримав нові опції у групах A–H (одна з них прихована, `mockito-junit`). `catalogVersion` — `2026.12.7`.
+- 🔵 Версії: Lombok 1.18.48 (JDK 21 — від 1.18.30, JDK 25 — від 1.18.40), MapStruct 1.6.3, Manifold 2026.1.16, Commons Lang3 3.22.0, Commons IO 2.22.0, Commons Text 1.15.0, Guava 33.8.0-jre, Awaitility 4.4.0, Reflections 0.10.2, ClassGraph 5.0.2 / 6.0.2, PDFBox 3.0.8, jsoup 1.24.1, AWS SDK BOM 2.59.16, Azure SDK BOM 1.3.10, Google Cloud libraries-bom 26.94.0, MinIO 9.0.4, Bouncy Castle 1.87, Nimbus JOSE + JWT 10.11, Angus Mail 2.0.5 (+ jakarta.mail-api 2.1.5), GreenMail 2.1.16, Hibernate Validator 9.2.0.Final (+ Expressly 6.0.0), Mockito 5.25.0, JSch (mwiede) 2.28.9. Значення `<latest>` / `<release>` з метаданих не беруться наосліп: MapStruct 1.7.0.Beta2, Angus Mail 2.1.0-M1, Jakarta Mail API 2.2.0-M1 і Azure Storage Blob 12.38.0-beta.1 — пре-релізи й не пропонуються.
+- ⚠ **Java 25 і анотаційні процесори.** З JDK 23 javac більше не запускає процесори анотацій із classpath (JDK-8321314), тож Lombok, MapStruct і Manifold потрапляють у `maven-compiler-plugin` `annotationProcessorPaths` (прапорець артефакту `annotationProcessor: true`). Порядок: Lombok, `lombok-mapstruct-binding` 0.2.0 (лише разом із MapStruct), процесор MapStruct, Manifold. Lombok додається ще й як compile-залежність (його анотації використовуються в коді).
+- ⚠ **MapStruct 1.6.3 і Java 25** у документації проєкту не згадано → `warnWith [java-25]`; 1.7.0 лише в бета-версіях, не пропонується.
+- ⚠ **Mockito і GreenMail з JUnit 6** проєктами не задокументовано (GreenMail: issue #934; модуля `greenmail-junit6` немає); обидві опції показуються з ⚠ (`warnWith [junit6]`). Запуск Mockito 5.25.0 із JUnit 6.1.3 пройшов, harness-комбо з JUnit 6 теж.
+- 🔵 Mockito 5.25.0 потребує Java 11; на Java 21+ потрібен `-javaagent` (інакше попередження про динамічне підключення). Прихована опція `mockito-junit` (`mockito-junit-jupiter`, лише JUnit 5 і JUnit 6) додається автоматично.
+- 🔵 ClassGraph: 6.x зібрано під байткод 25, 5.x — під 17, тому одна опція має два варіанти, що вибираються за Java (як розподіл JUnit 5 / 6 в `allure`). 6.0.3 і 5.0.3 (2026-12-04) не взято.
+- 🔵 Reflections 0.10.2: останній реліз 2021-10-25 (понад 5 років тому), останній коміт 2023-06-15; `status: deprecated` (G13), ліцензія WTFPL і Apache-2.0. Tooltip у кроці 14 виправлено з «> 4 роки» на «понад 5 років».
+- 🔵 Хмарні SDK: AWS (`bom` + `s3`), Azure (`azure-sdk-bom` + `azure-storage-blob`, розв'язується в 12.37.2), Google Cloud (`libraries-bom` + `google-cloud-storage`), MinIO 9.0.4. Разом три SDK дають 181 артефакт і 21 помилку збіжності, плюс netty 4.1 і 4.2 одночасно.
+- 🔵 Закріплення збіжності (`managedOnly`) у плані 3d2 копіюють наявні значення: guava 33.8.0-jre, error_prone_annotations 2.53.0, commons-lang3 3.22.0, commons-io 2.22.0, commons-codec 1.23.0, slf4j-api 2.0.20, lombok 1.18.48. Нові: Bouncy Castle 1.87 (`bcprov`, `bcpkix`, `bcutil`) у `minio`; `jackson-bom` 2.21.9 в Azure, Google Cloud і MinIO; `netty-bom` 4.2.19.Final в Azure; `opentelemetry-bom` 1.68.0 у Google Cloud; httpclient5 / httpcore5 / httpcore5-h2 в AWS; `jspecify` 1.0.1 в Azure; kotlin-stdlib 2.3.21 і annotations 26.1.0 у MinIO; Commons Logging 1.4.0 у `pdfbox`.
+- ✅ **Рішення R-P1:** запис 3d2 у дорожній карті розділено: 3d2 — лише утиліти кроку 14; 13.3 TMS, крок 16 (патерни) і опція `AGENTS.md` переходять у план **3d3** (замінює R-P2 плану 3d). Ціна помилки: третій план замість більшого.
+- ✅ **Рішення R-P2:** релізи віком один-два дні не беруться (як R-P1 плану 3d, G11): AWS BOM 2.59.16 (не 2.60.0), libraries-bom 26.94.0 (не 26.95.0), ClassGraph 6.0.2 / 5.0.2 (не .3). Ціна помилки: підвищення каталогу при наступній перевірці G9.
+- ✅ **Рішення R-P3:** один хмарний SDK на проєкт: `aws-sdk`, `azure-sdk`, `google-cloud` попарно `conflictsWith`. `minio` поєднується з будь-яким. Ціна помилки: пізніше — завдання «мультихмара» із закріпленнями netty й jackson.
+- ✅ **Рішення R-P4:** майстер отримав заголовки груп (`groups` кроку, `group` опції) замість 25 пласких карток. Ціна помилки: одне необов'язкове поле схеми, яким ніхто не користується.
+- ✅ **Рішення R-P5:** Lombok — compile-залежність (закріплення `extentreports` має scope compile, scope мають збігатися) плюс шлях процесора. Ціна помилки: jar Lombok у runtime classpath (нешкідливо).
+- ✅ **Рішення R-P6:** три зниження закріплень вирішуються підвищенням наявного закріплення до найвищого запитаного значення, якщо комбо лишаються зеленими: `commons-logging` 1.3.5 → 1.4.0 (`spring-di`, `spring-jdbc`); `jakarta.activation-api` 2.1.1 → 2.1.4 (`hibernate`, лише варіант `previous`); пара `google-cloud` + `webdrivermanager` спершу планувалась як `conflictsWith` (скасовано — див. рішення під час виконання, завдання 6). Ціна помилки: ще одна вимкнена пара.
+- ✅ **Рішення R-P7:** агент Mockito — `-javaagent` у Surefire `argLine` поруч з агентом AspectJ, на кожній Java (до 21 нешкідливо). Механізм змінено — див. рішення під час виконання, завдання 4. Ціна помилки: попередження про динамічне підключення на JDK 21+.
+- ✅ **Рішення R-P8:** GreenMail лише з основним артефактом; приклад запускає й зупиняє `GreenMail` у setup і teardown (працює з будь-яким раннером). `angus-mail` і `greenmail` — `conflictsWith` (GreenMail уже приносить `org.eclipse.angus:jakarta.mail`, дублі класів). Ціна помилки: пізніше — опція розширення лише для JUnit 5.
+- ✅ **Рішення R-P9:** ClassGraph — одна опція з двома варіантами за Java (5.0.2 для Java 17/21, 6.0.2 для Java 25). Ціна помилки: 5.x на Java 25 теж міг би працювати, але не задокументовано.
+- ✅ **Рішення R-P10:** Reflections пропонується як deprecated (⚠, G13): без підтримки, але вживана. Tooltip виправлено на «понад 5 років». Ціна помилки: приховати опцію.
+- ✅ **Рішення R-P11:** фрагменти README не компілюються harness, крім опцій із прикладом-тестом (Lombok, MapStruct, Manifold, Mockito); рецензент звіряє кожен фрагмент з офіційною документацією. Ціна помилки: помилка у фрагменті (на рівні документації).
+- ✅ **Рішення (під час виконання, перевірка завдань):** `real-catalog.test.ts` (`SLICE_IDS` і кількість опцій) оновлює кожне завдання, що додає опції, а не лише завдання 8, інакше `npm test` червоний із завдання 2. Ціна помилки: немає (завдання 8 лише перевіряє).
+- ✅ **Рішення (під час виконання, перевірка завдань):** Bouncy Castle-закріплення MinIO (`bcprov`, `bcpkix`, `bcutil` 1.87) додано в завданні 6 разом з `minio`; завдання 7 лише перевіряє їх з реальною опцією `bouncy-castle`. Ціна помилки: одне закріплення в іншому завданні.
+- ✅ **Рішення (під час виконання, завдання 4):** агент Mockito дотримується наявного патерну AspectJ у `pom.ts` (`-javaagent:"${settings.localRepository}/org/mockito/mockito-core/<v>/mockito-core-<v>.jar"`) замість цілі `properties` плагіна `maven-dependency-plugin` з R-P7: один механізм, без нової версії плагіна. Ціна помилки: шлях ламається з нестандартною структурою репозиторію (те саме обмеження вже має AspectJ).
+- ✅ **Рішення (під час виконання, завдання 4):** harness-комбо для варіанта `previous` Hibernate 6.6 неможливе: CLI і harness ніколи не вибирають `previous` (бажана версія не передається в resolve — відомий відкритий пункт); закріплення активації перевіряє модульний тест генератора, що обирає цей варіант напряму. Ціна помилки: пара activation 2.1.4 + Hibernate 6.6 не перевірена під час виконання, доки не з'являться бажані версії.
+- ✅ **Рішення (під час виконання, завдання 6):** перевизначає частину R-P6 про `google-cloud` ↔ `webdrivermanager`: конфлікт скасовано, бо комбо `google-cloud` + Selenium + `webdrivermanager` пройшло harness (імпорт `jackson-bom` 2.21.9 вирівнює annotations на 2.21). Конфлікт лишився б лише з виміряною помилкою Enforcer як причиною. Ціна помилки: ще одна дозволена пара, що не збереться.
+- ✅ **Рішення (під час виконання, завдання 9):** `StrictHostKeyChecking` у JSch за замовчуванням — `ask` (перевірено за вихідним кодом mwiede/jsch: `config.put("StrictHostKeyChecking", "ask")` у `JSch.java`); без `UserInfo` невідомий хост відхиляється. Текст README виправлено з «`yes` за замовчуванням». Ціна помилки: застаріле формулювання в README.
+- ✅ **Рішення (під час виконання, завдання 9):** у `jsch.yaml` замінено «грудень 2026» на нейтральне «на момент перевірки, див. verifiedAt» (не застаріває). Ціна помилки: немає.
+- ✅ **Рішення (під час виконання, завдання 9):** завдання 9 — лише документація (README, `docs/*.md`, дорожня карта; плюс виправлення тексту JSch); повний harness і e2e не перезапускали: повний harness пройшов на 5f98c91 (90 PASS, 4 SKIP Java 25), e2e — 33/33. Ціна помилки: немає, доки тест не читає файл документації (`npm test` усе одно виконується).
+- 🔵 Нові комбо в harness: `utilities-processors-junit6-single`, `utilities-processors-extent-junit6-single`, `utilities-lombok-testng-java17-multi`, `java25-utilities-processors-single`, `utilities-helpers-junit5-single`, `utilities-helpers-spring-testng-multi`, `utilities-test-tools-junit6-single`, `utilities-mockito-allure-testng-multi`, `utilities-mail-junit5-single`, `utilities-scanning-junit6-single`, `java25-utilities-scanning-single`, `utilities-aws-minio-junit6-single`, `utilities-azure-testng-multi`, `utilities-gcp-junit5-single`, `utilities-gcp-selenium-wdm-junit5-single`, `utilities-security-junit6-multi`, `utilities-all-junit6-single`, `utilities-all-testng-multi`; `defaults-multi` доповнено трьома новими опціями за замовчуванням. Повний harness на 5f98c91: 90 PASS, 4 SKIP (Java 25 локально немає; перевіряє CI).
+- ✅ Старі збережені вибори без нових опцій генерують те саме, що й раніше (нові опції за замовчуванням — лише для нових виборів), окрім позначки версії каталогу; це закріплює тест генератора на виборі епохи 3d.
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення
@@ -436,4 +470,19 @@
 - **HTTP-вкладення лише для REST Assured.** Запити й відповіді додає лише `AllureRestAssured`; OkHttp, Java HttpClient, Retrofit, Karate та Playwright `APIRequestContext` вкладень не мають (R-P18).
 - CLI і застосунок досі не передають бажані версії (version preferences): приховані опції `reportportal-logback` / `reportportal-log4j` не успадковують позначок варіантів `reportportal`.
 - `LoggingSmokeTest`, що змінює `log.level`, потребує ізоляції в паралельних запусках (позначено); `TestLogFileDiscriminator` — власний клас замість `MDCBasedDiscriminator` Logback.
-- TMS-інтеграції (13.3) і решта утиліт кроку 14 — у плані 3d2 (R-P2, R-P10).
+- TMS-інтеграції (13.3), крок 16 (патерни) і опція `AGENTS.md` — у плані 3d3 (R-P1 плану 3d2); решту утиліт кроку 14 виконав план 3d2.
+
+## Відкладені відомі обмеження (план 3d2)
+
+- **MapStruct 1.6.3 на Java 25 не задокументовано** — опція показується з ⚠; 1.7.0 лише в бета-версіях.
+- **Mockito і GreenMail з JUnit 6 не задокументовано** проєктами (⚠); Mockito з JUnit 6.1.3 пройшов harness, GreenMail — через ядро без розширень JUnit.
+- **Один хмарний SDK на проєкт** (R-P3): `aws-sdk`, `azure-sdk`, `google-cloud` попарно несумісні (181 артефакт, 21 помилка збіжності, netty 4.1 і 4.2). `minio` поєднується з будь-яким.
+- **Google Cloud закріплює Jackson 2.21**, імпортуючи `jackson-bom` першим: це може знизити Jackson для інших опцій того самого проєкту (комбо `google-cloud` + Selenium + `webdrivermanager` пройшло harness).
+- **Фрагменти README компілюються лише для чотирьох опцій із прикладом-тестом** (Lombok, MapStruct, Manifold, Mockito); решта (R-P11) звіряються з документацією вручну.
+- **Утримані релізи** (R-P2): AWS BOM 2.60.0, libraries-bom 26.95.0, ClassGraph 6.0.3 / 5.0.3 — наступна перевірка G9.
+- **Java 25 лише в CI.** Локально JDK 25 немає, harness пропускає комбо Java 25 (4 SKIP); `java25-utilities-*` і ClassGraph 6 перевіряє лише CI на PR.
+- **MinIO несе закріплення Bouncy Castle** (`bcprov`, `bcpkix`, `bcutil` 1.87) завжди, а не лише з опцією `bouncy-castle`.
+- **Hibernate 6.6 (`previous`) не покрито harness:** CLI ніколи не вибирає варіант `previous` (бажана версія не передається в resolve); закріплення activation 2.1.4 перевіряє лише модульний тест.
+- **`has.utilities` — жорстко закодований список id** у `packages/generator/src/generate.ts` (нову утиліту з прикладом-тестом треба додати туди вручну).
+- **Агент Mockito** пише шлях до jar за `${settings.localRepository}` (як AspectJ): з нестандартною структурою репозиторію шлях ламається.
+- Дрібні відкладені зауваження: рядок README про Angus і активацію діє лише для Hibernate 6.6; Mockito без інших опцій окремо не запускали; у фрагменті Mockito сирий `mock(List.class)`; GreenMail із slf4j 1.7.36 без закріплення і з Log4j 2 не перевірено; `conflictsWith` односторонній; тест README хмар без перевірки відсутності літералів хостів; слабкі перевірки summary для `surefire-rerun` і `aws-sdk`; у `google-cloud` формулювання «works with Selenium or Selenide» точніше для Selenium (Selenide перевірено лише без WDM); немає перевірки дубльованих id груп; набір TestNG без e2e.
