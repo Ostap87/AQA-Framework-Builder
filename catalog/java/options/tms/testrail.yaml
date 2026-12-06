@@ -1,0 +1,54 @@
+id: testrail
+step: tms
+name: TestRail
+summary:
+  en: >-
+    Sends the JUnit XML results of every run to TestRail with the official TestRail CLI (trcli). The project gets no
+    extra dependency; with GitHub Actions the workflow uploads the results once the TESTRAIL_API_KEY secret exists, and
+    the README shows the same command for any other CI.
+  uk: >-
+    Надсилає JUnit XML-результати кожного запуску в TestRail офіційним TestRail CLI (trcli). Проєкт не отримує
+    додаткових залежностей; з GitHub Actions workflow завантажує результати, щойно з'явиться секрет
+    TESTRAIL_API_KEY, а README показує ту саму команду для будь-якого іншого CI.
+details:
+  en: >-
+    Why chosen: TestRail is a long-established test management system, hosted or on-premises, and Gurock's trcli
+    (Python, version 1.16.0, MPL-2.0) is its documented way to import JUnit XML. trcli parse_junit reads the
+    target/surefire-reports/TEST-*.xml files of every module (a quoted glob), creates a test run and adds the results;
+    a test is matched to a TestRail case by a case id prefix such as C123_ in its method name (--case-matcher name), and unmatched
+    tests are added as new cases. The generated workflow installs Python and trcli only for this step. The
+    @DisplayName of a JUnit test reaching the XML name is NOT VERIFIED, so put the case id into the method name. Pricing:
+    TestRail is paid per user (Cloud or Server); trcli is free. When not: your team uses another test management system,
+    or you cannot run Python in CI.
+  uk: >-
+    Чому обирають: TestRail — давно усталена система керування тестами, хмарна або власного розгортання, а trcli від
+    Gurock (Python, версія 1.16.0, MPL-2.0) — її задокументований спосіб імпорту JUnit XML. trcli parse_junit читає
+    файли target/surefire-reports/TEST-*.xml усіх модулів (glob у лапках), створює тестовий запуск і додає
+    результати; тест зіставляється з кейсом TestRail за префіксом ідентифікатора на кшталт C123_ у назві методу
+    (--case-matcher name), а незіставлені тести додаються як нові кейси. Згенерований workflow встановлює Python і trcli лише для
+    цього кроку. Чи потрапляє @DisplayName тесту JUnit у назву в XML, НЕ ПЕРЕВІРЕНО, тож пишіть ідентифікатор кейса в
+    назві методу. Ціна: TestRail платний за користувача (Cloud або Server); trcli безкоштовний. Коли не підходить:
+    команда використовує іншу систему керування тестами або ви не можете запускати Python у CI.
+status: active
+pricing:
+  model: paid
+  note:
+    en: TestRail is paid per user; the trcli upload tool is free (MPL-2.0).
+    uk: TestRail платний за користувача; інструмент завантаження trcli безкоштовний (MPL-2.0).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted or on-premises TestRail; the CI step runs the free trcli (MPL-2.0).
+    uk: TestRail хмарний або власного розгортання; крок CI запускає безкоштовний trcli (MPL-2.0).
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://pypi.org/project/trcli/
+  - https://github.com/gurock/trcli
+  - https://www.testrail.com/pricing/
+docsUrl: https://github.com/gurock/trcli

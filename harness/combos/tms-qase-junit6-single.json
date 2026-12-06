@@ -1,0 +1,57 @@
+{
+  "project": {
+    "name": "Qase JUnit6",
+    "artifactId": "tms-qase-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tmsqasejunit6single",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Qase reporter with Lombok and Allure on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility"
+    ],
+    "tms": [
+      "qase"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 28,
+    "smokeTestsMax": 28
+  }
+}

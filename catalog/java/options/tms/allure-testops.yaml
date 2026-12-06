@@ -1,0 +1,60 @@
+id: allure-testops
+step: tms
+name: Allure TestOps
+summary:
+  en: >-
+    Streams the Allure results of every run to Allure TestOps with allurectl. The project gets no extra dependency; with
+    GitHub Actions the workflow wraps the test run in allurectl watch once the ALLURE_TOKEN secret exists, and the README
+    shows the same command for any other CI.
+  uk: >-
+    Передає Allure-результати кожного запуску в Allure TestOps за допомогою allurectl. Проєкт не отримує додаткових
+    залежностей; з GitHub Actions workflow обгортає запуск тестів в allurectl watch, щойно з'явиться секрет
+    ALLURE_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
+details:
+  en: >-
+    Why chosen: Allure TestOps is the test management system built on Allure results, so a project that already writes
+    them (Allure Report 2 or 3 on any runner, Cucumber and Serenity BDD included) needs no new library. allurectl 2.24.3
+    (a single binary from the allurectl GitHub releases) runs the tests as allurectl watch -- ./mvnw test and uploads
+    target/allure-results while they run; ALLURE_ENDPOINT, ALLURE_PROJECT_ID and ALLURE_TOKEN come from CI variables
+    and secrets. Tests are linked to TestOps cases by the Allure @AllureId annotation or by their full name. Pricing:
+    Allure TestOps is paid (cloud or on-premises, per user); allurectl and Allure Report are free. When not: you do not
+    use Allure Report, or your team uses another test management system.
+  uk: >-
+    Чому обирають: Allure TestOps — система керування тестами, побудована на результатах Allure, тож проєкту, який уже
+    їх пише (Allure Report 2 або 3 на будь-якому раннері, зокрема Cucumber і Serenity BDD), не потрібна нова
+    бібліотека. allurectl 2.24.3 (один бінарний файл із релізів allurectl на GitHub) запускає тести як allurectl
+    watch -- ./mvnw test і завантажує target/allure-results під час виконання; ALLURE_ENDPOINT, ALLURE_PROJECT_ID і
+    ALLURE_TOKEN беруться зі змінних і секретів CI. Тести пов'язуються з кейсами TestOps анотацією Allure @AllureId
+    або повною назвою. Ціна: Allure TestOps платний (хмара або власне розгортання, за користувача); allurectl і
+    Allure Report безкоштовні. Коли не підходить: ви не використовуєте Allure Report або команда працює з іншою
+    системою керування тестами.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Allure TestOps is paid per user (cloud or on-premises); allurectl is free.
+    uk: Allure TestOps платний за користувача (хмара або власне розгортання); allurectl безкоштовний.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted or on-premises Allure TestOps by Qameta Software; the project only runs the allurectl client.
+    uk: Allure TestOps від Qameta Software, хмарний або власного розгортання; проєкт лише запускає клієнт allurectl.
+constraints:
+  - type: requiresAnyOf
+    options: [allure, allure3]
+    reason:
+      en: Allure TestOps reads Allure results; select Allure Report on the Reports step.
+      uk: Allure TestOps читає результати Allure; оберіть Allure Report на кроці «Звіти».
+    fixStep: reports
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://github.com/allure-framework/allurectl/releases
+  - https://docs.qameta.io/allure-testops/ecosystem/allurectl/
+  - https://qameta.io/pricing
+docsUrl: https://docs.qameta.io/allure-testops/ecosystem/allurectl/

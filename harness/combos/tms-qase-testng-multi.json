@@ -1,0 +1,58 @@
+{
+  "project": {
+    "name": "Qase TestNG",
+    "artifactId": "tms-qase-testng-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tmsqasetestngmulti",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Qase reporter on TestNG with Playwright and REST Assured in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "datafaker"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "commons-lang3"
+    ],
+    "tms": [
+      "qase"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 79,
+    "smokeTestsMax": 79
+  }
+}

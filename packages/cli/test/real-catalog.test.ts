@@ -9,6 +9,7 @@ const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java'
 const SLICE_IDS = [
   'allure',
   'allure-cucumber',
+  'allure-testops',
   'allure3',
   'angus-mail',
   'aspectj',
@@ -94,6 +95,7 @@ const SLICE_IDS = [
   'playwright',
   'playwright-api',
   'postgresql',
+  'qase',
   'reflections',
   'reportportal',
   'reportportal-log4j',
@@ -120,9 +122,12 @@ const SLICE_IDS = [
   'testcontainers-postgresql',
   'testng',
   'testng-retry',
+  'testrail',
   'truth',
   'typesafe-config',
   'webdrivermanager',
+  'xray',
+  'zephyr-scale',
 ];
 
 describe('real java catalog slice', () => {
@@ -132,7 +137,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 114 slice options', async () => {
+  it('contains exactly the 119 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -161,9 +166,10 @@ describe('real java catalog slice', () => {
       ['logging', 'single', false],
       ['reports', 'multi', false],
       ['utilities', 'multi', false],
+      ['tms', 'single', false],
       ['ci', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.7');
+    expect(catalog.catalogVersion).toBe('2026.12.8');
     expect(catalog.language).toBe('java');
   });
 
@@ -204,7 +210,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
-      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['utilities', 12], ['ci', 13],
+      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['utilities', 12], ['tms', 13], ['ci', 15],
     ]);
   });
 
@@ -319,8 +325,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest); not generated.
-      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest']);
+      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {

@@ -1,0 +1,89 @@
+id: xray
+step: tms
+name: Xray
+summary:
+  en: >-
+    The Xray JUnit extensions, which write an Xray-enhanced JUnit XML report to target/xray-reports, and an example test
+    linked to an Xray test and a requirement. Nothing is sent during the run; with GitHub Actions the workflow imports the
+    report into Xray Cloud once the XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets exist.
+  uk: >-
+    Розширення Xray для JUnit, що пишуть розширений JUnit XML-звіт для Xray у target/xray-reports, і приклад тесту,
+    пов'язаного з тестом Xray та вимогою. Під час запуску нічого не надсилається; з GitHub Actions workflow
+    імпортує звіт у Xray Cloud, щойно з'являться секрети XRAY_CLIENT_ID і XRAY_CLIENT_SECRET.
+details:
+  en: >-
+    Why chosen: Xray is the most used test management app for Jira; issues, tests and executions live next to the
+    team's Jira tickets. The project holds xray-junit-extensions (1.1.0 for JUnit 6, 0.12.0 for JUnit 5; EPL-2.0, test
+    scope). Its listener is registered in src/test/resources/META-INF/services and writes one XML report per test module
+    to target/xray-reports; @XrayTest and @Requirement link a test to Jira issue keys. The report is imported by the
+    xray-maven-plugin 0.11.3 goal import-results, which the generated GitHub Actions workflow runs by its coordinates
+    after the tests (it is not part of the POM, so offline builds never need it); without GitHub Actions run the same
+    command from the README. Xray Server/Data Center needs xray.jiraBaseUrl and a personal access token instead of the
+    cloud client id and secret. Pricing: the libraries are free; Xray is a paid Jira app, priced by the number of Jira
+    users. When not: you use TestNG (the Xray TestNG extension pulls JUnit 4, so use Zephyr Scale or
+    TestRail), Cucumber or Serenity BDD, or your team does not use Jira.
+  uk: >-
+    Чому обирають: Xray — найпоширеніший застосунок керування тестами для Jira; тести й прогони зберігаються поруч
+    із задачами команди в Jira. Проєкт містить xray-junit-extensions (1.1.0 для JUnit 6, 0.12.0 для JUnit 5; EPL-2.0,
+    область видимості test). Його слухач зареєстровано в src/test/resources/META-INF/services, і він пише по одному
+    XML-звіту на кожен тестовий модуль у target/xray-reports; @XrayTest і @Requirement пов'язують тест із ключами
+    задач Jira. Звіт імпортує ціль import-results плагіна xray-maven-plugin 0.11.3, яку згенерований workflow GitHub
+    Actions запускає за координатами після тестів (у POM його немає, тож офлайн-збірці він не потрібен); без GitHub
+    Actions виконайте ту саму команду з README. Xray Server/Data Center потребує xray.jiraBaseUrl і персонального
+    токена замість хмарних client id і secret. Ціна: бібліотеки безкоштовні; Xray — платний застосунок Jira, ціна якого
+    залежить від кількості користувачів Jira. Коли не підходить: ви використовуєте TestNG
+    (розширення Xray для TestNG тягне JUnit 4, тож оберіть Zephyr Scale або TestRail), Cucumber чи Serenity BDD, або
+    команда не працює з Jira.
+status: active
+pricing:
+  model: paid
+  note:
+    en: The libraries are free (EPL-2.0); Xray is a paid Jira app, priced by the number of Jira users.
+    uk: Бібліотеки безкоштовні (EPL-2.0); Xray — платний застосунок Jira, ціна якого залежить від кількості користувачів Jira.
+license:
+  spdx: EPL-2.0
+  note:
+    en: Licence of the JUnit extensions; the Xray service itself is proprietary.
+    uk: Ліцензія розширень JUnit; сам сервіс Xray пропрієтарний.
+constraints:
+  - type: requiresAnyOf
+    options: [junit5, junit6]
+    reason:
+      en: The Xray JUnit extensions need JUnit 5 or JUnit 6; the Xray TestNG extension pulls JUnit 4, so with TestNG use Zephyr Scale or TestRail.
+      uk: Розширення Xray для JUnit потребують JUnit 5 або JUnit 6; розширення Xray для TestNG тягне JUnit 4, тож із TestNG оберіть Zephyr Scale або TestRail.
+    fixStep: runner
+    alternatives: [zephyr-scale, testrail]
+  - type: conflictsWith
+    options: [cucumber, serenity]
+    reason:
+      en: The generated Xray set-up links classic JUnit tests; Cucumber and Serenity BDD scenarios are imported to Xray as Cucumber results instead, which this option does not set up. Use Zephyr Scale or TestRail, which read the JUnit XML of any run.
+      uk: Згенероване налаштування Xray пов'язує класичні тести JUnit; сценарії Cucumber і Serenity BDD імпортуються в Xray як результати Cucumber, чого ця опція не налаштовує. Оберіть Zephyr Scale або TestRail, які читають JUnit XML будь-якого запуску.
+    fixStep: approach
+    alternatives: [zephyr-scale, testrail]
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.1.0
+    requiresAnyOf: [junit6]
+    artifacts:
+      - groupId: app.getxray
+        artifactId: xray-junit-extensions
+        scope: test
+  - label: current
+    version: 0.12.0
+    requiresAnyOf: [junit5]
+    artifacts:
+      - groupId: app.getxray
+        artifactId: xray-junit-extensions
+        scope: test
+templates:
+  - tms-xray
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/app/getxray/xray-junit-extensions/maven-metadata.xml
+  - https://repo1.maven.org/maven2/app/getxray/xray-maven-plugin/maven-metadata.xml
+  - https://github.com/Xray-App/xray-junit-extensions
+  - https://github.com/Xray-App/xray-maven-plugin
+  - https://www.getxray.app/pricing
+docsUrl: https://github.com/Xray-App/xray-junit-extensions

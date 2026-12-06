@@ -1,0 +1,55 @@
+id: zephyr-scale
+step: tms
+name: Zephyr Scale
+summary:
+  en: >-
+    Sends the JUnit XML results of every run to Zephyr Scale Cloud through its REST API. The project gets no extra
+    dependency; with GitHub Actions the workflow uploads the results once the ZEPHYR_TOKEN secret exists, and the README
+    shows the same command for any other CI.
+  uk: >-
+    Надсилає JUnit XML-результати кожного запуску в Zephyr Scale Cloud через його REST API. Проєкт не отримує
+    додаткових залежностей; з GitHub Actions workflow завантажує результати, щойно з'явиться секрет ZEPHYR_TOKEN, а
+    README показує ту саму команду для будь-якого іншого CI.
+details:
+  en: >-
+    Why chosen: Zephyr Scale is a widely used test management app for Jira; its Cloud API accepts the JUnit XML that
+    Surefire already writes, so it works with every runner and approach, including Cucumber and Serenity BDD. A test is
+    linked to a Zephyr test case by the case key at the start of its method name (for example PROJ_T12_userCanLogIn),
+    and unlinked tests can be created automatically (autoCreateTestCases=true). The upload is one call:
+    POST https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=... with a zip of the
+    target/surefire-reports/TEST-*.xml files of every module and the API access token as a Bearer token. The Zephyr
+    Scale Java listener is not used, because it supports JUnit 4 only. Zephyr Scale Data Center is not set up
+    (its API differs). Pricing: Zephyr Scale is a paid Jira app, priced by the number of Jira users. When
+    not: your team does not use Jira, or uses Zephyr Essential (formerly Squad), which has a different API.
+  uk: >-
+    Чому обирають: Zephyr Scale — поширений застосунок керування тестами для Jira; його Cloud API приймає JUnit XML,
+    який Surefire уже пише, тож він працює з будь-яким раннером і підходом, зокрема з Cucumber і Serenity BDD. Тест
+    пов'язується з тест-кейсом Zephyr ключем кейса на початку назви методу (наприклад, PROJ_T12_userCanLogIn), а
+    непов'язані тести можуть створюватися автоматично (autoCreateTestCases=true). Завантаження — один виклик:
+    POST https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=... з zip-архівом файлів
+    target/surefire-reports/TEST-*.xml усіх модулів і токеном доступу до API як Bearer-токеном. Java-слухач Zephyr
+    Scale не використовується, бо він підтримує лише JUnit 4. Zephyr Scale Data Center не налаштовується (його API
+    інший). Ціна: Zephyr Scale — платний застосунок Jira, ціна якого залежить від кількості користувачів Jira. Коли не
+    підходить: команда не працює з Jira або використовує Zephyr Essential (колишній Squad), що має інший API.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid Jira app, priced by the number of Jira users; the generated upload step is part of your project.
+    uk: Платний застосунок Jira, ціна залежить від кількості користувачів Jira; згенерований крок завантаження належить вашому проєкту.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted SmartBear service; the project only calls its REST API.
+    uk: Хмарний сервіс SmartBear; проєкт лише викликає його REST API.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://support.smartbear.com/zephyr-scale-cloud/api-docs/
+  - https://support.smartbear.com/zephyr-scale-cloud/docs/en/test-automation/test-automation-with-junit.html
+docsUrl: https://support.smartbear.com/zephyr-scale-cloud/api-docs/

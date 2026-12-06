@@ -1,0 +1,49 @@
+package {{project.basePackage}}.tests.reporting;
+
+{{#if has.jupiter}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{else}}
+import static org.testng.Assert.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import io.qase.commons.annotation.QaseId;
+import io.qase.commons.annotation.QaseTitle;
+{{#if has.jupiter}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{else}}
+import org.testng.annotations.Test;
+{{/if}}
+
+/**
+ * Shows how a test is linked to a Qase case: {@code @QaseId} names the case (replace 1 with a case id of your
+ * project) and {@code @QaseTitle} the title Qase shows. Qase is off unless {@code QASE_MODE=testops} is set, together
+ * with {@code QASE_TESTOPS_PROJECT} and {@code QASE_TESTOPS_API_TOKEN}; see the README section "Test management".
+ */
+{{#if has.jupiter}}
+@Tag("smoke")
+@DisplayName("Qase linked example")
+class QaseLinkedTest {
+
+    @Test
+    @QaseId(1)
+    @QaseTitle("Generated ids carry the run id")
+    @DisplayName("a test linked to a Qase case runs like any other test")
+    void linkedTestRuns() {
+        assertTrue(TestDataFactory.uniqueId("qase").startsWith(RunId.value() + "-qase-"));
+    }
+}
+{{else}}
+public class QaseLinkedTest {
+
+    @Test(groups = "smoke", description = "a test linked to a Qase case runs like any other test")
+    @QaseId(1)
+    @QaseTitle("Generated ids carry the run id")
+    public void linkedTestRuns() {
+        assertTrue(TestDataFactory.uniqueId("qase").startsWith(RunId.value() + "-qase-"));
+    }
+}
+{{/if}}

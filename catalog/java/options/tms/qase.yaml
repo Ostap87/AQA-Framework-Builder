@@ -1,0 +1,112 @@
+id: qase
+step: tms
+name: Qase
+summary:
+  en: >-
+    The Qase reporter for JUnit or TestNG and an example test linked to a Qase case with @QaseId. Reporting is off by
+    default (Qase mode off), so every test runs without a server; set QASE_MODE=testops, QASE_TESTOPS_PROJECT and
+    QASE_TESTOPS_API_TOKEN to send results to your Qase project.
+  uk: >-
+    Репортер Qase для JUnit або TestNG і приклад тесту, пов'язаного з кейсом Qase через @QaseId. Звітування за
+    замовчуванням вимкнено (режим Qase off), тож тести працюють без сервера; щоб надсилати результати у ваш
+    проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і QASE_TESTOPS_API_TOKEN.
+details:
+  en: >-
+    Why chosen: Qase is a hosted test management system whose reporter sends every test result to a test run while
+    the tests execute, and creates missing cases from the test titles. The project holds qase-junit5-reporter 4.1.67
+    (JUnit 5 and JUnit 6; the generated junit-platform.properties switches on extension autodetection, which the
+    reporter needs) or qase-testng-reporter 4.1.67 (TestNG), both Apache-2.0 and in test scope. Qase reads its settings
+    from QASE_* environment variables or -DQASE_* system properties (the lowercase -Dqase.* form is ignored); its
+    built-in default mode is off, so no configuration file is generated and no secret is stored in the project. The
+    reporter brings Lombok 1.18.34 and org.json 20231013 at compile scope; the project pins them to Lombok 1.18.48 and
+    org.json 20260814 (the old org.json has CVE-2023-5072). Pricing: the reporter is free; the Qase service has a free
+    plan for small teams and paid plans per user. When not: you use Cucumber (the Qase Cucumber 7 reporter breaks
+    Cucumber 8 runs even when Qase is off) or Serenity BDD (no Qase reporter), or your team uses another test
+    management system.
+  uk: >-
+    Чому обирають: Qase — хмарна система керування тестами, чий репортер надсилає результат кожного тесту в тестовий
+    запуск під час виконання й створює відсутні кейси за назвами тестів. Проєкт містить qase-junit5-reporter 4.1.67
+    (JUnit 5 і JUnit 6; згенерований junit-platform.properties вмикає автовиявлення розширень, яке потрібне
+    репортеру) або qase-testng-reporter 4.1.67 (TestNG), обидва Apache-2.0 і з областю видимості test. Qase читає
+    налаштування зі змінних середовища QASE_* або системних властивостей -DQASE_* (форма -Dqase.* у нижньому
+    регістрі ігнорується); вбудований режим за замовчуванням — off, тож файл конфігурації не генерується й жоден
+    секрет не зберігається в проєкті. Репортер приносить Lombok 1.18.34 і org.json 20231013 з областю compile;
+    проєкт фіксує їх на Lombok 1.18.48 і org.json 20260814 (стара org.json має CVE-2023-5072). Ціна: репортер
+    безкоштовний; сервіс Qase має безкоштовний план для малих команд і платні плани за користувача. Коли не
+    підходить: ви використовуєте Cucumber (репортер Qase для Cucumber 7 ламає запуски Cucumber 8 навіть із
+    вимкненим Qase) або Serenity BDD (репортера Qase немає), або команда працює з іншою системою керування тестами.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The reporter is free (Apache-2.0); the Qase service has a free plan and paid per-user plans.
+    uk: Репортер безкоштовний (Apache-2.0); сервіс Qase має безкоштовний план і платні плани за користувача.
+license:
+  spdx: Apache-2.0
+  note:
+    en: Licence of the reporter library; the Qase service itself is proprietary.
+    uk: Ліцензія бібліотеки-репортера; сам сервіс Qase пропрієтарний.
+constraints:
+  - type: requiresAnyOf
+    options: [junit5, junit6, testng]
+    reason:
+      en: Qase has reporters for JUnit 5/6 and TestNG; select one of these runners.
+      uk: Qase має репортери для JUnit 5/6 і TestNG; оберіть один із цих раннерів.
+    fixStep: runner
+  - type: conflictsWith
+    options: [cucumber, serenity]
+    reason:
+      en: The Qase Cucumber reporter supports Cucumber 7 only and breaks Cucumber 8 runs even with Qase off, and Serenity BDD has no Qase reporter; use Allure TestOps, or the classic approach.
+      uk: Репортер Qase для Cucumber підтримує лише Cucumber 7 і ламає запуски Cucumber 8 навіть із вимкненим Qase, а для Serenity BDD репортера Qase немає; скористайтеся Allure TestOps або класичним підходом.
+    fixStep: approach
+    alternatives: [allure-testops]
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 4.1.67
+    requiresAnyOf: [junit5, junit6]
+    artifacts:
+      - groupId: io.qase
+        artifactId: qase-junit5-reporter
+        scope: test
+      # The reporter brings Lombok 1.18.34 at compile scope; the pin (managedOnly) is the catalog's Lombok 1.18.48, the
+      # same version and scope as the lombok option and the extentreports pin.
+      - groupId: org.projectlombok
+        artifactId: lombok
+        version: 1.18.48
+        scope: compile
+        managedOnly: true
+      # The reporter brings org.json 20231013 (CVE-2023-5072); the pin (managedOnly) moves it to 20260814.
+      - groupId: org.json
+        artifactId: json
+        version: "20260814"
+        scope: compile
+        managedOnly: true
+  - label: current
+    version: 4.1.67
+    requiresAnyOf: [testng]
+    artifacts:
+      - groupId: io.qase
+        artifactId: qase-testng-reporter
+        scope: test
+      - groupId: org.projectlombok
+        artifactId: lombok
+        version: 1.18.48
+        scope: compile
+        managedOnly: true
+      - groupId: org.json
+        artifactId: json
+        version: "20260814"
+        scope: compile
+        managedOnly: true
+templates:
+  - tms-qase
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/qase/qase-junit5-reporter/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qase/qase-testng-reporter/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/json/json/maven-metadata.xml
+  - https://github.com/qase-tms/qase-java
+  - https://qase.io/pricing
+docsUrl: https://github.com/qase-tms/qase-java

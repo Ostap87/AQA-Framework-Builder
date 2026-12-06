@@ -41,7 +41,7 @@ Every allowed combination still builds, passes smoke offline (every TMS stays sw
 
 | Option id | Step | Variants / artifacts | Scope, depth, notes |
 |---|---|---|---|
-| `qase` | tms | **4.1.67** `io.qase:qase-junit5-reporter`, requiresAnyOf `[junit5, junit6]`. **4.1.67** `io.qase:qase-testng-reporter`, requiresAnyOf `[testng]`. | test, wired. Released 2026-11-30 (6 days, not held back). Pins (managedOnly): `org.projectlombok:lombok` 1.18.48 compile (same as the existing pin; Qase brings 1.18.34 compile) and `org.json:json` 20260814 (Qase brings 20231013, which has CVE-2023-5072). The remaining pins are measured by the harness (Task 2). Apache-2.0. Qase reads only `QASE_*` env and `-Dqase.*`; `qase.config.json` keeps `mode: off`. |
+| `qase` | tms | **4.1.67** `io.qase:qase-junit5-reporter`, requiresAnyOf `[junit5, junit6]`. **4.1.67** `io.qase:qase-testng-reporter`, requiresAnyOf `[testng]`. | test, wired. Released 2026-11-30 (6 days, not held back). Pins (managedOnly): `org.projectlombok:lombok` 1.18.48 compile (same as the existing pin; Qase brings 1.18.34 compile) and `org.json:json` 20260814 (Qase brings 20231013, which has CVE-2023-5072). The remaining pins are measured by the harness (Task 2). Apache-2.0. Qase reads `QASE_*` env (and `-DQASE_*`, not `-Dqase.*`); its built-in default is `mode=off`, so no `qase.config.json` is generated (placeholder interpolation in that file is NOT VERIFIED; research R-P4). |
 | `xray` | tms | **1.1.0** `app.getxray:xray-junit-extensions`, requiresAnyOf `[junit6]`. **0.12.0**, requiresAnyOf `[junit5]`. | test, wired. 1.1.0 released 2026-10-15. Upload: `app.getxray:xray-maven-plugin` **0.11.3** (2026-03-20), CI only. Annotations `app.getxray.xray.junit.customjunitxml.annotations.{XrayTest,Requirement}` (checked in both jars). EPL-2.0. |
 | `zephyr-scale` | tms | none | wired (CI upload). The Zephyr Scale Cloud REST API `POST /v2/automations/executions/junit` with a zip of Surefire XML. Proprietary SaaS. |
 | `testrail` | tms | none | wired (CI upload). `trcli` **1.16.0** (PyPI, 2026-10-30), `parse_junit` with a quoted glob (README "Using Glob Patterns"). Proprietary SaaS. |
@@ -72,7 +72,7 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
 - **Generated projects:**
   - English only, no secrets, no real hosts.
   - TMS credentials come from environment variables or CI secrets only.
-  - Every TMS is off by default: Qase `mode: off`, the Xray report is written locally only, and the CI steps are guarded by their secret.
+  - Every TMS is off by default: Qase's built-in `mode=off`, the Xray report is written locally only, and the CI steps are guarded by their secret.
   - Layers stay `tests → steps → pages / api / db → core`.
 - **Quality bar:**
   - Every harness combo passes `mvnw test -Psmoke -Denv=dev` offline, including the enforcer.
@@ -139,7 +139,7 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
 ## Review Focus
 
 1. **Off by default.** No TMS option may reach the network in `mvnw test -Psmoke`:
-   - Qase `mode: off`;
+   - Qase's built-in `mode=off`;
    - the Xray listener only writes XML;
    - no upload plugin is in the POM.
 
@@ -166,15 +166,14 @@ CI actions reused from the existing workflow: `actions/checkout@v7`, `actions/se
   - A 3d2-era selection (`harness/combos/utilities-processors-extent-junit6-single.json`) generates the same paths as before.
 - [ ] **Step 2:** Add the step YAMLs ("Test management" / "Управління тестами"; "Patterns & architecture" / "Патерни та архітектура"), the CI order and the version.
 - [ ] **Step 3:** `npm test`, `npm run typecheck`.
-- [ ] **Step 4:** Commit `feat(catalog): test management and patterns steps; catalog 2026.12.8`.
+- [ ] **Step 4:** Commit together with Task 2 (`real-catalog.test.ts` requires every step file to be backed by an option, so the `tms` step lands with `qase`; the `patterns` step lands with Task 5).
 
 ### Task 2: Qase reporter (JUnit 5/6, TestNG)
 
 **Files:**
 - Create:
   - `catalog/java/options/tms/qase.yaml`;
-  - `templates/java/tms-qase/src/test/resources/qase.config.json.hbs`;
-  - `templates/java/tms-qase/src/test/java/{{packagePath}}/tests/reporting/QaseConfigTest.java.hbs` (`@QaseId(1)` test that asserts the config file keeps `mode` off; JUnit and TestNG branches).
+  - `templates/java/tms-qase/src/test/java/{{packagePath}}/tests/reporting/QaseLinkedTest.java.hbs` (a `@QaseId(1)` / `@QaseTitle` example; JUnit and TestNG branches).
 - Modify:
   - `templates/java/runner-jupiter/src/test/resources/junit-platform.properties.hbs` (autodetection under `has.qase`);
   - `packages/generator/src/generate.ts` (`tms` flag).

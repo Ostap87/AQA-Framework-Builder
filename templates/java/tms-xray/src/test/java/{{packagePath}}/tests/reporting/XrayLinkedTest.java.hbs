@@ -1,0 +1,29 @@
+package {{project.basePackage}}.tests.reporting;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory;
+import app.getxray.xray.junit.customjunitxml.annotations.Requirement;
+import app.getxray.xray.junit.customjunitxml.annotations.XrayTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Shows how a test is linked to Xray: {@code @XrayTest} names the Xray test issue and {@code @Requirement} the story it
+ * covers (replace DEMO-1 and DEMO-2 with issue keys of your Jira project). The keys end up in
+ * target/xray-reports/TEST-xray.xml, which the import step sends to Xray; see the README section "Test management".
+ */
+@Tag("smoke")
+@DisplayName("Xray linked example")
+class XrayLinkedTest {
+
+    @Test
+    @XrayTest(key = "DEMO-1")
+    @Requirement("DEMO-2")
+    @DisplayName("a test linked to an Xray test runs like any other test")
+    void linkedTestRuns() {
+        assertTrue(TestDataFactory.uniqueId("xray").startsWith(RunId.value() + "-xray-"));
+    }
+}
