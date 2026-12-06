@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
@@ -37,6 +38,36 @@ async function cliZip(fileBytes: Buffer, artifactId: string): Promise<Buffer> {
     await rm(dir, { recursive: true, force: true });
   }
 }
+
+/** The text of every entry whose path ends with `suffix` (all pom.xml of a multi-module project), read from the central directory. */
+function zipTexts(zip: Buffer, suffix: string): string {
+  let end = zip.length - 22;
+  while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) end--;
+  expect(end, 'ZIP end-of-central-directory record').toBeGreaterThanOrEqual(0);
+  const count = zip.readUInt16LE(end + 10);
+  let offset = zip.readUInt32LE(end + 16);
+  const texts: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const nameLength = zip.readUInt16LE(offset + 28);
+    const extraLength = zip.readUInt16LE(offset + 30);
+    const commentLength = zip.readUInt16LE(offset + 32);
+    const name = zip.toString('utf8', offset + 46, offset + 46 + nameLength);
+    if (name.endsWith(suffix)) {
+      const method = zip.readUInt16LE(offset + 10);
+      const size = zip.readUInt32LE(offset + 20);
+      const local = zip.readUInt32LE(offset + 42);
+      const dataStart = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+      const data = zip.subarray(dataStart, dataStart + size);
+      texts.push((method === 0 ? data : inflateRawSync(data)).toString('utf8'));
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  expect(texts.length, `ZIP entries ${suffix}`).toBeGreaterThan(0);
+  return texts.join('\n');
+}
+
+/** A case-sensitive match of `text` at the start of an accessible name. */
+const startsWith = (text: string): RegExp => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
 /** Clicks an option card (the label covers the whole card) and checks that its input is now checked. */
 async function chooseOption(page: Page, name: string): Promise<void> {
@@ -382,4 +413,63 @@ test('ChainTest carries the deprecation warning, is disabled with JUnit 6 and en
   await chooseOption(page, 'JUnit 5');
   await navButton(page, 'Reports').click();
   await expect(page.getByRole('checkbox', { name: /^ChainTest/ })).toBeEnabled();
+});
+
+test('every compatible utility can be ticked together; the Summary lists them and the ZIP pom.xml carries their artifacts', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Utilities').click();
+  await expect(stepHeading(page)).toHaveText('Utilities');
+
+  // The JUnit 6 set: one cloud SDK (AWS), one mail library (Angus Mail), one retry mechanism (Surefire re-run).
+  // Lombok, Apache Commons Lang3 and Awaitility are ticked by default.
+  const chosen = [
+    { name: 'Guava', artifact: 'guava' },
+    { name: 'Apache Commons IO', artifact: 'commons-io' },
+    { name: 'Apache Commons Text', artifact: 'commons-text' },
+    { name: 'Mockito', artifact: 'mockito-core' },
+    { name: 'jsoup', artifact: 'jsoup' },
+    { name: 'Apache PDFBox', artifact: 'pdfbox' },
+    { name: 'ClassGraph', artifact: 'classgraph' },
+    { name: 'Reflections', artifact: 'reflections' },
+    { name: 'Manifold', artifact: 'manifold-ext-rt' },
+    { name: 'MapStruct', artifact: 'mapstruct' },
+    { name: 'Bouncy Castle', artifact: 'bcprov-jdk18on' },
+    { name: 'Nimbus JOSE + JWT', artifact: 'nimbus-jose-jwt' },
+    { name: 'JSch', artifact: 'jsch' },
+    { name: 'Hibernate Validator', artifact: 'hibernate-validator' },
+    { name: 'MinIO Java SDK', artifact: 'minio' },
+    { name: 'AWS SDK for Java 2 (S3)', artifact: 's3' },
+    { name: 'Angus Mail', artifact: 'angus-mail' },
+    { name: 'Surefire re-run', artifact: '' },
+  ];
+  const cardLabel = (name: string) => page.locator('label.card-label', { has: page.locator('.card-name', { hasText: name }) }).first();
+  for (const { name } of chosen) {
+    await cardLabel(name).click();
+    await expect(page.getByRole('checkbox', { name: startsWith(name) })).toBeChecked();
+  }
+  await expect(page.getByRole('checkbox', { name: /Lombok/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Awaitility/ })).toBeChecked();
+  // The JUnit-only retry options and the other clouds stay unticked (one per project).
+  await expect(page.getByRole('checkbox', { name: /Azure SDK/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Google Cloud Storage/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /GreenMail/ })).toBeDisabled();
+
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  for (const { name, artifact } of chosen) {
+    const row = page.locator('table.summary tr', { has: page.getByRole('rowheader', { name: startsWith(name) }) });
+    await expect(row.first(), name).toBeVisible();
+    if (artifact !== '') await expect(row.first(), name).toContainText(artifact);
+  }
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+
+  // Download the ZIP and read the root pom.xml (every pom.xml in the project).
+  const zipBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pom = zipTexts(zipBytes, 'pom.xml');
+  for (const artifactId of ['guava', 'commons-io', 'commons-text', 'commons-lang3', 'awaitility', 'lombok', 'mockito-core', 'jsoup', 'pdfbox', 'classgraph', 'reflections', 'manifold-ext-rt', 'mapstruct', 'bcprov-jdk18on', 'bcpkix-jdk18on', 'nimbus-jose-jwt', 'jsch', 'hibernate-validator', 'minio', 's3', 'angus-mail']) {
+    expect(pom, artifactId).toContain(`<artifactId>${artifactId}</artifactId>`);
+  }
+  expect(pom).toContain('<rerunFailingTestsCount>2</rerunFailingTestsCount>');
+  expect(pom).not.toContain('<artifactId>azure-storage-blob</artifactId>');
+  expect(pom).not.toContain('<artifactId>google-cloud-storage</artifactId>');
 });

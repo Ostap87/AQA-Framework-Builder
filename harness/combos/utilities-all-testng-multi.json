@@ -1,0 +1,80 @@
+{
+  "project": {
+    "name": "Utilities All Testng Multi",
+    "artifactId": "utilities-all-testng-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.utilitiesalltestngmulti",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Every compatible utility (Google Cloud, MinIO, GreenMail, TestNG retry) on TestNG in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility",
+      "guava",
+      "commons-io",
+      "commons-text",
+      "mockito",
+      "jsoup",
+      "pdfbox",
+      "classgraph",
+      "reflections",
+      "manifold",
+      "mapstruct",
+      "bouncy-castle",
+      "nimbus-jose-jwt",
+      "jsch",
+      "hibernate-validator",
+      "minio",
+      "google-cloud",
+      "greenmail",
+      "testng-retry"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 113,
+    "smokeTestsMax": 113,
+    "fullRunExceedsSmoke": true
+  }
+}

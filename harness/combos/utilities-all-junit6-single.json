@@ -1,0 +1,80 @@
+{
+  "project": {
+    "name": "Utilities All Junit6 Single",
+    "artifactId": "utilities-all-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.utilitiesalljunit6single",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Every compatible utility (AWS SDK, MinIO, Angus Mail, Surefire re-run) on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility",
+      "guava",
+      "commons-io",
+      "commons-text",
+      "mockito",
+      "jsoup",
+      "pdfbox",
+      "classgraph",
+      "reflections",
+      "manifold",
+      "mapstruct",
+      "bouncy-castle",
+      "nimbus-jose-jwt",
+      "jsch",
+      "hibernate-validator",
+      "minio",
+      "aws-sdk",
+      "angus-mail",
+      "surefire-rerun"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 43,
+    "smokeTestsMax": 43,
+    "fullRunExceedsSmoke": true
+  }
+}
