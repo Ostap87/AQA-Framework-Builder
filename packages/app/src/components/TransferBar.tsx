@@ -9,6 +9,8 @@ import { exportJson, importJson } from '../model/transfer.ts';
 /** What the app's notice shows: a lead message, an error, dropped ids and, if copying failed, the link. */
 export interface NoticeData {
   lead?: UiKey;
+  /** Catalog text shown right after the lead (e.g. the name of the applied starter). */
+  detail?: I18n;
   error?: I18n;
   dropped?: string[];
   link?: string;

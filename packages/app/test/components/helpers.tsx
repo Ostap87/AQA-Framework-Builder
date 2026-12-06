@@ -2,7 +2,11 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach } from 'vitest';
 import { App } from '../../src/App.tsx';
+import type { Catalog } from '@fb/engine';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
+
+/** The date the component tests run "on": the fixture facts (verified 2026-12-01) are fresh then. */
+export const FIXTURE_TODAY = '2026-12-10';
 
 /** Fresh storage and DOM for every test in the calling file. */
 export function setupCleanWizard(): void {
@@ -13,9 +17,9 @@ export function setupCleanWizard(): void {
   });
 }
 
-export function renderWizard() {
+export function renderWizard({ catalog = fixtureCatalog, today = FIXTURE_TODAY }: { catalog?: Catalog; today?: string } = {}) {
   const user = userEvent.setup();
-  const view = render(<App catalog={fixtureCatalog} />);
+  const view = render(<App catalog={catalog} today={today} />);
   return { user, ...view };
 }
 

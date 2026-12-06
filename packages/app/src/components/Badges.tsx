@@ -11,11 +11,11 @@ interface BadgeSpec {
 }
 
 /**
- * Badges for an option: default, paid / freemium, deprecated (+ note), restrictive license (+ note).
+ * Badges for an option: default, paid / freemium, deprecated (+ note), restrictive license (+ note), stale facts (+ age).
  * Each badge is `role="img"` with a full text name in the active language, and shows its short
  * label next to the icon so meaning never depends on the icon alone.
  */
-export function Badges({ option, warnings = [] }: { option: Option; warnings?: I18n[] }) {
+export function Badges({ option, warnings = [], stale }: { option: Option; warnings?: I18n[]; stale?: { date: string; days: number } }) {
   const t = useT();
   const lang = useContext(LangContext);
   const badges: BadgeSpec[] = [];
@@ -31,6 +31,9 @@ export function Badges({ option, warnings = [] }: { option: Option; warnings?: I
   });
   if (option.license.restrictive === true) {
     badges.push({ kind: 'restrictive', icon: '⚖', key: 'badge.restrictive', note: option.license.note?.[lang] });
+  }
+  if (stale !== undefined) {
+    badges.push({ kind: 'stale', icon: '\u23F3', key: 'badge.stale', note: t('badge.staleNote', { date: stale.date, days: stale.days }) });
   }
   if (badges.length === 0) return null;
 

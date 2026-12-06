@@ -1,6 +1,8 @@
 import { useContext, useId } from 'react';
+import { staleness } from '@fb/engine';
 import type { Option, OptionState, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
 
 export interface OptionCardProps {
@@ -28,6 +30,8 @@ export function OptionCard(props: OptionCardProps) {
   const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName } = props;
   const t = useT();
   const lang = useContext(LangContext);
+  const today = useContext(TodayContext);
+  const age = staleness(option.verifiedAt, today);
   const id = useId();
   const summaryId = `${id}-summary`;
   const reasonsId = `${id}-reasons`;
@@ -52,7 +56,7 @@ export function OptionCard(props: OptionCardProps) {
           aria-describedby={unavailable ? `${summaryId} ${reasonsId}` : summaryId}
         />
         <span className="card-name">{option.name}</span>
-        <Badges option={option} warnings={state.warnings} />
+        <Badges option={option} warnings={state.warnings} stale={age.stale ? { date: option.verifiedAt, days: age.ageDays } : undefined} />
       </label>
       <p className="card-summary" id={summaryId}>
         {option.summary[lang]}
@@ -85,6 +89,7 @@ export function OptionCard(props: OptionCardProps) {
           </p>
         ))}
         <p>{option.details[lang]}</p>
+        <p className="card-verified">{t('option.verified', { date: option.verifiedAt })}</p>
         {isSafeUrl(option.docsUrl) && (
           <p>
             <a href={option.docsUrl} target="_blank" rel="noopener noreferrer">
