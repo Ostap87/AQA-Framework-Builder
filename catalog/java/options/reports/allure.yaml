@@ -1,27 +1,33 @@
 id: allure
 step: reports
-name: Allure Report
+name: Allure Report 2
 summary:
   en: >-
-    Allure Report, the default test report. When a UI test fails, its screenshot is attached to the
-    report; with REST Assured, every HTTP request and response is attached as well. AspectJ is added
-    automatically.
+    Allure Report 2, the default test report; the build pins the Allure 2.46.2 report generator. When a UI
+    test fails, its screenshot is attached to the report; with REST Assured, every HTTP request and response
+    is attached as well. AspectJ is added automatically.
   uk: >-
-    Allure Report — звіт за замовчуванням. Коли UI-тест падає, до звіту прикріплюється його скриншот;
-    з REST Assured до звіту потрапляють також усі HTTP-запити й відповіді. AspectJ додається
-    автоматично.
+    Allure Report 2 — звіт за замовчуванням; збірка фіксує генератор звіту Allure 2.46.2. Коли UI-тест
+    падає, до звіту прикріплюється його скриншот; з REST Assured до звіту потрапляють також усі HTTP-запити
+    й відповіді. AspectJ додається автоматично.
 details:
   en: >-
     Why chosen: Allure Java 3.1.1 officially supports JUnit 6 through allure-jupiter and TestNG
     through allure-testng; with JUnit 5 the 2.35.6 line (also allure-jupiter) is used. Adapter versions
-    are managed through allure-bom. Apache-2.0, monthly releases. Allure Report 3 (Node.js 22.18 or newer) reads the same
-    result files. When not: you already use another reporting system, such as ReportPortal. Allure
+    are managed through allure-bom. Apache-2.0, monthly releases. The report is built by the allure-maven
+    plugin with reportVersion 2.46.2: it downloads the Allure 2 commandline from Maven Central and needs
+    a Java runtime, no Node.js. The plugin builds Allure Report 3 when reportVersion is unset, so the build
+    pins the version. Allure Report 3 (the "Allure Report 3" option, Node.js 22.18 or newer, downloaded
+    by the plugin) is the alternative generator over the same result files. When not: you already use another reporting system, such as ReportPortal. Allure
     Java 3 needs Java 17 or newer; the old allure-junit5 artifact does not exist in 3.x (in 2.35.x it is only a relocation to allure-jupiter).
   uk: >-
     Чому обирають: Allure Java 3.1.1 офіційно підтримує JUnit 6 через allure-jupiter і TestNG через
     allure-testng; з JUnit 5 використовується лінійка 2.35.6 (теж allure-jupiter). Версії адаптерів
-    керуються через allure-bom. Ліцензія Apache-2.0, релізи щомісяця. Allure Report 3 (потрібен Node.js 22.18 або новіший) читає
-    ті самі файли результатів. Коли не підходить: ви вже користуєтеся іншою системою звітів,
+    керуються через allure-bom. Ліцензія Apache-2.0, релізи щомісяця. Звіт будує плагін allure-maven з
+    reportVersion 2.46.2: він завантажує командний рядок Allure 2 з Maven Central і потребує Java, але не
+    Node.js. Коли reportVersion не задано, плагін будує Allure Report 3, тому збірка фіксує версію.
+    Allure Report 3 (опція «Allure Report 3», Node.js 22.18 або новіший, його завантажує плагін) —
+    альтернативний генератор над тими самими файлами результатів. Коли не підходить: ви вже користуєтеся іншою системою звітів,
     наприклад ReportPortal. Allure Java 3 потребує Java 17+; старого артефакту allure-junit5 у 3.x немає (у 2.35.x це лише relocation на allure-jupiter).
 status: active
 pricing:
@@ -71,7 +77,7 @@ versions:
         scope: test
 templates:
   - reports-allure
-verifiedAt: "2026-12-03"
+verifiedAt: "2026-12-05"
 sourceUrls:
   - https://github.com/allure-framework/allure-java
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml
@@ -79,4 +85,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-testng/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-junit5/2.35.6/allure-junit5-2.35.6.pom
   - https://allurereport.org/docs/v3/migrate/
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-commandline/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/qameta/allure/allure-maven/maven-metadata.xml
+  - https://raw.githubusercontent.com/allure-framework/allure-maven/3.2.0/README.md
 docsUrl: https://github.com/allure-framework/allure-java

@@ -1,0 +1,35 @@
+package {{project.basePackage}}.core.logging;
+
+import {{project.basePackage}}.core.config.Config;
+import java.util.Locale;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.config.Configurator;
+
+/**
+ * Applies the configured log level ({@code log.level}, see {@link Config#logLevel()}) to the logger of this project's
+ * base package, so the level can differ per environment ({@code config/<env>}) and per run ({@code -Dlog.level=TRACE}).
+ * Loggers of libraries keep the level of log4j2-test.xml.
+ */
+public final class LogLevels {
+
+    private static final String LOGGER_NAME = "{{project.basePackage}}";
+
+    private LogLevels() {
+    }
+
+    /** Sets the level of the base package logger to {@link Config#logLevel()}. It can be called again: the latest value wins. */
+    public static void apply() {
+        String name = Config.logLevel().trim();
+        Level level = Level.toLevel(name, null);
+        if (level == null) {
+            throw new IllegalStateException("Unknown log level '" + name + "' in log.level: use TRACE, DEBUG, INFO, WARN, ERROR or OFF");
+        }
+        Configurator.setLevel(LOGGER_NAME, level);
+    }
+
+    /** The effective level of the base package logger, in upper case. */
+    public static String currentLevel() {
+        return LogManager.getLogger(LOGGER_NAME).getLevel().name().toUpperCase(Locale.ROOT);
+    }
+}

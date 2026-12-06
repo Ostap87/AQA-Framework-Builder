@@ -1,0 +1,96 @@
+id: extentreports
+step: reports
+name: ExtentReports
+summary:
+  en: >-
+    ExtentReports 5.1.2 writes a single HTML report, target/extent/index.html, with one entry per test. The author
+    is sunsetting it in favour of ChainTest. A JUnit extension or a TestNG listener, generated into the project,
+    records the results.
+  uk: >-
+    ExtentReports 5.1.2 записує один HTML-звіт, target/extent/index.html, з окремим записом для кожного тесту.
+    Автор згортає проєкт на користь ChainTest. Результати записує розширення JUnit або слухач TestNG, які
+    генеруються в проєкті.
+details:
+  en: >-
+    Why chosen: a familiar HTML report that opens in a browser without a server or an extra tool; the page loads its styles and scripts from a CDN (ExtentReports
+    5.1.2, Apache-2.0, Java 11 or newer, test scope). The library has no runner adapter of its own, so the project holds
+    a small ExtentReport class (one ExtentReports instance per JVM with an ExtentSparkReporter, written after every
+    test) and, for JUnit 5 and JUnit 6, ExtentReportExtension (a TestWatcher) or, for TestNG, ExtentReportListener
+    (an ITestListener); both are registered on tests.BaseTest. The report shows the result of each test and the error of
+    a failed one; it does not carry logs, screenshots or other attachments. Two pins keep the build sound: ExtentReports
+    brings Lombok 1.18.26 at compile scope, which javac may find as an annotation processor, and that old Lombok release
+    may not support newer Java versions (Java 21 or 25; per the Lombok changelog, not re-verified), so the build pins Lombok 1.18.48 (dependencyManagement only); the Gson it
+    brings (2.10.1) is pinned to 2.15.0, the version of the Gson option. When not: ExtentReports is being sunset by its
+    author (the project describes itself as replaced by ChainTest; last commit 2025-01-07, the repository is not archived),
+    so a new project is better served by Allure; and you use Cucumber or Serenity BDD (the generated set-up needs the
+    JUnit or TestNG base class). Free, no paid plan.
+  uk: >-
+    Чому обирають: знайомий HTML-звіт, який відкривається в браузері без сервера й додаткового інструмента; сторінка завантажує
+    стилі й скрипти з CDN (ExtentReports 5.1.2, Apache-2.0, Java 11 або новіша, область видимості test). Власного адаптера до
+    раннерів бібліотека не має, тому проєкт містить невеликий клас ExtentReport (один екземпляр ExtentReports на JVM з
+    ExtentSparkReporter, звіт записується після кожного тесту) і, для JUnit 5 та JUnit 6, ExtentReportExtension
+    (TestWatcher) або, для TestNG, ExtentReportListener (ITestListener); обидва підключаються до tests.BaseTest. Звіт
+    показує результат кожного тесту й помилку впалого; логів, скриншотів чи інших вкладень у ньому немає. Два
+    закріплення зберігають збірку справною: ExtentReports приносить Lombok 1.18.26 з областю compile, який javac може
+    знайти як процесор анотацій, а цей старий випуск Lombok може не підтримувати новіші версії Java (21 або 25; за
+    журналом змін Lombok, повторно не перевірено), тому збірка фіксує Lombok
+    1.18.48 (лише dependencyManagement); Gson, який він приносить (2.10.1), закріплено на 2.15.0 — версії опції Gson.
+    Коли не підходить: автор згортає ExtentReports (проєкт сам пише, що його замінює ChainTest; останній коміт
+    2025-01-07, репозиторій не заархівовано), тому для нового проєкту краще Allure; і ви використовуєте Cucumber або
+    Serenity BDD (згенероване налаштування потребує базового класу JUnit чи TestNG). Безкоштовно, платного плану немає.
+status: deprecated
+deprecatedNote:
+  en: "⚠ Being sunset by its author; replaced by ChainTest."
+  uk: "⚠ Автор згортає проєкт; його замінює ChainTest."
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [junit5, junit6, testng]
+    reason:
+      en: The generated ExtentReports set-up is a JUnit extension or a TestNG listener; select one of these runners.
+      uk: Згенероване налаштування ExtentReports — це розширення JUnit або слухач TestNG; оберіть один із цих раннерів.
+    fixStep: runner
+  - type: conflictsWith
+    options: [cucumber, serenity]
+    reason:
+      en: The generated ExtentReports set-up registers on the JUnit or TestNG base class, which Cucumber and Serenity BDD projects do not use; use Allure for their reports.
+      uk: Згенероване налаштування ExtentReports підключається до базового класу JUnit або TestNG, якого проєкти Cucumber і Serenity BDD не використовують; для їхніх звітів скористайтеся Allure.
+    fixStep: approach
+    alternatives: [allure]
+depth: full
+module: core
+versions:
+  - label: current
+    version: 5.1.2
+    artifacts:
+      - groupId: com.aventstack
+        artifactId: extentreports
+        scope: test
+      # The pins use scope compile, like every other pin and like the gson option (a scope drift between options is an error).
+      # ExtentReports 5.1.2 brings Lombok 1.18.26 at compile scope (a bug in its POM), and javac discovers annotation processors on
+      # the classpath; 1.18.26 does not support Java 21 (1.18.30) or Java 25 (1.18.40). This pin (managedOnly: only a
+      # dependencyManagement entry, never a direct dependency) moves it to 1.18.48. Re-check it when ExtentReports is updated.
+      - groupId: org.projectlombok
+        artifactId: lombok
+        version: 1.18.48
+        scope: compile
+        managedOnly: true
+      # ExtentReports asks for Gson 2.10.1; the catalog's Gson option is 2.15.0, and a project that selects it must see one Gson.
+      # The pin equals the gson option (identical coordinates are written once).
+      - groupId: com.google.code.gson
+        artifactId: gson
+        version: 2.15.0
+        scope: compile
+        managedOnly: true
+templates:
+  - reports-extent
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/aventstack/extentreports/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/aventstack/extentreports/5.1.2/extentreports-5.1.2.pom
+  - https://repo1.maven.org/maven2/org/projectlombok/lombok/maven-metadata.xml
+  - https://github.com/extent-framework/extentreports-java
+docsUrl: https://github.com/extent-framework/extentreports-java

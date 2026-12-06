@@ -1,0 +1,92 @@
+id: log4j2
+step: logging
+name: SLF4J + Log4j 2
+summary:
+  en: >-
+    SLF4J 2 as the logging API with Log4j 2 as the implementation, for organisations that standardise on Log4j.
+    Logs go to the console and to target/logs, one file per test, and the log level is set per environment
+    (log.level).
+  uk: >-
+    SLF4J 2 як API логування і Log4j 2 як реалізація — для організацій, де стандартом є Log4j. Логи пишуться
+    в консоль і в target/logs, окремий файл на кожен тест, а рівень логування задається для кожного
+    середовища (log.level).
+details:
+  en: >-
+    Why chosen: your organisation has standardised on Log4j 2, or you need its routing and appender
+    ecosystem. Log4j 2 has two maintained lines: 2.26.x is the "latest" line and 2.25.x the long-term support (LTS)
+    line, which only gets bug and security fixes. Both are far above 2.17.1, the oldest Log4j 2 version
+    without the well-known remote code execution vulnerabilities (Log4Shell), and the project imports log4j-bom so
+    all Log4j artifacts share one version. Log4j 2 is Apache-2.0 and needs Java 8 or newer; SLF4J
+    calls reach it through log4j-slf4j2-impl, and the MDC of the tests is the Log4j 2 thread context. The per-test
+    files are written by a routing appender that closes a file after a few idle seconds. With Apache POI 6.0.0
+    (Excel test data) and the previous 2.25.x variant, log4j-api is managed down to 2.25.6, one minor line below
+    the 2.26.1 that POI 6.0.0 brings; the runtime effect of that is not verified beyond the generated smoke test,
+    so prefer the latest variant with POI 6.0.0. When not: you have no reason to leave the default; use SLF4J +
+    Logback, which is simpler to configure.
+  uk: >-
+    Чому обирають: у вашій організації стандартом є Log4j 2, або потрібні його маршрутизація й екосистема
+    appender-ів. Log4j 2 має дві підтримувані лінії: 2.26.x — «latest», а 2.25.x — лінія довгострокової
+    підтримки (LTS), яка отримує лише виправлення помилок і безпеки. Обидві значно вищі за 2.17.1 — найстарішу
+    версію Log4j 2 без відомих вразливостей віддаленого виконання коду (Log4Shell), а проєкт імпортує log4j-bom,
+    тож усі артефакти Log4j мають одну версію. Log4j 2 має ліцензію Apache-2.0 і потребує Java 8 або
+    новішої; виклики SLF4J потрапляють у нього через log4j-slf4j2-impl, а MDC тестів — це thread context
+    Log4j 2. Файли окремих тестів пише routing appender, який закриває файл після кількох секунд простою.
+    З Apache POI 6.0.0 (тестові дані з Excel) і попереднім варіантом 2.25.x log4j-api опускається до 2.25.6 —
+    на одну мінорну лінію нижче за 2.26.1, яку приносить POI 6.0.0; вплив на виконання поза згенерованим
+    smoke-тестом не перевірено, тож з POI 6.0.0 краще обирати варіант latest. Коли не підходить: немає причини
+    відходити від типового налаштування — обирайте SLF4J + Logback, який простіший у конфігурації.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: SLF4J is MIT-licensed; Log4j 2 is Apache-2.0.
+    uk: SLF4J має ліцензію MIT; Log4j 2 — Apache-2.0.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.26.1
+    artifacts:
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-bom
+        scope: import
+        type: pom
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-slf4j2-impl
+        scope: compile
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-core
+        scope: compile
+  - label: previous
+    version: 2.25.6
+    artifacts:
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-bom
+        scope: import
+        type: pom
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-slf4j2-impl
+        scope: compile
+      - groupId: org.apache.logging.log4j
+        artifactId: log4j-core
+        scope: compile
+templates:
+  - logging-log4j2
+  - logging-common
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/logging/log4j/log4j-slf4j2-impl/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml
+  - https://logging.apache.org/log4j/2.x/download.html

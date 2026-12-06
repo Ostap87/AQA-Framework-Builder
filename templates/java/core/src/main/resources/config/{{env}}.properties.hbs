@@ -22,6 +22,15 @@ ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else
 {{/if}}
 browser.headless=true
 timeout.seconds=10
+{{#if has.playwright}}
+# Playwright trace and video: off, on (every test) or retain-on-failure (only failed tests; the default).
+playwright.trace=retain-on-failure
+playwright.video=retain-on-failure
+{{/if}}
+{{#if has.logging}}
+# Log level of this project's loggers: TRACE, DEBUG, INFO, WARN, ERROR or OFF. Override with -Dlog.level=... or LOG_LEVEL.
+log.level={{#if (eq env defaultEnv)}}DEBUG{{else}}INFO{{/if}}
+{{/if}}
 {{#if has.relationalDb}}
 {{#if (eq env defaultEnv)}}
 # Demo database of the default environment: H2 in memory, created by DemoDatabase from {{#if has.dbMigrations}}the migrations{{else}}db/schema.sql{{/if}}. No server and no Docker needed.

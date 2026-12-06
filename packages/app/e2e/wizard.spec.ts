@@ -124,7 +124,7 @@ test('a blocking problem disables Build, lists the issue and links to its field'
 test('switching the runner to TestNG switches the Allure adapter in the Summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Project').click();
-  const allure = summaryRow(page, 'Allure Report');
+  const allure = summaryRow(page, 'Allure Report 2');
   await expect(allure).toContainText('io.qameta.allure:allure-jupiter:3.1.1');
   await expect(allure).not.toContainText('allure-testng');
 
@@ -278,6 +278,78 @@ test('the web step takes several engines; both show in the Summary dependency ta
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
 });
 
+test('the Utilities step offers three retry options; with JUnit 6 only Surefire re-run can be ticked, and Pioneer says why', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Utilities').click();
+  await expect(stepHeading(page)).toHaveText('Utilities');
+  await expect(page.locator('main .step-hint')).toHaveText('Choose any');
+  await expect(page.locator('main .cards .card')).toHaveCount(3);
+
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  // JUnit 6 is the default runner: Pioneer and the TestNG analyzer are not available, with the reason and the way out.
+  await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeDisabled();
+  await expect(card('JUnit Pioneer')).toContainText('3.0.0-RC1');
+  await expect(card('JUnit Pioneer')).toContainText('TestNG is not supported');
+  await expect(card('JUnit Pioneer')).toContainText('Surefire re-run of failed tests');
+  await expect(page.getByRole('checkbox', { name: /TestNG retry analyzer/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).toBeEnabled();
+
+  // Ticking Surefire re-run disables the other two retry options as well (one mechanism per project).
+  await page.locator('label.card-label', { hasText: 'Surefire re-run' }).click();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).toBeChecked();
+  await expect(card('JUnit Pioneer')).toContainText('one retry mechanism');
+
+  // With JUnit 5 Pioneer is available again.
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'JUnit 5');
+  await navButton(page, 'Utilities').click();
+  await page.locator('label.card-label', { hasText: 'Surefire re-run' }).click();
+  await expect(page.getByRole('checkbox', { name: /Surefire re-run/ })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeEnabled();
+});
+
+test('the Reports step offers Allure Report 2 and Allure Report 3; Allure Report 3 needs Allure Report 2', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  await expect(stepHeading(page)).toHaveText('Reports');
+  const allure2 = page.getByRole('checkbox', { name: /Allure Report 2/ });
+  const allure3 = page.getByRole('checkbox', { name: /Allure Report 3/ });
+  await expect(allure2).toBeChecked();
+  await expect(allure3).toBeEnabled();
+  await expect(allure3).not.toBeChecked();
+
+  await page.locator('label.card-label', { hasText: 'Allure Report 3' }).click();
+  await expect(allure3).toBeChecked();
+
+  // Without Allure Report 2 (the adapters) the option is disabled and says why.
+  await page.locator('label.card-label', { hasText: 'Allure Report 3' }).click();
+  await expect(allure3).not.toBeChecked();
+  await page.locator('label.card-label', { hasText: 'Allure Report 2' }).click();
+  await expect(allure2).not.toBeChecked();
+  await expect(allure3).toBeDisabled();
+});
+
+test('ReportPortal shows the JUnit 6 warning, hides its logger appenders, and is disabled with Cucumber', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeEnabled();
+  await expect(page.locator('main .cards .card', { hasText: 'ReportPortal appender' })).toHaveCount(0);
+
+  // JUnit 6 is the default runner: ticking ReportPortal shows the warning on its card.
+  await page.locator('label.card-label', { hasText: 'ReportPortal' }).click();
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeChecked();
+  await expect(card('ReportPortal')).toContainText('JUnit 6 support is not documented by ReportPortal');
+
+  // With Cucumber the option is disabled, and the card names Allure as the alternative.
+  await page.locator('label.card-label', { hasText: 'ReportPortal' }).click();
+  await navButton(page, 'Test approach').click();
+  await chooseOption(page, 'Cucumber');
+  await navButton(page, 'Reports').click();
+  await expect(page.getByRole('checkbox', { name: /ReportPortal/ })).toBeDisabled();
+  await expect(card('ReportPortal')).toContainText('Cucumber');
+});
+
 test('ticking Gson on the API step replaces the automatic Jackson 2 row in the Summary', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Project').click();
@@ -291,4 +363,21 @@ test('ticking Gson on the API step replaces the automatic Jackson 2 row in the S
   await expect(summaryRow(page, 'Jackson 2')).toHaveCount(0);
   await expect(summaryRow(page, 'Gson')).toContainText('com.google.code.gson:gson:2.15.0');
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('ChainTest carries the deprecation warning, is disabled with JUnit 6 and enabled with JUnit 5', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Reports').click();
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+
+  // JUnit 6 is the default runner: ChainTest has no JUnit 6 module, so it is disabled and says why.
+  await expect(page.getByRole('checkbox', { name: /^ChainTest/ })).toBeDisabled();
+  await expect(card('ChainTest')).toContainText('No release or commit since 2025-03-28');
+  await expect(card('ChainTest')).toContainText('JUnit 6');
+
+  // With JUnit 5 it can be ticked.
+  await navButton(page, 'Test runner').click();
+  await chooseOption(page, 'JUnit 5');
+  await navButton(page, 'Reports').click();
+  await expect(page.getByRole('checkbox', { name: /^ChainTest/ })).toBeEnabled();
 });

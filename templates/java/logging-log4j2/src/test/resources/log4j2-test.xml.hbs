@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Test logging: the console, target/logs/run.log (the whole run, overwritten on each run) and one file per test,
+  target/logs/tests/<test name>.log. The runner integration calls TestLog.start, which puts the running test's name
+  (%X{testName}) and the path of its log file (testLogFile) into the MDC (the Log4j 2 thread context); the routing
+  appender writes each test to its own file and closes the file after it has been idle for a few seconds.
+  Lines logged while no test runs go to target/logs/outside-tests.log. The level of the project's loggers comes from
+  log.level (config/<env>, or -Dlog.level=...), applied by LogLevels; DEBUG below is only the level before that.
+-->
+<Configuration status="WARN">
+  <Properties>
+    <Property name="PATTERN">%d{HH:mm:ss.SSS} %-5level [%t] [%X{testName}] %logger{36} - %msg%n</Property>
+  </Properties>
+
+  <Appenders>
+    <Console name="CONSOLE" target="SYSTEM_OUT">
+      <PatternLayout pattern="${PATTERN}"/>
+    </Console>
+
+    <File name="FILE" fileName="target/logs/run.log" append="false">
+      <PatternLayout pattern="${PATTERN}"/>
+    </File>
+
+    <Routing name="TEST_LOG">
+      <Routes pattern="$${ctx:testLogFile:-target/logs/outside-tests.log}">
+        <Route>
+          <File name="TEST_LOG-${ctx:testLogFile}" fileName="${ctx:testLogFile}" append="true">
+            <PatternLayout pattern="${PATTERN}"/>
+          </File>
+        </Route>
+      </Routes>
+      <IdlePurgePolicy timeToLive="3" timeUnit="seconds"/>
+    </Routing>
+{{#if has.reportportal}}
+
+    <!-- Sends the log lines of a test to ReportPortal; it sends nothing while rp.enable=false (reportportal.properties). -->
+    <ReportPortalLog4j2Appender name="REPORTPORTAL">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+    </ReportPortalLog4j2Appender>
+{{/if}}
+  </Appenders>
+
+  <Loggers>
+    <Logger name="{{project.basePackage}}" level="DEBUG"/>
+
+    <Root level="INFO">
+      <AppenderRef ref="CONSOLE"/>
+      <AppenderRef ref="FILE"/>
+      <AppenderRef ref="TEST_LOG"/>
+{{#if has.reportportal}}
+      <AppenderRef ref="REPORTPORTAL"/>
+{{/if}}
+    </Root>
+  </Loggers>
+</Configuration>

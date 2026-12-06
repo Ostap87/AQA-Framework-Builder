@@ -1,0 +1,47 @@
+{
+  "project": {
+    "name": "Assertions Truth JUnit6",
+    "artifactId": "assertions-truth-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.assertionstruth",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Google Truth only with REST Assured on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "truth"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 26,
+    "smokeTestsMax": 26
+  }
+}

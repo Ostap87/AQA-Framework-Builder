@@ -1,0 +1,2 @@
+<!-- A failed test is run again, up to twice; one that passes on a re-run is reported as a flake (Surefire prints "Flakes") and does not fail the build. -->
+<rerunFailingTestsCount>2</rerunFailingTestsCount>

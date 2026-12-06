@@ -1,0 +1,39 @@
+{{#if has.testng}}
+package {{project.basePackage}}.tests.support;
+
+import com.aventstack.extentreports.Status;
+import org.testng.ITestContext;
+import org.testng.ITestListener;
+import org.testng.ITestResult;
+
+/**
+ * Records the result of every test in the ExtentReports report ({@link ExtentReport}). Registered on
+ * {@code tests.BaseTest}.
+ */
+public class ExtentReportListener implements ITestListener {
+
+    @Override
+    public void onStart(ITestContext context) {
+        ExtentReport.instance();
+    }
+
+    @Override
+    public void onTestSuccess(ITestResult result) {
+        ExtentReport.record(nameOf(result), Status.PASS, null);
+    }
+
+    @Override
+    public void onTestFailure(ITestResult result) {
+        ExtentReport.record(nameOf(result), Status.FAIL, result.getThrowable());
+    }
+
+    @Override
+    public void onTestSkipped(ITestResult result) {
+        ExtentReport.record(nameOf(result), Status.SKIP, result.getThrowable());
+    }
+
+    private static String nameOf(ITestResult result) {
+        return result.getTestClass().getRealClass().getSimpleName() + "." + result.getMethod().getMethodName();
+    }
+}
+{{/if}}

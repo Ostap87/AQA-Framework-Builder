@@ -1,0 +1,56 @@
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.assertions;
+
+{{#unless has.assertj}}
+import static org.testng.Assert.assertEquals;
+{{/unless}}
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.BaseTest;
+import org.testng.annotations.Test;
+
+/**
+ * Shows {@code softly(...)} of {@link BaseTest}: every check inside runs, and all failures are reported together
+ * instead of only the first one.
+ */
+public class SoftAssertionsExampleTest extends BaseTest {
+
+    @Test(groups = "smoke", description = "checks three configuration values in one softly call")
+    public void collectsEveryFailureBeforeReporting() {
+{{#if has.assertj}}
+        softly(s -> {
+            s.assertThat(Config.env()).as("env").isNotBlank();
+            s.assertThat(Config.baseUrl()).as("base URL").isNotBlank();
+            s.assertThat(Config.timeoutSeconds() > 0).as("timeout is positive").isTrue();
+        });
+{{else}}
+        softly(s -> {
+            s.assertFalse(Config.env().isBlank(), "env");
+            s.assertFalse(Config.baseUrl().isBlank(), "base URL");
+            s.assertTrue(Config.timeoutSeconds() > 0, "timeout is positive");
+        });
+{{/if}}
+    }
+
+    @Test(groups = "smoke", description = "reports all failed checks together")
+    public void reportsAllFailedChecksTogether() {
+{{#if has.assertj}}
+        AssertionError error = expectThrows(AssertionError.class, () -> softly(s -> {
+            s.assertThat(1).as("first check").isEqualTo(2);
+            s.assertThat("a").as("second check").isEqualTo("b");
+        }));
+{{else}}
+        AssertionError error = expectThrows(AssertionError.class, () -> softly(s -> {
+            s.assertEquals(1, 2, "first check");
+            s.assertEquals("a", "b", "second check");
+        }));
+{{/if}}
+        assertTrue(error.getMessage().contains("first check"), error.getMessage());
+        assertTrue(error.getMessage().contains("second check"), error.getMessage());
+    }
+}
+{{/unless}}
+{{/if}}

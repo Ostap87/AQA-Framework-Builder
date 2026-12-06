@@ -1,0 +1,39 @@
+id: reportportal-log4j
+step: reports
+name: ReportPortal appender for Log4j 2
+summary:
+  en: >-
+    The ReportPortal appender for Log4j 2, added automatically when ReportPortal and SLF4J + Log4j 2 are selected.
+    It sends the log lines of a test to ReportPortal.
+  uk: >-
+    Аппендер ReportPortal для Log4j 2 — додається автоматично, коли обрано ReportPortal і SLF4J + Log4j 2.
+    Він надсилає рядки логу тесту в ReportPortal.
+details:
+  en: >-
+    Added automatically, not selectable. logger-java-log4j 5.4.0 (Apache-2.0) provides the Log4j 2 plugin
+    ReportPortalLog4j2Appender, which log4j2-test.xml attaches to the root logger. It has no Maven dependencies of its
+    own and relies on the client that the ReportPortal agent brings; both are in test scope. With rp.enable=false it
+    sends nothing.
+  uk: >-
+    Додається автоматично, самостійно не обирається. logger-java-log4j 5.4.0 (Apache-2.0) надає плагін Log4j 2
+    ReportPortalLog4j2Appender, який log4j2-test.xml підключає до кореневого логера. Власних залежностей Maven він
+    не має й спирається на клієнт, який приносить агент ReportPortal; обидва мають область видимості test. З
+    rp.enable=false він нічого не надсилає.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 5.4.0
+    artifacts:
+      - groupId: com.epam.reportportal
+        artifactId: logger-java-log4j
+        scope: test
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/epam/reportportal/logger-java-log4j/maven-metadata.xml
+  - https://github.com/reportportal/logger-java-log4j

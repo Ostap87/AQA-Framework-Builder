@@ -1,16 +1,29 @@
 {{#if has.multiWeb}}
 package {{project.basePackage}}.ui;
 
+import java.nio.file.Path;
+import java.util.List;
+
 /** The browser of one test on the selected web engine; the same calls work on every engine. */
 public interface BrowserSession {
 
     /** Opens a fresh browser (or browser context) for the current thread, closing the previous one. */
     void start();
 
-    /** Closes the current thread's browser (or browser context). */
-    void stop();
+    /**
+     * Closes the current thread's browser (or browser context) and returns the recordings it saved (a Playwright trace
+     * and video of a failed test); empty for the other engines.
+     */
+    List<Path> stop();
+
+    /** Marks the current test as failed, so that {@link #stop()} keeps its recordings. Does nothing on engines that record nothing. */
+    default void keepArtifacts(String testName) {
+    }
 
     /** A PNG screenshot of the current page, or {@code null} when no browser is open. */
     byte[] screenshot();
+
+    /** The HTML of the current page, or {@code null} when no browser is open. */
+    String pageSource();
 }
 {{/if}}

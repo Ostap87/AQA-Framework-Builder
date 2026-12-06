@@ -69,13 +69,13 @@ const CORE_MULTI = 'framework/framework-core/src/main/java/com/example/demo/core
 const CORE_SINGLE = 'src/main/java/com/example/demo/core/data';
 
 describe('Test data and Configuration steps', () => {
-  it('the step order is build, runner, approach, web, api, db, assertions, data, config, logging, reports, ci', () => {
+  it('the step order is build, runner, approach, web, api, db, assertions, data, config, logging, reports, utilities, ci', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'ci',
+      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'ci',
     ]);
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ db: 6, assertions: 7, data: 8, config: 9, logging: 10, reports: 11, ci: 12 });
+    expect(order).toMatchObject({ db: 6, assertions: 7, data: 8, config: 9, logging: 10, reports: 11, utilities: 12, ci: 13 });
   });
 
   it('both steps are optional multi-select steps with en and uk titles', () => {
@@ -89,8 +89,8 @@ describe('Test data and Configuration steps', () => {
     });
   });
 
-  it('the catalog version is 2026.12.5', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.5');
+  it('the catalog version is 2026.12.6', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.6');
   });
 });
 

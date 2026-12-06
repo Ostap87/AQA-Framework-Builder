@@ -3,36 +3,71 @@ package {{project.basePackage}}.tests;
 {{#if project.includeExamples}}
 import {{project.basePackage}}.core.DemoSut;
 {{/if}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
+import {{project.basePackage}}.tests.support.TestLog;
+{{/if}}
+{{#if has.chaintest}}
+import com.aventstack.chaintest.plugins.ChainTestListener;
+{{/if}}
+{{#if has.reportportal}}
+import com.epam.reportportal.testng.ReportPortalTestNGListener;
+{{/if}}
+{{#if has.extentreports}}
+import {{project.basePackage}}.tests.support.ExtentReportListener;
+{{/if}}
+{{#if has.logging}}
 import java.lang.reflect.Method;
+{{/if}}
+import java.util.function.Consumer;
+{{#if has.assertj}}
+import org.assertj.core.api.SoftAssertions;
+{{/if}}
+{{#if has.logging}}
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 {{/if}}
 {{#if project.includeExamples}}
 import org.testng.annotations.BeforeClass;
 {{/if}}
-{{#if (or project.includeExamples has.slf4j-logback)}}
-
+{{#if (or has.reportportal has.extentreports has.chaintest)}}
+import org.testng.annotations.Listeners;
 {{/if}}
+{{#unless has.assertj}}
+import org.testng.asserts.SoftAssert;
+{{/unless}}
+
 /**
 {{#if project.includeExamples}}
- * Base class for tests: starts the shared demo SUT{{#if has.slf4j-logback}} and puts the running test's name into the
+ * Base class for tests: starts the shared demo SUT{{#if has.logging}} and puts the running test's name into the
  * logging context{{/if}}. Configuration methods use {@code alwaysRun = true} so that they also run when a suite
- * selects tests by group.
+ * selects tests by group. {@code softly(...)} groups checks so that every failed one is reported together.
 {{else}}
- * Base class for tests{{#if has.slf4j-logback}}: puts the running test's name into the logging context{{/if}}.
+ * Base class for tests{{#if has.logging}}: puts the running test's name into the logging context{{/if}}.
+ * {@code softly(...)} groups checks so that every failed one is reported together.
  * Shared setup of your tests goes here; give configuration methods {@code alwaysRun = true} so that they also run
  * when a suite selects tests by group.
 {{/if}}
  */
+{{#if has.chaintest}}
+@Listeners({
+{{~#if has.reportportal}}ReportPortalTestNGListener.class, {{/if}}{{#if has.extentreports}}ExtentReportListener.class, {{/if}}ChainTestListener.class})
+{{else}}
+{{#if has.reportportal}}
+{{#if has.extentreports}}
+@Listeners({ReportPortalTestNGListener.class, ExtentReportListener.class})
+{{else}}
+@Listeners(ReportPortalTestNGListener.class)
+{{/if}}
+{{else}}
+{{#if has.extentreports}}
+@Listeners(ExtentReportListener.class)
+{{/if}}
+{{/if}}
+{{/if}}
 public abstract class BaseTest {
-{{#if has.slf4j-logback}}
-
-    /** MDC key read by logback-test.xml. */
-    public static final String TEST_NAME_KEY = "testName";
+{{#if has.logging}}
 
     protected final Logger log = LoggerFactory.getLogger(getClass());
 {{/if}}
@@ -46,16 +81,31 @@ public abstract class BaseTest {
         demoSut = DemoSut.shared();
     }
 {{/if}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 
     @BeforeMethod(alwaysRun = true)
     public void putTestName(Method method) {
-        MDC.put(TEST_NAME_KEY, getClass().getSimpleName() + "." + method.getName());
+        TestLog.start(getClass().getSimpleName() + "." + method.getName());
     }
 
     @AfterMethod(alwaysRun = true)
     public void removeTestName() {
-        MDC.remove(TEST_NAME_KEY);
+        TestLog.finish();
+    }
+{{/if}}
+{{#if has.assertj}}
+
+    /** Runs the checks with AssertJ soft assertions: all of them run, and every failed one is reported together. */
+    protected static void softly(Consumer<SoftAssertions> checks) {
+        SoftAssertions.assertSoftly(checks);
+    }
+{{else}}
+
+    /** Runs the checks on a TestNG {@code SoftAssert}: all of them run, and every failed one is reported together. */
+    protected static void softly(Consumer<SoftAssert> checks) {
+        SoftAssert softAssert = new SoftAssert();
+        checks.accept(softAssert);
+        softAssert.assertAll();
     }
 {{/if}}
 }

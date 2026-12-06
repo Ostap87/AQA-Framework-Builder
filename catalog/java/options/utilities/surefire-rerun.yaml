@@ -1,0 +1,64 @@
+id: surefire-rerun
+step: utilities
+name: Surefire re-run of failed tests
+summary:
+  en: >-
+    Maven Surefire re-runs every failed test up to two more times (rerunFailingTestsCount), with JUnit and TestNG
+    and without annotations. A test that passes on a re-run is reported as a flake and does not fail the build.
+  uk: >-
+    Maven Surefire повторно запускає кожен тест, що впав, ще до двох разів (rerunFailingTestsCount), з JUnit і
+    TestNG та без анотацій. Тест, що пройшов із повтору, позначається як flake і не валить збірку.
+details:
+  en: >-
+    Why chosen: one setting in the root POM (rerunFailingTestsCount = 2) covers every test and works with JUnit 5,
+    JUnit 6 and TestNG, so no test code changes. A test that passed on a re-run is still visible: Surefire prints
+    Flakes in its summary and writes a flakyFailure entry in the XML report. With Playwright, each failed attempt
+    keeps its own trace, screenshot and page source (target/traces, target/screenshots and target/page-sources get
+    one file per attempt); the passing attempt leaves none. The retry mechanisms do not stack: one project uses
+    JUnit Pioneer, the TestNG retry analyzer or Surefire re-run, never two, because a Surefire re-run of a retried
+    test would multiply the attempts. Surefire is Apache-2.0. Re-running Cucumber scenarios or Serenity BDD tests
+    through the JUnit Platform is not verified, so no retry example is generated with them. When not: you want the
+    retry only on selected tests (JUnit Pioneer or the TestNG retry analyzer), or a failure should never be hidden
+    behind a green build.
+  uk: >-
+    Чому обирають: одне налаштування в кореневому POM (rerunFailingTestsCount = 2) охоплює всі тести й працює з
+    JUnit 5, JUnit 6 та TestNG, тож код тестів не змінюється. Тест, що пройшов із повтору, лишається помітним:
+    Surefire друкує Flakes у підсумку й записує flakyFailure у XML-звіт. З Playwright кожна невдала спроба
+    зберігає власні trace, скриншот і вихідний код сторінки (у target/traces, target/screenshots і
+    target/page-sources з'являється по одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не
+    накладаються: проєкт використовує JUnit Pioneer, аналізатор повторів TestNG або повторний запуск Surefire —
+    ніколи два, бо повторний запуск Surefire для тесту з власними повторами перемножив би спроби. Surefire має
+    ліцензію Apache-2.0. Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через JUnit Platform не
+    перевірено, тому приклад повтору з ними не генерується. Коли не підходить: повтор потрібен лише для окремих
+    тестів (JUnit Pioneer або аналізатор повторів TestNG), або падіння ніколи не повинні ховатися за зеленою збіркою.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [junit-pioneer, testng-retry]
+    reason:
+      en: A project uses one retry mechanism; combining them would multiply the attempts of a failing test.
+      uk: У проєкті один механізм повторів; їх поєднання перемножило б кількість спроб тесту, що падає.
+    fixStep: utilities
+  - type: warnWith
+    options: [cucumber, serenity]
+    reason:
+      en: Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified; no retry example is generated, and a re-run may not behave as it does for plain tests.
+      uk: Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через Surefire не перевірено; приклад повтору не генерується, а повтор може поводитися інакше, ніж для звичайних тестів.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.6.1
+    artifacts: []
+templates:
+  - retry-surefire
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html
+  - https://maven.apache.org/surefire/maven-surefire-plugin/examples/testng.html
+  - https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/maven-metadata.xml
+docsUrl: https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html

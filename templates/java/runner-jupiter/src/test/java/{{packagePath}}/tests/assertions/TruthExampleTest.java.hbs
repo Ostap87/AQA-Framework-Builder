@@ -1,0 +1,34 @@
+{{#if has.truth}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.assertions;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import {{project.basePackage}}.core.config.Config;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Shows Google Truth: {@code assertThat(actual)} followed by a readable check. */
+@Tag("smoke")
+@DisplayName("Google Truth")
+class TruthExampleTest {
+
+    @Test
+    @DisplayName("the selected environment is the one passed with -Denv")
+    void environmentIsSelected() {
+        assertThat(Config.env()).isEqualTo(System.getProperty("env", "{{defaultEnv}}").trim());
+    }
+
+    @Test
+    @DisplayName("a list holds exactly the expected items, in order")
+    void listHoldsExactlyTheExpectedItems() {
+        List<String> stages = List.of("build", "test", "report");
+        assertThat(stages).containsExactly("build", "test", "report").inOrder();
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

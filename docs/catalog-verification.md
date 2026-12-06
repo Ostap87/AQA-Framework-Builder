@@ -94,3 +94,26 @@
 | `cucumber-picocontainer`, `cucumber-spring`, `cucumber-guice` (приховані) | за `cucumber-bom`: 8.1.0 / 7.34.9; з Serenity 8.0.4 | `io.cucumber:<id>`, scope test; `cucumber-spring` і `cucumber-guice` не приносять Spring і Guice |
 
 Закріплення збіжності (`managedOnly`): slf4j-api 2.0.20, snakeyaml 2.7, datafaker 2.7.0, jboss-logging 3.6.3.Final, `com.typesafe:config` 1.4.10, guava 33.8.0-jre, commons-logging 1.3.5; commons-codec піднято до 1.23.0.
+
+## План 3d: assertions, логування, звіти, повтори (повторна перевірка 2026-12-05)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM, байткод jar, дерева залежностей), реєстр npm, GitHub і документація проєктів; докладно — у розділі «Повторна перевірка (2026-12-05, план 3d: assertions, логування, звіти, повтори)» у [decisions.md](decisions.md) і в `docs/research/2026-12-05-plan-3d-versions.md`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `truth` | 1.4.5 | `com.google.truth:truth`, scope `test`; Java 8; Apache-2.0; приносить `junit:junit` 4.13.2, guava 33.4.3-android, error_prone_annotations 2.41.0; закріплення guava 33.8.0-jre і error_prone_annotations 2.53.0; `Expect` — правило JUnit 4 |
+| `slf4j-logback` | без змін (Logback 1.6.8, slf4j-api 2.0.20) | повторно перевірено; додано `log.level`, файл логу на тест і `TestLog` |
+| `log4j2` | 2.26.1; 2.25.6 (LTS) — попередня | `log4j-bom` (імпорт), `log4j-slf4j2-impl`, `log4j-core` (`bomManaged`), slf4j-api 2.0.20; Java 8; Apache-2.0; Log4j 3 (alpha/beta) і 1.x не пропонуються |
+| `junit-pioneer` | 2.3.0 | `org.junit-pioneer:junit-pioneer`; лише JUnit 5; Java 11; EPL-2.0; 3.0.0-RC1 (JUnit 6) — пре-реліз, не пропонується |
+| `testng-retry` | 7.12.0 (версія TestNG), без артефактів | згенерований `RetryAnalyzer extends RetryAnalyzerCount`; лише TestNG |
+| `surefire-rerun` | 3.6.1 (версія Surefire), без артефактів | `rerunFailingTestsCount` 2 у `pluginManagement`; документація: JUnit 4, JUnit 5, TestNG; BDD — ⚠ |
+| `allure` («Allure Report 2») | адаптери 3.1.1 (JUnit 6, TestNG), 2.35.6 (JUnit 5); `allure-maven` 3.2.0 з `reportVersion` **2.46.2** | `allure-maven` 3.x без `reportVersion` будує Allure 3, тому Allure 2 закріплено; Allure Java 3.2.0 (2026-12-04) не взято (R-P1) |
+| `allure3` | 3.33.0 | npm `allure` 3.33.0; Node.js ≥ 22.18 (завантажує `allure-maven` у `.allure/`); Apache-2.0; вимагає `allure`; генерацію звіту (`allure:report`) не запускали ні локально, ні в CI; потрібен ручний запуск користувачем |
+| `reportportal` | 5.5.8 (JUnit 5, JUnit 6 ⚠); 5.6.8 (TestNG) | `com.epam.reportportal:agent-java-junit5` / `agent-java-testng`; Java 11; Apache-2.0; `agent-java-junit6` не існує; `rp.enable=false` за замовчуванням |
+| `reportportal-logback`, `reportportal-log4j` (приховані) | 5.4.0 | `com.epam.reportportal:logger-java-logback` / `logger-java-log4j`, scope `test`; поріг Java не виміряно |
+| `extentreports` | 5.1.2, `deprecated` ⚠ | `com.aventstack:extentreports`; Java 11; Apache-2.0; закріплення lombok 1.18.48 (бо 1.18.26 у POM) і gson 2.15.0 |
+| `chaintest` | 1.0.12, `deprecated` ⚠ | `chaintest-junit5` (JUnit 5) / `chaintest-testng` (TestNG); без релізу з 2025-03-28; `logback-classic` оголошує лише `chaintest-junit5`; ядро приносить Azure Storage і AWS S3 (≈ 100 артефактів, `test`) |
+| `aspectj`, `allure-cucumber` | без змін | повторно перевірено у складі `allure` |
+| `lombok`, `gson` (закріплення) | 1.18.48; 2.15.0 | лише `managedOnly` в `extentreports` |
+
+Закріплення (`managedOnly`) у плані 3d: lombok 1.18.48 і gson 2.15.0 (`extentreports`); guava 33.8.0-jre і error_prone_annotations 2.53.0 (`truth`, скопійовано з наявних).

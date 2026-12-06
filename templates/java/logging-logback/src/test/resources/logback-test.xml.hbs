@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Test logging: the console and target/logs/run.log (overwritten on each run).
-  %X{testName} is the running test, put into the MDC by the runner integration (BaseTest).
+  Test logging: the console, target/logs/run.log (the whole run, overwritten on each run) and one file per test,
+  target/logs/tests/<test name>.log. The runner integration calls TestLog.start, which puts the running test's name
+  (%X{testName}) and the path of its log file (testLogFile) into the MDC; the SiftingAppender writes each test to its own file.
+  Lines logged while no test runs go to target/logs/outside-tests.log. The level of the project's loggers comes from
+  log.level (config/<env>, or -Dlog.level=...), applied by LogLevels; DEBUG below is only the level before that.
 -->
 <configuration>
-  <property name="PATTERN" value="%d{HH:mm:ss.SSS} %-5level [%thread] [%X{testName}] %logger{36} - %msg%n"/>
+  <property name="PATTERN" scope="context" value="%d{HH:mm:ss.SSS} %-5level [%thread] [%X{testName}] %logger{36} - %msg%n"/>
 
   <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
     <encoder>
@@ -20,10 +23,45 @@
     </encoder>
   </appender>
 
+  <appender name="TEST_LOG" class="ch.qos.logback.classic.sift.SiftingAppender">
+    <!-- Not the default MDCBasedDiscriminator: Logback 1.6 rejects a file path as a discriminator value. -->
+    <discriminator class="{{project.basePackage}}.core.logging.TestLogFileDiscriminator">
+      <key>testLogFile</key>
+      <defaultValue>target/logs/outside-tests.log</defaultValue>
+    </discriminator>
+    <sift>
+      <appender name="TEST_LOG-${testLogFile}" class="ch.qos.logback.core.FileAppender">
+        <file>${testLogFile}</file>
+        <append>true</append>
+        <encoder>
+          <pattern>${PATTERN}</pattern>
+        </encoder>
+      </appender>
+    </sift>
+  </appender>
+
+{{#if has.reportportal}}
+  <!-- Sends the log lines of a test to ReportPortal; it sends nothing while rp.enable=false (reportportal.properties). -->
+  <appender name="REPORTPORTAL" class="com.epam.reportportal.logback.appender.ReportPortalAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+{{/if}}
   <logger name="{{project.basePackage}}" level="DEBUG"/>
+
+  <!-- The end marker of TestLog.finish(): it closes the per-test file. Kept out of the console and run.log. -->
+  <logger name="testlog" level="INFO" additivity="false">
+    <appender-ref ref="TEST_LOG"/>
+  </logger>
 
   <root level="INFO">
     <appender-ref ref="CONSOLE"/>
     <appender-ref ref="FILE"/>
+    <appender-ref ref="TEST_LOG"/>
+{{#if has.reportportal}}
+    <appender-ref ref="REPORTPORTAL"/>
+{{/if}}
   </root>
 </configuration>

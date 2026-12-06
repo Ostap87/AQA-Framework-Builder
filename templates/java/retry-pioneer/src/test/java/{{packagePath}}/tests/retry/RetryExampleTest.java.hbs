@@ -1,0 +1,93 @@
+{{!-- With Cucumber or Serenity BDD there are no class-based examples. In a multi-module project with Playwright the example
+      lives only where PlaywrightTest is (here.playwright); `eq` is true when both flags are set or both are unset. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if (eq has.playwright here.playwright)}}
+package {{project.basePackage}}.tests.retry;
+
+{{#if has.playwright}}
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.ui.playwright.PlaywrightTest;
+import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Stream;
+{{/if}}
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junitpioneer.jupiter.RetryingTest;
+
+/**
+ * Shows JUnit Pioneer's {@code @RetryingTest}: the first attempt fails on purpose and the second passes. Pioneer reports
+ * the failed attempt as aborted (skipped) and the passing one as a success, so the retry stays visible in the reports.
+{{#if has.playwright}}
+ * Every attempt is a separate test run with its own browser context. The failed attempt leaves its own screenshot, page
+ * source and trace under {@code target/}; the passing attempt checks that they are there.
+{{/if}}
+ */
+@Tag("smoke")
+@DisplayName("Retries (JUnit Pioneer)")
+class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
+
+    /** Counts the attempts of this JVM: a retry runs in the same JVM, so the first call fails and the next one passes. */
+    private static final AtomicInteger ATTEMPTS = new AtomicInteger();
+{{#if has.playwright}}
+
+    /** Evidence files this test had before the first attempt, so that files left by an earlier build do not count. */
+    private static final Map<String, Long> EVIDENCE_BEFORE = new HashMap<>();
+{{/if}}
+
+    @RetryingTest(maxAttempts = 3)
+    @DisplayName("a test that fails once passes on the retry")
+    void failsOnceThenPasses(){{#if has.playwright}} throws IOException{{/if}} {
+        int attempt = ATTEMPTS.incrementAndGet();
+{{#if has.playwright}}
+        if (attempt == 1) {
+            for (String kind : kinds()) {
+                EVIDENCE_BEFORE.put(kind, countEvidence(kind));
+            }
+        }
+        new LoginPage(page).open();
+{{/if}}
+        if (attempt == 1) {
+            Assertions.fail("The first attempt fails on purpose; the retry is what this example shows.");
+        }
+{{#if has.playwright}}
+
+        // The failed attempt kept its own evidence: one new file per kind, not overwritten by this attempt.
+        for (String kind : kinds()) {
+            long before = EVIDENCE_BEFORE.get(kind);
+            Assertions.assertTrue(countEvidence(kind) > before, "target/" + kind + " has no file of the failed attempt");
+        }
+{{else}}
+        Assertions.assertEquals(2, attempt, "the example passes on the second attempt");
+{{/if}}
+    }
+{{#if has.playwright}}
+
+    /** The evidence directories under {@code target/}; the trace is only recorded when {@code playwright.trace} is not off. */
+    private static String[] kinds() {
+        return "off".equals(Config.playwrightTrace())
+                ? new String[] {"screenshots", "page-sources"}
+                : new String[] {"traces", "screenshots", "page-sources"};
+    }
+
+    private static long countEvidence(String kind) throws IOException {
+        Path directory = Path.of("target", kind);
+        if (!Files.isDirectory(directory)) {
+            return 0;
+        }
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(file -> file.getFileName().toString().startsWith("RetryExampleTest.")).count();
+        }
+    }
+{{/if}}
+}
+{{/if}}
+{{/if}}
+{{/unless}}

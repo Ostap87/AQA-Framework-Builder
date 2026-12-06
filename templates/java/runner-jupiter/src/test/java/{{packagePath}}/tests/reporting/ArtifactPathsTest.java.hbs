@@ -1,0 +1,54 @@
+package {{project.basePackage}}.tests.reporting;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Checks the file names of per-test artifacts: safe characters, no two attempts on one path, nested kinds. */
+@Tag("smoke")
+@DisplayName("Artifact paths")
+class ArtifactPathsTest {
+
+    @Test
+    @DisplayName("characters that are illegal in file names are replaced")
+    void safeNameReplacesCharactersIllegalInFileNames() {
+        assertEquals("Login____admin___ok_", ArtifactPaths.safeName("Login / \"admin\": ok?"));
+        assertEquals("test", ArtifactPaths.safeName(" "));
+    }
+
+    @Test
+    @DisplayName("the same test never gets the same path twice")
+    void nextNeverReturnsTheSamePathTwice() throws IOException {
+        Path first = ArtifactPaths.next("artifact-paths-test", "SameTest.twice", "zip");
+        Path second = ArtifactPaths.next("artifact-paths-test", "SameTest.twice", "zip");
+        try {
+            assertTrue(first.toString().endsWith("SameTest.twice.zip"));
+            assertTrue(second.toString().endsWith("SameTest.twice-2.zip"));
+            assertNotEquals(first, second);
+            assertTrue(Files.exists(first));
+            assertTrue(Files.exists(second));
+        } finally {
+            Files.deleteIfExists(first);
+            Files.deleteIfExists(second);
+        }
+    }
+
+    @Test
+    @DisplayName("the kind may contain a slash")
+    void kindMayBeNested() throws IOException {
+        Path path = ArtifactPaths.next("logs/tests", "A.b", "log");
+        try {
+            assertTrue(path.toString().replace('\\', '/').endsWith("logs/tests/A.b.log"));
+        } finally {
+            Files.deleteIfExists(path);
+        }
+    }
+}

@@ -1,0 +1,15 @@
+# ChainTest configuration. Only the simple local report is ON: it writes target/chaintest/Index.html and needs no server.
+# ChainLP (the ChainTest server), the e-mail report and the cloud storage service are OFF, so the tests make no network call.
+#
+# Do not switch the others on here without reading the ChainTest documentation (the chaintest project on GitHub):
+# they need a server address, mail settings or cloud credentials, and credentials never belong in this file.
+chaintest.project.name={{project.artifactId}}
+chaintest.generator.simple.enabled=true
+chaintest.generator.simple.class-name=com.aventstack.chaintest.generator.ChainTestSimpleGenerator
+chaintest.generator.simple.output-file=target/chaintest/Index.html
+# Extra JavaScript and CSS for the report: none. The keys must exist (empty); ChainTest 1.0.12 fails with a NullPointerException when it flushes the report without them.
+chaintest.generator.simple.js=
+chaintest.generator.simple.css=
+chaintest.generator.chainlp.enabled=false
+chaintest.generator.email.enabled=false
+chaintest.storage.service.enabled=false

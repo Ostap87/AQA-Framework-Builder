@@ -1,0 +1,26 @@
+package {{project.basePackage}}.tests.support;
+
+import org.testng.ITestResult;
+import org.testng.util.RetryAnalyzerCount;
+
+/**
+ * Retries a failed TestNG test up to {@link #MAX_RETRIES} more times. Attach it to a test with
+ * {@code @Test(retryAnalyzer = RetryAnalyzer.class)}. TestNG reports each failed attempt as skipped and the last attempt
+ * with its real result, so a test that needed a retry stays visible in the reports.
+ *
+ * <p>{@code RetryAnalyzerCount} keeps the count per test method, so every test has its own number of retries.
+ */
+public class RetryAnalyzer extends RetryAnalyzerCount {
+
+    /** How many times a failed test is run again (so a test runs at most {@code MAX_RETRIES + 1} times). */
+    public static final int MAX_RETRIES = 2;
+
+    public RetryAnalyzer() {
+        setCount(MAX_RETRIES);
+    }
+
+    @Override
+    public boolean retryMethod(ITestResult result) {
+        return true;
+    }
+}

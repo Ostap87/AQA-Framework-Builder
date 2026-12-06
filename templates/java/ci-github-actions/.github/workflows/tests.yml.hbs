@@ -75,7 +75,18 @@ jobs:
             **/target/logs/
             **/target/surefire-reports/
             **/target/screenshots/
+            **/target/page-sources/
+{{#if has.playwright}}
+            **/target/traces/
+            **/target/videos/
+{{/if}}
 {{#if has.serenity}}
             **/target/site/serenity/
+{{/if}}
+{{#if has.extentreports}}
+            **/target/extent/
+{{/if}}
+{{#if has.chaintest}}
+            **/target/chaintest/
 {{/if}}
           if-no-files-found: ignore

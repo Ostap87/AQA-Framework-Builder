@@ -76,6 +76,39 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.logging}}
+    /**
+     * The log level of this project's loggers ({@code log.level}, environment variable {@code LOG_LEVEL}): TRACE, DEBUG, INFO,
+     * WARN, ERROR or OFF. The default is INFO; the environment files set DEBUG for the default environment ({{defaultEnv}}) and INFO for the others.
+     */
+    public static String logLevel() {
+        return ConfigLoader.get("log.level", "INFO");
+    }
+
+{{/if}}
+{{#if has.playwright}}
+    /**
+     * Whether Playwright keeps the trace of a test ({@code playwright.trace}): {@code off}, {@code on} (every test) or
+     * {@code retain-on-failure} (default: only a failed test). Any other value is an error.
+     */
+    public static String playwrightTrace() {
+        return recordingMode("playwright.trace");
+    }
+
+    /** Whether Playwright keeps the video of a test ({@code playwright.video}): {@code off}, {@code on} or {@code retain-on-failure} (default). */
+    public static String playwrightVideo() {
+        return recordingMode("playwright.video");
+    }
+
+    private static String recordingMode(String key) {
+        String value = ConfigLoader.get(key, "retain-on-failure").trim();
+        if (!value.equals("off") && !value.equals("on") && !value.equals("retain-on-failure")) {
+            throw new IllegalArgumentException("Invalid value \"" + value + "\" for " + key + ": use off, on or retain-on-failure");
+        }
+        return value;
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

@@ -41,7 +41,7 @@ versions:
         artifactId: allure-cucumber7-jvm
         bomManaged: true
         scope: test
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber8-jvm/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber7-jvm/maven-metadata.xml

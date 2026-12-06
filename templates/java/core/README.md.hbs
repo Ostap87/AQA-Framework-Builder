@@ -493,6 +493,56 @@ plain smoke test above runs next to the scenarios{{/if}}.
 {{/if}}
 {{/if}}
 
+## Assertions
+
+Assertion libraries of this project: {{#if has.assertj}}AssertJ{{#if has.truth}} and Google Truth{{/if}}{{else if has.truth}}Google Truth{{else}}none selected, so only the assertions of {{#if has.testng}}TestNG{{else}}JUnit{{/if}} are available{{/if}}{{#if (or has.assertj has.truth)}}, next to the assertions of {{#if has.testng}}TestNG{{else}}JUnit{{/if}}{{/if}}.
+{{#if has.truth}}
+Truth's own soft assertions (`Expect`) are a JUnit 4 rule and do not work with {{#if has.testng}}TestNG{{else}}JUnit 5 and JUnit 6{{/if}}; Truth also puts JUnit 4 (`junit:junit` 4.13.2) on the test classpath, but no JUnit 4 tests run.
+{{/if}}
+
+`BaseTest` has a helper, `softly(...)`, that runs several checks and reports every failed one together instead of stopping at the first:
+
+{{#if has.assertj}}
+```java
+softly(s -> {
+    s.assertThat(Config.env()).isNotBlank();
+    s.assertThat(Config.timeoutSeconds()).isPositive();
+});
+```
+
+`softly` uses AssertJ soft assertions (`SoftAssertions.assertSoftly`).
+{{else if has.testng}}
+```java
+softly(s -> {
+    s.assertFalse(Config.env().isBlank());
+    s.assertTrue(Config.timeoutSeconds() > 0);
+});
+```
+
+`softly` runs the checks on a TestNG `SoftAssert` and calls `assertAll()` at the end.
+{{else}}
+```java
+softly(
+        () -> assertFalse(Config.env().isBlank()),
+        () -> assertTrue(Config.timeoutSeconds() > 0));
+```
+
+`softly` calls JUnit's `Assertions.assertAll`.
+{{/if}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+
+`SoftAssertionsExampleTest` shows it{{#if has.truth}}, and `TruthExampleTest` shows Truth's `assertThat(...)`{{/if}}.
+{{/unless}}
+{{/if}}
+
+Hamcrest is not a separate choice: {{#if has.rest-assured}}it comes with REST Assured{{else}}it is added only by libraries that need it, such as REST Assured{{/if}}.
+{{#if has.truth}}
+{{#if has.rest-assured}}
+Truth adds `hamcrest-core` 1.3 through JUnit 4, so the test classpath holds two Hamcrest artifacts with overlapping classes.
+{{/if}}
+{{/if}}
+
 ## Test suites (Maven profiles)
 
 | Command | Runs |
@@ -577,19 +627,33 @@ run `./mvnw verify`, which builds it after the tests; open `target/site/serenity
 Allure report lists each scenario as a test with its result{{#if has.rest-assured}} and HTTP calls{{/if}}; the steps and screenshots are in the
 Serenity report.{{/if}}
 {{/if}}
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 
 ## Logging
 
-SLF4J with Logback. Test logs go to the console and to `target/logs/run.log` of the module that runs the tests,
-each line with the name of the running test (MDC key `testName`). Configure it in
-`src/test/resources/logback-test.xml`.
+SLF4J with {{#if has.log4j2}}Log4j 2{{else}}Logback{{/if}}. Test logs go to the console, to `target/logs/run.log` (the whole run, overwritten on each run) and to
+one file per test, `target/logs/tests/<test name>.log`, in the module that runs the tests. Each line shows the name of
+the running test (MDC key `testName`). A retried or repeated test gets `-2`, `-3`, ... after its name, so every attempt keeps its
+log. Lines logged while no test runs go to `target/logs/outside-tests.log`. Configure the appenders in
+`src/test/resources/{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`.{{#if has.log4j2}} Log4j 2 closes the file of a test after 3 idle seconds (`IdlePurgePolicy`).{{/if}}
+{{#if has.allure}}
+
+Each test's log is attached to the Allure report as "Test log".
+{{/if}}
+
+The runner integration (`tests.support.TestLog`, called from {{#if has.bdd}}the Cucumber hooks{{else if has.testng}}`BaseTest`{{else}}`TestNameMdcExtension`{{/if}}) starts and finishes the log of each test{{#if has.bdd}} or scenario{{/if}}. In your own
+tests call `TestLog.start(name)` and `TestLog.finish()` the same way.
+
+**Log level per environment.** The level of the loggers of `{{project.basePackage}}` is the configuration key `log.level`
+(TRACE, DEBUG, INFO, WARN, ERROR or OFF). `config/{{defaultEnv}}` sets DEBUG and the other environments INFO; the usual order applies, so
+`-Dlog.level=TRACE` or the environment variable `LOG_LEVEL` overrides the file. `LogLevels.apply()` (in `core.logging`) reads it once
+per JVM, at the first test, and `LoggingSmokeTest` checks it. Loggers of libraries keep the level of `{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`.
 {{/if}}
 {{#if has.allure}}
 
 ## Reports
 
-Allure Report collects the results of {{#if root.children.length}}all modules{{else}}the tests{{/if}} in `target/allure-results` of the project root
+Allure collects the results of {{#if root.children.length}}all modules{{else}}the tests{{/if}} in `target/allure-results` of the project root
 (set by the root `pom.xml`). After a test run, build and open the report from the project root:
 
 ```bash
@@ -597,8 +661,156 @@ Allure Report collects the results of {{#if root.children.length}}all modules{{e
 ```
 
 `./mvnw -N allure:report` writes a static report to `target/site/allure-maven-plugin/index.html` instead. `-N` runs the
-goal only in the project root, where the results are. On the first run the Allure Maven plugin downloads its own
-Node.js and Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed.
+goal only in the project root, where the results are.
+
+{{#if has.allure3}}
+The report is built by **Allure Report 3** (`reportVersion` 3.33.0 of the `allure-maven` plugin in the root `pom.xml`). On the first run the
+plugin downloads a private Node.js and the Allure runtime into `.allure/` (git-ignored); no Node.js installation is needed, but the first run
+needs network access. Allure Report 3 reads an optional `allurerc.mjs` (or `.json`, `.yaml`) in the project root. To build the report with
+Allure Report 2 instead, set `reportVersion` to `2.46.2`: the plugin then downloads the Allure 2 commandline from Maven Central.
+{{else}}
+The report is built by **Allure Report 2** (`reportVersion` 2.46.2 of the `allure-maven` plugin in the root `pom.xml`). On the first run the
+plugin downloads the Allure 2 commandline from Maven Central like any other Maven artifact; it needs Java only. The version is pinned because
+the plugin builds Allure Report 3 when `reportVersion` is not set (that runtime downloads a Node.js into `.allure/`). To use Allure Report 3,
+set `reportVersion` to `3.33.0`.
+{{/if}}
+{{/if}}
+{{#unless has.serenity}}
+{{#if (or has.playwright has.selenium has.selenide)}}
+{{#if has.allure}}
+
+### Failure evidence
+{{else}}
+
+## Reports
+
+### Failure evidence
+{{/if}}
+
+When a UI test fails, the browser is still open and the framework saves, in `target/`:
+
+- `screenshots/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.png`: a screenshot of the page;
+- `page-sources/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.html`: the HTML of the page{{#if has.allure}};
+- the same screenshot and page source as attachments of the test in the Allure report{{/if}}.
+
+A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the evidence of every attempt: the files get the suffix `-2`, `-3` and so on
+(`ArtifactPaths` reserves the names). {{#if has.cucumber}}Both are attached to the scenario as well. If collecting the evidence itself fails, the error is written to
+the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
+the test failure as a suppressed exception; it never hides the failure.{{/if}}
+{{/if}}
+{{#if has.playwright}}
+
+### Playwright trace and video
+
+Every Playwright browser context records a trace (screenshots and DOM snapshots) and a video, but they are kept only for a failed
+{{#if has.cucumber}}scenario{{else}}test{{/if}}: the framework saves them in `target/` and discards them for a passing one.
+
+- `traces/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.zip`: the Playwright trace;
+- `videos/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.webm`: the video of the page{{#if has.allure}};
+- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{/if}}.
+
+A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the files of every attempt (suffix `-2`, `-3` and so on).
+Open a trace with the Playwright trace viewer; it needs Node.js, and the version should match the Playwright Java library
+(`{{minorVersion (lookup versions "playwright.version")}}`):
+
+```bash
+npx playwright@{{minorVersion (lookup versions "playwright.version")}} show-trace target/traces/<file>.zip
+```
+
+Two settings change this, in `src/main/resources/config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}`, with `-D` or as environment variables:
+`playwright.trace` and `playwright.video`. The values are `retain-on-failure` (default), `on` (keep it for every
+{{#if has.cucumber}}scenario{{else}}test{{/if}}, named `test.zip` and so on unless the {{#if has.cucumber}}scenario{{else}}test{{/if}} is marked as failed) and `off` (do not record). Any other value stops the run with an error that names the key.
+Tracing and video recording slow a test a little; set `off` for a fast local run.
+The CI workflow uploads `target/traces/` and `target/videos/` with the logs.
+{{/if}}
+{{/unless}}
+{{#if has.reportportal}}
+
+## ReportPortal
+
+The ReportPortal agent ({{#if has.testng}}`agent-java-testng`, registered with `@Listeners(ReportPortalTestNGListener.class)`{{else}}`agent-java-junit5`, registered with `@ExtendWith(ReportPortalExtension.class)`{{/if}} on `tests.BaseTest`){{#if has.logging}} and its {{#if has.log4j2}}Log4j 2{{else}}Logback{{/if}} appender in `src/test/resources/{{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}}`{{/if}} are in the test classpath, but
+**reporting is off**: `src/test/resources/reportportal.properties` sets `rp.enable=false`, so the tests run without a ReportPortal server and make no network call.
+`tests.reporting.ReportPortalConfigTest` (tagged `smoke`) fails if the file switches reporting on or holds an API key.
+
+To report to your ReportPortal, set these environment variables (or the same values as system properties, for example `-Drp.enable=true`):
+
+| Environment variable | System property | Meaning |
+|---|---|---|
+| `RP_ENABLE` | `-Drp.enable=true` | switches reporting on (the file says `false`) |
+| `RP_ENDPOINT` | `-Drp.endpoint=...` | the address of your ReportPortal server |
+| `RP_API_KEY` | `-Drp.api.key=...` | your API key; never write it into the file |
+| `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
+
+A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
+The ReportPortal server itself is not part of this project; the generator offers it in step 18 (a later release).
+When reporting is on, the ReportPortal Java client sends anonymous usage statistics to Google Analytics after a launch starts; its documentation names no opt-out switch.
+{{#if has.junit6}}
+JUnit 6: the agent is built for JUnit 5 and ReportPortal does not document JUnit 6; check the results of your first launch.
+{{/if}}
+{{/if}}
+{{#if has.extentreports}}
+
+## ExtentReports
+
+ExtentReports 5.1.2 writes one HTML report per run to `target/extent/index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test (passed, failed with its error, or skipped). Open the file in a browser; it needs no server, but the page loads its styles and scripts (and the icon font) from a CDN, so the first view needs internet access.
+{{#if has.testng}}`tests.support.ExtentReportListener` (an `ITestListener`, registered with `@Listeners` on `tests.BaseTest`){{else}}`tests.support.ExtentReportExtension` (a JUnit `TestWatcher`, registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results through `tests.support.ExtentReport`, which holds one `ExtentReports` instance per JVM and writes the file under a lock after each test, so parallel tests do not corrupt it.
+`tests.reporting.ExtentReportTest` (tagged `smoke`) checks that the file is written.
+
+**ExtentReports is being sunset by its author; the project points to ChainTest as its replacement.** It still works, but gets no new features. The report holds results only: no logs, screenshots or other attachments{{#if has.allure}} (use the Allure report for those){{/if}}.
+The ExtentReports 5.1.2 POM brings Lombok 1.18.26 at compile scope, an old release that may not support Java 21 or newer; the build pins Lombok to 1.18.48 (and the Gson that ExtentReports brings to 2.15.0) in `dependencyManagement`, so no direct Lombok dependency exists.
+{{/if}}
+{{#if has.chaintest}}
+
+## ChainTest
+
+ChainTest 1.0.12 writes one HTML report per run to `target/chaintest/Index.html`{{#if root.children.length}} of every tests module{{/if}}, with an entry for each test. Open the file in a browser; it needs no server, but the page loads its styles and scripts (and a web font) from a CDN, so the first view needs internet access.
+{{#if has.testng}}`ChainTestListener` (registered with `@Listeners` on `tests.BaseTest`){{else}}`ChainTestExecutionCallback` (registered with `@ExtendWith` on `tests.BaseTest`){{/if}} records the results; the adapter is `{{#if has.testng}}chaintest-testng{{else}}chaintest-junit5{{/if}}`, in test scope.
+`src/test/resources/chaintest.properties` switches on **only the simple local report**. ChainLP (the ChainTest server), the e-mail report and the cloud storage service are switched off, so the tests make no network call. `tests.reporting.ChainTestConfigTest` (tagged `smoke`) fails if the file switches any of them on.
+
+**ChainTest has had no release or commit since 2025-03-28 and has no JUnit 6 module.** It still works with {{#if has.testng}}TestNG{{else}}JUnit 5{{/if}}, but gets no new features. Its core brings the Azure Storage and AWS S3 SDKs (about 100 artifacts, for its optional cloud storage) into the test classpath; they are not used, but they make the first dependency download longer. {{#if has.testng}}ChainTest is not offered with Log4j 2: `chaintest-junit5` brings `logback-classic`, and the catalog keeps one rule for both runners.{{else}}The adapter also brings `logback-classic`, which is why ChainTest is not offered with Log4j 2.{{/if}}
+{{/if}}
+{{#if has.retry}}
+
+## Retries
+
+{{#if has.junitPioneer}}
+A flaky test is retried with JUnit Pioneer: put `@RetryingTest(maxAttempts = 3)` on the test instead of `@Test`. The test runs up to three
+times and stops at the first pass. Pioneer reports each failed attempt as aborted (skipped) and the passing attempt as a success, so a test
+that needed a retry stays visible in the Surefire report{{#if has.allure}} and in Allure{{/if}}.
+{{/if}}
+{{#if has.testngRetry}}
+A flaky test is retried with the TestNG retry analyzer: `@Test(retryAnalyzer = RetryAnalyzer.class)`. `RetryAnalyzer` (in `tests.support`)
+extends `RetryAnalyzerCount` and runs a failed test again up to `MAX_RETRIES = 2` times. TestNG reports each failed attempt as skipped, so a
+test that needed a retry stays visible in the Surefire report{{#if has.allure}} and in Allure{{/if}}.
+{{/if}}
+{{#if has.surefireRerun}}
+Every failed test is run again by Maven Surefire: `rerunFailingTestsCount` is `2` in the root `pom.xml`, so a test runs up to three times. A
+test that passes on a re-run is a flake: the build is green, Surefire prints `Flakes` in its summary and the XML report has a `flakyFailure`
+for it. No test code changes; a test that fails every time still fails the build.
+{{/if}}
+
+{{#if (or has.junitPioneer has.testngRetry)}}Only the tests with the annotation are retried. {{/if}}Use one mechanism per project: two of them together would multiply the attempts of a failing test.
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+`tests.retry.RetryExampleTest` shows it: a counter makes the first attempt fail on purpose and the next one pass{{#if has.playwright}}; the
+passing attempt then checks that the failed one left its own screenshot, page source and trace{{/if}}. It is a normal example: delete it when you no longer need it.
+{{/unless}}
+{{/if}}
+{{#if has.surefireRerun}}
+{{#if has.bdd}}
+
+Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified, so no retry example is generated; check a flaky scenario by hand before you rely on it.
+{{/if}}
+{{/if}}
+{{#if has.playwright}}
+{{#unless has.bdd}}
+
+Every attempt is a separate test run with its own browser context. A failed attempt keeps its own screenshot, page source, trace and video
+(`target/screenshots`, `target/page-sources`, `target/traces`, `target/videos`: the first is `<Class>.<method>.<ext>`, the next `-2`, `-3` and so
+on); the attempt that passes leaves nothing, so the evidence you find always belongs to a failed attempt. Open a trace as described under
+"Playwright trace and video" above.
+{{/unless}}
+{{/if}}
 {{/if}}
 {{#if has.github-actions}}
 
@@ -610,8 +822,8 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 - nightly at 02:00 UTC: the regression suite against `{{defaultEnv}}`;
 - manually (Actions tab, "Run workflow"): the chosen suite (`smoke` or `regression`) against the chosen environment.
 
-Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs, Surefire reports{{#if has.serenity}},
-Serenity results{{/if}} and failure screenshots (`test-logs`) as artifacts.
+Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
+Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
 {{/if}}
 {{#if caveats.length}}
 

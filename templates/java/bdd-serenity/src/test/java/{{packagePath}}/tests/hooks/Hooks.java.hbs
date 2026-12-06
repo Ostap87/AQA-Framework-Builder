@@ -1,28 +1,25 @@
-{{#if has.slf4j-logback}}
+{{#if has.logging}}
 package {{project.basePackage}}.tests.hooks;
 
+import {{project.basePackage}}.tests.support.TestLog;
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
-import org.slf4j.MDC;
 
 /**
- * Cucumber hooks of this test module: the running scenario's name goes into the logging context (see
- * logback-test.xml). Serenity BDD itself opens and closes the browser and takes the screenshots (serenity.conf).
+ * Cucumber hooks of this test module: each scenario writes its own log file,
+ * {@code target/logs/tests/<scenario>.log} (see {{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}} and {@code TestLog}). Serenity BDD itself opens and closes the browser and takes the screenshots (serenity.conf).
  */
 public class Hooks {
 
-    /** MDC key read by logback-test.xml. */
-    private static final String TEST_NAME_KEY = "testName";
-
     @Before(order = 0)
-    public void putScenarioName(Scenario scenario) {
-        MDC.put(TEST_NAME_KEY, scenario.getName());
+    public void startTestLog(Scenario scenario) {
+        TestLog.start(scenario.getName());
     }
 
     @After(order = 0)
-    public void removeScenarioName() {
-        MDC.remove(TEST_NAME_KEY);
+    public void finishTestLog() {
+        TestLog.finish();
     }
 }
 {{/if}}

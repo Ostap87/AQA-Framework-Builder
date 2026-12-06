@@ -38,8 +38,8 @@
     "ci": []
   },
   "expect": {
-    "smokeTestsMin": 12,
-    "smokeTestsMax": 12,
+    "smokeTestsMin": 20,
+    "smokeTestsMax": 20,
     "fullRunExceedsSmoke": true,
     "defaultEnvSmoke": true
   }

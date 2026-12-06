@@ -6,6 +6,8 @@ import {{project.basePackage}}.ui.BrowserSession;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
+import java.nio.file.Path;
+import java.util.List;
 
 /** {@link BrowserSession} on Selenium WebDriver: one browser per test. */
 public final class SeleniumSession implements BrowserSession {
@@ -16,14 +18,21 @@ public final class SeleniumSession implements BrowserSession {
     }
 
     @Override
-    public void stop() {
+    public List<Path> stop() {
         DriverFactory.quit();
+        return List.of();
     }
 
     @Override
     public byte[] screenshot() {
         WebDriver driver = DriverFactory.current();
         return driver instanceof TakesScreenshot ? ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES) : null;
+    }
+
+    @Override
+    public String pageSource() {
+        WebDriver driver = DriverFactory.current();
+        return driver == null ? null : driver.getPageSource();
     }
 }
 {{/if}}

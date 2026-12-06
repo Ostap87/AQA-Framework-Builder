@@ -1,0 +1,53 @@
+package {{project.basePackage}}.core.logging;
+
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.sift.AbstractDiscriminator;
+import java.util.Map;
+
+/**
+ * Tells the {@code SiftingAppender} of logback-test.xml which file a log event belongs to: the value of an MDC key, which
+ * {@code TestLog} sets to the path of the log file of the running test.
+ *
+ * <p>Logback's own {@code MDCBasedDiscriminator} cannot be used for this: since Logback 1.6 it replaces an MDC value with
+ * the default when the value has a path separator or other special character, or is longer than 64 characters, because MDC
+ * values may come from untrusted input. Here the value is only ever written by {@code TestLog}, from a name that
+ * {@code ArtifactPaths} has reduced to {@code [A-Za-z0-9._-]}, so it is safe to use as a path.
+ */
+public class TestLogFileDiscriminator extends AbstractDiscriminator<ILoggingEvent> {
+
+    private String key;
+    private String defaultValue;
+
+    @Override
+    public String getDiscriminatingValue(ILoggingEvent event) {
+        Map<String, String> mdc = event.getMDCPropertyMap();
+        String value = mdc == null ? null : mdc.get(key);
+        return value == null || value.isBlank() ? defaultValue : value;
+    }
+
+    @Override
+    public void start() {
+        if (key == null || defaultValue == null) {
+            addError("The \"key\" and \"defaultValue\" properties of the discriminator must be set");
+            return;
+        }
+        started = true;
+    }
+
+    @Override
+    public String getKey() {
+        return key;
+    }
+
+    public void setKey(String key) {
+        this.key = key;
+    }
+
+    public String getDefaultValue() {
+        return defaultValue;
+    }
+
+    public void setDefaultValue(String defaultValue) {
+        this.defaultValue = defaultValue;
+    }
+}

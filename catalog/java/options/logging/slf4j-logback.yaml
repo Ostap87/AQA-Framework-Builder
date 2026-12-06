@@ -4,21 +4,23 @@ name: SLF4J + Logback
 summary:
   en: >-
     SLF4J 2 as the logging API with Logback 1.6 as the implementation, the default logging setup.
-    Logs go to the console and to target/logs, with the test name in the MDC.
+    Logs go to the console and to target/logs, one file per test, and the log level is set per environment
+    (log.level).
   uk: >-
     SLF4J 2 як API логування і Logback 1.6 як реалізація — налаштування логування за замовчуванням.
-    Логи пишуться в консоль і в target/logs, назва тесту передається через MDC.
+    Логи пишуться в консоль і в target/logs, окремий файл на кожен тест, а рівень логування задається для
+    кожного середовища (log.level).
 details:
   en: >-
     Why chosen: SLF4J is the common logging facade, and Logback 1.6 is the current line (1.5 is
     legacy; 1.6.0 is a drop-in replacement for 1.5.x). Both are actively maintained and free:
     SLF4J under MIT, Logback dual-licensed under EPL-2.0 / LGPL-2.1. Logback needs Java 11 or newer.
-    When not: your organisation has standardised on Log4j 2 (2.26.x) as the logging backend.
+    When not: your organisation has standardised on Log4j 2 (2.26.x): choose the alternative SLF4J + Log4j 2 (log4j2) option.
   uk: >-
     Чому обирають: SLF4J — загальноприйнятий фасад логування, а Logback 1.6 — актуальна лінія (1.5 —
     legacy; 1.6.0 замінює 1.5.x без змін у коді). Обидві бібліотеки активно підтримуються й безкоштовні:
     SLF4J — під MIT, Logback — під подвійною ліцензією EPL-2.0 / LGPL-2.1. Logback потребує Java 11
-    або новішої. Коли не підходить: у вашій організації стандартом є Log4j 2 (2.26.x).
+    або новішої. Коли не підходить: у вашій організації стандартом є Log4j 2 (2.26.x) — оберіть альтернативу SLF4J + Log4j 2 (log4j2).
 status: active
 pricing:
   model: free
@@ -43,7 +45,10 @@ versions:
         scope: compile
 templates:
   - logging-logback
-verifiedAt: "2026-12-03"
+  - logging-common
+verifiedAt: "2026-12-05"
 sourceUrls:
+  - https://repo1.maven.org/maven2/org/slf4j/slf4j-api/maven-metadata.xml
+  - https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/maven-metadata.xml
   - https://www.slf4j.org/news.html
   - https://logback.qos.ch/news.html

@@ -1,6 +1,12 @@
-{{#if (or has.slf4j-logback here.playwright here.selenium here.selenide)}}
+{{#if (or has.logging here.playwright here.selenium here.selenide)}}
 package {{project.basePackage}}.tests.hooks;
 
+{{#if (or here.playwright here.selenium here.selenide)}}
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+{{/if}}
+{{#if has.logging}}
+import {{project.basePackage}}.tests.support.TestLog;
+{{/if}}
 {{#if has.multiWeb}}
 {{#if (or here.playwright here.selenium here.selenide)}}
 import {{project.basePackage}}.ui.BrowserSession;
@@ -19,6 +25,7 @@ import {{project.basePackage}}.ui.selenium.DriverFactory;
 {{/if}}
 {{#if here.selenide}}
 import {{project.basePackage}}.ui.selenide.SelenideFactory;
+import com.codeborne.selenide.WebDriverRunner;
 {{/if}}
 {{/if}}
 {{#if has.guice}}
@@ -32,9 +39,13 @@ import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
 {{#if (or here.playwright here.selenium here.selenide)}}
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+{{#if (or here.playwright has.multiWeb)}}
+import java.util.List;
+{{/if}}
+import java.util.function.Supplier;
 {{/if}}
 {{#unless has.multiWeb}}
 {{#if here.selenium}}
@@ -43,38 +54,35 @@ import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 {{/if}}
 {{/unless}}
-{{#if has.slf4j-logback}}
-import org.slf4j.MDC;
-{{/if}}
 
 /**
  * Cucumber hooks of this test module.
-{{#if has.slf4j-logback}}
- * The running scenario's name goes into the logging context (see logback-test.xml).
+{{#if has.logging}}
+ * Each scenario writes its own log file, {@code target/logs/tests/<scenario>.log} (see {{#if has.log4j2}}log4j2-test.xml{{else}}logback-test.xml{{/if}} and {@code TestLog}).
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
- * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and a screenshot when they fail: it is
- * saved as {@code target/screenshots/<scenario>.png} and attached to the scenario, so it appears in the Cucumber
- * HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
+ * Scenarios tagged {@code @ui} get a fresh {{#if has.multiWeb}}browser of the engine set in {@code ui.engine}{{else if here.playwright}}browser context and page{{else}}browser{{/if}}, and, when they fail, a screenshot and the page source:
+ * they are saved as {@code target/screenshots/<scenario>.png} and {@code target/page-sources/<scenario>.html} ({@code -2}, {@code -3}
+ * for a repeated scenario) and attached to the scenario, so they appear in the Cucumber HTML report{{#if has.allure}} and, through the Allure Cucumber adapter, in the Allure report{{/if}}.
+{{#if (or here.playwright has.multiWeb)}}
+ * A failed Playwright scenario also keeps its trace and video ({@code target/traces}, {@code target/videos}) and attaches them to the scenario.
+{{/if}}
 {{/if}}
  */
 {{#if has.guice}}
 @ScenarioScoped
 {{/if}}
 public class Hooks {
-{{#if has.slf4j-logback}}
-
-    /** MDC key read by logback-test.xml. */
-    private static final String TEST_NAME_KEY = "testName";
+{{#if has.logging}}
 
     @Before(order = 0)
-    public void putScenarioName(Scenario scenario) {
-        MDC.put(TEST_NAME_KEY, scenario.getName());
+    public void startTestLog(Scenario scenario) {
+        TestLog.start(scenario.getName());
     }
 
     @After(order = 0)
-    public void removeScenarioName() {
-        MDC.remove(TEST_NAME_KEY);
+    public void finishTestLog() {
+        TestLog.finish();
     }
 {{/if}}
 {{#if has.multiWeb}}
@@ -99,12 +107,14 @@ public class Hooks {
             return;
         }
         try {
-            byte[] png = scenario.isFailed() ? current.screenshot() : null;
-            if (png != null) {
-                screenshot(scenario, png);
+            if (scenario.isFailed()) {
+                current.keepArtifacts(scenario.getName());
+                captureScreenshot(scenario, current::screenshot);
+                capturePageSource(scenario, current::pageSource);
             }
         } finally {
-            current.stop();
+            List<Path> recordings = current.stop();
+            attachRecordings(scenario, recordings);
         }
     }
 {{#if here.playwright}}
@@ -128,10 +138,13 @@ public class Hooks {
         Page page = PlaywrightFactory.currentPage();
         try {
             if (scenario.isFailed() && page != null) {
-                screenshot(scenario, page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+                PlaywrightFactory.keepArtifacts(scenario.getName());
+                captureScreenshot(scenario, () -> page.screenshot(new Page.ScreenshotOptions().setFullPage(true)));
+                capturePageSource(scenario, page::content);
             }
         } finally {
-            PlaywrightFactory.closeContext();
+            List<Path> recordings = PlaywrightFactory.closeContext();
+            attachRecordings(scenario, recordings);
         }
     }
 
@@ -152,7 +165,8 @@ public class Hooks {
         WebDriver driver = DriverFactory.current();
         try {
             if (scenario.isFailed() && driver != null) {
-                screenshot(scenario, ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+                captureScreenshot(scenario, () -> ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES));
+                capturePageSource(scenario, driver::getPageSource);
             }
         } finally {
             DriverFactory.quit();
@@ -169,9 +183,9 @@ public class Hooks {
     @After("@ui")
     public void quitSelenide(Scenario scenario) {
         try {
-            byte[] png = scenario.isFailed() ? SelenideFactory.screenshot() : null;
-            if (png != null) {
-                screenshot(scenario, png);
+            if (scenario.isFailed() && SelenideFactory.started()) {
+                captureScreenshot(scenario, SelenideFactory::screenshot);
+                capturePageSource(scenario, WebDriverRunner::source);
             }
         } finally {
             SelenideFactory.quit();
@@ -181,14 +195,63 @@ public class Hooks {
 {{/if}}
 {{#if (or here.playwright here.selenium here.selenide)}}
 
+    /** Evidence is best effort: a failure while collecting it is logged to the scenario and never thrown from the hook. */
+    private static void captureScreenshot(Scenario scenario, Supplier<byte[]> source) {
+        try {
+            byte[] png = source.get();
+            if (png != null) {
+                screenshot(scenario, png);
+            }
+        } catch (RuntimeException e) {
+            scenario.log("Could not capture the screenshot: " + e);
+        }
+    }
+
+    private static void capturePageSource(Scenario scenario, Supplier<String> source) {
+        try {
+            String html = source.get();
+            if (html != null) {
+                pageSource(scenario, html);
+            }
+        } catch (RuntimeException e) {
+            scenario.log("Could not capture the page source: " + e);
+        }
+    }
+
     private static void screenshot(Scenario scenario, byte[] png) {
         scenario.attach(png, "image/png", "Screenshot on failure");
-        Path file = Paths.get("target", "screenshots", scenario.getName().replaceAll("[^A-Za-z0-9._-]+", "_") + ".png");
+        save(scenario, ArtifactPaths.next("screenshots", scenario.getName(), "png"), png, "screenshot");
+    }
+
+    private static void pageSource(Scenario scenario, String html) {
+        byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
+        scenario.attach(bytes, "text/html", "Page source");
+        save(scenario, ArtifactPaths.next("page-sources", scenario.getName(), "html"), bytes, "page source");
+    }
+
+{{#if (or here.playwright has.multiWeb)}}
+    /** The Playwright trace and video of a failed scenario; reading a file may fail without failing the scenario. */
+    private static void attachRecordings(Scenario scenario, List<Path> files) {
+        for (Path file : files) {
+            try {
+                byte[] bytes = Files.readAllBytes(file);
+                if (file.getFileName().toString().endsWith(".webm")) {
+                    scenario.attach(bytes, "video/webm", "Video");
+                } else {
+                    scenario.attach(bytes, "application/zip", "Playwright trace");
+                }
+            } catch (IOException | RuntimeException e) {
+                scenario.log("Could not attach " + file + ": " + e);
+            }
+        }
+    }
+
+{{/if}}
+    private static void save(Scenario scenario, Path file, byte[] content, String what) {
         try {
-            Files.createDirectories(file.getParent());
-            Files.write(file, png);
+            Files.write(file, content);
         } catch (IOException e) {
-            scenario.log("Could not save the screenshot to " + file + ": " + e);
+            scenario.log("Could not save the " + what + " to " + file + ": " + e);
         }
     }
 {{/if}}

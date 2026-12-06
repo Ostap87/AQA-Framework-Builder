@@ -1,0 +1,28 @@
+{{#if has.truth}}
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+package {{project.basePackage}}.tests.assertions;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import {{project.basePackage}}.core.config.Config;
+import java.util.List;
+import org.testng.annotations.Test;
+
+/** Shows Google Truth: {@code assertThat(actual)} followed by a readable check. */
+public class TruthExampleTest {
+
+    @Test(groups = "smoke", description = "the selected environment is the one passed with -Denv")
+    public void environmentIsSelected() {
+        assertThat(Config.env()).isEqualTo(System.getProperty("env", "{{defaultEnv}}").trim());
+    }
+
+    @Test(groups = "smoke", description = "a list holds exactly the expected items, in order")
+    public void listHoldsExactlyTheExpectedItems() {
+        List<String> stages = List.of("build", "test", "report");
+        assertThat(stages).containsExactly("build", "test", "report").inOrder();
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}

@@ -13,12 +13,15 @@ export interface PomFragments {
 }
 
 const MAVEN_PLUGINS = 'org.apache.maven.plugins';
-const PLUGIN_VERSIONS = {
+export const PLUGIN_VERSIONS = {
   compiler: '3.16.0',
   surefire: '3.6.1',
   enforcer: '3.7.0',
   resources: '3.5.0',
   allureMaven: '3.2.0',
+  /** `allure-maven` 3.x builds Allure Report 3 when `reportVersion` is unset, so the runtime is always pinned. */
+  allureReport2: '2.46.2',
+  allureReport3: '3.33.0',
 } as const;
 const MIN_MAVEN = '[3.9.0,)';
 /** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
@@ -294,7 +297,13 @@ function pluginManagement(resolved: ResolvedProject, surefireExtras: string[]): 
       plugin(MAVEN_PLUGINS, 'maven-resources-plugin', [el('version', PLUGIN_VERSIONS.resources)]),
       surefire,
       plugin(MAVEN_PLUGINS, 'maven-enforcer-plugin', [el('version', PLUGIN_VERSIONS.enforcer)]),
-      has('allure') && plugin('io.qameta.allure', 'allure-maven', [el('version', PLUGIN_VERSIONS.allureMaven)]),
+      has('allure') &&
+        plugin('io.qameta.allure', 'allure-maven', [
+          el('version', PLUGIN_VERSIONS.allureMaven),
+          el('configuration', [
+            el('reportVersion', has('allure3') ? PLUGIN_VERSIONS.allureReport3 : PLUGIN_VERSIONS.allureReport2),
+          ]),
+        ]),
     ]),
   ]);
 }

@@ -1,0 +1,47 @@
+package {{project.basePackage}}.tests.reporting;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.testng.annotations.Test;
+
+/** Checks the file names of per-test artifacts: safe characters, no two attempts on one path, nested kinds. */
+public class ArtifactPathsTest {
+
+    @Test(groups = "smoke", description = "characters that are illegal in file names are replaced")
+    public void safeNameReplacesCharactersIllegalInFileNames() {
+        assertEquals(ArtifactPaths.safeName("Login / \"admin\": ok?"), "Login____admin___ok_");
+        assertEquals(ArtifactPaths.safeName(" "), "test");
+    }
+
+    @Test(groups = "smoke", description = "the same test never gets the same path twice")
+    public void nextNeverReturnsTheSamePathTwice() throws IOException {
+        Path first = ArtifactPaths.next("artifact-paths-test", "SameTest.twice", "zip");
+        Path second = ArtifactPaths.next("artifact-paths-test", "SameTest.twice", "zip");
+        try {
+            assertTrue(first.toString().endsWith("SameTest.twice.zip"));
+            assertTrue(second.toString().endsWith("SameTest.twice-2.zip"));
+            assertNotEquals(second, first);
+            assertTrue(Files.exists(first));
+            assertTrue(Files.exists(second));
+        } finally {
+            Files.deleteIfExists(first);
+            Files.deleteIfExists(second);
+        }
+    }
+
+    @Test(groups = "smoke", description = "the kind may contain a slash")
+    public void kindMayBeNested() throws IOException {
+        Path path = ArtifactPaths.next("logs/tests", "A.b", "log");
+        try {
+            assertTrue(path.toString().replace('\\', '/').endsWith("logs/tests/A.b.log"));
+        } finally {
+            Files.deleteIfExists(path);
+        }
+    }
+}

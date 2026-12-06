@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "ReportPortal Log4j2 JUnit5",
+    "artifactId": "reportportal-log4j2-junit5-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.rplog4j2junit5multi",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "ReportPortal agent with Log4j 2 on JUnit 5 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "log4j2"
+    ],
+    "reports": [
+      "allure",
+      "reportportal"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25
+  }
+}

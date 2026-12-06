@@ -196,6 +196,16 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;
   if ((['data-json', 'data-yaml', 'data-csv', 'data-excel'] as const).some((id) => has[id])) has['dataSources'] = true;
+  // Derived flag: a logging backend (SLF4J + Logback or Log4j 2) is selected, so the test name goes into the logging context.
+  if (has['slf4j-logback'] || has['log4j2']) has['logging'] = true;
+
+  // Derived flag: a retry mechanism (JUnit Pioneer, the TestNG retry analyzer or Surefire re-run) is selected. The catalog allows one.
+  if (has['junit-pioneer'] || has['testng-retry'] || has['surefire-rerun']) has['retry'] = true;
+  // Handlebars-friendly aliases of the retry option ids (`has.junitPioneer`, `has.testngRetry`, `has.surefireRerun`).
+  if (has['junit-pioneer']) has['junitPioneer'] = true;
+  if (has['testng-retry']) has['testngRetry'] = true;
+  if (has['surefire-rerun']) has['surefireRerun'] = true;
+
   // Handlebars-friendly alias of the `easy-random` option id (`has.easyRandom`).
   if (has['easy-random']) has['easyRandom'] = true;
 

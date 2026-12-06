@@ -1,0 +1,66 @@
+id: truth
+step: assertions
+name: Google Truth
+summary:
+  en: >-
+    Google Truth, fluent assertions with readable failure messages, as an alternative or addition to AssertJ.
+    The generated BaseTest has a softly(...) helper for grouping checks, and an example test shows the style.
+  uk: >-
+    Google Truth — fluent-перевірки з читабельними повідомленнями про помилки, як альтернатива або доповнення до AssertJ.
+    Згенерований BaseTest містить допоміжний метод softly(...) для групування перевірок, а приклад тесту показує стиль.
+details:
+  en: >-
+    Why chosen: short, readable failure messages and a small API (assertThat(actual).isEqualTo(...),
+    containsExactly(...)), Apache-2.0, works with any runner on Java 8 and newer. Truth's own soft assertions
+    (Expect) are a JUnit 4 rule, so they do not work with JUnit 5, JUnit 6 or TestNG. A project with Truth only
+    groups checks with softly(...) of BaseTest: it uses Assertions.assertAll on JUnit and SoftAssert on TestNG;
+    with AssertJ selected as well, softly(...) uses AssertJ soft assertions. Truth brings JUnit 4 (junit:junit
+    4.13.2) onto the test classpath; no JUnit 4 tests are run, because the runner here has no vintage engine.
+    Truth is declared at test scope, and guava and error_prone_annotations are pinned to the versions the other
+    options use. Choose it over AssertJ when your team already uses Truth or prefers its message style. When not:
+    you need recursive object comparison, soft assertions out of the box or the widest set of extension modules
+    (JsonUnit, for example, fits AssertJ); then keep AssertJ.
+  uk: >-
+    Чому обирають: короткі читабельні повідомлення про помилки й невеликий API (assertThat(actual).isEqualTo(...),
+    containsExactly(...)), ліцензія Apache-2.0, працює з будь-яким раннером на Java 8 і новіших. Власні soft assertions
+    Truth (Expect) — це правило JUnit 4, тож вони не працюють з JUnit 5, JUnit 6 і TestNG. У проєкті лише з Truth
+    перевірки групуються через softly(...) із BaseTest: на JUnit це Assertions.assertAll, на TestNG — SoftAssert;
+    якщо додатково обрано AssertJ, softly(...) використовує soft assertions AssertJ. Truth приносить JUnit 4
+    (junit:junit 4.13.2) у тестовий classpath; тести JUnit 4 не запускаються, бо в раннері тут немає vintage-рушія.
+    Truth оголошено зі scope test, а guava та error_prone_annotations зафіксовано на версіях, які використовують інші
+    опції. Обирайте замість AssertJ, коли команда вже працює з Truth або віддає перевагу стилю його повідомлень.
+    Коли не підходить: потрібне рекурсивне порівняння об'єктів, soft assertions «з коробки» або найширший набір
+    модулів розширення (наприклад, JsonUnit підходить до AssertJ); тоді залишайте AssertJ.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.4.5
+    artifacts:
+      - groupId: com.google.truth
+        artifactId: truth
+        scope: test
+      # Truth 1.4.5 resolves guava 33.4.3-android and error_prone_annotations 2.41.0, while other options bring
+      # 33.8.0-jre and 2.53.0. These pins (managedOnly: only a dependencyManagement entry, never a direct dependency)
+      # equal the pins of webdrivermanager.yaml, so the test classpath has one version of each. Re-check them when
+      # Truth or those options are updated.
+      - groupId: com.google.guava
+        artifactId: guava
+        version: 33.8.0-jre
+        scope: compile
+        managedOnly: true
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+verifiedAt: "2026-12-05"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/google/truth/truth/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/google/truth/truth/1.4.5/truth-1.4.5.pom
+  - https://github.com/google/truth
