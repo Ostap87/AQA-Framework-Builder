@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/starter.schema.json",
+  "title": "Catalog starter (a preset selection)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "order", "title", "summary", "harnessCombo", "structure", "choices"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "order": { "type": "integer", "minimum": 0 },
+    "title": { "$ref": "#/$defs/i18n" },
+    "summary": { "$ref": "#/$defs/i18n" },
+    "harnessCombo": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "structure": { "enum": ["single", "multi"] },
+    "choices": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 },
+        "uniqueItems": true
+      }
+    }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "uk": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

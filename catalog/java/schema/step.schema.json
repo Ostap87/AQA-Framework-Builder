@@ -11,6 +11,7 @@
     "title": { "$ref": "#/$defs/i18n" },
     "select": { "enum": ["single", "multi"] },
     "required": { "type": "boolean" },
+    "overloadAt": { "type": "integer", "minimum": 2 },
     "groups": {
       "type": "array",
       "items": {

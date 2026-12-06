@@ -1,0 +1,44 @@
+{
+  "id": "api-only",
+  "order": 1,
+  "title": {
+    "en": "API only",
+    "uk": "Лише API"
+  },
+  "summary": {
+    "en": "REST Assured on JUnit 6 and Java 21 without a browser, with AssertJ, Logback, Allure and GitHub Actions.",
+    "uk": "REST Assured на JUnit 6 і Java 21 без браузера, з AssertJ, Logback, Allure і GitHub Actions."
+  },
+  "harnessCombo": "api-only-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}

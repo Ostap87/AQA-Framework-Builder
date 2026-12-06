@@ -51,6 +51,7 @@
       "awaitility"
     ],
     "patterns": [
+      "adr",
       "agents-md"
     ],
     "vcs": [

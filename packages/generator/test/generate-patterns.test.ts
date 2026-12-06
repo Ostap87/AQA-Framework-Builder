@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { defaultSelection, evaluate, resolve } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { adrRecords, splitDetails } from '../src/adr.ts';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import type { TemplateSource } from '../src/template-source.ts';
@@ -64,12 +65,12 @@ const DATA = 'src/main/java/com/example/demo/core/data';
 const TESTS = 'src/test/java/com/example/demo/tests';
 
 describe('Patterns step', () => {
-  it('is an optional multi-select step between Test management and Version control; AGENTS.md is its only default', () => {
+  it('is an optional multi-select step between Test management and Version control; AGENTS.md and the ADRs are its defaults', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(steps.slice(-5)).toEqual(['tms', 'patterns', 'vcs', 'ci', 'quality']);
     expect(catalog.steps.find((s) => s.id === 'patterns')).toMatchObject({ select: 'multi', required: false, order: 14 });
-    expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['agents-md']);
-    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['agents-md', 'object-mother', 'page-factory']);
+    expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['adr', 'agents-md']);
+    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory']);
   });
 
   it('adds no artifact to the build', () => {
@@ -174,5 +175,66 @@ describe('AGENTS.md and CLAUDE.md', () => {
     expect(big).toContain('Page Factory `@FindBy`');
     expect(big).toContain('`db`');
     expect(big).toContain('framework-core/');
+  });
+});
+
+describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
+  const adrPaths = (tree: FileTree): string[] => [...tree.keys()].filter((p) => p.startsWith('docs/adr/')).sort();
+
+  it('splitDetails removes the labels and splits at "When not"', () => {
+    expect(splitDetails('Why chosen: fast\n  and small. When not: you need X.')).toEqual({ why: 'fast and small.', whenNot: 'you need X.' });
+    expect(splitDetails('Plain text.')).toEqual({ why: 'Plain text.', whenNot: '' });
+  });
+
+  it('the defaults write an index and one numbered record per step with a choice, at the project root', () => {
+    const resolved = resolve(catalog, selectionOf({}, 'multi'));
+    const records = adrRecords(resolved);
+    const tree = generate(resolved, templates, META);
+    expect(adrPaths(tree)).toEqual(['docs/adr/README.md', ...records.map((r) => `docs/adr/${r.file}.md`)].sort());
+    expect(records.map((r) => r.number)).toEqual(records.map((_, i) => String(i + 1).padStart(4, '0')));
+    expect(records.find((r) => r.file.endsWith('-web'))?.title).toBe('Web UI: Playwright for Java');
+    const index = text(tree, 'docs/adr/README.md');
+    for (const r of records) expect(index).toContain(`| ${r.number} | [${r.title}](${r.file}.md) | accepted | ${r.date} |`);
+  });
+
+  it('a record is MADR: front matter from the catalog, considered options without hidden variants, the auto-added options', () => {
+    const resolved = resolve(catalog, selectionOf({ web: ['playwright', 'stagehand'] }));
+    const records = adrRecords(resolved);
+    const api = records.find((r) => r.file.endsWith('-api'))!;
+    const restAssured = resolved.options.find((o) => o.option.id === 'rest-assured')!;
+    expect(api.date).toBe(restAssured.option.verifiedAt);
+    expect(api.chosen[0]).toMatchObject({ name: 'REST Assured', version: restAssured.variant.version });
+    expect(api.chosen[0]?.added).not.toBe('');
+    const hidden = new Set(catalog.options.filter((o) => o.status === 'hidden').map((o) => o.name));
+    for (const r of records) for (const o of r.considered) expect(hidden.has(o.name), o.name).toBe(false);
+    const web = text(generate(resolved, templates, META), `docs/adr/${records.find((r) => r.file.endsWith('-web'))!.file}.md`);
+    expect(web).toMatch(/^---\nstatus: accepted\ndate: \d{4}-\d{2}-\d{2}\ndecision-makers: AQA Framework Builder 0\.1\.0, catalog /);
+    expect(web).toContain('Chosen options: "Playwright for Java", "stagehand"');
+    expect(web).toContain('* stagehand (chosen) (deprecated)');
+    for (const heading of ['## Context and Problem Statement', '## Considered Options', '## Decision Outcome', '### Consequences', '## Pros and Cons of the Options', '## More Information']) {
+      expect(web).toContain(heading);
+    }
+    expect(web).not.toMatch(/\n\n\n/);
+  });
+
+  it('options with no library get no version; README and AGENTS.md point to docs/adr', () => {
+    const tree = treeOf();
+    const patterns = adrRecords(resolve(catalog, selectionOf({}))).find((r) => r.file.endsWith('-patterns'))!;
+    expect(patterns.chosen.map((c) => c.version)).toEqual(['', '']);
+    expect(text(tree, 'README.md')).toContain('### Architecture decision records');
+    expect(text(tree, 'AGENTS.md')).toContain('`docs/adr/`');
+  });
+
+  it('without the adr option there is no docs/adr and no README section', () => {
+    const tree = treeOf({ patterns: ['agents-md'] });
+    expect(adrPaths(tree)).toEqual([]);
+    expect(text(tree, 'README.md')).not.toContain('Architecture decision records');
+    expect(text(tree, 'AGENTS.md')).not.toContain('docs/adr');
+  });
+
+  it('is deterministic: the same selection gives the same records', () => {
+    const a = treeOf({}, 'multi');
+    const b = treeOf({}, 'multi');
+    for (const path of adrPaths(a)) expect(b.get(path)?.content, path).toBe(a.get(path)?.content);
   });
 });

@@ -1,0 +1,46 @@
+{
+  "id": "bdd-cucumber",
+  "order": 2,
+  "title": {
+    "en": "BDD with Cucumber",
+    "uk": "BDD із Cucumber"
+  },
+  "summary": {
+    "en": "Gherkin scenarios with Cucumber on JUnit 6, Playwright for the web and the Playwright API client, with Allure and GitHub Actions.",
+    "uk": "Gherkin-сценарії з Cucumber на JUnit 6, Playwright для вебу й API-клієнт Playwright, з Allure і GitHub Actions."
+  },
+  "harnessCombo": "bdd-cucumber-junit6-playwright-api-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "api-db",
+  "order": 5,
+  "title": {
+    "en": "API + database",
+    "uk": "API + база даних"
+  },
+  "summary": {
+    "en": "REST Assured with JSON Schema validation and JDBC against PostgreSQL in Testcontainers, on JUnit 5. The database tests need Docker.",
+    "uk": "REST Assured із перевіркою JSON Schema і JDBC до PostgreSQL у Testcontainers, на JUnit 5. Тестам бази даних потрібен Docker."
+  },
+  "harnessCombo": "db-api-testcontainers-junit5-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured",
+      "json-schema-validator"
+    ],
+    "db": [
+      "jdbc",
+      "postgresql",
+      "testcontainers"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": []
+  }
+}

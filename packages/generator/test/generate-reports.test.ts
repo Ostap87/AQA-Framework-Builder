@@ -80,10 +80,10 @@ describe('Utilities step and catalog version', () => {
     expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(16);
   });
 
-  it('the generated framework-builder.json carries the catalog version 2026.12.9', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.9');
+  it('the generated framework-builder.json carries the catalog version 2026.12.10', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.10');
     const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
-    expect(json.catalogVersion).toBe('2026.12.9');
+    expect(json.catalogVersion).toBe('2026.12.10');
   });
 });
 
@@ -350,12 +350,13 @@ describe('Allure Report 2 runtime and the Allure Report 3 option', () => {
     expect(states['allure3']?.state).toBe('enabled');
   });
 
-  it('Review Focus 5: reports [allure] differs from reports [allure, allure3] only in pom.xml, README, framework-builder.json', () => {
+  it('Review Focus 5: reports [allure] differs from reports [allure, allure3] only in pom.xml, README, framework-builder.json and the ADRs', () => {
     const old = treeOf('multi', { reports: ['allure'] });
     const withAllure3 = treeOf('multi', { reports: ['allure', 'allure3'] });
     expect([...withAllure3.keys()].sort()).toEqual([...old.keys()].sort());
     const changed = [...old.keys()].filter((p) => JSON.stringify(old.get(p)) !== JSON.stringify(withAllure3.get(p))).sort();
-    expect(changed).toEqual(['README.md', 'framework-builder.json', 'pom.xml']);
+    // Plan 3f: the Reports decision record and the ADR index name the chosen options too.
+    expect(changed).toEqual(['README.md', 'docs/adr/0010-reports.md', 'docs/adr/README.md', 'framework-builder.json', 'pom.xml']);
   });
 
   it('README Reports: Allure 2 downloads the commandline from Maven Central, no Node.js', () => {

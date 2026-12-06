@@ -1,19 +1,19 @@
 import { parse } from 'yaml';
-import type { Catalog, Option, Step } from '@fb/engine';
+import type { Catalog, Option, Starter, Step } from '@fb/engine';
 
 /** Paths in `files` whose key matches, sorted by path (the order `loadCatalogFromDir` reads them in). */
-function yamlPaths(files: Record<string, string>, folder: string, recursive: boolean): string[] {
+function yamlPaths(files: Record<string, string>, folder: string, recursive: boolean, extension = '.yaml'): string[] {
   const prefix = `${folder}/`;
   return Object.keys(files)
-    .filter((path) => path.startsWith(prefix) && path.endsWith('.yaml'))
+    .filter((path) => path.startsWith(prefix) && path.endsWith(extension))
     .filter((path) => recursive || !path.slice(prefix.length).includes('/'))
     .sort();
 }
 
 /**
  * Assembles a catalog from file contents keyed by POSIX path relative to the language catalog root
- * (`catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`). Same rules as `loadCatalogFromDir` in `@fb/cli`:
- * files are read in path order and steps are then sorted by `order`. No validation happens here.
+ * (`catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`). Same rules as `loadCatalogFromDir` in
+ * `@fb/cli`: files are read in path order and steps and starters are then sorted by `order`. No validation happens here.
  */
 export function catalogFromFiles(files: Record<string, string>): Catalog {
   const metaSource = files['catalog.json'];
@@ -21,8 +21,10 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
   const meta = JSON.parse(metaSource) as Pick<Catalog, 'catalogVersion' | 'language'>;
   const steps = yamlPaths(files, 'steps', false).map((path) => parse(files[path]!) as Step);
   const options = yamlPaths(files, 'options', true).map((path) => parse(files[path]!) as Option);
+  const starters = yamlPaths(files, 'starters', false, '.json').map((path) => JSON.parse(files[path]!) as Starter);
   steps.sort((a, b) => a.order - b.order);
-  return { catalogVersion: meta.catalogVersion, language: meta.language, steps, options };
+  starters.sort((a, b) => a.order - b.order);
+  return { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters };
 }
 
 const CATALOG_ROOT = '../../../../catalog/java/';

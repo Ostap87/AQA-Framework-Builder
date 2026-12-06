@@ -92,6 +92,9 @@ function expectNoSecretsOrTodos(tree: FileTree): void {
 const pomXml = (xml: string) =>
   new XMLParser({ isArray: (n) => ['dependency', 'plugin', 'profile'].includes(n) }).parse(xml).project;
 
+// The ADRs quote the catalog descriptions of every considered option, including the code it can generate.
+const isAdr = (path: string): boolean => path.includes('docs/adr/');
+
 describe('defaults, multi-module (playwright + rest-assured + allure + github-actions, JUnit 6)', () => {
   let tree: FileTree;
   beforeAll(() => {
@@ -408,7 +411,7 @@ describe('includeExamples: false', () => {
     });
 
     it('kept code and the README do not reference the omitted examples', () => {
-      for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLES);
+      for (const [path, { content }] of tree) if (!isAdr(path)) expect(content, path).not.toMatch(EXAMPLES);
       expect(text(tree, `${MAIN}/ui/selenium/pages/BasePage.java`)).toContain('String url = Config.baseUrl();');
       expect(text(tree, `${MAIN}/api/ApiTarget.java`)).toContain('return Config.apiBaseUrl();');
       expectPackagesMatchDirectories(tree);
@@ -442,7 +445,7 @@ describe('includeExamples: false', () => {
       ]) {
         expect(tree.has(path), path).toBe(true);
       }
-      for (const [path, { content }] of tree) expect(content, path).not.toMatch(EXAMPLES);
+      for (const [path, { content }] of tree) if (!isAdr(path)) expect(content, path).not.toMatch(EXAMPLES);
       expectPackagesMatchDirectories(tree);
     });
   });
@@ -464,7 +467,7 @@ describe('option combinations', () => {
 
   it('without Allure: no Allure code, the screenshot is only written to a file', () => {
     const tree = generate(resolveWith('single', { reports: [] }), templates, META);
-    for (const [path, { content }] of tree) expect(content, path).not.toMatch(/io\.qameta|AllureRestAssured/);
+    for (const [path, { content }] of tree) if (!isAdr(path)) expect(content, path).not.toMatch(/io\.qameta|AllureRestAssured/);
     expect(tree.has('src/test/resources/allure.properties')).toBe(false);
     expect(text(tree, `${TEST}/tests/ui/playwright/ScreenshotOnFailure.java`)).toContain('target/screenshots');
   });

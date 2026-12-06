@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Catalog, Option, Step } from '../src/types.ts';
+import type { Catalog, Option, Starter, Step } from '../src/types.ts';
 import { validateCatalog } from '../src/catalog-validate.ts';
 
 const schemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java', 'schema');
 const schemas = {
   option: JSON.parse(readFileSync(join(schemaDir, 'option.schema.json'), 'utf8')) as object,
   step: JSON.parse(readFileSync(join(schemaDir, 'step.schema.json'), 'utf8')) as object,
+  starter: JSON.parse(readFileSync(join(schemaDir, 'starter.schema.json'), 'utf8')) as object,
 };
 
 const i18n = (s: string) => ({ en: s, uk: s });
@@ -265,5 +266,39 @@ describe('validateCatalog', () => {
   it('reports an option with no current version', () => {
     const o = option({ versions: [{ label: 'previous', version: '17', artifacts: [] }] });
     expect(messages(catalog({ options: [o] }))).toContain('current');
+  });
+
+  describe('starters (plan 3f)', () => {
+    const starter = (over: Partial<Starter> = {}): Starter => ({
+      id: 'lean',
+      order: 1,
+      title: i18n('Lean'),
+      summary: i18n('Only Java'),
+      harnessCombo: 'minimal-single',
+      structure: 'single',
+      choices: { build: ['java-21'] },
+      ...over,
+    });
+
+    it('accepts a starter whose choices are options of their steps', () => {
+      expect(validateCatalog(catalog({ starters: [starter()] }), schemas)).toEqual([]);
+    });
+
+    it('reports a duplicate id, an unknown step, an unknown option and an option in the wrong step', () => {
+      const c = catalog({
+        steps: [step(), step({ id: 'web', order: 2, select: 'multi', required: false })],
+        starters: [starter(), starter({ choices: { nope: [], build: ['ghost'], web: ['java-21'] } })],
+      });
+      const text = messages(c);
+      expect(text).toContain("Duplicate starter id 'lean'");
+      expect(text).toContain("unknown step 'nope'");
+      expect(text).toContain("unknown option 'ghost'");
+      expect(text).toContain("option 'java-21' belongs to step 'build', not 'web'");
+    });
+
+    it('checks the starter schema', () => {
+      const bad = { ...starter(), structure: 'flat', extra: true } as unknown as Starter;
+      expect(messages(catalog({ starters: [bad] }))).toMatch(/starter lean .*(structure|additional)/);
+    });
   });
 });

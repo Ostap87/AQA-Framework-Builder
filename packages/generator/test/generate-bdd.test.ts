@@ -303,7 +303,7 @@ describe('Cucumber, includeExamples: false', () => {
     // Kept files do not reference the example layer (README stack table aside, see generate-web-api.test.ts).
     const EXAMPLES = /DemoSut|demo-sut|demo\.sut|demo SUT|ApiStubs|LoginPage|LoginSteps|UserService|UserSteps|ConfigSteps|login\.feature|users\.feature/;
     for (const [path, { content }] of tree) {
-      if (path.endsWith('README.md') || path.endsWith('framework-builder.json')) continue;
+      if (path.endsWith('README.md') || path.endsWith('framework-builder.json') || path.includes('docs/adr/')) continue;
       expect(EXAMPLES.test(String(content)), path).toBe(false);
     }
     expect(text(tree, 'README.md')).not.toMatch(/LoginSteps|UserSteps|login\.feature|users\.feature/);
@@ -410,7 +410,8 @@ describe('Serenity BDD, JUnit 6, single module (Selenium + REST Assured)', () =>
     for (const name of ['DriverFactory.java', 'SeleniumTest.java', 'ScreenshotOnFailure.java', 'LoginSmokeTest.java', 'UserSmokeTest.java']) {
       expect(paths(tree).some((p) => p.endsWith(`/${name}`)), name).toBe(false);
     }
-    expect([...tree.values()].some(({ content }) => String(content).includes('DriverFactory'))).toBe(false);
+    // The ADRs quote the catalog description of Selenium, which names the classic DriverFactory.
+    expect([...tree].some(([path, { content }]) => !path.includes('docs/adr/') && String(content).includes('DriverFactory'))).toBe(false);
     expect(tree.has(`${TEST}/tests/FrameworkSmokeTest.java`)).toBe(true);
     expect(tree.has(`${TEST}/tests/config/ConfigPrecedenceTest.java`)).toBe(true);
   });

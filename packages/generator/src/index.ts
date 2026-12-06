@@ -4,3 +4,4 @@ export * from './pom.ts';
 export * from './generate.ts';
 export * from './zip.ts';
 export * from './version.ts';
+export * from './adr.ts';

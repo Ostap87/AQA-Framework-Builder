@@ -1,0 +1,72 @@
+---
+status: accepted
+date: {{adr.date}}
+decision-makers: AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}
+---
+
+# {{adr.title}}
+
+## Context and Problem Statement
+
+{{project.name}} needs one decision for the "{{adr.stepTitle}}" part of the framework. The options below are the ones
+the AQA Framework Builder catalog {{catalogVersion}} offered for it; the reasons are the catalog's, last verified on
+{{adr.date}}. Revisit this record when the needs of the team change.
+
+## Considered Options
+
+{{#each adr.considered}}
+* {{name}}{{#if chosen}} (chosen){{/if}}{{#if deprecated}} (deprecated){{/if}}
+{{/each}}
+
+## Decision Outcome
+
+Chosen option{{#if adr.several}}s{{/if}}: {{adr.outcome}}, because the reasons under "Pros and Cons of the Options" fit this project best.
+{{#each adr.chosen}}
+{{#if (or version added)}}
+
+* {{name}}{{#if version}}: version {{version}}{{/if}}{{#if added}}{{#if version}};{{else}}:{{/if}} added with it: {{added}}{{/if}}.
+{{/if}}
+{{/each}}
+
+### Consequences
+
+{{#each adr.chosen}}
+{{#if why}}
+* Good: the reasons listed for {{name}} below apply.
+{{/if}}
+{{#if whenNot}}
+* Bad: {{name}} does not fit when {{whenNot}}
+{{/if}}
+{{/each}}
+* Neutral: the versions are pinned in `pom.xml`, and `framework-builder.json` records the whole selection.
+
+## Pros and Cons of the Options
+
+{{#each adr.considered}}
+### {{name}}{{#if chosen}} (chosen){{/if}}
+
+{{summary}}
+
+{{#if why}}
+* Good: {{why}}
+{{/if}}
+{{#if whenNot}}
+* Bad: it does not fit when {{whenNot}}
+{{/if}}
+{{#if deprecated}}
+* Bad: the catalog marks it as deprecated.
+{{/if}}
+{{#unless @last}}
+
+{{/unless}}
+{{/each}}
+
+## More Information
+
+{{#each adr.considered}}
+{{#if docsUrl}}
+* {{name}}: <{{docsUrl}}>
+{{/if}}
+{{/each}}
+* Record template: [MADR 4.0.0](https://adr.github.io/madr/). To change this decision, add a record with the next
+  number and set `status: superseded by NNNN` here.

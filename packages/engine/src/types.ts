@@ -98,6 +98,25 @@ export interface Step {
   required: boolean;
   /** Optional headings that split a long step into sections, in display order. */
   groups?: { id: string; title: I18n }[];
+  /**
+   * The wizard warns ("too many tools in one step") when this many standalone options of the step are chosen; an option
+   * that requires another option of the same step (an add-on) does not count. Absent: no warning.
+   */
+  overloadAt?: number;
+}
+
+/**
+ * A preset selection the wizard applies in one click (`catalog/<language>/starters/*.json`). It has no project fields: the
+ * user's are kept. `harnessCombo` names the harness combo whose `structure` and `choices` it equals.
+ */
+export interface Starter {
+  id: string;
+  order: number;
+  title: I18n;
+  summary: I18n;
+  harnessCombo: string;
+  structure: 'single' | 'multi';
+  choices: Record<StepId, OptionId[]>;
 }
 
 export interface Catalog {
@@ -105,6 +124,8 @@ export interface Catalog {
   language: 'java';
   steps: Step[];
   options: Option[];
+  /** Preset selections, in `order`. Absent in catalogs without a `starters` folder. */
+  starters?: Starter[];
 }
 
 export interface ProjectInfo {

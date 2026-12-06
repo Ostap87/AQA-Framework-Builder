@@ -16,6 +16,8 @@ export interface ResolvedProject {
   modules: ModuleNode;
   catalogVersion: string;
   selection: Selection;
+  /** The catalog the project was resolved against (step titles and the alternatives of each choice, e.g. for ADRs). */
+  catalog: Catalog;
 }
 
 export class ResolveError extends Error {
@@ -94,5 +96,6 @@ export function resolve(
     modules,
     catalogVersion: catalog.catalogVersion,
     selection,
+    catalog,
   };
 }

@@ -14,6 +14,8 @@ export interface CatalogIssue {
 export interface CatalogSchemas {
   option: object;
   step: object;
+  /** Checks `catalog.starters` when given. */
+  starter?: object;
 }
 
 export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): CatalogIssue[] {
@@ -37,6 +39,17 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           optionId: option?.id,
           message: `option ${e.instancePath || '/'} ${e.message ?? 'invalid'}`,
         });
+      }
+    }
+  }
+
+  if (schemas.starter !== undefined) {
+    const checkStarter = ajv.compile(schemas.starter);
+    for (const starter of catalog.starters ?? []) {
+      if (!checkStarter(starter as unknown)) {
+        for (const e of checkStarter.errors ?? []) {
+          issues.push({ message: `starter ${starter?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+        }
       }
     }
   }
@@ -159,6 +172,26 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         stepId: step.id,
         message: 'required step has no default among non-hidden options',
       });
+    }
+  }
+
+  // 4. Starters: unique ids, every choice an option of its step.
+  const starterIds = new Set<string>();
+  for (const starter of catalog.starters ?? []) {
+    if (starterIds.has(starter.id)) issues.push({ message: `Duplicate starter id '${starter.id}'` });
+    starterIds.add(starter.id);
+    for (const [stepId, ids] of Object.entries(starter.choices ?? {})) {
+      if (!stepIds.has(stepId)) {
+        issues.push({ stepId, message: `starter ${starter.id}: unknown step '${stepId}'` });
+        continue;
+      }
+      for (const id of ids) {
+        const option = catalog.options.find((o) => o.id === id);
+        if (option === undefined) issues.push({ message: `starter ${starter.id}: unknown option '${id}'` });
+        else if (option.step !== stepId) {
+          issues.push({ optionId: id, message: `starter ${starter.id}: option '${id}' belongs to step '${option.step}', not '${stepId}'` });
+        }
+      }
     }
   }
 
