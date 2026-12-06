@@ -19,8 +19,9 @@ details:
     e-mail generator and the storage service, so the tests run without any external service. Cost to know: the library core
     brings the Azure Storage and AWS S3 SDKs (about 100 artifacts: Netty, Reactor, MSAL4J, the Apache HTTP client and
     others) for its optional cloud storage; they are in test scope only and are not used, but they lengthen the first
-    dependency download. chaintest-junit5 also brings logback-classic, so the option is disabled with SLF4J + Log4j 2, which
-    would have two SLF4J providers on the test classpath. When not: ChainTest has had no release or commit since 2025-03-28
+    dependency download. chaintest-junit5 also brings logback-classic (chaintest-testng and chaintest-core do not), so with
+    SLF4J + Log4j 2 the JUnit 5 set-up would have two SLF4J providers on the test classpath; to keep one rule per option it
+    is disabled with Log4j 2 for TestNG too. When not: ChainTest has had no release or commit since 2025-03-28
     (the repository is not archived and its README still says it is in active development) and has no JUnit 6 module, so
     it is disabled with JUnit 6; Allure is the maintained choice. It is also disabled with Cucumber and Serenity BDD, because
     the generated set-up needs the JUnit or TestNG base class. Free, no paid plan.
@@ -32,8 +33,9 @@ details:
     листів e-mail та сервіс сховища, тож тести працюють без жодного зовнішнього сервісу. Ціна, яку варто знати: ядро
     бібліотеки приносить SDK Azure Storage і AWS S3 (близько 100 артефактів: Netty, Reactor, MSAL4J, HTTP-клієнт Apache та
     інші) для необов'язкового хмарного сховища; вони мають лише область видимості test і не використовуються, але
-    подовжують перше завантаження залежностей. chaintest-junit5 також приносить logback-classic, тому опцію вимкнено з
-    SLF4J + Log4j 2, де на тестовому classpath було б два провайдери SLF4J. Коли не підходить: від 2025-03-28 немає
+    подовжують перше завантаження залежностей. chaintest-junit5 також приносить logback-classic (chaintest-testng і chaintest-core — ні), тож з
+    SLF4J + Log4j 2 налаштування для JUnit 5 мало б два провайдери SLF4J на тестовому classpath; щоб правило було одне на
+    опцію, її вимкнено з Log4j 2 і для TestNG. Коли не підходить: від 2025-03-28 немає
     жодного релізу чи коміту (репозиторій не заархівовано, а його README досі каже, що розробка триває), модуля для JUnit 6
     немає, тож з JUnit 6 опцію вимкнено; підтримуваний вибір — Allure. Її вимкнено і з Cucumber та Serenity BDD, бо
     згенероване налаштування потребує базового класу JUnit або TestNG. Безкоштовно, платного плану немає.
@@ -63,8 +65,8 @@ constraints:
   - type: conflictsWith
     options: [log4j2]
     reason:
-      en: chaintest-junit5 and chaintest-testng bring logback-classic, which would be a second SLF4J provider next to Log4j 2; select SLF4J + Logback or another report.
-      uk: chaintest-junit5 і chaintest-testng приносять logback-classic, який став би другим провайдером SLF4J поруч із Log4j 2; оберіть SLF4J + Logback або інший звіт.
+      en: chaintest-junit5 brings logback-classic, which would be a second SLF4J provider next to Log4j 2; to keep one rule the option is disabled with Log4j 2 for TestNG too. Select SLF4J + Logback or another report.
+      uk: chaintest-junit5 приносить logback-classic, який став би другим провайдером SLF4J поруч із Log4j 2; щоб правило було одне, опцію вимкнено з Log4j 2 і для TestNG. Оберіть SLF4J + Logback або інший звіт.
     fixStep: logging
     alternatives: [slf4j-logback]
 depth: full

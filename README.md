@@ -81,6 +81,28 @@ What the generated project can use:
   `cucumber-picocontainer`, `cucumber-spring` or `cucumber-guice` module. Serenity works only with PicoContainer, through a
   generated `SerenityPicoObjectFactory`; step classes whose constructor takes Serenity's `Pages` object are not supported.
   Spring `@ConfigurationProperties` is not offered yet.
+- **Assertions** (step 7). AssertJ 3.27.7 (default) and Google Truth 1.4.5 (test scope; it brings the JUnit 4 jar
+  `junit:junit` 4.13.2, which no runner uses). Hamcrest has no option: it comes with REST Assured (2.2 with 6.3.0, 3.0
+  with 7.0.0). `BaseTest.softly(...)` groups assertions: AssertJ `SoftAssertions` when AssertJ is selected, otherwise
+  JUnit `assertAll` or TestNG `SoftAssert` (Truth's `Expect` is a JUnit 4 rule).
+- **Logging** (step 10, single choice). SLF4J with Logback (default) or Log4j 2 (2.26.1, or 2.25.6 from the LTS line). Both
+  write the console, `target/logs/run.log` and one file per test attempt, `target/logs/tests/<name>[-n].log`, keyed on the
+  MDC key `testName`. The log level comes from the config key `log.level` (`DEBUG` in the default environment, `INFO` in
+  the others) with the usual precedence `-D` > environment variable > `.env` > file, for example `-Dlog.level=TRACE`.
+- **Reports** (step 11, multi-select). Allure Report 2 (default; adapters 3.1.1 with JUnit 6 and TestNG, 2.35.6 with
+  JUnit 5; the report runtime is pinned to Allure 2.46.2, because `allure-maven` 3.x builds Allure 3 when no version
+  is set) and Allure Report 3 (3.33.0; needs Allure Report; `allure-maven` downloads its own Node.js, 22.18 or newer).
+  ReportPortal (agents 5.5.8 for JUnit 5 and JUnit 6 (⚠), 5.6.8 for TestNG; configuration only, no server; `rp.enable=false`
+  and no key in `reportportal.properties`, `RP_ENABLE=true` plus `RP_*` turn it on; not with Cucumber or Serenity).
+  ExtentReports 5.1.2 (⚠ being sunset) and ChainTest 1.0.12 (⚠ no release since 2025-03-28, no JUnit 6 module, not with
+  Log4j 2); both write a local HTML report and are not offered with Cucumber or Serenity. Failed tests keep a screenshot, the
+  page source and the test log under `target/` (and in Allure when selected); with Playwright the trace and video are kept
+  for failed attempts only (`playwright.trace` and `playwright.video`: `off`, `on` or `retain-on-failure`). HTTP
+  request/response attachments exist only for REST Assured.
+- **Utilities** (step 12, multi-select, optional; the rest of the utilities come in a later plan). Retries, one mechanism
+  per project: JUnit Pioneer 2.3.0 (`@RetryingTest`, JUnit 5 only), a TestNG `RetryAnalyzer` (opt-in per test) or Surefire
+  `rerunFailingTestsCount` 2 (global; ⚠ with Cucumber or Serenity, where re-running scenarios is not verified). Every
+  failed attempt keeps its own evidence files.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -135,6 +157,14 @@ Configuration and DI combos include `config-typesafe-junit6-single`, `config-typ
 `di-guice-junit5-single`, `di-guice-selenium-junit6-multi`, `bdd-cucumber-spring-junit6-single` and
 `bdd-cucumber-guice-testng-multi`. `db-spring-jdbc-rest-assured-junit6-single` pins the `commons-logging` convergence
 of Spring JDBC with REST Assured.
+
+Assertions, logging, reports and retries combos include `assertions-truth-junit6-single`,
+`assertions-truth-assertj-testng-multi`, `logging-log4j2-junit6-single`, `logging-log4j2-testng-multi`,
+`logging-log4j2-cucumber-junit5-single`, `logging-log4j2-excel-junit6-single`, `playwright-testng-single`,
+`allure3-junit6-single`, `reportportal-junit6-single`, `reportportal-testng-single`, `reportportal-log4j2-junit5-multi`,
+`extent-junit5-java17-single`, `extent-junit6-single`, `extent-testng-multi`, `chaintest-junit5-single`,
+`chaintest-testng-multi`, `retry-pioneer-playwright-junit5-single`, `retry-testng-playwright-single`,
+`retry-surefire-playwright-junit6-multi`, `retry-surefire-testng-single` and `retry-surefire-cucumber-junit6-single`.
 
 `"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
 must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs

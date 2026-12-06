@@ -148,7 +148,8 @@ describe('per-test log file', () => {
   });
 
   it('the Cucumber and Serenity hooks pass the scenario name unchanged to TestLog.start', () => {
-    for (const choices of [{ approach: ['cucumber'] }, { approach: ['serenity'], web: ['selenium'], reports: [] }]) {
+    const cases: Record<string, string[]>[] = [{ approach: ['cucumber'] }, { approach: ['serenity'], web: ['selenium'], reports: [] }];
+    for (const choices of cases) {
       const hooks = text(treeOf(choices), HOOKS);
       expect(hooks).toContain('TestLog.start(scenario.getName())');
       expect(hooks).toContain('TestLog.finish()');
