@@ -133,7 +133,9 @@ What the generated project can use:
   its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set. ⚠ The uploads were not run against live services. Azure Test Plans and Zephyr Essential are not offered.
+  secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
+  the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
+  runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Patterns & architecture** (step 14, multi-select, optional). Architecture decision records (default): one MADR
   4.0.0 record per step with a choice in `docs/adr/`, written from the catalog texts (the chosen option, the alternatives
   and when each one fits), dated by the catalog verification date, never the clock. Page Factory (`@FindBy` fields in the Selenium page
@@ -152,11 +154,18 @@ What the generated project can use:
   plus a README section. GitHub Actions and Dependabot need GitHub.
 - **CI/CD** (step 16, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
   environment parameters, a nightly regression run, JUnit, artifacts and Allure). ⚠ The `Jenkinsfile` was not run on a
-  Jenkins server. GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI and SonarQube come in plan 3e2.
+  Jenkins server. GitLab CI (`.gitlab-ci.yml`, needs GitLab), Azure Pipelines (`azure-pipelines.yml`; Azure Repos, GitHub
+  or Bitbucket), Bitbucket Pipelines (needs Bitbucket), TeamCity (Kotlin DSL `.teamcity/settings.kts`) and CircleCI
+  (`.circleci/config.yml`; GitHub, Bitbucket or GitLab): smoke on pull requests, a nightly regression, a manual run with
+  suite and environment, Maven cache, test reports and artifacts; tests, code checks and Sonar run as parallel jobs.
+  ⚠ None of these pipelines was run on its service: the YAML files were checked against the official JSON schemas and
+  `settings.kts` was compiled with the TeamCity DSL Maven plugin. Browser matrix runs come in plan 3e3.
 - **Code quality** (step 17, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
   newline, LF), Checkstyle (14.5.0; 12.3.1 on Java 17), PMD 7.30.0 and SpotBugs run in `./mvnw verify -DskipTests` with
   rulesets generated into `config/`; Dependabot or Renovate keep dependencies up to date. With a check, the GitHub Actions
   workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.
+  SonarQube Server / SonarQube Cloud (`sonar-maven-plugin` 5.9.0.7382, no executions): every chosen CI gets a Sonar job
+  that runs `verify sonar:sonar -DskipTests` only when `SONAR_TOKEN` is set and never on the nightly run.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -217,8 +226,10 @@ Test management and patterns combos include `tms-qase-junit6-single`, `tms-qase-
 
 Code quality combos set `"verify": true` in `expect`: a further run `verify -DskipTests -Denv=dev` must pass, so every
 chosen check (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code. They include `quality-all-java17-single`,
-`quality-cucumber-jenkins-gitlab-multi`, `quality-java25-testng-multi`, `quality-serenity-azure-java25-single` and
-`defaults-multi`.
+`quality-cucumber-jenkins-gitlab-multi`, `quality-java25-testng-multi`, `quality-serenity-azure-java25-single`,
+`defaults-multi` and the CI combos `ci-gitlab-sonar-cucumber-multi`, `ci-azure-test-plans-serenity-java25-single` and
+`ci-teamcity-circleci-playwright-multi`; `ci-bitbucket-pipelines-java17-single` covers Bitbucket Pipelines with Sonar on
+Java 17.
 
 Test data combos include `data-generators-junit6-single`, `data-instancio-junit5-single`, `data-instancio-testng-multi`,
 `data-sources-junit6-multi`, `data-jackson3-httpclient-junit6-multi`, `data-yaml-jackson3-testng-single` and

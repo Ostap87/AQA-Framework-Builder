@@ -192,6 +192,22 @@
 
 **Прогін R-P9 (2026-12-06):** до кожного з 105 комбо harness (90 на Java 21, 9 на Java 17, 6 на Java 25; JDK 21.0.12, 17.0.21.1, 25.0.5.1) додано Spotless, Checkstyle, PMD і SpotBugs, після чого виконано `mvnw -B verify -DskipTests -Denv=dev -fae` без послаблень: **105 PASS, 0 FAIL**. Знайдене першим прогоном виправлено в шаблонах і наборах правил (35 правил PMD і 13 шаблонів SpotBugs виключено з причиною в самих файлах).
 
+## План 3e2: інші CI, Sonar, Azure Test Plans (повторна перевірка 2026-12-07)
+
+Джерело: Maven Central (`maven-metadata.xml`), документація SonarScanner for Maven, GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, TeamCity Kotlin DSL і CircleCI, образи `cimg/openjdk`; докладно — у розділі «Повторна перевірка (2026-12-07, план 3e2 …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-07-plan-3e2-ci-systems-sonar.md`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `sonar` | 5.9.0.7382 | `org.sonarsource.scanner.maven:sonar-maven-plugin` (2026-11-16); LGPL-3.0; кореневий POM без executions; `mvnw sonar:help` у згенерованому проєкті |
+| `gitlab-ci` | n/a | лише `.gitlab-ci.yml`; схема GitLab `ci.json` — VALID; лише з GitLab |
+| `azure-pipelines` | n/a | лише `azure-pipelines.yml`; схема `service-schema.json` (azure-pipelines-vscode) — VALID (входи задач окремо); з Azure Repos, GitHub, Bitbucket |
+| `bitbucket-pipelines` | n/a | лише `bitbucket-pipelines.yml`; схема Bitbucket Pipelines — VALID; лише з Bitbucket |
+| `teamcity` | DSL 2026.3-dsl15 | лише `.teamcity/settings.kts` (`version = "2026.03"`); скомпільовано `teamcity-configs-maven-plugin:generate` (DSL вбудованих плагінів — заглушки); ціни НЕ ПЕРЕВІРЕНО |
+| `circleci` | n/a | лише `.circleci/config.yml` (`version: 2.1`); схема circleci-yaml-language-server — VALID; з GitHub, Bitbucket, GitLab |
+| `azure-test-plans` | n/a | задачі `PublishTestResults@2`, `AzureTestPlan@0` в `azure-pipelines.yml`; лише з Azure Pipelines; як `AzureTestPlan@0` викликає Maven — НЕ ПЕРЕВІРЕНО |
+
+Жоден конвеєр не запускався на своєму сервісі.
+
 ## План 4: бот свіжості каталогу (2026-12-06)
 
 Ручна перевірка G9 (розділи вище) складається з трьох частин: поточні версії, сумісність і «найпоширеніше сьогодні» (G11). Бот `fb freshness` автоматизує **лише першу**: він читає ті самі першоджерела (`maven-metadata.xml` на `repo1.maven.org`; дата релізу — `Last-Modified` POM, а не індекс `search.maven.org`) і застосовує ті самі правила — без попередніх релізів, релізи віком 0–2 дні притримано (G11), лінія версії каталогу зберігається (`versionLine` для LTS-ліній, як Jackson 2.21). Сумісність бот перевіряє лише через ворота свого PR (typecheck, юніт-тести, повний harness на Linux); дерева залежностей, закріплення `managedOnly`, нові мажорні лінії, `versionHold` і текст опцій лишаються ручною частиною G9 — звіт бота перелічує їх як підказки для рецензента.
