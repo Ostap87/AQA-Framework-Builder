@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.screenplay;
+
+import static net.serenitybdd.screenplay.matchers.WebElementStateMatchers.isVisible;
+
+import {{project.basePackage}}.ui.selenium.pages.BasePage;
+import net.serenitybdd.screenplay.Performable;
+import net.serenitybdd.screenplay.Task;
+import net.serenitybdd.screenplay.actions.Click;
+import net.serenitybdd.screenplay.actions.Enter;
+import net.serenitybdd.screenplay.actions.Open;
+import net.serenitybdd.screenplay.waits.WaitUntil;
+
+/** Screenplay tasks of the login page: what an actor does, built from small reusable interactions. */
+public final class LogIn {
+
+    private LogIn() {
+    }
+
+    /** Opens the login page of the application under test. */
+    public static Performable openThePage() {
+        return Task.where("{0} opens the login page", Open.url(BasePage.appBaseUrl() + "/login.html"));
+    }
+
+    /** Fills in the user name and the password, submits the form and waits for the status message. */
+    public static Performable as(String username, String password) {
+        return Task.where("{0} logs in as " + username,
+                Enter.theValue(username).into(LoginTargets.USERNAME),
+                Enter.theValue(password).into(LoginTargets.PASSWORD),
+                Click.on(LoginTargets.LOG_IN_BUTTON),
+                WaitUntil.the(LoginTargets.STATUS_MESSAGE, isVisible()));
+    }
+}
+{{/if}}
+{{/if}}

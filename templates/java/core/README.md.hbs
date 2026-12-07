@@ -1317,6 +1317,24 @@ keep one style per project.
 its id stays unique per run. Add a method when several tests need the same kind of user; build one-off variations in the
 test.{{#unless has.bdd}} `tests.data.UserMotherTest` (smoke) checks the personas.{{/unless}}
 {{/if}}
+{{#if has.screenplay}}
+
+### Screenplay
+
+The Serenity BDD steps of `login.feature` follow the Screenplay pattern: an actor (`OnStage.theActorCalled(...)`)
+performs tasks and asks questions instead of calling page objects. `hooks.ScreenplayStage` sets the stage (an
+`OnlineCast`, whose actors browse the web with the browser Serenity manages) before each scenario and draws the curtain
+after it.{{#if project.includeExamples}} The `tests.screenplay` package holds the targets (`LoginTargets`), a task
+(`LogIn.as(user, password)`) and a question (`TheStatusMessage.text()`):
+
+```java
+user().attemptsTo(LogIn.as(username, password));
+assertEquals(message, user().asksFor(TheStatusMessage.text()));
+```
+
+The other steps still use page objects; move them to tasks and questions as the suite grows.{{/if}} Both Screenplay
+libraries use the Serenity BDD version; upgrade them together.
+{{/if}}
 {{#if has.agentsMd}}
 
 ### Instructions for coding agents

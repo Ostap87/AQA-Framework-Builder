@@ -70,7 +70,7 @@ describe('Patterns step', () => {
     expect(steps.slice(-5)).toEqual(['tms', 'patterns', 'vcs', 'ci', 'quality']);
     expect(catalog.steps.find((s) => s.id === 'patterns')).toMatchObject({ select: 'multi', required: false, order: 14 });
     expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['adr', 'agents-md']);
-    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory']);
+    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory', 'screenplay']);
   });
 
   it('adds no artifact to the build', () => {
@@ -312,5 +312,51 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
     expect(bareReadme).toContain('### Default patterns');
     expect(bareReadme).not.toContain('**Page Component**');
     expect(bareReadme).not.toContain('**Service Object**');
+  });
+});
+
+describe('Screenplay (plan 3d4, R-P9)', () => {
+  const SERENITY = { runner: ['junit6'], approach: ['serenity'], web: ['selenium'] };
+  const SP = `${TESTS}/screenplay`;
+
+  it('needs Serenity BDD (fix on the approach step) and Selenium (fix on the web step)', () => {
+    const classic = stateOf({ web: ['selenium'] }, 'screenplay');
+    if (classic?.state !== 'disabled') throw new Error(`expected disabled, got ${classic?.state}`);
+    expect(classic.reasons.some((r) => r.fixStep === 'approach')).toBe(true);
+    expect(stateOf(SERENITY, 'screenplay')?.state).toBe('enabled');
+  });
+
+  it('adds the two Screenplay artifacts on the Serenity version, test scope', () => {
+    const pom = text(treeOf({ ...SERENITY, patterns: ['screenplay'] }), 'pom.xml');
+    expect(pom).toContain('<screenplay.version>5.4.2</screenplay.version>');
+    for (const a of ['serenity-screenplay', 'serenity-screenplay-webdriver']) {
+      expect(pom).toMatch(new RegExp(`<artifactId>${a}</artifactId>\\s*<version>\\$\\{screenplay\\.version\\}</version>`));
+      expect(pom).toMatch(new RegExp(`<artifactId>${a}</artifactId>\\s*<scope>test</scope>`));
+    }
+  });
+
+  it('replaces the page-object login steps by an actor with a task and a question; the stage is set per scenario', () => {
+    const tree = treeOf({ ...SERENITY, patterns: ['screenplay'] });
+    const steps = text(tree, `${TESTS}/steps/LoginSteps.java`);
+    expect(steps).toContain('OnStage.theActorCalled("Demo user")');
+    expect(steps).toContain('user().attemptsTo(LogIn.as(username, password));');
+    expect(steps).toContain('user().asksFor(TheStatusMessage.text())');
+    expect(steps).not.toContain('new LoginPage');
+    expect(text(tree, `${TESTS}/hooks/ScreenplayStage.java`)).toContain('OnStage.setTheStage(new OnlineCast());');
+    expect(text(tree, `${SP}/LogIn.java`)).toContain('Open.url(BasePage.appBaseUrl() + "/login.html")');
+    expect(text(tree, `${SP}/LoginTargets.java`)).toContain('Target.the("user name field").located(By.id("username"))');
+    expect(text(tree, `${SP}/TheStatusMessage.java`)).toContain('return Text.of(LoginTargets.STATUS_MESSAGE);');
+    expect(text(tree, 'README.md')).toContain('### Screenplay');
+
+    const plain = treeOf(SERENITY);
+    expect(text(plain, `${TESTS}/steps/LoginSteps.java`)).toContain('new LoginPage(Serenity.getDriver())');
+    expect([...plain.keys()].filter((p) => p.includes('/screenplay/') || p.endsWith('ScreenplayStage.java'))).toEqual([]);
+  });
+
+  it('without examples it adds only the dependencies', () => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const tree = generate(resolve(catalog, { ...base, choices: { ...base.choices, ...SERENITY, patterns: ['screenplay'] } }), templates, META);
+    expect([...tree.keys()].filter((p) => p.includes('/screenplay/') || p.endsWith('ScreenplayStage.java'))).toEqual([]);
+    expect(text(tree, 'pom.xml')).toContain('<artifactId>serenity-screenplay-webdriver</artifactId>');
   });
 });

@@ -1,0 +1,27 @@
+{{#if project.includeExamples}}
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.hooks;
+
+import io.cucumber.java.After;
+import io.cucumber.java.Before;
+import net.serenitybdd.screenplay.actors.OnStage;
+import net.serenitybdd.screenplay.actors.OnlineCast;
+
+/**
+ * Screenplay stage of every scenario: the cast gives each actor the ability to browse the web with the browser that
+ * Serenity BDD manages (serenity.conf); the curtain falls after the scenario.
+ */
+public class ScreenplayStage {
+
+    @Before
+    public void setTheStage() {
+        OnStage.setTheStage(new OnlineCast());
+    }
+
+    @After
+    public void drawTheCurtain() {
+        OnStage.drawTheCurtain();
+    }
+}
+{{/if}}
+{{/if}}

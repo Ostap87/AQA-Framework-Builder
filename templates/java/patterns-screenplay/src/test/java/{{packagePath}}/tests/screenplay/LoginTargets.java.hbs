@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.screenplay;
+
+import net.serenitybdd.screenplay.targets.Target;
+import org.openqa.selenium.By;
+
+/** Screenplay targets of the login page: named locators that tasks and questions share. */
+public final class LoginTargets {
+
+    public static final Target USERNAME = Target.the("user name field").located(By.id("username"));
+    public static final Target PASSWORD = Target.the("password field").located(By.id("password"));
+    public static final Target LOG_IN_BUTTON = Target.the("log in button").located(By.id("login-button"));
+    public static final Target STATUS_MESSAGE = Target.the("status message").located(By.id("message"));
+
+    private LoginTargets() {
+    }
+}
+{{/if}}
+{{/if}}

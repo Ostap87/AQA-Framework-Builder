@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.screenplay;
+
+import net.serenitybdd.screenplay.Question;
+import net.serenitybdd.screenplay.questions.Text;
+
+/** Screenplay question: what the actor reads in the status message of the login page. */
+public final class TheStatusMessage {
+
+    private TheStatusMessage() {
+    }
+
+    /** The text of the status message. */
+    public static Question<String> text() {
+        return Text.of(LoginTargets.STATUS_MESSAGE);
+    }
+}
+{{/if}}
+{{/if}}
