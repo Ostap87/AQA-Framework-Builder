@@ -1,0 +1,7 @@
+id: patterns
+order: 14
+title:
+  en: Patterns & architecture
+  uk: Патерни та архітектура
+select: multi
+required: false

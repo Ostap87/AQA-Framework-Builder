@@ -62,10 +62,10 @@ const CORE_SINGLE = 'src/main/java/com/example/demo/core/reporting/ArtifactPaths
 const TEST_SINGLE = 'src/test/java/com/example/demo/tests/reporting/ArtifactPathsTest.java';
 
 describe('Utilities step and catalog version', () => {
-  it('the step order ends with reports, utilities, ci', () => {
+  it('the step order ends with reports, utilities, tms, patterns, ci', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'ci',
+      'build', 'runner', 'approach', 'web', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'tms', 'patterns', 'ci',
     ]);
   });
 
@@ -77,13 +77,13 @@ describe('Utilities step and catalog version', () => {
       required: false,
       title: { en: 'Utilities', uk: 'Утиліти' },
     });
-    expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(13);
+    expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(15);
   });
 
-  it('the generated framework-builder.json carries the catalog version 2026.12.7', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.7');
+  it('the generated framework-builder.json carries the catalog version 2026.12.8', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.8');
     const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
-    expect(json.catalogVersion).toBe('2026.12.7');
+    expect(json.catalogVersion).toBe('2026.12.8');
   });
 });
 

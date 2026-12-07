@@ -1,0 +1,76 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on Java {{javaVersion}} and
+Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}} and Cucumber{{/if}}{{#if has.serenity}} and Serenity BDD{{/if}}. People read `README.md`; it explains every part in detail.
+
+## Commands
+
+- Smoke suite, run it before you finish a change: `./mvnw test -Psmoke -Denv={{defaultEnv}}` (Windows: `.\mvnw.cmd`).
+- All tests: `./mvnw test -Pregression`.
+- One test class: `./mvnw test -Dtest=FrameworkSmokeTest{{#if (eq selection.structure "multi")}} -Dsurefire.failIfNoSpecifiedTests=false{{/if}}`.
+- Environments: {{#each project.environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with `-Denv=<name>`.
+- Use the Maven Wrapper (`mvnw`); do not assume a global Maven or another build tool.
+{{#if project.includeExamples}}
+- The smoke tests need no external system: they run against the embedded demo application (`DemoSut`){{#if has.httpApi}} and
+  local API stubs (`ApiStubs`){{/if}}.
+{{/if}}
+
+## Layout
+
+```text
+{{structureTree}}
+```
+
+Packages under `{{project.basePackage}}`:
+
+- `core.config`: `Config` and `ConfigLoader`; values per environment in `config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}`.
+- `core.data`: `TestDataFactory`, `RunId`, `TeardownRegistry`{{#if has.objectMother}}, `UserMother` (Object Mother personas){{/if}}.
+{{#if has.playwright}}
+- `ui.playwright`: `PlaywrightFactory` and page objects (`pages`).
+{{/if}}
+{{#if has.selenium}}
+- `ui.selenium`: {{#unless has.serenity}}`DriverFactory` and {{/unless}}page objects (`pages`, extending `BasePage`){{#if has.pageFactory}}; elements are Page Factory `@FindBy` fields{{/if}}.
+{{/if}}
+{{#if has.selenide}}
+- `ui.selenide`: `SelenideFactory` and page objects (`pages`).
+{{/if}}
+{{#if has.multiWeb}}
+- `ui`: the shared engine layer (`Ui`, screen interfaces); the engine is set by `ui.engine`.
+{{/if}}
+{{#if has.httpApi}}
+- `api`: `ApiTarget` (base URL), clients, services and models (`api.models`, records).
+{{/if}}
+{{#if has.relationalDb}}
+- `db`: `DataSources` and `DbConfig` (keys `db.url`, `db.user`, `db.password`).
+{{/if}}
+{{#if has.bdd}}
+- `tests.steps` and `tests.hooks`: step definitions and hooks; features in `src/test/resources/features`.
+{{else}}
+- `tests`: test classes and `BaseTest`; one package per area (`tests.ui.<engine>`, `tests.api`, `tests.data`).
+{{/if}}
+
+## Conventions
+
+- Layers: {{#if has.bdd}}a step{{else}}a test{{/if}} calls page objects and services; browser and HTTP calls live in those classes, never in
+  {{#if has.bdd}}step definitions{{else}}tests{{/if}}. Assertions stay in {{#if has.bdd}}steps{{else}}tests{{/if}}; page objects and services return values and assert nothing.
+- Page object actions return a page object, so calls chain. Locate elements by id or a test attribute.
+- Waits: no `Thread.sleep`. Use the explicit waits of the page objects{{#if (or has.playwright has.selenide)}} (Playwright and Selenide wait automatically){{/if}}{{#if has.awaitility}} or Awaitility for other conditions{{/if}}.
+- Test data: never hard-code values the system needs to be unique. Use `TestDataFactory.uniqueId("order")` and
+  `TestDataFactory.user()`{{#if has.objectMother}}, or a `UserMother` persona{{/if}}; every id starts with the run id. Each test creates its own data and
+  registers its removal with `TeardownRegistry.forCurrentThread().register("description", () -> ...)`.
+- Suites: mark fast checks {{#if has.bdd}}with the `@smoke` tag{{else}}{{#if has.testng}}with `groups = "smoke"`{{else}}with `@Tag("smoke")`{{/if}}{{/if}}; everything else runs in the regression suite.
+- Configuration: read values through `Config`; never hard-code URLs or timeouts. Secrets come from environment
+  variables (or a git-ignored `.env`), never from files in the repository.
+- Dependencies: versions live only in the root `pom.xml` (`<properties>`, `<dependencyManagement>`); module POMs
+  declare dependencies without versions. Maven Enforcer checks dependency convergence: fix a conflict by managing
+  the version in the root `pom.xml`.
+{{#if has.tms}}
+- Test management: link a test to its case as the README section "Test management" shows; keep tokens in CI secrets.
+{{/if}}
+
+## Do not
+
+- Do not commit secrets, `.env` files or `target/`.
+- Do not disable, skip or weaken a failing test to make the build pass; find the cause.
+- Do not edit `framework-builder.json`: it records how the project was generated.
+- Do not add a second library for a job the project already does (another assertion, logging or HTTP library).

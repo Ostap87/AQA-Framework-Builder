@@ -46,4 +46,11 @@ public abstract class BasePage {
     protected WebElement visible(By locator) {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
+{{#if has.pageFactory}}
+
+    /** Waits until the element (a Page Factory {@code @FindBy} field) is visible and returns it. */
+    protected WebElement visible(WebElement element) {
+        return wait.until(ExpectedConditions.visibilityOf(element));
+    }
+{{/if}}
 }

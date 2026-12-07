@@ -1,0 +1,35 @@
+{{#if has.objectMother}}
+package {{project.basePackage}}.tests.data;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.data.RunId;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.core.data.UserMother;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** Checks the personas of {@link UserMother}: each is what its name says and still unique per run. */
+@Tag("smoke")
+@DisplayName("Object Mother personas")
+class UserMotherTest {
+
+    @Test
+    @DisplayName("an admin is marked as one and has a run-scoped id")
+    void adminIsMarked() {
+        DemoUser admin = UserMother.admin();
+        assertTrue(admin.name().startsWith("Admin "));
+        assertTrue(admin.id().startsWith(RunId.value() + "-user-"));
+    }
+
+    @Test
+    @DisplayName("withEmail keeps the given address and two standard users differ")
+    void personasDiffer() {
+        assertEquals("qa@example.test", UserMother.withEmail("qa@example.test").email());
+        assertNotEquals(UserMother.standard().id(), UserMother.standard().id());
+    }
+}
+{{/if}}

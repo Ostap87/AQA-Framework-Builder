@@ -5,6 +5,11 @@ junit.jupiter.execution.parallel.enabled=false
 junit.jupiter.execution.parallel.mode.default=same_thread
 junit.jupiter.execution.parallel.mode.classes.default=concurrent
 junit.jupiter.execution.parallel.config.strategy=dynamic
+{{#if has.qase}}
+
+# The Qase reporter registers its JUnit extension through the service loader, which JUnit uses only with autodetection on.
+junit.jupiter.extensions.autodetection.enabled=true
+{{/if}}
 {{#if has.cucumber}}
 
 # Cucumber (cucumber-junit-platform-engine), run through the suite class CucumberTest.

@@ -130,7 +130,7 @@
 - **13.1** (multi-select): **Allure Report 2** (за замовчуванням; середовище виконання звіту закріплено на 2.46.2, бо `allure-maven` 3.x без `reportVersion` будує Allure 3), Allure Report 3 (новіша; потребує опції Allure Report — адаптери ті самі; `allure-maven` сам завантажує Node.js ≥ 22.18; генерацію звіту не запускали ні локально, ні в CI; потрібен ручний запуск користувачем), ReportPortal (лише агент і конфігурація; сервер — крок 18), ChainTest ⚠ (статус — G9), **ExtentReports ⚠** (згортається автором; tooltip).
 - **13.2 Автоматично:** Surefire JUnit XML (завжди), Cucumber HTML/JSON (BDD), Serenity reports (Serenity), Playwright trace/video (лише для падінь).
 - Вкладення при падінні: скриншот, page source, лог тесту, HTTP request/response (Allure REST Assured filter).
-- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Перенесено в план 3d3** (рішення R-P2 плану 3d, потім R-P1 плану 3d2).
+- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Виконано в плані 3d3** окремим кроком майстра «Управління тестами» (13, один вибір): Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; Azure Test Plans і Zephyr Essential не пропонуються (R-P6 плану 3d3).
 
 ### Крок 14 — Утиліти ✅
 > Нумерація кроків майстра: Assertions — 7, Logging — 10, Reports — 11, Utilities — 12, CI — 13 (нумерація специфікації — 9, 12, 13, 14, 17). Крок «Утиліти» з'явився в плані 3d (частина C — повтори); решту утиліт додав план 3d2. Крок має групи A–H із заголовками (поле кроку `groups`, поле опції `group`).
@@ -163,6 +163,7 @@
 - Опції: Page Factory, Screenplay (авто-пропозиція з Serenity), Object Mother, Repository/DAO.
 - Принципи в коді та README: SOLID, DRY, KISS, незалежні тести, без `Thread.sleep`.
 - UI майстра: tooltip з поясненням і прикладом коду 5–10 рядків для кожного патерну.
+- **Стан (план 3d3):** крок майстра «Патерни та архітектура» (14, кілька виборів): Page Factory, Object Mother і `AGENTS.md` / `CLAUDE.md` (за замовчуванням). Screenplay, Page Component, Builder тестових даних, шар steps для classic, Decorator і перелік патернів за замовчуванням у майстрі — план 3d4 (R-P1 плану 3d3). Repository/DAO не є опцією: кожен вибір реляційної БД уже його генерує.
 
 ### Крок 17 — CI/CD і VCS ✅
 - **17.1 Хостинг** (один): **GitHub** (за замовчуванням), GitLab, Bitbucket, Azure DevOps Repos; + шаблони PR/MR, `CODEOWNERS`.
@@ -415,6 +416,30 @@
 - 🔵 Нові комбо в harness: `utilities-processors-junit6-single`, `utilities-processors-extent-junit6-single`, `utilities-lombok-testng-java17-multi`, `java25-utilities-processors-single`, `utilities-helpers-junit5-single`, `utilities-helpers-spring-testng-multi`, `utilities-test-tools-junit6-single`, `utilities-mockito-allure-testng-multi`, `utilities-mail-junit5-single`, `utilities-scanning-junit6-single`, `java25-utilities-scanning-single`, `utilities-aws-minio-junit6-single`, `utilities-azure-testng-multi`, `utilities-gcp-junit5-single`, `utilities-gcp-selenium-wdm-junit5-single`, `utilities-security-junit6-multi`, `utilities-all-junit6-single`, `utilities-all-testng-multi`; `defaults-multi` доповнено трьома новими опціями за замовчуванням. Повний harness на 5f98c91: 90 PASS, 4 SKIP (Java 25 локально немає; перевіряє CI).
 - ✅ Старі збережені вибори без нових опцій генерують те саме, що й раніше (нові опції за замовчуванням — лише для нових виборів), окрім позначки версії каталогу; це закріплює тест генератора на виборі епохи 3d.
 
+**Повторна перевірка (2026-12-06, план 3d3: TMS, патерни, AGENTS.md)**
+
+Джерела: Maven Central (`maven-metadata.xml`, POM, jar), PyPI, GitHub (релізи й README) і документація сервісів; дослідження — `docs/research/2026-12-06-plan-3d3-tms.md` (з доповненням щодо каталогу 2026.12.7) і `docs/research/2026-12-06-plan-3d3-patterns-agents-md.md`. Нові кроки: «Управління тестами» (`tms`, 13, один вибір, без значення за замовчуванням) і «Патерни та архітектура» (`patterns`, 14, кілька виборів); `ci` — тепер 15. `catalogVersion` — `2026.12.8`.
+- 🔵 Версії: Qase `qase-junit5-reporter` / `qase-testng-reporter` 4.1.67 (scope `test`; Apache-2.0); Xray `xray-junit-extensions` 1.1.0 (JUnit 6) і 0.12.0 (JUnit 5) (EPL-2.0); `xray-maven-plugin` 0.11.3 (лише в CI, за координатами); `trcli` 1.16.0 (PyPI, MPL-2.0); `allurectl` 2.24.3 (реліз GitHub); `actions/setup-python@v7`. Page Factory входить до `selenium-support`, що приходить із `selenium-java`.
+- 🔵 Закріплення (`managedOnly`) у `qase`: lombok 1.18.48 compile (Qase приносить 1.18.34; значення скопійовано з наявного закріплення) і `org.json:json` 20260814 (Qase приносить 20231013 з CVE-2023-5072).
+- ⚠ Qase Cucumber-репортер (лише Cucumber 7) ламає запуски Cucumber 8.1.0 навіть із вимкненим Qase, а для Serenity репортера немає → `qase` `conflictsWith [cucumber, serenity]`. Qase читає налаштування лише зі змінних `QASE_*` (або `-DQASE_*`); вбудований режим `off`, тож `qase.config.json` не генерується.
+- ⚠ Слухач Zephyr Scale для Java підтримує лише JUnit 4 → Zephyr Scale отримує XML Surefire через REST API (`/v2/automations/executions/junit`). `xray-testng-extensions` 0.5.0 приносить JUnit 4.10 → Xray лише з JUnit 5/6.
+- 🔵 Документація Selenium відносить Page Factory до застарілих сторінок (Selenium 2/3) → опція без значення за замовчуванням, з поясненням у `details`.
+- 🔵 Claude Code (code.claude.com/docs/en/memory): новіші версії читають `AGENTS.md` самі, старіші — лише `CLAUDE.md`; імпорт `@AGENTS.md` у `CLAUDE.md` підтримується й не читає файл двічі.
+- ✅ **Рішення R-P1:** обсяг 3d3 — крок TMS (п'ять опцій), Page Factory, Object Mother, `AGENTS.md` і розділ README «Architecture and patterns». Screenplay (лише Serenity), Page Component, Builder тестових даних, шар steps для classic, Decorator і перелік патернів за замовчуванням у майстрі — план **3d4**. Ціна помилки: ще один план.
+- ✅ **Рішення R-P2:** TMS — окремий крок майстра (`tms`, 13, перед CI), один вибір, без значення за замовчуванням (команди користуються однією TMS; два репортери — два потоки результатів). Ціна помилки: `select: multi` пізніше — одне поле YAML плюс комбо.
+- ✅ **Рішення R-P3:** Qase для JUnit 5/6 і TestNG; `conflictsWith [cucumber, serenity]`, альтернатива — Allure TestOps. З JUnit розширення реєструється через `junit.jupiter.extensions.autodetection.enabled=true` (лише з Qase). Ціна помилки: вимкнена картка для користувачів Cucumber.
+- ✅ **Рішення R-P4:** Xray лише з JUnit 5/6 (TestNG вимкнено, G8; альтернативи — Zephyr Scale і TestRail); слухач реєструється через `META-INF/services`, звіт — `target/xray-reports/TEST-xray.xml`; імпорт плагіном `xray-maven-plugin` 0.11.3 лише в CI, не в POM. Ціна помилки: користувачі TestNG беруть Zephyr Scale або TestRail.
+- ✅ **Рішення R-P5:** Zephyr Scale, TestRail і Allure TestOps не додають залежностей; крок CI виконується після тестів лише з секретом (`if: always() && env.<TOKEN> != ''`), Allure TestOps обгортає команду тестів у `allurectl watch`; без GitHub Actions команди є в README. Ціна помилки: копіювання команди вручну.
+- ✅ **Рішення R-P6:** Azure Test Plans (потребує `PublishTestResults@2` в Azure Pipelines, якого ще немає) і Zephyr Essential (інший API) не пропонуються. Ціна помилки: дві опції пізніше.
+- ✅ **Рішення R-P7:** Page Factory лише із Selenium (`fixStep: web`) і не із Serenity (`fixStep: approach`); `LoginPage` Selenium переходить на поля `@FindBy` і `PageFactory.initElements`, `BasePage` отримує `visible(WebElement)`. Ціна помилки: одна гілка шаблону.
+- ✅ **Рішення R-P8:** `UserMother` (`core.data`) з персонами `standard()`, `admin()`, `withEmail(...)` на основі `TestDataFactory.user()`; smoke-тест `UserMotherTest` — у шаблонах раннерів JUnit і TestNG, тож у BDD-проєктах клас без тесту. Ціна помилки: допоміжний клас без тесту в BDD.
+- ✅ **Рішення R-P9:** `agents-md` — за замовчуванням, у кроці патернів, модуль root; `AGENTS.md` (команди, розкладка, пакети, конвенції, заборони; без версій бібліотек, ≤ 8 KiB — закріплено тестом) і `CLAUDE.md` з рядком `@AGENTS.md`. Ціна помилки: перенесення опції в інший крок ламає старі посилання з `patterns=agents-md`.
+- ✅ **Рішення R-P10:** релізів віком один-два дні немає; Qase 4.1.67 (6 днів) не утримано. Ціна помилки: підвищення каталогу при наступній перевірці G9.
+- ✅ **Рішення R-P11:** harness не запускає згенерований workflow; кроки вивантаження закріплено тестами генератора (кроки й умови є), команди взято з офіційних README; реальне вивантаження НЕ ПЕРЕВІРЕНО (потрібні облікові записи SaaS). Ціна помилки: зламаний крок лише в команди, що додала секрет.
+- ✅ **Рішення (під час виконання):** завдання 1–4 об'єднано в один коміт (файл кроку `tms` потребує опцій, а розділи CI й README спільні для п'яти опцій); завдання 5–6 — так само. Ціна помилки: більші коміти.
+- 🔵 Нові комбо в harness: `tms-qase-junit6-single`, `tms-qase-testng-multi`, `tms-xray-junit6-single`, `tms-xray-junit5-multi`, `tms-allure-testops-junit5-single`, `patterns-page-factory-junit6-single`, `patterns-object-mother-testng-multi`; `defaults-multi` доповнено `patterns: [agents-md]` (опція за замовчуванням). Повний harness на 6a95d66: 97 PASS, 4 SKIP (Java 25 локально немає; перевіряє CI), 0 FAIL; `npm test` — 1342 тести, e2e — 36/36.
+- ✅ Старі збережені вибори без ключів `tms` і `patterns` генерують ті самі файли, що й раніше (`AGENTS.md` — лише для нових виборів), окрім позначки версії каталогу.
+
 **✅ Нове правило G14 (затверджено):** обмежувальні ліцензії позначаються одразу біля назви — **⚖ AGPL / FSL / пропрієтарна безкоштовна** — з tooltip, що це означає для комерційного продукту. Стосується jPOS (AGPL), Liquibase 5 (FSL), Gatling charts.
 
 ## Відкриті уточнення
@@ -487,3 +512,15 @@
 - **Агент Mockito** пише шлях до jar за `${settings.localRepository}` (як AspectJ): з нестандартною структурою репозиторію шлях ламається.
 - **Jar Mockito, на відміну від AspectJ, не є залежністю плагіна Surefire**: модуль, який має тести, але не оголошує `mockito-core`, запустив би JVM без jar агента на чистому локальному репозиторії; згенеровані розкладки це не зачіпає, бо тести лежать лише в модулях `*-tests`, які оголошують `mockito-core`.
 - Дрібні відкладені зауваження: Mockito без інших опцій окремо не запускали; у фрагменті Mockito сирий `mock(List.class)`; GreenMail із slf4j 1.7.36 без закріплення і з Log4j 2 не перевірено; тест README хмар без перевірки відсутності літералів хостів; слабкі перевірки summary для `surefire-rerun` і `aws-sdk`; немає перевірки дубльованих id груп; набір TestNG без e2e.
+
+## Відкладені відомі обмеження (план 3d3)
+
+- **Вивантаження в TMS НЕ ПЕРЕВІРЕНО наживо** (R-P11): кроки GitHub Actions для Xray, Zephyr Scale, TestRail і Allure TestOps, як і режим `testops` Qase, перевірено лише тестами генератора, без облікових записів SaaS. Зіставлення результатів за назвою методу (TestRail `C123_`, Zephyr Scale `PROJ_T12_`) теж не перевірено.
+- **Версії інструментів CI захардкоджено в шаблоні workflow:** `xray-maven-plugin` 0.11.3, `trcli` 1.16.0, `allurectl` 2.24.3, `actions/setup-python@v7` — їх не показує підсумок майстра й не оновлює перевірка Maven Central; оновлювати разом з G9.
+- **Qase пише в журнал «Starting test run»** навіть у вимкненому режимі (нічого не надсилає).
+- **Приклади зв'язаних тестів дублюються** (`QaseLinkedTest`, `XrayLinkedTest`, `UserMotherTest`) у кожному тестовому модулі мультимодульного проєкту, як і інші приклади раннерів.
+- **Azure Test Plans і Zephyr Essential не пропонуються** (R-P6); Azure Test Plans — разом з опцією Azure Pipelines. Zephyr Scale Data Center не налаштовано (інший API).
+- **Page Factory застарілий** за документацією Selenium (⚠ у `details`); із Serenity не пропонується.
+- **`UserMother` без тесту в BDD-проєктах** (Cucumber, Serenity), R-P8.
+- **`AGENTS.md`** — лише підказки для агентів; дотримання не перевіряється, справжня перевірка — CI. Розмір ≤ 8 KiB і відсутність версій закріплено тестом генератора.
+- Решта кроку 16 (Screenplay, Page Component, Builder, шар steps, Decorator, перелік патернів у майстрі) — план 3d4.

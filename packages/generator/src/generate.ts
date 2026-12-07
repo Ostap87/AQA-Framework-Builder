@@ -219,6 +219,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Derived flag: a configuration library replaces the file layer of ConfigLoader (any of the three).
   if (has['typesafe-config'] || has['smallrye-config'] || has['owner']) has['configLayer'] = true;
 
+  // Derived flag: a test management system is integrated (the README's "Test management" section is written only then).
+  if ((['qase', 'xray', 'zephyr-scale', 'testrail', 'allure-testops'] as const).some((id) => has[id])) has['tms'] = true;
+  // Handlebars-friendly aliases of the hyphenated test management and pattern option ids.
+  if (has['zephyr-scale']) has['zephyrScale'] = true;
+  if (has['allure-testops']) has['allureTestops'] = true;
+  if (has['page-factory']) has['pageFactory'] = true;
+  if (has['object-mother']) has['objectMother'] = true;
+  if (has['agents-md']) has['agentsMd'] = true;
+
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();
   const here = (module: ModuleNode): Record<string, boolean> => {

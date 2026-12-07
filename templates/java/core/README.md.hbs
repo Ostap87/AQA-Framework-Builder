@@ -1240,6 +1240,146 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 `org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
 {{/if}}
 {{/if}}
+{{#if (or has.pageFactory has.objectMother has.agentsMd)}}
+
+## Architecture and patterns
+{{#if has.pageFactory}}
+
+### Page Factory
+
+The Selenium page objects declare their elements as `@FindBy` fields, and the constructor fills them in with
+`PageFactory.initElements(driver, this)`. Each field is a proxy that looks the element up again on every call, and
+`BasePage.visible(WebElement)` waits for it as `visible(By)` does for a locator:
+
+```java
+@FindBy(id = "username")
+private WebElement username;
+
+visible(username).sendKeys(user);
+```
+
+The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
+keep one style per project.
+{{/if}}
+{{#if has.objectMother}}
+
+### Object Mother
+
+`UserMother` (`{{project.basePackage}}.core.data`) gives the common test users a name: `UserMother.standard()`,
+`UserMother.admin()` and `UserMother.withEmail("qa@example.test")`. Each persona is built on `TestDataFactory.user()`, so
+its id stays unique per run. Add a method when several tests need the same kind of user; build one-off variations in the
+test.{{#unless has.bdd}} `tests.data.UserMotherTest` (smoke) checks the personas.{{/unless}}
+{{/if}}
+{{#if has.agentsMd}}
+
+### Instructions for coding agents
+
+`AGENTS.md` tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to build and run the
+tests, where each layer lives and which conventions to keep. `CLAUDE.md` holds the line `@AGENTS.md`, which imports it
+for Claude Code. Update `AGENTS.md` when you change the structure or the conventions; delete both files if nobody uses
+a coding agent.
+{{/if}}
+{{/if}}
+{{#if has.tms}}
+
+## Test management
+{{#if has.qase}}
+
+### Qase
+
+The Qase reporter (`io.qase`) is on the test classpath and registers itself; it is off unless `QASE_MODE=testops`.
+Qase reads its settings only from `QASE_*` environment variables (or `-DQASE_*` system properties), never from the
+project files, so the API token is not stored in the repository:
+
+```bash
+QASE_MODE=testops QASE_TESTOPS_API_TOKEN=<token> QASE_TESTOPS_PROJECT=<project code> ./mvnw test -Psmoke -Denv={{defaultEnv}}
+```
+
+Link a test to a Qase case with `@QaseId(<id>)` (`io.qase.commons.annotation`); `@QaseTitle` sets its title.
+{{#if project.includeExamples}}`tests.reporting.QaseLinkedTest` shows both.{{/if}} With Qase off the reporter still logs
+"Starting test run" but sends nothing.
+{{#if has.github-actions}}
+
+In GitHub Actions add the `QASE_TESTOPS_API_TOKEN` secret and the `QASE_TESTOPS_PROJECT` variable; without the secret
+the workflow keeps Qase off.
+{{/if}}
+{{/if}}
+{{#if has.xray}}
+
+### Xray
+
+The Xray JUnit extensions write an enriched JUnit XML report, `target/xray-reports/TEST-xray.xml` (settings in
+`src/test/resources/xray-junit-extensions.properties`). Link a test to Jira with `@XrayTest(key = "PROJ-1")` and
+`@Requirement("PROJ-2")` (`app.getxray.xray.junit.customjunitxml.annotations`){{#if project.includeExamples}}, as in
+`tests.reporting.XrayLinkedTest`{{/if}}. Import the report into Xray Cloud with the Xray Maven plugin, run by its
+coordinates (it is not part of the build):
+
+```bash
+./mvnw -N app.getxray:xray-maven-plugin:0.11.3:import-results -Dxray.cloud=true \
+  -Dxray.clientId=<client id> -Dxray.clientSecret=<client secret> -Dxray.projectKey=<PROJ> \
+  -Dxray.reportFormat=junit -Dxray.reportFile=<path to TEST-xray.xml>
+```
+{{#if has.github-actions}}
+
+In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
+workflow imports the reports of every module after the tests.
+{{/if}}
+{{/if}}
+{{#if has.zephyrScale}}
+
+### Zephyr Scale
+
+Zephyr Scale Cloud receives the Surefire JUnit XML reports through its REST API; nothing is added to the build. A
+result is linked to a test case by the case key at the start of the test method name (for example
+`PROJ_T12_userCanLogIn`); with `autoCreateTestCases=true` other tests become new cases.
+
+```bash
+zip -j zephyr-results.zip target/surefire-reports/TEST-*.xml
+curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
+  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+```
+{{#if has.github-actions}}
+
+In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the
+reports of every module after the tests.
+{{/if}}
+{{/if}}
+{{#if has.testrail}}
+
+### TestRail
+
+The TestRail CLI (`trcli`, Python) adds a test run with the Surefire JUnit XML reports; nothing is added to the
+build. A result is matched to a case by a case id prefix of the test method name (for example `C123_userCanLogIn`):
+
+```bash
+pip install trcli==1.16.0
+trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
+  parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name --title "Smoke run"
+```
+{{#if has.github-actions}}
+
+In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
+variables; the workflow sends the results after the tests.
+{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+
+### Allure TestOps
+
+`allurectl` (a command-line tool, nothing in the build) streams the Allure results to Allure TestOps while the tests
+run:
+
+```bash
+export ALLURE_ENDPOINT=https://<your>.testops.cloud ALLURE_TOKEN=<token> ALLURE_PROJECT_ID=<id> ALLURE_RESULTS=target/allure-results
+allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
+```
+{{#if has.github-actions}}
+
+In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the
+workflow then installs allurectl 2.24.3 and runs the tests under `allurectl watch`.
+{{/if}}
+{{/if}}
+{{/if}}
 {{#if has.github-actions}}
 
 ## Continuous integration

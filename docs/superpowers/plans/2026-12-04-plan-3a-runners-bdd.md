@@ -17,10 +17,11 @@ Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is t
 - **3a (this plan):** steps 2–3 — JUnit 5, Approach step, Cucumber, Serenity; `warnWith` constraint.
 - **3b:** step 4 (this split: see plan-3b-web) — multi-select web engines, Selenide, web extras.
 - **3b2 (done 2026-12-04):** step 6 API clients + JSON + extras. Next: 3c (Database).
-- **3c (Database) done; 3c2 (test data, configuration & DI) done; 3d (assertions, logging, reports, retries) done; 3d2 (utilities) done; then 3d3 (TMS, patterns, AGENTS.md).** Done 2026-12-05: spec step 8 (wizard step 6) Database — JDBC, Spring JDBC, Jdbi, MyBatis, Hibernate, migrations, Testcontainers, MongoDB, Redis. 3c2: spec steps 10 (test data) and 11 (configuration & DI, incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
+- **3c (Database) done; 3c2 (test data, configuration & DI) done; 3d (assertions, logging, reports, retries) done; 3d2 (utilities) done; 3d3 (TMS, patterns, AGENTS.md) done; then 3d4.** Done 2026-12-05: spec step 8 (wizard step 6) Database — JDBC, Spring JDBC, Jdbi, MyBatis, Hibernate, migrations, Testcontainers, MongoDB, Redis. 3c2: spec steps 10 (test data) and 11 (configuration & DI, incl. PicoContainer with BDD, Spring only with JUnit 6/TestNG).
 - **3d (done 2026-12-05):** steps 9, 12, 13.1–13.2 (with failure attachments) and 14 part C — assertions (Truth, soft assertions), Log4j 2 and logging features, report options (Allure 2/3, ReportPortal, ExtentReports ⚠, ChainTest ⚠), Playwright trace/video, retries. Plan: `2026-12-05-plan-3d-assertions-logging-reports.md`.
 - **3d2 (done 2026-12-06):** the rest of step 14 - the utility options in groups A-H (annotation processors, helpers, cloud SDKs, security, mail, Mockito, JSch). Plan: `2026-12-06-plan-3d2-utilities.md`.
-- **3d3:** step 13.3 TMS integrations (moved from 3d, then from 3d2, ruling R-P1 of plan 3d2), step 16 (patterns) and the `AGENTS.md`/`CLAUDE.md` option.
+- **3d3 (done 2026-12-06):** step 13.3 TMS integrations (moved from 3d, then from 3d2, ruling R-P1 of plan 3d2) - Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; the first slice of step 16 (Page Factory, Object Mother) and the `AGENTS.md`/`CLAUDE.md` option. Plan: `2026-12-06-plan-3d3-tms-patterns-agents.md`.
+- **3d4:** the rest of step 16 (Screenplay for Serenity, Page Component, test-data Builder, steps layer, Decorator), default patterns and Azure Test Plans (ruling R-P1 of plan 3d3).
 - **3e:** step 17 — VCS hosting, Jenkins and code-quality options.
 - **3f:** wizard features A1 ADRs, A2 starters, A3 comparison, A5 complexity, C1 freshness badge.
 

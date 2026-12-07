@@ -34,6 +34,42 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SUITE: $\{{ github.event_name == 'schedule' && 'regression' || inputs.suite || 'smoke' }}
+{{#if has.qase}}
+      # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
+      # the project code is the repository variable QASE_TESTOPS_PROJECT.
+      QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+      QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
+      QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
+{{/if}}
+{{#if has.xray}}
+      # The Xray import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret);
+      # the Jira project key is the repository variable XRAY_PROJECT_KEY.
+      XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
+      XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
+      XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
+{{/if}}
+{{#if has.zephyrScale}}
+      # The Zephyr Scale upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists;
+      # the Jira project key is the repository variable ZEPHYR_PROJECT_KEY.
+      ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
+      ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
+{{/if}}
+{{#if has.testrail}}
+      # The TestRail upload runs only when the TESTRAIL_API_KEY secret exists; the server, user and project are the
+      # repository variables TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT.
+      TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+      TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
+      TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
+      TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+{{/if}}
+{{#if has.allureTestops}}
+      # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
+      # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
+      ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
+      ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
+      ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
+      ALLURE_RESULTS: target/allure-results
+{{/if}}
     steps:
       - uses: actions/checkout@v7
 
@@ -53,8 +89,70 @@ jobs:
         run: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
 
 {{/if}}
+{{#if has.allureTestops}}
+      - name: Install allurectl
+        if: env.ALLURE_TOKEN != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/allurectl"
+          curl -sSfL -o "$RUNNER_TEMP/allurectl/allurectl" https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64
+          chmod +x "$RUNNER_TEMP/allurectl/allurectl"
+          echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
+
+      # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams target/allure-results to Allure TestOps.
+      - name: Run the $\{{ env.SUITE }} suite
+        run: $\{{ env.ALLURE_TOKEN != '' && 'allurectl watch -- ' || '' }}./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
+{{else}}
       - name: Run the $\{{ env.SUITE }} suite
         run: ./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
+{{/if}}
+{{#if has.xray}}
+
+      # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
+      # and imported with the Xray Maven plugin (run by its coordinates, so it is not part of the project's build).
+      - name: Import the results into Xray
+        if: always() && env.XRAY_CLIENT_ID != ''
+        run: |
+          mkdir -p target/xray-upload
+          find . -path '*/target/xray-reports/*.xml' -not -path './target/xray-upload/*' | while read -r report; do
+            cp "$report" "target/xray-upload/$(echo "${report#./}" | tr '/' '_')"
+          done
+          ./mvnw -B -N app.getxray:xray-maven-plugin:0.11.3:import-results -Dxray.cloud=true \
+            -Dxray.clientId="$XRAY_CLIENT_ID" -Dxray.clientSecret="$XRAY_CLIENT_SECRET" \
+            -Dxray.projectKey="$XRAY_PROJECT_KEY" -Dxray.reportFormat=junit -Dxray.reportFile=target/xray-upload
+{{/if}}
+{{#if has.zephyrScale}}
+
+      # The Surefire reports of every module go into one zip under unique names; Zephyr Scale links a result to a test
+      # case by the case key at the start of the method name (PROJ_T12_...) and creates the missing cases.
+      - name: Send the results to Zephyr Scale
+        if: always() && env.ZEPHYR_TOKEN != ''
+        run: |
+          mkdir -p target/zephyr-upload
+          find . -path '*/target/surefire-reports/TEST-*.xml' -not -path './target/zephyr-upload/*' | while read -r report; do
+            cp "$report" "target/zephyr-upload/$(echo "${report#./}" | tr '/' '_')"
+          done
+          (cd target/zephyr-upload && zip -q ../zephyr-results.zip ./*.xml)
+          curl --fail-with-body -sS -H "Authorization: Bearer $ZEPHYR_TOKEN" \
+            -F "file=@target/zephyr-results.zip;type=application/zip" \
+            "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
+{{/if}}
+{{#if has.testrail}}
+
+      - uses: actions/setup-python@v7
+        if: always() && env.TESTRAIL_API_KEY != ''
+        with:
+          python-version: '3.13'
+
+      # trcli adds a test run with the Surefire results of every module; a result is matched to a case by a C<id>_ prefix
+      # of the test method name (C123_userCanLogIn).
+      - name: Send the results to TestRail
+        if: always() && env.TESTRAIL_API_KEY != ''
+        run: |
+          pip install trcli==1.16.0
+          trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
+            parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name \
+            --title "{{project.name}} $\{{ env.SUITE }} run $\{{ github.run_number }}"
+{{/if}}
 {{#if has.allure}}
 
       - name: Upload Allure results

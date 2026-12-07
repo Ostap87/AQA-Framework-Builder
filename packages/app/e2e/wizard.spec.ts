@@ -341,6 +341,31 @@ test('the Utilities step offers three retry options; with JUnit 6 only Surefire 
   await expect(page.getByRole('checkbox', { name: /JUnit Pioneer/ })).toBeEnabled();
 });
 
+test('Test management is off by default; Patterns ticks AGENTS.md, and Page Factory needs Selenium', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Test management').click();
+  await expect(stepHeading(page)).toHaveText('Test management');
+  await expect(page.locator('main .cards .card')).toHaveCount(6);
+  await expect(page.getByRole('radio', { name: 'None' })).toBeChecked();
+  for (const name of ['Qase', 'Xray', 'Zephyr Scale', 'TestRail', 'Allure TestOps']) {
+    await expect(page.getByRole('radio', { name: new RegExp(name) })).not.toBeChecked();
+  }
+  await chooseOption(page, 'Qase');
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Qase')).toContainText('io.qase:qase-junit5-reporter:');
+
+  await navButton(page, 'Patterns & architecture').click();
+  await expect(stepHeading(page)).toHaveText('Patterns & architecture');
+  await expect(page.getByRole('checkbox', { name: /AGENTS\.md for coding agents/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Object Mother/ })).not.toBeChecked();
+  // Playwright is the default engine: Page Factory says why it is unavailable.
+  await expect(page.getByRole('checkbox', { name: /Page Factory/ })).toBeDisabled();
+  await navButton(page, 'Web UI').click();
+  await page.locator('label.card-label', { hasText: 'Selenium WebDriver 4' }).click();
+  await navButton(page, 'Patterns & architecture').click();
+  await expect(page.getByRole('checkbox', { name: /Page Factory/ })).toBeEnabled();
+});
+
 test('the Reports step offers Allure Report 2 and Allure Report 3; Allure Report 3 needs Allure Report 2', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Reports').click();
