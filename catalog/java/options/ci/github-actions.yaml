@@ -40,10 +40,10 @@ constraints:
   - type: requiresAnyOf
     options: [github]
     reason:
-      en: GitHub Actions runs only for repositories hosted on GitHub. With another host, use Jenkins.
-      uk: GitHub Actions працює лише для репозиторіїв на GitHub. З іншим хостингом оберіть Jenkins.
+      en: GitHub Actions runs only for repositories hosted on GitHub. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitHub Actions працює лише для репозиторіїв на GitHub. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
     fixStep: vcs
-    alternatives: [jenkins]
+    alternatives: [jenkins, teamcity]
 depth: full
 module: root
 versions:

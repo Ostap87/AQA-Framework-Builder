@@ -1,0 +1,218 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { defaultSelection, evaluate, resolve } from '@fb/engine';
+import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import type { TemplateSource } from '../src/template-source.ts';
+
+const TEMPLATES = join(import.meta.dirname, '../../../templates/java');
+const META = { generatorVersion: '0.1.0' };
+
+const project: ProjectInfo = {
+  name: 'Demo Tests',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Automated tests for the demo product',
+  environments: ['dev', 'stage'],
+  includeExamples: true,
+};
+
+function fsSource(root: string): TemplateSource {
+  return {
+    list(folder) {
+      const dir = join(root, folder);
+      if (!existsSync(dir)) return [];
+      return (readdirSync(dir, { recursive: true }) as string[])
+        .filter((name) => statSync(join(dir, name)).isFile())
+        .map((name) => `${folder}/${name.split(sep).join('/')}`)
+        .sort();
+    },
+    read(path) {
+      return readFileSync(join(root, path), 'utf8');
+    },
+  };
+}
+
+let catalog: Catalog;
+let templates: TemplateSource;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+  templates = fsSource(TEMPLATES);
+});
+
+function selectionOf(choices: Record<string, string[]>, structure: 'single' | 'multi' = 'single'): Selection {
+  const base = defaultSelection(catalog, project);
+  return { ...base, structure, choices: { ...base.choices, ...choices } };
+}
+const treeOf = (choices: Record<string, string[]> = {}, structure: 'single' | 'multi' = 'single'): FileTree =>
+  generate(resolve(catalog, selectionOf(choices, structure)), templates, META);
+const stateOf = (choices: Record<string, string[]>, id: string) => evaluate(catalog, selectionOf(choices))[id];
+const text = (tree: FileTree, path: string): string => {
+  const entry = tree.get(path);
+  if (!entry) throw new Error(`missing ${path}; have:\n${[...tree.keys()].join('\n')}`);
+  if (typeof entry.content !== 'string') throw new Error(`${path} is binary`);
+  return entry.content;
+};
+
+type Yaml = Record<string, any>;
+const yamlOf = (tree: FileTree, path: string): Yaml => parse(text(tree, path), { merge: true }) as Yaml;
+
+const CI_FILES: Record<string, string> = {
+  'github-actions': '.github/workflows/tests.yml',
+  jenkins: 'Jenkinsfile',
+  'gitlab-ci': '.gitlab-ci.yml',
+  'azure-pipelines': 'azure-pipelines.yml',
+  'bitbucket-pipelines': 'bitbucket-pipelines.yml',
+  teamcity: '.teamcity/settings.kts',
+  circleci: '.circleci/config.yml',
+};
+const VCS_FOR: Record<string, string> = {
+  'gitlab-ci': 'gitlab',
+  'azure-pipelines': 'azure-repos',
+  'bitbucket-pipelines': 'bitbucket',
+  teamcity: 'github',
+  circleci: 'github',
+};
+const QUALITY = ['checkstyle', 'sonar'];
+
+describe('CI systems (plan 3e2)', () => {
+  it('offers seven CI systems in the multi-select CI step', () => {
+    const ids = catalog.options.filter((o) => o.step === 'ci').map((o) => o.id).sort();
+    expect(ids).toEqual(Object.keys(CI_FILES).sort());
+  });
+
+  it.each(Object.entries(VCS_FOR))('%s writes only its own file and parses', (ci, vcs) => {
+    const tree = treeOf({ vcs: [vcs], ci: [ci], quality: QUALITY });
+    for (const [other, path] of Object.entries(CI_FILES)) expect(tree.has(path), path).toBe(other === ci);
+    if (ci !== 'teamcity') expect(yamlOf(tree, CI_FILES[ci]!)).toBeTypeOf('object');
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('## Continuous integration');
+    expect(readme).toContain(CI_FILES[ci]!.replace(/^\.teamcity\/.*/, '.teamcity/settings.kts'));
+  });
+
+  it('ties each hosted CI to the hosts it supports, with the VCS step as the fix', () => {
+    expect(stateOf({ vcs: ['github'] }, 'gitlab-ci')).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'vcs' }] });
+    expect(stateOf({ vcs: ['gitlab'] }, 'gitlab-ci')?.state).not.toBe('disabled');
+    expect(stateOf({ vcs: ['gitlab'] }, 'azure-pipelines')?.state).toBe('disabled');
+    for (const vcs of ['github', 'bitbucket', 'azure-repos']) expect(stateOf({ vcs: [vcs] }, 'azure-pipelines')?.state).not.toBe('disabled');
+    expect(stateOf({ vcs: ['github'] }, 'bitbucket-pipelines')?.state).toBe('disabled');
+    expect(stateOf({ vcs: ['azure-repos'] }, 'circleci')?.state).toBe('disabled');
+    for (const vcs of ['github', 'gitlab', 'bitbucket', 'azure-repos']) expect(stateOf({ vcs: [vcs] }, 'teamcity')?.state).not.toBe('disabled');
+  });
+
+  it('GitLab CI: merge request, schedule and manual pipelines with the suite and environment variables', () => {
+    const tree = treeOf({ vcs: ['gitlab'], ci: ['gitlab-ci'], quality: QUALITY });
+    const ci = yamlOf(tree, '.gitlab-ci.yml');
+    expect(ci['variables']['TEST_ENV']).toMatchObject({ value: 'dev', options: ['dev', 'stage'] });
+    expect(ci['default']['image']).toBe('cimg/openjdk:21.0-browsers');
+    expect(ci['tests']['artifacts']['reports']['junit']).toContain('**/target/surefire-reports/TEST-*.xml');
+    expect(Object.keys(ci)).toEqual(expect.arrayContaining(['tests', 'quality', 'sonar']));
+    expect(ci['sonar']['variables']['GIT_DEPTH']).toBe('0');
+    expect(JSON.stringify(ci['sonar']['rules'])).toContain('$SONAR_TOKEN');
+  });
+
+  it('uses the image without browsers when nothing drives a browser', () => {
+    const tree = treeOf({ vcs: ['gitlab'], ci: ['gitlab-ci'], web: [], mobile: [], desktop: [] });
+    expect(yamlOf(tree, '.gitlab-ci.yml')['default']['image']).toBe('cimg/openjdk:21.0');
+  });
+
+  it('Azure Pipelines: pull request and nightly triggers, parameters, test results and Sonar', () => {
+    const tree = treeOf({ vcs: ['azure-repos'], ci: ['azure-pipelines'], quality: QUALITY });
+    const ci = yamlOf(tree, 'azure-pipelines.yml');
+    expect(ci['trigger']).toBe('none');
+    expect(ci['schedules'][0]).toMatchObject({ cron: '0 2 * * *', always: true });
+    expect(ci['parameters'].map((p: Yaml) => p['name'])).toEqual(['env', 'suite']);
+    const jobs = ci['jobs'].map((j: Yaml) => j['job']);
+    expect(jobs).toEqual(['tests', 'quality', 'sonar']);
+    const tasks = ci['jobs'][0]['steps'].map((s: Yaml) => s['task']).filter(Boolean);
+    expect(tasks).toEqual(['JavaToolInstaller@0', 'Cache@2', 'PublishTestResults@2', 'CopyFiles@2', 'PublishPipelineArtifact@1']);
+    expect(ci['jobs'][2]['steps'][0]).toEqual({ checkout: 'self', fetchDepth: 0 });
+    expect(text(tree, 'azure-pipelines.yml')).not.toContain('AzureTestPlan');
+  });
+
+  it('Bitbucket Pipelines: parallel pull request steps and two custom pipelines', () => {
+    const tree = treeOf({ vcs: ['bitbucket'], ci: ['bitbucket-pipelines'], quality: QUALITY });
+    const ci = yamlOf(tree, 'bitbucket-pipelines.yml');
+    expect(ci['image']).toEqual({ name: 'cimg/openjdk:21.0-browsers', 'run-as-user': 1001 });
+    const parallel = ci['pipelines']['pull-requests']['**'][0]['parallel'];
+    expect(parallel.map((s: Yaml) => s['step']['name'])).toEqual(['Tests', 'Code checks', 'Sonar']);
+    expect(Object.keys(ci['pipelines']['custom'])).toEqual(['run-tests', 'nightly-regression']);
+    const nightly = ci['pipelines']['custom']['nightly-regression'][0]['step'];
+    expect(nightly['script'].at(-1)).toBe('./mvnw -B test -Pregression -Denv=dev');
+    expect(nightly['artifacts']).toContain('**/target/surefire-reports/**');
+  });
+
+  it('TeamCity: Kotlin DSL with tests, nightly regression, code checks and Sonar build types', () => {
+    const kts = text(treeOf({ vcs: ['github'], ci: ['teamcity'], quality: QUALITY }), '.teamcity/settings.kts');
+    expect(kts).toContain('version = "2026.03"');
+    for (const type of ['Tests', 'NightlyRegression', 'CodeChecks', 'Sonar']) expect(kts).toContain(`buildType(${type})`);
+    expect(kts).toContain('options = listOf("dev", "stage")');
+    expect(kts).not.toMatch(/\$\{(?!'\$'\})/);
+    const plain = text(treeOf({ vcs: ['github'], ci: ['teamcity'], quality: [] }), '.teamcity/settings.kts');
+    expect(plain).not.toContain('Sonar');
+    expect(plain).not.toContain('CodeChecks');
+  });
+
+  it('CircleCI: push and scheduled workflows with pipeline parameters and the Maven cache', () => {
+    const tree = treeOf({ vcs: ['github'], ci: ['circleci'], quality: QUALITY });
+    const ci = yamlOf(tree, '.circleci/config.yml');
+    expect(ci['version']).toBe(2.1);
+    expect(ci['parameters']['env']).toMatchObject({ enum: ['dev', 'stage'], default: 'dev' });
+    expect(ci['commands']['prepare']['steps'][1]['restore_cache']['keys'][0]).toBe('maven-v1-{{ checksum "pom.xml" }}');
+    expect(ci['workflows']['tests']['jobs']).toEqual([
+      { tests: { suite: '<< pipeline.parameters.suite >>', env: '<< pipeline.parameters.env >>' } },
+      'quality',
+      'sonar',
+    ]);
+    expect(ci['workflows']['nightly-regression']['jobs']).toEqual([{ tests: { suite: 'regression', env: 'dev' } }]);
+  });
+});
+
+describe('Sonar (plan 3e2)', () => {
+  it('declares the scanner in the root build without executions', () => {
+    const pom = text(treeOf({ quality: ['sonar'] }), 'pom.xml');
+    expect(pom).toMatch(/<artifactId>sonar-maven-plugin<\/artifactId>\s*<version>\$\{sonar-maven-plugin.version\}<\/version>/);
+    expect(pom).toContain('<sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>');
+    expect(pom.slice(pom.indexOf('sonar-maven-plugin</artifactId>'))).not.toMatch(/^[^]*?<executions>[^]*?<\/plugin>/);
+    expect(text(treeOf({ quality: [] }), 'pom.xml')).not.toContain('sonar');
+  });
+
+  it('adds a sonar job to GitHub Actions and a stage to Jenkins that skip without a token', () => {
+    const tree = treeOf({ ci: ['github-actions', 'jenkins'], quality: ['sonar'] });
+    const gha = yamlOf(tree, '.github/workflows/tests.yml');
+    expect(gha['jobs']['sonar']['if']).toBe("github.event_name != 'schedule'");
+    expect(gha['jobs']['sonar']['env']['SONAR_TOKEN']).toBe('${{ secrets.SONAR_TOKEN }}');
+    expect(gha['jobs']['quality']).toBeUndefined();
+    const jenkins = text(tree, 'Jenkinsfile');
+    expect(jenkins).toContain("stage('Sonar')");
+    expect(jenkins).toContain('expression { env.SONAR_CREDENTIALS_ID }');
+    expect(text(tree, 'README.md')).toContain('### Sonar');
+  });
+});
+
+describe('Azure Test Plans (plan 3e2)', () => {
+  it('needs Azure Pipelines, fixed in the CI step', () => {
+    expect(stateOf({ vcs: ['azure-repos'], ci: ['github-actions'] }, 'azure-test-plans')).toMatchObject({ state: 'disabled', reasons: [{ fixStep: 'ci' }] });
+    expect(stateOf({ vcs: ['azure-repos'], ci: ['azure-pipelines'] }, 'azure-test-plans')?.state).not.toBe('disabled');
+  });
+
+  it('adds the test plan parameters and an AzureTestPlan job that replaces the tests job', () => {
+    const tree = treeOf({ vcs: ['azure-repos'], ci: ['azure-pipelines'], tms: ['azure-test-plans'] });
+    const source = text(tree, 'azure-pipelines.yml');
+    const ci = parse(source) as Yaml;
+    expect(ci['parameters'].map((p: Yaml) => p['name'])).toEqual(['env', 'suite', 'testPlan', 'testSuite', 'testConfiguration']);
+    expect(ci['jobs'][0]['condition']).toBe("eq('${{ parameters.testPlan }}', 'none')");
+    const insert = ci['jobs'][1]["${{ if ne(parameters.testPlan, 'none') }}"];
+    const task = insert[0]['steps'].find((s: Yaml) => s['task'] === 'AzureTestPlan@0');
+    expect(task['inputs']).toMatchObject({ testSelector: 'automatedTests', testLanguageInput: 'JavaMaven', pomFilePath: 'pom.xml' });
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('### Azure Test Plans');
+    expect(readme).not.toContain('written for GitHub Actions only');
+  });
+});

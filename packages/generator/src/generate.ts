@@ -222,10 +222,13 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['typesafe-config'] || has['smallrye-config'] || has['owner']) has['configLayer'] = true;
 
   // Derived flag: a test management system is integrated (the README's "Test management" section is written only then).
-  if ((['qase', 'xray', 'zephyr-scale', 'testrail', 'allure-testops'] as const).some((id) => has[id])) has['tms'] = true;
+  if ((['qase', 'xray', 'zephyr-scale', 'testrail', 'allure-testops', 'azure-test-plans'] as const).some((id) => has[id])) {
+    has['tms'] = true;
+  }
   // Handlebars-friendly aliases of the hyphenated test management and pattern option ids.
   if (has['zephyr-scale']) has['zephyrScale'] = true;
   if (has['allure-testops']) has['allureTestops'] = true;
+  if (has['azure-test-plans']) has['azureTestPlans'] = true;
   if (has['page-factory']) has['pageFactory'] = true;
   if (has['object-mother']) has['objectMother'] = true;
   if (has['agents-md']) has['agentsMd'] = true;
@@ -234,7 +237,14 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if ((['spotless', 'checkstyle', 'pmd', 'spotbugs'] as const).some((id) => has[id])) has['qualityChecks'] = true;
   // Handlebars-friendly aliases of the hyphenated CI and version control option ids.
   if (has['github-actions']) has['githubActions'] = true;
+  if (has['gitlab-ci']) has['gitlabCi'] = true;
+  if (has['azure-pipelines']) has['azurePipelines'] = true;
+  if (has['bitbucket-pipelines']) has['bitbucketPipelines'] = true;
   if (has['azure-repos']) has['azureRepos'] = true;
+  // Derived flags by step membership: any CI is chosen (the README's "Continuous integration" section); a web UI engine
+  // is chosen, or Serenity BDD (it drives a browser itself); the Docker-based CIs then use the image with a browser.
+  if (resolved.options.some(({ option }) => option.step === 'ci')) has['anyCi'] = true;
+  if (has['serenity'] || resolved.options.some(({ option }) => option.step === 'web')) has['webUi'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

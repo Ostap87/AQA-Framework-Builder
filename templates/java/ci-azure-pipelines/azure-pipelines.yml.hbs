@@ -1,0 +1,264 @@
+# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent (the Maven Wrapper downloads Maven).
+# - pull requests: smoke suite (GitHub and Bitbucket Cloud: the pr trigger below; Azure Repos: a build validation
+#   branch policy on the main branch)
+# - nightly at 02:00 UTC on main: regression suite
+# - "Run pipeline": the chosen suite against the chosen environment
+trigger: none
+
+pr:
+  branches:
+    include:
+      - '*'
+
+schedules:
+  - cron: '0 2 * * *'
+    displayName: Nightly regression
+    branches:
+      include:
+        - main
+    always: true
+
+parameters:
+  - name: env
+    displayName: Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})
+    type: string
+    default: {{defaultEnv}}
+    values:
+{{#each project.environments}}
+      - {{this}}
+{{/each}}
+  - name: suite
+    displayName: Test suite (Maven profile); the nightly run always runs regression
+    type: string
+    default: smoke
+    values:
+      - smoke
+      - regression
+{{#if has.azureTestPlans}}
+  # Azure Test Plans: give a test plan, suite and configuration id to run the automated test cases of that plan
+  # instead of the suite (the tests must be associated with the test cases first, see the README).
+  - name: testPlan
+    displayName: Azure Test Plans - test plan id (none runs the suite)
+    type: string
+    default: none
+  - name: testSuite
+    displayName: Azure Test Plans - test suite id
+    type: string
+    default: none
+  - name: testConfiguration
+    displayName: Azure Test Plans - test configuration id
+    type: string
+    default: none
+{{/if}}
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  # The Maven repository is cached with the Cache task (key: the pom.xml files).
+  MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
+  MAVEN_OPTS: -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+
+jobs:
+  - job: tests
+    displayName: Tests
+{{#if has.azureTestPlans}}
+    condition: eq('$\{{ parameters.testPlan }}', 'none')
+{{/if}}
+    steps:
+      - task: JavaToolInstaller@0
+        displayName: Use the preinstalled JDK {{javaVersion}}
+        inputs:
+          versionSpec: '{{javaVersion}}'
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+
+      - task: Cache@2
+        displayName: Cache the Maven repository
+        inputs:
+          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          restoreKeys: |
+            maven | "$(Agent.OS)"
+            maven
+          path: $(MAVEN_CACHE_FOLDER)
+
+      - script: chmod +x mvnw
+        displayName: Make the Maven Wrapper executable
+{{#if has.playwright}}
+
+      # Playwright downloads its browser on the first run, but not the Linux libraries it needs.
+      - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+        displayName: Install the OS libraries for the Playwright browser
+{{/if}}
+
+      # The nightly (scheduled) run always runs the regression suite.
+      - bash: |
+          SUITE='$\{{ parameters.suite }}'
+          if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=regression; fi
+          echo "##vso[task.setvariable variable=SUITE]$SUITE"
+          ./mvnw -B test -P"$SUITE" -Denv='$\{{ parameters.env }}'
+        displayName: Run the tests
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: '**/target/surefire-reports/TEST-*.xml'
+          failTaskOnFailedTests: false
+          testRunTitle: '$(SUITE) suite, $(Build.BuildNumber)'
+
+      - task: CopyFiles@2
+        displayName: Collect the logs and reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+{{#if has.allure}}
+            target/allure-results/**
+{{/if}}
+            **/target/logs/**
+            **/target/surefire-reports/**
+            **/target/screenshots/**
+            **/target/page-sources/**
+{{#if has.playwright}}
+            **/target/traces/**
+            **/target/videos/**
+{{/if}}
+{{#if has.serenity}}
+            **/target/site/serenity/**
+{{/if}}
+{{#if has.extentreports}}
+            **/target/extent/**
+{{/if}}
+{{#if has.chaintest}}
+            **/target/chaintest/**
+{{/if}}
+          TargetFolder: $(Build.ArtifactStagingDirectory)/test-logs
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the logs and reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/test-logs
+          artifact: test-logs
+{{#if has.azureTestPlans}}
+
+  # Runs the automated test cases of the given test plan with Maven and publishes the results to that plan.
+  - $\{{ if ne(parameters.testPlan, 'none') }}:
+    - job: testPlan
+      displayName: Azure Test Plans
+      steps:
+        - task: JavaToolInstaller@0
+          displayName: Use the preinstalled JDK {{javaVersion}}
+          inputs:
+            versionSpec: '{{javaVersion}}'
+            jdkArchitectureOption: x64
+            jdkSourceOption: PreInstalled
+
+        - task: Cache@2
+          displayName: Cache the Maven repository
+          inputs:
+            key: 'maven | "$(Agent.OS)" | **/pom.xml'
+            restoreKeys: |
+              maven | "$(Agent.OS)"
+              maven
+            path: $(MAVEN_CACHE_FOLDER)
+
+        - script: chmod +x mvnw
+          displayName: Make the Maven Wrapper executable
+{{#if has.playwright}}
+
+        - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+          displayName: Install the OS libraries for the Playwright browser
+{{/if}}
+
+        - task: AzureTestPlan@0
+          displayName: Run the automated test cases of the test plan
+          inputs:
+            testSelector: automatedTests
+            testPlanOrRunSelector: testPlan
+            testPlan: $\{{ parameters.testPlan }}
+            testSuite: $\{{ parameters.testSuite }}
+            testConfiguration: $\{{ parameters.testConfiguration }}
+            testLanguageInput: JavaMaven
+            pomFilePath: pom.xml
+            publishRunAttachments: true
+            failTaskOnFailedTests: true
+{{/if}}
+{{#if has.qualityChecks}}
+
+  # The code checks (mvnw verify without the tests) run on pull requests and manual runs, not on the nightly run.
+  - job: quality
+    displayName: Code checks
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - task: JavaToolInstaller@0
+        displayName: Use the preinstalled JDK {{javaVersion}}
+        inputs:
+          versionSpec: '{{javaVersion}}'
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+
+      - task: Cache@2
+        displayName: Cache the Maven repository
+        inputs:
+          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          restoreKeys: |
+            maven | "$(Agent.OS)"
+            maven
+          path: $(MAVEN_CACHE_FOLDER)
+
+      - script: chmod +x mvnw
+        displayName: Make the Maven Wrapper executable
+
+      - script: ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+        displayName: Run the code checks
+{{/if}}
+{{#if has.sonar}}
+
+  # Sonar runs when the SONAR_TOKEN secret variable exists (Edit > Variables). SONAR_HOST_URL selects a SonarQube
+  # Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+  - job: sonar
+    displayName: Sonar
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - task: JavaToolInstaller@0
+        displayName: Use the preinstalled JDK {{javaVersion}}
+        inputs:
+          versionSpec: '{{javaVersion}}'
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+
+      - task: Cache@2
+        displayName: Cache the Maven repository
+        inputs:
+          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          restoreKeys: |
+            maven | "$(Agent.OS)"
+            maven
+          path: $(MAVEN_CACHE_FOLDER)
+
+      - script: chmod +x mvnw
+        displayName: Make the Maven Wrapper executable
+
+      # An undefined variable stays the literal text $(NAME), so the script treats that as unset.
+      - bash: |
+          unset_if_literal() { case "${!1}" in '$('*')') unset "$1" ;; esac; }
+          for name in SONAR_TOKEN SONAR_HOST_URL SONAR_ORGANIZATION SONAR_PROJECT_KEY; do unset_if_literal "$name"; done
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+            exit 0
+          fi
+          ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} \
+            ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
+            ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+        displayName: Run the Sonar analysis
+        env:
+          SONAR_TOKEN: $(SONAR_TOKEN)
+          SONAR_HOST_URL: $(SONAR_HOST_URL)
+          SONAR_ORGANIZATION: $(SONAR_ORGANIZATION)
+          SONAR_PROJECT_KEY: $(SONAR_PROJECT_KEY)
+{{/if}}

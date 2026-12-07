@@ -1,0 +1,8 @@
+<!-- SonarScanner for Maven: `mvnw verify sonar:sonar -DskipTests` sends the analysis to SonarQube Server or SonarQube
+     Cloud. It reads SONAR_TOKEN and SONAR_HOST_URL from the environment (no URL means SonarQube Cloud); nothing runs
+     during a normal build. -->
+<plugin>
+  <groupId>org.sonarsource.scanner.maven</groupId>
+  <artifactId>sonar-maven-plugin</artifactId>
+  <version>${sonar-maven-plugin.version}</version>
+</plugin>

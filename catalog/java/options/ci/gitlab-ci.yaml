@@ -1,0 +1,59 @@
+id: gitlab-ci
+step: ci
+name: GitLab CI/CD
+summary:
+  en: >-
+    A .gitlab-ci.yml pipeline: the smoke suite on merge requests, the regression suite on a pipeline schedule and a
+    manual run with a choice of suite and environment. JUnit results show in the merge request; logs and reports are
+    kept as artifacts.
+  uk: >-
+    Конвеєр .gitlab-ci.yml: smoke-тести на merge request, regression за розкладом конвеєра і ручний запуск з вибором
+    набору тестів і середовища. Результати JUnit видно в merge request; логи й звіти зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: the CI built into GitLab, configured next to the code; the jobs run in the cimg/openjdk image of the
+    chosen Java version (the -browsers variant with Chrome for web tests) as its non-root user, with the Maven
+    repository cached per pom.xml. The tests, the code checks and Sonar run as parallel jobs. GitLab.com Free includes
+    400 compute minutes a month. When not: the code is not on GitLab, or your runners use the shell executor (the image
+    and its user apply to the Docker and Kubernetes executors only). The nightly run needs a pipeline schedule (Build >
+    Pipeline schedules).
+  uk: >-
+    Чому обирають: CI, вбудований у GitLab, налаштовується поруч із кодом; завдання працюють в образі cimg/openjdk
+    обраної версії Java (варіант -browsers із Chrome для вебтестів) від його користувача без прав root, а репозиторій
+    Maven кешується за pom.xml. Тести, перевірки коду й Sonar ідуть паралельними завданнями. GitLab.com Free дає 400
+    хвилин обчислень на місяць. Коли не підходить: код не в GitLab або ваші runners використовують shell executor
+    (образ і його користувач діють лише для Docker і Kubernetes executors). Для нічного запуску потрібен розклад
+    конвеєра (Build > Pipeline schedules).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: GitLab.com Free includes 400 compute minutes a month; self-managed runners cost only their machines.
+    uk: GitLab.com Free дає 400 хвилин обчислень на місяць; власні runners коштують лише своїх машин.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: GitLab.com is a hosted service (GitLab CE is MIT); the generated .gitlab-ci.yml belongs to your project.
+    uk: GitLab.com — хмарний сервіс (GitLab CE — MIT); згенерований .gitlab-ci.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [gitlab]
+    reason:
+      en: GitLab CI/CD runs only for repositories hosted on GitLab. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitLab CI/CD працює лише для репозиторіїв у GitLab. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - ci-gitlab
+verifiedAt: "2026-12-07"
+sourceUrls:
+  - https://docs.gitlab.com/ci/yaml/
+  - https://docs.gitlab.com/ci/testing/unit_test_reports/
+  - https://hub.docker.com/r/cimg/openjdk/tags
+docsUrl: https://docs.gitlab.com/ci/yaml/

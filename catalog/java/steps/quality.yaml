@@ -14,3 +14,7 @@ groups:
     title:
       en: "Dependency updates"
       uk: "Оновлення залежностей"
+  - id: platforms
+    title:
+      en: "Code quality platforms (CI job)"
+      uk: "Платформи якості коду (завдання CI)"

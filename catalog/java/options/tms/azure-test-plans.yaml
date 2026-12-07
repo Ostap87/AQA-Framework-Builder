@@ -1,0 +1,64 @@
+id: azure-test-plans
+step: tms
+name: Azure Test Plans
+summary:
+  en: >-
+    Publishes the Surefire results of every Azure Pipelines run as a test run in Azure DevOps, where tests are linked to
+    test cases of Azure Test Plans. With a test plan, suite and configuration given at "Run pipeline", the pipeline also
+    runs the automated test cases of that plan.
+  uk: >-
+    Публікує результати Surefire кожного запуску Azure Pipelines як тестовий прогін в Azure DevOps, де тести
+    пов'язуються з тест-кейсами Azure Test Plans. Якщо під час «Run pipeline» вказати тест-план, набір і конфігурацію,
+    конвеєр ще й запускає автоматизовані тест-кейси цього плану.
+details:
+  en: >-
+    Why chosen: Azure Test Plans is the test management of Azure DevOps; the PublishTestResults task of Azure Pipelines
+    sends the JUnit XML Surefire already writes, so it works with every runner and approach and needs no dependency. A
+    Java test is linked to a test case in the web portal (the Tests tab of a run > Associate Test Case) after it ran
+    once; then the AzureTestPlan task can run the automated cases of a plan with Maven. When not: you do not use Azure
+    Pipelines (there is no script-free upload from other CIs), or your testers have no Basic + Test Plans licence
+    (about $52 per user a month; Visual Studio Enterprise and Test Professional include it).
+  uk: >-
+    Чому обирають: Azure Test Plans — керування тестами в Azure DevOps; задача PublishTestResults в Azure Pipelines
+    надсилає JUnit XML, який Surefire уже пише, тож воно працює з будь-яким раннером і підходом і не потребує
+    залежностей. Тест Java пов'язується з тест-кейсом у вебпорталі (вкладка Tests прогону > Associate Test Case) після
+    першого запуску; тоді задача AzureTestPlan може запускати автоматизовані кейси плану через Maven. Коли не
+    підходить: ви не користуєтеся Azure Pipelines (з інших CI немає завантаження без власних скриптів) або тестувальники
+    не мають ліцензії Basic + Test Plans (близько $52 за користувача на місяць; вона входить у Visual Studio Enterprise і
+    Test Professional).
+status: active
+pricing:
+  model: paid
+  note:
+    en: Managing test plans needs Basic + Test Plans (about $52 per user a month) or a Visual Studio Enterprise or Test Professional subscription.
+    uk: Для керування тест-планами потрібна ліцензія Basic + Test Plans (близько $52 за користувача на місяць) або передплата Visual Studio Enterprise чи Test Professional.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated pipeline steps belong to your project.
+    uk: Хмарний сервіс Microsoft; згенеровані кроки конвеєра належать вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [azure-pipelines]
+    reason:
+      en: >-
+        The results reach Azure Test Plans through the PublishTestResults task of Azure Pipelines. Choose Azure Pipelines
+        in the CI/CD step, or use another test management system.
+      uk: >-
+        Результати потрапляють в Azure Test Plans через задачу PublishTestResults в Azure Pipelines. Оберіть Azure
+        Pipelines на кроці CI/CD або іншу систему керування тестами.
+    fixStep: ci
+    alternatives: [qase, testrail, xray]
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-07"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/test/associate-automated-test-with-test-case?view=azure-devops
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-test-plan-v0?view=azure-pipelines
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-test-results-v2?view=azure-pipelines
+  - https://azure.microsoft.com/en-us/pricing/details/devops/azure-devops-services/
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/test/associate-automated-test-with-test-case?view=azure-devops

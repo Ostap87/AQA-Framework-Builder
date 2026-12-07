@@ -1,0 +1,97 @@
+# GitLab CI/CD pipeline for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image as its non-root user.
+# - merge requests: smoke suite
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): regression suite
+# - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+variables:
+  SUITE:
+    value: smoke
+    options:
+      - smoke
+      - regression
+    description: Test suite (Maven profile); scheduled pipelines always run regression
+  TEST_ENV:
+    value: {{defaultEnv}}
+    options:
+{{#each project.environments}}
+      - {{this}}
+{{/each}}
+    description: Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})
+  # The Maven repository lives in the project directory, so GitLab can cache it.
+  MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+
+default:
+  image: cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}
+  cache:
+    key:
+      files:
+        - pom.xml
+    paths:
+      - .m2/repository/
+  before_script:
+    - chmod +x mvnw
+
+tests:
+  stage: test
+  script:
+    - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=regression; fi
+{{#if has.playwright}}
+    # Playwright downloads its browser on the first run, but not the Linux libraries it needs (installed with sudo).
+    - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+{{/if}}
+    - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit:
+        - "**/target/surefire-reports/TEST-*.xml"
+    paths:
+{{#if has.allure}}
+      - target/allure-results/
+{{/if}}
+      - "**/target/logs/"
+      - "**/target/surefire-reports/"
+      - "**/target/screenshots/"
+      - "**/target/page-sources/"
+{{#if has.playwright}}
+      - "**/target/traces/"
+      - "**/target/videos/"
+{{/if}}
+{{#if has.serenity}}
+      - "**/target/site/serenity/"
+{{/if}}
+{{#if has.extentreports}}
+      - "**/target/extent/"
+{{/if}}
+{{#if has.chaintest}}
+      - "**/target/chaintest/"
+{{/if}}
+{{#if has.qualityChecks}}
+
+# The code checks (mvnw verify without the tests) run on merge requests and manual pipelines, not on schedules.
+quality:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  script:
+    - ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+{{/if}}
+{{#if has.sonar}}
+
+# Sonar runs when the SONAR_TOKEN variable exists (Settings > CI/CD > Variables, masked). SONAR_HOST_URL selects a
+# SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+sonar:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $SONAR_TOKEN
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+{{/if}}

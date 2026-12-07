@@ -18,12 +18,16 @@ const SLICE_IDS = [
   'assertj',
   'awaitility',
   'aws-sdk',
+  'azure-pipelines',
   'azure-repos',
   'azure-sdk',
+  'azure-test-plans',
   'bitbucket',
+  'bitbucket-pipelines',
   'bouncy-castle',
   'chaintest',
   'checkstyle',
+  'circleci',
   'classgraph',
   'classic',
   'commons-io',
@@ -50,6 +54,7 @@ const SLICE_IDS = [
   'github',
   'github-actions',
   'gitlab',
+  'gitlab-ci',
   'google-cloud',
   'greenmail',
   'gson',
@@ -122,6 +127,7 @@ const SLICE_IDS = [
   'serenity',
   'slf4j-logback',
   'smallrye-config',
+  'sonar',
   'spotbugs',
   'spotless',
   'spring-di',
@@ -129,6 +135,7 @@ const SLICE_IDS = [
   'sqlite',
   'stagehand',
   'surefire-rerun',
+  'teamcity',
   'testcontainers',
   'testcontainers-mariadb',
   'testcontainers-mongodb',
@@ -172,7 +179,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 137 slice options', async () => {
+  it('contains exactly the 144 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -207,7 +214,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.11');
+    expect(catalog.catalogVersion).toBe('2026.12.12');
     expect(catalog.language).toBe('java');
   });
 

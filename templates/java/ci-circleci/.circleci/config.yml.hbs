@@ -1,0 +1,133 @@
+# CircleCI configuration for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
+# - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}} and Sonar{{/if}} as parallel jobs
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - nightly regression: add a schedule trigger in Project Settings > Triggers (for example daily at 02:00)
+version: 2.1
+
+parameters:
+  suite:
+    type: enum
+    enum: [smoke, regression]
+    default: smoke
+  env:
+    type: enum
+    enum: [{{#each project.environments}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+    default: {{defaultEnv}}
+
+executors:
+  jdk:
+    docker:
+      - image: cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}
+
+commands:
+  prepare:
+    description: Restore the Maven repository and make the Maven Wrapper executable
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - maven-v1-\{{ checksum "pom.xml" }}
+            - maven-v1-
+      - run:
+          name: Make the Maven Wrapper executable
+          command: chmod +x mvnw
+
+jobs:
+  tests:
+    executor: jdk
+    parameters:
+      suite:
+        type: string
+      env:
+        type: string
+    steps:
+      - prepare
+{{#if has.playwright}}
+      # Playwright downloads its browser on the first run, but not the Linux libraries it needs.
+      - run:
+          name: Install the OS libraries for the Playwright browser
+          command: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+{{/if}}
+      - run:
+          name: Run the tests
+          command: ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
+      - save_cache:
+          key: maven-v1-\{{ checksum "pom.xml" }}
+          paths:
+            - ~/.m2/repository
+      - run:
+          name: Collect the test results and reports
+          when: always
+          command: |
+            mkdir -p ~/test-results/junit ~/test-logs
+            find . -path '*/target/surefire-reports/TEST-*.xml' -exec cp {} ~/test-results/junit/ \;
+            for dir in $(find . -type d -path '*/target/*' \( -name logs -o -name surefire-reports -o -name screenshots \
+                -o -name page-sources{{#if has.playwright}} -o -name traces -o -name videos{{/if}}{{#if has.extentreports}} -o -name extent{{/if}}{{#if has.chaintest}} -o -name chaintest{{/if}} \) -prune{{#if has.serenity}} -o -type d -path '*/target/site/serenity' -prune{{/if}}); do
+              mkdir -p ~/test-logs/"$dir" && cp -r "$dir"/. ~/test-logs/"$dir"/
+            done
+{{#if has.allure}}
+            if [ -d target/allure-results ]; then cp -r target/allure-results ~/allure-results; fi
+{{/if}}
+      - store_test_results:
+          path: ~/test-results
+      - store_artifacts:
+          path: ~/test-logs
+          destination: test-logs
+{{#if has.allure}}
+      - store_artifacts:
+          path: ~/allure-results
+          destination: allure-results
+{{/if}}
+{{#if has.qualityChecks}}
+
+  # The code checks: mvnw verify without the tests.
+  quality:
+    executor: jdk
+    steps:
+      - prepare
+      - run:
+          name: Run the code checks
+          command: ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+{{/if}}
+{{#if has.sonar}}
+
+  # Sonar runs when SONAR_TOKEN is set (Project Settings > Environment Variables or a context). SONAR_HOST_URL selects
+  # a SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+  sonar:
+    executor: jdk
+    steps:
+      - prepare
+      - run:
+          name: Run the Sonar analysis
+          command: |
+            if [ -z "$SONAR_TOKEN" ]; then
+              echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+              exit 0
+            fi
+            ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} \
+              ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
+              ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+{{/if}}
+
+workflows:
+  tests:
+    when:
+      not:
+        equal: [scheduled_pipeline, << pipeline.trigger_source >>]
+    jobs:
+      - tests:
+          suite: << pipeline.parameters.suite >>
+          env: << pipeline.parameters.env >>
+{{#if has.qualityChecks}}
+      - quality
+{{/if}}
+{{#if has.sonar}}
+      - sonar
+{{/if}}
+  nightly-regression:
+    when:
+      equal: [scheduled_pipeline, << pipeline.trigger_source >>]
+    jobs:
+      - tests:
+          suite: regression
+          env: {{defaultEnv}}
