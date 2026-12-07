@@ -9,9 +9,10 @@ import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
 import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
-import type { MavenClient } from './freshness/maven.ts';
+import type { MavenClient, PomClient } from './freshness/maven.ts';
 import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
+import { statusCommand, STATUS_USAGE } from './status/command.ts';
 import { UsageError } from './usage-error.ts';
 
 export interface Io {
@@ -37,7 +38,8 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [-
   --templates  template directory (default: templates/java in the repository)
 
 ${FRESHNESS_USAGE}
-${METRICS_USAGE}`;
+${METRICS_USAGE}
+${STATUS_USAGE}`;
 
 export function formatIssue(issue: SelectionIssue): string {
   const target =
@@ -157,9 +159,10 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   return EXIT_OK;
 }
 
-/** Test seams: a fake Maven Central, a fake GitHub and a fixed clock for `fb freshness` and `fb metrics`. */
+/** Test seams: a fake Maven Central, a fake GitHub and a fixed clock for `fb freshness`, `fb metrics` and `fb status`. */
 export interface RunDeps {
   mavenClient?: MavenClient;
+  pomClient?: PomClient;
   githubClient?: GithubClient;
   env?: Record<string, string | undefined>;
   now?: () => Date;
@@ -186,6 +189,17 @@ export async function run(
       return await metricsCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        ...(deps.env === undefined ? {} : { env: deps.env }),
+        stdout: io.stdout,
+      });
+    }
+    if (command === 'status') {
+      return await statusCommand(rest, {
+        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
+        ...(deps.githubClient === undefined ? {} : { github: deps.githubClient }),
+        ...(deps.mavenClient === undefined ? {} : { maven: deps.mavenClient }),
+        ...(deps.pomClient === undefined ? {} : { pom: deps.pomClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,

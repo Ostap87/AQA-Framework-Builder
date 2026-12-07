@@ -1,20 +1,22 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { validateCatalog } from '@fb/engine';
+import { staleness, validateCatalog } from '@fb/engine';
 import type { CatalogMetrics, RepoMetrics } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
 
-export const METRICS_USAGE = `Usage: fb metrics [--write] [--catalog <dir>] [--today YYYY-MM-DD]
+export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>] [--catalog <dir>] [--today YYYY-MM-DD]
 
   Collects GitHub metrics (stars, archived, last push, latest release) of every option's githubRepo (plan 3f2, A3 tier 2).
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
-  --write    write <catalog>/metrics.json (default: print a summary only)
-  --catalog  catalog directory (default: catalog/java in the repository)
-  --today    the collection date (default: today, UTC)
+  --write            write <catalog>/metrics.json (default: print a summary only)
+  --older-than-days  with --write: keep metrics.json without any request while it is younger than <n> days
+                     and has an entry for every githubRepo (the weekly bot's schedule, plan 4b)
+  --catalog          catalog directory (default: catalog/java in the repository)
+  --today            the collection date (default: today, UTC)
 `;
 
 export const METRICS_SOURCE = 'https://docs.github.com/en/rest/repos/repos#get-a-repository';
@@ -44,6 +46,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
         write: { type: 'boolean', default: false },
         catalog: { type: 'string' },
         today: { type: 'string' },
+        'older-than-days': { type: 'string' },
       },
       strict: true,
     }));
@@ -53,13 +56,27 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   const today = values.today ?? (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new UsageError(`--today must be YYYY-MM-DD, got "${today}".`);
 
+  const olderThan = values['older-than-days'];
+  if (olderThan !== undefined) {
+    if (!values.write) throw new UsageError('--older-than-days needs --write.');
+    if (!/^\d+$/.test(olderThan)) throw new UsageError(`--older-than-days must be a whole number, got "${olderThan}".`);
+  }
+
   const dir = values.catalog ?? deps.defaultCatalogDir;
   const catalog = await loadCatalogFromDir(dir);
+  const repos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
+  if (olderThan !== undefined && catalog.metrics !== undefined) {
+    const current = catalog.metrics;
+    const { ageDays } = staleness(current.collectedAt, today);
+    if (ageDays < Number(olderThan) && repos.every((r) => current.repositories[r] !== undefined)) {
+      deps.stdout(`metrics ${today}: kept metrics.json collected ${current.collectedAt} (${ageDays} days old, refreshed from ${olderThan} days)\n`);
+      return 0;
+    }
+  }
   const env = deps.env ?? process.env;
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'] || undefined;
   const client = deps.client ?? httpGithubClient(token === undefined ? {} : { token });
 
-  const repos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
   const failures: string[] = [];
   const renamed: string[] = [];
   const entries = await Promise.all(
