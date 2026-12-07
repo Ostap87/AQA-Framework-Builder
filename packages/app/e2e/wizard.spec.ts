@@ -589,6 +589,11 @@ test('Compare options opens a table of the step options and closes it again', as
   const table = page.getByRole('table', { name: 'Options of the step Web UI' });
   await expect(table.getByRole('rowheader', { name: 'Playwright for Java', exact: true })).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Selenium WebDriver 4', exact: true })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Built-in auto-waiting' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: /^GitHub \(as of \d{4}-\d{2}-\d{2}\)$/ })).toBeVisible();
+  const playwright = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Playwright for Java', exact: true }) });
+  await expect(playwright).toContainText(/[\d,]+ stars/);
+  await expect(playwright.getByRole('link', { name: /^Source Playwright for Java, Built-in auto-waiting/ })).toHaveAttribute('href', /^https:\/\//);
   await toggle.click();
   await expect(table).toBeHidden();
 });
@@ -597,6 +602,7 @@ test('the Project step shows the complexity and the catalog freshness; old facts
   await openApp(page);
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Complexity: (Lean|Moderate|Heavy) \(score \d+/);
+  await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Approximate build time: about \d+ s/);
   await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('Every chosen option was verified in the last 90 days.');
 
   // A year later every fact is past the 90-day cadence.
