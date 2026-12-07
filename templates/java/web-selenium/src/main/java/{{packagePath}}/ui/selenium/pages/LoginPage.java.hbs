@@ -4,6 +4,7 @@ package {{project.basePackage}}.ui.selenium.pages;
 {{#if has.multiWeb}}
 import {{project.basePackage}}.ui.LoginScreen;
 {{/if}}
+import {{project.basePackage}}.ui.selenium.pages.components.LoginForm;
 {{#if has.pageFactory}}
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -19,14 +20,8 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
 
 {{#if has.pageFactory}}
     // Page Factory proxies: every call looks the element up again, so a re-rendered page never gives a stale element.
-    @FindBy(id = "username")
-    private WebElement username;
-
-    @FindBy(id = "password")
-    private WebElement password;
-
-    @FindBy(id = "login-button")
-    private WebElement loginButton;
+    @FindBy(id = "login-form")
+    private WebElement loginForm;
 
     @FindBy(id = "message")
     private WebElement message;
@@ -36,9 +31,7 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
         PageFactory.initElements(driver, this);
     }
 {{else}}
-    private static final By USERNAME = By.id("username");
-    private static final By PASSWORD = By.id("password");
-    private static final By LOGIN_BUTTON = By.id("login-button");
+    private static final By LOGIN_FORM = By.id("login-form");
     private static final By MESSAGE = By.id("message");
 
     public LoginPage(WebDriver driver) {
@@ -54,15 +47,7 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
 
 {{#if has.multiWeb}}    @Override
 {{/if}}    public LoginPage loginAs(String user, String secret) {
-{{#if has.pageFactory}}
-        visible(username).sendKeys(user);
-        visible(password).sendKeys(secret);
-        visible(loginButton).click();
-{{else}}
-        visible(USERNAME).sendKeys(user);
-        visible(PASSWORD).sendKeys(secret);
-        visible(LOGIN_BUTTON).click();
-{{/if}}
+        new LoginForm(visible({{#if has.pageFactory}}loginForm{{else}}LOGIN_FORM{{/if}})).submit(user, secret);
         return this;
     }
 

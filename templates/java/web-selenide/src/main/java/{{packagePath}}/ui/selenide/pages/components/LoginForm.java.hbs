@@ -1,0 +1,26 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui.selenide.pages.components;
+
+import com.codeborne.selenide.SelenideElement;
+import org.openqa.selenium.By;
+
+/**
+ * Page Component: the login form, a part of a page with its own locators. Every element is searched inside the
+ * component's root, so the same form could sit on several pages without clashing with their other fields.
+ */
+public final class LoginForm {
+
+    private final SelenideElement root;
+
+    public LoginForm(SelenideElement root) {
+        this.root = root;
+    }
+
+    /** Fills in the user name and the password and submits the form (Selenide waits for each element). */
+    public void submit(String user, String secret) {
+        root.$(By.id("username")).setValue(user);
+        root.$(By.id("password")).setValue(secret);
+        root.$(By.id("login-button")).click();
+    }
+}
+{{/if}}

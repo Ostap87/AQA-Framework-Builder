@@ -1,0 +1,47 @@
+package {{project.basePackage}}.core.data;
+
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+
+/**
+ * Builder of test users: {@code UserBuilder.aUser().withName("Ada").build()}. It starts from
+ * {@link TestDataFactory#user()}, so a user keeps its unique, run-scoped id; set only the fields a test cares about.
+ */
+public final class UserBuilder {
+
+    private String id;
+    private String name;
+    private String email;
+
+    private UserBuilder(DemoUser start) {
+        this.id = start.id();
+        this.name = start.name();
+        this.email = start.email();
+    }
+
+    /** A builder that starts from a new, unique user. */
+    public static UserBuilder aUser() {
+        return new UserBuilder(TestDataFactory.user());
+    }
+
+    /** A builder that starts from a copy of {@code user}, to change some of its fields. */
+    public static UserBuilder from(DemoUser user) {
+        return new UserBuilder(user);
+    }
+
+    /** Sets the display name. */
+    public UserBuilder withName(String value) {
+        this.name = value;
+        return this;
+    }
+
+    /** Sets the e-mail address; the default one carries the run id. */
+    public UserBuilder withEmail(String value) {
+        this.email = value;
+        return this;
+    }
+
+    /** The user with the fields set so far. */
+    public DemoUser build() {
+        return new DemoUser(id, name, email);
+    }
+}

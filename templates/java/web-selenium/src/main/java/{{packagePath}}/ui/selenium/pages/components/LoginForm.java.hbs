@@ -1,0 +1,60 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui.selenium.pages.components;
+
+{{#if has.pageFactory}}
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.FindBy;
+import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.pagefactory.DefaultElementLocatorFactory;
+{{else}}
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebElement;
+{{/if}}
+
+/**
+ * Page Component: the login form, a part of a page with its own locators. Every element is searched inside the
+ * component's root element, so the same form could sit on several pages without clashing with their other fields.
+ */
+public final class LoginForm {
+
+{{#if has.pageFactory}}
+    // Page Factory proxies that search inside the root element, not in the whole page.
+    @FindBy(id = "username")
+    private WebElement username;
+
+    @FindBy(id = "password")
+    private WebElement password;
+
+    @FindBy(id = "login-button")
+    private WebElement submitButton;
+
+    public LoginForm(WebElement root) {
+        PageFactory.initElements(new DefaultElementLocatorFactory(root), this);
+    }
+
+    /** Fills in the user name and the password and submits the form. */
+    public void submit(String user, String secret) {
+        username.sendKeys(user);
+        password.sendKeys(secret);
+        submitButton.click();
+    }
+{{else}}
+    private static final By USERNAME = By.id("username");
+    private static final By PASSWORD = By.id("password");
+    private static final By SUBMIT_BUTTON = By.id("login-button");
+
+    private final WebElement root;
+
+    public LoginForm(WebElement root) {
+        this.root = root;
+    }
+
+    /** Fills in the user name and the password and submits the form. */
+    public void submit(String user, String secret) {
+        root.findElement(USERNAME).sendKeys(user);
+        root.findElement(PASSWORD).sendKeys(secret);
+        root.findElement(SUBMIT_BUTTON).click();
+    }
+{{/if}}
+}
+{{/if}}

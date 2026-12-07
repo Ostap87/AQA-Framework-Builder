@@ -4,6 +4,7 @@ package {{project.basePackage}}.ui.playwright.pages;
 {{#if has.multiWeb}}
 import {{project.basePackage}}.ui.LoginScreen;
 {{/if}}
+import {{project.basePackage}}.ui.playwright.pages.components.LoginForm;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
@@ -14,16 +15,12 @@ import com.microsoft.playwright.options.AriaRole;
  */
 public final class LoginPage extends BasePage{{#if has.multiWeb}} implements LoginScreen{{/if}} {
 
-    private final Locator username;
-    private final Locator password;
-    private final Locator loginButton;
+    private final LoginForm form;
     private final Locator message;
 
     public LoginPage(Page page) {
         super(page);
-        this.username = page.getByLabel("Username");
-        this.password = page.getByLabel("Password");
-        this.loginButton = page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"));
+        this.form = new LoginForm(page.getByRole(AriaRole.FORM, new Page.GetByRoleOptions().setName("Login form")));
         this.message = page.getByRole(AriaRole.STATUS);
     }
 
@@ -35,9 +32,7 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
 
 {{#if has.multiWeb}}    @Override
 {{/if}}    public LoginPage loginAs(String user, String secret) {
-        username.fill(user);
-        password.fill(secret);
-        loginButton.click();
+        form.submit(user, secret);
         return this;
     }
 

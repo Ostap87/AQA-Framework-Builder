@@ -1,0 +1,21 @@
+{{!-- The steps layer (Facade) of the classic approach; with Cucumber or Serenity BDD the step definitions are that layer. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui.selenide.steps;
+
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.ui.selenide.pages.LoginPage;
+
+/**
+ * Steps layer (Facade): one call for a user-level action that may span several pages, so tests read as steps
+ * ({@code steps.logInAs(user, secret)}) and do not repeat how the pages are driven. Assertions stay in the tests.
+ */
+public final class LoginSteps {
+
+    /** Opens the login page and logs in as {@code user}; returns the page that shows the result. */
+    public LoginPage logInAs(DemoUser user, String secret) {
+        return new LoginPage().open().loginAs(user.name(), secret);
+    }
+}
+{{/if}}
+{{/unless}}

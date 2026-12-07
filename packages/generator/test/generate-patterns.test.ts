@@ -95,15 +95,17 @@ describe('Page Factory', () => {
   it('turns the Selenium LoginPage into @FindBy fields and adds BasePage.visible(WebElement)', () => {
     const tree = treeOf({ web: ['selenium'], patterns: ['page-factory'] });
     const login = text(tree, `${PAGES}/LoginPage.java`);
-    expect(login).toContain('@FindBy(id = "username")');
+    expect(login).toContain('@FindBy(id = "login-form")');
     expect(login).toContain('PageFactory.initElements(driver, this);');
+    expect(text(tree, `${PAGES}/components/LoginForm.java`)).toContain('@FindBy(id = "username")');
     expect(login).not.toContain('By.id');
     expect(login).not.toContain('import org.openqa.selenium.By;');
     expect(text(tree, `${PAGES}/BasePage.java`)).toContain('protected WebElement visible(WebElement element)');
     expect(text(tree, 'README.md')).toContain('### Page Factory');
 
     const plain = treeOf({ web: ['selenium'], patterns: [] });
-    expect(text(plain, `${PAGES}/LoginPage.java`)).toContain('private static final By USERNAME = By.id("username");');
+    expect(text(plain, `${PAGES}/LoginPage.java`)).toContain('private static final By LOGIN_FORM = By.id("login-form");');
+    expect(text(plain, `${PAGES}/components/LoginForm.java`)).toContain('private static final By USERNAME = By.id("username");');
     expect(text(plain, `${PAGES}/BasePage.java`)).not.toContain('visible(WebElement');
     expect(text(plain, 'README.md')).not.toContain('## Architecture and patterns');
   });
@@ -236,5 +238,58 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     const a = treeOf({}, 'multi');
     const b = treeOf({}, 'multi');
     for (const path of adrPaths(a)) expect(b.get(path)?.content, path).toBe(a.get(path)?.content);
+  });
+});
+
+describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
+  const UI = 'src/main/java/com/example/demo/ui';
+
+  it('UserBuilder is always generated next to TestDataFactory and starts from TestDataFactory.user()', () => {
+    for (const includeExamples of [true, false]) {
+      const base = defaultSelection(catalog, { ...project, includeExamples });
+      const tree = generate(resolve(catalog, base), templates, META);
+      const builder = text(tree, `${DATA}/UserBuilder.java`);
+      expect(builder).toContain('public static UserBuilder aUser()');
+      expect(builder).toContain('TestDataFactory.user()');
+      expect(builder).toContain('public DemoUser build()');
+    }
+    expect(text(treeOf({ patterns: ['object-mother'] }), `${DATA}/UserMother.java`)).toContain('UserBuilder.aUser()');
+  });
+
+  it('every web engine gets a LoginForm page component that LoginPage delegates to', () => {
+    for (const engine of ['playwright', 'selenium', 'selenide']) {
+      const tree = treeOf({ web: [engine] });
+      const form = text(tree, `${UI}/${engine}/pages/components/LoginForm.java`);
+      expect(form, engine).toContain('public final class LoginForm');
+      expect(form, engine).toContain('public void submit(String user, String secret)');
+      expect(text(tree, `${UI}/${engine}/pages/LoginPage.java`), engine).toContain('.submit(user, secret);');
+    }
+    const pf = treeOf({ web: ['selenium'], patterns: ['page-factory'] });
+    expect(text(pf, `${UI}/selenium/pages/components/LoginForm.java`)).toContain('PageFactory.initElements(new DefaultElementLocatorFactory(root), this);');
+    expect(text(pf, `${UI}/selenium/pages/LoginPage.java`)).toContain('@FindBy(id = "login-form")');
+    const none = generate(resolve(catalog, defaultSelection(catalog, { ...project, includeExamples: false })), templates, META);
+    expect([...none.keys()].filter((p) => p.includes('/components/'))).toEqual([]);
+  });
+
+  it('the classic approach gets a LoginSteps facade per web engine that the smoke test uses; BDD does not', () => {
+    for (const engine of ['playwright', 'selenium', 'selenide']) {
+      for (const runner of ['junit6', 'testng']) {
+        const tree = treeOf({ web: [engine], runner: [runner] });
+        const steps = text(tree, `${UI}/${engine}/steps/LoginSteps.java`);
+        expect(steps, engine).toContain('public LoginPage logInAs(DemoUser user, String secret)');
+        const smoke = text(tree, `${TESTS}/ui/${engine}/LoginSmokeTest.java`);
+        expect(smoke, `${engine} ${runner}`).toContain('UserBuilder.aUser().withName(DEMO_USERNAME).build()');
+        expect(smoke, `${engine} ${runner}`).toContain('.logInAs(user, DEMO_PASSWORD)');
+      }
+    }
+    const bdd = treeOf({ web: ['selenium'], approach: ['cucumber'] });
+    expect([...bdd.keys()].filter((p) => p.includes('/ui/selenium/steps/'))).toEqual([]);
+  });
+
+  it('a multi-module project places the components and the facade in the UI library module', () => {
+    const tree = treeOf({ web: ['playwright', 'selenium'] }, 'multi');
+    const placed = [...tree.keys()].filter((p) => p.endsWith('/LoginForm.java') || p.endsWith('/steps/LoginSteps.java'));
+    expect(placed).toHaveLength(4);
+    for (const p of placed) expect(p).toMatch(/^framework\/framework-ui\//);
   });
 });
