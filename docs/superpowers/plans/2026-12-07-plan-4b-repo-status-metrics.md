@@ -77,8 +77,8 @@
 
 **Files:** `packages/cli/src/status/command.ts`, `packages/cli/src/metrics/command.ts`, `packages/cli/src/main.ts`, `packages/cli/test/status-command.test.ts`, `packages/cli/test/metrics-command.test.ts`.
 
-- [x] Test: `fb status` on the real catalog with fakes prints the summary, writes JSON and Markdown, exits 0 with findings; bad `--inactive-days` / `--today` exit 64; the token reaches the client factory.
-- [x] Test: `fb metrics --write --older-than-days 28` skips a fresh snapshot without any request and refreshes an old one.
+- [x] Test: `fb status` on the real catalog with fakes prints the Markdown report or the summary, writes JSON and Markdown, exits 0 with findings; bad `--inactive-days` / `--today` exit 64.
+- [x] Test: `fb metrics --write --older-than-days 28` skips a fresh snapshot without any request, refreshes an old one and a fresh one that misses a `githubRepo`; it needs `--write` and a whole number.
 - [x] Implement; add `fb status` to the usage text.
 
 ### Task 4: Workflow
@@ -101,4 +101,11 @@
 
 ## Execution notes
 
-(Filled in during execution.)
+- Commits: plan; clients (POM relocation, GitHub not found and `disabled`); status check and report; `fb status` and `fb metrics --older-than-days`; workflow; docs.
+- **Ruling (during execution):** `--older-than-days` also refreshes a young `metrics.json` that has no entry for some `githubRepo` (a new option), because such a file fails catalog validation. Cost if wrong: none.
+- **Ruling (during execution):** `fb status` runs in the workflow even when `fb freshness` failed (`!cancelled()`), so the issue stays current; the issue step needs the status step to have succeeded.
+- Workflow: `actionlint` 1.7.12 (release binary, without shellcheck: not installed) reports nothing; every `run` script passes `bash -n`; the `gh issue list --jq '.[] | select(.title == env.TITLE) | .number'` filter was run locally against the repository. The workflow itself was not run (R-P10; the scheduled bot must not run from this branch).
+- Real dry run (2026-12-07, personal token, live GitHub and Maven Central): status: 96 repositories, 0 archived, 0 disabled, 0 not found, 0 renamed, 4 inactive (anshooarora/chaintest, last push 2025-03-28, 619 days; picocontainer/picocontainer, 2021-09-03, 1921; ronmamo/reflections, 2024-06-17, 903; uchagani/stagehand, 2022-06-20, 1631), 0 errors; 196 versions of 154 artifacts, 0 relocated, 0 relocated in a newer release, 0 POM not found, 0 errors; 0 to review; 13.7 s. `fb metrics` (dry run): 96 repositories, nothing written; `fb metrics --write --older-than-days 28`: kept `metrics.json` collected 2026-12-07 (0 days), no request.
+- Live positive controls (the catalog has no finding of these kinds): the POM of `io.qameta.allure:allure-junit5:2.35.6` parses to `io.qameta.allure:allure-jupiter:2.35.6` with "allure-junit5 has been renamed to allure-jupiter."; a POM of a missing version is `undefined`; `junit-team/junit5` answers as `junit-team/junit-framework` (renamed); a missing repository throws `GithubNotFoundError`; `gh api repos/atom/atom` answers `archived: true`.
+- Byte identity: `git diff origin/plan/3f2-comparison-starters-buildtime -- catalog templates packages/engine packages/generator` is empty, so the harness was not re-run.
+- `npm test`: 1526 tests in 70 files; `npm run typecheck`: no errors; `npm run app:e2e` (msedge): 44/44.

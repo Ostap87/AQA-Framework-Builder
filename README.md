@@ -302,6 +302,24 @@ node packages/cli/src/main.ts metrics --write                # write catalog/jav
 
 It reports renamed repositories (update `githubRepo`) and archived ones. If any request fails or the catalog
 with the new metrics does not validate, nothing is written. The wizard shows the numbers with their `collectedAt` date.
+With `--older-than-days <n>`, `--write` keeps a `metrics.json` younger than `n` days (and complete) without any
+request; the weekly bot uses 28, so the snapshot is renewed about once a month in its pull request (the harness
+does not run for a metrics-only change).
+
+### Upstream status
+
+`fb status` reports libraries that need a G9 review: GitHub repositories (`githubRepo`) that are archived,
+disabled, missing or renamed, repositories without a push for `--inactive-days` (default 365; information only),
+and Maven Central relocations of the catalog versions and of the newest release. It never changes the catalog and
+exits 0 whatever it finds. Set `GITHUB_TOKEN` or `GH_TOKEN` as for `fb metrics`:
+
+```sh
+node packages/cli/src/main.ts status                         # print the Markdown report
+node packages/cli/src/main.ts status --json status.json --markdown status.md
+```
+
+The weekly bot runs it after the freshness check and keeps one issue, "Catalog status: libraries to review":
+created or updated while something is to review, closed when nothing is left.
 
 ### Approximate build time
 
