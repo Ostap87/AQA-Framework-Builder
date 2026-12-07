@@ -187,3 +187,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/squareup/retrofit2/converter-gson/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
 docsUrl: https://github.com/square/retrofit
+githubRepo: lysine-dev/retrofit

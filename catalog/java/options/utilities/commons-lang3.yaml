@@ -41,3 +41,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/apache/commons/commons-lang3/maven-metadata.xml
   - https://commons.apache.org/proper/commons-lang/
 docsUrl: https://commons.apache.org/proper/commons-lang/apidocs/
+githubRepo: apache/commons-lang

@@ -38,3 +38,4 @@ verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/assertj/assertj-core/maven-metadata.xml
   - https://github.com/assertj/assertj/releases
+githubRepo: assertj/assertj

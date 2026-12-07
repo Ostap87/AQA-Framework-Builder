@@ -45,3 +45,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-guice/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-guice/8.1.0/cucumber-guice-8.1.0.pom
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom
+githubRepo: cucumber/cucumber-jvm

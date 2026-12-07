@@ -84,3 +84,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/software/amazon/awssdk/s3/maven-metadata.xml
   - https://github.com/aws/aws-sdk-java-v2
 docsUrl: https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/home.html
+githubRepo: aws/aws-sdk-java-v2

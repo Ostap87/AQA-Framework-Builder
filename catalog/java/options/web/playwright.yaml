@@ -57,6 +57,7 @@ sourceUrls:
   - https://playwright.dev/java/docs/junit
   - https://github.com/microsoft/playwright-java/pull/2031
 docsUrl: https://playwright.dev/java/docs/intro
+githubRepo: microsoft/playwright-java
 criteria:
   autoWait:
     value: true

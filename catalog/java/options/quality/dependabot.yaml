@@ -48,3 +48,4 @@ verifiedAt: "2026-12-06"
 sourceUrls:
   - https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 docsUrl: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+githubRepo: dependabot/dependabot-core

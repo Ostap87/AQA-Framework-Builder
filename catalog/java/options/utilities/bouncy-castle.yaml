@@ -45,3 +45,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/bouncycastle/bcpkix-jdk18on/maven-metadata.xml
   - https://www.bouncycastle.org/licence.html
 docsUrl: https://www.bouncycastle.org/documentation/
+githubRepo: bcgit/bc-java

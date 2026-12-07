@@ -142,3 +142,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-junit-platform-engine/8.1.0/cucumber-junit-platform-engine-8.1.0.pom
   - https://raw.githubusercontent.com/cucumber/cucumber-jvm/main/CHANGELOG.md
 docsUrl: https://cucumber.io/docs/installation/java/
+githubRepo: cucumber/cucumber-jvm

@@ -94,6 +94,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/projectlombok/lombok/maven-metadata.xml
   - https://github.com/extent-framework/extentreports-java
 docsUrl: https://github.com/extent-framework/extentreports-java
+githubRepo: extent-framework/extentreports-java
 criteria:
   serverNeeded:
     value: false

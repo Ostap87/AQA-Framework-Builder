@@ -57,3 +57,4 @@ sourceUrls:
   - https://docs.sonarsource.com/sonarqube-cloud/advanced-setup/ci-based-analysis/sonarscanner-for-maven
   - https://www.sonarsource.com/plans-and-pricing/
 docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-maven
+githubRepo: SonarSource/sonar-scanner-maven

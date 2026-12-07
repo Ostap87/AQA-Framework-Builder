@@ -46,3 +46,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/google/guava/guava/maven-metadata.xml
   - https://github.com/google/guava
 docsUrl: https://github.com/google/guava/wiki
+githubRepo: google/guava

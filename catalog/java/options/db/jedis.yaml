@@ -63,3 +63,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/redis/clients/jedis/7.5.3/jedis-7.5.3.pom
   - https://github.com/redis/jedis/blob/master/LICENSE.txt
 docsUrl: https://redis.github.io/jedis/
+githubRepo: redis/jedis

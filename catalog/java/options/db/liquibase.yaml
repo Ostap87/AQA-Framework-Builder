@@ -100,3 +100,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/liquibase/liquibase-core/4.33.0/liquibase-core-4.33.0.pom
   - https://github.com/liquibase/liquibase
 docsUrl: https://docs.liquibase.com/
+githubRepo: liquibase/liquibase

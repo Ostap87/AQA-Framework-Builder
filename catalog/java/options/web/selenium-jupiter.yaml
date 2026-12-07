@@ -51,3 +51,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/github/bonigarcia/selenium-jupiter/maven-metadata.xml
   - https://bonigarcia.dev/selenium-jupiter/
 docsUrl: https://bonigarcia.dev/selenium-jupiter/
+githubRepo: bonigarcia/selenium-jupiter

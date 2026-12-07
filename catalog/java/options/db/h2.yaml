@@ -43,3 +43,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/h2database/h2/maven-metadata.xml
   - https://github.com/hibernate/hibernate-orm/blob/7.4/gradle/libs.versions.toml
 docsUrl: https://h2database.com/html/main.html
+githubRepo: h2database/h2database

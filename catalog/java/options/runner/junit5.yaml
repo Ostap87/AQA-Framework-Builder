@@ -60,6 +60,7 @@ sourceUrls:
   - https://docs.junit.org/5.14.5/user-guide/
   - https://repo1.maven.org/maven2/org/junit/junit-bom/maven-metadata.xml
 docsUrl: https://docs.junit.org/5.14.5/user-guide/
+githubRepo: junit-team/junit-framework
 criteria:
   javaFloor:
     value: 8

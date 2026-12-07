@@ -33,3 +33,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/mongodb/mongodb-driver-sync/5.16.0/mongodb-driver-sync-5.16.0.pom
   - https://www.mongodb.com/docs/drivers/java/sync/current/
 docsUrl: https://www.mongodb.com/docs/drivers/java/sync/current/
+githubRepo: mongodb/mongo-java-driver

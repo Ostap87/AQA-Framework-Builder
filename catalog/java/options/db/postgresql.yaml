@@ -37,3 +37,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/postgresql/postgresql/maven-metadata.xml
   - https://jdbc.postgresql.org/
 docsUrl: https://jdbc.postgresql.org/documentation/
+githubRepo: pgjdbc/pgjdbc

@@ -61,3 +61,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/github/cdimascio/dotenv-java/3.2.0/dotenv-java-3.2.0.pom
   - https://github.com/cdimascio/dotenv-java
 docsUrl: https://github.com/cdimascio/dotenv-java
+githubRepo: cdimascio/dotenv-java

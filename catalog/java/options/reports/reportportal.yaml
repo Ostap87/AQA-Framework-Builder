@@ -96,6 +96,7 @@ sourceUrls:
   - https://github.com/reportportal/agent-java-testng
   - https://github.com/reportportal/client-java
 docsUrl: https://github.com/reportportal/client-java
+githubRepo: reportportal/agent-java-junit5
 criteria:
   serverNeeded:
     value: true

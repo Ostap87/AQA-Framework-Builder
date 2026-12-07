@@ -89,6 +89,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-maven/maven-metadata.xml
   - https://raw.githubusercontent.com/allure-framework/allure-maven/3.2.0/README.md
 docsUrl: https://github.com/allure-framework/allure-java
+githubRepo: allure-framework/allure-java
 criteria:
   serverNeeded:
     value: false

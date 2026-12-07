@@ -47,3 +47,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/reflections/reflections/0.10.2/reflections-0.10.2.pom
   - https://github.com/ronmamo/reflections
 docsUrl: https://github.com/ronmamo/reflections#readme
+githubRepo: ronmamo/reflections

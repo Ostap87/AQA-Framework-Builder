@@ -65,3 +65,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/typesafe/config/1.4.10/config-1.4.10.pom
   - https://github.com/lightbend/config
 docsUrl: https://github.com/lightbend/config
+githubRepo: lightbend/config

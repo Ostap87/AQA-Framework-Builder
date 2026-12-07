@@ -63,3 +63,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/jeasy/easy-random/6.0.1/easy-random-6.0.1.pom
   - https://api.github.com/repos/j-easy/easy-random
 docsUrl: https://github.com/j-easy/easy-random
+githubRepo: j-easy/easy-random

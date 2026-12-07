@@ -111,3 +111,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.pom
   - https://docs.spring.io/spring-framework/reference/testing/testcontext-framework/support-classes.html
 docsUrl: https://docs.spring.io/spring-framework/reference/testing/testcontext-framework.html
+githubRepo: spring-projects/spring-framework

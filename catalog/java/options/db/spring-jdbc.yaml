@@ -46,3 +46,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/springframework/spring-framework-bom/7.1.0/spring-framework-bom-7.1.0.pom
   - https://repo1.maven.org/maven2/commons-logging/commons-logging/1.4.0/commons-logging-1.4.0.pom
 docsUrl: https://docs.spring.io/spring-framework/reference/data-access/jdbc.html
+githubRepo: spring-projects/spring-framework

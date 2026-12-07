@@ -40,3 +40,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-oracle-free/2.0.5/testcontainers-oracle-free-2.0.5.pom
   - https://repo1.maven.org/maven2/org/testcontainers/oracle-free/1.21.4/oracle-free-1.21.4.pom
 docsUrl: https://java.testcontainers.org/
+githubRepo: testcontainers/testcontainers-java

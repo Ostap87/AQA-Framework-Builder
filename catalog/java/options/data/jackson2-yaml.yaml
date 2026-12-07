@@ -44,3 +44,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.21.9/jackson-dataformat-yaml-2.21.9.pom
   - https://repo1.maven.org/maven2/org/yaml/snakeyaml/maven-metadata.xml
+githubRepo: FasterXML/jackson-dataformats-text

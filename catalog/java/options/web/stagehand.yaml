@@ -48,3 +48,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/github/uchagani/stagehand/maven-metadata.xml
   - https://github.com/uchagani/stagehand
 docsUrl: https://github.com/uchagani/stagehand
+githubRepo: uchagani/stagehand

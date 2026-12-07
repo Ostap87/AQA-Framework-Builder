@@ -52,3 +52,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/ch/qos/logback/logback-classic/maven-metadata.xml
   - https://www.slf4j.org/news.html
   - https://logback.qos.ch/news.html
+githubRepo: qos-ch/logback

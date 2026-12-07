@@ -49,3 +49,4 @@ verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/maven-metadata.xml
   - https://repo1.maven.org/maven2/tools/jackson/dataformat/jackson-dataformat-yaml/3.1.9/jackson-dataformat-yaml-3.1.9.pom
+githubRepo: FasterXML/jackson-dataformats-text

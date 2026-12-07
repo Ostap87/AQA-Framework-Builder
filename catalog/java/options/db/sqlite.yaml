@@ -36,3 +36,4 @@ verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/xerial/sqlite-jdbc/maven-metadata.xml
 docsUrl: https://github.com/xerial/sqlite-jdbc
+githubRepo: xerial/sqlite-jdbc

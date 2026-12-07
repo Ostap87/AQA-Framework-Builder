@@ -58,3 +58,4 @@ sourceUrls:
   - https://raw.githubusercontent.com/pact-foundation/pact-jvm/master/README.md
   - https://docs.pact.io/implementation_guides/jvm/consumer/junit5
 docsUrl: https://docs.pact.io/implementation_guides/jvm/consumer/junit5
+githubRepo: pact-foundation/pact-jvm

@@ -92,3 +92,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/google/inject/guice/7.0.0/guice-7.0.0.pom
   - https://api.github.com/repos/google/guice
 docsUrl: https://github.com/google/guice/wiki/GettingStarted
+githubRepo: google/guice

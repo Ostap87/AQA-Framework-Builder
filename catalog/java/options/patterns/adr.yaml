@@ -45,3 +45,4 @@ sourceUrls:
   - https://adr.github.io/madr/
   - https://github.com/adr/madr
 docsUrl: https://adr.github.io/madr/
+githubRepo: adr/madr

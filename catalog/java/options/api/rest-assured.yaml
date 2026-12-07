@@ -121,3 +121,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/rest-assured/rest-assured-bom/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
+githubRepo: rest-assured/rest-assured

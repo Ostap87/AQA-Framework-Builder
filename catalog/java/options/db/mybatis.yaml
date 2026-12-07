@@ -38,3 +38,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/mybatis/mybatis/maven-metadata.xml
   - https://github.com/mybatis/mybatis-3
 docsUrl: https://mybatis.org/mybatis-3/
+githubRepo: mybatis/mybatis-3

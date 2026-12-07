@@ -72,6 +72,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/maven-metadata.xml
   - https://selenide.org/documentation.html
 docsUrl: https://selenide.org/documentation.html
+githubRepo: selenide/selenide
 criteria:
   autoWait:
     value: true

@@ -47,6 +47,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-java/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/seleniumhq/selenium/selenium-bom/maven-metadata.xml
   - https://www.selenium.dev/blog/2023/java-8-support/
+githubRepo: SeleniumHQ/selenium
 criteria:
   autoWait:
     value: false

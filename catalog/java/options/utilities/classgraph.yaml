@@ -51,3 +51,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/github/classgraph/classgraph/maven-metadata.xml
   - https://github.com/classgraph/classgraph
 docsUrl: https://github.com/classgraph/classgraph/wiki
+githubRepo: classgraph/classgraph

@@ -47,3 +47,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/mysql/mysql-connector-j/26.10.0/mysql-connector-j-26.10.0.pom
 docsUrl: https://dev.mysql.com/doc/connector-j/en/
+githubRepo: mysql/mysql-connector-j

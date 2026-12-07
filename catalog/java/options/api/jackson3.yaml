@@ -55,3 +55,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/tools/jackson/core/jackson-databind/maven-metadata.xml
   - https://github.com/FasterXML/jackson/blob/main/README.md
 docsUrl: https://github.com/FasterXML/jackson
+githubRepo: FasterXML/jackson-databind

@@ -36,3 +36,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-sqlserver/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-sqlserver/13.13.0/flyway-sqlserver-13.13.0.pom
 docsUrl: https://documentation.red-gate.com/flyway
+githubRepo: flyway/flyway

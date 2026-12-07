@@ -46,6 +46,7 @@ verifiedAt: "2026-12-03"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/testng/testng/maven-metadata.xml
   - https://github.com/testng-team/testng/releases
+githubRepo: testng-team/testng
 criteria:
   javaFloor:
     value: 11

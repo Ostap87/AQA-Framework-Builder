@@ -60,3 +60,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/mapstruct/mapstruct-processor/maven-metadata.xml
   - https://mapstruct.org/documentation/stable/reference/html/
 docsUrl: https://mapstruct.org/documentation/stable/reference/html/
+githubRepo: mapstruct/mapstruct

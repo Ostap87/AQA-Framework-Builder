@@ -58,3 +58,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.1.0/cucumber-picocontainer-8.1.0.pom
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.0.4/cucumber-picocontainer-8.0.4.pom
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom
+githubRepo: cucumber/cucumber-jvm

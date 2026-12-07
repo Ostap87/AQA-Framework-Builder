@@ -95,6 +95,7 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/aventstack/chaintest-core/1.0.12/chaintest-core-1.0.12.pom
   - https://github.com/anshooarora/chaintest
 docsUrl: https://github.com/anshooarora/chaintest
+githubRepo: anshooarora/chaintest
 criteria:
   serverNeeded:
     value: false

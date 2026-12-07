@@ -63,3 +63,4 @@ sourceUrls:
   - https://maven.apache.org/surefire/maven-surefire-plugin/examples/testng.html
   - https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-surefire-plugin/maven-metadata.xml
 docsUrl: https://maven.apache.org/surefire/maven-surefire-plugin/examples/rerun-failing-tests.html
+githubRepo: apache/maven-surefire

@@ -55,3 +55,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/jakarta/mail/jakarta.mail-api/maven-metadata.xml
   - https://github.com/eclipse-ee4j/angus-mail
 docsUrl: https://eclipse-ee4j.github.io/angus-mail/
+githubRepo: eclipse-ee4j/angus-mail
