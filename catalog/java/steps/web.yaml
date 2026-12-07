@@ -6,3 +6,14 @@ title:
 select: multi
 required: false
 overloadAt: 3
+criteria:
+  - id: autoWait
+    label:
+      en: Built-in auto-waiting
+      uk: Вбудоване автоочікування
+    kind: boolean
+  - id: browsers
+    label:
+      en: Browsers
+      uk: Браузери
+    kind: list

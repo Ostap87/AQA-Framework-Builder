@@ -102,6 +102,63 @@ export interface Option {
   verifiedAt: string;
   sourceUrls: string[];
   docsUrl?: string;
+  /**
+   * Comparison metadata (plan 3f2, A3 tier 2): the GitHub repository (`owner/name`) of the library or tool. Its metrics
+   * (stars, last push, latest release) live in the catalog's `metrics.json`, collected by `fb metrics`. Absent: not on GitHub.
+   */
+  githubRepo?: string;
+  /** Comparison metadata (plan 3f2, A3 tier 3): values of the step's `criteria`, each with its own source. */
+  criteria?: Record<string, CriterionValue>;
+}
+
+/** A comparison criterion of a step (plan 3f2, A3 tier 3); its kind fixes the type of the options' values. */
+export interface Criterion {
+  id: string;
+  label: I18n;
+  kind: 'boolean' | 'number' | 'list' | 'text';
+}
+
+/** An option's value for a step criterion: `boolean`/`number`/`string[]`, or `I18n` for a `text` criterion. */
+export interface CriterionValue {
+  value: boolean | number | string[] | I18n;
+  note?: I18n;
+  /** The https page the value was read from. */
+  source: string;
+  verifiedAt: string;
+}
+
+/** GitHub metrics of the catalog's repositories (`metrics.json`, plan 3f2), written by `fb metrics`. */
+export interface RepoMetrics {
+  url: string;
+  stars: number;
+  archived: boolean;
+  /** Date (YYYY-MM-DD) of the last push to any branch. */
+  pushedAt: string;
+  /** The latest GitHub release (not a pre-release or draft); `null` when the repository publishes none. */
+  latestRelease: { tag: string; publishedAt: string } | null;
+}
+
+export interface CatalogMetrics {
+  /** Date (YYYY-MM-DD) the metrics were collected. */
+  collectedAt: string;
+  source: string;
+  repositories: Record<string, RepoMetrics>;
+}
+
+/** Approximate smoke-run duration per complexity level (`build-time.json`, plan 3f2), measured by the harness. */
+export interface BuildTimeLevel {
+  combos: number;
+  minSeconds: number;
+  medianSeconds: number;
+  maxSeconds: number;
+}
+
+export interface CatalogBuildTime {
+  measuredAt: string;
+  command: string;
+  host: string;
+  basis: I18n;
+  levels: Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>;
 }
 
 export interface Step {
@@ -119,6 +176,8 @@ export interface Step {
   overloadAt?: number;
   /** What every generated project includes for this step anyway; the wizard lists it read-only (not options). */
   defaults?: { id: string; title: I18n; summary: I18n }[];
+  /** Comparison criteria (plan 3f2, A3 tier 3) the options of the step fill in `Option.criteria`, in display order. */
+  criteria?: Criterion[];
 }
 
 /**
@@ -142,6 +201,10 @@ export interface Catalog {
   options: Option[];
   /** Preset selections, in `order`. Absent in catalogs without a `starters` folder. */
   starters?: Starter[];
+  /** GitHub metrics of the options' `githubRepo`s (`metrics.json`). Absent when the catalog has none. */
+  metrics?: CatalogMetrics;
+  /** Approximate build time per complexity level (`build-time.json`). Absent when the catalog has none. */
+  buildTime?: CatalogBuildTime;
 }
 
 export interface ProjectInfo {

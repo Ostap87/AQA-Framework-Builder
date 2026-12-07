@@ -9,6 +9,8 @@ const schemas = {
   option: JSON.parse(readFileSync(join(schemaDir, 'option.schema.json'), 'utf8')) as object,
   step: JSON.parse(readFileSync(join(schemaDir, 'step.schema.json'), 'utf8')) as object,
   starter: JSON.parse(readFileSync(join(schemaDir, 'starter.schema.json'), 'utf8')) as object,
+  metrics: JSON.parse(readFileSync(join(schemaDir, 'metrics.schema.json'), 'utf8')) as object,
+  buildTime: JSON.parse(readFileSync(join(schemaDir, 'build-time.schema.json'), 'utf8')) as object,
 };
 
 const i18n = (s: string) => ({ en: s, uk: s });
@@ -299,6 +301,88 @@ describe('validateCatalog', () => {
     it('checks the starter schema', () => {
       const bad = { ...starter(), structure: 'flat', extra: true } as unknown as Starter;
       expect(messages(catalog({ starters: [bad] }))).toMatch(/starter lean .*(structure|additional)/);
+    });
+  });
+
+  describe('comparison criteria (plan 3f2)', () => {
+    const criteria: Step['criteria'] = [
+      { id: 'autoWait', label: i18n('Auto-wait'), kind: 'boolean' },
+      { id: 'javaFloor', label: i18n('Java'), kind: 'number' },
+      { id: 'browsers', label: i18n('Browsers'), kind: 'list' },
+      { id: 'parallel', label: i18n('Parallel'), kind: 'text' },
+    ];
+    const value = (v: unknown) => ({ value: v, source: 'https://example.com/docs', verifiedAt: '2026-12-07' });
+    const withCriteria = (values: Record<string, unknown>) =>
+      catalog({ steps: [step({ criteria })], options: [option({ criteria: values as Option['criteria'] })] });
+
+    it('accepts values of every kind with a source and a date', () => {
+      const c = withCriteria({ autoWait: value(true), javaFloor: value(17), browsers: value(['Chrome']), parallel: value(i18n('opt-in')) });
+      expect(validateCatalog(c, schemas)).toEqual([]);
+    });
+
+    it('rejects a criterion the step does not declare', () => {
+      expect(messages(withCriteria({ speed: value(1) }))).toContain('criterion speed is not declared by step build');
+    });
+
+    it('rejects a value of the wrong kind', () => {
+      expect(messages(withCriteria({ autoWait: value('yes') }))).toContain('criterion autoWait must be a boolean value');
+      expect(messages(withCriteria({ parallel: value(true) }))).toContain('criterion parallel must be a text value');
+    });
+
+    it('rejects a non-https source and a malformed date', () => {
+      expect(messages(withCriteria({ autoWait: { value: true, source: 'http://x', verifiedAt: '2026-12-07' } }))).toContain(
+        'criterion autoWait needs an https source',
+      );
+      expect(messages(withCriteria({ autoWait: { value: true, source: 'https://x', verifiedAt: '7.12.2026' } }))).toContain(
+        'criterion autoWait verifiedAt must be formatted YYYY-MM-DD',
+      );
+    });
+
+    it('rejects duplicate criterion ids in a step', () => {
+      const dup = catalog({ steps: [step({ criteria: [criteria[0]!, criteria[0]!] })] });
+      expect(messages(dup)).toContain("duplicate criterion id 'autoWait'");
+    });
+  });
+
+  describe('GitHub metrics (plan 3f2)', () => {
+    const repo = { url: 'https://github.com/o/r', stars: 5, archived: false, pushedAt: '2026-12-01', latestRelease: null };
+    const metrics = (repositories: Record<string, unknown>) => ({
+      collectedAt: '2026-12-07',
+      source: 'https://docs.github.com/en/rest/repos/repos',
+      repositories,
+    }) as Catalog['metrics'];
+
+    it('accepts metrics that cover exactly the options repositories', () => {
+      const c = catalog({ options: [option({ githubRepo: 'o/r' })], metrics: metrics({ 'o/r': repo }) });
+      expect(validateCatalog(c, schemas)).toEqual([]);
+    });
+
+    it('reports a repository without metrics and metrics without an option', () => {
+      const c = catalog({ options: [option({ githubRepo: 'o/r' })], metrics: metrics({ 'x/y': repo }) });
+      expect(messages(c)).toContain("no entry for githubRepo 'o/r'");
+      expect(messages(c)).toContain("'x/y' is not the githubRepo of any option");
+    });
+
+    it('checks the metrics shape and the githubRepo pattern', () => {
+      const c = catalog({ options: [option({ githubRepo: 'o/r' })], metrics: metrics({ 'o/r': { ...repo, stars: -1 } }) });
+      expect(messages(c)).toMatch(/metrics \/repositories\/o~1r\/stars/);
+      expect(messages(catalog({ options: [option({ githubRepo: 'https://github.com/o/r' })] }))).toMatch(/githubRepo/);
+    });
+  });
+
+  describe('build time (plan 3f2)', () => {
+    const buildTime = (levels: object) => ({
+      measuredAt: '2026-12-07',
+      command: 'mvnw -B -q test -Psmoke -Denv=dev',
+      host: 'win32-x64, 16 CPUs',
+      basis: i18n('harness'),
+      levels,
+    }) as Catalog['buildTime'];
+
+    it('accepts per-level statistics and rejects an unknown level', () => {
+      const level = { combos: 3, minSeconds: 20, medianSeconds: 25, maxSeconds: 40 };
+      expect(validateCatalog(catalog({ buildTime: buildTime({ lean: level }) }), schemas)).toEqual([]);
+      expect(messages(catalog({ buildTime: buildTime({ huge: level }) }))).toMatch(/build-time \/levels/);
     });
   });
 });

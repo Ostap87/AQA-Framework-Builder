@@ -37,6 +37,20 @@
           "summary": { "$ref": "#/$defs/i18n" }
         }
       }
+    },
+    "criteria": {
+      "description": "Plan 3f2 (A3 tier 3): comparison criteria the step's options fill in, in display order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "kind"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" },
+          "label": { "$ref": "#/$defs/i18n" },
+          "kind": { "enum": ["boolean", "number", "list", "text"] }
+        }
+      }
     }
   },
   "$defs": {

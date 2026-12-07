@@ -1,5 +1,5 @@
 import Ajv2020Module from 'ajv/dist/2020.js';
-import type { Catalog, Option, OptionId, StepId } from './types.ts';
+import type { Catalog, Criterion, Option, OptionId, StepId } from './types.ts';
 import { autoIncludeRefs } from './auto-include.ts';
 
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
@@ -16,6 +16,32 @@ export interface CatalogSchemas {
   step: object;
   /** Checks `catalog.starters` when given. */
   starter?: object;
+  /** Checks `catalog.metrics` when given. */
+  metrics?: object;
+  /** Checks `catalog.buildTime` when given. */
+  buildTime?: object;
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isI18n(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v['en'] === 'string' && typeof v['uk'] === 'string' && Object.keys(v).length === 2;
+}
+
+/** Whether `value` has the type a criterion of `kind` requires. */
+export function criterionValueMatches(kind: Criterion['kind'], value: unknown): boolean {
+  switch (kind) {
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value);
+    case 'list':
+      return Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string' && v.length > 0);
+    case 'text':
+      return isI18n(value);
+  }
 }
 
 export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): CatalogIssue[] {
@@ -53,6 +79,15 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       }
     }
   }
+  const checkData = (name: string, schema: object | undefined, data: unknown) => {
+    if (schema === undefined || data === undefined) return;
+    const check = ajv.compile(schema);
+    if (!check(data)) {
+      for (const e of check.errors ?? []) issues.push({ message: `${name} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+    }
+  };
+  checkData('metrics', schemas.metrics, catalog.metrics);
+  checkData('build-time', schemas.buildTime, catalog.buildTime);
 
   // 2. Cross-reference and consistency rules.
   const stepIds = new Set<StepId>(catalog.steps.map((s) => s.id));
@@ -192,6 +227,46 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           issues.push({ optionId: id, message: `starter ${starter.id}: option '${id}' belongs to step '${option.step}', not '${stepId}'` });
         }
       }
+    }
+  }
+
+  // 5. Comparison criteria (plan 3f2, A3 tier 3): every value fills a criterion its step declares, with the declared type.
+  for (const option of catalog.options) {
+    if (option.criteria === undefined) continue;
+    const declared = catalog.steps.find((s) => s.id === option.step)?.criteria ?? [];
+    for (const [id, entry] of Object.entries(option.criteria)) {
+      const criterion = declared.find((c) => c.id === id);
+      if (criterion === undefined) {
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} is not declared by step ${option.step}` });
+        continue;
+      }
+      if (!criterionValueMatches(criterion.kind, entry?.value)) {
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} must be a ${criterion.kind} value` });
+      }
+      if (typeof entry?.source !== 'string' || !entry.source.startsWith('https://')) {
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} needs an https source` });
+      }
+      if (typeof entry?.verifiedAt !== 'string' || !DATE.test(entry.verifiedAt)) {
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} verifiedAt must be formatted YYYY-MM-DD` });
+      }
+    }
+  }
+  for (const step of catalog.steps) {
+    const ids = (step.criteria ?? []).map((c) => c.id);
+    for (const id of ids.filter((id, i) => ids.indexOf(id) !== i)) {
+      issues.push({ stepId: step.id, message: `step ${step.id}: duplicate criterion id '${id}'` });
+    }
+  }
+
+  // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories.
+  if (catalog.metrics !== undefined) {
+    const repos = new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])));
+    const collected = new Set(Object.keys(catalog.metrics.repositories ?? {}));
+    for (const repo of [...repos].sort()) {
+      if (!collected.has(repo)) issues.push({ message: `metrics: no entry for githubRepo '${repo}' (run fb metrics --write)` });
+    }
+    for (const repo of [...collected].sort()) {
+      if (!repos.has(repo)) issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option` });
     }
   }
 

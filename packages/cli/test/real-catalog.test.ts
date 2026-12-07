@@ -218,6 +218,21 @@ describe('real java catalog slice', () => {
     expect(catalog.language).toBe('java');
   });
 
+  it('comparison criteria (plan 3f2): runner, web and reports declare them; every standalone option fills all of them', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const withCriteria = catalog.steps.filter((s) => s.criteria !== undefined).map((s) => s.id);
+    expect(withCriteria).toEqual(['runner', 'web', 'reports']);
+    const filled = (stepId: string) =>
+      catalog.options
+        .filter((o) => o.step === stepId && o.criteria !== undefined)
+        .map((o) => [o.id, Object.keys(o.criteria!).sort()]);
+    expect(filled('runner')).toEqual(['junit5', 'junit6', 'testng'].map((id) => [id, ['javaFloor', 'parallel']]));
+    expect(filled('web')).toEqual(['playwright', 'selenide', 'selenium'].map((id) => [id, ['autoWait', 'browsers']]));
+    expect(filled('reports')).toEqual(
+      ['allure', 'allure3', 'chaintest', 'extentreports', 'reportportal'].map((id) => [id, ['output', 'serverNeeded']]),
+    );
+  });
+
   it('allure with junit5 resolves to the 2.35.x line, junit6 to 3.x', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const allure = catalog.options.find((o) => o.id === 'allure');

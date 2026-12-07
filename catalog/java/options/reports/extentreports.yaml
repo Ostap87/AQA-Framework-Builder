@@ -94,3 +94,17 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/projectlombok/lombok/maven-metadata.xml
   - https://github.com/extent-framework/extentreports-java
 docsUrl: https://github.com/extent-framework/extentreports-java
+criteria:
+  serverNeeded:
+    value: false
+    note:
+      en: Optional Klov server; the project is being sunset in favour of ChainTest
+      uk: Необовʼязковий сервер Klov; проєкт згортається на користь ChainTest
+    source: https://raw.githubusercontent.com/extent-framework/extentreports-java/master/Readme.md
+    verifiedAt: 2026-12-07
+  output:
+    value:
+      en: Static Spark HTML report
+      uk: Статичний HTML-звіт Spark
+    source: https://raw.githubusercontent.com/extent-framework/extentreports-java/master/Readme.md
+    verifiedAt: 2026-12-07
