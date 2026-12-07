@@ -813,6 +813,22 @@ input[aria-invalid='true'] {
   color: var(--muted);
 }
 
+.compare-note,
+.compare-meta {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.compare-meta {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.compare-archived {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 /* Complexity and catalog freshness */
 .complexity-level {
   font-weight: 600;

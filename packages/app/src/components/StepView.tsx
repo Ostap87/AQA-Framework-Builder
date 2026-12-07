@@ -96,7 +96,7 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
       <p className="step-hint" id={hintId}>
         {hint}
       </p>
-      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} />
+      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} criteria={step.criteria} metrics={catalog.metrics} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}
