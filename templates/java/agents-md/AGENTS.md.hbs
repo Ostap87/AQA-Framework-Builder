@@ -9,6 +9,12 @@ Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{
 - All tests: `./mvnw test -Pregression`.
 - One test class: `./mvnw test -Dtest=FrameworkSmokeTest{{#if (eq selection.structure "multi")}} -Dsurefire.failIfNoSpecifiedTests=false{{/if}}`.
 - Environments: {{#each project.environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with `-Denv=<name>`.
+{{#if has.qualityChecks}}
+- Code checks, run them before you finish a change: `./mvnw verify -DskipTests`{{#if has.spotless}}; `./mvnw spotless:apply` fixes the Spotless findings{{/if}}.
+{{#if (or has.checkstyle has.pmd has.spotbugs)}}
+  Fix a finding in the code; change the rulesets in `config/` only when the team agrees.
+{{/if}}
+{{/if}}
 - Use the Maven Wrapper (`mvnw`); do not assume a global Maven or another build tool.
 {{#if project.includeExamples}}
 - The smoke tests need no external system: they run against the embedded demo application (`DemoSut`){{#if has.httpApi}} and

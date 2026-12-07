@@ -39,6 +39,9 @@
     "utilities": [
       "surefire-rerun"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

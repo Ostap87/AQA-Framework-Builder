@@ -46,6 +46,9 @@
     "tms": [
       "qase"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

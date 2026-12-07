@@ -1,0 +1,52 @@
+id: spotless
+step: quality
+group: checks
+name: Spotless
+summary:
+  en: >-
+    Spotless checks on every mvnw verify that Java files have no unused imports, no trailing whitespace, LF line
+    endings and a final newline; mvnw spotless:apply fixes them.
+  uk: >-
+    Spotless під час кожного mvnw verify перевіряє, що у Java-файлах немає невикористаних імпортів і пробілів у кінці
+    рядків, кінці рядків LF і є фінальний перевід рядка; mvnw spotless:apply виправляє це.
+details:
+  en: >-
+    Why chosen: the lightest formatting gate that never fights the generated code - the configured steps pass on it
+    unchanged, so the first build is green and every later change keeps the same hygiene. No code formatter is switched
+    on: palantir-java-format or google-java-format would rewrite most generated files in the first commit; the README
+    shows the one line that adds one when the team agrees on a style. Line endings are checked as LF (the generated
+    .gitattributes keeps them LF on every OS), so the check also passes in a fresh ZIP without Git. When not: the team
+    already formats in the IDE and does not want a build gate. Free, Apache-2.0.
+  uk: >-
+    Чому обирають: найлегший формат-контроль, який не конфліктує зі згенерованим кодом — налаштовані кроки проходять на
+    ньому без змін, тож перша збірка зелена, а кожна наступна зміна зберігає ту саму охайність. Форматер коду не
+    ввімкнено: palantir-java-format чи google-java-format переписали б більшість згенерованих файлів у першому коміті;
+    README показує рядок, яким його додати, коли команда домовиться про стиль. Кінці рядків перевіряються як LF
+    (згенерований .gitattributes тримає LF на будь-якій ОС), тож перевірка проходить і в щойно розпакованому ZIP без Git.
+    Коли не підходить: команда вже форматує код в IDE і не хоче перевірки під час збірки. Безкоштовно, Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: Maven build plugin only; nothing is added to the test classpath.
+    uk: Лише плагін збірки Maven; до classpath тестів нічого не додається.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.12.0
+    artifacts:
+      - groupId: com.diffplug.spotless
+        artifactId: spotless-maven-plugin
+        version: 3.12.0
+        plugin: true
+templates:
+  - quality-spotless
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/diffplug/spotless/spotless-maven-plugin/maven-metadata.xml
+  - https://github.com/diffplug/spotless/tree/main/plugin-maven
+docsUrl: https://github.com/diffplug/spotless/tree/main/plugin-maven

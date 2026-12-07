@@ -206,8 +206,8 @@ const isAgent = (a: MavenArtifact): boolean =>
 /**
  * Artifacts declared by `module` (R6): test-scoped ones in every tests module (single: the root;
  * multi without tests modules: framework-core); others in every module owning one of the options that
- * request them, with root-kind options going to framework-core. BOM imports, version pins (`managedOnly`)
- * and the AspectJ agent are never declared.
+ * request them, with root-kind options going to framework-core. BOM imports, version pins (`managedOnly`), build plugins
+ * (`plugin`) and the AspectJ agent are never declared.
  */
 function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[] {
   if (module.packaging !== 'jar') return [];
@@ -222,7 +222,7 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
     owned = new Set(module.kind === 'core' ? [...module.optionIds, ...root.optionIds] : module.optionIds);
   }
   return allArtifacts(resolved).filter(({ owners, artifact }) => {
-    if (artifact.scope === 'import' || artifact.managedOnly || isAgent(artifact)) return false;
+    if (artifact.scope === 'import' || artifact.managedOnly || artifact.plugin || isAgent(artifact)) return false;
     if (artifact.scope !== 'test') return owners.some((id) => owned.has(id));
     return takesTestScope && testScopeFits(resolved, module, owners);
   });
@@ -277,7 +277,7 @@ function dependenciesSection(resolved: ResolvedProject, module: ModuleNode, frag
 }
 
 function dependencyManagement(resolved: ResolvedProject): XmlNode {
-  const placed = allArtifacts(resolved).filter((p) => !p.artifact.bomManaged);
+  const placed = allArtifacts(resolved).filter((p) => !p.artifact.bomManaged && !p.artifact.plugin);
   const ordered = [...placed.filter((p) => p.artifact.scope === 'import'), ...placed.filter((p) => p.artifact.scope !== 'import')];
   return el('dependencyManagement', [
     el(

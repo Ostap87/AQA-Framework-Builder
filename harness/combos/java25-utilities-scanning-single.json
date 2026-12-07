@@ -39,6 +39,9 @@
     "utilities": [
       "classgraph"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

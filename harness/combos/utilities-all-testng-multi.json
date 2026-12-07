@@ -68,6 +68,9 @@
       "greenmail",
       "testng-retry"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

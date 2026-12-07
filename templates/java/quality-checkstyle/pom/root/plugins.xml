@@ -1,0 +1,37 @@
+<!-- Checkstyle: `mvnw verify` checks main and test sources against config/checkstyle/checkstyle.xml and fails on any
+     violation. Generated sources (annotation processors) are not checked. -->
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-checkstyle-plugin</artifactId>
+  <version>${maven-checkstyle-plugin.version}</version>
+  <configuration>
+    <configLocation>${maven.multiModuleProjectDirectory}/config/checkstyle/checkstyle.xml</configLocation>
+    <sourceDirectories>
+      <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+    </sourceDirectories>
+    <testSourceDirectories>
+      <testSourceDirectory>${project.build.testSourceDirectory}</testSourceDirectory>
+    </testSourceDirectories>
+    <includeTestSourceDirectory>true</includeTestSourceDirectory>
+    <includeResources>false</includeResources>
+    <includeTestResources>false</includeTestResources>
+    <consoleOutput>true</consoleOutput>
+    <violationSeverity>warning</violationSeverity>
+    <linkXRef>false</linkXRef>
+  </configuration>
+  <dependencies>
+    <dependency>
+      <groupId>com.puppycrawl.tools</groupId>
+      <artifactId>checkstyle</artifactId>
+      <version>${checkstyle.version}</version>
+    </dependency>
+  </dependencies>
+  <executions>
+    <execution>
+      <id>checkstyle-check</id>
+      <goals>
+        <goal>check</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

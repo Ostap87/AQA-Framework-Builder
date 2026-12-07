@@ -68,6 +68,9 @@
       "angus-mail",
       "surefire-rerun"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

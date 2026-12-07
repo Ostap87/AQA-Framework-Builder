@@ -41,6 +41,9 @@
     "utilities": [
       "junit-pioneer"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

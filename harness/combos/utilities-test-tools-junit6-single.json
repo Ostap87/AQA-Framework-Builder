@@ -42,6 +42,9 @@
       "hibernate-validator",
       "awaitility"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

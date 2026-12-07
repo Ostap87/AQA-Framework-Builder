@@ -198,7 +198,8 @@ public final class ConfigLoader {
             if (Files.isRegularFile(dir.resolve(".env"))) {
                 return dir;
             }
-            if (Files.exists(dir.resolve("mvnw")) || Files.isDirectory(dir.resolve(".mvn")) || !Files.isRegularFile(dir.resolve("pom.xml"))) {
+            if (Files.exists(dir.resolve("mvnw")) || Files.isDirectory(dir.resolve(".mvn"))
+                    || !Files.isRegularFile(dir.resolve("pom.xml"))) {
                 break;
             }
             Path parent = dir.getParent();

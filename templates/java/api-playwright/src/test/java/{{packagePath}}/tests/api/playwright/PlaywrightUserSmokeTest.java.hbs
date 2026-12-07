@@ -51,17 +51,17 @@ class PlaywrightUserSmokeTest extends BaseTest {
         assertTrue(user.active());
     }
 {{else}}
-    private static final PlaywrightUserService users = PlaywrightUserService.create();
+    private static final PlaywrightUserService USERS = PlaywrightUserService.create();
 
     @AfterAll
     static void closeService() {
-        users.close();
+        USERS.close();
     }
 
     @Test
     @DisplayName("returns the user by id")
     void returnsUserById() {
-        User user = users.getUser(1);
+        User user = USERS.getUser(1);
 
         assertEquals(1L, user.id());
         assertEquals("demo-user", user.username());

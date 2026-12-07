@@ -37,6 +37,9 @@
       "slf4j-logback"
     ],
     "reports": [],
+    "vcs": [
+      "github"
+    ],
     "ci": []
   },
   "expect": {

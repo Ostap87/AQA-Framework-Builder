@@ -1,0 +1,46 @@
+id: azure-repos
+step: vcs
+name: Azure DevOps Repos
+summary:
+  en: >-
+    The repository is hosted in Azure DevOps Repos: a pull request template goes to .azuredevops/. Required reviewers
+    are a branch policy there, so no CODEOWNERS file is generated.
+  uk: >-
+    Репозиторій розміщено в Azure DevOps Repos: шаблон pull request лягає у .azuredevops/. Обов'язкові рецензенти там
+    задаються політикою гілки, тому файл CODEOWNERS не генерується.
+details:
+  en: >-
+    Why chosen: your company works in Azure DevOps (Boards, Pipelines, Test Plans) and keeps code in Azure Repos. The
+    default pull request template fills the description of every new pull request. Azure Pipelines are not generated
+    by this version of the wizard: pick Jenkins, or write azure-pipelines.yml with the Maven commands from the README.
+    When not: the code lives on GitHub, GitLab or Bitbucket. GitHub Actions and Dependabot are GitHub-only; use Jenkins
+    and Renovate instead.
+  uk: >-
+    Чому обирають: компанія працює в Azure DevOps (Boards, Pipelines, Test Plans) і тримає код в Azure Repos. Шаблон
+    pull request за замовчуванням заповнює опис кожного нового pull request. Azure Pipelines ця версія майстра не
+    генерує: оберіть Jenkins або напишіть azure-pipelines.yml з командами Maven із README. Коли не підходить: код живе
+    на GitHub, GitLab чи Bitbucket. GitHub Actions і Dependabot працюють лише з GitHub; натомість використовуйте
+    Jenkins і Renovate.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Free for the first 5 users (Basic); more users are paid.
+    uk: Безкоштовно для перших 5 користувачів (Basic); більше користувачів — платно.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated template file belongs to your project.
+    uk: Хмарний сервіс Microsoft; згенерований файл шаблону належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - vcs-azure-repos
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/repos/git/pull-request-templates
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/repos/git/pull-request-templates

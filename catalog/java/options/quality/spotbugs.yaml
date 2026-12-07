@@ -1,0 +1,51 @@
+id: spotbugs
+step: quality
+group: checks
+name: SpotBugs
+summary:
+  en: >-
+    SpotBugs analyses the compiled main and test classes on every mvnw verify and fails the build on medium and high
+    priority bugs; config/spotbugs/exclude.xml lists the patterns a test framework triggers by design.
+  uk: >-
+    SpotBugs під час кожного mvnw verify аналізує скомпільовані основні й тестові класи та зупиняє збірку на помилках
+    середнього й високого пріоритету; config/spotbugs/exclude.xml перелічує шаблони, які тестовий фреймворк спричиняє
+    за задумом.
+details:
+  en: >-
+    Why chosen: SpotBugs reads bytecode, so it finds bugs source checks miss - null dereferences, ignored return values,
+    wrong equals and hashCode, unclosed streams. The exclusions are generated with a reason each (for example page
+    objects that keep the driver they are given) and the analysis passes on the generated code. When not: the build time
+    matters more (it adds tens of seconds per module), or Sonar already analyses the project. Find Security Bugs is not
+    added: on test code its findings (demo passwords, predictable test data) are noise. Free, LGPL-2.1 (build time only).
+  uk: >-
+    Чому обирають: SpotBugs читає байткод, тож знаходить помилки, які пропускають перевірки сирців, — розіменування null,
+    проігноровані результати, неправильні equals і hashCode, незакриті потоки. Винятки генеруються з причиною для
+    кожного (наприклад, сторінкові об'єкти, що зберігають переданий їм драйвер), і аналіз проходить на згенерованому коді.
+    Коли не підходить: важливіший час збірки (аналіз додає десятки секунд на модуль) або проєкт уже аналізує Sonar. Find
+    Security Bugs не додано: на тестовому коді його знахідки (демо-паролі, передбачувані тестові дані) — шум.
+    Безкоштовно, LGPL-2.1 (лише під час збірки).
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-only
+  note:
+    en: The SpotBugs engine is LGPL-2.1, the Maven plugin Apache-2.0; both run only inside the build.
+    uk: Рушій SpotBugs — LGPL-2.1, плагін Maven — Apache-2.0; обидва працюють лише під час збірки.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.10.5.0
+    artifacts:
+      - groupId: com.github.spotbugs
+        artifactId: spotbugs-maven-plugin
+        version: 4.10.5.0
+        plugin: true
+templates:
+  - quality-spotbugs
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/github/spotbugs/spotbugs-maven-plugin/maven-metadata.xml
+  - https://spotbugs.readthedocs.io/en/latest/maven.html
+docsUrl: https://spotbugs.github.io/spotbugs-maven-plugin/

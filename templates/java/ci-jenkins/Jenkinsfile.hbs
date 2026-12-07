@@ -1,0 +1,64 @@
+// Jenkins declarative pipeline for {{project.name}} (Linux agents; the Maven Wrapper downloads Maven).
+// - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): regression suite
+// - "Build with Parameters": chosen suite against the chosen environment
+// The agent needs JDK {{javaVersion}} (JAVA_HOME or java on the PATH).{{#if has.playwright}} Playwright also needs the Linux libraries of its browser:
+// run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` on the agent once.{{/if}}
+// Plugins used: Pipeline, JUnit, Timestamper{{#if has.allure}}, Allure Jenkins Plugin (Manage Jenkins > Tools > Allure Commandline){{/if}}, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'regression'], description: 'Test suite (Maven profile)')
+    choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})')
+  }
+
+  stages {
+    stage('Tests') {
+      steps {
+        script {
+          // The nightly timer build runs the regression suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'regression' : (params.SUITE ?: 'smoke')
+          env.TEST_ENV = params.ENV ?: '{{defaultEnv}}'
+        }
+        sh 'chmod +x mvnw'
+        sh './mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+      }
+    }
+{{#if has.qualityChecks}}
+
+    stage('Quality') {
+      // The code checks (mvnw verify without the tests) are skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh './mvnw -B verify -DskipTests -Denv="$TEST_ENV"'
+      }
+    }
+{{/if}}
+  }
+
+  post {
+    always {
+      junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: '**/target/logs/**, **/target/screenshots/**, **/target/page-sources/**{{#if has.playwright}}, **/target/traces/**, **/target/videos/**{{/if}}{{#if has.serenity}}, **/target/site/serenity/**{{/if}}{{#if has.extentreports}}, **/target/extent/**{{/if}}{{#if has.chaintest}}, **/target/chaintest/**{{/if}}', allowEmptyArchive: true
+{{#if has.allure}}
+      allure includeProperties: false, jdk: '', results: [[path: 'target/allure-results']]
+{{/if}}
+      cleanWs()
+    }
+  }
+}

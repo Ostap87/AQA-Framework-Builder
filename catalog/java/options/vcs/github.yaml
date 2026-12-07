@@ -1,0 +1,48 @@
+id: github
+step: vcs
+name: GitHub
+summary:
+  en: >-
+    The repository is hosted on GitHub: a pull request template and a CODEOWNERS placeholder go to .github/. GitHub
+    Actions and Dependabot need this host.
+  uk: >-
+    Репозиторій розміщено на GitHub: шаблон pull request і заготовка CODEOWNERS лягають у .github/. GitHub Actions і
+    Dependabot потребують саме цього хостингу.
+details:
+  en: >-
+    Why chosen: the most widely used code hosting, with GitHub Actions and Dependabot built in; the pull request template
+    reminds the author of the smoke run, tags and evidence. CODEOWNERS is generated as comments only, because the
+    generator does not know your team's handles. When not: your company hosts code on GitLab, Bitbucket or Azure DevOps.
+    Free for public and private repositories; paid plans add protected-branch rules for private repositories on Free
+    organizations and more Actions minutes.
+  uk: >-
+    Чому обирають: найпоширеніший хостинг коду з вбудованими GitHub Actions і Dependabot; шаблон pull request нагадує
+    автору про smoke-прогін, теги та докази. CODEOWNERS генерується лише як коментарі, бо генератор не знає імен вашої
+    команди. Коли не підходить: компанія тримає код у GitLab, Bitbucket чи Azure DevOps. Безкоштовно для публічних і
+    приватних репозиторіїв; платні плани додають правила захищених гілок для приватних репозиторіїв безкоштовних
+    організацій і більше хвилин Actions.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Free plan for public and private repositories; Team and Enterprise are paid.
+    uk: Безкоштовний план для публічних і приватних репозиторіїв; Team і Enterprise платні.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted GitHub service; the generated template files belong to your project.
+    uk: Хмарний сервіс GitHub; згенеровані файли шаблонів належать вашому проєкту.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - vcs-github
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository
+  - https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+docsUrl: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners

@@ -39,6 +39,9 @@
     "utilities": [
       "lombok"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

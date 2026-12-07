@@ -1,0 +1,47 @@
+id: gitlab
+step: vcs
+name: GitLab
+summary:
+  en: >-
+    The repository is hosted on GitLab (gitlab.com or self-managed): a default merge request template and a CODEOWNERS
+    placeholder go to .gitlab/.
+  uk: >-
+    Репозиторій розміщено в GitLab (gitlab.com або власний сервер): шаблон merge request за замовчуванням і заготовка
+    CODEOWNERS лягають у .gitlab/.
+details:
+  en: >-
+    Why chosen: your company runs GitLab, often self-managed. The merge request template named Default is applied to
+    every new merge request; CODEOWNERS shows the owners of each path, and requiring their approval needs GitLab Premium.
+    Pipelines are configured with .gitlab-ci.yml, which this version of the wizard does not generate yet: pick Jenkins,
+    or write the pipeline with the Maven commands from the README. When not: the code lives on GitHub, Bitbucket or
+    Azure DevOps. GitHub Actions and Dependabot are GitHub-only; use Jenkins and Renovate instead.
+  uk: >-
+    Чому обирають: компанія використовує GitLab, часто на власному сервері. Шаблон merge request з назвою Default
+    застосовується до кожного нового merge request; CODEOWNERS показує власників кожного шляху, а обов'язкове схвалення
+    ними потребує GitLab Premium. Конвеєри налаштовуються файлом .gitlab-ci.yml, якого ця версія майстра ще не генерує:
+    оберіть Jenkins або напишіть конвеєр з командами Maven із README. Коли не підходить: код живе на GitHub, Bitbucket чи
+    Azure DevOps. GitHub Actions і Dependabot працюють лише з GitHub; натомість використовуйте Jenkins і Renovate.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Free tier on gitlab.com and a free self-managed edition; code-owner approval rules need Premium.
+    uk: Безкоштовний рівень на gitlab.com і безкоштовна редакція для власного сервера; правила схвалення власниками коду потребують Premium.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted or self-managed GitLab; the generated template files belong to your project.
+    uk: GitLab у хмарі чи на власному сервері; згенеровані файли шаблонів належать вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - vcs-gitlab
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://docs.gitlab.com/user/project/description_templates/
+  - https://docs.gitlab.com/user/project/codeowners/
+docsUrl: https://docs.gitlab.com/user/project/codeowners/

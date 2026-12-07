@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs bug patterns this framework triggers by design, each with the reason. Everything else at medium or high
+  priority fails `mvnw verify`. Silence one place: @SuppressFBWarnings (com.github.spotbugs:spotbugs-annotations).
+  Pattern reference: https://spotbugs.readthedocs.io/en/latest/bugDescriptions.html
+-->
+<FindBugsFilter
+    xmlns="https://github.com/spotbugs/filter/3.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="https://github.com/spotbugs/filter/3.0.0 https://raw.githubusercontent.com/spotbugs/spotbugs/3.1.0/spotbugs/etc/findbugsfilter.xsd">
+  <!-- Lazy singletons (sessions, the demo system, registries) lock on themselves; no untrusted code shares the JVM. -->
+  <Match>
+    <Bug pattern="USO_UNSAFE_METHOD_SYNCHRONIZATION,USO_UNSAFE_STATIC_METHOD_SYNCHRONIZATION"/>
+  </Match>
+  <!-- Pages, sessions and repositories share the driver, page or data source they are given; that is their job. -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+  </Match>
+  <!-- BaseTest hands shared fixtures to its subclasses through protected static fields. -->
+  <Match>
+    <Bug pattern="MS_PKGPROTECT"/>
+  </Match>
+  <!-- JUnit creates a test instance per method, so ordered lifecycle tests pass state through static fields. -->
+  <Match>
+    <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+  </Match>
+  <!-- A reader wrapped around a stream that try-with-resources closes is reported as an open stream. -->
+  <Match>
+    <Bug pattern="OS_OPEN_STREAM"/>
+  </Match>
+  <!-- Path.getFileName() and File.listFiles() on paths the framework itself created under target/. -->
+  <Match>
+    <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+  </Match>
+  <!-- Best-effort cleanup of temporary files ignores the result of File.delete(); instance() starts a report. -->
+  <Match>
+    <Bug pattern="RV_RETURN_VALUE_IGNORED_BAD_PRACTICE,RV_RETURN_VALUE_IGNORED_NO_SIDE_EFFECT"/>
+  </Match>
+  <!-- Base test classes expose the browser to subclasses; the Manifold example reads a private field reflectively. -->
+  <Match>
+    <Bug pattern="URF_UNREAD_PUBLIC_OR_PROTECTED_FIELD,SS_SHOULD_BE_STATIC"/>
+  </Match>
+  <!-- Cucumber Guice finds the injector on the glue path as a class implementing its InjectorSource interface. -->
+  <Match>
+    <Bug pattern="NM_SAME_SIMPLE_NAME_AS_INTERFACE"/>
+  </Match>
+</FindBugsFilter>

@@ -40,6 +40,9 @@
       "classgraph",
       "reflections"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

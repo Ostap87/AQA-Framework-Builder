@@ -1380,9 +1380,54 @@ workflow then installs allurectl 2.24.3 and runs the tests under `allurectl watc
 {{/if}}
 {{/if}}
 {{/if}}
-{{#if has.github-actions}}
+{{#if has.qualityChecks}}
+
+## Code quality
+
+`./mvnw verify -DskipTests` runs the code checks{{#if has.githubActions}} (the `quality` job of the CI workflow runs the same){{/if}}; `./mvnw verify` runs them
+after the tests. Any finding fails the build.
+
+{{#if has.spotless}}
+- **Spotless** {{lookup versions "spotless-maven-plugin.version"}}: no unused imports, no trailing whitespace, LF line endings and a final newline
+  in every Java file. `./mvnw spotless:apply` fixes the findings. To format the code as well, add a formatter step
+  (`<palantirJavaFormat/>` or `<googleJavaFormat/>`) to the plugin in the root `pom.xml` and run `spotless:apply` once.
+{{/if}}
+{{#if has.checkstyle}}
+- **Checkstyle** {{lookup versions "checkstyle.version"}} (Maven plugin {{lookup versions "maven-checkstyle-plugin.version"}}): the rules in
+  `config/checkstyle/checkstyle.xml` (imports, naming, braces, common coding mistakes, whitespace, lines up to 140
+  characters) for main and test code. Silence one place with `@SuppressWarnings("checkstyle:<CheckName>")`.
+{{/if}}
+{{#if has.pmd}}
+- **PMD** {{lookup versions "pmd.version"}} (Maven plugin {{lookup versions "maven-pmd-plugin.version"}}): the bug-finding rule categories in
+  `config/pmd/ruleset.xml`; the rules that do not fit a test framework are excluded there with the reason. Silence one
+  place with `@SuppressWarnings("PMD.<RuleName>")`; the report is `target/pmd.xml` of each module.
+{{/if}}
+{{#if has.spotbugs}}
+- **SpotBugs** (Maven plugin {{lookup versions "spotbugs-maven-plugin.version"}}): bytecode analysis of main and test classes at medium
+  priority; the patterns a test framework triggers by design are excluded in `config/spotbugs/exclude.xml`.
+  `./mvnw spotbugs:gui` shows the findings of a module.
+{{/if}}
+{{/if}}
+{{#if has.dependabot}}
+
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens a pull request every week with the minor and patch updates of the Maven
+dependencies and plugins{{#if has.githubActions}} and one with the GitHub Actions updates{{/if}}; each major update comes as its own pull request.
+It needs no setup on GitHub.com: enable "Dependabot version updates" if the organisation turned it off.
+{{/if}}
+{{#if has.renovate}}
+
+## Dependency updates
+
+Renovate (`renovate.json`) groups the minor and patch updates into one pull request a week; each major update comes as
+its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
+the first run opens an onboarding pull request. https://docs.renovatebot.com/
+{{/if}}
+{{#if (or has.githubActions has.jenkins)}}
 
 ## Continuous integration
+{{#if has.githubActions}}
 
 GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JDK {{javaVersion}} and a Maven cache:
 
@@ -1392,7 +1437,58 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
 Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+{{#if has.qualityChecks}}
+The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
+{{/if}}
+{{#if has.jenkins}}
+
+Jenkins runs the declarative pipeline in `Jenkinsfile` on a Linux agent with JDK {{javaVersion}}. Create a Multibranch
+Pipeline (or a Pipeline from SCM) for the repository:
+
+- every build: the chosen suite (`SUITE`, smoke by default) against the chosen environment (`ENV`, `{{defaultEnv}}` by default);
+- nightly around 02:00 (cron `H 2 * * *`): the regression suite.
+
+{{#if has.qualityChecks}}
+The `Quality` stage runs the code checks, except on the nightly build. {{/if}}Each build publishes the Surefire results
+(JUnit plugin){{#if has.allure}} and the Allure report (Allure Jenkins plugin; configure the Allure Commandline tool once){{/if}} and archives the logs and
+reports. The first build adds the parameters; build again with "Build with Parameters".
+{{#if has.tms}}
+The upload of the results to the test management system is written for GitHub Actions only; in Jenkins, call the same
+command shown in "Test management" in a `post` step with the credentials from the Jenkins credentials store.
+{{/if}}
+{{#if has.playwright}}
+Playwright needs the Linux libraries of its browser on the agent: run
+`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` once.
+{{/if}}
+{{/if}}
+{{/if}}
+
+## Version control
+
+{{#if has.github}}
+The repository is meant for GitHub. `.github/pull_request_template.md` fills every new pull request with a checklist, and
+`.github/CODEOWNERS` assigns reviewers by path once you replace its placeholders. Protect the main branch (Settings >
+Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if has.qualityChecks}} and `quality`{{/if}} checks{{/if}} before merging.
+{{/if}}
+{{#if has.gitlab}}
+The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
+(set it as the default in Settings > Merge requests), and `.gitlab/CODEOWNERS` lists reviewers by path once you replace
+its placeholders (required approval needs GitLab Premium). Protect the main branch: Settings > Repository > Protected branches.
+{{/if}}
+{{#if has.bitbucket}}
+The repository is meant for Bitbucket Cloud. `.bitbucket/CODEOWNERS` adds reviewers by path once you replace its
+placeholders (code owners need Bitbucket Premium). Bitbucket reads no pull request template from the repository: set a
+default description in Repository settings > Default description. Protect the main branch with branch restrictions.
+{{/if}}
+{{#if has.azureRepos}}
+The repository is meant for Azure Repos. `.azuredevops/pull_request_template.md` fills every new pull request with a
+checklist. Reviewers by path are set as branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
+{{/if}}
+
+`init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit; then add the remote and push:
+`git remote add origin <url>` and `git push -u origin main`.
 {{#if caveats.length}}
 
 ## Known caveats

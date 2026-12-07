@@ -46,6 +46,9 @@
     "tms": [
       "xray"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

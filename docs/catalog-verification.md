@@ -166,3 +166,20 @@
 | `page-factory` | n/a | `selenium-support` уже приходить із `selenium-java` 4.54.0 (POM); Apache-2.0; документація Selenium — legacy |
 | `object-mother` | n/a | лише шаблони (`UserMother`); джерело патерну — martinfowler.com |
 | `agents-md` | n/a | лише шаблони (`AGENTS.md`, `CLAUDE.md`); agents.md, code.claude.com/docs/en/memory; за замовчуванням |
+
+## План 3e: VCS, Jenkins, якість коду (повторна перевірка 2026-12-06)
+
+Джерело: Maven Central (`maven-metadata.xml`), центр оновлень Jenkins (`stable/latestCore.txt`), документація хостингів, Dependabot і Renovate; докладно — у розділі «Повторна перевірка (2026-12-06, план 3e: VCS, Jenkins, якість коду)» у [decisions.md](decisions.md) і в `docs/research/2026-12-06-plan-3e-vcs-ci-quality.md`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `github`, `gitlab`, `bitbucket`, `azure-repos` | n/a | лише шаблони (шаблон PR/MR, `CODEOWNERS`); документація хостингів; `github` за замовчуванням |
+| `jenkins` | 2.580.3 (LTS) | лише `Jenkinsfile` (declarative); MIT; запуском НЕ ПЕРЕВІРЕНО |
+| `spotless` | 3.12.0 | `com.diffplug.spotless:spotless-maven-plugin` (2026-11-21); Apache-2.0; `plugin: true`; за замовчуванням |
+| `checkstyle` | 14.5.0 (Java 21/25); 12.3.1 (Java 17) | `com.puppycrawl.tools:checkstyle` (14.5.0 — 2026-11-29; 13.0.0+ потребує Java 21); `maven-checkstyle-plugin` 3.6.0 (2025-10-31); LGPL-2.1-or-later |
+| `pmd` | 7.30.0 | `pmd-core`, `pmd-java`, `pmd-javascript`, `pmd-jsp` (2026-11-27) замість 7.17.0 плагіна; `maven-pmd-plugin` 3.28.0 (2025-10-10); BSD-style |
+| `spotbugs` | 4.10.5.0 | `com.github.spotbugs:spotbugs-maven-plugin` (2026-10-12; рушій 4.10.5); LGPL-2.1 |
+| `dependabot` | n/a | `.github/dependabot.yml` (maven, github-actions з GitHub Actions); лише з GitHub |
+| `renovate` | n/a | `renovate.json` (`config:recommended`); застосунок AGPL-3.0, генерується лише конфіг |
+
+**Прогін R-P9 (2026-12-06):** до кожного з 105 комбо harness (90 на Java 21, 9 на Java 17, 6 на Java 25; JDK 21.0.12, 17.0.21.1, 25.0.5.1) додано Spotless, Checkstyle, PMD і SpotBugs, після чого виконано `mvnw -B verify -DskipTests -Denv=dev -fae` без послаблень: **105 PASS, 0 FAIL**. Знайдене першим прогоном виправлено в шаблонах і наборах правил (35 правил PMD і 13 шаблонів SpotBugs виключено з причиною в самих файлах).

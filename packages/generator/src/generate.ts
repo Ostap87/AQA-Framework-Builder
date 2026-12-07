@@ -227,6 +227,11 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['page-factory']) has['pageFactory'] = true;
   if (has['object-mother']) has['objectMother'] = true;
   if (has['agents-md']) has['agentsMd'] = true;
+  // Derived flag: a code check runs in `mvnw verify` (the CI quality job, the README's "Code quality" checks).
+  if ((['spotless', 'checkstyle', 'pmd', 'spotbugs'] as const).some((id) => has[id])) has['qualityChecks'] = true;
+  // Handlebars-friendly aliases of the hyphenated CI and version control option ids.
+  if (has['github-actions']) has['githubActions'] = true;
+  if (has['azure-repos']) has['azureRepos'] = true;
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();

@@ -37,6 +37,9 @@
       "allure",
       "chaintest"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

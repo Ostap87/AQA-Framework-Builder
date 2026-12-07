@@ -1,0 +1,62 @@
+{
+  "project": {
+    "name": "Quality Serenity Azure Repos",
+    "artifactId": "quality-serenity-azure-java25-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.qualityazure",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Serenity BDD with every Maven quality tool, Azure DevOps Repos, Jenkins and Renovate on Java 25",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-25"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "serenity"
+    ],
+    "web": [
+      "selenium",
+      "webdrivermanager"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "quality": [
+      "spotless",
+      "checkstyle",
+      "pmd",
+      "spotbugs",
+      "renovate"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 23,
+    "smokeTestsMax": 23,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

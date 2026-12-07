@@ -49,6 +49,9 @@
       "object-mother",
       "agents-md"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

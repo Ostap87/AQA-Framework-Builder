@@ -1,0 +1,50 @@
+id: dependabot
+step: quality
+group: updates
+name: Dependabot
+summary:
+  en: >-
+    .github/dependabot.yml asks GitHub Dependabot for weekly pull requests that update the Maven dependencies and
+    plugins (and the GitHub Actions versions when the workflow is generated).
+  uk: >-
+    .github/dependabot.yml просить GitHub Dependabot щотижня відкривати pull request з оновленнями залежностей і
+    плагінів Maven (а також версій GitHub Actions, якщо workflow згенеровано).
+details:
+  en: >-
+    Why chosen: built into GitHub, nothing to install - the configuration file alone switches on version updates, and
+    each update arrives as a pull request that the CI checks. Updates are grouped weekly to keep the number of pull
+    requests small. When not: the code is not on GitHub, or you want one tool for several hosts and finer rules
+    (Renovate). Free on GitHub.
+  uk: >-
+    Чому обирають: вбудований у GitHub, нічого не треба встановлювати — сам файл конфігурації вмикає оновлення версій, і
+    кожне оновлення приходить як pull request, який перевіряє CI. Оновлення групуються щотижня, щоб pull request було
+    небагато. Коли не підходить: код не на GitHub або потрібен один інструмент для кількох хостингів і тонші правила
+    (Renovate). Безкоштовно на GitHub.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: GitHub service; the generated configuration file belongs to your project.
+    uk: Сервіс GitHub; згенерований файл конфігурації належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: Dependabot version updates run only for repositories hosted on GitHub. With another host, use Renovate.
+      uk: Оновлення версій Dependabot працюють лише для репозиторіїв на GitHub. З іншим хостингом оберіть Renovate.
+    fixStep: vcs
+    alternatives: [renovate]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - quality-dependabot
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+docsUrl: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference

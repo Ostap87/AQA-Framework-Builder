@@ -38,6 +38,9 @@
     "reports": [
       "allure"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]

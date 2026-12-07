@@ -54,6 +54,9 @@
       "jsch",
       "minio"
     ],
+    "vcs": [
+      "github"
+    ],
     "ci": [
       "github-actions"
     ]
