@@ -130,7 +130,7 @@
 - **13.1** (multi-select): **Allure Report 2** (за замовчуванням; середовище виконання звіту закріплено на 2.46.2, бо `allure-maven` 3.x без `reportVersion` будує Allure 3), Allure Report 3 (новіша; потребує опції Allure Report — адаптери ті самі; `allure-maven` сам завантажує Node.js ≥ 22.18; генерацію звіту не запускали ні локально, ні в CI; потрібен ручний запуск користувачем), ReportPortal (лише агент і конфігурація; сервер — крок 18), ChainTest ⚠ (статус — G9), **ExtentReports ⚠** (згортається автором; tooltip).
 - **13.2 Автоматично:** Surefire JUnit XML (завжди), Cucumber HTML/JSON (BDD), Serenity reports (Serenity), Playwright trace/video (лише для падінь).
 - Вкладення при падінні: скриншот, page source, лог тесту, HTTP request/response (Allure REST Assured filter).
-- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Виконано в плані 3d3** окремим кроком майстра «Управління тестами» (13, один вибір): Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; Azure Test Plans і Zephyr Essential не пропонуються (R-P6 плану 3d3).
+- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Виконано в плані 3d3** окремим кроком майстра «Управління тестами» (13, один вибір): Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; Azure Test Plans і Zephyr Essential не пропонуються (R-P6 плану 3d3). **План 3d4:** Azure Test Plans перенесено в план 3e2 разом з Azure Pipelines (R-P2 плану 3d4).
 
 ### Крок 14 — Утиліти ✅
 > Нумерація кроків майстра: Assertions — 7, Logging — 10, Reports — 11, Utilities — 12, CI — 13 (нумерація специфікації — 9, 12, 13, 14, 17). Крок «Утиліти» з'явився в плані 3d (частина C — повтори); решту утиліт додав план 3d2. Крок має групи A–H із заголовками (поле кроку `groups`, поле опції `group`).
@@ -163,7 +163,7 @@
 - Опції: Page Factory, Screenplay (авто-пропозиція з Serenity), Object Mother, Repository/DAO.
 - Принципи в коді та README: SOLID, DRY, KISS, незалежні тести, без `Thread.sleep`.
 - UI майстра: tooltip з поясненням і прикладом коду 5–10 рядків для кожного патерну.
-- **Стан (план 3d3):** крок майстра «Патерни та архітектура» (14, кілька виборів): Page Factory, Object Mother і `AGENTS.md` / `CLAUDE.md` (за замовчуванням). **План 3f:** записи архітектурних рішень (ADR, MADR 4.0.0, за замовчуванням) у `docs/adr/`. Screenplay, Page Component, Builder тестових даних, шар steps для classic, Decorator і перелік патернів за замовчуванням у майстрі — план 3d4 (R-P1 плану 3d3). Repository/DAO не є опцією: кожен вибір реляційної БД уже його генерує.
+- **Стан (план 3d3):** крок майстра «Патерни та архітектура» (14, кілька виборів): Page Factory, Object Mother і `AGENTS.md` / `CLAUDE.md` (за замовчуванням). **План 3f:** записи архітектурних рішень (ADR, MADR 4.0.0, за замовчуванням) у `docs/adr/`. Screenplay, Page Component, Builder тестових даних, шар steps для classic, Decorator і перелік патернів за замовчуванням у майстрі — план 3d4 (R-P1 плану 3d3). Repository/DAO не є опцією: кожен вибір реляційної БД уже його генерує. **План 3d4:** усі 12 патернів за замовчуванням генеруються (нові `LoginForm` — Page Component для кожного web-рушія, `UserBuilder`, фасад `LoginSteps` для classic), README завжди має розділ «Architecture and patterns» з переліком «Default patterns», а крок майстра показує їх списком «Завжди включено» без перемикачів; опція Screenplay — лише із Serenity BDD і Selenium. Крок 16 виконано повністю.
 
 ### Крок 17 — CI/CD і VCS ✅
 - **17.1 Хостинг** (один): **GitHub** (за замовчуванням), GitLab, Bitbucket, Azure DevOps Repos; + шаблони PR/MR, `CODEOWNERS`.
@@ -501,6 +501,23 @@
 - ✅ **Рішення R-P14 (під час виконання):** перший прогін запропонував Jackson 2.21.9 → 2.23.0, хоча каталог свідомо тримає Jackson 2 на **LTS-лінії 2.21**. Нове необов'язкове поле `versionLine` (числовий префікс, напр. `"2.21"`) на артефакті чи варіанті звужує лінію R-P5 (в); новіші лінії звітуються (R-P6); версія поза власною `versionLine` — рядок `error`. `versionLine: "2.21"` мають `jackson2`, `jackson2-yaml`, усі імпорти `jackson-bom` і закріплення `jackson-annotations`. Генератор поле ігнорує. Ціна помилки: одна властивість схеми; без неї кожен PR бота пропонував би залишити LTS-лінію.
 - 🔵 Прогін 2026-12-06 (Maven Central, лише звіт): 156 груп; **3 оновлення** — OkHttp 4.12.0 → 4.12.1, `netty-bom` 4.2.19.Final → 4.2.21.Final (`azure-sdk`), `groovy-bom` 5.1.3 → 5.1.4 (REST Assured `newer`); 4 закріплення до ручної перевірки (`httpcore5`/`httpcore5-h2` 5.4.4 → 5.5, `kotlin-stdlib`/`-jdk8` 2.3.21 → 2.5.0); 6 притримано G11 (`libraries-bom` 26.95.0, GreenMail 2.1.17, ClassGraph 5.0.3 і 6.0.3, Allure 3.2.0, AWS SDK 2.60.0); нові лінії — Jackson 2.23, OkHttp 5.5.1, Groovy 6.0.1; помилок 0; константи генератора актуальні. Згенеровані файли всіх 105 комбо harness байт у байт однакові з каталогом `plan/3f-wizard-features` і цієї гілки, тож harness не запускався; `npm test` — 1446 тестів, e2e — 44/44. `catalogVersion` лишається `2026.12.10`.
 
+**Повторна перевірка (2026-12-07, план 3d4: патерни за замовчуванням, Screenplay, Azure Test Plans)**
+
+План — `docs/superpowers/plans/2026-12-07-plan-3d4-patterns-azure-test-plans.md`. Джерела: Maven Central (`maven-metadata.xml` і POM `serenity-screenplay`, `serenity-screenplay-webdriver`), документація Serenity BDD (Screenplay fundamentals), класи перевірено `javap` у JAR 5.4.2; дослідження TMS — `docs/research/2026-12-06-plan-3d3-tms.md` (розділ Azure DevOps Test Plans). `catalogVersion` — `2026.12.11`.
+- 🔵 `serenity-screenplay` і `serenity-screenplay-webdriver` 5.4.2 — той самий реліз, що й `serenity-core` у каталозі (2026-11-02); обидва POM залежать лише від `serenity-core` тієї ж версії. G11: нічого не притримано.
+- ✅ **Рішення R-P1:** обсяг 3d4 — патерни за замовчуванням (README, перелік у майстрі, три відсутні як код), Screenplay і рішення щодо Azure Test Plans. Ціна помилки: невелика, бракує лише шаблону.
+- ✅ **Рішення R-P2:** Azure Test Plans перенесено в план **3e2** з `requiresAnyOf [azure-pipelines]`: задокументований шлях без скриптів — задача `PublishTestResults@2` в Azure Pipelines; вивантаження з GitHub Actions потребує власного клієнта REST (run → results → complete), поведінку якого без організації Azure DevOps перевірити не можна (НЕ ПЕРЕВІРЕНО), а зв'язок тестів Java з тест-кейсами — ручний крок у порталі. Ціна помилки: користувачі GitHub Actions чекають 3e2.
+- ✅ **Рішення R-P3:** патерни за замовчуванням — поведінка генератора, а не опції (без id, збережені вибори й посилання не змінюються); файли кожного проєкту з прикладами змінюються (нові класи, `LoginPage` делегує компоненту). Ціна помилки: опція на патерн пізніше.
+- ✅ **Рішення R-P4:** перелік лише для читання: нове необов'язкове поле кроку `defaults` (`id`, `title`, `summary` en/uk) у `patterns.yaml`; `StepView` показує «Завжди включено» (12 пунктів) під картками, без полів вводу й параметрів URL. Рушій поле лише переносить. Ціна помилки: зміна UI.
+- ✅ **Рішення R-P5:** Page Component — `pages.components.LoginForm` для кожного web-рушія з коренем `#login-form` (Playwright — `getByRole(FORM, "Login form")`, для цього форма демо-SUT отримала `aria-label`; Selenium — `WebElement`, з Page Factory — `@FindBy` через `DefaultElementLocatorFactory(root)`; Selenide — `SelenideElement`). Публічний API `LoginPage` не змінився. Ціна помилки: клас на рушій.
+- ✅ **Рішення R-P6:** Builder — `core.data.UserBuilder` (`aUser().withName(..).withEmail(..).build()`) на основі `TestDataFactory.user()`, генерується завжди; `UserMother` будує персони через нього. Ціна помилки: один клас.
+- ✅ **Рішення R-P7:** шар steps (Facade) — `ui.<рушій>.steps.LoginSteps` лише для classic (у BDD цей шар — визначення кроків); classic `LoginSmokeTest` користується ним і `UserBuilder`. Ціна помилки: клас на рушій.
+- ✅ **Рішення R-P8:** Decorator/Listener — без нового класу: наявні `ScreenshotOnFailure`, `TestNameMdcExtension` і слухачі TestNG уже обгортають кожен тест; README і перелік у майстрі називають їх. Ціна помилки: клас пізніше.
+- ✅ **Рішення R-P9:** Screenplay (`screenplay`, крок патернів, модуль root) — лише із Serenity BDD (`fixStep: approach`) і Selenium (`fixStep: web`); замінює лише кроки `login.feature` (актор, задача `LogIn`, питання `TheStatusMessage`, цілі `LoginTargets`, хук `ScreenplayStage` з `OnlineCast`); page objects лишаються. Ціна помилки: вимкнена картка для решти.
+- ✅ **Рішення R-P10:** без притримки; версія без `versionHold` (на відміну від плану) — артефакти без власної версії успадковують версію варіанта, і бот свіжості рухає їх разом із Serenity. Ціна помилки: немає.
+- 🔵 Нові комбо: `patterns-screenplay-serenity-junit6-single` (23 smoke) і `patterns-screenplay-serenity-quality-java17-single` (Screenplay + Object Mother + `AGENTS.md` + Spotless/Checkstyle/PMD/SpotBugs, `verify`, 25 smoke). Мультимодульного комбо Serenity немає, тож Screenplay перевірено лише в одномодульних проєктах. Під час прогону Checkstyle знайшов файл `UserMother` без кінцевого рядка — шаблони гілки виправлено. Smoke-лічильники наявних комбо не змінилися.
+- ✅ Старі збережені вибори генерують нові класи патернів за замовчуванням (R-P3) і розділ README; id опцій не змінилися.
+
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -582,7 +599,7 @@
 - **Page Factory застарілий** за документацією Selenium (⚠ у `details`); із Serenity не пропонується.
 - **`UserMother` без тесту в BDD-проєктах** (Cucumber, Serenity), R-P8.
 - **`AGENTS.md`** — лише підказки для агентів; дотримання не перевіряється, справжня перевірка — CI. Розмір ≤ 8 KiB і відсутність версій закріплено тестом генератора.
-- Решта кроку 16 (Screenplay, Page Component, Builder, шар steps, Decorator, перелік патернів у майстрі) — план 3d4.
+- Решта кроку 16 (Screenplay, Page Component, Builder, шар steps, Decorator, перелік патернів у майстрі) — план 3d4 (виконано).
 
 ## Відкладені відомі обмеження (план 3e)
 
@@ -615,3 +632,12 @@
 - **Дата релізу — `Last-Modified` POM**: Maven Central не дає дати публікації напряму; перепублікований файл чи дзеркало з іншим заголовком зсуне притримку G11 на кілька днів. Невідома дата означає «притримано».
 - **Стан репозиторіїв і метрики GitHub** (archived/deprecated, зірки, активність) — план 4b.
 - **Мажорні лінії лише звітуються**: новий варіант `newer` (OkHttp 5, Groovy 6, Jackson 2.23) — і далі рішення G9/G11 людини.
+
+## Відкладені відомі обмеження (план 3d4)
+
+- **Screenplay охоплює лише сценарій входу** (`login.feature`); інші кроки й page objects лишаються класичними. Лише Serenity BDD + Selenium; з Cucumber і classic не пропонується (R-P9).
+- **Screenplay перевірено лише в одномодульних проєктах**: мультимодульного комбо Serenity в harness немає.
+- **Hamcrest у Screenplay приходить транзитивно** через `serenity-core` (`WaitUntil ... isVisible()`); окремої залежності немає.
+- **Патерни за замовчуванням не вимикаються** (R-P3): нові класи `LoginForm`, `LoginSteps`, `UserBuilder` з'являються в кожному проєкті з прикладами, зокрема для старих виборів.
+- **Decorator/Listener — наявні слухачі**, окремого класу-декоратора немає (R-P8).
+- **Azure Test Plans** — план 3e2 разом з Azure Pipelines (R-P2); вивантаження з GitHub Actions не планується.

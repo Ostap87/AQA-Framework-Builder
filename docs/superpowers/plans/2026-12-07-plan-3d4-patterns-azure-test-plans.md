@@ -13,7 +13,7 @@ Every allowed combination still builds, passes smoke offline and passes the enfo
 **Architecture:**
 - **Default patterns are generator behaviour, not options.** They have no option id, so nothing in a saved selection or share link changes; the generated files of every project with examples change (R-P3).
 - **Read-only list in the wizard.** `step.schema.json` gets an optional `defaults` array (`id`, `title`, `summary`, both i18n). `catalog/java/steps/patterns.yaml` lists the twelve defaults of the spec; `StepView` renders them under the option cards as an "Always included" list without inputs. The engine only carries the field (`Step.defaults`); nothing in the engine reads it.
-- **Screenplay** (`screenplay`, step `patterns`, module root like `serenity`): `requiresAnyOf [serenity]` (`fixStep: approach`) and `requiresAnyOf [selenium]` (`fixStep: web`). Artifacts `net.serenity-bdd:serenity-screenplay` and `serenity-screenplay-webdriver` 5.4.2, test scope. Templates `patterns-screenplay`: the Screenplay `LoginSteps` (same path as the page-object steps of `bdd-serenity`, which render blank with `has.screenplay`), a `ScreenplayStage` hook (`OnStage.setTheStage(new OnlineCast())` / `drawTheCurtain()`), and `tests.screenplay` classes `LoginForm` (targets), `LogIn` (task), `TheStatusMessage` (question).
+- **Screenplay** (`screenplay`, step `patterns`, module root like `serenity`): `requiresAnyOf [serenity]` (`fixStep: approach`) and `requiresAnyOf [selenium]` (`fixStep: web`). Artifacts `net.serenity-bdd:serenity-screenplay` and `serenity-screenplay-webdriver` 5.4.2, test scope. Templates `patterns-screenplay`: the Screenplay `LoginSteps` (same path as the page-object steps of `bdd-serenity`, which render blank with `has.screenplay`), a `ScreenplayStage` hook (`OnStage.setTheStage(new OnlineCast())` / `drawTheCurtain()`), and `tests.screenplay` classes `LoginTargets` (targets), `LogIn` (task), `TheStatusMessage` (question).
 - **Derived flag** `has.screenplay` needs no alias (the id has no hyphen).
 
 **Tech Stack:** TypeScript (engine, generator, app), Handlebars templates, Maven/Java 17–25 generated projects, Vitest, Playwright E2E, Maven harness.
@@ -28,7 +28,7 @@ Every allowed combination still builds, passes smoke offline and passes the enfo
 
 | Option id | Step | Variants / artifacts | Scope, depth, notes |
 |---|---|---|---|
-| `screenplay` | patterns | **5.4.2** `net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` (maven-metadata `latest`/`release` 5.4.2, lastUpdated 2026-11-02, the same release as `serenity-core` 5.4.2 in the catalog). | test, full. Both POMs depend on `serenity-core` of the same version (no new third-party library; `junit:junit` is `optional` in `serenity-screenplay`, test-scoped in `-webdriver`). `versionHold`: moves only together with Serenity. Apache-2.0. Classes used were checked with `javap` in the 5.4.2 jars: `actors.OnStage` (`setTheStage(Cast)`, `theActorCalled(String)`, `drawTheCurtain()`), `actors.OnlineCast`, `actions.Open.url(String)`, `actions.Enter.theValue(..).into(Target)`, `actions.Click.on(Target)`, `targets.Target.the(String).located(By)`, `questions.Text.of(Target)` → `Question<String>`, `Task.where(String, Performable...)`, `Actor.attemptsTo`, `Actor.asksFor`. |
+| `screenplay` | patterns | **5.4.2** `net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver` (maven-metadata `latest`/`release` 5.4.2, lastUpdated 2026-11-02, the same release as `serenity-core` 5.4.2 in the catalog). | test, full. Both POMs depend on `serenity-core` of the same version (no new third-party library; `junit:junit` is `optional` in `serenity-screenplay`, test-scoped in `-webdriver`). `versionHold`: none — both artifacts have no own version and inherit the variant version, so the freshness bot moves them together with Serenity (a variant-level hold would block that). Apache-2.0. Classes used were checked with `javap` in the 5.4.2 jars: `actors.OnStage` (`setTheStage(Cast)`, `theActorCalled(String)`, `drawTheCurtain()`), `actors.OnlineCast`, `actions.Open.url(String)`, `actions.Enter.theValue(..).into(Target)`, `actions.Click.on(Target)`, `targets.Target.the(String).located(By)`, `questions.Text.of(Target)` → `Question<String>`, `Task.where(String, Performable...)`, `Actor.attemptsTo`, `Actor.asksFor`. |
 
 No other artifact changes. G11: 5.4.2 is 35 days old; nothing is held back.
 
@@ -68,40 +68,40 @@ No other artifact changes. G11: 5.4.2 is 35 days old; nothing is held back.
 
 **Files:** `templates/java/core/src/main/java/{{packagePath}}/core/data/UserBuilder.java.hbs` (new), `templates/java/patterns-object-mother/.../UserMother.java.hbs`, `templates/java/web-{playwright,selenium,selenide}/src/main/java/{{packagePath}}/ui/<engine>/pages/components/LoginForm.java.hbs` (new), `.../pages/LoginPage.java.hbs`, `.../ui/<engine>/steps/LoginSteps.java.hbs` (new), `.../tests/ui/<engine>/LoginSmokeTest.java.hbs`, `packages/generator/test/generate-patterns.test.ts`.
 
-- [ ] Failing tests: `UserBuilder` is generated always; `LoginForm` for every engine with examples; `LoginSteps` with classic, not with Cucumber/Serenity; `LoginPage` delegates to `LoginForm` (both Selenium styles); the smoke test uses `LoginSteps` and `UserBuilder`.
-- [ ] Implement the templates; run `npx vitest run packages/generator`.
-- [ ] Commit.
+- [x] Failing tests: `UserBuilder` is generated always; `LoginForm` for every engine with examples; `LoginSteps` with classic, not with Cucumber/Serenity; `LoginPage` delegates to `LoginForm` (both Selenium styles); the smoke test uses `LoginSteps` and `UserBuilder`.
+- [x] Implement the templates; run `npx vitest run packages/generator`.
+- [x] Commit.
 
 ### Task 2: README and AGENTS.md
 
 **Files:** `templates/java/core/README.md.hbs`, `templates/java/agents-md/AGENTS.md.hbs`, generator tests.
 
-- [ ] Failing tests: the "Architecture and patterns" section exists in every project with examples and names the defaults present in the project (Strategy only with several web engines, Service Object only with an API client).
-- [ ] Implement; commit.
+- [x] Failing tests: the "Architecture and patterns" section exists in every project with examples and names the defaults present in the project (Strategy only with several web engines, Service Object only with an API client).
+- [x] Implement; commit.
 
 ### Task 3: Default patterns list in the wizard
 
 **Files:** `catalog/java/schema/step.schema.json`, `catalog/java/steps/patterns.yaml`, `packages/engine/src/types.ts`, `packages/app/src/components/StepView.tsx`, `packages/app/src/i18n/ui.ts`, `packages/app/test/components/step-view.test.tsx`, `packages/app/e2e/wizard.spec.ts`, `packages/cli/test/real-catalog.test.ts`.
 
-- [ ] Failing tests (component + e2e): the Patterns step shows "Always included" with twelve entries and no inputs.
-- [ ] Implement; commit.
+- [x] Failing tests (component + e2e): the Patterns step shows "Always included" with twelve entries and no inputs.
+- [x] Implement; commit.
 
 ### Task 4: Screenplay option
 
 **Files:** `catalog/java/options/patterns/screenplay.yaml`, `templates/java/patterns-screenplay/**`, `templates/java/bdd-serenity/.../LoginSteps.java.hbs`, `templates/java/core/README.md.hbs`, `packages/generator/test/generate-patterns.test.ts`, `packages/cli/test/real-catalog.test.ts`, `catalog/java/catalog.json` (2026.12.11).
 
-- [ ] Failing tests: disabled without Serenity (`fixStep: approach`) and without Selenium; the POM gets both artifacts; the Screenplay steps replace the page-object steps; README section.
-- [ ] Implement; commit.
+- [x] Failing tests: disabled without Serenity (`fixStep: approach`) and without Selenium; the POM gets both artifacts; the Screenplay steps replace the page-object steps; README section.
+- [x] Implement; commit.
 
 ### Task 5: Harness
 
-- [ ] Combos `patterns-screenplay-serenity-junit6-single` and `patterns-screenplay-serenity-java17-multi`; measure counts; run them, then the full harness (0 FAIL, 0 SKIP).
-- [ ] Commit.
+- [x] Combos `patterns-screenplay-serenity-junit6-single` and `patterns-screenplay-serenity-quality-java17-single`; measure counts; run them, then the full harness (0 FAIL, 0 SKIP).
+- [x] Commit.
 
 ### Task 6: Docs
 
-- [ ] Roadmap (3d4 done; Azure Test Plans moved to 3e2), `docs/decisions.md` (3d4 block, step 13.3/16 state, known limits), `docs/catalog-verification.md`, `README.md`.
-- [ ] Commit.
+- [x] Roadmap (3d4 done; Azure Test Plans moved to 3e2), `docs/decisions.md` (3d4 block, step 13.3/16 state, known limits), `docs/catalog-verification.md`, `README.md`.
+- [x] Commit.
 
 ## Self-review
 
