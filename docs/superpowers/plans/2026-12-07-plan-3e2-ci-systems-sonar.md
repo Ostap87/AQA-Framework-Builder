@@ -110,4 +110,8 @@ G11: 5.9.0.7382 is 21 days old; nothing is held back. The Docker image tags are 
 
 ## Execution notes
 
-- Filled in after the run (see below).
+- Commits: `f54d530` (catalog 2026.12.12, seven options, generator flags, five CI templates, Sonar fragment, tests), `c28e9a7` (TeamCity and CircleCI fixes, four harness combos), `acf4925` (docs), then the e2e update and these notes.
+- Deviations: R-P7 was added during execution (CircleCI `pipeline.trigger_source` is deprecated, so the nightly run is selected by a boolean pipeline parameter `nightly` set by the schedule trigger). The TeamCity artifact rules moved into `object Reports { const val RULES }` because a Kotlin `object` must not capture the script class instance (found by compiling the DSL).
+- Local validation: `ajv` against the official schemas of GitLab CI, Azure Pipelines (task inputs checked separately), Bitbucket Pipelines, CircleCI and GitHub Actions — all VALID; TeamCity `settings.kts` compiled with `teamcity-configs-maven-plugin:2026.3-dsl15:generate` against the public core DSL and stubs for the bundled-plugin DSL — 4 build types; `./mvnw sonar:help` in a generated project on JDK 17 — BUILD SUCCESS (plugin prefix resolves).
+- Harness on `c28e9a7` (templates unchanged afterwards): 111 PASS, 0 SKIP, 0 FAIL; new combos smoke 65 / 23 / 24 / 67. `npm test` 1488 tests, `npm run typecheck` clean, `npm run app:e2e` 44/44 (Edge channel).
+- Not run for real: no pipeline on GitLab, Azure DevOps, Bitbucket, TeamCity or CircleCI; no Sonar analysis against a server (see known limits in `docs/decisions.md`).
