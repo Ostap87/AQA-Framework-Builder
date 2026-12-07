@@ -107,7 +107,7 @@ describe('Page Factory', () => {
     expect(text(plain, `${PAGES}/LoginPage.java`)).toContain('private static final By LOGIN_FORM = By.id("login-form");');
     expect(text(plain, `${PAGES}/components/LoginForm.java`)).toContain('private static final By USERNAME = By.id("username");');
     expect(text(plain, `${PAGES}/BasePage.java`)).not.toContain('visible(WebElement');
-    expect(text(plain, 'README.md')).not.toContain('## Architecture and patterns');
+    expect(text(plain, 'README.md')).not.toContain('### Page Factory');
   });
 });
 
@@ -291,5 +291,26 @@ describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
     const placed = [...tree.keys()].filter((p) => p.endsWith('/LoginForm.java') || p.endsWith('/steps/LoginSteps.java'));
     expect(placed).toHaveLength(4);
     for (const p of placed) expect(p).toMatch(/^framework\/framework-ui\//);
+  });
+
+  it('the README always lists the default patterns, only those that exist in the project', () => {
+    const plain = text(treeOf({ web: ['selenium'], api: ['rest-assured'] }), 'README.md');
+    expect(plain).toContain('## Architecture and patterns');
+    expect(plain).toContain('### Default patterns');
+    for (const p of ['**Page Component**', '**Facade (steps layer)**', '**Builder**', '**Service Object**', '`DriverFactory`', 'SeleniumTest'])
+      expect(plain, p).toContain(p);
+    expect(plain).not.toContain('**Strategy**');
+    expect(plain).not.toContain('PlaywrightFactory');
+    const multi = text(treeOf({ web: ['playwright', 'selenium'] }), 'README.md');
+    expect(multi).toContain('**Strategy**');
+    expect(multi).toContain('`PlaywrightFactory`');
+    const bdd = text(treeOf({ web: ['selenium'], approach: ['cucumber'] }), 'README.md');
+    expect(bdd).not.toContain('**Facade (steps layer)**');
+    expect(bdd).not.toContain('**Template Method**');
+    const bare = generate(resolve(catalog, defaultSelection(catalog, { ...project, includeExamples: false })), templates, META);
+    const bareReadme = text(bare, 'README.md');
+    expect(bareReadme).toContain('### Default patterns');
+    expect(bareReadme).not.toContain('**Page Component**');
+    expect(bareReadme).not.toContain('**Service Object**');
   });
 });
