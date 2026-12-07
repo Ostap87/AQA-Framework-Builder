@@ -37,34 +37,36 @@ project {
 {{/if}}
 }
 
-/** The logs and reports of every module, kept as build artifacts. */
-const val REPORTS = """
+// The logs and reports of every module, kept as build artifacts (an object: build types may not read script values).
+object Reports {
+    const val RULES = """
 {{#if has.allure}}
-    +:target/allure-results/** => allure-results.zip
+        +:target/allure-results/** => allure-results.zip
 {{/if}}
-    +:**/target/logs/** => test-logs.zip
-    +:**/target/surefire-reports/** => test-logs.zip
-    +:**/target/screenshots/** => test-logs.zip
-    +:**/target/page-sources/** => test-logs.zip
+        +:**/target/logs/** => test-logs.zip
+        +:**/target/surefire-reports/** => test-logs.zip
+        +:**/target/screenshots/** => test-logs.zip
+        +:**/target/page-sources/** => test-logs.zip
 {{#if has.playwright}}
-    +:**/target/traces/** => test-logs.zip
-    +:**/target/videos/** => test-logs.zip
+        +:**/target/traces/** => test-logs.zip
+        +:**/target/videos/** => test-logs.zip
 {{/if}}
 {{#if has.serenity}}
-    +:**/target/site/serenity/** => test-logs.zip
+        +:**/target/site/serenity/** => test-logs.zip
 {{/if}}
 {{#if has.extentreports}}
-    +:**/target/extent/** => test-logs.zip
+        +:**/target/extent/** => test-logs.zip
 {{/if}}
 {{#if has.chaintest}}
-    +:**/target/chaintest/** => test-logs.zip
+        +:**/target/chaintest/** => test-logs.zip
 {{/if}}
-"""
+    """
+}
 
 object Tests : BuildType({
     name = "Tests"
     description = "The chosen suite against the chosen environment"
-    artifactRules = REPORTS.trimIndent()
+    artifactRules = Reports.RULES.trimIndent()
 
     params {
         select("env.SUITE", "smoke", label = "Test suite (Maven profile)", options = listOf("smoke", "regression"))
@@ -104,7 +106,7 @@ object Tests : BuildType({
 object NightlyRegression : BuildType({
     name = "Nightly regression"
     description = "The regression suite against {{defaultEnv}}, every night"
-    artifactRules = REPORTS.trimIndent()
+    artifactRules = Reports.RULES.trimIndent()
 
     vcs {
         root(DslContext.settingsRoot)

@@ -1,7 +1,7 @@
 # CircleCI configuration for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}} and Sonar{{/if}} as parallel jobs
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
-# - nightly regression: add a schedule trigger in Project Settings > Triggers (for example daily at 02:00)
+# - nightly regression: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 version: 2.1
 
 parameters:
@@ -13,6 +13,9 @@ parameters:
     type: enum
     enum: [{{#each project.environments}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
     default: {{defaultEnv}}
+  nightly:
+    type: boolean
+    default: false
 
 executors:
   jdk:
@@ -112,8 +115,7 @@ jobs:
 workflows:
   tests:
     when:
-      not:
-        equal: [scheduled_pipeline, << pipeline.trigger_source >>]
+      not: << pipeline.parameters.nightly >>
     jobs:
       - tests:
           suite: << pipeline.parameters.suite >>
@@ -125,8 +127,7 @@ workflows:
       - sonar
 {{/if}}
   nightly-regression:
-    when:
-      equal: [scheduled_pipeline, << pipeline.trigger_source >>]
+    when: << pipeline.parameters.nightly >>
     jobs:
       - tests:
           suite: regression

@@ -1628,7 +1628,8 @@ CircleCI runs `.circleci/config.yml` in the `cimg/openjdk:{{javaVersion}}.0{{#if
 the CircleCI app):
 
 - every push: the smoke suite against `{{defaultEnv}}`{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}} and Sonar{{/if}};
-- a schedule trigger (Project Settings > Triggers; create one, for example daily at 02:00): the regression suite;
+- a schedule trigger (project settings; create one, for example daily at 02:00, with the pipeline parameter `nightly` set to `true`):
+  the regression suite (schedule triggers are not available for GitLab projects);
 - "Trigger Pipeline" with the pipeline parameters `suite` and `env`: the chosen suite against the chosen environment.
 
 The test results appear in the Tests tab; the logs and reports are stored as artifacts.{{#if has.sonar}} The `sonar` job runs the

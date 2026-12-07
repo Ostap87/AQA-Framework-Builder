@@ -1,0 +1,60 @@
+{
+  "project": {
+    "name": "CI TeamCity CircleCI Playwright",
+    "artifactId": "ci-teamcity-circleci-playwright-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.citeamcity",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Playwright with TeamCity, CircleCI, GitHub Actions, PMD and Sonar on GitHub in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "teamcity",
+      "circleci",
+      "github-actions"
+    ],
+    "quality": [
+      "pmd",
+      "sonar"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 67,
+    "smokeTestsMax": 67,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

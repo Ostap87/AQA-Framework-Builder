@@ -170,7 +170,11 @@ describe('CI systems (plan 3e2)', () => {
       'quality',
       'sonar',
     ]);
+    expect(ci['parameters']['nightly']).toEqual({ type: 'boolean', default: false });
+    expect(ci['workflows']['tests']['when']).toEqual({ not: '<< pipeline.parameters.nightly >>' });
+    expect(ci['workflows']['nightly-regression']['when']).toBe('<< pipeline.parameters.nightly >>');
     expect(ci['workflows']['nightly-regression']['jobs']).toEqual([{ tests: { suite: 'regression', env: 'dev' } }]);
+    expect(tree.get('.circleci/config.yml')).not.toContain('trigger_source');
   });
 });
 
