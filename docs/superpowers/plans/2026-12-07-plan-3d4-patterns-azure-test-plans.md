@@ -111,4 +111,20 @@ No other artifact changes. G11: 5.4.2 is 35 days old; nothing is held back.
 
 ## Execution notes
 
-(filled in during execution)
+- Tasks 1–6 done on `plan/3d4-patterns-azure-test-plans` (one commit per task; Task 5 also fixes final newlines).
+- **Deviations:**
+  - Playwright finds the login form by role (`getByRole(FORM, "Login form")`); the demo SUT's `<form>` got `aria-label="Login form"`.
+  - The README "Architecture and patterns" section is always present (also without examples, then without the example-based bullets).
+  - `screenplay` has no `versionHold` (R-P10): its artifacts inherit the variant version, so the freshness bot moves them with Serenity.
+  - The Screenplay targets class is `LoginTargets` (the name `LoginForm` belongs to the Page Component).
+  - The second combo is `patterns-screenplay-serenity-quality-java17-single` (Screenplay + Object Mother + `AGENTS.md` + the full quality gate with `verify`) instead of a multi-module one. No multi-module Serenity combo exists, so a failure there would not have been about Screenplay.
+- The quality combo's Checkstyle run found that `UserMother` (rewritten in Task 1) lacked a final newline. All templates changed on the branch now end with one.
+- **Counts:**
+  - `patterns-screenplay-serenity-junit6-single`: 23 smoke / 26 full.
+  - `patterns-screenplay-serenity-quality-java17-single`: 25 smoke / 28 full, verify passed.
+  - Smoke counts of the existing combos are unchanged.
+- **Verification (2026-12-07):**
+  - Full harness on 3dee708 (later commits are docs only) with real JDKs 17, 21 and 25 and `HARNESS_REQUIRE_ALL=1`: **107 PASS, 0 FAIL, 0 SKIP**.
+  - `npm test`: 1463 tests.
+  - `npm run typecheck`: OK.
+  - App e2e: 44/44.
