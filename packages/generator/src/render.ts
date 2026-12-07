@@ -1,5 +1,6 @@
 import Handlebars from 'handlebars';
 import type { ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
+import type { AdrRecord } from './adr.ts';
 
 export interface TemplateContext {
   project: ProjectInfo;
@@ -15,7 +16,7 @@ export interface TemplateContext {
   here: Record<OptionId, boolean>;
   module: ModuleNode;
   root: ModuleNode;
-  /** Version property name (as in the root POM `<properties>`, see `versionProperties`) → version. */
+  /** Version property name (as in the root POM `<properties>`, see `versionProperties`) â†’ version. */
   versions: Record<string, string>;
   /** `project.basePackage` with `/` separators. */
   packagePath: string;
@@ -33,6 +34,10 @@ export interface TemplateContext {
   structureTree: string;
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
   caveats: Caveat[];
+  /** The architecture decision records of the selection (see `adrRecords`), in number order. */
+  adrs: AdrRecord[];
+  /** The record a `{{adr}}` file is rendered for; `null` elsewhere. */
+  adr: AdrRecord | null;
 }
 
 /** A `warnWith` warning of a selected option (English), for the README "Known caveats" section. */
@@ -84,6 +89,14 @@ hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
  * Renders a Handlebars template. Strict mode: a missing variable throws. No automatic escaping:
  * use the `xml` / `java` helpers where a value needs it.
  */
+// Compiled templates by source text: a `{{env}}` or `{{adr}}` template renders many times per project.
+const compiled = new Map<string, Handlebars.TemplateDelegate<TemplateContext>>();
+
 export function renderTemplate(source: string, ctx: TemplateContext): string {
-  return hbs.compile(source, { strict: true, noEscape: true })(ctx);
+  let template = compiled.get(source);
+  if (template === undefined) {
+    template = hbs.compile<TemplateContext>(source, { strict: true, noEscape: true });
+    compiled.set(source, template);
+  }
+  return template(ctx);
 }

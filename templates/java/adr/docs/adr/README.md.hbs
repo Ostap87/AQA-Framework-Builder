@@ -1,0 +1,15 @@
+# Architecture decision records
+
+Each record explains one decision of the framework: what was chosen, which alternatives were considered and when they
+would fit better. The records follow [MADR 4.0.0](https://adr.github.io/madr/). AQA Framework Builder
+{{generatorVersion}} wrote them from catalog {{catalogVersion}}; the date of a record is the date its catalog entries
+were last verified.
+
+| Record | Decision | Status | Date |
+|---|---|---|---|
+{{#each adrs}}
+| {{number}} | [{{title}}]({{file}}.md) | accepted | {{date}} |
+{{/each}}
+
+To change a decision, add a record with the next number and set `status: superseded by NNNN` in the old one. Keep
+records short: the context, the options, the outcome and its consequences.

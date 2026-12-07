@@ -24,11 +24,14 @@ const forbiddenImport = new RegExp(
   `(?:from\\s*|import\\s*\\(?\\s*|require\\s*\\(\\s*)['"](?:node:)?(?:${NODE_MODULES})(?:/[^'"]*)?['"]`,
 );
 const forbiddenGlobal = /(?<![\w$.])(?:process\.|window\.|document\.)/;
+// The clock: generation and the engine must be deterministic (dates come from the catalog or from the caller).
+const forbiddenClock = /\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)|\bperformance\.now\s*\(/;
 
 function violations(src: string): string[] {
   const out: string[] = [];
   if (forbiddenImport.test(src)) out.push('forbidden Node module import');
   if (forbiddenGlobal.test(src)) out.push('forbidden Node/DOM global');
+  if (forbiddenClock.test(src)) out.push('forbidden clock access');
   return out;
 }
 
@@ -43,6 +46,8 @@ describe('purity check patterns', () => {
     "const m = await import('node:os');",
     'const e = process.env.X;',
     'document.title = "x";',
+    'const t = Date.now();',
+    'const d = new Date();',
   ])('flags %s', (code) => {
     expect(violations(code)).not.toEqual([]);
   });
@@ -52,6 +57,7 @@ describe('purity check patterns', () => {
     "import { a } from './types.ts';",
     'const x = pathway.process.length;',
     'const y = preprocess.run();',
+    "const d = new Date('2026-12-06');",
   ])('allows %s', (code) => {
     expect(violations(code)).toEqual([]);
   });

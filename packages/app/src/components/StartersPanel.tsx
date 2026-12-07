@@ -1,0 +1,62 @@
+import { useContext, useId } from 'react';
+import type { Selection, Starter } from '@fb/engine';
+import { LangContext, useT } from '../i18n/useT.ts';
+
+export interface StartersPanelProps {
+  starters: Starter[];
+  selection: Selection;
+  onApply: (starter: Starter) => void;
+}
+
+/**
+ * The choices of a selection as a stable string (steps and ids sorted), to compare with a starter. An empty list (the
+ * user chose nothing) differs from an absent step (the step's defaults apply).
+ */
+function choicesKey(structure: Selection['structure'], choices: Selection['choices']): string {
+  const entries = Object.entries(choices)
+    .map(([step, ids]) => [step, [...ids].sort()] as const)
+    .sort(([a], [b]) => a.localeCompare(b));
+  return JSON.stringify([structure, entries]);
+}
+
+/** The selection a starter produces: its structure and choices, the user's project, no module renames. */
+export function applyStarter(selection: Selection, starter: Starter): Selection {
+  const choices = Object.fromEntries(Object.entries(starter.choices).map(([step, ids]) => [step, [...ids]]));
+  return { project: selection.project, structure: starter.structure, choices };
+}
+
+/** Preset selections on the first step: one button per starter, the one equal to the current selection marked. */
+export function StartersPanel({ starters, selection, onApply }: StartersPanelProps) {
+  const t = useT();
+  const lang = useContext(LangContext);
+  const id = useId();
+  if (starters.length === 0) return null;
+  const current = choicesKey(selection.structure, selection.choices);
+  return (
+    <section className="starters" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>{t('starters.title')}</h2>
+      <p className="step-hint">{t('starters.hint')}</p>
+      <ul className="starter-list">
+        {starters.map((starter) => {
+          const matches = choicesKey(starter.structure, starter.choices) === current;
+          return (
+            <li key={starter.id} className={matches ? 'starter is-current' : 'starter'}>
+              <button
+                type="button"
+                aria-describedby={`${id}-${starter.id}`}
+                aria-label={t('starters.apply', { name: starter.title[lang] })}
+                onClick={() => onApply(starter)}
+              >
+                {starter.title[lang]}
+              </button>
+              <p className="field-hint" id={`${id}-${starter.id}`}>
+                {starter.summary[lang]}
+                {matches && <span className="starter-current"> {t('starters.current')}</span>}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

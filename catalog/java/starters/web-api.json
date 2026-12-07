@@ -1,0 +1,65 @@
+{
+  "id": "web-api",
+  "order": 0,
+  "title": {
+    "en": "Web UI + API",
+    "uk": "Web UI + API"
+  },
+  "summary": {
+    "en": "The catalog defaults: Playwright and REST Assured on JUnit 6 and Java 21 in a multi-module project, with Allure, AssertJ, Datafaker, GitHub Actions, Spotless and ADRs.",
+    "uk": "Типовий вибір каталогу: Playwright і REST Assured на JUnit 6 і Java 21 у багатомодульному проєкті, з Allure, AssertJ, Datafaker, GitHub Actions, Spotless і ADR."
+  },
+  "harnessCombo": "defaults-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "data": [
+      "datafaker",
+      "data-json"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "lombok",
+      "commons-lang3",
+      "awaitility"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "spotless"
+    ]
+  }
+}

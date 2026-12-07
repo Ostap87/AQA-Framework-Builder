@@ -1,12 +1,13 @@
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateCatalog } from '@fb/engine';
+import { validateCatalog, validateSelection } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 
 const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
 
 const SLICE_IDS = [
+  'adr',
   'agents-md',
   'allure',
   'allure-cucumber',
@@ -144,6 +145,25 @@ const SLICE_IDS = [
   'zephyr-scale',
 ];
 
+describe('real java catalog starters (plan 3f, R-P6)', () => {
+  const combosDir = join(catalogDir, '..', '..', 'harness', 'combos');
+
+  it('load in their order, each equal to its harness combo and valid with no issues', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const starters = catalog.starters ?? [];
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db']);
+    for (const starter of starters) {
+      const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
+      expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({
+        structure: combo.structure,
+        choices: combo.choices,
+      });
+      const selection = { project: combo.project, structure: starter.structure, choices: starter.choices };
+      expect(validateSelection(catalog, selection), starter.id).toEqual([]);
+    }
+  });
+});
+
 describe('real java catalog slice', () => {
   it('passes validateCatalog with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
@@ -151,7 +171,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 135 slice options', async () => {
+  it('contains exactly the 136 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -186,7 +206,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.9');
+    expect(catalog.catalogVersion).toBe('2026.12.10');
     expect(catalog.language).toBe('java');
   });
 

@@ -19,8 +19,8 @@
  *   the root POM. Fragments are appended in option order.
  * - Everything else (README.md, mvnw*, .mvn/, dotfiles, .github/, ...) goes to the project root only.
  *
- * File names may contain the tokens `{{packagePath}}` (base package as a path) and `{{env}}` (one file
- * per environment). `*.hbs` files are rendered with a `TemplateContext` (the target module as `module`, the
+ * File names may contain the tokens `{{packagePath}}` (base package as a path), `{{env}}` (one file
+ * per environment) and `{{adr}}` (one file per architecture decision record, see `adrRecords`). `*.hbs` files are rendered with a `TemplateContext` (the target module as `module`, the
  * options whose `src/test` templates go to that module as `here`)
  * and lose the suffix; a rendered file or fragment that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. Line endings are normalized: CRLF for
@@ -29,6 +29,8 @@
  */
 import { optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject } from '@fb/engine';
+import { adrRecords } from './adr.ts';
+import type { AdrRecord } from './adr.ts';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
@@ -42,7 +44,7 @@ export interface GeneratorMeta {
 }
 
 const EXECUTABLE = 0o755;
-const PATH_TOKENS = new Set(['packagePath', 'env']);
+const PATH_TOKENS = new Set(['packagePath', 'env', 'adr']);
 const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke|surefire)\.xml(?:\.hbs)?$/;
 
 function walk(node: ModuleNode): ModuleNode[] {
@@ -227,6 +229,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['page-factory']) has['pageFactory'] = true;
   if (has['object-mother']) has['objectMother'] = true;
   if (has['agents-md']) has['agentsMd'] = true;
+  // `has.adr` needs no alias. The ADR records are built from step membership (never from option id lists).
   // Derived flag: a code check runs in `mvnw verify` (the CI quality job, the README's "Code quality" checks).
   if ((['spotless', 'checkstyle', 'pmd', 'spotbugs'] as const).some((id) => has[id])) has['qualityChecks'] = true;
   // Handlebars-friendly aliases of the hyphenated CI and version control option ids.
@@ -246,7 +249,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     return flags;
   };
 
-  const base: Omit<TemplateContext, 'module' | 'env' | 'here'> = {
+  const adrs = adrRecords(resolved);
+  const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr'> = {
     project,
     javaVersion: resolved.javaVersion,
     runner: resolved.runner,
@@ -261,8 +265,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     stack: stack(resolved),
     structureTree: structureTree(resolved),
     caveats: caveats(resolved),
+    adrs,
   };
-  const context = (module: ModuleNode, env = defaultEnv): TemplateContext => ({ ...base, here: here(module), module, env });
+  const context = (module: ModuleNode, env = defaultEnv, adr: AdrRecord | null = null): TemplateContext => ({
+    ...base,
+    here: here(module),
+    module,
+    env,
+    adr,
+  });
 
   const files: FileTree = new Map();
   const fragments = new Map<ModuleNode, Required<PomFragments>>();
@@ -297,9 +308,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
       for (const source of [...paths].sort()) {
         const rel = source.slice(folder.length + 1);
         const isTemplate = rel.endsWith('.hbs');
-        const render = (module: ModuleNode, env?: string): string => {
+        const render = (module: ModuleNode, env?: string, adr?: AdrRecord | null): string => {
           const raw = templates.read(source);
-          return isTemplate ? renderTemplate(raw, context(module, env)) : raw;
+          return isTemplate ? renderTemplate(raw, context(module, env, adr)) : raw;
         };
 
         if (rel.startsWith('pom/')) {
@@ -333,12 +344,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
             ? where.tests(option)
             : [where.root];
         const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+        const records: (AdrRecord | null)[] = outRel.includes('{{adr}}') ? adrs : [null];
         for (const module of modules) {
           for (const env of envs) {
-            const content = render(module, env);
-            if (isTemplate && content.trim() === '') continue;
-            const path = join(module.dir, expand({ packagePath: base.packagePath, env }));
-            emit(path, normalizeLineEndings(path, content), source);
+            for (const adr of records) {
+              const content = render(module, env, adr);
+              if (isTemplate && content.trim() === '') continue;
+              const path = join(module.dir, expand({ packagePath: base.packagePath, env, adr: adr?.file ?? '' }));
+              emit(path, normalizeLineEndings(path, content), source);
+            }
           }
         }
       }

@@ -28,6 +28,9 @@
     "assertions": [],
     "logging": [],
     "reports": [],
+    "patterns": [
+      "adr"
+    ],
     "vcs": [
       "github"
     ],

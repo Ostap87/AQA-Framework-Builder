@@ -1240,7 +1240,7 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 `org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
 {{/if}}
 {{/if}}
-{{#if (or has.pageFactory has.objectMother has.agentsMd)}}
+{{#if (or has.pageFactory has.objectMother has.agentsMd has.adr)}}
 
 ## Architecture and patterns
 {{#if has.pageFactory}}
@@ -1278,6 +1278,14 @@ test.{{#unless has.bdd}} `tests.data.UserMotherTest` (smoke) checks the personas
 tests, where each layer lives and which conventions to keep. `CLAUDE.md` holds the line `@AGENTS.md`, which imports it
 for Claude Code. Update `AGENTS.md` when you change the structure or the conventions; delete both files if nobody uses
 a coding agent.
+{{/if}}
+{{#if has.adr}}
+
+### Architecture decision records
+
+`docs/adr/` holds one record per decision of the generator ([MADR 4.0.0](https://adr.github.io/madr/)): the options the
+catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
+decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 {{/if}}
 {{#if has.tms}}

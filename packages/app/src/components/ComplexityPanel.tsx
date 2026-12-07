@@ -1,0 +1,73 @@
+import { useContext } from 'react';
+import { complexity, staleness, STALE_AFTER_DAYS, verifiedRange } from '@fb/engine';
+import type { OptionId, ResolvedProject, StepId } from '@fb/engine';
+import { useT } from '../i18n/useT.ts';
+import { TodayContext } from '../model/today.ts';
+
+export interface ComplexityPanelProps {
+  resolved: ResolvedProject;
+  stepTitle: (stepId: StepId) => string;
+}
+
+/**
+ * How heavy the selection is (plan 3f R-P8) and how fresh the catalog facts behind it are (R-P9). Informational only:
+ * nothing here blocks the build.
+ */
+export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
+  const t = useT();
+  const today = useContext(TodayContext);
+  const c = complexity(resolved);
+  const name = (id: OptionId) => resolved.options.find((o) => o.option.id === id)?.option.name ?? id;
+  const names = (ids: OptionId[]) => ids.map(name).join(', ');
+  const level = t(`complexity.${c.level}`);
+  const dates = resolved.options.map((o) => o.option.verifiedAt);
+  const range = verifiedRange(dates);
+  const stale = dates.filter((d) => staleness(d, today).stale).length;
+  const counts: [Parameters<typeof t>[0], number][] = [
+    ['complexity.chosen', c.chosen],
+    ['complexity.auto', c.auto],
+    ['complexity.dependencies', c.dependencies],
+    ['complexity.plugins', c.plugins],
+    ['complexity.modules', c.modules],
+  ];
+
+  return (
+    <>
+      <section aria-labelledby="project-complexity-title" className="complexity">
+        <h3 id="project-complexity-title">{t('complexity.title')}</h3>
+        <p className={`complexity-level complexity-${c.level}`}>{t('complexity.level', { level, score: c.score })}</p>
+        <dl className="complexity-counts">
+          {counts.map(([key, value]) => (
+            <div key={key}>
+              <dt>{t(key)}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {(c.overloads.length > 0 || c.deprecated.length > 0 || c.restrictive.length > 0 || c.paid.length > 0) && (
+          <ul className="complexity-notes">
+            {c.overloads.map((o) => (
+              <li key={o.stepId}>{t('complexity.overload', { step: stepTitle(o.stepId), count: o.count })}</li>
+            ))}
+            {c.deprecated.length > 0 && <li>{t('complexity.deprecated', { names: names(c.deprecated) })}</li>}
+            {c.restrictive.length > 0 && <li>{t('complexity.restrictive', { names: names(c.restrictive) })}</li>}
+            {c.paid.length > 0 && <li>{t('complexity.paid', { names: names(c.paid) })}</li>}
+          </ul>
+        )}
+        {c.level === 'heavy' && <p className="field-hint">{t('complexity.heavyHint')}</p>}
+      </section>
+
+      <section aria-labelledby="project-catalog-title" className="catalog-info">
+        <h3 id="project-catalog-title">{t('catalog.title')}</h3>
+        {range !== null && (
+          <p>{t('catalog.version', { version: resolved.catalog.catalogVersion, from: range.from, to: range.to })}</p>
+        )}
+        <p>
+          {stale > 0
+            ? t('catalog.stale', { count: stale, days: STALE_AFTER_DAYS })
+            : t('catalog.fresh', { days: STALE_AFTER_DAYS })}
+        </p>
+      </section>
+    </>
+  );
+}

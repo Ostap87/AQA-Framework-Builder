@@ -14,6 +14,7 @@ import {
   nextButton,
   nextToProject,
   openApp,
+  STEP_TITLES,
   stepHeading,
   stepNav,
 } from './helpers.ts';
@@ -537,4 +538,59 @@ test('every compatible utility can be ticked together; the Summary lists them an
   expect(pom).toContain('<rerunFailingTestsCount>2</rerunFailingTestsCount>');
   expect(pom).not.toContain('<artifactId>azure-storage-blob</artifactId>');
   expect(pom).not.toContain('<artifactId>google-cloud-storage</artifactId>');
+});
+
+test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
+  await openApp(page);
+  const starters = page.getByRole('region', { name: 'Start from a preset' });
+  await expect(starters.getByRole('button')).toHaveCount(6);
+  await starters.getByRole('button', { name: 'Use API only' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
+  await expect(starters.locator('.starter.is-current')).toContainText('API only');
+
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /Playwright/ })).not.toBeChecked();
+  // Restoring brings the whole previous state back, the first step included.
+  await page.getByRole('button', { name: 'Restore my previous selection' }).click();
+  await expect(stepHeading(page)).toHaveText(STEP_TITLES[0]!);
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /Playwright/ })).toBeChecked();
+
+  await navButton(page, STEP_TITLES[0]!).click();
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use API only' }).click();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'docs/adr/README.md')).toContain('# Architecture decision records');
+  expect(zipTexts(uiBytes, '-api.md')).toContain('REST Assured');
+});
+
+test('Compare options opens a table of the step options and closes it again', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Web UI').click();
+  const toggle = page.getByRole('button', { name: 'Compare options' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const table = page.getByRole('table', { name: 'Options of the step Web UI' });
+  await expect(table.getByRole('rowheader', { name: 'Playwright for Java', exact: true })).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: 'Selenium WebDriver 4', exact: true })).toBeVisible();
+  await toggle.click();
+  await expect(table).toBeHidden();
+});
+
+test('the Project step shows the complexity and the catalog freshness; old facts get a freshness badge', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('region', { name: 'Complexity' })).toContainText(/Complexity: (Lean|Moderate|Heavy) \(score \d+/);
+  await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('Every chosen option was verified in the last 90 days.');
+
+  // A year later every fact is past the 90-day cadence.
+  await page.clock.setFixedTime(new Date(Date.now() + 365 * 86_400_000));
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Catalog' })).toContainText('of the chosen options were verified more than 90 days ago');
+  await navButton(page, STEP_TITLES[0]!).click();
+  await expect(page.getByRole('img', { name: /^Check freshness: verified on \d{4}-\d{2}-\d{2}, \d+ days ago$/ }).first()).toBeVisible();
 });

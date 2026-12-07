@@ -17,7 +17,8 @@ export const STEP_TITLES: readonly string[] = readdirSync(STEPS_DIR)
   .sort((a, b) => a.order - b.order)
   .map((step) => step.title.en);
 
-export const stepHeading = (page: Page): Locator => page.locator('main h2');
+/** The heading of the current step (focusable, tabindex -1); the first step also has the starters heading. */
+export const stepHeading = (page: Page): Locator => page.locator('main h2[tabindex="-1"]');
 export const nextButton = (page: Page): Locator => page.getByRole('button', { name: 'Next', exact: true });
 export const buildButton = (page: Page): Locator => page.getByRole('button', { name: 'Build', exact: true });
 export const stepNav = (page: Page, name = 'Wizard steps'): Locator => page.getByRole('navigation', { name });

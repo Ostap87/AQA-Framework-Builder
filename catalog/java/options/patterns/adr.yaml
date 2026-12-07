@@ -1,0 +1,47 @@
+id: adr
+step: patterns
+name: Architecture decision records (ADRs)
+summary:
+  en: >-
+    One Markdown record per wizard step in docs/adr/ explains why each tool was chosen, which alternatives the catalog
+    offered and when they would fit better. The records follow the MADR 4.0.0 template.
+  uk: >-
+    Один Markdown-запис на кожен крок майстра в docs/adr/ пояснює, чому обрано кожен інструмент, які альтернативи
+    пропонував каталог і коли вони підійшли б краще. Записи побудовані за шаблоном MADR 4.0.0.
+details:
+  en: >-
+    Why chosen: a new team member reads why the framework uses each tool instead of guessing, and a later change of
+    tool starts from the recorded reasons. Every record is built from the catalog only (the reasons, the alternatives
+    of the step and their "when not" notes, the date the catalog entry was verified), so two generations of the same
+    selection give identical files. Mark a record as superseded and add a new one when the team changes a decision.
+    When not: the team keeps its decisions elsewhere (a wiki, an issue tracker) - delete docs/adr/ or clear the option.
+    Free, no paid plan.
+  uk: >-
+    Чому обирають: новий учасник команди читає, чому фреймворк використовує кожен інструмент, а не вгадує, а пізніша
+    заміна інструмента починається із записаних причин. Кожен запис будується лише з каталогу (причини, альтернативи
+    кроку та їхні примітки «коли не підходить», дата перевірки запису каталогу), тож дві генерації одного вибору дають
+    однакові файли. Коли команда змінює рішення, позначте запис як замінений (superseded) і додайте новий. Коли не
+    підходить: команда веде рішення деінде (вікі, трекер задач) — видаліть docs/adr/ або зніміть опцію. Безкоштовно,
+    платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the Markdown records are generated into your project. The MADR template is licensed MIT OR CC0-1.0.
+    uk: Жодна бібліотека не додається; Markdown-записи генеруються у ваш проєкт. Шаблон MADR має ліцензію MIT OR CC0-1.0.
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - adr
+verifiedAt: "2026-12-06"
+sourceUrls:
+  - https://adr.github.io/madr/
+  - https://github.com/adr/madr
+docsUrl: https://adr.github.io/madr/

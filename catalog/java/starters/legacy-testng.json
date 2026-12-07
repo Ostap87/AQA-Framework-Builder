@@ -1,0 +1,49 @@
+{
+  "id": "legacy-testng",
+  "order": 4,
+  "title": {
+    "en": "TestNG + Selenium (Java 17)",
+    "uk": "TestNG + Selenium (Java 17)"
+  },
+  "summary": {
+    "en": "TestNG with Selenium and REST Assured on Java 17 in one module, close to many existing Selenium projects, with AssertJ, Allure and GitHub Actions.",
+    "uk": "TestNG із Selenium і REST Assured на Java 17 в одному модулі, близько до багатьох наявних Selenium-проєктів, з AssertJ, Allure і GitHub Actions."
+  },
+  "harnessCombo": "testng-selenium-java17-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}

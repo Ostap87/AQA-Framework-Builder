@@ -70,6 +70,9 @@ Packages under `{{project.basePackage}}`:
 - Dependencies: versions live only in the root `pom.xml` (`<properties>`, `<dependencyManagement>`); module POMs
   declare dependencies without versions. Maven Enforcer checks dependency convergence: fix a conflict by managing
   the version in the root `pom.xml`.
+{{#if has.adr}}
+- Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
+{{/if}}
 {{#if has.tms}}
 - Test management: link a test to its case as the README section "Test management" shows; keep tokens in CI secrets.
 {{/if}}

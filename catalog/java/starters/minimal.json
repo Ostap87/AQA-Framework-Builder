@@ -1,0 +1,37 @@
+{
+  "id": "minimal",
+  "order": 3,
+  "title": {
+    "en": "Minimal",
+    "uk": "Мінімальний"
+  },
+  "summary": {
+    "en": "JUnit 6 on Java 21 in one module and nothing else: a base to add your own tools to.",
+    "uk": "JUnit 6 на Java 21 в одному модулі й більше нічого: основа, до якої ви додаєте власні інструменти."
+  },
+  "harnessCombo": "minimal-junit6-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": []
+  }
+}

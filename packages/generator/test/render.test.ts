@@ -36,6 +36,8 @@ const ctx: TemplateContext = {
   stack: [],
   structureTree: 'demo/',
   caveats: [],
+  adrs: [],
+  adr: null,
 };
 
 describe('renderTemplate', () => {

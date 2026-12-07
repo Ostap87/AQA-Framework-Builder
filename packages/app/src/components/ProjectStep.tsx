@@ -7,6 +7,7 @@ import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
 import { hasWebAndApi } from '../model/state.ts';
 import type { Action } from '../model/state.ts';
+import { ComplexityPanel } from './ComplexityPanel.tsx';
 import { FileTreePreview } from './FileTreePreview.tsx';
 import { IssueList } from './IssueList.tsx';
 import { ModuleEditor, MODULES_ID } from './ModuleEditor.tsx';
@@ -27,7 +28,7 @@ export interface ProjectStepProps {
 
 type BuildState = 'idle' | 'working' | 'failed';
 
-/** The last step: project fields, structure and modules, a summary, a file preview and Build. */
+/** The last step: project fields, structure and modules, a summary, complexity and catalog freshness, Build and a file preview. */
 export function ProjectStep({
   catalog,
   selection,
@@ -162,6 +163,8 @@ export function ProjectStep({
           <p className="field-hint">{t('summary.unavailable')}</p>
         )}
       </section>
+
+      {resolved !== null && <ComplexityPanel resolved={resolved} stepTitle={stepTitle} />}
 
       <div className="build">
         <button

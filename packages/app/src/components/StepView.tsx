@@ -2,6 +2,7 @@ import { useContext, useId } from 'react';
 import type { Ref } from 'react';
 import type { Catalog, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import { CompareTable } from './CompareTable.tsx';
 import { OptionCard } from './OptionCard.tsx';
 
 export interface StepViewProps {
@@ -15,7 +16,7 @@ export interface StepViewProps {
   stepTitle: (stepId: StepId) => string;
 }
 
-/** A catalog step: heading, selection hint, then one card per visible option. */
+/** A catalog step: heading, selection hint, the comparison disclosure, then one card per visible option. */
 export function StepView({ catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle }: StepViewProps) {
   const t = useT();
   const lang = useContext(LangContext);
@@ -94,6 +95,7 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
       <p className="step-hint" id={hintId}>
         {hint}
       </p>
+      <CompareTable stepTitle={step.title[lang]} options={visible} optionName={optionName} />
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}

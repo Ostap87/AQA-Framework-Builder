@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { evaluate, validateSelection } from '@fb/engine';
-import type { Catalog, Lang, SelectionIssue, StepId } from '@fb/engine';
+import type { Catalog, Lang, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { loadState, save } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import { openShareLink } from './model/share-open.ts';
 import { createReducer, initialState } from './model/state.ts';
+import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { Notice } from './components/Notice.tsx';
 import { ProjectStep } from './components/ProjectStep.tsx';
+import { applyStarter, StartersPanel } from './components/StartersPanel.tsx';
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
 import { TransferBar } from './components/TransferBar.tsx';
@@ -75,13 +77,19 @@ function droppedMessage(lang: Lang, dropped: string[]): string {
 function noticeMessage(lang: Lang, notice: NoticeData): string {
   const parts = [
     notice.lead !== undefined ? translate(lang, notice.lead) : '',
+    notice.detail?.[lang] ?? '',
     notice.error?.[lang] ?? '',
     notice.dropped !== undefined && notice.dropped.length > 0 ? droppedMessage(lang, notice.dropped) : '',
   ];
   return parts.filter((p) => p !== '').join(' ');
 }
 
-export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
+/**
+ * `today` (`YYYY-MM-DD`) dates the freshness badges; it defaults to the browser's local date and is a prop so tests
+ * can fix it.
+ */
+export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; today?: string }) {
+  const [day] = useState(() => today ?? isoDay(new Date()));
   const reducer = useMemo(() => createReducer(catalog), [catalog]);
   const [initial] = useState(() => boot(catalog));
   const [state, dispatch] = useReducer(reducer, initial.state);
@@ -160,6 +168,11 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
     dispatch({ type: 'replaceState', state: { ...previous, lang } });
     setNotice({ lead: 'transfer.restored' });
   };
+  /** Replaces structure and choices with the starter's (project fields stay); the notice offers the old state back. */
+  const applyStarterChoice = (starter: Starter) => {
+    dispatch({ type: 'replaceSelection', selection: applyStarter(selection, starter) });
+    setNotice({ lead: 'starters.applied', detail: starter.title }, state);
+  };
   const navItems = [
     ...catalog.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
     { id: 'project', title: t('step.project') },
@@ -167,75 +180,80 @@ export function App({ catalog = bundledCatalog }: { catalog?: Catalog }) {
 
   return (
     <LangContext.Provider value={lang}>
-      <Layout
-        headerEnd={
-          <>
-            <TransferBar
+      <TodayContext.Provider value={day}>
+        <Layout
+          headerEnd={
+            <>
+              <TransferBar
+                catalog={catalog}
+                selection={selection}
+                onReplace={(next) => dispatch({ type: 'replaceSelection', selection: next })}
+                onNotice={setNotice}
+              />
+              <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
+            </>
+          }
+          nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
+        >
+          <Notice
+            message={notice !== null ? noticeMessage(lang, notice) : null}
+            revision={noticeRevision}
+            onDismiss={() => setNotice(null)}
+          >
+            {previous !== null && (
+              <button type="button" onClick={restorePrevious}>
+                {t('transfer.restorePrevious')}
+              </button>
+            )}
+            {notice?.link !== undefined && (
+              <input
+                className="share-link"
+                type="text"
+                readOnly
+                value={notice.link}
+                aria-label={t('transfer.linkLabel')}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            )}
+          </Notice>
+          {stepIndex === 0 && (
+            <StartersPanel starters={catalog.starters ?? []} selection={selection} onApply={applyStarterChoice} />
+          )}
+          {step !== undefined ? (
+            <StepView
+              catalog={catalog}
+              step={step}
+              chosen={selection.choices[step.id] ?? []}
+              states={states}
+              headingRef={headingRef}
+              onToggle={(optionId) => dispatch({ type: 'toggleOption', stepId: step.id, optionId })}
+              onGoToStep={goToStepId}
+              stepTitle={stepTitle}
+            />
+          ) : (
+            <ProjectStep
               catalog={catalog}
               selection={selection}
-              onReplace={(next) => dispatch({ type: 'replaceSelection', selection: next })}
-              onNotice={setNotice}
-            />
-            <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
-          </>
-        }
-        nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
-      >
-        <Notice
-          message={notice !== null ? noticeMessage(lang, notice) : null}
-          revision={noticeRevision}
-          onDismiss={() => setNotice(null)}
-        >
-          {previous !== null && (
-            <button type="button" onClick={restorePrevious}>
-              {t('transfer.restorePrevious')}
-            </button>
-          )}
-          {notice?.link !== undefined && (
-            <input
-              className="share-link"
-              type="text"
-              readOnly
-              value={notice.link}
-              aria-label={t('transfer.linkLabel')}
-              onFocus={(event) => event.currentTarget.select()}
+              issues={issues}
+              resolution={resolved}
+              headingRef={headingRef}
+              dispatch={dispatch}
+              stepTitle={stepTitle}
+              onGoToStep={goToStepId}
             />
           )}
-        </Notice>
-        {step !== undefined ? (
-          <StepView
-            catalog={catalog}
-            step={step}
-            chosen={selection.choices[step.id] ?? []}
-            states={states}
-            headingRef={headingRef}
-            onToggle={(optionId) => dispatch({ type: 'toggleOption', stepId: step.id, optionId })}
-            onGoToStep={goToStepId}
-            stepTitle={stepTitle}
-          />
-        ) : (
-          <ProjectStep
-            catalog={catalog}
-            selection={selection}
-            issues={issues}
-            resolution={resolved}
-            headingRef={headingRef}
-            dispatch={dispatch}
-            stepTitle={stepTitle}
-            onGoToStep={goToStepId}
-          />
-        )}
-        <div className="step-actions">
-          <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>
-            {t('nav.back')}
-          </button>
-          {stepIndex < projectIndex && (
-            <button type="button" className="primary" onClick={() => goTo(stepIndex + 1)}>
-              {t('nav.next')}
+          <div className="step-actions">
+            <button type="button" disabled={stepIndex === 0} onClick={() => goTo(stepIndex - 1)}>
+              {t('nav.back')}
             </button>
-          )}
-        </div>
-      </Layout>
+            {stepIndex < projectIndex && (
+              <button type="button" className="primary" onClick={() => goTo(stepIndex + 1)}>
+                {t('nav.next')}
+              </button>
+            )}
+          </div>
+        </Layout>
+      </TodayContext.Provider>
     </LangContext.Provider>
   );
 }
