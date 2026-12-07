@@ -1,0 +1,29 @@
+{
+  "measuredAt": "2026-12-07",
+  "command": "mvnw -B -q test -Psmoke -Denv=dev",
+  "host": "win32-x64, 22 CPUs, Node.js v24.22.3",
+  "basis": {
+    "en": "Duration of the first smoke run (mvnw -B -q test -Psmoke -Denv=dev: compile and smoke tests) of 111 harness combos, grouped by complexity level, on one developer machine with a warm Maven cache. Excludes downloading dependencies, Docker images and browsers; a first build on a new machine takes longer.",
+    "uk": "Тривалість першого smoke-запуску (mvnw -B -q test -Psmoke -Denv=dev: компіляція та smoke-тести) 111 комбінацій harness, згрупована за рівнем складності, на одній машині розробника з прогрітим кешем Maven. Не враховує завантаження залежностей, Docker-образів і браузерів; перша збірка на новій машині триває довше."
+  },
+  "levels": {
+    "lean": {
+      "combos": 7,
+      "minSeconds": 6,
+      "medianSeconds": 8,
+      "maxSeconds": 10
+    },
+    "moderate": {
+      "combos": 100,
+      "minSeconds": 8,
+      "medianSeconds": 18,
+      "maxSeconds": 72
+    },
+    "heavy": {
+      "combos": 4,
+      "minSeconds": 33,
+      "medianSeconds": 67,
+      "maxSeconds": 106
+    }
+  }
+}
