@@ -117,6 +117,8 @@ export interface Step {
    * that requires another option of the same step (an add-on) does not count. Absent: no warning.
    */
   overloadAt?: number;
+  /** What every generated project includes for this step anyway; the wizard lists it read-only (not options). */
+  defaults?: { id: string; title: I18n; summary: I18n }[];
 }
 
 /**
