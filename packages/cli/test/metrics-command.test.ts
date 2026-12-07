@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
-import { httpGithubClient } from '../src/metrics/github.ts';
+import { GithubNotFoundError, httpGithubClient } from '../src/metrics/github.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
@@ -117,14 +117,14 @@ describe('httpGithubClient', () => {
         {
           'https://api.github.com/repos/o/r': {
             status: 200,
-            body: { full_name: 'o/r', html_url: 'https://github.com/o/r', stargazers_count: 12, archived: false, pushed_at: '2026-12-06T23:59:59Z' },
+            body: { full_name: 'o/r', html_url: 'https://github.com/o/r', stargazers_count: 12, archived: false, disabled: true, pushed_at: '2026-12-06T23:59:59Z' },
           },
           'https://api.github.com/repos/o/r/releases/latest': { status: 200, body: { tag_name: 'v2', published_at: '2026-11-02T10:00:00Z' } },
         },
         seen,
       ),
     });
-    expect(await github.repository('o/r')).toEqual({ fullName: 'o/r', url: 'https://github.com/o/r', stars: 12, archived: false, pushedAt: '2026-12-06' });
+    expect(await github.repository('o/r')).toEqual({ fullName: 'o/r', url: 'https://github.com/o/r', stars: 12, archived: false, disabled: true, pushedAt: '2026-12-06' });
     expect(await github.latestRelease('o/r')).toEqual({ tag: 'v2', publishedAt: '2026-11-02' });
     expect(seen.every((s) => s.auth === 'Bearer secret')).toBe(true);
   });
@@ -140,6 +140,7 @@ describe('httpGithubClient', () => {
     }) as typeof fetch;
     const github = httpGithubClient({ fetch: flaky, retryDelayMs: 0 });
     expect(await github.latestRelease('o/r')).toBeNull();
+    await expect(github.repository('o/missing')).rejects.toThrow(GithubNotFoundError);
     await expect(github.repository('o/missing')).rejects.toThrow('GitHub repository o/missing was not found');
     expect((await github.repository('o/flaky')).stars).toBe(1);
     expect(calls).toBe(2);

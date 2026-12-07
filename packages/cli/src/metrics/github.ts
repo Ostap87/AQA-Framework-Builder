@@ -11,8 +11,18 @@ export interface GithubRepository {
   url: string;
   stars: number;
   archived: boolean;
+  /** GitHub disabled the repository (plan 4b); missing in fakes means `false`. */
+  disabled?: boolean;
   /** `YYYY-MM-DD` (UTC). */
   pushedAt: string;
+}
+
+/** `repository()` of a name GitHub does not know (404): a status finding in `fb status`, a failure in `fb metrics`. */
+export class GithubNotFoundError extends Error {
+  constructor(fullName: string) {
+    super(`GitHub repository ${fullName} was not found`);
+    this.name = 'GithubNotFoundError';
+  }
 }
 
 export interface HttpGithubClientOptions {
@@ -82,12 +92,13 @@ export function httpGithubClient(options: HttpGithubClientOptions = {}): GithubC
   return {
     async repository(fullName) {
       const body = await get(`/repos/${fullName}`);
-      if (body === undefined) throw new Error(`GitHub repository ${fullName} was not found`);
+      if (body === undefined) throw new GithubNotFoundError(fullName);
       return {
         fullName: String(body['full_name']),
         url: String(body['html_url']),
         stars: Number(body['stargazers_count']),
         archived: body['archived'] === true,
+        disabled: body['disabled'] === true,
         pushedAt: day(String(body['pushed_at'])),
       };
     },

@@ -6,6 +6,20 @@ export interface MavenClient {
   releasedAt(groupId: string, artifactId: string, version: string): Promise<string | undefined>;
 }
 
+/** POM access for the status check (plan 4b); separate from `MavenClient` so the freshness fakes stay small. */
+export interface PomClient {
+  /** The POM text of one version; `undefined` when Maven Central answers 404. */
+  pom(groupId: string, artifactId: string, version: string): Promise<string | undefined>;
+}
+
+/** The parts of `<distributionManagement><relocation>` a POM gives (missing parts keep the original value). */
+export interface Relocation {
+  groupId?: string;
+  artifactId?: string;
+  version?: string;
+  message?: string;
+}
+
 export interface HttpMavenClientOptions {
   fetch?: typeof fetch;
   baseUrl?: string;
@@ -26,6 +40,27 @@ export function parseMetadataVersions(xml: string): string[] {
   const block = /<versions>([\s\S]*?)<\/versions>/.exec(xml);
   if (block === null) return [];
   return [...block[1]!.matchAll(/<version>\s*([^<\s]+)\s*<\/version>/g)].map((m) => m[1]!);
+}
+
+/** The relocation of a POM (https://maven.apache.org/guides/mini/guide-relocation.html); undefined when it has none. */
+export function parseRelocation(xml: string): Relocation | undefined {
+  const text = xml.replace(/<!--[\s\S]*?-->/g, '');
+  const management = /<distributionManagement>([\s\S]*?)<\/distributionManagement>/.exec(text);
+  if (management === null) return undefined;
+  if (/<relocation\s*\/>/.test(management[1]!)) return {};
+  const block = /<relocation>([\s\S]*?)<\/relocation>/.exec(management[1]!);
+  if (block === null) return undefined;
+  const relocation: Relocation = {};
+  for (const key of ['groupId', 'artifactId', 'version', 'message'] as const) {
+    const value = new RegExp(`<${key}>([\\s\\S]*?)</${key}>`).exec(block[1]!)?.[1]?.trim();
+    if (value !== undefined && value !== '') relocation[key] = value;
+  }
+  return relocation;
+}
+
+/** `groupId:artifactId:version` a relocation points to. */
+export function relocationTarget(groupId: string, artifactId: string, version: string, relocation: Relocation): string {
+  return `${relocation.groupId ?? groupId}:${relocation.artifactId ?? artifactId}:${relocation.version ?? version}`;
 }
 
 /** `Last-Modified` (an HTTP date) → `YYYY-MM-DD` in UTC; undefined when missing or unreadable. */
@@ -50,7 +85,7 @@ function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T>
   };
 }
 
-export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClient {
+export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClient & PomClient {
   const doFetch = options.fetch ?? fetch;
   const baseUrl = options.baseUrl ?? MAVEN_CENTRAL;
   const retries = options.retries ?? 2;
@@ -58,7 +93,8 @@ export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClie
   const limit = limiter(options.concurrency ?? 8);
   const cache = new Map<string, Promise<unknown>>();
 
-  async function request(url: string, method: 'GET' | 'HEAD'): Promise<Response> {
+  /** The response; with `allowNotFound`, a 404 response is returned instead of thrown. */
+  async function request(url: string, method: 'GET' | 'HEAD', allowNotFound = false): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       let response: Response | undefined;
       let failure: unknown;
@@ -70,7 +106,7 @@ export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClie
       const retryable = response === undefined || response.status >= 500;
       if (!retryable || attempt >= retries) {
         if (response === undefined) throw new Error(`${method} ${url}: ${String(failure)}`);
-        if (!response.ok) throw new Error(`${method} ${url}: HTTP ${response.status}`);
+        if (!response.ok && !(allowNotFound && response.status === 404)) throw new Error(`${method} ${url}: HTTP ${response.status}`);
         return response;
       }
       if (retryDelayMs > 0) await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
@@ -94,6 +130,13 @@ export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClie
     releasedAt(groupId, artifactId, version) {
       const url = `${artifactUrl(baseUrl, groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
       return cached(url, async () => httpDateToDay((await request(url, 'HEAD')).headers.get('last-modified')));
+    },
+    pom(groupId, artifactId, version) {
+      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
+      return cached(`GET ${url}`, async () => {
+        const response = await request(url, 'GET', true);
+        return response.status === 404 ? undefined : await response.text();
+      });
     },
   };
 }
