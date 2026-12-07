@@ -23,9 +23,12 @@
 //   and execute at least one test (skipped tests do not count). Without HARNESS_DOCKER it prints that the docker run was skipped.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
+// - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
+//   `node harness/build-times.mjs` turns it into catalog/java/build-time.json).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve as resolvePath } from 'node:path';
+import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
@@ -136,13 +139,15 @@ async function runCombo(name) {
   const fail = (note) => ({ result: 'FAIL', note, logPath });
   const mavenFailure = (maven, run) => fail(maven.error ? String(maven.error) : `Maven exit code ${maven.code} (${run})`);
 
+  const smokeStarted = performance.now();
   const maven = await mvnw(MAVEN_GOALS);
+  const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
   if (maven.code !== 0) return mavenFailure(maven, 'smoke run');
   // Every combo: a smoke run that passes because it ran nothing proves nothing.
   const smoke = executedTests(projectDir);
   if (smoke === 0) return fail('the smoke run executed no tests');
   const counts = [`smoke: ${smoke} tests`];
-  if (expect === undefined) return { result: 'PASS', note: counts.join(', ') };
+  if (expect === undefined) return { result: 'PASS', note: counts.join(', '), smokeSeconds };
 
   if (expect.smokeTestsMin !== undefined && smoke < expect.smokeTestsMin) {
     return fail(`the smoke run executed ${smoke} tests, expected at least ${expect.smokeTestsMin}`);
@@ -190,7 +195,7 @@ async function runCombo(name) {
     if (verify.code !== 0) return mavenFailure(verify, 'verify run');
     counts.push('verify passed');
   }
-  return { result: 'PASS', note: counts.join(', ') };
+  return { result: 'PASS', note: counts.join(', '), smokeSeconds };
 }
 
 /** Problems with a combo's `expect` block; empty when it is absent or valid. */
@@ -297,7 +302,21 @@ async function main() {
   for (const r of rows) {
     console.log(`${r.name.padEnd(width)} | ${r.result.padEnd(6)} | ${r.seconds.padStart(7)}${r.note ? `  ${r.note}` : ''}`);
   }
+  writeTimings(rows);
   return rows.some((r) => r.result === 'FAIL') ? 1 : 0;
+}
+
+/**
+ * Writes `<out>/timings.json`: the duration of the first smoke run (`mvnw -B -q test -Psmoke -Denv=dev`, compile included)
+ * of every passed combo, with the host it ran on. `harness/build-times.mjs` turns it into `catalog/java/build-time.json`.
+ */
+function writeTimings(rows) {
+  const combos = Object.fromEntries(
+    rows.filter((r) => r.result === 'PASS' && r.smokeSeconds !== undefined).map((r) => [r.name, r.smokeSeconds]),
+  );
+  const host = { os: `${process.platform}-${process.arch}`, cpus: availableParallelism(), node: process.version };
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos }, null, 2)}\n`);
 }
 
 process.exitCode = await main();

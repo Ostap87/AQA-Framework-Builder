@@ -54,7 +54,7 @@ describe('fb freshness', () => {
     expect(out.stdout).toContain('Dry run: nothing was written.');
     expect(out.stdout).toMatch(/\| `com\.google\.guava:guava` \| 33\.8\.0-jre \| 33\.8\.1-jre \| 2026-11-01 \|/);
     const report = JSON.parse(readFileSync(json, 'utf8'));
-    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.12', nextCatalogVersion: '2026.12.13' });
+    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.13', nextCatalogVersion: '2026.12.14' });
     expect(report.changedFiles[0]).toBe('catalog.json');
   });
 
@@ -75,10 +75,10 @@ describe('fb freshness', () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-06|"catalogVersion": "2026\.12\.13"/);
+      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-06|"catalogVersion": "2026\.12\.14"/);
     }
     const catalog = await loadCatalogFromDir(dir);
-    expect(catalog.catalogVersion).toBe('2026.12.13');
+    expect(catalog.catalogVersion).toBe('2026.12.14');
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const guavaVersions = catalog.options.flatMap((o) =>
       o.versions.flatMap((v) => v.artifacts.filter((a) => `${a.groupId}:${a.artifactId}` === GUAVA).map((a) => a.version ?? v.version)),
