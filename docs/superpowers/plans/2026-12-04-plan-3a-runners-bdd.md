@@ -25,7 +25,8 @@ Plan 3 in Plan 1's roadmap (all Release-1 catalog breadth + A1/A2/A3/A5/C1) is t
 - **3e (done 2026-12-06):** step 17 — the Version control step (GitHub, GitLab, Bitbucket, Azure Repos), Jenkins in a multi-select CI step and the Code quality step (Spotless, Checkstyle, PMD, SpotBugs, Dependabot, Renovate). Plan: `2026-12-06-plan-3e-vcs-ci-quality.md`.
 - **3e2:** the rest of 17.2 (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity Kotlin DSL, CircleCI, parallel and matrix runs) and SonarQube/SonarCloud (ruling R-P1 of plan 3e).
 - **3f (done 2026-12-06):** wizard features A1 ADRs (`docs/adr/` in the generated project, option `adr` in Patterns), A2 six starters (each a harness combo), A3 comparison table (catalog facts, tier 1), A5 complexity panel, C1 verified-on date and freshness badge. Plan: `2026-12-06-plan-3f-wizard-features.md`.
-- **3f2:** A3 tiers 2 and 3 (GitHub metrics, sourced per-step criteria), C2 weekly G9 bot, a Mobile + API starter, approximate build time (ruling R-P1 of plan 3f).
+- **3f2:** A3 tiers 2 and 3 (GitHub metrics, sourced per-step criteria), a Mobile + API starter, approximate build time (ruling R-P1 of plan 3f). The C2 weekly G9 bot moved to Plan 4.
+- **Plan 4 (catalog freshness bot, C2) done:** `fb freshness` checks catalog versions on Maven Central (G11 holdback, version lines, pins and holds reported); the weekly `catalog-freshness.yml` applies bumps and opens a pull request gated by typecheck, unit tests and the harness. Repository status (archived/deprecated) and GitHub metrics: plan 4b.
 
 Additions accepted 2026-12-04 (from a review of colleagues' framework layouts and tool maps):
 

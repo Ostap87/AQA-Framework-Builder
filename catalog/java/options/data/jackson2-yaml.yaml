@@ -27,6 +27,7 @@ module: core
 versions:
   - label: current
     version: 2.21.9
+    versionLine: "2.21"
     artifacts:
       - groupId: com.fasterxml.jackson.dataformat
         artifactId: jackson-dataformat-yaml

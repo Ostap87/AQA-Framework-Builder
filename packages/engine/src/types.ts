@@ -29,12 +29,26 @@ export interface MavenArtifact {
    * `<properties>` (a POM fragment of the option refers to it); never a `<dependency>` or a `dependencyManagement` entry.
    */
   plugin?: boolean;
+  /**
+   * Freshness-bot metadata (plan 4): why this version must not follow newer releases (e.g. a BOM aligned to what
+   * another library is built on). The bot reports the reason instead of a bump; the generator ignores the field.
+   */
+  versionHold?: string;
+  /**
+   * Freshness-bot metadata (plan 4): the version line (a numeric prefix such as `2.21`) the catalog keeps, e.g. an LTS
+   * line while newer non-LTS lines exist. The bot proposes releases on this line only and reports newer lines.
+   */
+  versionLine?: string;
 }
 
 export interface VersionVariant {
   label: 'current' | 'previous' | 'newer';
   version: string;
   requiresAnyOf?: OptionId[];
+  /** As `MavenArtifact.versionHold`, for the variant's version and the artifacts that inherit it. */
+  versionHold?: string;
+  /** As `MavenArtifact.versionLine`, for the variant's version and the artifacts that inherit it. */
+  versionLine?: string;
   artifacts: MavenArtifact[];
 }
 

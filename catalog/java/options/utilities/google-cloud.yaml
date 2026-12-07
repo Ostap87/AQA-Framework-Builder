@@ -49,6 +49,7 @@ versions:
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
         version: 2.21.9
+        versionLine: "2.21"
         scope: import
         type: pom
       # Selenium brings OpenTelemetry 1.68.0 and Google Cloud 1.67.0; the BOM puts both on the higher one.

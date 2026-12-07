@@ -86,6 +86,8 @@
           "label": { "enum": ["current", "previous", "newer"] },
           "version": { "type": "string", "minLength": 1 },
           "requiresAnyOf": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "versionHold": { "type": "string", "minLength": 1 },
+          "versionLine": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
           "artifacts": {
             "type": "array",
             "items": {
@@ -101,7 +103,9 @@
                 "bomManaged": { "type": "boolean" },
                 "managedOnly": { "type": "boolean" },
                 "annotationProcessor": { "type": "boolean" },
-                "plugin": { "type": "boolean" }
+                "plugin": { "type": "boolean" },
+                "versionHold": { "type": "string", "minLength": 1 },
+                "versionLine": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" }
               }
             }
           }

@@ -8,6 +8,9 @@ import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
+import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
+import type { MavenClient } from './freshness/maven.ts';
+import { UsageError } from './usage-error.ts';
 
 export interface Io {
   stdout: (text: string) => void;
@@ -30,7 +33,8 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [-
   --zip        write a ZIP archive instead of a directory tree
   --catalog    catalog directory (default: catalog/java in the repository)
   --templates  template directory (default: templates/java in the repository)
-`;
+
+${FRESHNESS_USAGE}`;
 
 export function formatIssue(issue: SelectionIssue): string {
   const target =
@@ -43,8 +47,6 @@ export function formatIssue(issue: SelectionIssue): string {
   const fix = issue.fixStep ? ` (fix: ${issue.fixStep})` : '';
   return `[${issue.code}] ${target}${reasons ? `: ${reasons}` : ''}${fix}`;
 }
-
-class UsageError extends Error {}
 
 /** Resolves `path` below `root`; throws if it would land outside. */
 function safeJoin(root: string, path: string): string {
@@ -152,15 +154,30 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   return EXIT_OK;
 }
 
+/** Test seams: a fake Maven Central and a fixed clock for `fb freshness`. */
+export interface RunDeps {
+  mavenClient?: MavenClient;
+  now?: () => Date;
+}
+
 /** Runs the CLI and returns the process exit code (0 ok, 1 error, 2 invalid selection, 64 usage). */
 export async function run(
   argv: string[],
   io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) },
+  deps: RunDeps = {},
 ): Promise<number> {
   try {
     const [command, ...rest] = argv;
-    if (command !== 'generate') throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');
-    return await generateCommand(rest, io);
+    if (command === 'generate') return await generateCommand(rest, io);
+    if (command === 'freshness') {
+      return await freshnessCommand(rest, {
+        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
+        ...(deps.mavenClient === undefined ? {} : { client: deps.mavenClient }),
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        stdout: io.stdout,
+      });
+    }
+    throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');
   } catch (error) {
     if (error instanceof UsageError) {
       io.stderr(`${error.message}\n${USAGE}`);

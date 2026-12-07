@@ -75,6 +75,7 @@ versions:
       - groupId: com.fasterxml.jackson.core
         artifactId: jackson-annotations
         version: "2.21"
+        versionLine: "2.21"
         scope: compile
         managedOnly: true
       - groupId: commons-codec

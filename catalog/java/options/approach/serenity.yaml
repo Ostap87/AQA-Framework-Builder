@@ -72,10 +72,12 @@ versions:
         version: 8.0.4
         scope: import
         type: pom
+        versionHold: The Cucumber line Serenity 5.4.2 is built on; move it only together with Serenity (G9 review).
       # Serenity brings jackson-core; the BOM keeps it on the Jackson line of the jackson2 option (keep both in step).
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
         version: 2.21.9
+        versionLine: "2.21"
         scope: import
         type: pom
       - groupId: net.serenity-bdd

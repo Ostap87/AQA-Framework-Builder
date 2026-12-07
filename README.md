@@ -240,6 +240,31 @@ Local workaround for Windows only: if a long combo name makes the module path ex
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
 
+### Catalog freshness
+
+`fb freshness` checks every catalog artifact with an explicit version against Maven Central and writes a
+report (Markdown by default; `--json <file>` and `--markdown <file>` write files):
+
+```sh
+node packages/cli/src/main.ts freshness                     # dry run: report only
+node packages/cli/src/main.ts freshness --apply             # also edit catalog/java
+node packages/cli/src/main.ts freshness --min-age-days 3 --today 2026-12-06
+```
+
+It proposes the newest release on the catalog's version line (same major; same major.minor when two
+catalog variants share a major, or the line in `versionLine`). It skips pre-releases and holds back releases
+younger than `--min-age-days` (G11). Options that use one artifact move together. Newer major lines,
+`managedOnly` pins, `versionHold` entries and the generator's `PLUGIN_VERSIONS` are reported only.
+`--apply` changes only the version scalars, the `verifiedAt` of the changed options and `catalogVersion`. It
+validates the catalog before writing and lists prose that still names an old version as review notes.
+
+`.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
+changes, it runs typecheck, unit tests and the full harness on Linux, then opens or updates one pull request
+from `bot/catalog-freshness`. A failed check makes the pull request a draft. The bot covers the "current
+versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
+pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
+requests" in the repository settings.
+
 ### Publishing to GitHub Pages
 
 The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
