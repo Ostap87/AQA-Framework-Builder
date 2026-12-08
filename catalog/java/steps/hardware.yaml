@@ -1,0 +1,16 @@
+id: hardware
+order: 9
+title:
+  en: Hardware / QAT
+  uk: Обладнання / QAT
+select: multi
+required: false
+groups:
+  - id: protocols
+    title:
+      en: "Device and field protocols"
+      uk: "Протоколи пристроїв і промислових мереж"
+  - id: instruments
+    title:
+      en: "Instrument links"
+      uk: "Зв'язок із приладами"

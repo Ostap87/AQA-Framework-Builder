@@ -1,0 +1,51 @@
+id: snmp-snmp4j
+step: hardware
+group: protocols
+name: SNMP (SNMP4J)
+summary:
+  en: >-
+    SNMP4J 3.13.2 SNMP v2c manager for network equipment, UPS units, PDUs and embedded agents, plus a generated
+    responder (simulator) over loopback UDP so the QAT smoke tests issue GET requests without a device.
+  uk: >-
+    SNMP v2c-менеджер SNMP4J 3.13.2 для мережевого обладнання, ДБЖ, PDU та вбудованих агентів, а також згенерований
+    відповідач (симулятор) через loopback UDP, тож smoke-тести QAT надсилають GET-запити без пристрою.
+details:
+  en: >-
+    Why chosen: SNMP4J is the established Java SNMP stack (Apache-2.0, a release in November 2026, no runtime
+    dependencies); it covers manager and agent roles in one jar. What is generated: SnmpDevice (GET and GETNEXT of OIDs
+    with community and timeout), SnmpSimulator (an SNMP4J command responder on a loopback UDP port that answers GET and
+    GETNEXT from a table of OIDs, v2c, community public) and a smoke procedure that reads sysDescr and a simulated
+    sensor value with limits. When not: SNMPv3 with users and privacy (SNMP4J supports it, the generated code uses v2c),
+    traps and informs as the main test subject, MIB compilation (snmp4j-agent and SMI are not part of this option), or a
+    device without SNMP.
+  uk: >-
+    Чому обирають: SNMP4J — усталений Java-стек SNMP (Apache-2.0, реліз у листопаді 2026, без runtime-залежностей); він
+    охоплює ролі менеджера й агента в одному jar. Що генерується: SnmpDevice (GET і GETNEXT OID з community й
+    тайм-аутом), SnmpSimulator (command responder SNMP4J на loopback UDP-порту, що відповідає на GET і GETNEXT з таблиці
+    OID, v2c, community public) та smoke-процедура, що читає sysDescr і симульоване значення датчика з межами. Коли не
+    підходить: SNMPv3 з користувачами й шифруванням (SNMP4J його підтримує, згенерований код використовує v2c), trap і
+    inform як основний предмет тестування, компіляція MIB (snmp4j-agent і SMI не входять до цієї опції) або пристрій без
+    SNMP.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 3.13.2
+    artifacts:
+      - groupId: org.snmp4j
+        artifactId: snmp4j
+        scope: compile
+templates:
+  - qat-core
+  - qat-snmp
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/snmp4j/snmp4j/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/snmp4j/snmp4j/3.13.2/snmp4j-3.13.2.pom
+  - https://www.snmp4j.org/
+docsUrl: https://www.snmp4j.org/

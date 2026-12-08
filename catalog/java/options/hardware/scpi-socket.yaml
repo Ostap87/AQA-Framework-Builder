@@ -1,0 +1,54 @@
+id: scpi-socket
+step: hardware
+group: instruments
+name: SCPI over TCP (generated)
+summary:
+  en: >-
+    A generated SCPI client over a raw TCP socket for LAN bench instruments (power supplies, multimeters, oscilloscopes,
+    electronic loads), plus a generated instrument simulator so the QAT smoke tests send *IDN?, MEAS and SOUR commands
+    without an instrument. No library.
+  uk: >-
+    Згенерований SCPI-клієнт через сирий TCP-сокет для мережевих настільних приладів (джерела живлення, мультиметри,
+    осцилографи, електронні навантаження), а також згенерований симулятор приладу, тож smoke-тести QAT надсилають
+    *IDN?, MEAS і SOUR без приладу. Без бібліотеки.
+details:
+  en: >-
+    Why chosen: most LAN instruments accept newline-terminated SCPI commands on a raw TCP port (5025, registered at IANA as
+    scpi-raw, is the usual one; check your instrument's manual), so a socket and a few lines of Java cover them without VISA, while no
+    maintained Java VISA binding is published on Maven Central. What is generated: ScpiInstrument (query, write, error
+    queue check, configurable host, port and timeout), ScpiSimulator (a TCP server on 127.0.0.1 and a free port that
+    answers *IDN?, *RST, SOUR:VOLT, SOUR:VOLT?, MEAS:VOLT:DC? and SYST:ERR? like a programmable power supply) and a
+    smoke procedure that sets a voltage and measures it with limits. When not: GPIB or USBTMC instruments, VXI-11 or
+    HiSLIP only instruments, or a lab standardised on vendor VISA libraries and IVI drivers.
+  uk: >-
+    Чому обирають: більшість мережевих приладів приймає SCPI-команди, завершені символом нового рядка, на сирому
+    TCP-порту (5025, зареєстрований в IANA як scpi-raw, — звичайний; перевірте посібник приладу), тож сокет і кілька рядків Java
+    покривають їх без VISA, а підтримуваної Java-обгортки VISA на Maven Central немає. Що генерується: ScpiInstrument
+    (запит, запис, перевірка черги помилок, налаштовувані хост, порт і тайм-аут), ScpiSimulator (TCP-сервер на
+    127.0.0.1 і вільному порту, що відповідає на *IDN?, *RST, SOUR:VOLT, SOUR:VOLT?, MEAS:VOLT:DC? і SYST:ERR? як
+    програмоване джерело живлення) та smoke-процедура, що встановлює напругу й вимірює її з межами. Коли не підходить:
+    прилади GPIB чи USBTMC, прилади лише з VXI-11 чи HiSLIP або лабораторія, стандартизована на VISA-бібліотеках
+    виробників і драйверах IVI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: Generated code without a library; it is part of your project.
+    uk: Згенерований код без бібліотеки; він є частиною вашого проєкту.
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - qat-core
+  - qat-scpi
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=scpi-raw
+  - https://en.wikipedia.org/wiki/Standard_Commands_for_Programmable_Instruments
+  - https://www.lxistandard.org/
+docsUrl: https://en.wikipedia.org/wiki/Standard_Commands_for_Programmable_Instruments

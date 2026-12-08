@@ -26,6 +26,16 @@
       "pushedAt": "2026-11-29",
       "latestRelease": null
     },
+    "Fazecast/jSerialComm": {
+      "url": "https://github.com/Fazecast/jSerialComm",
+      "stars": 1526,
+      "archived": false,
+      "pushedAt": "2025-11-07",
+      "latestRelease": {
+        "tag": "v2.11.4",
+        "publishedAt": "2025-11-04"
+      }
+    },
     "SeleniumHQ/selenium": {
       "url": "https://github.com/SeleniumHQ/selenium",
       "stars": 34624,
@@ -319,6 +329,16 @@
         "publishedAt": "2026-02-27"
       }
     },
+    "eclipse-milo/milo": {
+      "url": "https://github.com/eclipse-milo/milo",
+      "stars": 1396,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v1.1.8",
+        "publishedAt": "2026-10-06"
+      }
+    },
     "extent-framework/extentreports-java": {
       "url": "https://github.com/extent-framework/extentreports-java",
       "stars": 235,
@@ -437,6 +457,16 @@
       "latestRelease": {
         "tag": "9.2.0.Final",
         "publishedAt": "2026-11-20"
+      }
+    },
+    "hivemq/hivemq-mqtt-client": {
+      "url": "https://github.com/hivemq/hivemq-mqtt-client",
+      "stars": 1134,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "v1.4.2",
+        "publishedAt": "2026-11-03"
       }
     },
     "instancio/instancio": {
@@ -866,6 +896,16 @@
       "latestRelease": {
         "tag": "v7.0.11",
         "publishedAt": "2026-11-19"
+      }
+    },
+    "steveohara/j2mod": {
+      "url": "https://github.com/steveohara/j2mod",
+      "stars": 337,
+      "archived": false,
+      "pushedAt": "2026-09-06",
+      "latestRelease": {
+        "tag": "v3.4.0",
+        "publishedAt": "2026-09-06"
       }
     },
     "testcontainers/testcontainers-java": {

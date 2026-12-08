@@ -1,0 +1,86 @@
+id: mqtt-hivemq
+step: hardware
+group: protocols
+name: MQTT (HiveMQ MQTT Client)
+summary:
+  en: >-
+    HiveMQ MQTT Client 1.4.2 for IoT devices and gateways that publish telemetry and take commands over MQTT 3.1.1,
+    plus a generated in-process MQTT broker (simulator) so the QAT smoke tests publish and subscribe without a broker
+    install.
+  uk: >-
+    HiveMQ MQTT Client 1.4.2 для IoT-пристроїв і шлюзів, що публікують телеметрію й отримують команди через MQTT 3.1.1,
+    а також згенерований вбудований MQTT-брокер (симулятор), тож smoke-тести QAT публікують і підписуються без
+    встановлення брокера.
+details:
+  en: >-
+    Why chosen: HiveMQ MQTT Client is the actively released Apache-2.0 Java client for MQTT 3.1.1 and 5 (1.4.2 in
+    November 2026), while Eclipse Paho's last Central release is from 2020. What is generated: MqttDevice (connect,
+    publish, subscribe, await a message with a timeout), MqttSimulator (a minimal MQTT 3.1.1 broker in plain Java on
+    127.0.0.1 and a free port: CONNECT, SUBSCRIBE with + and # wildcards, PUBLISH at QoS 0 and 1, PINGREQ, DISCONNECT; no
+    retained messages, persistent sessions or TLS) and a smoke procedure where a simulated sensor publishes and the
+    test measures the payload with limits. The client runs on Netty: the POM imports netty-bom 4.2.19.Final (the line
+    of the Azure SDK option) and pins reactive-streams 1.0.4 and org.jetbrains:annotations 26.1.0. When not: a real
+    broker is part of what you test (use Testcontainers with Mosquitto or HiveMQ instead of the simulator), MQTT over
+    WebSockets or TLS client certificates are required (the client supports them, the simulator does not), or the
+    project uses the AWS or Google Cloud SDK option (they bring Netty 4.1).
+  uk: >-
+    Чому обирають: HiveMQ MQTT Client — Java-клієнт MQTT 3.1.1 і 5 під Apache-2.0 з регулярними релізами (1.4.2 у
+    листопаді 2026), тоді як останній реліз Eclipse Paho на Central — 2020 року. Що генерується: MqttDevice
+    (підключення, публікація, підписка, очікування повідомлення з тайм-аутом), MqttSimulator (мінімальний MQTT
+    3.1.1-брокер на чистій Java на 127.0.0.1 і вільному порту: CONNECT, SUBSCRIBE з шаблонами + і #, PUBLISH з QoS 0 і
+    1, PINGREQ, DISCONNECT; без retained-повідомлень, сталих сесій і TLS) та smoke-процедура, де симульований датчик
+    публікує, а тест вимірює payload з межами. Клієнт працює на Netty: POM імпортує netty-bom 4.2.19.Final (лінію опції
+    Azure SDK) і фіксує reactive-streams 1.0.4 та org.jetbrains:annotations 26.1.0. Коли не підходить: справжній брокер
+    є частиною того, що ви тестуєте (замість симулятора використайте Testcontainers з Mosquitto чи HiveMQ), потрібні MQTT
+    через WebSockets або клієнтські TLS-сертифікати (клієнт їх підтримує, симулятор — ні), або проєкт використовує опцію
+    AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [aws-sdk, google-cloud]
+    reason:
+      en: The HiveMQ client runs on the Netty 4.2 line (netty-bom 4.2.19.Final); the AWS and Google Cloud SDKs bring Netty 4.1.
+      uk: Клієнт HiveMQ працює на лінії Netty 4.2 (netty-bom 4.2.19.Final); AWS і Google Cloud SDK приносять Netty 4.1.
+    fixStep: utilities
+    alternatives: [azure-sdk, minio]
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 1.4.2
+    artifacts:
+      # The client is built on Netty 4.1.140; it runs on the 4.2.19 line the Azure SDK option imports (one Netty line per project).
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.2.19.Final
+        scope: import
+        type: pom
+      - groupId: com.hivemq
+        artifactId: hivemq-mqtt-client
+        scope: compile
+      # The client asks for reactive-streams 1.0.4 and RxJava 2.2.21 for 1.0.3.
+      - groupId: org.reactivestreams
+        artifactId: reactive-streams
+        version: 1.0.4
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains
+        artifactId: annotations
+        version: 26.1.0
+        scope: compile
+        managedOnly: true
+templates:
+  - qat-core
+  - qat-mqtt
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/hivemq/hivemq-mqtt-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/hivemq/hivemq-mqtt-client/1.4.2/hivemq-mqtt-client-1.4.2.pom
+  - https://github.com/hivemq/hivemq-mqtt-client
+  - https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
+docsUrl: https://github.com/hivemq/hivemq-mqtt-client#readme
+githubRepo: hivemq/hivemq-mqtt-client

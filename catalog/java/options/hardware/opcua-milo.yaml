@@ -1,0 +1,101 @@
+id: opcua-milo
+step: hardware
+group: protocols
+name: OPC UA (Eclipse Milo)
+summary:
+  en: >-
+    Eclipse Milo 1.1.8 OPC UA client for PLCs, controllers and SCADA gateways, plus an in-process Milo OPC UA server
+    (simulator) so the QAT smoke tests browse, read and write variables over opc.tcp on loopback without hardware.
+  uk: >-
+    OPC UA-клієнт Eclipse Milo 1.1.8 для ПЛК, контролерів і SCADA-шлюзів, а також вбудований OPC UA-сервер Milo
+    (симулятор), тож smoke-тести QAT читають і записують змінні через opc.tcp на loopback без обладнання.
+details:
+  en: >-
+    Why chosen: Eclipse Milo is the open-source Java OPC UA stack with client and server SDKs (EPL-2.0, active
+    repository); the 1.x line (1.1.8, October 2026) replaced the 0.6 line the research looked at, and 1.2.0 is still a
+    release candidate. What is generated: OpcUaDevice (connect to an endpoint URL, read and write a variable by
+    namespace URI and identifier), OpcUaSimulator (a Milo server on 127.0.0.1 and a free port with security policy None,
+    anonymous access and a namespace of simulated variables) and a smoke procedure that writes a set point and measures
+    it back with limits. The POM imports netty-bom 4.2.19.Final (Milo is built on Netty 4.1.138) and pins Bouncy Castle
+    1.87 (the line of the Bouncy Castle and MinIO options), jspecify 1.0.1 and slf4j-api 2.0.20. When not: you need
+    secured endpoints with certificates in the simulator (the client supports them; the generated server does not), OPC
+    UA PubSub, or the project uses the AWS or Google Cloud SDK option (they bring Netty 4.1).
+  uk: >-
+    Чому обирають: Eclipse Milo — відкритий Java-стек OPC UA з SDK клієнта й сервера (EPL-2.0, активний репозиторій);
+    лінія 1.x (1.1.8, жовтень 2026) замінила лінію 0.6, яку розглядало дослідження, а 1.2.0 поки реліз-кандидат. Що
+    генерується: OpcUaDevice (підключення до endpoint URL, читання й запис змінної за URI простору імен та
+    ідентифікатором), OpcUaSimulator (сервер Milo на 127.0.0.1 і вільному порту з політикою безпеки None, анонімним
+    доступом і простором імен симульованих змінних) та smoke-процедура, що записує уставку й вимірює її з межами. POM
+    імпортує netty-bom 4.2.19.Final (Milo побудовано на Netty 4.1.138) і фіксує Bouncy Castle 1.87 (лінію опцій Bouncy
+    Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не підходить: потрібні захищені endpoint-и із
+    сертифікатами в симуляторі (клієнт їх підтримує, згенерований сервер — ні), OPC UA PubSub, або проєкт використовує
+    опцію AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0
+constraints:
+  - type: conflictsWith
+    options: [aws-sdk, google-cloud]
+    reason:
+      en: Milo runs on the Netty 4.2 line (netty-bom 4.2.19.Final); the AWS and Google Cloud SDKs bring Netty 4.1.
+      uk: Milo працює на лінії Netty 4.2 (netty-bom 4.2.19.Final); AWS і Google Cloud SDK приносять Netty 4.1.
+    fixStep: utilities
+    alternatives: [azure-sdk, minio]
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 1.1.8
+    artifacts:
+      # Milo is built on Netty 4.1.138; it runs on the 4.2.19 line the Azure SDK option imports (one Netty line per project).
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.2.19.Final
+        scope: import
+        type: pom
+      - groupId: org.eclipse.milo
+        artifactId: milo-sdk-client
+        scope: compile
+      # The simulator (src/main of the hardware library) is an OPC UA server.
+      - groupId: org.eclipse.milo
+        artifactId: milo-sdk-server
+        scope: compile
+      # Milo asks for Bouncy Castle 1.86; the Bouncy Castle and MinIO options use 1.87.
+      - groupId: org.bouncycastle
+        artifactId: bcprov-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+      - groupId: org.bouncycastle
+        artifactId: bcpkix-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+      - groupId: org.bouncycastle
+        artifactId: bcutil-jdk18on
+        version: "1.87"
+        scope: compile
+        managedOnly: true
+      - groupId: org.jspecify
+        artifactId: jspecify
+        version: 1.0.1
+        scope: compile
+        managedOnly: true
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - qat-core
+  - qat-opcua
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/eclipse/milo/milo-sdk-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/eclipse/milo/milo/1.1.8/milo-1.1.8.pom
+  - https://repo1.maven.org/maven2/org/eclipse/milo/milo-sdk-server/1.1.8/milo-sdk-server-1.1.8.pom
+  - https://github.com/eclipse-milo/milo
+docsUrl: https://github.com/eclipse-milo/milo#readme
+githubRepo: eclipse-milo/milo
