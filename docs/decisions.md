@@ -77,6 +77,7 @@
 - За замовчуванням: **Appium 3 + java-client 10** (потребує Selenium ≥ 4.35 — зв'язок із кроком 4, G8).
 - Альтернативи: **Appium 2 + java-client 9** (попередня, G11; новіші iOS-драйвери вимагають Appium 3), **Espresso** (лише Android, потрібен код застосунку).
 - Додатково: Selenide-Appium (якщо обрано Selenide; підтримку перевірити в G9).
+- **Стан (план 3g):** крок «Mobile» (`mobile`, порядок 6, після «Браузерів»): Appium Android (UiAutomator2) і iOS (XCUITest) на **java-client 11.1.0** (Selenium ≥ 4.50; каталог — 4.54.0), хмари BrowserStack і Sauce Labs як набори capabilities. java-client 10 і Appium 2 не пропонуються, Espresso й Selenide-Appium відкладено (R-P1, R-P3 плану 3g).
 - Не Java → не пропонуються: XCUITest (Swift), Maestro, Detox.
 - iOS запускається лише на macOS + Xcode; на Windows — через хмарні ферми (крок 17). README попереджає про це.
 
@@ -195,7 +196,7 @@
 - Критерій якості: `.\mvnw.cmd test -Psmoke -Denv=dev` проходить одразу на прикладах (з WireMock).
 
 > Примітка: номери кроків після 14 зсунулися (додано крок 15). Посилання вище: «CI secrets — крок 16» → тепер **17**; «інфраструктура / хмарні ферми / сервер ReportPortal — крок 17» → тепер **18**.
-- Генератор: `MobileDriverFactory`, capabilities у `src/test/resources/mobile/` (android/ios), базовий mobile page object (`@AndroidFindBy` / `@iOSXCUITFindBy`).
+- Генератор: `MobileDriverFactory`, capabilities у `src/test/resources/mobile/` (android/ios), базовий mobile page object (`@AndroidFindBy` / `@iOSXCUITFindBy`). **План 3g:** capabilities — у `src/main/resources/mobile/` бібліотеки `framework-mobile` (R-P10 плану 3g).
 
 ## Результати G9 (2026-12-03)
 
@@ -597,6 +598,26 @@
   Smoke-лічильники наявних комбо не змінилися. Під час локальної перевірки знайдено й виправлено подвоєний блок Sonar у Jenkinsfile з матрицею. Повний harness на `2ec0a16` (пізніші коміти — лише документація) з реальними JDK 17/21/25 і `HARNESS_REQUIRE_ALL=1`: 114 PASS, 0 SKIP, 0 FAIL — трьома частинами (67 + 33 + 14). Посеред прогону `*.github.io` став недоступним з робочої машини, і WebDriverManager не зміг дізнатися версію chromedriver (тайм-аути `googlechromelabs.github.io`) у двох комбінаціях; прогін зупинено, а решту комбінацій із WebDriverManager перезапущено з `WDM_CHROMEDRIVERVERSION`, закріпленим на драйвер із кешу (лише середовище harness, проєкт не змінювався). `npm test` — 1553 тести; `npm run typecheck` — без помилок; e2e — 45/45; CI у PR — зелений.
 - ✅ Старі збережені вибори: id опцій не змінилися; файли CI без кроку «Браузери» такі самі. Java-код web-проєктів отримує перемикач `browser.name` (за замовчуванням `chrome`), а `serenity.conf` — розділи `environments`.
 
+**Повторна перевірка (2026-12-08, план 3g: крок Mobile і набір «Mobile + API»)**
+
+План — `docs/superpowers/plans/2026-12-08-plan-3g-mobile-appium.md`, дослідження з усіма джерелами — `docs/research/2026-12-08-plan-3g-mobile-appium.md`. Джерела: Maven Central (`maven-metadata.xml` і POM `io.appium:java-client`), README, changelog і код java-client, документація Appium (UiAutomator2, XCUITest, вимоги Node), BrowserStack App Automate і Sauce Labs (W3C-розширення capabilities). Нова бібліотека — java-client 11.1.0. `catalogVersion` — `2026.12.15`.
+- ✅ **Рішення R-P1:** обсяг 3g — Appium Android і iOS, два хмарні набори capabilities, smoke без пристрою, позначений тест на пристрої й набір «Mobile + API». Відкладено: запуск на пристрої чи емуляторі в CI (потрібні KVM або macOS-ранери), Espresso, Flutter, Selenide-Appium, serenity-appium, iOS на macOS CI, AWS Device Farm і Firebase Test Lab, LambdaTest/TestMu AI (факти НЕ ПЕРЕВІРЕНО), кроки Cucumber для мобільних тестів, BrowserStack SDK. Ціна помилки: окремий план на кожен пункт.
+- ✅ **Рішення R-P2:** окремий крок «Mobile» (кілька варіантів, порядок 6) між «Браузерами» й API, як у специфікації; наступні кроки зсунулися на один. За замовчуванням нічого не обрано, тож старі вибори дають ті самі файли. Ціна помилки: перенесення чотирьох опцій.
+- ✅ **Рішення R-P3:** одна лінія java-client — 11.1.0 (`current`); 10.1.1 не пропонується, бо 11.0.0 змінив API, а шаблони написано під 11. Опції імпортують `selenium-bom` 4.54.0 (одна версія з опціями Selenium, Selenide і Serenity — перевіряє тест каталогу) і закріплюють `error_prone_annotations` 2.53.0 (`managedOnly`) для збіжності залежностей. Властивість pom — `java-client.version`. Ціна помилки: варіант на кожну лінію.
+- ✅ **Рішення R-P4:** нові типи модулів `mobile` і `tests-mobile`: у мультимодульному проєкті — `framework/framework-mobile` і тестовий модуль `mobile-tests`; в одномодульному — один модуль. Mobile + Web не додає модуль e2e. Ціна помилки: зміна розміщення.
+- ✅ **Рішення R-P5:** smoke без пристрою, тест на пристрої позначено.
+  - `MobileSetupSmokeTest` (smoke) перевіряє завантаження конфігурації, capabilities для кожної платформи, хмарні блоки з фальшивими обліковими даними, помилки без `APPIUM_URL` і з невідомою платформою, зв'язування екранів через декоратор полів Appium на фальшивому драйвері (`java.lang.reflect.Proxy`). Сесію не відкриває.
+  - `MobileSessionDeviceTest` (тег/група `mobile`) відкриває сесію. Surefire виключає групу `mobile` за замовчуванням, тож ні `-Psmoke`, ні звичайний прогін його не виконують; профіль `-Pmobile` запускає лише його, а без `APPIUM_URL` він пропускається.
+  - **Що НЕ запускається:** жодної сесії Appium, емулятора, симулятора чи пристрою ні в CI, ні в harness. Harness перевіряє, що тест на пристрої виключено зі smoke і звичайного прогону та що під `-Pmobile` він звітується як пропущений.
+  - Ціна помилки: перший реальний прогін може виявити проблеми capabilities, яких фальшивий драйвер не бачить.
+- ✅ **Рішення R-P6:** хмари без бібліотек: з `mobile.cloud=browserstack|sauce-labs` capabilities отримують `bstack:options` чи `sauce:options` з обліковими даними лише зі змінних середовища (`BROWSERSTACK_USERNAME`/`BROWSERSTACK_ACCESS_KEY`, `SAUCE_USERNAME`/`SAUCE_ACCESS_KEY`; без них — зрозуміла помилка). За замовчуванням `mobile.cloud=none`. URL хаба не генерується (URL BrowserStack — НЕ ПЕРЕВІРЕНО), його задає `APPIUM_URL`. Кожна хмара вимагає платформу (`requiresAnyOf`, `fixStep: mobile`); дві хмари конфліктують. Ціна помилки: правка одного шаблону.
+- ✅ **Рішення R-P7:** Serenity конфліктує з опціями Appium (`fixStep: approach`); з Cucumber генерується шар Appium, але без мобільних тестів і кроків. Ціна помилки: вимкнена картка чи додаткові шаблони.
+- ✅ **Рішення R-P8:** сервер Appium — користувача: проєкт не встановлює Node, Appium чи драйвери; README наводить команди й вимоги Node (Appium 3: `^20.19.0 || ^22.12.0 || >=24.0.0`). java-client 11 із сервером Appium 4 — НЕ ПЕРЕВІРЕНО. Ціна помилки: текст README.
+- ✅ **Рішення R-P9:** набір «Mobile + API» (`mobile-api`, порядок 6): Java 21, JUnit 6, classic, без web, Appium Android, REST Assured, AssertJ, SLF4J + Logback, ADR, GitHub, GitHub Actions, мультимодульний; дорівнює комбо harness `mobile-android-api-junit6-multi`. Ціна помилки: дані набору.
+- ✅ **Рішення R-P10:** ключ `mobile.platform.name` (не `mobile.platform`: у HOCON він конфліктував би з `mobile.platform.version`, як `browser.name` у 3e3). Додаткові capabilities — у `mobile/<платформа>.properties` у `src/main/resources` бібліотеки (не `src/test/resources`, як планувалося), бо `MobileCapabilities` живе в модулі бібліотеки. Ключі без префікса `appium:` (у `.properties` двокрапка — роздільник). Ціна помилки: перенесення файлів.
+- 🔵 Нові комбо: `mobile-android-api-junit6-multi` (набір; 49 smoke), `mobile-ios-sauce-quality-junit5-java17-single` (JDK 17, Sauce Labs, перевірки коду; 31 smoke, verify), `mobile-android-ios-browserstack-db-testng-single` (TestNG, обидві платформи, BrowserStack, БД; 36 smoke, verify). У кожному прогін `-Pmobile` звітує тест на пристрої й виконує 0 тестів. Smoke-лічильники наявних комбо не змінилися. HARNESS_RESULT
+- ✅ Старі збережені вибори: id опцій не змінилися; без опцій кроку «Mobile» файли ті самі.
+
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -700,7 +721,7 @@
 - **Пороги складності суб'єктивні**: Lean ≤ 20, Moderate ≤ 45 калібровано на комбо harness, а не на даних користувачів; «приблизний час збирання» з'явився в плані 3f2 (R-P4).
 - **Свіжість — за датою браузера**: неправильний годинник користувача дає хибну позначку; 90 днів — ритм G11, а не виміряна швидкість застарівання. Майстер каталог не оновлює; щотижневий бот версій C2 — план 4.
 - ~~**Порівняння — лише факти каталогу** (рівень 1)~~ — рівні 2 і 3 (метрики GitHub, джерельні критерії) додано в плані 3f2.
-- **Набори не мають «Mobile + API»** (немає кроку Mobile; план 3g, R-P1 плану 3f2); необов'язкові кроки, яких набір не називає, лишаються порожніми.
+- ~~**Набори не мають «Mobile + API»**~~ — додано в плані 3g (R-P9). Необов'язкові кроки, яких набір не називає, лишаються порожніми.
 
 ## Відкладені відомі обмеження (план 4)
 
@@ -740,7 +761,7 @@
 - **Останній реліз — лише релізи GitHub**: монорепозиторії (Azure SDK for Java) показують тег іншого пакета; бібліотеки без релізів GitHub (напр. `jackson-databind`) показують «No GitHub releases», хоча версії є на Maven Central.
 - **Критерії лише для трьох кроків** (раннер, web, звіти, R-P3); значення взято з документації, не з власних вимірювань. Критерії інших кроків не плануються окремим планом.
 - **Час збирання виміряно на одній машині Windows** (win32-x64, 22 CPU) з прогрітим кешем Maven; під час прогону паралельно працювали юніт-тести, тож числа трохи завищені. Перша збірка на новій машині (завантаження залежностей, браузерів, образів Docker) значно довша. Рівень складності — з R-P8 плану 3f, тож у межах рівня розкид великий.
-- **Набору «Mobile + API» немає** — план 3g (R-P1).
+- ~~**Набору «Mobile + API» немає**~~ — додано в плані 3g (R-P9).
 
 ## Відкладені відомі обмеження (план 4b)
 
@@ -760,3 +781,11 @@
 - **Serenity займає системну властивість `environment`** (R-P9): власні `environments` Serenity в `serenity.conf` разом із вибором браузера потребують ручного злиття розділів.
 - **Увесь набір тестів у кожній клітинці** (R-P1): API-тести повторюються для кожного браузера; запуск лише UI-тестів — окреме покращення.
 - **Гріди й хмарні ферми браузерів** (Selenium Grid, BrowserStack, Sauce Labs) і Safari на macOS — поза обсягом (R-P1).
+
+## Відкладені відомі обмеження (план 3g)
+
+- **Жодна сесія Appium не відкривалася** (R-P5): ні емулятора, ні симулятора, ні пристрою, ні хмари; smoke перевіряє лише конфігурацію, capabilities і зв'язування екранів на фальшивому драйвері. Згенерований CI не запускає тести на пристрої.
+- **iOS лише на macOS із Xcode**; на Windows і Linux — лише через хмару. Запуск XCUITest не перевірявся.
+- **java-client 11 і Appium 4** — НЕ ПЕРЕВІРЕНО (R-P8); URL хаба BrowserStack App Automate — НЕ ПЕРЕВІРЕНО (R-P6).
+- **Cucumber отримує лише шар Appium** — без мобільних сценаріїв і кроків; Serenity з Appium недоступний (R-P7).
+- **Одна лінія java-client** (11.1.0, R-P3); Espresso, Flutter, Selenide-Appium, serenity-appium, AWS Device Farm, Firebase Test Lab, LambdaTest/TestMu AI — поза обсягом (R-P1).

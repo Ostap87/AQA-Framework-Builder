@@ -240,3 +240,16 @@
 | `webkit` | n/a | лише Playwright (`conflictsWith [selenium, selenide]`); BSD-2-Clause |
 
 Кожен браузер вимагає web-рушія (`fixStep: web`). Smoke з небазовим браузером пройшли локально для кожного рушія; жоден конвеєр із матрицею не запускався на своєму сервісі.
+
+## План 3g: Mobile (Appium) (перевірка 2026-12-08)
+
+Джерело: Maven Central (`maven-metadata.xml` і POM `io.appium:java-client`), README і changelog java-client, документація Appium (драйвери UiAutomator2 і XCUITest, вимоги Node), документація BrowserStack App Automate і Sauce Labs (`bstack:options`, `sauce:options`); докладно — у розділі «Повторна перевірка (2026-12-08, план 3g …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-08-plan-3g-mobile-appium.md`. Новий крок «Mobile» (`mobile`, порядок 6); `catalogVersion` — `2026.12.15`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `appium-android` | java-client 11.1.0 | Maven Central (опубліковано 2026-11-30, поза притримкою G11); потребує `selenium-api` [4.50.0, 5.0) — опція імпортує `selenium-bom` 4.54.0; `error_prone_annotations` 2.53.0 закріплено (`managedOnly`) для збіжності залежностей; Apache-2.0 |
+| `appium-ios` | java-client 11.1.0 | те саме; XCUITest потребує macOS і Xcode (запуск не перевірявся) |
+| `browserstack` | n/a | лише `bstack:options` (`userName`, `accessKey` зі змінних середовища); URL хаба App Automate — НЕ ПЕРЕВІРЕНО; платний |
+| `sauce-labs` | n/a | лише `sauce:options` (`username`, `accessKey` зі змінних середовища); платний |
+
+java-client 10.x більше не пропонується (R-P3 плану 3g): 11.0.0 змінив API. Сервер Appium 4 з java-client 11 — НЕ ПЕРЕВІРЕНО. Жодна сесія Appium не відкривалася: smoke перевіряє конфігурацію, capabilities і зв'язування екранів без пристрою.
