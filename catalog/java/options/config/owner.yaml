@@ -59,3 +59,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/aeonbits/owner/owner/1.0.12/owner-1.0.12.pom
   - https://api.github.com/repos/matteobaccan/owner
 docsUrl: http://owner.aeonbits.org/
+githubRepo: matteobaccan/owner

@@ -115,7 +115,34 @@
     "templates": { "type": "array", "items": { "type": "string", "minLength": 1 } },
     "verifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "sourceUrls": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
-    "docsUrl": { "type": "string", "minLength": 1 }
+    "docsUrl": { "type": "string", "minLength": 1 },
+    "githubRepo": {
+      "description": "Plan 3f2 (A3 tier 2): the GitHub repository owner/name; its metrics are in metrics.json.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "criteria": {
+      "description": "Plan 3f2 (A3 tier 3): values of the step's comparison criteria, keyed by criterion id.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "source", "verifiedAt"],
+        "properties": {
+          "value": {
+            "anyOf": [
+              { "type": "boolean" },
+              { "type": "number" },
+              { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              { "$ref": "#/$defs/i18n" }
+            ]
+          },
+          "note": { "$ref": "#/$defs/i18n" },
+          "source": { "type": "string", "pattern": "^https://" },
+          "verifiedAt": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+        }
+      }
+    }
   },
   "$defs": {
     "i18n": {

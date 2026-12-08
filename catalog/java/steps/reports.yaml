@@ -6,3 +6,14 @@ title:
 select: multi
 required: false
 overloadAt: 3
+criteria:
+  - id: serverNeeded
+    label:
+      en: Needs a server
+      uk: Потрібен сервер
+    kind: boolean
+  - id: output
+    label:
+      en: Report output
+      uk: Результат звіту
+    kind: text

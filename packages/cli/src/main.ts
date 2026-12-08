@@ -10,6 +10,8 @@ import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
 import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
 import type { MavenClient } from './freshness/maven.ts';
+import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
+import type { GithubClient } from './metrics/github.ts';
 import { UsageError } from './usage-error.ts';
 
 export interface Io {
@@ -34,7 +36,8 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [-
   --catalog    catalog directory (default: catalog/java in the repository)
   --templates  template directory (default: templates/java in the repository)
 
-${FRESHNESS_USAGE}`;
+${FRESHNESS_USAGE}
+${METRICS_USAGE}`;
 
 export function formatIssue(issue: SelectionIssue): string {
   const target =
@@ -154,9 +157,11 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   return EXIT_OK;
 }
 
-/** Test seams: a fake Maven Central and a fixed clock for `fb freshness`. */
+/** Test seams: a fake Maven Central, a fake GitHub and a fixed clock for `fb freshness` and `fb metrics`. */
 export interface RunDeps {
   mavenClient?: MavenClient;
+  githubClient?: GithubClient;
+  env?: Record<string, string | undefined>;
   now?: () => Date;
 }
 
@@ -174,6 +179,15 @@ export async function run(
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.mavenClient === undefined ? {} : { client: deps.mavenClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
+        stdout: io.stdout,
+      });
+    }
+    if (command === 'metrics') {
+      return await metricsCommand(rest, {
+        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
+        ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
       });
     }

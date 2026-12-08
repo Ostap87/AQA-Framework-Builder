@@ -48,3 +48,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/glassfish/expressly/expressly/maven-metadata.xml
   - https://docs.jboss.org/hibernate/validator/9.2/reference/en-US/html_single/
 docsUrl: https://hibernate.org/validator/documentation/
+githubRepo: hibernate/hibernate-validator

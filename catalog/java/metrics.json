@@ -1,0 +1,912 @@
+{
+  "collectedAt": "2026-12-07",
+  "source": "https://docs.github.com/en/rest/repos/repos#get-a-repository",
+  "repositories": {
+    "Azure/azure-sdk-for-java": {
+      "url": "https://github.com/Azure/azure-sdk-for-java",
+      "stars": 2564,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "com.azure+azure-core-serializer-json-jackson_1.7.1",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "FasterXML/jackson-databind": {
+      "url": "https://github.com/FasterXML/jackson-databind",
+      "stars": 3755,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "FasterXML/jackson-dataformats-text": {
+      "url": "https://github.com/FasterXML/jackson-dataformats-text",
+      "stars": 455,
+      "archived": false,
+      "pushedAt": "2026-11-29",
+      "latestRelease": null
+    },
+    "SeleniumHQ/selenium": {
+      "url": "https://github.com/SeleniumHQ/selenium",
+      "stars": 34624,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "selenium-4.54.0",
+        "publishedAt": "2026-11-23"
+      }
+    },
+    "SonarSource/sonar-scanner-maven": {
+      "url": "https://github.com/SonarSource/sonar-scanner-maven",
+      "stars": 168,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "5.9.0.7382",
+        "publishedAt": "2026-11-16"
+      }
+    },
+    "Xray-App/xray-junit-extensions": {
+      "url": "https://github.com/Xray-App/xray-junit-extensions",
+      "stars": 19,
+      "archived": false,
+      "pushedAt": "2026-10-15",
+      "latestRelease": {
+        "tag": "1.1.0",
+        "publishedAt": "2026-10-15"
+      }
+    },
+    "adr/madr": {
+      "url": "https://github.com/adr/madr",
+      "stars": 2702,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "4.0.0",
+        "publishedAt": "2024-09-17"
+      }
+    },
+    "allure-framework/allure-java": {
+      "url": "https://github.com/allure-framework/allure-java",
+      "stars": 388,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "3.2.0",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "allure-framework/allure3": {
+      "url": "https://github.com/allure-framework/allure3",
+      "stars": 473,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v3.33.0",
+        "publishedAt": "2026-11-05"
+      }
+    },
+    "allure-framework/allurectl": {
+      "url": "https://github.com/allure-framework/allurectl",
+      "stars": 35,
+      "archived": false,
+      "pushedAt": "2026-12-02",
+      "latestRelease": {
+        "tag": "2.24.3",
+        "publishedAt": "2026-11-19"
+      }
+    },
+    "anshooarora/chaintest": {
+      "url": "https://github.com/anshooarora/chaintest",
+      "stars": 38,
+      "archived": false,
+      "pushedAt": "2025-03-28",
+      "latestRelease": {
+        "tag": "chaintest-core-java-1.0.12",
+        "publishedAt": "2025-03-28"
+      }
+    },
+    "apache/commons-csv": {
+      "url": "https://github.com/apache/commons-csv",
+      "stars": 420,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": null
+    },
+    "apache/commons-io": {
+      "url": "https://github.com/apache/commons-io",
+      "stars": 1087,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": null
+    },
+    "apache/commons-lang": {
+      "url": "https://github.com/apache/commons-lang",
+      "stars": 3019,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "apache/commons-text": {
+      "url": "https://github.com/apache/commons-text",
+      "stars": 381,
+      "archived": false,
+      "pushedAt": "2026-11-30",
+      "latestRelease": null
+    },
+    "apache/logging-log4j2": {
+      "url": "https://github.com/apache/logging-log4j2",
+      "stars": 3643,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "rel/2.26.1",
+        "publishedAt": "2026-07-02"
+      }
+    },
+    "apache/maven-surefire": {
+      "url": "https://github.com/apache/maven-surefire",
+      "stars": 466,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "surefire-3.6.1",
+        "publishedAt": "2026-10-26"
+      }
+    },
+    "apache/pdfbox": {
+      "url": "https://github.com/apache/pdfbox",
+      "stars": 3146,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "apache/poi": {
+      "url": "https://github.com/apache/poi",
+      "stars": 2294,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": null
+    },
+    "assertj/assertj": {
+      "url": "https://github.com/assertj/assertj",
+      "stars": 2850,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "assertj-build-3.27.7",
+        "publishedAt": "2026-01-24"
+      }
+    },
+    "awaitility/awaitility": {
+      "url": "https://github.com/awaitility/awaitility",
+      "stars": 4037,
+      "archived": false,
+      "pushedAt": "2026-11-30",
+      "latestRelease": null
+    },
+    "aws/aws-sdk-java-v2": {
+      "url": "https://github.com/aws/aws-sdk-java-v2",
+      "stars": 2635,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "2.60.0",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "bcgit/bc-java": {
+      "url": "https://github.com/bcgit/bc-java",
+      "stars": 2718,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": null
+    },
+    "bonigarcia/selenium-jupiter": {
+      "url": "https://github.com/bonigarcia/selenium-jupiter",
+      "stars": 236,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "selenium-jupiter-6.3.2",
+        "publishedAt": "2026-04-24"
+      }
+    },
+    "bonigarcia/webdrivermanager": {
+      "url": "https://github.com/bonigarcia/webdrivermanager",
+      "stars": 2686,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "webdrivermanager-6.4.1",
+        "publishedAt": "2026-11-30"
+      }
+    },
+    "brettwooldridge/HikariCP": {
+      "url": "https://github.com/brettwooldridge/HikariCP",
+      "stars": 21260,
+      "archived": false,
+      "pushedAt": "2026-06-14",
+      "latestRelease": null
+    },
+    "cdimascio/dotenv-java": {
+      "url": "https://github.com/cdimascio/dotenv-java",
+      "stars": 694,
+      "archived": false,
+      "pushedAt": "2026-03-15",
+      "latestRelease": {
+        "tag": "v3.2.0",
+        "publishedAt": "2025-02-22"
+      }
+    },
+    "checkstyle/checkstyle": {
+      "url": "https://github.com/checkstyle/checkstyle",
+      "stars": 9680,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "checkstyle-14.5.0",
+        "publishedAt": "2026-11-29"
+      }
+    },
+    "classgraph/classgraph": {
+      "url": "https://github.com/classgraph/classgraph",
+      "stars": 3026,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "classgraph-6.0.3",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "cucumber/cucumber-jvm": {
+      "url": "https://github.com/cucumber/cucumber-jvm",
+      "stars": 2845,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "v8.1.0",
+        "publishedAt": "2026-11-15"
+      }
+    },
+    "datafaker-net/datafaker": {
+      "url": "https://github.com/datafaker-net/datafaker",
+      "stars": 1825,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "3.0.0",
+        "publishedAt": "2026-11-28"
+      }
+    },
+    "dependabot/dependabot-core": {
+      "url": "https://github.com/dependabot/dependabot-core",
+      "stars": 5898,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v0.408.0",
+        "publishedAt": "2026-12-07"
+      }
+    },
+    "diffplug/spotless": {
+      "url": "https://github.com/diffplug/spotless",
+      "stars": 5749,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "maven/3.12.0",
+        "publishedAt": "2026-11-21"
+      }
+    },
+    "eclipse-aspectj/aspectj": {
+      "url": "https://github.com/eclipse-aspectj/aspectj",
+      "stars": 396,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "V1_9_27",
+        "publishedAt": "2026-11-04"
+      }
+    },
+    "eclipse-ee4j/angus-mail": {
+      "url": "https://github.com/eclipse-ee4j/angus-mail",
+      "stars": 90,
+      "archived": false,
+      "pushedAt": "2026-12-05",
+      "latestRelease": {
+        "tag": "2.0.5",
+        "publishedAt": "2026-02-27"
+      }
+    },
+    "extent-framework/extentreports-java": {
+      "url": "https://github.com/extent-framework/extentreports-java",
+      "stars": 235,
+      "archived": false,
+      "pushedAt": "2026-09-24",
+      "latestRelease": {
+        "tag": "v5.1.2",
+        "publishedAt": "2024-06-26"
+      }
+    },
+    "flyway/flyway": {
+      "url": "https://github.com/flyway/flyway",
+      "stars": 10239,
+      "archived": false,
+      "pushedAt": "2026-11-19",
+      "latestRelease": {
+        "tag": "flyway-13.13.0",
+        "publishedAt": "2026-11-19"
+      }
+    },
+    "google/gson": {
+      "url": "https://github.com/google/gson",
+      "stars": 24236,
+      "archived": false,
+      "pushedAt": "2026-12-05",
+      "latestRelease": {
+        "tag": "gson-parent-2.15.0",
+        "publishedAt": "2026-10-24"
+      }
+    },
+    "google/guava": {
+      "url": "https://github.com/google/guava",
+      "stars": 51926,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v33.8.0",
+        "publishedAt": "2026-11-02"
+      }
+    },
+    "google/guice": {
+      "url": "https://github.com/google/guice",
+      "stars": 12739,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": {
+        "tag": "7.0.0",
+        "publishedAt": "2023-05-12"
+      }
+    },
+    "google/truth": {
+      "url": "https://github.com/google/truth",
+      "stars": 2794,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "v1.4.5",
+        "publishedAt": "2025-09-10"
+      }
+    },
+    "googleapis/google-cloud-java": {
+      "url": "https://github.com/googleapis/google-cloud-java",
+      "stars": 2113,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "libraries-bom/v26.95.0",
+        "publishedAt": "2026-12-04"
+      }
+    },
+    "greenmail-mail-test/greenmail": {
+      "url": "https://github.com/greenmail-mail-test/greenmail",
+      "stars": 759,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "release-2.1.17",
+        "publishedAt": "2026-12-06"
+      }
+    },
+    "gurock/trcli": {
+      "url": "https://github.com/gurock/trcli",
+      "stars": 1,
+      "archived": false,
+      "pushedAt": "2026-11-12",
+      "latestRelease": {
+        "tag": "v1.16.0",
+        "publishedAt": "2026-11-12"
+      }
+    },
+    "h2database/h2database": {
+      "url": "https://github.com/h2database/h2database",
+      "stars": 4648,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "version-2.5.252",
+        "publishedAt": "2026-09-24"
+      }
+    },
+    "hibernate/hibernate-orm": {
+      "url": "https://github.com/hibernate/hibernate-orm",
+      "stars": 6492,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "7.4.18",
+        "publishedAt": "2026-12-07"
+      }
+    },
+    "hibernate/hibernate-validator": {
+      "url": "https://github.com/hibernate/hibernate-validator",
+      "stars": 1281,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "9.2.0.Final",
+        "publishedAt": "2026-11-20"
+      }
+    },
+    "instancio/instancio": {
+      "url": "https://github.com/instancio/instancio",
+      "stars": 1176,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "instancio-parent-6.2.2",
+        "publishedAt": "2026-11-21"
+      }
+    },
+    "j-easy/easy-random": {
+      "url": "https://github.com/j-easy/easy-random",
+      "stars": 1652,
+      "archived": false,
+      "pushedAt": "2026-08-25",
+      "latestRelease": {
+        "tag": "easy-random-6.0.1",
+        "publishedAt": "2026-08-25"
+      }
+    },
+    "jdbi/jdbi": {
+      "url": "https://github.com/jdbi/jdbi",
+      "stars": 2151,
+      "archived": false,
+      "pushedAt": "2026-11-10",
+      "latestRelease": {
+        "tag": "v3.55.0",
+        "publishedAt": "2026-09-27"
+      }
+    },
+    "jenkinsci/jenkins": {
+      "url": "https://github.com/jenkinsci/jenkins",
+      "stars": 26856,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "jenkins-2.593",
+        "publishedAt": "2026-12-01"
+      }
+    },
+    "jhy/jsoup": {
+      "url": "https://github.com/jhy/jsoup",
+      "stars": 11425,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "jsoup-1.24.1",
+        "publishedAt": "2026-11-03"
+      }
+    },
+    "junit-pioneer/junit-pioneer": {
+      "url": "https://github.com/junit-pioneer/junit-pioneer",
+      "stars": 621,
+      "archived": false,
+      "pushedAt": "2026-10-24",
+      "latestRelease": {
+        "tag": "v2.3.0",
+        "publishedAt": "2024-10-06"
+      }
+    },
+    "junit-team/junit-framework": {
+      "url": "https://github.com/junit-team/junit-framework",
+      "stars": 7065,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "r6.1.3",
+        "publishedAt": "2026-08-07"
+      }
+    },
+    "karatelabs/karate": {
+      "url": "https://github.com/karatelabs/karate",
+      "stars": 9025,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v2.1.4",
+        "publishedAt": "2026-10-22"
+      }
+    },
+    "lightbend/config": {
+      "url": "https://github.com/lightbend/config",
+      "stars": 6324,
+      "archived": false,
+      "pushedAt": "2026-11-06",
+      "latestRelease": {
+        "tag": "v1.4.10",
+        "publishedAt": "2026-11-06"
+      }
+    },
+    "liquibase/liquibase": {
+      "url": "https://github.com/liquibase/liquibase",
+      "stars": 5654,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v5.0.4",
+        "publishedAt": "2026-08-20"
+      }
+    },
+    "lukas-krecan/JsonUnit": {
+      "url": "https://github.com/lukas-krecan/JsonUnit",
+      "stars": 1005,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "lysine-dev/okhttp": {
+      "url": "https://github.com/lysine-dev/okhttp",
+      "stars": 47128,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": null
+    },
+    "lysine-dev/retrofit": {
+      "url": "https://github.com/lysine-dev/retrofit",
+      "stars": 43943,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "3.0.0",
+        "publishedAt": "2025-05-15"
+      }
+    },
+    "manifold-systems/manifold": {
+      "url": "https://github.com/manifold-systems/manifold",
+      "stars": 2767,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": null
+    },
+    "mapstruct/mapstruct": {
+      "url": "https://github.com/mapstruct/mapstruct",
+      "stars": 7696,
+      "archived": false,
+      "pushedAt": "2026-11-02",
+      "latestRelease": {
+        "tag": "1.6.3",
+        "publishedAt": "2024-11-09"
+      }
+    },
+    "mariadb-corporation/mariadb-connector-j": {
+      "url": "https://github.com/mariadb-corporation/mariadb-connector-j",
+      "stars": 367,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "4.0.0",
+        "publishedAt": "2026-10-21"
+      }
+    },
+    "matteobaccan/owner": {
+      "url": "https://github.com/matteobaccan/owner",
+      "stars": 939,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "owner-1.0.12",
+        "publishedAt": "2020-06-07"
+      }
+    },
+    "microsoft/mssql-jdbc": {
+      "url": "https://github.com/microsoft/mssql-jdbc",
+      "stars": 1139,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v13.6.3",
+        "publishedAt": "2026-12-01"
+      }
+    },
+    "microsoft/playwright-java": {
+      "url": "https://github.com/microsoft/playwright-java",
+      "stars": 1576,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "v1.65.2",
+        "publishedAt": "2026-12-01"
+      }
+    },
+    "minio/minio-java": {
+      "url": "https://github.com/minio/minio-java",
+      "stars": 1309,
+      "archived": false,
+      "pushedAt": "2026-10-30",
+      "latestRelease": {
+        "tag": "9.0.4",
+        "publishedAt": "2026-10-30"
+      }
+    },
+    "mockito/mockito": {
+      "url": "https://github.com/mockito/mockito",
+      "stars": 15451,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v5.25.0",
+        "publishedAt": "2026-11-26"
+      }
+    },
+    "mongodb/mongo-java-driver": {
+      "url": "https://github.com/mongodb/mongo-java-driver",
+      "stars": 2664,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "r5.16.0",
+        "publishedAt": "2026-12-03"
+      }
+    },
+    "mwiede/jsch": {
+      "url": "https://github.com/mwiede/jsch",
+      "stars": 1075,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "jsch-2.28.9",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "mybatis/mybatis-3": {
+      "url": "https://github.com/mybatis/mybatis-3",
+      "stars": 20431,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "mybatis-3.6.0",
+        "publishedAt": "2026-10-23"
+      }
+    },
+    "mysql/mysql-connector-j": {
+      "url": "https://github.com/mysql/mysql-connector-j",
+      "stars": 1019,
+      "archived": false,
+      "pushedAt": "2026-10-21",
+      "latestRelease": null
+    },
+    "pact-foundation/pact-jvm": {
+      "url": "https://github.com/pact-foundation/pact-jvm",
+      "stars": 1146,
+      "archived": false,
+      "pushedAt": "2026-11-23",
+      "latestRelease": {
+        "tag": "4_7_7",
+        "publishedAt": "2026-11-04"
+      }
+    },
+    "pgjdbc/pgjdbc": {
+      "url": "https://github.com/pgjdbc/pgjdbc",
+      "stars": 1749,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "REL42.7.15",
+        "publishedAt": "2026-11-23"
+      }
+    },
+    "picocontainer/picocontainer": {
+      "url": "https://github.com/picocontainer/picocontainer",
+      "stars": 142,
+      "archived": false,
+      "pushedAt": "2021-09-03",
+      "latestRelease": null
+    },
+    "pmd/pmd": {
+      "url": "https://github.com/pmd/pmd",
+      "stars": 5554,
+      "archived": false,
+      "pushedAt": "2026-12-06",
+      "latestRelease": {
+        "tag": "pmd_releases/7.30.0",
+        "publishedAt": "2026-11-27"
+      }
+    },
+    "projectlombok/lombok": {
+      "url": "https://github.com/projectlombok/lombok",
+      "stars": 13481,
+      "archived": false,
+      "pushedAt": "2026-10-22",
+      "latestRelease": null
+    },
+    "qase-tms/qase-java": {
+      "url": "https://github.com/qase-tms/qase-java",
+      "stars": 26,
+      "archived": false,
+      "pushedAt": "2026-12-01",
+      "latestRelease": {
+        "tag": "qase-java-v4.1.67",
+        "publishedAt": "2026-11-30"
+      }
+    },
+    "qos-ch/logback": {
+      "url": "https://github.com/qos-ch/logback",
+      "stars": 3244,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "v_1.6.8",
+        "publishedAt": "2026-11-19"
+      }
+    },
+    "redis/jedis": {
+      "url": "https://github.com/redis/jedis",
+      "stars": 12380,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v8.1.0",
+        "publishedAt": "2026-11-25"
+      }
+    },
+    "redis/lettuce": {
+      "url": "https://github.com/redis/lettuce",
+      "stars": 5793,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "7.9.0.RELEASE",
+        "publishedAt": "2026-10-14"
+      }
+    },
+    "renovatebot/renovate": {
+      "url": "https://github.com/renovatebot/renovate",
+      "stars": 23415,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "45.20.1",
+        "publishedAt": "2026-12-07"
+      }
+    },
+    "reportportal/agent-java-junit5": {
+      "url": "https://github.com/reportportal/agent-java-junit5",
+      "stars": 26,
+      "archived": false,
+      "pushedAt": "2026-04-08",
+      "latestRelease": {
+        "tag": "5.5.8",
+        "publishedAt": "2026-04-01"
+      }
+    },
+    "reportportal/logger-java-log4j": {
+      "url": "https://github.com/reportportal/logger-java-log4j",
+      "stars": 17,
+      "archived": false,
+      "pushedAt": "2026-04-08",
+      "latestRelease": {
+        "tag": "5.4.0",
+        "publishedAt": "2025-09-28"
+      }
+    },
+    "reportportal/logger-java-logback": {
+      "url": "https://github.com/reportportal/logger-java-logback",
+      "stars": 6,
+      "archived": false,
+      "pushedAt": "2026-04-08",
+      "latestRelease": {
+        "tag": "5.4.0",
+        "publishedAt": "2025-09-26"
+      }
+    },
+    "rest-assured/rest-assured": {
+      "url": "https://github.com/rest-assured/rest-assured",
+      "stars": 7151,
+      "archived": false,
+      "pushedAt": "2026-11-27",
+      "latestRelease": null
+    },
+    "ronmamo/reflections": {
+      "url": "https://github.com/ronmamo/reflections",
+      "stars": 4753,
+      "archived": false,
+      "pushedAt": "2024-06-17",
+      "latestRelease": {
+        "tag": "0.10.2",
+        "publishedAt": "2021-10-25"
+      }
+    },
+    "selenide/selenide": {
+      "url": "https://github.com/selenide/selenide",
+      "stars": 1916,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "v7.19.3",
+        "publishedAt": "2026-11-25"
+      }
+    },
+    "serenity-bdd/serenity-core": {
+      "url": "https://github.com/serenity-bdd/serenity-core",
+      "stars": 754,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "4.0.1",
+        "publishedAt": "2024-01-10"
+      }
+    },
+    "smallrye/smallrye-config": {
+      "url": "https://github.com/smallrye/smallrye-config",
+      "stars": 209,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "4.3.0",
+        "publishedAt": "2026-12-02"
+      }
+    },
+    "spotbugs/spotbugs": {
+      "url": "https://github.com/spotbugs/spotbugs",
+      "stars": 3973,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "4.10.5",
+        "publishedAt": "2026-10-12"
+      }
+    },
+    "spring-projects/spring-framework": {
+      "url": "https://github.com/spring-projects/spring-framework",
+      "stars": 60346,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v7.0.11",
+        "publishedAt": "2026-11-19"
+      }
+    },
+    "testcontainers/testcontainers-java": {
+      "url": "https://github.com/testcontainers/testcontainers-java",
+      "stars": 8790,
+      "archived": false,
+      "pushedAt": "2026-11-30",
+      "latestRelease": {
+        "tag": "2.0.5",
+        "publishedAt": "2026-04-20"
+      }
+    },
+    "testng-team/testng": {
+      "url": "https://github.com/testng-team/testng",
+      "stars": 2058,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "7.12.0",
+        "publishedAt": "2026-01-22"
+      }
+    },
+    "uchagani/stagehand": {
+      "url": "https://github.com/uchagani/stagehand",
+      "stars": 11,
+      "archived": false,
+      "pushedAt": "2022-06-20",
+      "latestRelease": {
+        "tag": "v2.1.0",
+        "publishedAt": "2022-06-20"
+      }
+    },
+    "xerial/sqlite-jdbc": {
+      "url": "https://github.com/xerial/sqlite-jdbc",
+      "stars": 3308,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "3.54.1.0",
+        "publishedAt": "2026-10-29"
+      }
+    }
+  }
+}

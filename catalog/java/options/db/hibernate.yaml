@@ -83,3 +83,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/hibernate/orm/hibernate-core/6.6.59.Final/hibernate-core-6.6.59.Final.pom
   - https://github.com/hibernate/hibernate-orm/blob/7.4/gradle/libs.versions.toml
 docsUrl: https://hibernate.org/orm/documentation/
+githubRepo: hibernate/hibernate-orm

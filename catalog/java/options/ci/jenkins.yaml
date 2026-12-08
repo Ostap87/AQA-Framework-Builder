@@ -48,3 +48,4 @@ sourceUrls:
   - https://www.jenkins.io/doc/book/pipeline/syntax/
   - https://plugins.jenkins.io/allure-jenkins-plugin/
 docsUrl: https://www.jenkins.io/doc/book/pipeline/syntax/
+githubRepo: jenkinsci/jenkins

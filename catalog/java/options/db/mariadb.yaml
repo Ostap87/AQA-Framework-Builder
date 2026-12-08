@@ -42,3 +42,4 @@ verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/mariadb/jdbc/mariadb-java-client/maven-metadata.xml
 docsUrl: https://mariadb.com/docs/connectors/mariadb-connector-j
+githubRepo: mariadb-corporation/mariadb-connector-j

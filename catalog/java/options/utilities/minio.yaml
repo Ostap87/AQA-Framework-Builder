@@ -104,3 +104,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/minio/minio/maven-metadata.xml
   - https://github.com/minio/minio-java
 docsUrl: https://min.io/docs/minio/linux/developers/java/minio-java.html
+githubRepo: minio/minio-java

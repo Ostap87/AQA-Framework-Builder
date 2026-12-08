@@ -66,3 +66,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/apache/maven/plugins/maven-checkstyle-plugin/maven-metadata.xml
   - https://checkstyle.org/releasenotes.html
 docsUrl: https://maven.apache.org/plugins/maven-checkstyle-plugin/
+githubRepo: checkstyle/checkstyle

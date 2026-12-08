@@ -48,3 +48,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/lettuce/lettuce-core/6.9.0.RELEASE/lettuce-core-6.9.0.RELEASE.pom
   - https://github.com/redis/lettuce/blob/main/LICENSE
 docsUrl: https://redis.github.io/lettuce/
+githubRepo: redis/lettuce

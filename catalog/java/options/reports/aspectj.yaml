@@ -35,3 +35,4 @@ verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/aspectj/aspectjweaver/maven-metadata.xml
   - https://github.com/eclipse-aspectj/aspectj/blob/master/docs/release/JavaVersionCompatibility.adoc
+githubRepo: eclipse-aspectj/aspectj

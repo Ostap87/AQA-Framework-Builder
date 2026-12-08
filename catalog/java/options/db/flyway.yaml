@@ -67,3 +67,4 @@ sourceUrls:
   - https://github.com/flyway/flyway/blob/main/LICENSE.txt
   - https://www.red-gate.com/products/flyway/editions/
 docsUrl: https://documentation.red-gate.com/flyway
+githubRepo: flyway/flyway

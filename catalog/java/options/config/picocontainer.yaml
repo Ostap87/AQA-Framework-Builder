@@ -82,3 +82,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-picocontainer/8.0.4/cucumber-picocontainer-8.0.4.pom
   - https://github.com/serenity-bdd/serenity-bdd.github.io/blob/master/docs/cucumber/advanced-patterns.md
 docsUrl: https://github.com/cucumber/cucumber-jvm/tree/main/cucumber-picocontainer
+githubRepo: picocontainer/picocontainer

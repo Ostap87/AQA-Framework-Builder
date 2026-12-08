@@ -84,3 +84,4 @@ sourceUrls:
   - https://karatelabs.io/pricing
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
 docsUrl: https://github.com/karatelabs/karate
+githubRepo: karatelabs/karate

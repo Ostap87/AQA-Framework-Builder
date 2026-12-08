@@ -79,3 +79,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/6.0.0/poi-ooxml-6.0.0.pom
   - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/5.5.1/poi-ooxml-5.5.1.pom
 docsUrl: https://poi.apache.org/
+githubRepo: apache/poi

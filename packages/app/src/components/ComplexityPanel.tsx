@@ -1,7 +1,7 @@
 import { useContext } from 'react';
-import { complexity, staleness, STALE_AFTER_DAYS, verifiedRange } from '@fb/engine';
+import { buildTimeFor, complexity, staleness, STALE_AFTER_DAYS, verifiedRange } from '@fb/engine';
 import type { OptionId, ResolvedProject, StepId } from '@fb/engine';
-import { useT } from '../i18n/useT.ts';
+import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 
 export interface ComplexityPanelProps {
@@ -10,16 +10,19 @@ export interface ComplexityPanelProps {
 }
 
 /**
- * How heavy the selection is (plan 3f R-P8) and how fresh the catalog facts behind it are (R-P9). Informational only:
+ * How heavy the selection is (plan 3f R-P8), roughly how long its smoke build takes (plan 3f2 R-P4) and how fresh the\n * catalog facts behind it are (plan 3f R-P9). Informational only:
  * nothing here blocks the build.
  */
 export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
   const t = useT();
   const today = useContext(TodayContext);
+  const lang = useContext(LangContext);
   const c = complexity(resolved);
   const name = (id: OptionId) => resolved.options.find((o) => o.option.id === id)?.option.name ?? id;
   const names = (ids: OptionId[]) => ids.map(name).join(', ');
   const level = t(`complexity.${c.level}`);
+  const buildTime = resolved.catalog.buildTime;
+  const time = buildTimeFor(buildTime, c.level);
   const dates = resolved.options.map((o) => o.option.verifiedAt);
   const range = verifiedRange(dates);
   const stale = dates.filter((d) => staleness(d, today).stale).length;
@@ -44,6 +47,16 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
             </div>
           ))}
         </dl>
+        {buildTime !== undefined && time !== undefined && (
+          <div className="complexity-build-time">
+            <p>
+              {t('complexity.buildTime', { median: time.medianSeconds, min: time.minSeconds, max: time.maxSeconds, combos: time.combos })}
+            </p>
+            <p className="field-hint">
+              {t('complexity.buildTimeBasis', { basis: buildTime.basis[lang], date: buildTime.measuredAt, host: buildTime.host })}
+            </p>
+          </div>
+        )}
         {(c.overloads.length > 0 || c.deprecated.length > 0 || c.restrictive.length > 0 || c.paid.length > 0) && (
           <ul className="complexity-notes">
             {c.overloads.map((o) => (

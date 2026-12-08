@@ -40,3 +40,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-mysql/2.0.5/testcontainers-mysql-2.0.5.pom
   - https://repo1.maven.org/maven2/org/testcontainers/mysql/1.21.4/mysql-1.21.4.pom
 docsUrl: https://java.testcontainers.org/
+githubRepo: testcontainers/testcontainers-java

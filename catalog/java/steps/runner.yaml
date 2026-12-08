@@ -5,3 +5,14 @@ title:
   uk: Тест-раннер
 select: single
 required: true
+criteria:
+  - id: javaFloor
+    label:
+      en: Minimum Java
+      uk: Мінімальна Java
+    kind: number
+  - id: parallel
+    label:
+      en: Parallel execution
+      uk: Паралельний запуск
+    kind: text

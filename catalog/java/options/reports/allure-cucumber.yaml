@@ -46,3 +46,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber8-jvm/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-cucumber7-jvm/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-bom/maven-metadata.xml
+githubRepo: allure-framework/allure-java

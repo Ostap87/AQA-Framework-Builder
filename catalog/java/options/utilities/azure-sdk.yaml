@@ -88,3 +88,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/azure/azure-storage-blob/maven-metadata.xml
   - https://github.com/Azure/azure-sdk-for-java
 docsUrl: https://learn.microsoft.com/en-us/azure/storage/blobs/storage-quickstart-blobs-java
+githubRepo: Azure/azure-sdk-for-java

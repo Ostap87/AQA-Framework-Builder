@@ -50,3 +50,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/diffplug/spotless/spotless-maven-plugin/maven-metadata.xml
   - https://github.com/diffplug/spotless/tree/main/plugin-maven
 docsUrl: https://github.com/diffplug/spotless/tree/main/plugin-maven
+githubRepo: diffplug/spotless

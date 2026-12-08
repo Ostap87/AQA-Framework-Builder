@@ -95,3 +95,18 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/aventstack/chaintest-core/1.0.12/chaintest-core-1.0.12.pom
   - https://github.com/anshooarora/chaintest
 docsUrl: https://github.com/anshooarora/chaintest
+githubRepo: anshooarora/chaintest
+criteria:
+  serverNeeded:
+    value: false
+    note:
+      en: Optional ChainLP server (Docker) for historical analytics
+      uk: Необовʼязковий сервер ChainLP (Docker) для історичної аналітики
+    source: https://github.com/anshooarora/chaintest
+    verifiedAt: 2026-12-07
+  output:
+    value:
+      en: Static HTML (Simple generator) and email reports
+      uk: Статичний HTML (генератор Simple) та звіти електронною поштою
+    source: https://github.com/anshooarora/chaintest
+    verifiedAt: 2026-12-07

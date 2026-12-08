@@ -68,3 +68,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/microsoft/playwright/playwright/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/wiremock/wiremock-standalone/maven-metadata.xml
 docsUrl: https://playwright.dev/java/docs/api-testing
+githubRepo: microsoft/playwright-java

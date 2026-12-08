@@ -46,3 +46,15 @@ verifiedAt: "2026-12-03"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/testng/testng/maven-metadata.xml
   - https://github.com/testng-team/testng/releases
+githubRepo: testng-team/testng
+criteria:
+  javaFloor:
+    value: 11
+    source: https://raw.githubusercontent.com/testng-team/testng/master/README.md
+    verifiedAt: 2026-12-07
+  parallel:
+    value:
+      en: "Thread pools with policies: every method in its own thread, or one thread per class"
+      uk: "Пули потоків із політиками: кожен метод у власному потоці або один потік на клас"
+    source: https://testng.org/
+    verifiedAt: 2026-12-07

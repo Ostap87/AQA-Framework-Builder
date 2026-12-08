@@ -60,3 +60,4 @@ sourceUrls:
   - https://raw.githubusercontent.com/mockito/mockito/main/mockito-core/src/main/java/org/mockito/Mockito.java
   - https://github.com/mockito/mockito/releases/tag/v5.25.0
 docsUrl: https://site.mockito.org/
+githubRepo: mockito/mockito

@@ -41,3 +41,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/github/mwiede/jsch/maven-metadata.xml
   - https://github.com/mwiede/jsch
 docsUrl: https://github.com/mwiede/jsch
+githubRepo: mwiede/jsch

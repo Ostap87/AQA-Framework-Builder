@@ -57,3 +57,24 @@ sourceUrls:
   - https://playwright.dev/java/docs/junit
   - https://github.com/microsoft/playwright-java/pull/2031
 docsUrl: https://playwright.dev/java/docs/intro
+githubRepo: microsoft/playwright-java
+criteria:
+  autoWait:
+    value: true
+    note:
+      en: Actionability checks before every action
+      uk: Перевірки готовності елемента перед кожною дією
+    source: https://playwright.dev/java/docs/actionability
+    verifiedAt: 2026-12-07
+  browsers:
+    value:
+      - Chromium
+      - Firefox
+      - WebKit
+      - Chrome
+      - Edge
+    note:
+      en: Chrome and Edge are the branded channels of Chromium
+      uk: Chrome та Edge — брендовані канали Chromium
+    source: https://playwright.dev/java/docs/browsers
+    verifiedAt: 2026-12-07

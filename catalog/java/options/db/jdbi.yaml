@@ -38,3 +38,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/jdbi/jdbi3-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/jdbi/jdbi3-bom/3.55.0/jdbi3-bom-3.55.0.pom
 docsUrl: https://jdbi.org/
+githubRepo: jdbi/jdbi

@@ -116,3 +116,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/junit/platform/junit-platform-suite/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/fasterxml/jackson/jackson-bom/maven-metadata.xml
 docsUrl: https://serenity-bdd.github.io/docs/guide/cucumber
+githubRepo: serenity-bdd/serenity-core

@@ -39,3 +39,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/jsoup/jsoup/maven-metadata.xml
   - https://jsoup.org/
 docsUrl: https://jsoup.org/cookbook/
+githubRepo: jhy/jsoup

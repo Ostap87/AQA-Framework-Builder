@@ -75,3 +75,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/smallrye/config/smallrye-config/3.18.3/smallrye-config-3.18.3.pom
   - https://smallrye.io/smallrye-config/
 docsUrl: https://smallrye.io/smallrye-config/
+githubRepo: smallrye/smallrye-config

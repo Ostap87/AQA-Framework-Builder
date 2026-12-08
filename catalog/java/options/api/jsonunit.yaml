@@ -51,3 +51,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/net/javacrumbs/json-unit/json-unit-parent/6.4.1/json-unit-parent-6.4.1.pom
   - https://raw.githubusercontent.com/lukas-krecan/JsonUnit/master/README.md
 docsUrl: https://github.com/lukas-krecan/JsonUnit
+githubRepo: lukas-krecan/JsonUnit

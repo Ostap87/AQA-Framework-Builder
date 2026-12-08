@@ -51,3 +51,4 @@ sourceUrls:
   - https://github.com/projectlombok/lombok/blob/master/doc/changelog.markdown
   - https://www.oracle.com/java/technologies/javase/23-relnote-issues.html
 docsUrl: https://projectlombok.org/features/
+githubRepo: projectlombok/lombok

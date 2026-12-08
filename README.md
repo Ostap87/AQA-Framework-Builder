@@ -23,11 +23,17 @@ What the app offers:
   Minimal, TestNG + Selenium on Java 17, API + database). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
-  Maven artifacts, constraints, the date the facts were verified and the documentation link.
+  Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
+  Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,
+  report server, output), each with its source link and check date. A GitHub column shows stars, the latest
+  release, the last push and the archived flag as of the date they were collected (`fb metrics`, below); the
+  app never calls GitHub.
 - **Complexity and freshness.** The Project step rates the selection Lean, Moderate or Heavy (options plus
   distinct dependencies), warns when a step has many tools, lists deprecated, restrictive-license and paid
   choices, and shows the catalog version with the verification dates. An option verified more than 90
-  days ago gets a "Check freshness" badge. None of this blocks the build.
+  days ago gets a "Check freshness" badge. It also shows an approximate build time for the level: the
+  smoke-run times of the harness combos of that level on one machine with a warm Maven cache (downloads
+  excluded). None of this blocks the build.
 - **Build.** The button stays disabled while the selection has problems; each problem is listed with a
   link to its step. The ZIP is byte-identical to the one the CLI produces for the same selection
   (`npm run fb -- generate --selection <file> --out <dir> --zip`).
@@ -282,6 +288,26 @@ from `bot/catalog-freshness`. A failed check makes the pull request a draft. The
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
+
+### GitHub metrics
+
+`fb metrics` reads the `githubRepo` of every option and asks the GitHub REST API for its stars, archived
+flag, last push and latest release (two requests per repository). Set `GITHUB_TOKEN` or `GH_TOKEN`: any token
+works (public data only), and without one GitHub allows only 60 requests per hour:
+
+```sh
+node packages/cli/src/main.ts metrics                        # dry run: summary only
+node packages/cli/src/main.ts metrics --write                # write catalog/java/metrics.json
+```
+
+It reports renamed repositories (update `githubRepo`) and archived ones. If any request fails or the catalog
+with the new metrics does not validate, nothing is written. The wizard shows the numbers with their `collectedAt` date.
+
+### Approximate build time
+
+The harness writes `<HARNESS_OUT_DIR>/timings.json` (the first smoke run of every passed combo). After a full
+run, `node harness/build-times.mjs --date <YYYY-MM-DD>` turns it into `catalog/java/build-time.json`: min,
+median and max seconds per complexity level, with the command, the host and the basis the wizard shows.
 
 ### Publishing to GitHub Pages
 

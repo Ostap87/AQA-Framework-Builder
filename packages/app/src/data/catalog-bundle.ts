@@ -1,5 +1,5 @@
 import { parse } from 'yaml';
-import type { Catalog, Option, Starter, Step } from '@fb/engine';
+import type { Catalog, CatalogBuildTime, CatalogMetrics, Option, Starter, Step } from '@fb/engine';
 
 /** Paths in `files` whose key matches, sorted by path (the order `loadCatalogFromDir` reads them in). */
 function yamlPaths(files: Record<string, string>, folder: string, recursive: boolean, extension = '.yaml'): string[] {
@@ -12,7 +12,7 @@ function yamlPaths(files: Record<string, string>, folder: string, recursive: boo
 
 /**
  * Assembles a catalog from file contents keyed by POSIX path relative to the language catalog root
- * (`catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`). Same rules as `loadCatalogFromDir` in
+ * (`catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`, optional `metrics.json` and `build-time.json`). Same rules as `loadCatalogFromDir` in
  * `@fb/cli`: files are read in path order and steps and starters are then sorted by `order`. No validation happens here.
  */
 export function catalogFromFiles(files: Record<string, string>): Catalog {
@@ -24,7 +24,12 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
   const starters = yamlPaths(files, 'starters', false, '.json').map((path) => JSON.parse(files[path]!) as Starter);
   steps.sort((a, b) => a.order - b.order);
   starters.sort((a, b) => a.order - b.order);
-  return { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters };
+  const catalog: Catalog = { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters };
+  const metrics = files['metrics.json'];
+  const buildTime = files['build-time.json'];
+  if (metrics !== undefined) catalog.metrics = JSON.parse(metrics) as CatalogMetrics;
+  if (buildTime !== undefined) catalog.buildTime = JSON.parse(buildTime) as CatalogBuildTime;
+  return catalog;
 }
 
 const CATALOG_ROOT = '../../../../catalog/java/';

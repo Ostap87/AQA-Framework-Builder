@@ -40,3 +40,4 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-spring/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-spring/8.1.0/cucumber-spring-8.1.0.pom
   - https://repo1.maven.org/maven2/io/cucumber/cucumber-bom/8.1.0/cucumber-bom-8.1.0.pom
+githubRepo: cucumber/cucumber-jvm

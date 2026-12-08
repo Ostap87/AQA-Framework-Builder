@@ -56,3 +56,18 @@ sourceUrls:
   - https://repo1.maven.org/maven2/io/qameta/allure/allure-maven/maven-metadata.xml
   - https://allurereport.org/docs/v3/migrate/
 docsUrl: https://allurereport.org/docs/v3/
+githubRepo: allure-framework/allure3
+criteria:
+  serverNeeded:
+    value: false
+    note:
+      en: serve and open are only a local preview
+      uk: serve та open — лише локальний перегляд
+    source: https://allurereport.org/docs/how-it-works/
+    verifiedAt: 2026-12-07
+  output:
+    value:
+      en: Static, portable HTML report (allure generate); history data adds trends
+      uk: Статичний переносний HTML-звіт (allure generate); дані історії додають тренди
+    source: https://allurereport.org/docs/how-it-works/
+    verifiedAt: 2026-12-07

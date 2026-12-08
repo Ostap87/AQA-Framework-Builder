@@ -53,3 +53,4 @@ sourceUrls:
   - https://docs.renovatebot.com/
   - https://github.com/renovatebot/renovate
 docsUrl: https://docs.renovatebot.com/presets-config/
+githubRepo: renovatebot/renovate

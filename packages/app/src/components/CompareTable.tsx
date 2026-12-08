@@ -1,5 +1,6 @@
 import { useContext, useId, useState } from 'react';
-import type { Option, OptionId, VersionVariant } from '@fb/engine';
+import type { ReactNode } from 'react';
+import type { CatalogMetrics, Criterion, CriterionValue, Lang, Option, OptionId, VersionVariant } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
 
@@ -7,6 +8,10 @@ export interface CompareTableProps {
   stepTitle: string;
   options: Option[];
   optionName: (optionId: OptionId) => string;
+  /** The step's comparison criteria (plan 3f2, A3 tier 3): one column each. */
+  criteria?: Criterion[] | undefined;
+  /** The catalog's GitHub metrics (A3 tier 2): a column when given. */
+  metrics?: CatalogMetrics | undefined;
 }
 
 const isSafeUrl = (url: string | undefined): url is string => url !== undefined && /^https:\/\/[^\s]+$/.test(url);
@@ -28,16 +33,64 @@ function artifacts(option: Option): string[] {
   return (variant?.artifacts ?? []).filter((a) => a.managedOnly !== true && a.plugin !== true).map((a) => `${a.groupId}:${a.artifactId}`);
 }
 
+/** Stars, last push and latest release of the option's repository, or "not on GitHub". */
+function githubCell(option: Option, metrics: CatalogMetrics, lang: Lang, t: ReturnType<typeof useT>): ReactNode {
+  const repo = option.githubRepo === undefined ? undefined : metrics.repositories[option.githubRepo];
+  if (repo === undefined) return <span className="compare-none">{t('compare.noGithub')}</span>;
+  return (
+    <ul className="compare-list">
+      <li>
+        {isSafeUrl(repo.url) ? (
+          <a href={repo.url} target="_blank" rel="noopener noreferrer">
+            {option.githubRepo} <span className="visually-hidden">{t('option.newTab')}</span>
+          </a>
+        ) : (
+          option.githubRepo
+        )}
+      </li>
+      <li>{t('compare.stars', { count: numberFormat(lang).format(repo.stars) })}</li>
+      <li>{t('compare.pushed', { date: repo.pushedAt })}</li>
+      <li>
+        {repo.latestRelease === null
+          ? t('compare.noRelease')
+          : t('compare.release', { tag: repo.latestRelease.tag, date: repo.latestRelease.publishedAt })}
+      </li>
+      {repo.archived && <li className="compare-archived">{t('compare.archived')}</li>}
+    </ul>
+  );
+}
+
 function constraintLines(option: Option, optionName: (id: OptionId) => string, t: ReturnType<typeof useT>): string[] {
   const keys: Record<string, UiKey> = { requiresAnyOf: 'compare.requires', conflictsWith: 'compare.conflicts', warnWith: 'compare.caveat' };
   return (option.constraints ?? []).map((c) => t(keys[c.type]!, { names: c.options.map(optionName).join(', ') }));
+}
+
+const numberFormat = (lang: Lang) => new Intl.NumberFormat(lang === 'uk' ? 'uk-UA' : 'en-US');
+
+/** A criterion value as text: yes/no, a number, a comma-separated list or the localized text. */
+function criterionText(kind: Criterion['kind'], entry: CriterionValue, lang: Lang, t: ReturnType<typeof useT>): string {
+  const { value } = entry;
+  if (kind === 'boolean') return t(value === true ? 'compare.yes' : 'compare.no');
+  if (kind === 'number') return numberFormat(lang).format(value as number);
+  if (kind === 'list') return (value as string[]).join(', ');
+  return (value as Record<Lang, string>)[lang];
+}
+
+function SourceLink({ href, label }: { href: string; label: string }): ReactNode {
+  const t = useT();
+  if (!isSafeUrl(href)) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="compare-source">
+      {t('compare.source')} <span className="visually-hidden">{label} {t('option.newTab')}</span>
+    </a>
+  );
 }
 
 /**
  * The step's visible options side by side, behind a disclosure button (`aria-expanded`), as a plain table so the
  * comparison is read row by row with screen readers and needs no dialog (plan 3f R-P7).
  */
-export function CompareTable({ stepTitle, options, optionName }: CompareTableProps) {
+export function CompareTable({ stepTitle, options, optionName, criteria = [], metrics }: CompareTableProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -72,6 +125,12 @@ export function CompareTable({ stepTitle, options, optionName }: CompareTablePro
                 <th scope="col">{t('compare.version')}</th>
                 <th scope="col">{t('compare.artifacts')}</th>
                 <th scope="col">{t('compare.constraints')}</th>
+                {criteria.map((c) => (
+                  <th scope="col" key={c.id}>
+                    {c.label[lang]}
+                  </th>
+                ))}
+                {metrics !== undefined && <th scope="col">{t('compare.github', { date: metrics.collectedAt })}</th>}
                 <th scope="col">{t('compare.verified')}</th>
                 <th scope="col">{t('compare.docs')}</th>
               </tr>
@@ -87,6 +146,26 @@ export function CompareTable({ stepTitle, options, optionName }: CompareTablePro
                   <td>{list(versionText(option, optionName, t))}</td>
                   <td>{list(artifacts(option))}</td>
                   <td>{list(constraintLines(option, optionName, t))}</td>
+                  {criteria.map((c) => {
+                    const entry = option.criteria?.[c.id];
+                    return (
+                      <td key={c.id}>
+                        {entry === undefined ? (
+                          <span className="compare-none">{t('compare.notCompared')}</span>
+                        ) : (
+                          <>
+                            {criterionText(c.kind, entry, lang, t)}
+                            {entry.note !== undefined && <span className="compare-note">{entry.note[lang]}</span>}
+                            <span className="compare-meta">
+                              <SourceLink href={entry.source} label={`${option.name}, ${c.label[lang]}`} />{' '}
+                              {t('compare.checked', { date: entry.verifiedAt })}
+                            </span>
+                          </>
+                        )}
+                      </td>
+                    );
+                  })}
+                  {metrics !== undefined && <td>{githubCell(option, metrics, lang, t)}</td>}
                   <td>{option.verifiedAt}</td>
                   <td>
                     {isSafeUrl(option.docsUrl) ? (

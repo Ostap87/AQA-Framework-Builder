@@ -72,3 +72,24 @@ sourceUrls:
   - https://repo1.maven.org/maven2/com/google/errorprone/error_prone_annotations/maven-metadata.xml
   - https://selenide.org/documentation.html
 docsUrl: https://selenide.org/documentation.html
+githubRepo: selenide/selenide
+criteria:
+  autoWait:
+    value: true
+    note:
+      en: Smart waiting, 4 seconds by default
+      uk: Розумне очікування, типово 4 секунди
+    source: https://selenide.org/documentation/selenide-vs-selenium.html
+    verifiedAt: 2026-12-07
+  browsers:
+    value:
+      - Chrome
+      - Firefox
+      - Edge
+      - Safari
+      - Internet Explorer
+    note:
+      en: Chrome by default
+      uk: Типово Chrome
+    source: https://selenide.org/javadoc/current/com/codeborne/selenide/Configuration.html#browser
+    verifiedAt: 2026-12-07
