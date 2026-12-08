@@ -125,9 +125,16 @@ describe('browser.name key and factories (plan 3e3)', () => {
     for (const call of ['new ChromeDriver(', 'new FirefoxDriver(', 'new EdgeDriver(', 'WebDriverManager.firefoxdriver()', 'WebDriverManager.edgedriver()']) expect(selenium).toContain(call);
     const selenide = find(treeOf({ web: ['selenide'] }), '/SelenideFactory.java');
     expect(selenide).toContain('Configuration.browser = browser;');
-    const serenity = find(treeOf({ approach: ['serenity'], web: ['selenium'], runner: ['junit6'], browsers: ['firefox'] }), '/serenity.conf');
-    expect(serenity).toContain('driver = firefox\n  driver = ${?BROWSER_NAME}\n  driver = ${?browser.name}');
+    const serenityTree = treeOf({ approach: ['serenity'], web: ['selenium'], runner: ['junit6'], browsers: ['firefox'] });
+    const serenity = find(serenityTree, '/serenity.conf');
+    expect(serenity).toContain('webdriver {\n  driver = firefox\n}');
+    expect(serenity).not.toContain('${?');
     expect(serenity).toContain('"moz:firefoxOptions"');
+    expect(serenity).toContain('browserName = "MicrosoftEdge"');
+    const listener = find(serenityTree, '/SerenityBrowser.java');
+    expect(listener).toContain('driver = Config.browserName();');
+    expect(listener).toContain('System.setProperty("environment", driver);');
+    expect(find(serenityTree, '/org.junit.platform.launcher.LauncherSessionListener').trim()).toBe('com.example.demo.tests.support.SerenityBrowser');
   });
 });
 

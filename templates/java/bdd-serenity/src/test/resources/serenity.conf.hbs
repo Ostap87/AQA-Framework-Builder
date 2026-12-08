@@ -7,21 +7,36 @@ serenity {
 {{#if here.selenium}}
 
 # The browser of the web steps (Serenity.getDriver()): {{defaultBrowser}} by default; -Dbrowser.name=<name> or the
-# environment variable BROWSER_NAME chooses chrome, firefox or edge. Selenium Manager finds or downloads the driver and,
-# when the browser is not installed, the browser. Headless; remove the headless arguments to watch it.
+# environment variable BROWSER_NAME chooses chrome, firefox or edge. tests.support.SerenityBrowser hands it to Serenity as
+# webdriver.driver and selects the section of that browser below as Serenity's environment (-Denvironment=<name>).
+# Selenium Manager finds or downloads the driver and, when the browser is not installed, the browser.
+# Headless; remove the headless arguments to watch it.
 webdriver {
   driver = {{defaultBrowser}}
-  driver = ${?BROWSER_NAME}
-  driver = ${?browser.name}
-  capabilities {
-    "goog:chromeOptions" {
-      args = ["--headless=new", "--window-size=1280,800"]
+}
+environments {
+  chrome {
+    webdriver.capabilities {
+      browserName = "chrome"
+      "goog:chromeOptions" {
+        args = ["--headless=new", "--window-size=1280,800"]
+      }
     }
-    "moz:firefoxOptions" {
-      args = ["-headless", "--width=1280", "--height=800"]
+  }
+  firefox {
+    webdriver.capabilities {
+      browserName = "firefox"
+      "moz:firefoxOptions" {
+        args = ["-headless", "--width=1280", "--height=800"]
+      }
     }
-    "ms:edgeOptions" {
-      args = ["--headless=new", "--window-size=1280,800"]
+  }
+  edge {
+    webdriver.capabilities {
+      browserName = "MicrosoftEdge"
+      "ms:edgeOptions" {
+        args = ["--headless=new", "--window-size=1280,800"]
+      }
     }
   }
 }

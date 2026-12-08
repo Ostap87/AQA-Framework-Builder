@@ -91,11 +91,11 @@ jobs:
       # Playwright for Java downloads browsers on the first run but not the Linux libraries they need.
       # The npm package of the catalog's Playwright minor version installs them; npx runs it without
       # adding a dependency to this repository.
-      - name: Install the OS libraries for the Playwright browser
+      - name: Install the OS libraries for the Playwright browsers
         if: runner.os == 'Linux'
         run: |
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
-          npx --yes "playwright@${version}" install-deps chromium
+          npx --yes "playwright@${version}" install-deps chromium firefox webkit
 
       - run: npm run harness
         env:

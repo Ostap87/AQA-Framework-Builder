@@ -4,16 +4,16 @@
 
 **Goal:** Close the browser-matrix item that plan 3e2 deferred (ruling R-P3 of 3e2):
 - a new multi-select wizard step **Browsers** (Chrome, Firefox, Edge, WebKit) after the Web UI step;
-- the generated web code starts the browser named by the configuration key `browser` (`-Dbrowser=firefox`, the environment variable `BROWSER` or the config file) instead of a hard-coded Chrome;
+- the generated web code starts the browser named by the configuration key `browser.name` (`-Dbrowser.name=firefox`, the environment variable `BROWSER_NAME` or the config file) instead of a hard-coded Chrome;
 - with two or more browsers, every generated CI (GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI, Jenkins) runs the test job once per browser with the system's own matrix mechanism.
 
-Old selections (no browser chosen) keep Chrome and produce the same CI files; their Java code gains the `browser` switch (default `chrome`), see R-P3.
+Old selections (no browser chosen) keep Chrome and produce the same CI files; their Java code gains the `browser.name` switch (default `chrome`), see R-P3.
 
 **Architecture:**
 - **Catalog data:** step `browsers` (order 5; later steps move one place down) with four options without templates (`depth: wired`, `module: ui`). Each requires a web engine (`requiresAnyOf [playwright, selenium, selenide]`, `fixStep: web`); WebKit conflicts with Selenium and Selenide.
 - **Generator:** the browser list is derived by step membership (`option.step === 'browsers'`), sorted chrome, firefox, edge, webkit; empty means `[chrome]`. New context values `browsers`, `defaultBrowser` (the first), `playwrightDeps` (the Playwright install-deps names) and the derived flag `has.browserMatrix` (two or more browsers). No option id enters engine logic.
-- **Runtime:** `Config.browser()` reads `browser` through `ConfigLoader` (system property > environment variable `BROWSER` > config file). The Playwright, Selenium and Selenide factories map it to a browser; Serenity reads it in `serenity.conf` through HOCON substitutions.
-- **CI:** each matrix cell sets the environment variable `BROWSER`; artifact names carry the browser.
+- **Runtime:** `Config.browserName()` reads `browser.name` through `ConfigLoader` (system property > environment variable `BROWSER_NAME` > config file). The Playwright, Selenium and Selenide factories map it to a browser; Serenity reads it in `serenity.conf` through HOCON substitutions.
+- **CI:** each matrix cell sets the environment variable `BROWSER_NAME`; artifact names carry the browser.
 
 **Tech Stack:** TypeScript (generator), Handlebars templates, YAML/Kotlin/Groovy CI files, Maven/Java generated projects, Vitest, Playwright E2E, Maven harness; locally `ajv` against the official CI schemas and `teamcity-configs-maven-plugin` for the Kotlin DSL (as in plan 3e2).
 
@@ -39,11 +39,11 @@ No new library. The browser options carry `version: n/a` like the CI options. Dr
 
 ## Rulings
 
-- **R-P1 — scope.** 3e3 ships the browser choice, the `browser` key in every engine and the matrix in all seven CIs. Not in scope: a matrix over operating systems or Java versions (rejected in 3e2), Safari/WebDriver on macOS, remote grids (Selenium Grid, BrowserStack, Sauce Labs), mobile browsers, and running only the UI tests per browser (the whole suite runs in each cell; API tests repeat). *Cost if wrong:* a later plan for grids or a UI-only split.
+- **R-P1 — scope.** 3e3 ships the browser choice, the `browser.name` key in every engine and the matrix in all seven CIs. Not in scope: a matrix over operating systems or Java versions (rejected in 3e2), Safari/WebDriver on macOS, remote grids (Selenium Grid, BrowserStack, Sauce Labs), mobile browsers, and running only the UI tests per browser (the whole suite runs in each cell; API tests repeat). *Cost if wrong:* a later plan for grids or a UI-only split.
 - **R-P2 — a separate step, opt-in, no default.** `browsers` is its own multi-select step (order 5) rather than options of the Web UI step, because Web UI options are engines and the step's "several engines" logic counts them. No option is the default, so an API-only project has no invalid selection and old selections keep their meaning: nothing chosen = Chrome. The matrix is therefore opt-in: it appears only with two or more browsers. *Cost if wrong:* moving four options to another step.
-- **R-P3 — one `browser` key.** Values `chrome`, `firefox`, `edge`, `webkit`; default = the first chosen browser (chrome when none). Playwright: chrome → bundled Chromium (unchanged), firefox → Firefox, webkit → WebKit, edge → Chromium with channel `msedge` (the installed Microsoft Edge). Selenium: `ChromeDriver`/`FirefoxDriver`/`EdgeDriver`, with WebDriverManager per browser when chosen. Selenide: `Configuration.browser`. Serenity: `webdriver.driver` from `serenity.conf` with `${?BROWSER}` and `${?browser}` overrides. An unsupported value fails with a message naming the allowed ones. The factories switch on the key in every web project (also without the Browsers step), so `-Dbrowser=firefox` works everywhere; the config file gets `browser=<default>` in web projects. *Cost if wrong:* small template changes.
+- **R-P3 — one `browser.name` key.** The name is `browser.name`, not `browser`: in HOCON (the typesafe-config option) `browser = "x"` and the existing `browser.headless` cannot coexist (the second turns `browser` into an object), and `ConfigLoader` maps `browser.name` to the environment variable `BROWSER_NAME`. Values `chrome`, `firefox`, `edge`, `webkit`; default = the first chosen browser (chrome when none). Playwright: chrome → bundled Chromium (unchanged), firefox → Firefox, webkit → WebKit, edge → Chromium with channel `msedge` (the installed Microsoft Edge). Selenium: `ChromeDriver`/`FirefoxDriver`/`EdgeDriver`, with WebDriverManager per browser when chosen. Selenide: `Configuration.browser`. Serenity: `webdriver.driver` from `serenity.conf` with `${?BROWSER_NAME}` and `${?browser.name}` overrides. An unsupported value fails with a message naming the allowed ones. The factories switch on the key in every web project (also without the Browsers step), so `-Dbrowser.name=firefox` works everywhere; the config file gets `browser.name=<default>` in web projects. *Cost if wrong:* small template changes.
 - **R-P4 — WebKit is Playwright-only.** Selenium has no WebKit driver outside Safari on macOS; `webkit` `conflictsWith [selenium, selenide]` (`fixStep: web`). Serenity implies Selenium. *Cost if wrong:* a disabled card.
-- **R-P5 — native matrix per CI.** Two or more browsers: GitHub `strategy.matrix` (`fail-fast: false`), GitLab `parallel:matrix`, Azure `strategy.matrix`, CircleCI `matrix.parameters` on a job parameter, Bitbucket a `parallel` group with one step per browser (no native matrix), TeamCity the `matrix` build feature (`env.BROWSER`), Jenkins declarative `matrix` with a `BROWSER` axis. Each cell sets the environment variable `BROWSER`; artifact names carry the browser (GitHub upload-artifact v4+ rejects duplicate names). Code checks and Sonar are not multiplied. TMS uploads in the GitHub workflow run per cell (one run per browser). *Cost if wrong:* a per-CI template fix.
+- **R-P5 — native matrix per CI.** Two or more browsers: GitHub `strategy.matrix` (`fail-fast: false`), GitLab `parallel:matrix`, Azure `strategy.matrix`, CircleCI `matrix.parameters` on a job parameter, Bitbucket a `parallel` group with one step per browser (no native matrix), TeamCity the `matrix` build feature (`env.BROWSER_NAME`), Jenkins declarative `matrix` with a `BROWSER_NAME` axis. Each cell sets the environment variable `BROWSER_NAME`; artifact names carry the browser (GitHub upload-artifact v4+ rejects duplicate names). Code checks and Sonar are not multiplied. TMS uploads in the GitHub workflow run per cell (one run per browser). *Cost if wrong:* a per-CI template fix.
 - **R-P6 — Playwright system libraries and Edge.** The `install-deps` step lists the Playwright browsers of the chosen set (chrome/edge → chromium, firefox, webkit; default `chromium`, unchanged). With Edge, the cell installs Microsoft Edge with `playwright install msedge` when `microsoft-edge-stable` is missing (GitHub and Azure Ubuntu images include it; the cimg images do not). The install script uses apt and sudo; whether it works in the cimg images is NOT VERIFIED. *Cost if wrong:* Edge cells fail on Docker CIs until the image has Edge.
 - **R-P7 — Jenkins.** With the matrix the pipeline uses `agent none` and gives every stage (and every matrix cell) its own `agent any`, because cells sharing one workspace would overwrite each other's results. Each cell publishes its JUnit results and archives its reports; the Allure Jenkins plugin runs per cell (aggregation NOT VERIFIED). Without a matrix the Jenkinsfile is unchanged. *Cost if wrong:* one Jenkinsfile restructure.
 - **R-P8 — validation.** Unit tests parse every CI file and check the matrix only with two or more browsers. Locally: `ajv` against the official schemas (GitLab, Azure with task inputs checked separately, Bitbucket, CircleCI, GitHub), TeamCity `settings.kts` compiled against the public DSL (the `matrix` feature is in the core DSL), Jenkins NOT VERIFIED (no schema; no Jenkins server). Smoke of generated projects runs locally with a non-default browser. No pipeline runs on its service. *Cost if wrong:* a first-run error, fixed in the template.
@@ -52,7 +52,7 @@ No new library. The browser options carry `version: n/a` like the CI options. Dr
 
 - Old selections: CI files byte-identical; Java changes only through R-P3.
 - `$\{{ matrix.browser }}` and CircleCI `<< parameters.browser >>` survive rendering; TeamCity has no stray `${`.
-- Every matrix cell sets `BROWSER`; no duplicate artifact names.
+- Every matrix cell sets `BROWSER_NAME`; no duplicate artifact names.
 - Constraint states have reasons and `fixStep`.
 
 ## Tasks
@@ -78,7 +78,7 @@ No new library. The browser options carry `version: n/a` like the CI options. Dr
 
 ### Task 4: Local validation
 
-- [ ] Schema validation of each CI file with a matrix; TeamCity compile; smoke with `-Dbrowser=firefox|webkit|edge` (Playwright), `firefox|edge` (Selenium, Selenide, Serenity).
+- [ ] Schema validation of each CI file with a matrix; TeamCity compile; smoke with `-Dbrowser.name=firefox|webkit|edge` (Playwright), `firefox|edge` (Selenium, Selenide, Serenity).
 
 ### Task 5: Harness
 

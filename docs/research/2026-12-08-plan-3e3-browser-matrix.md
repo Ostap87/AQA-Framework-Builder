@@ -8,7 +8,7 @@ Checked 2026-12-08. "NOT VERIFIED" marks what could not be confirmed from a prim
 - Selenium: `DriverFactory` builds `ChromeOptions` (`--headless=new`, `--window-size=1280,800`) and `new ChromeDriver(...)`; WebDriverManager, when chosen, calls `chromedriver().setup()`.
 - Selenide: `SelenideFactory` sets `Configuration.browser = "chrome"`.
 - Serenity BDD: `serenity.conf` has `webdriver.driver = chrome` with `goog:chromeOptions`.
-- No configuration key names the browser; `browser.headless` exists. `ConfigLoader` precedence: system property, environment variable (`browser` → `BROWSER`), config file.
+- No configuration key names the browser; `browser.headless` exists. `ConfigLoader` precedence: system property, environment variable (dots and hyphens become `_`, upper case: `browser.name` → `BROWSER_NAME`), config file. A plain `browser` key cannot be added: in HOCON (`config-typesafe`) `browser = "x"` and `browser.headless = true` conflict, the later path turns `browser` into an object (https://github.com/lightbend/config/blob/main/HOCON.md#duplicate-keys-and-object-merging), so the new key is `browser.name`.
 
 ## 2. Engines
 
@@ -23,7 +23,7 @@ Checked 2026-12-08. "NOT VERIFIED" marks what could not be confirmed from a prim
 | Firefox headless argument `-headless`; Chrome/Edge `--headless=new`. | https://www.selenium.dev/documentation/webdriver/browsers/firefox/ , https://www.selenium.dev/documentation/webdriver/browsers/chrome/ |
 | Selenide `Configuration.browser` accepts `chrome`, `firefox`, `edge`, `safari`. | https://selenide.org/javadoc/current/com/codeborne/selenide/Configuration.html |
 | WebDriverManager `chromedriver()`, `firefoxdriver()`, `edgedriver()` resolve drivers only, not browsers. | https://bonigarcia.dev/webdriverManager/ |
-| Serenity loads `serenity.conf` with `ConfigFactory.parseFile(...).resolveWith(ConfigFactory.systemProperties())`, so `${?browser}` resolves a system property; `webdriver.driver` accepts `chrome`, `firefox`, `edge`. Environment-variable fallback of the substitution: checked locally (see execution notes). | serenity-bdd/serenity-core `ConfigCache.java`; https://serenity-bdd.github.io/docs/guide/driver_config |
+| Serenity loads `serenity.conf` with `ConfigFactory.parseFile(...).resolveWith(ConfigFactory.systemProperties())`, so `${?browser.name}` resolves a system property; `webdriver.driver` accepts `chrome`, `firefox`, `edge`. Environment-variable fallback of the substitution: checked locally (see execution notes). | serenity-bdd/serenity-core `ConfigCache.java`; https://serenity-bdd.github.io/docs/guide/driver_config |
 
 ## 3. CI matrix syntax
 
@@ -31,10 +31,10 @@ Checked 2026-12-08. "NOT VERIFIED" marks what could not be confirmed from a prim
 |---|---|---|
 | GitHub Actions | `jobs.<id>.strategy.matrix`, `fail-fast`; `${{ matrix.<name> }}`. upload-artifact v4+ needs unique artifact names. | https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations ; https://github.com/actions/upload-artifact#breaking-changes |
 | GitLab CI | `parallel:matrix` with variable arrays. | https://docs.gitlab.com/ci/yaml/#parallelmatrix |
-| Azure Pipelines | `jobs.job.strategy.matrix` (named legs with variables, `$(BROWSER)`). | https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/jobs-job-strategy |
+| Azure Pipelines | `jobs.job.strategy.matrix` (named legs with variables, `$(BROWSER_NAME)`). | https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/jobs-job-strategy |
 | Bitbucket Pipelines | No matrix keyword; `parallel` groups of steps. | https://support.atlassian.com/bitbucket-cloud/docs/set-up-or-run-parallel-steps/ |
 | CircleCI | `workflows.<w>.jobs[].matrix.parameters` over job `parameters`. | https://circleci.com/docs/reference/configuration-reference/#matrix |
-| TeamCity | Matrix build feature; Kotlin DSL `features { matrix { param("env.BROWSER", listOf(value("chrome"), ...)) } }` (`MatrixFeature` in the core DSL package `jetbrains.buildServer.configs.kotlin`). | https://www.jetbrains.com/help/teamcity/matrix-build.html ; `configs-dsl-kotlin-latest` 2026.3-dsl15 (local compile) |
+| TeamCity | Matrix build feature; Kotlin DSL `features { matrix { param("env.BROWSER_NAME", listOf(value("chrome"), ...)) } }` (`MatrixFeature` in the core DSL package `jetbrains.buildServer.configs.kotlin`). | https://www.jetbrains.com/help/teamcity/matrix-build.html ; `configs-dsl-kotlin-latest` 2026.3-dsl15 (local compile) |
 | Jenkins | Declarative `matrix { axes { axis { name; values } } stages { } }` inside a stage. | https://www.jenkins.io/doc/book/pipeline/syntax/#declarative-matrix |
 
 ## 4. Browsers on CI images
