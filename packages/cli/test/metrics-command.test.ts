@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
-import { httpGithubClient } from '../src/metrics/github.ts';
+import { GithubNotFoundError, httpGithubClient } from '../src/metrics/github.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
@@ -91,6 +91,59 @@ describe('fb metrics', () => {
     expect(issues).toContain("metrics: no entry for githubRepo 'google/truth' (run fb metrics --write)");
   });
 
+  describe('--older-than-days (plan 4b)', () => {
+    const counting = () => {
+      const seen: string[] = [];
+      const c: GithubClient = {
+        repository: async (name) => (seen.push(name), client.repository(name)),
+        latestRelease: (name) => client.latestRelease(name),
+      };
+      return { seen, c };
+    };
+    const collectedAt = (dir: string): string => JSON.parse(readFileSync(join(dir, 'metrics.json'), 'utf8')).collectedAt;
+
+    it('keeps a young metrics.json without any request', async () => {
+      const dir = copyCatalog();
+      const before = readFileSync(join(dir, 'metrics.json'), 'utf8');
+      const today = new Date(Date.parse(collectedAt(dir)) + 27 * 86_400_000).toISOString().slice(0, 10);
+      const { seen, c } = counting();
+      const { out, io } = capture();
+      expect(await run(['metrics', '--write', '--older-than-days', '28', '--catalog', dir, '--today', today], io, { githubClient: c })).toBe(0);
+      expect(seen).toEqual([]);
+      expect(out.stdout).toContain('kept metrics.json collected');
+      expect(readFileSync(join(dir, 'metrics.json'), 'utf8')).toBe(before);
+    });
+
+    it('refreshes metrics.json once it is old enough', async () => {
+      const dir = copyCatalog();
+      const today = new Date(Date.parse(collectedAt(dir)) + 28 * 86_400_000).toISOString().slice(0, 10);
+      const { seen, c } = counting();
+      const { io } = capture();
+      expect(await run(['metrics', '--write', '--older-than-days', '28', '--catalog', dir, '--today', today], io, { githubClient: c })).toBe(0);
+      expect(seen.length).toBeGreaterThan(0);
+      expect(collectedAt(dir)).toBe(today);
+    });
+
+    it('refreshes a young metrics.json that misses a githubRepo', async () => {
+      const dir = copyCatalog();
+      const metrics = JSON.parse(readFileSync(join(dir, 'metrics.json'), 'utf8'));
+      delete metrics.repositories['google/truth'];
+      writeFileSync(join(dir, 'metrics.json'), JSON.stringify(metrics));
+      const { seen, c } = counting();
+      const { io } = capture();
+      expect(await run(['metrics', '--write', '--older-than-days', '28', '--catalog', dir, '--today', metrics.collectedAt], io, { githubClient: c })).toBe(0);
+      expect(seen).toContain('google/truth');
+    });
+
+    it('needs --write and a whole number', async () => {
+      const { out, io } = capture();
+      expect(await run(['metrics', '--older-than-days', '28'], io, { githubClient: client })).toBe(64);
+      expect(await run(['metrics', '--write', '--older-than-days', 'x'], io, { githubClient: client })).toBe(64);
+      expect(out.stderr).toContain('--older-than-days needs --write.');
+      expect(out.stderr).toContain('--older-than-days must be a whole number');
+    });
+  });
+
   it('rejects a malformed --today', async () => {
     const { out, io } = capture();
     expect(await run(['metrics', '--today', '7.12.2026'], io, { githubClient: client })).toBe(64);
@@ -117,14 +170,14 @@ describe('httpGithubClient', () => {
         {
           'https://api.github.com/repos/o/r': {
             status: 200,
-            body: { full_name: 'o/r', html_url: 'https://github.com/o/r', stargazers_count: 12, archived: false, pushed_at: '2026-12-06T23:59:59Z' },
+            body: { full_name: 'o/r', html_url: 'https://github.com/o/r', stargazers_count: 12, archived: false, disabled: true, pushed_at: '2026-12-06T23:59:59Z' },
           },
           'https://api.github.com/repos/o/r/releases/latest': { status: 200, body: { tag_name: 'v2', published_at: '2026-11-02T10:00:00Z' } },
         },
         seen,
       ),
     });
-    expect(await github.repository('o/r')).toEqual({ fullName: 'o/r', url: 'https://github.com/o/r', stars: 12, archived: false, pushedAt: '2026-12-06' });
+    expect(await github.repository('o/r')).toEqual({ fullName: 'o/r', url: 'https://github.com/o/r', stars: 12, archived: false, disabled: true, pushedAt: '2026-12-06' });
     expect(await github.latestRelease('o/r')).toEqual({ tag: 'v2', publishedAt: '2026-11-02' });
     expect(seen.every((s) => s.auth === 'Bearer secret')).toBe(true);
   });
@@ -140,6 +193,7 @@ describe('httpGithubClient', () => {
     }) as typeof fetch;
     const github = httpGithubClient({ fetch: flaky, retryDelayMs: 0 });
     expect(await github.latestRelease('o/r')).toBeNull();
+    await expect(github.repository('o/missing')).rejects.toThrow(GithubNotFoundError);
     await expect(github.repository('o/missing')).rejects.toThrow('GitHub repository o/missing was not found');
     expect((await github.repository('o/flaky')).stars).toBe(1);
     expect(calls).toBe(2);

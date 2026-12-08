@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { httpDateToDay, httpMavenClient, parseMetadataVersions } from '../src/freshness/maven.ts';
+import { httpDateToDay, httpMavenClient, parseMetadataVersions, parseRelocation, relocationTarget } from '../src/freshness/maven.ts';
 
 const METADATA = `<?xml version="1.0" encoding="UTF-8"?>
 <metadata>
@@ -100,5 +100,44 @@ describe('httpMavenClient', () => {
     const client = httpMavenClient({ fetch: fetchFn, concurrency: 2, retryDelayMs: 0 });
     await Promise.all(['a', 'b', 'c', 'd', 'e'].map((id) => client.versions('g', id)));
     expect(peak).toBe(2);
+  });
+});
+
+describe('POM relocation (plan 4b)', () => {
+  const pom = (inner: string): string =>
+    `<?xml version="1.0"?>\n<project><groupId>g</groupId><artifactId>a</artifactId><version>1</version>${inner}</project>`;
+
+  it('finds no relocation without one, even in a comment', () => {
+    expect(parseRelocation(pom(''))).toBeUndefined();
+    expect(parseRelocation(pom('<!-- <distributionManagement><relocation><groupId>x</groupId></relocation></distributionManagement> -->'))).toBeUndefined();
+    expect(parseRelocation(pom('<distributionManagement><site><id>s</id></site></distributionManagement>'))).toBeUndefined();
+  });
+
+  it('reads the given parts of a relocation and fills the target from the original', () => {
+    const relocation = parseRelocation(
+      pom(`<distributionManagement>
+    <relocation>
+      <groupId>io.qameta.allure</groupId>
+      <artifactId> allure-jupiter </artifactId>
+      <message>allure-junit5 has been renamed to allure-jupiter.</message>
+    </relocation>
+  </distributionManagement>`),
+    );
+    expect(relocation).toEqual({ groupId: 'io.qameta.allure', artifactId: 'allure-jupiter', message: 'allure-junit5 has been renamed to allure-jupiter.' });
+    expect(relocationTarget('io.qameta.allure', 'allure-junit5', '2.35.6', relocation!)).toBe('io.qameta.allure:allure-jupiter:2.35.6');
+    expect(parseRelocation(pom('<distributionManagement><relocation/></distributionManagement>'))).toEqual({});
+  });
+
+  it('GETs the POM, returns undefined on 404 and fails on other errors', async () => {
+    const { fetch, calls } = fakeFetch([
+      () => new Response('<project/>', { status: 200 }),
+      () => new Response(null, { status: 404 }),
+      () => new Response(null, { status: 403 }),
+    ]);
+    const client = httpMavenClient({ fetch, baseUrl: 'https://m.example/maven2', retryDelayMs: 0 });
+    expect(await client.pom('io.rest-assured', 'rest-assured', '6.3.0')).toBe('<project/>');
+    expect(calls[0]).toEqual({ url: 'https://m.example/maven2/io/rest-assured/rest-assured/6.3.0/rest-assured-6.3.0.pom', method: 'GET' });
+    expect(await client.pom('g', 'missing', '1')).toBeUndefined();
+    await expect(client.pom('g', 'forbidden', '1')).rejects.toThrow('HTTP 403');
   });
 });

@@ -3,6 +3,9 @@ name: catalog-freshness
 # Plan 4 (C2): the weekly G9 version check. Runs `fb freshness --apply` against Maven Central and, when it bumped
 # catalog versions, runs the unit tests and the full harness on the result and opens (or updates) one pull request.
 # Nothing is merged automatically: a failed gate makes the pull request a draft for a human to finish.
+# Plan 4b: refreshes metrics.json every 28 days (`fb metrics --write --older-than-days 28`, same pull request; the
+# harness only runs when catalog versions changed) and reports archived, missing or renamed GitHub repositories and
+# Maven relocations (`fb status`) in one open issue "Catalog status: libraries to review", closed when nothing is left.
 on:
   schedule:
     - cron: '0 4 * * 1' # Monday 04:00 UTC
@@ -21,6 +24,7 @@ jobs:
     permissions:
       contents: write # push the bot/catalog-freshness branch
       pull-requests: write # open or update its pull request
+      issues: write # open, update or close the status issue (plan 4b)
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +40,24 @@ jobs:
           node packages/cli/src/main.ts freshness --apply
           --json "$RUNNER_TEMP/freshness.json" --markdown "$RUNNER_TEMP/freshness.md"
 
+      # A failed refresh keeps the old metrics.json and does not block the version bumps (plan 4b).
+      - name: Refresh GitHub metrics (every 28 days)
+        id: metrics
+        continue-on-error: true
+        run: node packages/cli/src/main.ts metrics --write --older-than-days 28
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Check the upstream status
+        id: status
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: >-
+          node packages/cli/src/main.ts status
+          --json "$RUNNER_TEMP/status.json" --markdown "$RUNNER_TEMP/status.md"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Detect catalog changes
         id: diff
         run: |
@@ -44,6 +66,12 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             git diff --stat -- catalog/java
+          fi
+          # metrics.json is authoring-time data that no generated project reads, so it alone needs no harness.
+          if git diff --quiet -- catalog/java ':(exclude)catalog/java/metrics.json'; then
+            echo "versions=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "versions=true" >> "$GITHUB_OUTPUT"
           fi
 
       # The gates run here because a pull request opened with GITHUB_TOKEN does not trigger ci.yml.
@@ -61,7 +89,7 @@ jobs:
 
       # Every JDK gets JAVA_HOME_<N>_X64 (the harness picks the one a combo needs); the last one is the default.
       - uses: actions/setup-java@v6
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.versions == 'true'
         with:
           distribution: temurin
           java-version: |
@@ -74,14 +102,14 @@ jobs:
             templates/java/**
 
       - name: Install the OS libraries for the Playwright browser
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.versions == 'true'
         run: |
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
           npx --yes "playwright@${version}" install-deps chromium
 
       - name: 'Gate: harness'
         id: harness
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.versions == 'true'
         continue-on-error: true
         run: npm run harness
         env:
@@ -95,17 +123,30 @@ jobs:
           TYPECHECK: ${{ steps.typecheck.outcome }}
           UNIT: ${{ steps.unit.outcome }}
           HARNESS: ${{ steps.harness.outcome }}
+          METRICS: ${{ steps.metrics.outcome }}
+          STATUS: ${{ steps.status.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           failed=false
           for outcome in "$TYPECHECK" "$UNIT" "$HARNESS"; do
-            if [ "$outcome" != "success" ]; then failed=true; fi
+            # A skipped harness means only metrics.json changed (plan 4b).
+            if [ "$outcome" != "success" ] && [ "$outcome" != "skipped" ]; then failed=true; fi
           done
+          if [ "$HARNESS" = "skipped" ]; then HARNESS="skipped (only metrics.json changed)"; fi
+          if git diff --quiet -- catalog/java/metrics.json; then metrics_line="not refreshed this week ($METRICS)"; else metrics_line="refreshed ($METRICS)"; fi
+          if [ -f "$RUNNER_TEMP/status.json" ]; then
+            actionable=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/status.json")
+            status_line="$actionable to review (the issue \"Catalog status: libraries to review\" and the run's job summary)"
+          else
+            status_line="not checked ($STATUS)"
+          fi
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
           {
             echo "Weekly catalog freshness check (plan 4, C2). Review it as a G9 check: release notes, compatibility, \"most used\" (G11)."
             echo
             echo "Gates on this branch ([run]($RUN_URL)): typecheck **$TYPECHECK**, unit tests **$UNIT**, harness (Linux, all combos, Docker) **$HARNESS**."
+            echo
+            echo "GitHub metrics (metrics.json, plan 4b): $metrics_line. Upstream status (plan 4b): $status_line."
             if [ "$failed" = true ]; then
               echo
               echo "A gate failed, so this pull request is a draft: unit tests often name catalog versions; fix them on this branch."
@@ -128,15 +169,42 @@ jobs:
           branch: bot/catalog-freshness
           delete-branch: true
           add-paths: catalog/java
-          commit-message: 'chore(catalog): weekly freshness bumps (plan 4, C2)'
-          title: 'chore(catalog): weekly freshness bumps'
+          commit-message: 'chore(catalog): weekly freshness check (plan 4, C2; plan 4b)'
+          title: 'chore(catalog): weekly freshness check'
           body-path: ${{ runner.temp }}/pr-body.md
           draft: ${{ steps.body.outputs.failed == 'true' && 'always-true' || 'false' }}
+
+      # One open issue tracks what needs a G9 review; nothing is removed from the catalog automatically (plan 4b).
+      - name: Open, update or close the status issue
+        if: ${{ !cancelled() && steps.status.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Catalog status: libraries to review'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
+          actionable=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).actionable)" "$RUNNER_TEMP/status.json")
+          {
+            echo "Updated by the weekly catalog check ([run]($RUN_URL)). Review each finding as a G9 check; the bot never removes an option."
+            echo
+            # An issue body holds 65536 characters; the full report is the run's artifact.
+            head -c 60000 "$RUNNER_TEMP/status.md"
+          } > "$RUNNER_TEMP/issue-body.md"
+          if [ "$actionable" -gt 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue-body.md"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
+          fi
 
       - name: Job summary
         if: always()
         run: |
           if [ -f "$RUNNER_TEMP/freshness.md" ]; then cat "$RUNNER_TEMP/freshness.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f "$RUNNER_TEMP/status.md" ]; then cat "$RUNNER_TEMP/status.md" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the report
         if: always()
@@ -146,5 +214,7 @@ jobs:
           path: |
             ${{ runner.temp }}/freshness.json
             ${{ runner.temp }}/freshness.md
+            ${{ runner.temp }}/status.json
+            ${{ runner.temp }}/status.md
             harness/.out/*.log
           if-no-files-found: ignore

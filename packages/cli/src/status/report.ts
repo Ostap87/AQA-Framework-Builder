@@ -1,0 +1,98 @@
+import type { ArtifactFinding, ArtifactFindingKind, RepoFinding, RepoFindingKind, StatusReport } from './check.ts';
+
+const cell = (text: string): string => text.replace(/\|/g, '\\|');
+
+function table(header: string[], rows: string[][]): string[] {
+  if (rows.length === 0) return ['None.', ''];
+  return [`| ${header.join(' | ')} |`, `|${header.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`), ''];
+}
+
+export function statusCounts(report: StatusReport): Record<RepoFindingKind | ArtifactFindingKind | 'repoError' | 'artifactError', number> {
+  const repo = (k: RepoFindingKind): number => report.repositories.findings.filter((f) => f.kind === k).length;
+  const artifact = (k: ArtifactFindingKind): number => report.artifacts.findings.filter((f) => f.kind === k).length;
+  return {
+    archived: repo('archived'),
+    disabled: repo('disabled'),
+    'not-found': repo('not-found'),
+    renamed: repo('renamed'),
+    inactive: repo('inactive'),
+    repoError: repo('error'),
+    relocated: artifact('relocated'),
+    'relocated-later': artifact('relocated-later'),
+    'pom-not-found': artifact('pom-not-found'),
+    artifactError: artifact('error'),
+    error: repo('error') + artifact('error'),
+  };
+}
+
+/** One summary line for the console. */
+export function statusSummary(report: StatusReport): string {
+  const c = statusCounts(report);
+  return (
+    `status ${report.today}: ${report.actionable} to review; ${report.repositories.checked} repositories ` +
+    `(${c.archived} archived, ${c.disabled} disabled, ${c['not-found']} not found, ${c.renamed} renamed, ${c.inactive} inactive, ${c.repoError} error(s)); ` +
+    `${report.artifacts.checked} artifact versions (${c.relocated} relocated, ${c['relocated-later']} relocated in a newer release, ` +
+    `${c['pom-not-found']} POM not found, ${c.artifactError} error(s))`
+  );
+}
+
+const link = (repo: string): string => `[${repo}](https://github.com/${repo})`;
+const options = (f: { options: string[] }): string => f.options.join(', ');
+
+/** The Markdown report: the job summary and the body of the status issue (plan 4b). */
+export function renderStatusMarkdown(report: StatusReport): string {
+  const c = statusCounts(report);
+  const repos = (kind: RepoFindingKind): RepoFinding[] => report.repositories.findings.filter((f) => f.kind === kind);
+  const artifacts = (kind: ArtifactFindingKind): ArtifactFinding[] => report.artifacts.findings.filter((f) => f.kind === kind);
+  const lines: string[] = [
+    `# Catalog status check (${report.today})`,
+    '',
+    "Upstream status of every catalog library (plan 4b): the GitHub repository of each option's `githubRepo` and the Maven Central POM of each catalog artifact version. " +
+      'Report only: the catalog is not changed; replacing or deprecating an option is a G9 review.',
+    '',
+    `- To review: ${report.actionable}`,
+    `- GitHub repositories: ${report.repositories.checked} checked; archived: ${c.archived}; disabled: ${c.disabled}; not found: ${c['not-found']}; renamed: ${c.renamed}; inactive (no push for ${report.inactiveDays} days or more): ${c.inactive}; errors: ${c.repoError}`,
+    `- Maven artifacts: ${report.artifacts.checked} versions of ${report.artifacts.coordinates} artifacts checked; relocated: ${c.relocated}; relocated in a newer release: ${c['relocated-later']}; POM not found: ${c['pom-not-found']}; errors: ${c.artifactError}`,
+    '',
+    '## Archived or disabled repositories (no longer maintained)',
+    '',
+    ...table(
+      ['Repository', 'Status', 'Options'],
+      [...repos('archived'), ...repos('disabled')].map((f) => [link(f.repo), f.kind, options(f)]),
+    ),
+    '## Repositories not found (deleted, private or a wrong `githubRepo`)',
+    '',
+    ...table(['Repository', 'Options'], repos('not-found').map((f) => [`\`${f.repo}\``, options(f)])),
+    '## Renamed repositories (update `githubRepo`)',
+    '',
+    ...table(['Catalog', 'GitHub now', 'Options'], repos('renamed').map((f) => [`\`${f.repo}\``, link(f.renamedTo!), options(f)])),
+    '## Relocated artifacts (the POM of the catalog version points elsewhere)',
+    '',
+    ...table(
+      ['Artifact', 'Version', 'Relocated to', 'Message', 'Options'],
+      artifacts('relocated').map((f) => [`\`${f.coordinate}\``, f.version, `\`${f.target!}\``, f.message ?? '', options(f)]),
+    ),
+    '## Artifacts relocated in a newer release',
+    '',
+    ...table(
+      ['Artifact', 'Catalog', 'Release', 'Relocated to', 'Message', 'Options'],
+      artifacts('relocated-later').map((f) => [`\`${f.coordinate}\``, f.version, f.release!, `\`${f.target!}\``, f.message ?? '', options(f)]),
+    ),
+    '## POM not found on Maven Central',
+    '',
+    ...table(['Artifact', 'Version', 'Options'], artifacts('pom-not-found').map((f) => [`\`${f.coordinate}\``, f.version, options(f)])),
+    `## Inactive repositories (no push for ${report.inactiveDays} days or more; information only)`,
+    '',
+    ...table(['Repository', 'Last push', 'Days', 'Options'], repos('inactive').map((f) => [link(f.repo), f.pushedAt!, String(f.ageDays!), options(f)])),
+    '## Errors (not checked this run)',
+    '',
+    ...table(
+      ['Repository or artifact', 'Error'],
+      [
+        ...repos('error').map((f) => [`\`${f.repo}\``, f.error ?? '']),
+        ...artifacts('error').map((f) => [`\`${f.coordinate}:${f.version}\``, f.error ?? '']),
+      ],
+    ),
+  ];
+  return `${lines.join('\n').trimEnd()}\n`;
+}
