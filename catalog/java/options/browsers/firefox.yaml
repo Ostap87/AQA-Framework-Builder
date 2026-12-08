@@ -1,0 +1,45 @@
+id: firefox
+step: browsers
+name: Firefox
+summary:
+  en: >-
+    The UI tests run in Firefox: Playwright's patched Firefox, or Mozilla Firefox with Selenium, Selenide and Serenity BDD.
+    With another browser chosen too, every CI runs the tests once per browser.
+  uk: >-
+    UI-тести працюють у Firefox: пропатчений Firefox у Playwright або Mozilla Firefox із Selenium, Selenide і Serenity BDD.
+    Якщо обрано ще один браузер, кожен CI запускає тести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the Gecko engine catches layout and API differences that Chromium-based browsers share. Selenium Manager
+    finds or downloads Firefox and geckodriver; Playwright downloads its own Firefox build. The configuration key browser
+    (-Dbrowser=firefox or the environment variable BROWSER) selects it for one run. When not: your users are only on
+    Chromium-based browsers and every extra matrix cell costs CI minutes.
+  uk: >-
+    Чому обирають: рушій Gecko виявляє відмінності верстки й API, спільні для браузерів на Chromium. Selenium Manager
+    знаходить або завантажує Firefox і geckodriver; Playwright завантажує власну збірку Firefox. Ключ конфігурації browser
+    (-Dbrowser=firefox або змінна середовища BROWSER) обирає його для одного запуску. Коли не підходить: ваші користувачі
+    лише в браузерах на Chromium, а кожна додаткова клітинка матриці коштує хвилин CI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium, selenide]
+    reason:
+      en: A browser is started by a web UI engine; choose Playwright, Selenium or Selenide in the Web UI step.
+      uk: Браузер запускає вебрушій; оберіть Playwright, Selenium або Selenide на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://playwright.dev/java/docs/browsers
+  - https://www.selenium.dev/documentation/webdriver/browsers/firefox/
+  - https://www.selenium.dev/documentation/selenium_manager/
+docsUrl: https://www.selenium.dev/documentation/webdriver/browsers/firefox/

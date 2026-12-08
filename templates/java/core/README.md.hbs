@@ -37,10 +37,22 @@ The project was generated without example tests: the smoke suite checks the fram
 Playwright downloads its browsers on the first run.
 {{/if}}
 {{#if has.selenium}}
-{{#if has.serenity}}Serenity BDD{{else}}Selenium tests{{/if}} use Chrome; if Chrome is not installed, Selenium Manager downloads Chrome for Testing on the first run.
+{{#if has.serenity}}Serenity BDD{{else}}Selenium tests{{/if}} use the browser of `browser.name`; if it is not installed, Selenium Manager downloads it on the first run (Chrome for Testing, Firefox or Edge).
 {{/if}}
 {{#if has.selenide}}
-Selenide tests use Chrome; if Chrome is not installed, Selenium Manager downloads Chrome for Testing on the first run.
+Selenide tests use the browser of `browser.name`; if it is not installed, Selenium Manager downloads it on the first run (Chrome for Testing, Firefox or Edge).
+{{/if}}
+{{#if has.webUi}}
+
+The UI tests run in {{defaultBrowser}} by default. Choose another browser for one run with `-Dbrowser.name=<name>`
+(or the environment variable `BROWSER_NAME`): `chrome`, `firefox`{{#if has.playwright}}, `edge` or `webkit` (WebKit with Playwright only){{else}} or `edge`{{/if}}.
+
+```bash
+./mvnw test -Psmoke -Denv={{defaultEnv}} -Dbrowser.name={{#if (eq defaultBrowser "firefox")}}edge{{else}}firefox{{/if}}
+```
+{{#if has.playwright}}
+With Playwright, `chrome` is the Chromium that Playwright downloads and `edge` is the installed Microsoft Edge.
+{{/if}}
 {{/if}}
 
 To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
@@ -167,7 +179,7 @@ Each environment has its own file under `src/main/resources/config/`{{#if root.c
 Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
 [Configuration precedence](#configuration-precedence) below.
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -1565,7 +1577,7 @@ the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential
 reports. The first build adds the parameters; build again with "Build with Parameters".
 {{#if has.playwright}}
 Playwright needs the Linux libraries of its browser on the agent: run
-`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` once.
+`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}` once.
 {{/if}}
 {{/if}}
 {{#if has.gitlabCi}}
@@ -1619,7 +1631,7 @@ TeamCity reads the Surefire results and keeps the logs and reports as artifacts.
 every commit.{{/if}}{{#if has.sonar}} `Sonar` runs the analysis once the `env.SONAR_TOKEN` password parameter of the project is set.{{/if}}
 {{#if has.playwright}}
 Playwright needs the Linux libraries of its browser on the agents: run
-`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` once.
+`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}` once.
 {{/if}}
 {{/if}}
 {{#if has.circleci}}
@@ -1637,8 +1649,19 @@ analysis when the `SONAR_TOKEN` environment variable exists (project settings or
 {{/if}}
 {{#if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
-Running two CI systems side by side is fine; each reads only its own file. Nothing in the pipelines runs a browser
-matrix: the generated tests use Chrome only.
+Running two CI systems side by side is fine; each reads only its own file.
+{{/if}}
+{{#if has.webUi}}
+{{#if has.browserMatrix}}
+
+Every pipeline runs the tests once per browser ({{#each browsers}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}) with its own matrix mechanism; each run sets
+`BROWSER_NAME`, and the artifacts and test results carry the browser name where the CI system needs unique names. The
+code checks and Sonar run once.{{#if has.playwrightEdge}} Playwright runs Edge through the installed Microsoft Edge: the pipelines install it with
+`npx playwright install msedge` where the image does not have it.{{/if}}
+{{else}}
+
+The pipelines run the UI tests in {{defaultBrowser}}; choose two or more browsers in the generator to run them once per browser.
+{{/if}}
 {{/if}}
 {{#if has.tms}}
 {{#unless has.azureTestPlans}}

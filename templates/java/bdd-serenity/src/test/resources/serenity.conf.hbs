@@ -6,13 +6,21 @@ serenity {
 }
 {{#if here.selenium}}
 
-# The browser of the web steps (Serenity.getDriver()): Chrome, found or downloaded by Selenium Manager together with
-# its driver (Chrome for Testing when Chrome is not installed). Headless; remove "--headless=new" to watch it.
+# The browser of the web steps (Serenity.getDriver()): {{defaultBrowser}} by default; -Dbrowser.name=<name> or the
+# environment variable BROWSER_NAME chooses chrome, firefox or edge. Selenium Manager finds or downloads the driver and,
+# when the browser is not installed, the browser. Headless; remove the headless arguments to watch it.
 webdriver {
-  driver = chrome
+  driver = {{defaultBrowser}}
+  driver = ${?BROWSER_NAME}
+  driver = ${?browser.name}
   capabilities {
-    browserName = "chrome"
     "goog:chromeOptions" {
+      args = ["--headless=new", "--window-size=1280,800"]
+    }
+    "moz:firefoxOptions" {
+      args = ["-headless", "--width=1280", "--height=800"]
+    }
+    "ms:edgeOptions" {
       args = ["--headless=new", "--window-size=1280,800"]
     }
   }

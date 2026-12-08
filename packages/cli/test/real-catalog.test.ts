@@ -27,6 +27,7 @@ const SLICE_IDS = [
   'bouncy-castle',
   'chaintest',
   'checkstyle',
+  'chrome',
   'circleci',
   'classgraph',
   'classic',
@@ -45,7 +46,9 @@ const SLICE_IDS = [
   'dependabot',
   'dotenv',
   'easy-random',
+  'edge',
   'extentreports',
+  'firefox',
   'flyway',
   'flyway-mysql',
   'flyway-oracle',
@@ -149,6 +152,7 @@ const SLICE_IDS = [
   'truth',
   'typesafe-config',
   'webdrivermanager',
+  'webkit',
   'xray',
   'zephyr-scale',
 ];
@@ -179,7 +183,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 144 slice options', async () => {
+  it('contains exactly the 148 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -200,6 +204,7 @@ describe('real java catalog slice', () => {
       ['runner', 'single', true],
       ['approach', 'single', true],
       ['web', 'multi', false],
+      ['browsers', 'multi', false],
       ['api', 'multi', false],
       ['db', 'multi', false],
       ['assertions', 'multi', false],
@@ -214,7 +219,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.13');
+    expect(catalog.catalogVersion).toBe('2026.12.14');
     expect(catalog.language).toBe('java');
   });
 
@@ -269,8 +274,8 @@ describe('real java catalog slice', () => {
   it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
-      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['api', 5],
-      ['db', 6], ['assertions', 7], ['data', 8], ['config', 9], ['logging', 10], ['reports', 11], ['utilities', 12], ['tms', 13], ['patterns', 14], ['vcs', 15], ['ci', 16], ['quality', 17],
+      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['api', 6],
+      ['db', 7], ['assertions', 8], ['data', 9], ['config', 10], ['logging', 11], ['reports', 12], ['utilities', 13], ['tms', 14], ['patterns', 15], ['vcs', 16], ['ci', 17], ['quality', 18],
     ]);
   });
 

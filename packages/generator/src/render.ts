@@ -24,6 +24,12 @@ export interface TemplateContext {
   env: string;
   /** The first configured environment, used when `-Denv` is not given. */
   defaultEnv: string;
+  /** Values of the `browser` key the project is tested with, in matrix order (`chrome` when the Browsers step is empty). */
+  browsers: string[];
+  /** The first of `browsers`: the `browser` value of the config files. */
+  defaultBrowser: string;
+  /** The Playwright `install-deps` browser names of `browsers`, space-separated (`chromium` by default). */
+  playwrightDeps: string;
   generatorVersion: string;
   catalogVersion: string;
   /** The selection the project was generated from (recorded in `framework-builder.json`). */

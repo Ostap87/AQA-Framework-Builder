@@ -1,0 +1,50 @@
+id: edge
+step: browsers
+name: Microsoft Edge
+summary:
+  en: >-
+    The UI tests run in Microsoft Edge: the installed Edge through Playwright's msedge channel, or Edge with Selenium,
+    Selenide and Serenity BDD. With another browser chosen too, every CI runs the tests once per browser.
+  uk: >-
+    UI-тести працюють у Microsoft Edge: встановлений Edge через канал msedge у Playwright або Edge із Selenium, Selenide
+    і Serenity BDD. Якщо обрано ще один браузер, кожен CI запускає тести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the default browser of Windows and of many corporate users. Selenium Manager finds or downloads Edge and
+    msedgedriver; Playwright uses the installed Edge, and the generated CI installs it when the image has none
+    (GitHub and Azure Ubuntu runners include it, the cimg images do not). The configuration key browser
+    (-Dbrowser=edge or the environment variable BROWSER) selects it for one run. When not: Chrome already covers the
+    Chromium engine for you, or your CI agents cannot install Edge (WebDriverManager resolves drivers, not browsers).
+  uk: >-
+    Чому обирають: браузер за замовчуванням у Windows і в багатьох корпоративних користувачів. Selenium Manager знаходить
+    або завантажує Edge і msedgedriver; Playwright використовує встановлений Edge, а згенерований CI встановлює його, якщо
+    в образі його немає (раннери Ubuntu у GitHub і Azure його містять, образи cimg — ні). Ключ конфігурації browser
+    (-Dbrowser=edge або змінна середовища BROWSER) обирає його для одного запуску. Коли не підходить: рушій Chromium
+    вам уже покриває Chrome або на агентах CI не можна встановити Edge (WebDriverManager налаштовує драйвери, а не браузери).
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Microsoft Edge is proprietary freeware.
+    uk: Microsoft Edge — пропрієтарна безкоштовна програма.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium, selenide]
+    reason:
+      en: A browser is started by a web UI engine; choose Playwright, Selenium or Selenide in the Web UI step.
+      uk: Браузер запускає вебрушій; оберіть Playwright, Selenium або Selenide на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://playwright.dev/java/docs/browsers
+  - https://www.selenium.dev/documentation/webdriver/browsers/edge/
+  - https://www.selenium.dev/documentation/selenium_manager/
+docsUrl: https://www.selenium.dev/documentation/webdriver/browsers/edge/

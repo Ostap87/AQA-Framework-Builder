@@ -38,11 +38,21 @@ default:
 
 tests:
   stage: test
+{{#if has.browserMatrix}}
+  # One job per browser; the BROWSER_NAME variable overrides the browser.name key of the configuration.
+  parallel:
+    matrix:
+      - BROWSER_NAME: [{{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+{{/if}}
   script:
     - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=regression; fi
 {{#if has.playwright}}
-    # Playwright downloads its browser on the first run, but not the Linux libraries it needs (installed with sudo).
-    - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+    # Playwright downloads its browser{{#if has.browserMatrix}}s{{/if}} on the first run, but not the Linux libraries {{#if has.browserMatrix}}they need{{else}}it needs{{/if}} (installed with sudo).
+    - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#if has.playwrightEdge}}
+    # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
+    - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:

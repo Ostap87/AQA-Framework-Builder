@@ -4,11 +4,11 @@ name: WebDriverManager
 summary:
   en: >-
     WebDriverManager downloads and sets up the browser driver before Selenium or Selenide starts the browser.
-    The generated Selenium DriverFactory and SelenideFactory call it for Chrome; with Serenity BDD, which starts the
+    The generated Selenium DriverFactory and SelenideFactory call it for the chosen browser (Chrome, Firefox or Edge); with Serenity BDD, which starts the
     browser itself, the generated project does not call it.
   uk: >-
     WebDriverManager завантажує й налаштовує драйвер браузера перед стартом браузера в Selenium чи Selenide.
-    Згенеровані Selenium DriverFactory і SelenideFactory викликають його для Chrome; із Serenity BDD, яка сама запускає
+    Згенеровані Selenium DriverFactory і SelenideFactory викликають його для вибраного браузера (Chrome, Firefox або Edge); із Serenity BDD, яка сама запускає
     браузер, згенерований проєкт його не викликає.
 details:
   en: >-

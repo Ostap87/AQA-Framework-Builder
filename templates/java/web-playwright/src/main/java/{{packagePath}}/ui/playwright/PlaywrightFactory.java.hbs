@@ -15,8 +15,9 @@ import java.util.List;
 
 /**
  * Playwright, browser and browser context per thread, so that tests can later run in parallel.
- * The browser is Chromium, headless unless {@code browser.headless=false}. Playwright downloads its
- * browsers on the first run.
+ * The browser comes from {@code browser.name}: {@code chrome} (the bundled Chromium), {@code firefox}, {@code webkit} or
+ * {@code edge} (the installed Microsoft Edge, channel {@code msedge}); headless unless {@code browser.headless=false}.
+ * Playwright downloads its browsers on the first run.
  *
  * <p>Every context records a trace and a video, but they are kept only for a failed test: the failure hook calls
  * {@link #keepArtifacts(String)} and {@link #closeContext()} then saves {@code target/traces/<test>.zip} and
@@ -148,7 +149,15 @@ public final class PlaywrightFactory {
         if (browser == null) {
             Playwright playwright = Playwright.create();
             PLAYWRIGHT.set(playwright);
-            browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(Config.browserHeadless()));
+            BrowserType.LaunchOptions options = new BrowserType.LaunchOptions().setHeadless(Config.browserHeadless());
+            browser = switch (Config.browserName()) {
+                case "chrome" -> playwright.chromium().launch(options);
+                case "firefox" -> playwright.firefox().launch(options);
+                case "webkit" -> playwright.webkit().launch(options);
+                case "edge" -> playwright.chromium().launch(options.setChannel("msedge"));
+                default -> throw new IllegalArgumentException(
+                        "Unsupported browser.name \"" + Config.browserName() + "\": use chrome, firefox, edge or webkit");
+            };
             BROWSER.set(browser);
         }
         return browser;

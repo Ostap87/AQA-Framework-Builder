@@ -1,9 +1,14 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
 // Linux agents with JDK {{javaVersion}} (JAVA_HOME or java on the PATH) run the Maven Wrapper.{{#if has.playwright}} Playwright also needs the
-// Linux libraries of its browser: run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` on the agents once.{{/if}}
+// Linux libraries of its browser{{#if has.browserMatrix}}s{{/if}}: run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}` on the agents once.{{#if has.playwrightEdge}} Edge runs through
+// the installed Microsoft Edge (microsoft-edge-stable).{{/if}}{{/if}}
 // - Tests: every commit (VCS trigger), the smoke suite by default; "Run..." chooses the suite and the environment
 // - Nightly regression: every night at 02:00 (server time), the regression suite
+{{#if has.browserMatrix}}
+// Both run once per browser ({{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}) through the matrix build feature; env.BROWSER_NAME overrides the browser.name key
+// of the configuration.
+{{/if}}
 {{#if has.qualityChecks}}
 // - Code checks: every commit, mvnw verify without the tests
 {{/if}}
@@ -100,6 +105,11 @@ object Tests : BuildType({
             reportType = XmlReport.XmlReportType.SUREFIRE
             rules = "+:**/target/surefire-reports/TEST-*.xml"
         }
+{{#if has.browserMatrix}}
+        matrix {
+            param("env.BROWSER_NAME", listOf({{#each browsers}}{{#unless @first}}, {{/unless}}value("{{this}}"){{/each}}))
+        }
+{{/if}}
     }
 })
 
@@ -138,6 +148,11 @@ object NightlyRegression : BuildType({
             reportType = XmlReport.XmlReportType.SUREFIRE
             rules = "+:**/target/surefire-reports/TEST-*.xml"
         }
+{{#if has.browserMatrix}}
+        matrix {
+            param("env.BROWSER_NAME", listOf({{#each browsers}}{{#unless @first}}, {{/unless}}value("{{this}}"){{/each}}))
+        }
+{{/if}}
     }
 })
 {{#if has.qualityChecks}}
