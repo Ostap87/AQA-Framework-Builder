@@ -594,7 +594,7 @@
   - Selenium/Selenide з `edge`;
   - Serenity з `edge` (через `-D` і через `BROWSER_NAME`) і `firefox`; звіт Serenity показує `"driver":"edge"` / `"firefox"`.
 
-  Smoke-лічильники наявних комбо не змінилися. Під час локальної перевірки знайдено й виправлено подвоєний блок Sonar у Jenkinsfile з матрицею. HARNESS_SUMMARY_UK
+  Smoke-лічильники наявних комбо не змінилися. Під час локальної перевірки знайдено й виправлено подвоєний блок Sonar у Jenkinsfile з матрицею. Повний harness на `2ec0a16` (пізніші коміти — лише документація) з реальними JDK 17/21/25 і `HARNESS_REQUIRE_ALL=1`: 114 PASS, 0 SKIP, 0 FAIL — трьома частинами (67 + 33 + 14). Посеред прогону `*.github.io` став недоступним з робочої машини, і WebDriverManager не зміг дізнатися версію chromedriver (тайм-аути `googlechromelabs.github.io`) у двох комбінаціях; прогін зупинено, а решту комбінацій із WebDriverManager перезапущено з `WDM_CHROMEDRIVERVERSION`, закріпленим на драйвер із кешу (лише середовище harness, проєкт не змінювався). `npm test` — 1553 тести; `npm run typecheck` — без помилок; e2e — 45/45; CI у PR — зелений.
 - ✅ Старі збережені вибори: id опцій не змінилися; файли CI без кроку «Браузери» такі самі. Java-код web-проєктів отримує перемикач `browser.name` (за замовчуванням `chrome`), а `serenity.conf` — розділи `environments`.
 
 ## Відкриті уточнення

@@ -114,4 +114,4 @@ No new library. The browser options carry `version: n/a` like the CI options. Dr
   feature). Jenkins matrix not run (no server).
 - Local non-default browser runs: Playwright multi-module with `webkit` and `edge`; Selenium/Selenide (JDK 17) with
   `edge`; Serenity with `edge` (sysprop and `BROWSER_NAME`) and `firefox` — all smoke suites passed.
-- HARNESS_SUMMARY_EN
+- Full harness on `2ec0a16` (later commits are docs only) with real JDK 17/21/25 and `HARNESS_REQUIRE_ALL=1`: 114 PASS, 0 SKIP, 0 FAIL, run in three batches (67 + 33 + 14). Mid-run `*.github.io` became unreachable from the workstation, so WebDriverManager failed to look up the chromedriver version (`googlechromelabs.github.io` timeouts) in two combos; the run was stopped, and the remaining WebDriverManager combos were rerun with `WDM_CHROMEDRIVERVERSION` pinned to the cached driver (harness environment only, no project change). `npm test` — 1553 tests; `npm run typecheck` clean; app e2e 45/45; PR CI green.
