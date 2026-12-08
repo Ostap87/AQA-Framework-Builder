@@ -1,0 +1,115 @@
+# Bitbucket Pipelines for {{project.name}}; the steps run the Maven Wrapper in the cimg/openjdk image as its non-root user.
+# - pull requests: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}} and Sonar{{/if}} as parallel steps
+# - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
+# - custom pipeline "nightly-regression": the regression suite; schedule it in Pipelines > Schedules (for example daily)
+image:
+  name: cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}
+  run-as-user: 1001
+
+definitions:
+  steps:
+    - step: &tests
+        name: Tests
+        caches:
+          - maven
+        script:
+          - chmod +x mvnw
+{{#if has.playwright}}
+          # Playwright downloads its browser on the first run, but not the Linux libraries it needs (installed with sudo).
+          - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+{{/if}}
+          # SUITE and TEST_ENV come from the custom pipeline run-tests; pull requests use the defaults.
+          - if [ -z "$TEST_ENV" ]; then TEST_ENV={{defaultEnv}}; fi; ./mvnw -B test -P"${SUITE:-smoke}" -Denv="$TEST_ENV"
+        artifacts:
+{{#if has.allure}}
+          - target/allure-results/**
+{{/if}}
+          - "**/target/logs/**"
+          - "**/target/surefire-reports/**"
+          - "**/target/screenshots/**"
+          - "**/target/page-sources/**"
+{{#if has.playwright}}
+          - "**/target/traces/**"
+          - "**/target/videos/**"
+{{/if}}
+{{#if has.serenity}}
+          - "**/target/site/serenity/**"
+{{/if}}
+{{#if has.extentreports}}
+          - "**/target/extent/**"
+{{/if}}
+{{#if has.chaintest}}
+          - "**/target/chaintest/**"
+{{/if}}
+{{#if has.qualityChecks}}
+    # The code checks: mvnw verify without the tests.
+    - step: &quality
+        name: Code checks
+        caches:
+          - maven
+        script:
+          - chmod +x mvnw
+          - ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+{{/if}}
+{{#if has.sonar}}
+    # Sonar runs when the SONAR_TOKEN secured variable exists (Repository settings > Repository variables).
+    # SONAR_HOST_URL selects a SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION);
+    # SONAR_PROJECT_KEY is optional.
+    - step: &sonar
+        name: Sonar
+        clone:
+          depth: full
+        caches:
+          - maven
+        script:
+          - chmod +x mvnw
+          - |
+            if [ -z "$SONAR_TOKEN" ]; then
+              echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+            else
+              ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} \
+                ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
+                ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+            fi
+{{/if}}
+
+pipelines:
+  pull-requests:
+    '**':
+{{#if (or has.qualityChecks has.sonar)}}
+      - parallel:
+          - step: *tests
+{{#if has.qualityChecks}}
+          - step: *quality
+{{/if}}
+{{#if has.sonar}}
+          - step: *sonar
+{{/if}}
+{{else}}
+      - step: *tests
+{{/if}}
+  custom:
+    run-tests:
+      - variables:
+          - name: SUITE
+            default: smoke
+            allowed-values:
+              - smoke
+              - regression
+          - name: TEST_ENV
+            default: {{defaultEnv}}
+            allowed-values:
+{{#each project.environments}}
+              - {{this}}
+{{/each}}
+      - step: *tests
+    nightly-regression:
+      - step:
+          <<: *tests
+          name: Nightly regression
+          script:
+            - chmod +x mvnw
+{{#if has.playwright}}
+            - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+{{/if}}
+            - ./mvnw -B test -Pregression -Denv={{defaultEnv}}

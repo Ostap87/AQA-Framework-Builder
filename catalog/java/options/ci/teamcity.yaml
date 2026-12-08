@@ -1,0 +1,47 @@
+id: teamcity
+step: ci
+name: TeamCity (Kotlin DSL)
+summary:
+  en: >-
+    A .teamcity/settings.kts project in the TeamCity Kotlin DSL: a Tests build on every commit with a choice of suite and
+    environment, a nightly regression build and a build for the code checks. TeamCity imports the Surefire results.
+  uk: >-
+    Проєкт .teamcity/settings.kts у Kotlin DSL TeamCity: збірка Tests на кожен коміт з вибором набору тестів і
+    середовища, нічна збірка regression і збірка перевірок коду. TeamCity імпортує результати Surefire.
+details:
+  en: >-
+    Why chosen: TeamCity is the JetBrains CI, self-hosted or in the cloud, and it works with every code host; with the
+    settings stored in the repository (Versioned Settings, Kotlin format) the build configuration is reviewed like code.
+    The steps call the Maven Wrapper, so a Linux agent needs only a JDK. When not: you have no TeamCity server, or your
+    team edits builds in the web UI only. The DSL was compiled with the TeamCity 2026.3 configs plugin; it has not run on
+    a server here.
+  uk: >-
+    Чому обирають: TeamCity — CI від JetBrains, на власних серверах або в хмарі, що працює з будь-яким хостингом коду;
+    коли налаштування зберігаються в репозиторії (Versioned Settings, формат Kotlin), конфігурацію збірки рецензують як
+    код. Кроки викликають Maven Wrapper, тож Linux-агенту потрібен лише JDK. Коли не підходить: сервера TeamCity немає
+    або команда редагує збірки лише у вебінтерфейсі. DSL скомпільовано плагіном конфігурацій TeamCity 2026.3; на
+    сервері він тут не запускався.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: TeamCity On-Premises Professional is free with a limited number of agents and build configurations; TeamCity Cloud is paid.
+    uk: TeamCity On-Premises Professional безкоштовний з обмеженою кількістю агентів і конфігурацій збірки; TeamCity Cloud платний.
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Proprietary JetBrains product; the generated settings.kts belongs to your project.
+    uk: Пропрієтарний продукт JetBrains; згенерований settings.kts належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: "2026.03"
+    artifacts: []
+templates:
+  - ci-teamcity
+verifiedAt: "2026-12-07"
+sourceUrls:
+  - https://www.jetbrains.com/help/teamcity/kotlin-dsl.html
+  - https://download.jetbrains.com/teamcity-repository/org/jetbrains/teamcity/teamcity-configs-maven-plugin/maven-metadata.xml
+docsUrl: https://www.jetbrains.com/help/teamcity/kotlin-dsl.html

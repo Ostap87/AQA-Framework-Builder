@@ -130,7 +130,7 @@
 - **13.1** (multi-select): **Allure Report 2** (за замовчуванням; середовище виконання звіту закріплено на 2.46.2, бо `allure-maven` 3.x без `reportVersion` будує Allure 3), Allure Report 3 (новіша; потребує опції Allure Report — адаптери ті самі; `allure-maven` сам завантажує Node.js ≥ 22.18; генерацію звіту не запускали ні локально, ні в CI; потрібен ручний запуск користувачем), ReportPortal (лише агент і конфігурація; сервер — крок 18), ChainTest ⚠ (статус — G9), **ExtentReports ⚠** (згортається автором; tooltip).
 - **13.2 Автоматично:** Surefire JUnit XML (завжди), Cucumber HTML/JSON (BDD), Serenity reports (Serenity), Playwright trace/video (лише для падінь).
 - Вкладення при падінні: скриншот, page source, лог тесту, HTTP request/response (Allure REST Assured filter).
-- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Виконано в плані 3d3** окремим кроком майстра «Управління тестами» (13, один вибір): Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; Azure Test Plans і Zephyr Essential не пропонуються (R-P6 плану 3d3). **План 3d4:** Azure Test Plans перенесено в план 3e2 разом з Azure Pipelines (R-P2 плану 3d4).
+- **13.3 TMS-інтеграція** (за замовчуванням вимкнено): Azure DevOps Test Plans, TestRail, Xray, Zephyr, Qase, Allure TestOps — деталі в G9. **Виконано в плані 3d3** окремим кроком майстра «Управління тестами» (13, один вибір): Qase, Xray, Zephyr Scale, TestRail, Allure TestOps; Azure Test Plans і Zephyr Essential не пропонуються (R-P6 плану 3d3). **План 3d4:** Azure Test Plans перенесено в план 3e2 разом з Azure Pipelines (R-P2 плану 3d4). **План 3e2:** опція `azure-test-plans` (лише з Azure Pipelines): `PublishTestResults@2` завжди публікує результати JUnit, а параметр запуску `testPlan` вмикає задачу `AzureTestPlan@0`. 13.3 виконано повністю (Zephyr Essential не пропонується).
 
 ### Крок 14 — Утиліти ✅
 > Нумерація кроків майстра: Assertions — 7, Logging — 10, Reports — 11, Utilities — 12, CI — 13 (нумерація специфікації — 9, 12, 13, 14, 17). Крок «Утиліти» з'явився в плані 3d (частина C — повтори); решту утиліт додав план 3d2. Крок має групи A–H із заголовками (поле кроку `groups`, поле опції `group`).
@@ -170,7 +170,7 @@
 - **17.2 CI** (multi-select): **GitHub Actions** (за замовчуванням), GitLab CI, Jenkins (declarative), TeamCity (Kotlin DSL), Azure Pipelines, Bitbucket Pipelines, CircleCI.
 - У кожному конфігу: smoke на PR, нічний regression, ручний запуск з вибором середовища; теги + Maven-профілі (`mvnw test -Psmoke -Denv=stage`); паралель і матриця; кеш Maven; секрети з CI; артефакти (Allure, логи, trace, скриншоти); публікація Allure.
 - **17.3 Якість коду:** за замовчуванням `.editorconfig`, `.gitignore`, Spotless; опції — Checkstyle, PMD/SpotBugs, SonarQube/SonarCloud, Dependabot/Renovate.
-- **Стан (план 3e):** 17.1 виконано — крок майстра «Система контролю версій» (`vcs`, 15, один вибір, обов'язковий, GitHub за замовчуванням) з GitHub, GitLab, Bitbucket Cloud і Azure DevOps Repos. 17.2 частково — крок `ci` (16) став множинним вибором і отримав Jenkins (declarative `Jenkinsfile`); GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI і «паралель і матриця» — план 3e2 (R-P1 плану 3e). 17.3 виконано, крім SonarQube/SonarCloud (план 3e2): крок «Якість коду» (`quality`, 17, кілька виборів) — Spotless (за замовчуванням), Checkstyle, PMD, SpotBugs, Dependabot, Renovate.
+- **Стан (план 3e):** 17.1 виконано — крок майстра «Система контролю версій» (`vcs`, 15, один вибір, обов'язковий, GitHub за замовчуванням) з GitHub, GitLab, Bitbucket Cloud і Azure DevOps Repos. 17.2 частково — крок `ci` (16) став множинним вибором і отримав Jenkins (declarative `Jenkinsfile`); GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI і «паралель і матриця» — план 3e2 (R-P1 плану 3e). 17.3 виконано, крім SonarQube/SonarCloud (план 3e2): крок «Якість коду» (`quality`, 17, кілька виборів) — Spotless (за замовчуванням), Checkstyle, PMD, SpotBugs, Dependabot, Renovate. **План 3e2:** 17.2 виконано — GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity (Kotlin DSL) і CircleCI; тести, перевірки коду й Sonar — паралельні задачі в кожному CI; матрицю браузерів перенесено в план 3e3 (R-P3 плану 3e2). 17.3 виконано — SonarQube Server / SonarQube Cloud (`sonar`, група «Платформи»).
 
 ### Крок 18 — Інфраструктура ✅
 - **18.1:** **Docker** (`Dockerfile` + `docker-compose.yml`, за замовчуванням), Podman.
@@ -518,6 +518,20 @@
 - 🔵 Нові комбо: `patterns-screenplay-serenity-junit6-single` (23 smoke) і `patterns-screenplay-serenity-quality-java17-single` (Screenplay + Object Mother + `AGENTS.md` + Spotless/Checkstyle/PMD/SpotBugs, `verify`, 25 smoke). Мультимодульного комбо Serenity немає, тож Screenplay перевірено лише в одномодульних проєктах. Під час прогону Checkstyle знайшов файл `UserMother` без кінцевого рядка — шаблони гілки виправлено. Smoke-лічильники наявних комбо не змінилися. Повний harness на 3dee708 (пізніші коміти — лише документація) з реальними JDK 17, 21, 25 і `HARNESS_REQUIRE_ALL=1`: 107 PASS, 0 SKIP, 0 FAIL; `npm test` — 1463 тести, e2e — 44/44; GitHub Actions (unit, app, harness на Ubuntu і Windows) — зелені.
 - ✅ Старі збережені вибори генерують нові класи патернів за замовчуванням (R-P3) і розділ README; id опцій не змінилися.
 
+**Повторна перевірка (2026-12-07, план 3e2: інші CI, Sonar, Azure Test Plans)**
+
+План — `docs/superpowers/plans/2026-12-07-plan-3e2-ci-systems-sonar.md`, дослідження з усіма джерелами — `docs/research/2026-12-07-plan-3e2-ci-systems-sonar.md`. Джерела: Maven Central (`maven-metadata.xml` `sonar-maven-plugin`), документація SonarScanner for Maven, GitLab CI/CD, Azure Pipelines (задачі `PublishTestResults@2`, `AzureTestPlan@0`, `JavaToolInstaller@0`, `Cache@2`), Bitbucket Pipelines, TeamCity Kotlin DSL, CircleCI; образи `cimg/openjdk`. `catalogVersion` — `2026.12.12`.
+- 🔵 `sonar-maven-plugin` **5.9.0.7382** (`latest` = `release`, 2026-11-16, 21 день). G11: нічого не притримано. Сканер працює на Java 21+; на Java 17 завантажує JRE із сервера.
+- ✅ **Рішення R-P1:** обсяг 3e2 — п'ять CI, Sonar, паралельні задачі, Azure Test Plans. Вивантаження в TestRail, Qase, Xray, Zephyr Scale, Allure TestOps лишаються в GitHub Actions (план 3d3); для інших CI README радить ту саму команду Maven і крок вивантаження. Ціна помилки: крок вивантаження на кожен CI пізніше.
+- ✅ **Рішення R-P2:** обмеження за VCS (дані каталогу, `fixStep: vcs`): `gitlab-ci` — `requiresAnyOf [gitlab]`; `azure-pipelines` — `[azure-repos, github, bitbucket]`; `bitbucket-pipelines` — `[bitbucket]`; `circleci` — `[github, bitbucket, gitlab]`; `teamcity` — без обмежень. `azure-test-plans` — `requiresAnyOf [azure-pipelines]` (`fixStep: ci`). Ціна помилки: вимкнена картка для незвичного налаштування.
+- ✅ **Рішення R-P3:** паралель — так, матриця — ні. Тести, перевірки коду й Sonar — окремі паралельні задачі в кожному CI. Матрицю браузерів перенесено в новий пункт **3e3** (вибір браузера й матриця): згенерований код лише для Chrome, тож матриця N разів запускала б той самий браузер. Матрицю JDK відхилено: проєкт має одну версію Java. Ціна помилки: матриця після 3e3.
+- ✅ **Рішення R-P4:** Sonar — `sonar-maven-plugin` у кореневому POM без executions (звичайна збірка сервер не викликає). Задача CI запускає `./mvnw -B verify sonar:sonar -DskipTests -Denv=<середовище>` лише за наявності токена, ніколи в нічному прогоні, з повним клоном. Без `SONAR_HOST_URL` — SonarQube Cloud (тоді потрібен `SONAR_ORGANIZATION`); `SONAR_PROJECT_KEY` необов'язковий. Jenkins бере токен з облікових даних, названих у `SONAR_CREDENTIALS_ID` (Credentials Binding). Ціна помилки: одна задача на CI.
+- ✅ **Рішення R-P5:** Azure Test Plans — `PublishTestResults@2` (JUnit, `**/TEST-*.xml`) завжди, щоб тести можна було пов'язати з тест-кейсами в порталі (задокументований шлях для Java); параметр запуску `testPlan` (`none` за замовчуванням) замінює задачу `tests` задачею `testPlan` з `AzureTestPlan@0` (`JavaMaven`, id плану, набору й конфігурації — параметри). Як `AzureTestPlan@0` викликає Maven — НЕ ПЕРЕВІРЕНО. Ціна помилки: правка необов'язкової задачі; публікація результатів працює.
+- ✅ **Рішення R-P6:** перевірка — тести генератора розбирають кожен файл CI (YAML з merge-ключами) і перевіряють тригери, задачі, параметри. Локально (не в CI, без нових залежностей): `ajv` 8 проти офіційних схем GitLab CI, Azure Pipelines (входи задач — окремо, шаблонні вирази сплющено), Bitbucket Pipelines, CircleCI і GitHub Actions — усі VALID; TeamCity `settings.kts` скомпільовано `teamcity-configs-maven-plugin:2026.3-dsl15:generate` проти публічного core DSL і заглушок DSL вбудованих плагінів (`script`, `xmlReport`, `schedule`, `vcs`), які віддає лише сервер TeamCity — 4 типи збірок згенеровано. Жоден конвеєр не запускався на своєму сервісі. Ціна помилки: помилка конвеєра при першому запуску, виправлення в шаблоні.
+- ✅ **Рішення R-P7 (під час виконання):** нічний прогін CircleCI — за булевим параметром конвеєра `nightly` (за замовчуванням `false`), який задає тригер розкладу: `pipeline.trigger_source` застарів (підтримку завершено 2026-08-01), а `pipeline.trigger.type` недоступний для GitLab. Ціна помилки: одна умова `when`.
+- 🔵 Нові комбо: `ci-gitlab-sonar-cucumber-multi`, `ci-azure-test-plans-serenity-java25-single`, `ci-bitbucket-pipelines-java17-single`, `ci-teamcity-circleci-playwright-multi`. Smoke-тестів: `ci-gitlab-sonar-cucumber-multi` — 65 (без профілю 72, verify), `ci-azure-test-plans-serenity-java25-single` — 23 (26, verify), `ci-bitbucket-pipelines-java17-single` — 24, `ci-teamcity-circleci-playwright-multi` — 67 (70, verify). Повний harness на `c28e9a7` (шаблони після нього не змінювалися) — 111 PASS, 0 SKIP, 0 FAIL (JDK 17/21/25, `HARNESS_REQUIRE_ALL=1`); `npm test` — 1488 тестів; `npm run typecheck` — без помилок; e2e — 44/44.
+- ✅ Старі збережені вибори: id опцій не змінилися; файли GitHub Actions і Jenkins змінюються лише з `sonar`.
+
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -611,7 +625,7 @@
 - **Spotless без форматера** (R-P5): перевіряє лише імпорти, пробіли, кінцевий рядок і LF; README показує, як додати форматер.
 - **Вивантаження в TMS лише в GitHub Actions**; для Jenkins — команди в README.
 - **Старі вибори отримують `.github/pull_request_template.md` і `.github/CODEOWNERS`** (обов'язковий крок `vcs`, R-P2).
-- Решта 17.2 (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI, паралель і матриця) і SonarQube/SonarCloud — план 3e2.
+- Решта 17.2 (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI, паралель і матриця) і SonarQube/SonarCloud — план 3e2 (виконано; матриця — план 3e3).
 
 ## Відкладені відомі обмеження (план 3f)
 
@@ -640,4 +654,17 @@
 - **Hamcrest у Screenplay приходить транзитивно** через `serenity-core` (`WaitUntil ... isVisible()`); окремої залежності немає.
 - **Патерни за замовчуванням не вимикаються** (R-P3): нові класи `LoginForm`, `LoginSteps`, `UserBuilder` з'являються в кожному проєкті з прикладами, зокрема для старих виборів.
 - **Decorator/Listener — наявні слухачі**, окремого класу-декоратора немає (R-P8).
-- **Azure Test Plans** — план 3e2 разом з Azure Pipelines (R-P2); вивантаження з GitHub Actions не планується.
+- **Azure Test Plans** — план 3e2 разом з Azure Pipelines (R-P2, виконано); вивантаження з GitHub Actions не планується.
+
+## Відкладені відомі обмеження (план 3e2)
+
+- **Жоден конвеєр не запускався на своєму сервісі** (R-P6): облікових записів GitLab, Azure DevOps, Bitbucket, TeamCity і CircleCI немає. Перевірено лише схемами, компіляцією DSL TeamCity і тестами генератора.
+- **TeamCity DSL вбудованих плагінів перевірено лише проти заглушок** (`script`, `xmlReport`, `schedule`, `vcs`, за публічною документацією DSL); `.teamcity/pom.xml` не генерується. Ціни TeamCity — НЕ ПЕРЕВІРЕНО.
+- **Chrome у Docker** (GitLab, Bitbucket, CircleCI в образі `cimg/openjdk:*-browsers`) може потребувати `--no-sandbox` і більшого `/dev/shm`; не перевірено запуском. Права файлів під користувачем `circleci` (GitLab — `image:docker:user`, Bitbucket — `run-as-user`) і шлях кешу Maven — НЕ ПЕРЕВІРЕНО.
+- **`playwright install-deps`** у задачі Azure Test Plans потребує `sudo` агента; НЕ ПЕРЕВІРЕНО.
+- **Розклад Azure Pipelines** припускає гілку `main`; інша гілка — правка `schedules`.
+- **Схема Azure Pipelines не моделює шаблонні вирази** `${{ }}`: структуру перевірено після сплющення, входи задач — окремо.
+- **Як `AzureTestPlan@0` викликає Maven** — НЕ ПЕРЕВІРЕНО (R-P5); зв'язок тестів з тест-кейсами — ручний крок у порталі Azure DevOps.
+- **Вивантаження в інші TMS лише в GitHub Actions** (R-P1); для інших CI — примітка в README.
+- **Розклад CircleCI недоступний для проєктів GitLab** (документація CircleCI); нічний прогін там налаштовують інакше.
+- **Матриця браузерів** — план 3e3 (R-P3).

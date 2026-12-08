@@ -4,7 +4,7 @@
 // - "Build with Parameters": chosen suite against the chosen environment
 // The agent needs JDK {{javaVersion}} (JAVA_HOME or java on the PATH).{{#if has.playwright}} Playwright also needs the Linux libraries of its browser:
 // run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` on the agent once.{{/if}}
-// Plugins used: Pipeline, JUnit, Timestamper{{#if has.allure}}, Allure Jenkins Plugin (Manage Jenkins > Tools > Allure Commandline){{/if}}, Workspace Cleanup.
+// Plugins used: Pipeline, JUnit, Timestamper{{#if has.sonar}}, Credentials Binding{{/if}}{{#if has.allure}}, Allure Jenkins Plugin (Manage Jenkins > Tools > Allure Commandline){{/if}}, Workspace Cleanup.
 pipeline {
   agent any
 
@@ -46,6 +46,29 @@ pipeline {
       }
       steps {
         sh './mvnw -B verify -DskipTests -Denv="$TEST_ENV"'
+      }
+    }
+{{/if}}
+{{#if has.sonar}}
+
+    stage('Sonar') {
+      // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
+      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
+      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
+      when {
+        allOf {
+          not { triggeredBy 'TimerTrigger' }
+          expression { env.SONAR_CREDENTIALS_ID }
+        }
+      }
+      steps {
+        withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')]) {
+          sh '''
+            ./mvnw -B verify sonar:sonar -DskipTests -Denv="$TEST_ENV" \
+              ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
+              ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
+          '''
+        }
       }
     }
 {{/if}}

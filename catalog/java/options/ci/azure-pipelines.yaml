@@ -1,0 +1,65 @@
+id: azure-pipelines
+step: ci
+name: Azure Pipelines
+summary:
+  en: >-
+    An azure-pipelines.yml pipeline on a Microsoft-hosted Ubuntu agent: the smoke suite on pull requests, a nightly
+    regression run and a manual run with a choice of suite and environment. The results go to the Tests tab with
+    PublishTestResults; logs and reports are published as a pipeline artifact.
+  uk: >-
+    Конвеєр azure-pipelines.yml на хмарному агенті Ubuntu від Microsoft: smoke-тести на pull request, нічний regression
+    і ручний запуск з вибором набору тестів і середовища. Результати потрапляють на вкладку Tests через
+    PublishTestResults; логи й звіти публікуються як артефакт конвеєра.
+details:
+  en: >-
+    Why chosen: the CI of Azure DevOps; it builds Azure Repos, GitHub and Bitbucket Cloud repositories, and it is the
+    route to Azure Test Plans. The pipeline selects the preinstalled JDK, caches the Maven repository and runs the tests,
+    the code checks and Sonar as parallel jobs. Private projects get one free Microsoft-hosted job (1,800 minutes a
+    month) once the free grant is requested. When not: the code is on GitLab (Azure Pipelines has no merge request
+    trigger for it), or the free grant is not available to you. With Azure Repos a pull request runs the pipeline only
+    through a build validation branch policy.
+  uk: >-
+    Чому обирають: CI в Azure DevOps; він збирає репозиторії Azure Repos, GitHub і Bitbucket Cloud і є шляхом до Azure
+    Test Plans. Конвеєр обирає встановлений JDK, кешує репозиторій Maven і запускає тести, перевірки коду й Sonar
+    паралельними завданнями. Приватні проєкти отримують одне безкоштовне хмарне завдання (1800 хвилин на місяць) після
+    запиту на безкоштовний ліміт. Коли не підходить: код у GitLab (для нього немає тригера merge request) або
+    безкоштовний ліміт вам недоступний. З Azure Repos pull request запускає конвеєр лише через політику гілки build
+    validation.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: One free Microsoft-hosted parallel job (1,800 minutes a month) for private projects, granted on request.
+    uk: Одне безкоштовне хмарне паралельне завдання (1800 хвилин на місяць) для приватних проєктів, надається на запит.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated azure-pipelines.yml belongs to your project.
+    uk: Хмарний сервіс Microsoft; згенерований azure-pipelines.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [azure-repos, github, bitbucket]
+    reason:
+      en: >-
+        Azure Pipelines triggers on Azure Repos, GitHub and Bitbucket Cloud repositories. With GitLab, use GitLab CI/CD,
+        Jenkins or TeamCity.
+      uk: >-
+        Azure Pipelines запускається для репозиторіїв Azure Repos, GitHub і Bitbucket Cloud. З GitLab оберіть GitLab
+        CI/CD, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [gitlab-ci, jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - ci-azure-pipelines
+verifiedAt: "2026-12-07"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-test-results-v2?view=azure-pipelines
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/release/caching?view=azure-devops
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/java-tool-installer-v0?view=azure-pipelines
+  - https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/?view=azure-pipelines

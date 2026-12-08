@@ -1451,14 +1451,30 @@ In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `A
 workflow then installs allurectl 2.24.3 and runs the tests under `allurectl watch`.
 {{/if}}
 {{/if}}
+{{#if has.azureTestPlans}}
+
+### Azure Test Plans
+
+`azure-pipelines.yml` publishes the Surefire results of every run to Azure Test Plans (`PublishTestResults@2`): the run
+appears in Test Plans > Runs. To report results against test cases of a test plan:
+
+1. Let the pipeline run the tests once, open the run (Test Plans > Runs), select a test on the Tests tab and choose
+   "Associate Test Case" to link it to a test case (one automated test per test case).
+2. Run the pipeline with the parameters `testPlan`, `testSuite` and `testConfiguration` (the ids shown in Test Plans; the
+   default `none` keeps the plain run). The `testPlan` job then runs the automated test cases of that plan with Maven
+   (`AzureTestPlan@0`) and records the outcomes on the test points of the plan.
+
+Test Plans needs the Basic + Test Plans access level (or a Visual Studio Enterprise subscription) for whoever manages the
+plans; viewing the results needs only Basic.
 {{/if}}
-{{#if has.qualityChecks}}
+{{/if}}
+{{#if (or has.qualityChecks has.sonar)}}
 
 ## Code quality
+{{#if has.qualityChecks}}
 
-`./mvnw verify -DskipTests` runs the code checks{{#if has.githubActions}} (the `quality` job of the CI workflow runs the same){{/if}}; `./mvnw verify` runs them
+`./mvnw verify -DskipTests` runs the code checks{{#if has.anyCi}} (the `quality` job of the CI configuration runs the same){{/if}}; `./mvnw verify` runs them
 after the tests. Any finding fails the build.
-
 {{#if has.spotless}}
 - **Spotless** {{lookup versions "spotless-maven-plugin.version"}}: no unused imports, no trailing whitespace, LF line endings and a final newline
   in every Java file. `./mvnw spotless:apply` fixes the findings. To format the code as well, add a formatter step
@@ -1480,7 +1496,25 @@ after the tests. Any finding fails the build.
   `./mvnw spotbugs:gui` shows the findings of a module.
 {{/if}}
 {{/if}}
-{{#if has.dependabot}}
+{{#if has.sonar}}
+
+### Sonar
+
+The root `pom.xml` declares the SonarScanner for Maven {{lookup versions "sonar-maven-plugin.version"}}; it runs only when called:
+
+```bash
+export SONAR_TOKEN=<token>
+# SonarQube Cloud: add -Dsonar.organization=<organization>; SonarQube Server: export SONAR_HOST_URL=https://<server>
+./mvnw verify sonar:sonar -DskipTests -Denv={{defaultEnv}}
+```
+
+The project key defaults to `groupId:artifactId` (`-Dsonar.projectKey=<key>` overrides it; SonarQube Cloud usually
+expects `<organization>_<repository>`). {{#if has.anyCi}}The `sonar` job of the CI configuration runs the same on pull requests and
+manual runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as
+optional variables), and skips the analysis without it. {{/if}}Branch and pull request analysis needs SonarQube Cloud or a
+commercial edition of SonarQube Server; the free Community Build analyses one branch.
+{{/if}}
+{{/if}}{{#if has.dependabot}}
 
 ## Dependency updates
 
@@ -1496,7 +1530,7 @@ Renovate (`renovate.json`) groups the minor and patch updates into one pull requ
 its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
 the first run opens an onboarding pull request. https://docs.renovatebot.com/
 {{/if}}
-{{#if (or has.githubActions has.jenkins)}}
+{{#if has.anyCi}}
 
 ## Continuous integration
 {{#if has.githubActions}}
@@ -1512,6 +1546,9 @@ Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the Exten
 {{#if has.qualityChecks}}
 The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
+{{#if has.sonar}}
+The `sonar` job runs the Sonar analysis on pull requests and manual runs (see "Sonar").
+{{/if}}
 {{/if}}
 {{#if has.jenkins}}
 
@@ -1522,17 +1559,99 @@ Pipeline (or a Pipeline from SCM) for the repository:
 - nightly around 02:00 (cron `H 2 * * *`): the regression suite.
 
 {{#if has.qualityChecks}}
-The `Quality` stage runs the code checks, except on the nightly build. {{/if}}Each build publishes the Surefire results
+The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
+the `SONAR_CREDENTIALS_ID` environment variable names a "Secret text" credential with the token (Credentials Binding plugin). {{/if}}Each build publishes the Surefire results
 (JUnit plugin){{#if has.allure}} and the Allure report (Allure Jenkins plugin; configure the Allure Commandline tool once){{/if}} and archives the logs and
 reports. The first build adds the parameters; build again with "Build with Parameters".
-{{#if has.tms}}
-The upload of the results to the test management system is written for GitHub Actions only; in Jenkins, call the same
-command shown in "Test management" in a `post` step with the credentials from the Jenkins credentials store.
-{{/if}}
 {{#if has.playwright}}
 Playwright needs the Linux libraries of its browser on the agent: run
 `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` once.
 {{/if}}
+{{/if}}
+{{#if has.gitlabCi}}
+
+GitLab CI/CD runs `.gitlab-ci.yml` in the `cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}` image with a Maven cache:
+
+- every merge request: the smoke suite against `{{defaultEnv}}`;
+- scheduled pipelines (Build > Pipeline schedules; create one, for example daily at 02:00): the regression suite;
+- manually (Build > Pipelines > "Run pipeline"): the chosen suite (`SUITE`) against the chosen environment (`TEST_ENV`).
+
+The test results appear on the merge request and the pipeline (JUnit report); the logs and reports are kept as job
+artifacts.{{#if has.qualityChecks}} The `quality` job runs the code checks, except on scheduled pipelines.{{/if}}{{#if has.sonar}} The `sonar` job runs the analysis
+when the `SONAR_TOKEN` CI/CD variable exists (mark it masked).{{/if}}
+{{/if}}
+{{#if has.azurePipelines}}
+
+Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-latest` agents with JDK {{javaVersion}} and a Maven cache.
+Create the pipeline from the existing YAML file (Pipelines > New pipeline):
+
+- every pull request into any branch: the smoke suite against `{{defaultEnv}}` (for Azure Repos add a build validation
+  branch policy as well; there the `pr` trigger is ignored);
+- nightly at 02:00 UTC on `main`: the regression suite;
+- manually ("Run pipeline"): the chosen suite and environment.
+
+Every run publishes the Surefire results (Tests tab) and the logs and reports (`test-logs` artifact).{{#if has.qualityChecks}} The `quality` job
+runs the code checks, except on the nightly run.{{/if}}{{#if has.sonar}} The `sonar` job runs the analysis when the `SONAR_TOKEN` secret
+variable exists (Edit > Variables).{{/if}}
+{{/if}}
+{{#if has.bitbucketPipelines}}
+
+Bitbucket Pipelines runs `bitbucket-pipelines.yml` in the `cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}` image (enable Pipelines in
+Repository settings first):
+
+- every pull request: the smoke suite against `{{defaultEnv}}`{{#if (or has.qualityChecks has.sonar)}}, in parallel with {{#if has.qualityChecks}}the code checks{{#if has.sonar}} and {{/if}}{{/if}}{{#if has.sonar}}Sonar{{/if}}{{/if}};
+- the custom pipeline `nightly-regression`: the regression suite; schedule it in Pipelines > Schedules;
+- the custom pipeline `run-tests` ("Run pipeline"): the chosen suite (`SUITE`) against the chosen environment (`TEST_ENV`).
+
+Bitbucket shows the test results of each step and keeps the logs and reports as artifacts for 14 days.{{#if has.sonar}} The Sonar
+step runs the analysis when the `SONAR_TOKEN` secured repository variable exists.{{/if}}
+{{/if}}
+{{#if has.teamcity}}
+
+TeamCity reads its settings from `.teamcity/settings.kts` (Kotlin DSL): in a TeamCity project choose Versioned Settings >
+"Use settings from VCS", format Kotlin, or create the project from the repository URL and import them. Linux agents with
+JDK {{javaVersion}} run the builds:
+
+- `Tests` on every commit: the smoke suite against `{{defaultEnv}}`; "Run..." chooses the suite and environment;
+- `Nightly regression` at 02:00 (server time): the regression suite.
+
+TeamCity reads the Surefire results and keeps the logs and reports as artifacts.{{#if has.qualityChecks}} `Code checks` runs the code checks on
+every commit.{{/if}}{{#if has.sonar}} `Sonar` runs the analysis once the `env.SONAR_TOKEN` password parameter of the project is set.{{/if}}
+{{#if has.playwright}}
+Playwright needs the Linux libraries of its browser on the agents: run
+`npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` once.
+{{/if}}
+{{/if}}
+{{#if has.circleci}}
+
+CircleCI runs `.circleci/config.yml` in the `cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}` image with a Maven cache (set the project up in
+the CircleCI app):
+
+- every push: the smoke suite against `{{defaultEnv}}`{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}} and Sonar{{/if}};
+- a schedule trigger (project settings; create one, for example daily at 02:00, with the pipeline parameter `nightly` set to `true`):
+  the regression suite (schedule triggers are not available for GitLab projects);
+- "Trigger Pipeline" with the pipeline parameters `suite` and `env`: the chosen suite against the chosen environment.
+
+The test results appear in the Tests tab; the logs and reports are stored as artifacts.{{#if has.sonar}} The `sonar` job runs the
+analysis when the `SONAR_TOKEN` environment variable exists (project settings or a context).{{/if}}
+{{/if}}
+{{#if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+Running two CI systems side by side is fine; each reads only its own file. Nothing in the pipelines runs a browser
+matrix: the generated tests use Chrome only.
+{{/if}}
+{{#if has.tms}}
+{{#unless has.azureTestPlans}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+{{#if has.githubActions}}
+The upload of the results to the test management system is written for GitHub Actions only; in other CI systems, call
+the same command shown in "Test management" after the tests, with the credentials from the CI secret store.
+{{else}}
+The upload of the results to the test management system is not part of the CI configuration: call the command shown in
+"Test management" after the tests, with the credentials from the CI secret store.
+{{/if}}
+{{/if}}
+{{/unless}}
 {{/if}}
 {{/if}}
 

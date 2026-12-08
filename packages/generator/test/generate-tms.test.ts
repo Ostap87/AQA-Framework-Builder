@@ -61,7 +61,7 @@ const text = (tree: FileTree, path: string): string => {
   return entry.content;
 };
 
-const TMS_IDS = ['qase', 'xray', 'zephyr-scale', 'testrail', 'allure-testops'];
+const TMS_IDS = ['qase', 'xray', 'zephyr-scale', 'testrail', 'allure-testops', 'azure-test-plans'];
 const TESTS = 'src/test/java/com/example/demo/tests';
 const WORKFLOW = '.github/workflows/tests.yml';
 const JUNIT_PROPS = 'src/test/resources/junit-platform.properties';

@@ -346,11 +346,13 @@ test('Test management is off by default; Patterns ticks AGENTS.md, and Page Fact
   await openApp(page);
   await navButton(page, 'Test management').click();
   await expect(stepHeading(page)).toHaveText('Test management');
-  await expect(page.locator('main .cards .card')).toHaveCount(6);
+  await expect(page.locator('main .cards .card')).toHaveCount(7);
   await expect(page.getByRole('radio', { name: 'None' })).toBeChecked();
   for (const name of ['Qase', 'Xray', 'Zephyr Scale', 'TestRail', 'Allure TestOps']) {
     await expect(page.getByRole('radio', { name: new RegExp(name) })).not.toBeChecked();
   }
+  // Plan 3e2 (R-P2): Azure Test Plans needs Azure Pipelines, which the default selection does not have.
+  await expect(page.getByRole('radio', { name: /Azure Test Plans/ })).toBeDisabled();
   await chooseOption(page, 'Qase');
   await navButton(page, 'Project').click();
   await expect(summaryRow(page, 'Qase')).toContainText('io.qase:qase-junit5-reporter:');
@@ -403,9 +405,14 @@ test('GitHub is the default host; with GitLab, GitHub Actions and Dependabot say
   await expect(page.getByRole('checkbox', { name: /GitHub Actions/ })).toBeDisabled();
   await page.locator('label.card-label', { hasText: 'Jenkins' }).click();
   await expect(page.getByRole('checkbox', { name: /Jenkins/ })).toBeChecked();
+  // Plan 3e2 (R-P2): GitLab CI/CD fits GitLab; Azure Pipelines and Bitbucket Pipelines do not.
+  await expect(page.getByRole('checkbox', { name: /GitLab CI\/CD/ })).toBeEnabled();
+  await expect(page.getByRole('checkbox', { name: /Azure Pipelines/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Bitbucket Pipelines/ })).toBeDisabled();
   await navButton(page, 'Code quality').click();
   await expect(page.getByRole('checkbox', { name: /Dependabot/ })).toBeDisabled();
   await expect(page.getByRole('checkbox', { name: /Renovate/ })).toBeEnabled();
+  await expect(page.getByRole('checkbox', { name: /SonarQube Server/ })).toBeEnabled();
 
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: /^Fix before building/ })).toHaveCount(0);

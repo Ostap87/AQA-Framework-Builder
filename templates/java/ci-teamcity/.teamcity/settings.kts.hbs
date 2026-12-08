@@ -1,0 +1,202 @@
+// TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
+// Linux agents with JDK {{javaVersion}} (JAVA_HOME or java on the PATH) run the Maven Wrapper.{{#if has.playwright}} Playwright also needs the
+// Linux libraries of its browser: run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` on the agents once.{{/if}}
+// - Tests: every commit (VCS trigger), the smoke suite by default; "Run..." chooses the suite and the environment
+// - Nightly regression: every night at 02:00 (server time), the regression suite
+{{#if has.qualityChecks}}
+// - Code checks: every commit, mvnw verify without the tests
+{{/if}}
+{{#if has.sonar}}
+// - Sonar: every commit, when the env.SONAR_TOKEN password parameter is set in the project
+{{/if}}
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
+import jetbrains.buildServer.configs.kotlin.triggers.schedule
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+version = "2026.03"
+
+project {
+    buildType(Tests)
+    buildType(NightlyRegression)
+{{#if has.qualityChecks}}
+    buildType(CodeChecks)
+{{/if}}
+{{#if has.sonar}}
+    buildType(Sonar)
+
+    params {
+        password("env.SONAR_TOKEN", "", label = "Sonar token", description = "Empty: the Sonar build skips the analysis")
+        text("env.SONAR_HOST_URL", "", label = "SonarQube Server URL", description = "Empty: SonarQube Cloud", allowEmpty = true)
+        text("env.SONAR_ORGANIZATION", "", label = "SonarQube Cloud organization", allowEmpty = true)
+        text("env.SONAR_PROJECT_KEY", "", label = "Sonar project key", description = "Empty: groupId:artifactId", allowEmpty = true)
+    }
+{{/if}}
+}
+
+// The logs and reports of every module, kept as build artifacts (an object: build types may not read script values).
+object Reports {
+    const val RULES = """
+{{#if has.allure}}
+        +:target/allure-results/** => allure-results.zip
+{{/if}}
+        +:**/target/logs/** => test-logs.zip
+        +:**/target/surefire-reports/** => test-logs.zip
+        +:**/target/screenshots/** => test-logs.zip
+        +:**/target/page-sources/** => test-logs.zip
+{{#if has.playwright}}
+        +:**/target/traces/** => test-logs.zip
+        +:**/target/videos/** => test-logs.zip
+{{/if}}
+{{#if has.serenity}}
+        +:**/target/site/serenity/** => test-logs.zip
+{{/if}}
+{{#if has.extentreports}}
+        +:**/target/extent/** => test-logs.zip
+{{/if}}
+{{#if has.chaintest}}
+        +:**/target/chaintest/** => test-logs.zip
+{{/if}}
+    """
+}
+
+object Tests : BuildType({
+    name = "Tests"
+    description = "The chosen suite against the chosen environment"
+    artifactRules = Reports.RULES.trimIndent()
+
+    params {
+        select("env.SUITE", "smoke", label = "Test suite (Maven profile)", options = listOf("smoke", "regression"))
+        select(
+            "env.TEST_ENV", "{{defaultEnv}}", label = "Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})",
+            options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
+        )
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Run the tests"
+            scriptContent = """
+                chmod +x mvnw
+                ./mvnw -B test -P"%env.SUITE%" -Denv="%env.TEST_ENV%"
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.SUREFIRE
+            rules = "+:**/target/surefire-reports/TEST-*.xml"
+        }
+    }
+})
+
+object NightlyRegression : BuildType({
+    name = "Nightly regression"
+    description = "The regression suite against {{defaultEnv}}, every night"
+    artifactRules = Reports.RULES.trimIndent()
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Run the regression suite"
+            scriptContent = """
+                chmod +x mvnw
+                ./mvnw -B test -Pregression -Denv={{defaultEnv}}
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 2
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.SUREFIRE
+            rules = "+:**/target/surefire-reports/TEST-*.xml"
+        }
+    }
+})
+{{#if has.qualityChecks}}
+
+object CodeChecks : BuildType({
+    name = "Code checks"
+    description = "mvnw verify without the tests"
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Run the code checks"
+            scriptContent = """
+                chmod +x mvnw
+                ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+})
+{{/if}}
+{{#if has.sonar}}
+
+object Sonar : BuildType({
+    name = "Sonar"
+    description = "The Sonar analysis; skipped while env.SONAR_TOKEN is empty"
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Run the Sonar analysis"
+            // Kotlin reads a dollar sign before a name or a brace itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                if [ -z "${'$'}SONAR_TOKEN" ]; then
+                  echo "SONAR_TOKEN is not set: the Sonar analysis is skipped."
+                  exit 0
+                fi
+                [ -n "${'$'}SONAR_HOST_URL" ] || unset SONAR_HOST_URL
+                chmod +x mvnw
+                ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} \
+                  ${'$'}{SONAR_ORGANIZATION:+-Dsonar.organization="${'$'}SONAR_ORGANIZATION"} \
+                  ${'$'}{SONAR_PROJECT_KEY:+-Dsonar.projectKey="${'$'}SONAR_PROJECT_KEY"}
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+})
+{{/if}}
