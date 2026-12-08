@@ -193,6 +193,19 @@ describe('multiModuleNames', () => {
     expect(all(renamed).find((n) => n.name === 'app-tests')!.dependsOn).toEqual(['app-lib']);
   });
 
+  it('hardware option: framework-hardware after framework-mobile, hardware-tests depends only on framework-hardware', () => {
+    const hw = ro('modbus-j2mod', 'hardware');
+    const t = buildModuleTree('demo', [root, core, ui, mobile, hw], 'multi');
+    const names = all(t).map((n) => n.name);
+    expect(names.indexOf('framework-hardware')).toBe(names.indexOf('framework-mobile') + 1);
+    expect(names.indexOf('hardware-tests')).toBe(names.indexOf('mobile-tests') + 1);
+    const by = Object.fromEntries(all(t).map((n) => [n.name, n]));
+    expect(by['framework-hardware']).toMatchObject({ kind: 'hardware', dependsOn: ['framework-core'], optionIds: ['modbus-j2mod'] });
+    expect(by['hardware-tests']).toMatchObject({ kind: 'tests-hardware', dependsOn: ['framework-hardware'] });
+    const renamed = buildModuleTree('demo', [root, core, hw], 'multi', { 'framework-hardware': 'bench-lib', 'hardware-tests': 'bench-tests' });
+    expect(all(renamed).find((n) => n.name === 'bench-tests')!.dependsOn).toEqual(['bench-lib']);
+  });
+
   it('db modules can be renamed', () => {
     const t = buildModuleTree('demo', [root, core, db], 'multi', { 'framework-db': 'data-lib', 'db-tests': 'data-tests' });
     const by = Object.fromEntries(all(t).map((n) => [n.name, n]));

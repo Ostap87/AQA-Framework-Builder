@@ -243,13 +243,19 @@ function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: st
   return own.length === 0 || own.includes(module);
 }
 
-function dependency(a: MavenArtifact, extra: { version?: string } = {}): XmlNode {
+function dependency(a: MavenArtifact, extra: { version?: string; exclusions?: MavenArtifact['exclusions'] } = {}): XmlNode {
   return el('dependency', [
     el('groupId', a.groupId),
     el('artifactId', a.artifactId),
     extra.version !== undefined && el('version', extra.version),
     a.type !== undefined && a.type !== 'jar' && el('type', a.type),
     a.scope !== undefined && a.scope !== 'compile' && el('scope', a.scope),
+    extra.exclusions !== undefined &&
+      extra.exclusions.length > 0 &&
+      el(
+        'exclusions',
+        extra.exclusions.map((x) => el('exclusion', [el('groupId', x.groupId), el('artifactId', x.artifactId)])),
+      ),
   ]);
 }
 
@@ -285,7 +291,7 @@ function dependencyManagement(resolved: ResolvedProject): XmlNode {
       ordered.map(({ resolved: r, artifact }) =>
         dependency(
           { ...artifact, scope: artifact.scope === 'import' ? 'import' : undefined },
-          { version: `\${${propertyName(r.option, artifact)}}` },
+          { version: `\${${propertyName(r.option, artifact)}}`, exclusions: artifact.exclusions },
         ),
       ),
     ),

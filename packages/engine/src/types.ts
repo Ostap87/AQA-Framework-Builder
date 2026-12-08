@@ -3,8 +3,8 @@ export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
 export type ModuleKind =
-  | 'core' | 'ui' | 'api' | 'db' | 'mobile'
-  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-e2e' | 'root';
+  | 'core' | 'ui' | 'api' | 'db' | 'mobile' | 'hardware'
+  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-e2e' | 'root';
 
 export interface MavenArtifact {
   groupId: string;
@@ -41,6 +41,11 @@ export interface MavenArtifact {
    * line while newer non-LTS lines exist. The bot proposes releases on this line only and reports newer lines.
    */
   versionLine?: string;
+  /**
+   * Transitive dependencies to drop (plan 3h): written as `<exclusions>` of the artifact's `dependencyManagement` entry,
+   * which Maven applies wherever the artifact is declared.
+   */
+  exclusions?: { groupId: string; artifactId: string }[];
 }
 
 export interface VersionVariant {
