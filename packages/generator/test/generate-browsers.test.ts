@@ -137,6 +137,7 @@ describe('browser matrix in CI (plan 3e3)', () => {
       const file = text(ciTree(ci, browsers), CI_FILES[ci]!);
       expect(file).not.toContain('BROWSER_NAME');
       expect(file).not.toMatch(/\bmatrix\b/);
+      expect(file.match(/sonar:sonar/g), ci).toHaveLength(1);
     }
     if (ci !== 'jenkins' && ci !== 'teamcity') expect(text(ciTree(ci, []), CI_FILES[ci]!)).toContain('install-deps chromium\n');
   });
@@ -202,6 +203,8 @@ describe('browser matrix in CI (plan 3e3)', () => {
     expect(jenkins).toContain("name 'BROWSER_NAME'\n            values 'chrome', 'firefox'");
     expect(jenkins.match(/agent any/g)).toHaveLength(3);
     expect(jenkins.match(/cleanWs\(\)/g)).toHaveLength(3);
+    expect(jenkins.match(/sonar:sonar/g)).toHaveLength(1);
+    expect(jenkins.match(/\{/g)?.length).toBe(jenkins.match(/\}/g)?.length);
     expect(jenkins).toContain("TEST_ENV = \"${params.ENV ?: 'dev'}\"");
   });
 

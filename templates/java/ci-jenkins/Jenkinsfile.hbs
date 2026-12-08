@@ -152,14 +152,6 @@ pipeline {
       }
 {{/if}}
     }
-          sh '''
-            ./mvnw -B verify sonar:sonar -DskipTests -Denv="$TEST_ENV" \
-              ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
-              ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
-          '''
-        }
-      }
-    }
 {{/if}}
   }
 {{#unless has.browserMatrix}}
