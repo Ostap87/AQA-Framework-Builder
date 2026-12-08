@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(6);
+  await expect(starters.getByRole('button')).toHaveCount(7);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
@@ -579,8 +579,43 @@ test('a starter fills every step with a restorable notice, and its ZIP (with ADR
   expect(zipTexts(uiBytes, '-api.md')).toContain('REST Assured');
 });
 
-test('Compare options opens a table of the step options and closes it again', async ({ page }) => {
+test('the Mobile step: a device cloud needs a platform, the two clouds exclude each other, and the Summary lists java-client', async ({ page }) => {
   await openApp(page);
+  await navButton(page, 'Mobile').click();
+  await expect(stepHeading(page)).toHaveText('Mobile');
+  await expect(page.locator('main .cards .card')).toHaveCount(4);
+  await expect(page.locator('main h3')).toHaveText(['Platforms (Appium)', 'Device clouds (capability presets)']);
+  for (const name of ['Android', 'iOS']) await expect(page.getByRole('checkbox', { name: new RegExp(`Appium — ${name}`) })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /BrowserStack/ })).toBeDisabled();
+
+  await page.locator('label.card-label', { hasText: 'Appium — Android' }).click();
+  await expect(page.getByRole('checkbox', { name: /Appium — Android/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /BrowserStack/ })).toBeEnabled();
+  await page.locator('label.card-label', { hasText: 'BrowserStack' }).click();
+  await expect(page.getByRole('checkbox', { name: /BrowserStack/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Sauce Labs/ })).toBeDisabled();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Appium — Android (UiAutomator2)')).toContainText('io.appium:java-client:11.1.0');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('the Mobile + API starter builds a ZIP that is byte-identical to the CLI output, with the Appium module', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use Mobile + API' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Mobile + API');
+  await navButton(page, 'Mobile').click();
+  await expect(page.getByRole('checkbox', { name: /Appium — Android/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'framework-mobile/pom.xml')).toContain('<artifactId>java-client</artifactId>');
+  expect(zipTexts(uiBytes, 'MobileSetupSmokeTest.java')).toContain('@Tag("smoke")');
+});
+
+test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);
   await navButton(page, 'Web UI').click();
   const toggle = page.getByRole('button', { name: 'Compare options' });
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
