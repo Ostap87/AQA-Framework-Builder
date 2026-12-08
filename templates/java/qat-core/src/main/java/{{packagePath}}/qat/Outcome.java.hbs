@@ -1,0 +1,21 @@
+package {{project.basePackage}}.qat;
+
+/**
+ * The verdict of a measurement or of a whole test record. MARGINAL is a pass that lies inside the marginal band next to a
+ * limit: the unit ships, but the record shows that it was close.
+ */
+public enum Outcome {
+    PASS,
+    MARGINAL,
+    FAIL;
+
+    /** The worse of two outcomes: FAIL over MARGINAL over PASS. */
+    public Outcome worst(Outcome other) {
+        return other.ordinal() > ordinal() ? other : this;
+    }
+
+    /** True for PASS and MARGINAL. */
+    public boolean passed() {
+        return this != FAIL;
+    }
+}

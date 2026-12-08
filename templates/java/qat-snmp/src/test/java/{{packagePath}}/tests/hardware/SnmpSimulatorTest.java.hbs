@@ -1,0 +1,68 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.snmp.SnmpDevice;
+import {{project.basePackage}}.qat.snmp.SnmpSimulator;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * An SNMP monitoring procedure against the in-process agent: identify the device, read the battery charge and the
+ * error counter of a simulated UPS and walk to the next OID. Point {@link SnmpDevice} at a real agent (host, port 161,
+ * community) to run it on the bench.
+ */
+{{#if has.testng}}
+public class SnmpSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("SNMP procedure against the simulator")
+class SnmpSimulatorTest extends BaseTest {
+{{/if}}
+
+    private static final String BATTERY_CHARGE = "1.3.6.1.2.1.33.1.2.4.0";
+    private static final String OUTPUT_ERRORS = "1.3.6.1.2.1.33.1.2.5.0";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "reads a simulated UPS over SNMP v2c")
+    public void readsSimulatedUps() {
+{{else}}
+    @Test
+    @DisplayName("reads a simulated UPS over SNMP v2c")
+    void readsSimulatedUps() {
+{{/if}}
+        try (SnmpSimulator simulator = SnmpSimulator.start();
+                SnmpDevice dut = new SnmpDevice("127.0.0.1", simulator.port(), SnmpSimulator.COMMUNITY)) {
+            simulator.put(BATTERY_CHARGE, 97);
+            simulator.putCounter(OUTPUT_ERRORS, 0);
+            dut.open();
+            TestRecord record = TestRecord.start("snmp-ups-acceptance", dut.identify());
+
+            record.check("firmware reported", dut.get(SnmpSimulator.SYS_DESCR).contains("firmware 1.2.3"));
+            record.measure("battery charge", dut.getLong(BATTERY_CHARGE), Limits.between(90, 100, "%").withMarginal(2));
+            record.measure("output errors", dut.getLong(OUTPUT_ERRORS), Limits.between(0, 0, ""));
+
+            QatEvidence.finishAndAssert(record);
+            SnmpDevice.Binding next = dut.getNext(SnmpSimulator.SYS_DESCR);
+            assertTrue(SnmpSimulator.SYS_NAME.equals(next.oid()) && "dut-1".equals(next.value()),
+                    "GETNEXT after sysDescr.0 must return sysName.0: " + next);
+        }
+    }
+}
+{{/if}}
+{{/unless}}

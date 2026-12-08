@@ -1,0 +1,103 @@
+package {{project.basePackage}}.qat.opcua;
+
+import {{project.basePackage}}.qat.Device;
+import {{project.basePackage}}.qat.DeviceException;
+import java.util.List;
+import org.eclipse.milo.opcua.sdk.client.OpcUaClient;
+import org.eclipse.milo.opcua.stack.core.UaException;
+import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
+import org.eclipse.milo.opcua.stack.core.types.builtin.NodeId;
+import org.eclipse.milo.opcua.stack.core.types.builtin.StatusCode;
+import org.eclipse.milo.opcua.stack.core.types.builtin.Variant;
+import org.eclipse.milo.opcua.stack.core.types.builtin.unsigned.UShort;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.TimestampsToReturn;
+
+/**
+ * A device or gateway that serves OPC UA, read and written with the Eclipse Milo client. Variables are addressed by
+ * their string node id in one namespace (given by its URI, so the index the server assigns does not matter). The
+ * client connects anonymously with security policy None; configure an identity provider and a security policy in
+ * {@link #open()} for a secured server.
+ */
+public final class OpcUaDevice implements Device {
+
+    private final String endpointUrl;
+    private final String namespaceUri;
+    private OpcUaClient client;
+
+    public OpcUaDevice(String endpointUrl, String namespaceUri) {
+        this.endpointUrl = endpointUrl;
+        this.namespaceUri = namespaceUri;
+    }
+
+    @Override
+    public void open() {
+        try {
+            OpcUaClient connecting = OpcUaClient.create(endpointUrl);
+            connecting.connect();
+            client = connecting;
+        } catch (UaException e) {
+            throw new DeviceException("Cannot connect to the OPC UA server " + endpointUrl, e);
+        }
+    }
+
+    @Override
+    public String identify() {
+        return endpointUrl;
+    }
+
+    /** Reads a numeric variable by its string node id. */
+    public double readDouble(String nodeIdentifier) {
+        NodeId nodeId = nodeId(nodeIdentifier);
+        try {
+            DataValue value = connected().readValue(0.0, TimestampsToReturn.Both, nodeId);
+            if (!value.getStatusCode().isGood()) {
+                throw new DeviceException("Reading " + nodeId + " returned " + value.getStatusCode());
+            }
+            return ((Number) value.getValue().getValue()).doubleValue();
+        } catch (UaException e) {
+            throw new DeviceException("Cannot read " + nodeId + " from " + endpointUrl, e);
+        }
+    }
+
+    /** Writes a Double variable by its string node id. */
+    public void writeDouble(String nodeIdentifier, double value) {
+        NodeId nodeId = nodeId(nodeIdentifier);
+        List<StatusCode> results;
+        try {
+            results = connected().writeValues(List.of(nodeId), List.of(DataValue.valueOnly(new Variant(value))));
+        } catch (UaException e) {
+            throw new DeviceException("Cannot write " + nodeId + " on " + endpointUrl, e);
+        }
+        if (!results.get(0).isGood()) {
+            throw new DeviceException("Writing " + nodeId + " returned " + results.get(0));
+        }
+    }
+
+    @Override
+    public void close() {
+        if (client != null) {
+            try {
+                client.disconnect();
+            } catch (UaException e) {
+                throw new DeviceException("Cannot disconnect from " + endpointUrl, e);
+            } finally {
+                client = null;
+            }
+        }
+    }
+
+    private NodeId nodeId(String identifier) {
+        UShort index = connected().getNamespaceTable().getIndex(namespaceUri);
+        if (index == null) {
+            throw new DeviceException("The OPC UA server " + endpointUrl + " has no namespace " + namespaceUri);
+        }
+        return new NodeId(index, identifier);
+    }
+
+    private OpcUaClient connected() {
+        if (client == null) {
+            throw new IllegalStateException("Open the OPC UA connection to " + endpointUrl + " first");
+        }
+        return client;
+    }
+}

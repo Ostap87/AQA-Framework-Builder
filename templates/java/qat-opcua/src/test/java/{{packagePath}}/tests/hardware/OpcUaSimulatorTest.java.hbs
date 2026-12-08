@@ -1,0 +1,64 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.opcua.OpcUaDevice;
+import {{project.basePackage}}.qat.opcua.OpcUaSimulator;
+import {{project.basePackage}}.tests.BaseTest;
+import java.util.Map;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * An OPC UA procedure against the in-process Milo server: read the temperature and the pressure of the simulated
+ * device, write a new set point and read it back. Point {@link OpcUaDevice} at a real server (endpoint URL and
+ * namespace URI) to run it on the bench.
+ */
+{{#if has.testng}}
+public class OpcUaSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("OPC UA procedure against the simulator")
+class OpcUaSimulatorTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "reads and writes device variables over OPC UA")
+    public void readsAndWritesVariables() {
+{{else}}
+    @Test
+    @DisplayName("reads and writes device variables over OPC UA")
+    void readsAndWritesVariables() {
+{{/if}}
+        Map<String, Double> variables = Map.of("Temperature", 23.5, "Pressure", 1.013, "SetPoint", 0.0);
+        try (OpcUaSimulator simulator = OpcUaSimulator.start(variables);
+                OpcUaDevice dut = new OpcUaDevice(simulator.endpointUrl(), OpcUaSimulator.NAMESPACE_URI)) {
+            dut.open();
+            TestRecord record = TestRecord.start("opcua-sensor-acceptance", dut.identify());
+
+            record.measure("temperature", dut.readDouble("Device/Temperature"), Limits.between(15, 35, "degC"));
+            record.measure("pressure", dut.readDouble("Device/Pressure"), Limits.around(1.0, 0.05, "bar"));
+            dut.writeDouble("Device/SetPoint", 42.0);
+            record.measure("set point read back", dut.readDouble("Device/SetPoint"), Limits.around(42.0, 0.001, ""));
+
+            QatEvidence.finishAndAssert(record);
+            assertTrue(Math.abs(simulator.value("SetPoint") - 42.0) < 1e-9, "the simulator did not receive the write");
+        }
+    }
+}
+{{/if}}
+{{/unless}}

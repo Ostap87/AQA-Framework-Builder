@@ -1,0 +1,64 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.modbus.ModbusDevice;
+import {{project.basePackage}}.qat.modbus.ModbusSimulator;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * A Modbus TCP acceptance procedure against the in-process simulator: read the output voltage (register 0, in 10 mV
+ * steps) and the temperature (register 1, in 0.1 degC), command a new set point (register 2) and read it back. Point
+ * {@link ModbusDevice} at a real device (host, port, unit id) to run the same procedure on the bench.
+ */
+{{#if has.testng}}
+public class ModbusSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Modbus TCP procedure against the simulator")
+class ModbusSimulatorTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "measures and commands a device over Modbus TCP")
+    public void measuresAndCommandsDevice() {
+{{else}}
+    @Test
+    @DisplayName("measures and commands a device over Modbus TCP")
+    void measuresAndCommandsDevice() {
+{{/if}}
+        try (ModbusSimulator simulator = ModbusSimulator.start(4);
+                ModbusDevice dut = new ModbusDevice("127.0.0.1", simulator.port(), ModbusSimulator.UNIT_ID)) {
+            simulator.setRegister(0, 1201);
+            simulator.setRegister(1, 415);
+            dut.open();
+            TestRecord record = TestRecord.start("modbus-psu-acceptance", dut.identify());
+
+            record.measure("output voltage", dut.readHoldingRegister(0) / 100.0, Limits.between(11.4, 12.6, "V").withMarginal(0.1));
+            record.measure("temperature", dut.readHoldingRegister(1) / 10.0, Limits.between(0, 70, "degC"));
+            dut.writeHoldingRegister(2, 500);
+            record.check("set point accepted", dut.readHoldingRegister(2) == 500 && simulator.register(2) == 500);
+
+            QatEvidence.finishAndAssert(record);
+            assertTrue(record.measurements().size() == 3, "three measurements expected: " + record.measurements());
+        }
+    }
+}
+{{/if}}
+{{/unless}}

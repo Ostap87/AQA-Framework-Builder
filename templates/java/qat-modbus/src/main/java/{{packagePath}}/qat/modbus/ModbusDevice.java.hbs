@@ -1,0 +1,86 @@
+package {{project.basePackage}}.qat.modbus;
+
+import com.ghgande.j2mod.modbus.facade.ModbusTCPMaster;
+import com.ghgande.j2mod.modbus.procimg.Register;
+import com.ghgande.j2mod.modbus.procimg.SimpleRegister;
+import {{project.basePackage}}.qat.Device;
+import {{project.basePackage}}.qat.DeviceException;
+
+/**
+ * A device that speaks Modbus TCP (a PLC, a drive, a power supply, a meter), read and written through holding
+ * registers with the j2mod master. Register addresses are zero-based, as on the wire.
+ */
+public final class ModbusDevice implements Device {
+
+    private static final int TIMEOUT_MILLIS = 3000;
+
+    private final String host;
+    private final int port;
+    private final int unitId;
+    private ModbusTCPMaster master;
+
+    public ModbusDevice(String host, int port, int unitId) {
+        this.host = host;
+        this.port = port;
+        this.unitId = unitId;
+    }
+
+    @Override
+    public void open() {
+        ModbusTCPMaster connecting = new ModbusTCPMaster(host, port, TIMEOUT_MILLIS, false);
+        try {
+            connecting.connect();
+        } catch (Exception e) {
+            throw new DeviceException("Cannot connect to the Modbus device " + identify(), e);
+        }
+        master = connecting;
+    }
+
+    @Override
+    public String identify() {
+        return "modbus-tcp://" + host + ":" + port + "/" + unitId;
+    }
+
+    /** Reads {@code count} holding registers from {@code address} as unsigned 16-bit values. */
+    public int[] readHoldingRegisters(int address, int count) {
+        try {
+            Register[] registers = connected().readMultipleRegisters(unitId, address, count);
+            int[] values = new int[registers.length];
+            for (int i = 0; i < registers.length; i++) {
+                values[i] = registers[i].toUnsignedShort();
+            }
+            return values;
+        } catch (Exception e) {
+            throw new DeviceException("Cannot read " + count + " holding register(s) at " + address + " of " + identify(), e);
+        }
+    }
+
+    /** Reads one holding register as an unsigned 16-bit value. */
+    public int readHoldingRegister(int address) {
+        return readHoldingRegisters(address, 1)[0];
+    }
+
+    /** Writes one holding register. */
+    public void writeHoldingRegister(int address, int value) {
+        try {
+            connected().writeSingleRegister(unitId, address, new SimpleRegister(value));
+        } catch (Exception e) {
+            throw new DeviceException("Cannot write holding register " + address + " of " + identify(), e);
+        }
+    }
+
+    @Override
+    public void close() {
+        if (master != null) {
+            master.disconnect();
+            master = null;
+        }
+    }
+
+    private ModbusTCPMaster connected() {
+        if (master == null) {
+            throw new IllegalStateException("Open the Modbus device " + identify() + " first");
+        }
+        return master;
+    }
+}

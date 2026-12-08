@@ -504,6 +504,58 @@ with a message that names the variables.
 {{/if}}
 
 {{/if}}
+{{#if has.hardware}}
+## Hardware and firmware tests (QAT)
+
+Qualification and acceptance tests drive a device under test (DUT) or an instrument over its protocol and record
+every measurement against limits. The package `{{project.basePackage}}.qat`{{#if root.children.length}} (in the framework hardware module){{/if}} holds the core:
+
+| Class | Role |
+| --- | --- |
+| `Device` | A DUT or instrument: `open()`, `identify()`, `close()`; use it with try-with-resources |
+| `Limits` | Low/high limits with a unit and an optional marginal band: `Limits.between(11.4, 12.6, "V").withMarginal(0.1)` |
+| `Measurement`, `Outcome` | One measured value and its outcome: `PASS`, `MARGINAL` (inside the limits but within the band of an edge) or `FAIL` |
+| `TestRecord` | One run of a procedure for one DUT on one station: `measure(...)`, `check(...)`, `finish()`, `assertPassed()`; `write()` stores it as JSON |
+| `TestStation` | Station and operator of the record: `qat.station`/`QAT_STATION` and `qat.operator`/`QAT_OPERATOR`, else host and user name |
+
+A record is modeled on the test records of OpenHTF: procedure, DUT identity, station, start and end time, outcome and
+the measurements. Every record is written to `target/qat-records/` as JSON{{#if has.allure}} and attached
+to the Allure report{{/if}}; a MARGINAL measurement passes but is visible in the record.
+
+Protocols (one package each, with a client and an in-process simulator for CI):
+
+| Package | Protocol | Client | Simulator |
+| --- | --- | --- | --- |
+{{#if has.qatModbus}}
+| `qat.modbus` | Modbus TCP (j2mod) | `ModbusDevice`: holding registers | `ModbusSimulator`: a Modbus TCP slave on a free loopback port |
+{{/if}}
+{{#if has.qatMqtt}}
+| `qat.mqtt` | MQTT 3.1.1 (HiveMQ MQTT Client) | `MqttDevice`: publish, subscribe, receive | `MqttSimulator`: a minimal MQTT 3.1.1 broker for tests only (delivers at QoS 0) |
+{{/if}}
+{{#if has.qatOpcUa}}
+| `qat.opcua` | OPC UA (Eclipse Milo) | `OpcUaDevice`: read and write variables | `OpcUaSimulator`: an OPC UA server without security on a free port |
+{{/if}}
+{{#if has.qatSnmp}}
+| `qat.snmp` | SNMP v2c (SNMP4J) | `SnmpDevice`: GET, GETNEXT | `SnmpSimulator`: an SNMP agent on loopback UDP |
+{{/if}}
+{{#if has.qatSerial}}
+| `qat.serial` | Serial console (jSerialComm) | `SerialDevice` over `JSerialCommTransport` (a real port) | `InMemorySerialTransport`: a fake firmware console |
+{{/if}}
+{{#if has.qatScpi}}
+| `qat.scpi` | SCPI over raw TCP (LXI, port 5025) | `ScpiInstrument`: write, query, error queue | `ScpiSimulator`: a DC power supply |
+{{/if}}
+
+**What runs in CI.** {{#if project.includeExamples}}{{#if has.bdd}}No hardware tests are generated with BDD: write steps that use the devices.{{else}}The smoke tests in `tests.hardware` (`*SimulatorTest`, `QatCoreTest`) run each procedure against its
+simulator in the same JVM, so `./mvnw test -Psmoke` and CI need no hardware.{{/if}}{{else}}Nothing hardware: add your tests.{{/if}}
+
+**Running on the bench.** Point the client at the real device instead of the simulator (host and port, the OPC UA
+endpoint, the serial port such as `COM3` or `/dev/ttyUSB0`, the instrument address) and keep the procedure.
+{{#if has.qatSerial}}On Linux the user needs access to the serial port (usually the `dialout` group); jSerialComm extracts its native library on first use.
+{{/if}}
+{{#if has.qatOpcUa}}The OPC UA client connects without security, like the simulator; a production server usually needs a security policy and certificates (see the Eclipse Milo documentation).
+{{/if}}
+
+{{/if}}
 ## Test data rules
 
 Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs

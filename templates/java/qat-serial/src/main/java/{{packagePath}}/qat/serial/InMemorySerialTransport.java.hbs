@@ -1,0 +1,73 @@
+package {{project.basePackage}}.qat.serial;
+
+import {{project.basePackage}}.qat.DeviceException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+
+/**
+ * A serial link without hardware: every line written is handed to {@code firmware}, and its answer (unless null) is
+ * the next line to read. Use it to develop and check procedures in CI; swap in {@link JSerialCommTransport} on the
+ * bench without changing the procedure.
+ */
+public final class InMemorySerialTransport implements SerialTransport {
+
+    private final Function<String, String> firmware;
+    private final BlockingQueue<String> answers = new LinkedBlockingQueue<>();
+    private final List<String> written = new ArrayList<>();
+    private boolean open;
+
+    public InMemorySerialTransport(Function<String, String> firmware) {
+        this.firmware = firmware;
+    }
+
+    @Override
+    public synchronized void open() {
+        open = true;
+    }
+
+    @Override
+    public synchronized void writeLine(String line) {
+        if (!open) {
+            throw new IllegalStateException("Open the in-memory serial link first");
+        }
+        written.add(line);
+        String answer = firmware.apply(line);
+        if (answer != null) {
+            answers.add(answer);
+        }
+    }
+
+    @Override
+    public String readLine(Duration timeout) {
+        try {
+            String answer = answers.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            if (answer == null) {
+                throw new DeviceException("No answer line from the in-memory serial link within " + timeout.toMillis() + " ms");
+            }
+            return answer;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DeviceException("Interrupted while reading the in-memory serial link", e);
+        }
+    }
+
+    /** Every line written so far, in order. */
+    public synchronized List<String> written() {
+        return List.copyOf(written);
+    }
+
+    @Override
+    public String describe() {
+        return "in-memory";
+    }
+
+    @Override
+    public synchronized void close() {
+        open = false;
+    }
+}

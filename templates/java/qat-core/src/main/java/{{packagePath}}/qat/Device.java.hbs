@@ -1,0 +1,20 @@
+package {{project.basePackage}}.qat;
+
+/**
+ * A device under test (DUT) or an instrument the station talks to. A test opens it, identifies it for the test record,
+ * takes measurements through the protocol-specific methods of the implementation and closes it.
+ *
+ * <p>Use it with try-with-resources: {@code try (ModbusDevice dut = new ModbusDevice(...)) { dut.open(); ... }}.
+ */
+public interface Device extends AutoCloseable {
+
+    /** Connects to the device. Throws {@link DeviceException} when the device does not answer. */
+    void open();
+
+    /** Returns a short identity for the test record: model, serial number, firmware version or the address. */
+    String identify();
+
+    /** Disconnects from the device; closing a device that is not open does nothing. */
+    @Override
+    void close();
+}

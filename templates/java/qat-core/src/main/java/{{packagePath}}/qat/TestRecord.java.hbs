@@ -1,0 +1,188 @@
+package {{project.basePackage}}.qat;
+
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The record of one qualification or acceptance procedure run against one device: who ran it where, against which unit,
+ * every measurement with its limits and verdict, and the overall outcome. Modelled on the test record of OpenHTF.
+ *
+ * <p>Measurements are collected softly: a failed measurement does not stop the procedure. Call {@link #assertPassed()}
+ * at the end; it fails once and lists every failed measurement. {@link #write()} stores the record as JSON under
+ * {@code target/qat-records/}, so a station keeps the evidence of every unit it tested.
+ *
+ * <pre>{@code
+ * TestRecord record = TestRecord.start("psu-acceptance", dut.identify());
+ * record.measure("output voltage", dut.readVoltage(), Limits.between(11.4, 12.6, "V"));
+ * record.check("firmware version", "1.2.3".equals(dut.firmware()));
+ * record.finish().write();
+ * record.assertPassed();
+ * }</pre>
+ */
+public final class TestRecord {
+
+    private final String procedure;
+    private final String dut;
+    private final TestStation station;
+    private final Instant startedAt;
+    private final List<Measurement> measurements = new ArrayList<>();
+    private Instant finishedAt;
+
+    private TestRecord(String procedure, String dut, TestStation station) {
+        this.procedure = procedure;
+        this.dut = dut;
+        this.station = station;
+        this.startedAt = Instant.now();
+    }
+
+    /** Starts the record of {@code procedure} on the device {@code dut} at the {@link TestStation#current() current station}. */
+    public static TestRecord start(String procedure, String dut) {
+        return start(procedure, dut, TestStation.current());
+    }
+
+    /** Starts the record of {@code procedure} on the device {@code dut} at {@code station}. */
+    public static TestRecord start(String procedure, String dut, TestStation station) {
+        if (procedure == null || procedure.isBlank()) {
+            throw new IllegalArgumentException("A test record needs a procedure name");
+        }
+        return new TestRecord(procedure, dut == null ? "" : dut, station);
+    }
+
+    /** Records a numeric measurement against its limits and returns it; a failure is kept, not thrown. */
+    public synchronized Measurement measure(String name, double value, Limits limits) {
+        Measurement measurement = Measurement.of(name, value, limits);
+        measurements.add(measurement);
+        return measurement;
+    }
+
+    /** Records a pass/fail check and returns it; a failure is kept, not thrown. */
+    public synchronized Measurement check(String name, boolean passed) {
+        Measurement measurement = Measurement.check(name, passed);
+        measurements.add(measurement);
+        return measurement;
+    }
+
+    /** Marks the end of the procedure (the first call counts) and returns this record. */
+    public synchronized TestRecord finish() {
+        if (finishedAt == null) {
+            finishedAt = Instant.now();
+        }
+        return this;
+    }
+
+    public String procedure() {
+        return procedure;
+    }
+
+    public String dut() {
+        return dut;
+    }
+
+    public TestStation station() {
+        return station;
+    }
+
+    public synchronized List<Measurement> measurements() {
+        return Collections.unmodifiableList(new ArrayList<>(measurements));
+    }
+
+    /** The worst outcome of all measurements; a record without measurements passes. */
+    public synchronized Outcome outcome() {
+        Outcome outcome = Outcome.PASS;
+        for (Measurement measurement : measurements) {
+            outcome = outcome.worst(measurement.outcome());
+        }
+        return outcome;
+    }
+
+    /** Fails with every failed measurement listed when the outcome is FAIL; MARGINAL passes. */
+    public void assertPassed() {
+        List<String> failed = new ArrayList<>();
+        for (Measurement measurement : measurements()) {
+            if (!measurement.outcome().passed()) {
+                failed.add(measurement.describe());
+            }
+        }
+        if (!failed.isEmpty()) {
+            throw new AssertionError(procedure + " on " + dut + " failed " + failed.size() + " measurement(s):\n  "
+                    + String.join("\n  ", failed));
+        }
+    }
+
+    /** Writes the record as JSON to {@code target/qat-records/<procedure>.json} (a repeated run gets -2, -3, ...). */
+    public Path write() {
+        Path file = ArtifactPaths.next("qat-records", procedure, "json");
+        try {
+            Files.writeString(file, toJson(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write the test record " + file, e);
+        }
+        return file;
+    }
+
+    /** The record as a JSON document. */
+    public synchronized String toJson() {
+        StringBuilder json = new StringBuilder(256);
+        json.append("{\n");
+        field(json, "procedure", procedure);
+        field(json, "dut", dut);
+        field(json, "station", station.station());
+        field(json, "operator", station.operator());
+        field(json, "startedAt", startedAt.toString());
+        field(json, "finishedAt", finishedAt == null ? "" : finishedAt.toString());
+        field(json, "outcome", outcome().name());
+        json.append("  \"measurements\": [");
+        for (int i = 0; i < measurements.size(); i++) {
+            Measurement m = measurements.get(i);
+            json.append(i == 0 ? "\n" : ",\n")
+                    .append("    {\"name\": ").append(quote(m.name()))
+                    .append(", \"value\": ").append(number(m.value()))
+                    .append(", \"unit\": ").append(quote(m.limits().unit()))
+                    .append(", \"low\": ").append(number(m.limits().low()))
+                    .append(", \"high\": ").append(number(m.limits().high()))
+                    .append(", \"marginal\": ").append(number(m.limits().marginal()))
+                    .append(", \"outcome\": ").append(quote(m.outcome().name()))
+                    .append(", \"takenAt\": ").append(quote(m.takenAt().toString()))
+                    .append('}');
+        }
+        json.append(measurements.isEmpty() ? "]\n" : "\n  ]\n").append("}\n");
+        return json.toString();
+    }
+
+    private static void field(StringBuilder json, String name, String value) {
+        json.append("  ").append(quote(name)).append(": ").append(quote(value)).append(",\n");
+    }
+
+    private static String number(double value) {
+        return Double.isFinite(value) ? Double.toString(value) : quote(Double.toString(value));
+    }
+
+    static String quote(String text) {
+        StringBuilder quoted = new StringBuilder(text.length() + 2).append('"');
+        for (char c : text.toCharArray()) {
+            if (c == '"' || c == '\\') {
+                quoted.append('\\').append(c);
+            } else if (c == '\n') {
+                quoted.append("\\n");
+            } else if (c == '\r') {
+                quoted.append("\\r");
+            } else if (c == '\t') {
+                quoted.append("\\t");
+            } else if (c < 0x20) {
+                quoted.append(String.format(Locale.ROOT, "\\u%04x", (int) c));
+            } else {
+                quoted.append(c);
+            }
+        }
+        return quoted.append('"').toString();
+    }
+}

@@ -1,0 +1,105 @@
+package {{project.basePackage}}.qat.serial;
+
+import com.fazecast.jSerialComm.SerialPort;
+import {{project.basePackage}}.qat.DeviceException;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A real serial port through jSerialComm (8 data bits, no parity, one stop bit). jSerialComm ships its native library
+ * for Windows, Linux and macOS inside the jar and extracts it on first use. On Linux the user needs access to the port
+ * (usually the {@code dialout} group).
+ */
+public final class JSerialCommTransport implements SerialTransport {
+
+    private static final int POLL_MILLIS = 100;
+
+    private final String portName;
+    private final int baudRate;
+    private final String lineTerminator;
+    private SerialPort port;
+
+    /** A port such as {@code COM3} or {@code /dev/ttyUSB0} at {@code baudRate}, with lines ending in {@code \n}. */
+    public JSerialCommTransport(String portName, int baudRate) {
+        this(portName, baudRate, "\n");
+    }
+
+    public JSerialCommTransport(String portName, int baudRate, String lineTerminator) {
+        this.portName = portName;
+        this.baudRate = baudRate;
+        this.lineTerminator = lineTerminator;
+    }
+
+    /** The serial ports of this machine (for example {@code COM3}, {@code ttyUSB0}); empty on a CI runner. */
+    public static List<String> availablePorts() {
+        List<String> names = new ArrayList<>();
+        for (SerialPort candidate : SerialPort.getCommPorts()) {
+            names.add(candidate.getSystemPortName());
+        }
+        return names;
+    }
+
+    /** The version of the jSerialComm native library (loading it proves the library works on this platform). */
+    public static String libraryVersion() {
+        return SerialPort.getVersion();
+    }
+
+    @Override
+    public void open() {
+        SerialPort opening = SerialPort.getCommPort(portName);
+        opening.setComPortParameters(baudRate, 8, SerialPort.ONE_STOP_BIT, SerialPort.NO_PARITY);
+        opening.setComPortTimeouts(SerialPort.TIMEOUT_READ_SEMI_BLOCKING, POLL_MILLIS, 0);
+        if (!opening.openPort()) {
+            throw new DeviceException("Cannot open the serial port " + describe() + " (missing, busy or no permission)");
+        }
+        port = opening;
+    }
+
+    @Override
+    public void writeLine(String line) {
+        byte[] bytes = (line + lineTerminator).getBytes(StandardCharsets.US_ASCII);
+        if (opened().writeBytes(bytes, bytes.length) != bytes.length) {
+            throw new DeviceException("Cannot write to the serial port " + describe());
+        }
+    }
+
+    @Override
+    public String readLine(Duration timeout) {
+        SerialPort open = opened();
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        byte[] one = new byte[1];
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (open.readBytes(one, 1) == 1) {
+                if (one[0] == '\n') {
+                    return line.toString(StandardCharsets.US_ASCII).replace("\r", "");
+                }
+                line.write(one[0]);
+            }
+        }
+        throw new DeviceException("No answer line from " + describe() + " within " + timeout.toMillis() + " ms");
+    }
+
+    @Override
+    public String describe() {
+        return portName + "@" + baudRate;
+    }
+
+    @Override
+    public void close() {
+        if (port != null) {
+            port.closePort();
+            port = null;
+        }
+    }
+
+    private SerialPort opened() {
+        if (port == null) {
+            throw new IllegalStateException("Open the serial port " + describe() + " first");
+        }
+        return port;
+    }
+}

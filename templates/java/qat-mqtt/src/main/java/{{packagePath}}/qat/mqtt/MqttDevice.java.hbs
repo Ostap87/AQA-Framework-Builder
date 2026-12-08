@@ -1,0 +1,100 @@
+package {{project.basePackage}}.qat.mqtt;
+
+import com.hivemq.client.mqtt.MqttGlobalPublishFilter;
+import com.hivemq.client.mqtt.datatypes.MqttQos;
+import com.hivemq.client.mqtt.mqtt3.Mqtt3BlockingClient;
+import com.hivemq.client.mqtt.mqtt3.Mqtt3Client;
+import com.hivemq.client.mqtt.mqtt3.message.publish.Mqtt3Publish;
+import {{project.basePackage}}.qat.Device;
+import {{project.basePackage}}.qat.DeviceException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * The MQTT side of a connected device: the station connects to the broker the device uses (HiveMQ MQTT Client, MQTT
+ * 3.1.1), subscribes to the device's telemetry and publishes commands to it.
+ */
+public final class MqttDevice implements Device {
+
+    /** One received message. */
+    public record Message(String topic, String payload) {
+    }
+
+    private final String host;
+    private final int port;
+    private final String clientId;
+    private Mqtt3BlockingClient client;
+    private Mqtt3BlockingClient.Mqtt3Publishes publishes;
+
+    public MqttDevice(String host, int port, String clientId) {
+        this.host = host;
+        this.port = port;
+        this.clientId = clientId;
+    }
+
+    @Override
+    public void open() {
+        Mqtt3BlockingClient connecting = Mqtt3Client.builder()
+                .identifier(clientId)
+                .serverHost(host)
+                .serverPort(port)
+                .buildBlocking();
+        try {
+            connecting.connect();
+        } catch (RuntimeException e) {
+            throw new DeviceException("Cannot connect to the MQTT broker " + identify(), e);
+        }
+        client = connecting;
+        publishes = connecting.publishes(MqttGlobalPublishFilter.ALL);
+    }
+
+    @Override
+    public String identify() {
+        return "mqtt://" + host + ":" + port + " as " + clientId;
+    }
+
+    /** Subscribes to a topic filter ({@code +} and {@code #} wildcards allowed) at QoS 1. */
+    public void subscribe(String topicFilter) {
+        connected().subscribeWith().topicFilter(topicFilter).qos(MqttQos.AT_LEAST_ONCE).send();
+    }
+
+    /** Publishes a UTF-8 text payload at QoS 1. */
+    public void publish(String topic, String payload) {
+        connected().publishWith()
+                .topic(topic)
+                .payload(payload.getBytes(StandardCharsets.UTF_8))
+                .qos(MqttQos.AT_LEAST_ONCE)
+                .send();
+    }
+
+    /** Waits up to {@code timeout} for the next message of any subscription; empty when none arrives. */
+    public Optional<Message> receive(Duration timeout) {
+        connected();
+        try {
+            Optional<Mqtt3Publish> next = publishes.receive(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            return next.map(publish -> new Message(publish.getTopic().toString(),
+                    new String(publish.getPayloadAsBytes(), StandardCharsets.UTF_8)));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new DeviceException("Interrupted while waiting for an MQTT message on " + identify(), e);
+        }
+    }
+
+    @Override
+    public void close() {
+        if (client != null) {
+            publishes.close();
+            client.disconnect();
+            client = null;
+        }
+    }
+
+    private Mqtt3BlockingClient connected() {
+        if (client == null) {
+            throw new IllegalStateException("Open the MQTT connection " + identify() + " first");
+        }
+        return client;
+    }
+}

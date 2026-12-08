@@ -101,13 +101,16 @@ const SLICE_IDS = [
   'minio',
   'mockito',
   'mockito-junit',
+  'modbus-j2mod',
   'mongodb',
+  'mqtt-hivemq',
   'mssql',
   'mybatis',
   'mysql',
   'nimbus-jose-jwt',
   'object-mother',
   'okhttp',
+  'opcua-milo',
   'oracle',
   'owner',
   'pact',
@@ -127,13 +130,16 @@ const SLICE_IDS = [
   'rest-assured',
   'retrofit',
   'sauce-labs',
+  'scpi-socket',
   'screenplay',
   'selenide',
   'selenium',
   'selenium-jupiter',
   'serenity',
+  'serial-jserialcomm',
   'slf4j-logback',
   'smallrye-config',
+  'snmp-snmp4j',
   'sonar',
   'spotbugs',
   'spotless',
@@ -167,7 +173,7 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   it('load in their order, each equal to its harness combo and valid with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const starters = catalog.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat']);
     for (const starter of starters) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({
@@ -187,7 +193,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 152 slice options', async () => {
+  it('contains exactly the 158 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -212,6 +218,7 @@ describe('real java catalog slice', () => {
       ['mobile', 'multi', false],
       ['api', 'multi', false],
       ['db', 'multi', false],
+      ['hardware', 'multi', false],
       ['assertions', 'multi', false],
       ['data', 'multi', false],
       ['config', 'multi', false],
@@ -224,7 +231,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.15');
+    expect(catalog.catalogVersion).toBe('2026.12.16');
     expect(catalog.language).toBe('java');
   });
 
@@ -280,7 +287,8 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7],
-      ['db', 8], ['assertions', 9], ['data', 10], ['config', 11], ['logging', 12], ['reports', 13], ['utilities', 14], ['tms', 15], ['patterns', 16], ['vcs', 17], ['ci', 18], ['quality', 19],
+      ['db', 8], ['hardware', 9], ['assertions', 10], ['data', 11], ['config', 12], ['logging', 13], ['reports', 14], ['utilities', 15],
+      ['tms', 16], ['patterns', 17], ['vcs', 18], ['ci', 19], ['quality', 20],
     ]);
   });
 
