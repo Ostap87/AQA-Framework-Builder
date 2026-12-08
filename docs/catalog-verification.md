@@ -227,3 +227,16 @@
 Коли PR бота зливається, `verifiedAt` змінених опцій означає «версію перевірено ботом, збірку — harness». Опції без змін дату не отримують, тож позначка C1 (> 90 днів) і далі вимагає ручної повторної перевірки.
 
 Перший прогін (лише звіт, Maven Central, 2026-12-06): 156 груп версій, 3 оновлення (OkHttp 4.12.0 → 4.12.1, `netty-bom` 4.2.19.Final → 4.2.21.Final, `groovy-bom` 5.1.3 → 5.1.4), 4 закріплення до ручної перевірки (`httpcore5`/`httpcore5-h2` 5.4.4 → 5.5, `kotlin-stdlib`/`-jdk8` 2.3.21 → 2.5.0), 6 релізів притримано G11, нові лінії — Jackson 2.23, OkHttp 5.5.1, Groovy 6.0.1; помилок 0. Оновлення не застосовано (рішення R-P13 плану 4): перший щотижневий прогін workflow запропонує їх разом із harness.
+
+## План 3e3: вибір браузера й матриця в CI (перевірка 2026-12-08)
+
+Джерело: документація Playwright for Java (браузери, канал `msedge`), Selenium (Chrome, Firefox, Edge, Safari, Selenium Manager), Selenide, Serenity BDD і код serenity-core, документація матриць семи CI, образи `actions/runner-images` і `cimg/openjdk`; докладно — у розділі «Повторна перевірка (2026-12-08, план 3e3 …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-08-plan-3e3-browser-matrix.md`. Новий крок «Браузери» (`browsers`, порядок 5); `catalogVersion` — `2026.12.14`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `chrome` | n/a | Playwright — вбудований Chromium; Selenium/Selenide/Serenity — Chrome через Selenium Manager; браузер пропрієтарний (`LicenseRef-Proprietary`) |
+| `firefox` | n/a | Playwright Firefox; Selenium Manager завантажує Firefox, якщо його немає (перевірено локально); MPL-2.0 |
+| `edge` | n/a | Playwright — Chromium з каналом `msedge` (встановлений Microsoft Edge); Selenium `EdgeDriver`; Serenity потребує `browserName = "MicrosoftEdge"` (R-P9); пропрієтарний |
+| `webkit` | n/a | лише Playwright (`conflictsWith [selenium, selenide]`); BSD-2-Clause |
+
+Кожен браузер вимагає web-рушія (`fixStep: web`). Smoke з небазовим браузером пройшли локально для кожного рушія; жоден конвеєр із матрицею не запускався на своєму сервісі.

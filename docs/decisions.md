@@ -70,6 +70,7 @@
 - Якщо обрано кілька — спільний інтерфейс + `DriverFactory` з реалізацією під кожен рушій.
 - Додаткові (вимкнені за замовчуванням): WebDriverManager, Selenium-Jupiter (сумісність з JUnit 6 — G9), `io.github.uchagani:stagehand` (Page Objects для Playwright), Browserbase Stagehand Java (AI; лише Java ≤ 21 → disabled на Java 25).
 - Selenoid — не пропонується (G10, архівовано 17.12.2024).
+- **Стан (план 3e3):** вибір браузерів — окремий крок майстра «Браузери» (`browsers`, порядок 5): Chrome, Firefox, Edge, WebKit (лише Playwright). Перший обраний — браузер за замовчуванням (`browser.name`); два й більше — матриця в CI.
 
 ### Крок 5 — Mobile ✅
 - Необов'язковий крок (за замовчуванням вимкнений); користувач обирає Android / iOS / обидва.
@@ -563,6 +564,39 @@
 - 🔵 Workflow: `actionlint` 1.7.12 (без shellcheck) — без зауважень; усі скрипти `run` проходять `bash -n`. `npm test` — 1526 тестів; `npm run typecheck` — без помилок; e2e — 44/44.
 - ✅ Згенеровані файли не змінюються: `git diff` для `catalog/`, `templates/`, `packages/engine/`, `packages/generator/` порожній, тож harness не запускався.
 
+**Повторна перевірка (2026-12-08, план 3e3: вибір браузера й матриця в CI)**
+
+План — `docs/superpowers/plans/2026-12-08-plan-3e3-browser-matrix.md`, дослідження з усіма джерелами — `docs/research/2026-12-08-plan-3e3-browser-matrix.md`. Джерела: документація Playwright for Java (браузери, канали), Selenium (драйвери, Selenium Manager), Selenide (`Configuration.browser`), WebDriverManager, Serenity BDD (налаштування драйвера; код serenity-core `ConfigCache`, `W3CCapabilities`, `EnvironmentSpecificConfiguration`, `ChromiumOptionsBuilder`), JUnit Platform (Launcher API, `LauncherSessionListener`), HOCON (злиття ключів), документація матриць GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines, CircleCI, TeamCity, Jenkins; образи `actions/runner-images` (Ubuntu 24.04) і `cimg/openjdk:*-browsers`. Нових бібліотек немає. `catalogVersion` — `2026.12.14`.
+- ✅ **Рішення R-P1:** обсяг 3e3 — вибір браузерів, ключ `browser.name` у кожному рушії й матриця в усіх семи CI. Поза обсягом: матриця ОС чи версій Java (відхилено в 3e2), Safari/WebDriver на macOS, віддалені гріди (Selenium Grid, BrowserStack, Sauce Labs), мобільні браузери й запуск лише UI-тестів у кожній клітинці (увесь набір виконується в кожній, тож API-тести повторюються). Ціна помилки: окремий план для грідів чи розділення UI.
+- ✅ **Рішення R-P2:** окремий крок «Браузери» (`browsers`, порядок 5, кілька варіантів; наступні кроки зсунулися на один), а не опції кроку Web UI, бо опції Web UI — рушії, і логіка «кількох рушіїв» рахує їх. Опції за замовчуванням немає: проєкт лише з API не має недійсного вибору, а старі вибори зберігають значення — нічого не обрано = Chrome. Матриця з'являється лише з двома й більше браузерами (opt-in). Ціна помилки: перенесення чотирьох опцій.
+- ✅ **Рішення R-P3:** один ключ `browser.name` (не `browser`: у HOCON `browser = "x"` і наявний `browser.headless` не співіснують); `ConfigLoader` зводить його до змінної середовища `BROWSER_NAME`. Значення `chrome`, `firefox`, `edge`, `webkit`; за замовчуванням — перший обраний (chrome, якщо нічого). Playwright: chrome → вбудований Chromium, edge → Chromium з каналом `msedge`, firefox, webkit; Selenium: `ChromeDriver`/`FirefoxDriver`/`EdgeDriver` (з WebDriverManager для кожного, якщо його обрано); Selenide: `Configuration.browser`; Serenity — R-P9. Невідоме значення — помилка зі списком дозволених. Перемикач є в кожному web-проєкті (і без кроку «Браузери»), тож `-Dbrowser.name=firefox` працює всюди. Ціна помилки: дрібні правки шаблонів.
+- ✅ **Рішення R-P4:** WebKit — лише Playwright: `webkit` `conflictsWith [selenium, selenide]` (`fixStep: web`); Serenity означає Selenium. Кожен браузер вимагає web-рушія (`requiresAnyOf [playwright, selenium, selenide]`, `fixStep: web`). Ціна помилки: вимкнена картка.
+- ✅ **Рішення R-P5:** рідна матриця кожного CI: GitHub `strategy.matrix` (`fail-fast: false`), GitLab `parallel:matrix`, Azure `strategy.matrix`, CircleCI `matrix.parameters`, Bitbucket — група `parallel` з кроком на браузер (матриці немає), TeamCity — функція збірки `matrix` (`env.BROWSER_NAME`), Jenkins — декларативна `matrix` з віссю `BROWSER_NAME`. Кожна клітинка задає `BROWSER_NAME`; імена артефактів містять браузер (upload-artifact v4+ відхиляє однакові). Перевірки коду й Sonar не множаться; вивантаження в TMS у GitHub Actions — у кожній клітинці (окремий прогін на браузер). Ціна помилки: правка шаблону одного CI.
+- ✅ **Рішення R-P6:** `install-deps` Playwright отримує браузери обраного набору (chrome/edge → chromium, firefox, webkit; без вибору — `chromium`, як раніше). З Edge клітинка встановлює Microsoft Edge командою `playwright install msedge`, якщо `microsoft-edge-stable` немає (образи Ubuntu GitHub і Azure його мають, `cimg` — ні). Скрипт встановлення потребує apt і sudo; чи працює він в образах `cimg` — НЕ ПЕРЕВІРЕНО. CI самого репозиторію тепер встановлює системні бібліотеки всіх трьох браузерів Playwright. Ціна помилки: клітинки Edge у Docker-CI падають, доки образ не має Edge.
+- ✅ **Рішення R-P7:** Jenkins з матрицею — `agent none` і власний `agent any` для кожного етапу й клітинки, бо клітинки в одному робочому просторі перезаписували б результати одна одної; кожна клітинка публікує JUnit і архівує звіти; плагін Allure — у кожній клітинці (об'єднання НЕ ПЕРЕВІРЕНО). Без матриці Jenkinsfile не змінюється. Ціна помилки: перебудова одного Jenkinsfile.
+- ✅ **Рішення R-P8:** перевірка — тести генератора розбирають кожен файл CI й перевіряють матрицю лише з двома й більше браузерами. Локально: `ajv` проти офіційних схем GitHub Actions, GitLab CI, Bitbucket Pipelines, CircleCI — VALID; Azure Pipelines — структура після сплющення й входи задач VALID (як у 3e2); TeamCity `settings.kts` скомпільовано `teamcity-configs-maven-plugin` (XML має `type="matrix"` зі значеннями `env.BROWSER_NAME`); Jenkins — НЕ ПЕРЕВІРЕНО (немає схеми й сервера). Жоден конвеєр не запускався на своєму сервісі. Ціна помилки: помилка першого запуску, правка шаблону.
+- ✅ **Рішення R-P9 (під час виконання):** Serenity не може взяти браузер із `serenity.conf`. Причини:
+  - Serenity розв'язує файл лише проти системних властивостей, а ланцюжок `driver = chrome` / `driver = ${?BROWSER_NAME}` / `driver = ${?browser.name}` у typesafe-config 1.4.5 кидає `ConfigException$BugOrBroken`. Після цього Serenity бере нерозв'язаний файл і падає з «Unsupported driver type» (відтворено в jshell і harness).
+  - Для Chromium-браузера без W3C `browserName` у файлі Serenity будує опції Chrome, тож Edge падав з `ClassCastException`. Системна властивість `browserName` не допомагає: можливості читаються лише з дерева HOCON.
+
+  Рішення: `tests.support.SerenityBrowser` — `LauncherSessionListener` JUnit Platform (реєстрація через `META-INF/services`), що спрацьовує до старту рушіїв.
+  - Він задає `webdriver.driver` з `Config.browserName()`, якщо не передано `-Dwebdriver.driver`.
+  - Він задає `environment` Serenity тим самим ім'ям, якщо його не передано. Так обирається розділ `environments.<браузер>.webdriver.capabilities` у `serenity.conf` з `browserName` (`MicrosoftEdge` для Edge) і headless-аргументами.
+
+  Ціна помилки: один слухач і один шаблон.
+- 🔵 Нові комбо:
+  - `browsers-playwright-firefox-webkit-multi`: GitHub Actions, Azure Pipelines, Jenkins, Checkstyle, Sonar; 67 smoke, verify;
+  - `browsers-selenium-selenide-firefox-edge-java17-single`: GitLab CI, CircleCI, TeamCity, Spotless; 26 smoke, verify;
+  - `browsers-serenity-chrome-edge-single`: Bitbucket Pipelines, PMD, Sonar; 23 smoke, verify.
+
+  Локально smoke пройшли з небазовим браузером:
+  - Playwright з `-Dbrowser.name=webkit` і `edge`;
+  - Selenium/Selenide з `edge`;
+  - Serenity з `edge` (через `-D` і через `BROWSER_NAME`) і `firefox`; звіт Serenity показує `"driver":"edge"` / `"firefox"`.
+
+  Smoke-лічильники наявних комбо не змінилися. Під час локальної перевірки знайдено й виправлено подвоєний блок Sonar у Jenkinsfile з матрицею. HARNESS_SUMMARY_UK
+- ✅ Старі збережені вибори: id опцій не змінилися; файли CI без кроку «Браузери» такі самі. Java-код web-проєктів отримує перемикач `browser.name` (за замовчуванням `chrome`), а `serenity.conf` — розділи `environments`.
+
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -656,7 +690,7 @@
 - **Spotless без форматера** (R-P5): перевіряє лише імпорти, пробіли, кінцевий рядок і LF; README показує, як додати форматер.
 - **Вивантаження в TMS лише в GitHub Actions**; для Jenkins — команди в README.
 - **Старі вибори отримують `.github/pull_request_template.md` і `.github/CODEOWNERS`** (обов'язковий крок `vcs`, R-P2).
-- Решта 17.2 (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI, паралель і матриця) і SonarQube/SonarCloud — план 3e2 (виконано; матриця — план 3e3).
+- Решта 17.2 (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI, паралель і матриця) і SonarQube/SonarCloud — план 3e2 (виконано; матриця — план 3e3, виконано).
 
 ## Відкладені відомі обмеження (план 3f)
 
@@ -698,7 +732,7 @@
 - **Як `AzureTestPlan@0` викликає Maven** — НЕ ПЕРЕВІРЕНО (R-P5); зв'язок тестів з тест-кейсами — ручний крок у порталі Azure DevOps.
 - **Вивантаження в інші TMS лише в GitHub Actions** (R-P1); для інших CI — примітка в README.
 - **Розклад CircleCI недоступний для проєктів GitLab** (документація CircleCI); нічний прогін там налаштовують інакше.
-- **Матриця браузерів** — план 3e3 (R-P3).
+- **Матриця браузерів** — план 3e3 (R-P3, виконано).
 
 ## Відкладені відомі обмеження (план 3f2)
 
@@ -716,3 +750,13 @@
 - **Неактивність — за останнім push** будь-якої гілки; репозиторій з ботами залежностей виглядатиме активним. Поріг 365 днів — домовленість, не правило G9.
 - **Перейменування визначається за відповіддю GitHub** (перенаправлення): якщо на старому імені створено новий репозиторій, перейменування не видно.
 - **Метрики оновлюються раз на 28 днів** разом із PR бота; між оновленнями майстер показує дату `collectedAt`.
+
+## Відкладені відомі обмеження (план 3e3)
+
+- **Жоден конвеєр із матрицею не запускався на своєму сервісі** (R-P8): перевірено схемами, компіляцією DSL TeamCity і тестами генератора; Jenkinsfile — лише тестами генератора.
+- **Edge в образах `cimg`** (GitLab, Bitbucket, CircleCI): Playwright встановлює його командою `playwright install msedge` (apt, sudo) — НЕ ПЕРЕВІРЕНО; Selenium Manager завантажує браузер сам, але WebDriverManager — лише драйвер, тож Selenium із WebDriverManager потребує Edge в образі.
+- **Плагін Allure Jenkins у клітинках матриці** — кожна клітинка будує власний звіт; об'єднання НЕ ПЕРЕВІРЕНО.
+- **Аргументи розміру вікна Firefox** (`--width`, `--height`) у `serenity.conf` перевірено лише локальним прогоном (запуск і проходження), не документацією.
+- **Serenity займає системну властивість `environment`** (R-P9): власні `environments` Serenity в `serenity.conf` разом із вибором браузера потребують ручного злиття розділів.
+- **Увесь набір тестів у кожній клітинці** (R-P1): API-тести повторюються для кожного браузера; запуск лише UI-тестів — окреме покращення.
+- **Гріди й хмарні ферми браузерів** (Selenium Grid, BrowserStack, Sauce Labs) і Safari на macOS — поза обсягом (R-P1).
