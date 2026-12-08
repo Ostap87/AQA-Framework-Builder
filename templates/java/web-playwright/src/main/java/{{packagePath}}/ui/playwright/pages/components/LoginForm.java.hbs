@@ -1,0 +1,30 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.ui.playwright.pages.components;
+
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.options.AriaRole;
+
+/**
+ * Page Component: the login form, a part of a page with its own locators. Every locator is searched inside the
+ * component's root, so the same form could sit on several pages without clashing with their other fields.
+ */
+public final class LoginForm {
+
+    private final Locator username;
+    private final Locator password;
+    private final Locator submitButton;
+
+    public LoginForm(Locator root) {
+        this.username = root.getByLabel("Username");
+        this.password = root.getByLabel("Password");
+        this.submitButton = root.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Log in"));
+    }
+
+    /** Fills in the user name and the password and submits the form. */
+    public void submit(String user, String secret) {
+        username.fill(user);
+        password.fill(secret);
+        submitButton.click();
+    }
+}
+{{/if}}

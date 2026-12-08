@@ -115,6 +115,7 @@ const SLICE_IDS = [
   'reportportal-logback',
   'rest-assured',
   'retrofit',
+  'screenplay',
   'selenide',
   'selenium',
   'selenium-jupiter',
@@ -171,7 +172,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 136 slice options', async () => {
+  it('contains exactly the 137 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -206,7 +207,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.10');
+    expect(catalog.catalogVersion).toBe('2026.12.11');
     expect(catalog.language).toBe('java');
   });
 
@@ -251,6 +252,22 @@ describe('real java catalog slice', () => {
     ]);
   });
 
+  it('screenplay stays on the Serenity BDD version (both are released together)', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const versionOf = (id: string) => catalog.options.find((o) => o.id === id)?.versions[0]?.version;
+    expect(versionOf('screenplay')).toBe(versionOf('serenity'));
+  });
+  it('only the patterns step lists defaults: the 12 patterns of spec step 16 every project uses (plan 3d4, R-P4)', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['patterns']);
+    const defaults = catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [];
+    expect(defaults.map((d) => d.id)).toEqual([
+      'page-object', 'page-component', 'fluent', 'builder', 'factory', 'thread-local', 'strategy', 'service-object',
+      'facade-steps', 'template-method', 'singleton-config', 'decorator-listener',
+    ]);
+    const optionIds = new Set(catalog.options.map((o) => o.id));
+    for (const d of defaults) expect(optionIds.has(d.id), d.id).toBe(false);
+  });
   it('approach: classic is the default without artifacts or templates; BDD options use root templates', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const byId = (id: string) => catalog.options.find((o) => o.id === id);

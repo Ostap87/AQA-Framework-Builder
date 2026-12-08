@@ -70,7 +70,7 @@ describe('Patterns step', () => {
     expect(steps.slice(-5)).toEqual(['tms', 'patterns', 'vcs', 'ci', 'quality']);
     expect(catalog.steps.find((s) => s.id === 'patterns')).toMatchObject({ select: 'multi', required: false, order: 14 });
     expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['adr', 'agents-md']);
-    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory']);
+    expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory', 'screenplay']);
   });
 
   it('adds no artifact to the build', () => {
@@ -95,17 +95,19 @@ describe('Page Factory', () => {
   it('turns the Selenium LoginPage into @FindBy fields and adds BasePage.visible(WebElement)', () => {
     const tree = treeOf({ web: ['selenium'], patterns: ['page-factory'] });
     const login = text(tree, `${PAGES}/LoginPage.java`);
-    expect(login).toContain('@FindBy(id = "username")');
+    expect(login).toContain('@FindBy(id = "login-form")');
     expect(login).toContain('PageFactory.initElements(driver, this);');
+    expect(text(tree, `${PAGES}/components/LoginForm.java`)).toContain('@FindBy(id = "username")');
     expect(login).not.toContain('By.id');
     expect(login).not.toContain('import org.openqa.selenium.By;');
     expect(text(tree, `${PAGES}/BasePage.java`)).toContain('protected WebElement visible(WebElement element)');
     expect(text(tree, 'README.md')).toContain('### Page Factory');
 
     const plain = treeOf({ web: ['selenium'], patterns: [] });
-    expect(text(plain, `${PAGES}/LoginPage.java`)).toContain('private static final By USERNAME = By.id("username");');
+    expect(text(plain, `${PAGES}/LoginPage.java`)).toContain('private static final By LOGIN_FORM = By.id("login-form");');
+    expect(text(plain, `${PAGES}/components/LoginForm.java`)).toContain('private static final By USERNAME = By.id("username");');
     expect(text(plain, `${PAGES}/BasePage.java`)).not.toContain('visible(WebElement');
-    expect(text(plain, 'README.md')).not.toContain('## Architecture and patterns');
+    expect(text(plain, 'README.md')).not.toContain('### Page Factory');
   });
 });
 
@@ -236,5 +238,125 @@ describe('Architecture decision records (plan 3f, R-P2/R-P3)', () => {
     const a = treeOf({}, 'multi');
     const b = treeOf({}, 'multi');
     for (const path of adrPaths(a)) expect(b.get(path)?.content, path).toBe(a.get(path)?.content);
+  });
+});
+
+describe('Default patterns (plan 3d4, R-P3/R-P5/R-P6/R-P7)', () => {
+  const UI = 'src/main/java/com/example/demo/ui';
+
+  it('UserBuilder is always generated next to TestDataFactory and starts from TestDataFactory.user()', () => {
+    for (const includeExamples of [true, false]) {
+      const base = defaultSelection(catalog, { ...project, includeExamples });
+      const tree = generate(resolve(catalog, base), templates, META);
+      const builder = text(tree, `${DATA}/UserBuilder.java`);
+      expect(builder).toContain('public static UserBuilder aUser()');
+      expect(builder).toContain('TestDataFactory.user()');
+      expect(builder).toContain('public DemoUser build()');
+    }
+    expect(text(treeOf({ patterns: ['object-mother'] }), `${DATA}/UserMother.java`)).toContain('UserBuilder.aUser()');
+  });
+
+  it('every web engine gets a LoginForm page component that LoginPage delegates to', () => {
+    for (const engine of ['playwright', 'selenium', 'selenide']) {
+      const tree = treeOf({ web: [engine] });
+      const form = text(tree, `${UI}/${engine}/pages/components/LoginForm.java`);
+      expect(form, engine).toContain('public final class LoginForm');
+      expect(form, engine).toContain('public void submit(String user, String secret)');
+      expect(text(tree, `${UI}/${engine}/pages/LoginPage.java`), engine).toContain('.submit(user, secret);');
+    }
+    const pf = treeOf({ web: ['selenium'], patterns: ['page-factory'] });
+    expect(text(pf, `${UI}/selenium/pages/components/LoginForm.java`)).toContain('PageFactory.initElements(new DefaultElementLocatorFactory(root), this);');
+    expect(text(pf, `${UI}/selenium/pages/LoginPage.java`)).toContain('@FindBy(id = "login-form")');
+    const none = generate(resolve(catalog, defaultSelection(catalog, { ...project, includeExamples: false })), templates, META);
+    expect([...none.keys()].filter((p) => p.includes('/components/'))).toEqual([]);
+  });
+
+  it('the classic approach gets a LoginSteps facade per web engine that the smoke test uses; BDD does not', () => {
+    for (const engine of ['playwright', 'selenium', 'selenide']) {
+      for (const runner of ['junit6', 'testng']) {
+        const tree = treeOf({ web: [engine], runner: [runner] });
+        const steps = text(tree, `${UI}/${engine}/steps/LoginSteps.java`);
+        expect(steps, engine).toContain('public LoginPage logInAs(DemoUser user, String secret)');
+        const smoke = text(tree, `${TESTS}/ui/${engine}/LoginSmokeTest.java`);
+        expect(smoke, `${engine} ${runner}`).toContain('UserBuilder.aUser().withName(DEMO_USERNAME).build()');
+        expect(smoke, `${engine} ${runner}`).toContain('.logInAs(user, DEMO_PASSWORD)');
+      }
+    }
+    const bdd = treeOf({ web: ['selenium'], approach: ['cucumber'] });
+    expect([...bdd.keys()].filter((p) => p.includes('/ui/selenium/steps/'))).toEqual([]);
+  });
+
+  it('a multi-module project places the components and the facade in the UI library module', () => {
+    const tree = treeOf({ web: ['playwright', 'selenium'] }, 'multi');
+    const placed = [...tree.keys()].filter((p) => p.endsWith('/LoginForm.java') || p.endsWith('/steps/LoginSteps.java'));
+    expect(placed).toHaveLength(4);
+    for (const p of placed) expect(p).toMatch(/^framework\/framework-ui\//);
+  });
+
+  it('the README always lists the default patterns, only those that exist in the project', () => {
+    const plain = text(treeOf({ web: ['selenium'], api: ['rest-assured'] }), 'README.md');
+    expect(plain).toContain('## Architecture and patterns');
+    expect(plain).toContain('### Default patterns');
+    for (const p of ['**Page Component**', '**Facade (steps layer)**', '**Builder**', '**Service Object**', '`DriverFactory`', 'SeleniumTest'])
+      expect(plain, p).toContain(p);
+    expect(plain).not.toContain('**Strategy**');
+    expect(plain).not.toContain('PlaywrightFactory');
+    const multi = text(treeOf({ web: ['playwright', 'selenium'] }), 'README.md');
+    expect(multi).toContain('**Strategy**');
+    expect(multi).toContain('`PlaywrightFactory`');
+    const bdd = text(treeOf({ web: ['selenium'], approach: ['cucumber'] }), 'README.md');
+    expect(bdd).not.toContain('**Facade (steps layer)**');
+    expect(bdd).not.toContain('**Template Method**');
+    const bare = generate(resolve(catalog, defaultSelection(catalog, { ...project, includeExamples: false })), templates, META);
+    const bareReadme = text(bare, 'README.md');
+    expect(bareReadme).toContain('### Default patterns');
+    expect(bareReadme).not.toContain('**Page Component**');
+    expect(bareReadme).not.toContain('**Service Object**');
+  });
+});
+
+describe('Screenplay (plan 3d4, R-P9)', () => {
+  const SERENITY = { runner: ['junit6'], approach: ['serenity'], web: ['selenium'] };
+  const SP = `${TESTS}/screenplay`;
+
+  it('needs Serenity BDD (fix on the approach step) and Selenium (fix on the web step)', () => {
+    const classic = stateOf({ web: ['selenium'] }, 'screenplay');
+    if (classic?.state !== 'disabled') throw new Error(`expected disabled, got ${classic?.state}`);
+    expect(classic.reasons.some((r) => r.fixStep === 'approach')).toBe(true);
+    expect(stateOf(SERENITY, 'screenplay')?.state).toBe('enabled');
+  });
+
+  it('adds the two Screenplay artifacts on the Serenity version, test scope', () => {
+    const pom = text(treeOf({ ...SERENITY, patterns: ['screenplay'] }), 'pom.xml');
+    expect(pom).toContain('<screenplay.version>5.4.2</screenplay.version>');
+    for (const a of ['serenity-screenplay', 'serenity-screenplay-webdriver']) {
+      expect(pom).toMatch(new RegExp(`<artifactId>${a}</artifactId>\\s*<version>\\$\\{screenplay\\.version\\}</version>`));
+      expect(pom).toMatch(new RegExp(`<artifactId>${a}</artifactId>\\s*<scope>test</scope>`));
+    }
+  });
+
+  it('replaces the page-object login steps by an actor with a task and a question; the stage is set per scenario', () => {
+    const tree = treeOf({ ...SERENITY, patterns: ['screenplay'] });
+    const steps = text(tree, `${TESTS}/steps/LoginSteps.java`);
+    expect(steps).toContain('OnStage.theActorCalled("Demo user")');
+    expect(steps).toContain('user().attemptsTo(LogIn.as(username, password));');
+    expect(steps).toContain('user().asksFor(TheStatusMessage.text())');
+    expect(steps).not.toContain('new LoginPage');
+    expect(text(tree, `${TESTS}/hooks/ScreenplayStage.java`)).toContain('OnStage.setTheStage(new OnlineCast());');
+    expect(text(tree, `${SP}/LogIn.java`)).toContain('Open.url(BasePage.appBaseUrl() + "/login.html")');
+    expect(text(tree, `${SP}/LoginTargets.java`)).toContain('Target.the("user name field").located(By.id("username"))');
+    expect(text(tree, `${SP}/TheStatusMessage.java`)).toContain('return Text.of(LoginTargets.STATUS_MESSAGE);');
+    expect(text(tree, 'README.md')).toContain('### Screenplay');
+
+    const plain = treeOf(SERENITY);
+    expect(text(plain, `${TESTS}/steps/LoginSteps.java`)).toContain('new LoginPage(Serenity.getDriver())');
+    expect([...plain.keys()].filter((p) => p.includes('/screenplay/') || p.endsWith('ScreenplayStage.java'))).toEqual([]);
+  });
+
+  it('without examples it adds only the dependencies', () => {
+    const base = defaultSelection(catalog, { ...project, includeExamples: false });
+    const tree = generate(resolve(catalog, { ...base, choices: { ...base.choices, ...SERENITY, patterns: ['screenplay'] } }), templates, META);
+    expect([...tree.keys()].filter((p) => p.includes('/screenplay/') || p.endsWith('ScreenplayStage.java'))).toEqual([]);
+    expect(text(tree, 'pom.xml')).toContain('<artifactId>serenity-screenplay-webdriver</artifactId>');
   });
 });

@@ -5,3 +5,90 @@ title:
   uk: Патерни та архітектура
 select: multi
 required: false
+# Spec step 16, plan 3d4 (R-P3, R-P4): patterns every generated project uses. They are not options; the wizard lists them
+# read-only and the README of the project names the classes.
+defaults:
+  - id: page-object
+    title:
+      en: Page Object
+      uk: Page Object
+    summary:
+      en: One class per page keeps its locators and actions; tests never touch the browser API directly.
+      uk: Один клас на сторінку тримає її локатори й дії; тести не звертаються до API браузера напряму.
+  - id: page-component
+    title:
+      en: Page Component
+      uk: Page Component
+    summary:
+      en: A reusable part of a page (the login form) with its own locators, searched inside its root element.
+      uk: Повторно використовувана частина сторінки (форма входу) з власними локаторами, які шукаються всередині її кореня.
+  - id: fluent
+    title:
+      en: Fluent interface
+      uk: Fluent-інтерфейс
+    summary:
+      en: Page actions return a page object, so the calls of a test chain.
+      uk: Дії сторінки повертають page object, тож виклики в тесті йдуть ланцюжком.
+  - id: builder
+    title:
+      en: Test data Builder
+      uk: Builder тестових даних
+    summary:
+      en: "UserBuilder.aUser().withName(…).build(): a test sets only the fields it cares about."
+      uk: "UserBuilder.aUser().withName(…).build(): тест задає лише ті поля, які йому важливі."
+  - id: factory
+    title:
+      en: Factory
+      uk: Factory
+    summary:
+      en: TestDataFactory creates unique, run-scoped data; the driver factory creates the browser.
+      uk: TestDataFactory створює унікальні дані з ідентифікатором запуску; фабрика драйвера створює браузер.
+  - id: thread-local
+    title:
+      en: ThreadLocal
+      uk: ThreadLocal
+    summary:
+      en: One browser and one cleanup list per test thread, so tests can run in parallel.
+      uk: Один браузер і один список очищення на потік тестів, тож тести можуть іти паралельно.
+  - id: strategy
+    title:
+      en: Strategy
+      uk: Strategy
+    summary:
+      en: With two or more web engines, the shared UI layer picks the engine implementation at run time (ui.engine).
+      uk: Якщо вибрано два чи більше вебрушії, спільний UI-шар обирає реалізацію рушія під час запуску (ui.engine).
+  - id: service-object
+    title:
+      en: Service Object
+      uk: Service Object
+    summary:
+      en: With an API client, a service class wraps the endpoints, so tests call methods instead of building requests.
+      uk: З API-клієнтом сервісний клас обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+  - id: facade-steps
+    title:
+      en: Facade (steps layer)
+      uk: Facade (шар кроків)
+    summary:
+      en: In classic tests, LoginSteps combines page actions into one business step; BDD uses its step definitions instead.
+      uk: У класичних тестах LoginSteps поєднує дії сторінок в один бізнес-крок; у BDD цю роль виконують step definitions.
+  - id: template-method
+    title:
+      en: Template Method
+      uk: Template Method
+    summary:
+      en: The base test class prepares and cleans up around every test; the tests only add their steps.
+      uk: Базовий тестовий клас готує й прибирає середовище довкола кожного тесту; тести додають лише свої кроки.
+  - id: singleton-config
+    title:
+      en: Singleton (configuration only)
+      uk: Singleton (лише конфігурація)
+    summary:
+      en: The configuration is loaded once per run and shared; no other class is a singleton.
+      uk: Конфігурація завантажується один раз на запуск і спільна для всіх; інших singleton-класів немає.
+  - id: decorator-listener
+    title:
+      en: Decorator / Listener
+      uk: Decorator / Listener
+    summary:
+      en: Listeners and extensions of the test runner add behaviour around tests (screenshot on failure, log context).
+      uk: Слухачі й розширення раннера додають поведінку довкола тестів (знімок екрана при падінні, контекст логів).

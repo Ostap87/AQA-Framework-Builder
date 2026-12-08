@@ -1,3 +1,4 @@
+{{#unless has.screenplay}}
 {{#if project.includeExamples}}
 {{#if here.selenium}}
 package {{project.basePackage}}.tests.steps;
@@ -50,3 +51,4 @@ public class LoginSteps {
 }
 {{/if}}
 {{/if}}
+{{/unless}}

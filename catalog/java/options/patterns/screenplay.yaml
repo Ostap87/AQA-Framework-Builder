@@ -1,0 +1,69 @@
+id: screenplay
+step: patterns
+name: Screenplay (Serenity BDD)
+summary:
+  en: >-
+    The Serenity steps of the login scenario use the Screenplay pattern: an actor who can browse the web performs a
+    LogIn task and asks a question about the status message, instead of calling the page object.
+  uk: >-
+    Кроки Serenity для сценарію входу використовують патерн Screenplay: актор, який уміє працювати з браузером,
+    виконує задачу LogIn і ставить питання про повідомлення статусу замість виклику сторінкового об'єкта.
+details:
+  en: >-
+    Why chosen: Screenplay models tests as actors with abilities who perform tasks and answer questions, so large
+    suites read as business behaviour and the small interactions (Open, Enter, Click) are reused instead of growing
+    page objects. Serenity BDD ships it (serenity-screenplay and serenity-screenplay-webdriver, the same version as
+    Serenity); the generated project adds a stage hook (OnStage with an OnlineCast), Target locators, one task and one
+    question, and keeps the page objects for the other steps. When not: a small suite or a team new to Serenity -
+    page objects are simpler to learn, and Screenplay adds a vocabulary of its own. It needs Serenity BDD with Selenium
+    WebDriver. Free, no paid plan.
+  uk: >-
+    Чому обирають: Screenplay описує тести як акторів зі здібностями, які виконують задачі й відповідають на питання,
+    тож великі набори тестів читаються як бізнес-поведінка, а дрібні взаємодії (Open, Enter, Click) використовуються
+    повторно замість розростання сторінкових об'єктів. Його постачає Serenity BDD (serenity-screenplay і
+    serenity-screenplay-webdriver тієї ж версії, що й Serenity); згенерований проєкт додає хук сцени (OnStage з
+    OnlineCast), локатори Target, одну задачу й одне питання, а сторінкові об'єкти залишає для інших кроків. Коли не
+    підходить: невеликий набір тестів або команда, що лише знайомиться із Serenity, — сторінкові об'єкти простіше
+    опанувати, а Screenplay додає власну термінологію. Потрібні Serenity BDD і Selenium WebDriver. Безкоштовно,
+    платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [serenity]
+    reason:
+      en: The generated Screenplay code is Serenity BDD's; choose Serenity BDD on the Approach step.
+      uk: Згенерований код Screenplay — це API Serenity BDD; оберіть Serenity BDD на кроці «Підхід».
+    fixStep: approach
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: The Screenplay web interactions of Serenity BDD drive Selenium WebDriver; select it on the Web UI step.
+      uk: Вебвзаємодії Screenplay у Serenity BDD працюють через Selenium WebDriver; оберіть його на кроці «Web UI».
+    fixStep: web
+depth: full
+module: root
+versions:
+  # Released together with Serenity BDD and kept on the version of the serenity option (a real-catalog test checks it).
+  - label: current
+    version: 5.4.2
+    artifacts:
+      - groupId: net.serenity-bdd
+        artifactId: serenity-screenplay
+        scope: test
+      - groupId: net.serenity-bdd
+        artifactId: serenity-screenplay-webdriver
+        scope: test
+templates:
+  - patterns-screenplay
+verifiedAt: "2026-12-07"
+sourceUrls:
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay-webdriver/maven-metadata.xml
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay/5.4.2/serenity-screenplay-5.4.2.pom
+  - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay-webdriver/5.4.2/serenity-screenplay-webdriver-5.4.2.pom
+  - https://serenity-bdd.github.io/docs/screenplay/screenplay_fundamentals
+docsUrl: https://serenity-bdd.github.io/docs/screenplay/screenplay_fundamentals

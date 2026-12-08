@@ -91,3 +91,22 @@ describe("StepView groups", () => {
     ).toEqual(["loose", "b1", "a1", "b2"]);
   });
 });
+
+describe("StepView defaults (plan 3d4, R-P4)", () => {
+  it("lists the step defaults read-only under their own heading, with no inputs", () => {
+    view({
+      ...step,
+      defaults: [
+        { id: "pom", title: { en: "Page Object", uk: "Page Object" }, summary: { en: "One class per page.", uk: "Клас на сторінку." } },
+      ],
+    });
+    const section = screen.getByRole("region", { name: "Always included" });
+    expect(within(section).getByRole("listitem").textContent).toBe("Page Object: One class per page.");
+    expect(within(section).queryByRole("checkbox")).toBeNull();
+  });
+
+  it("renders nothing extra when the step has no defaults", () => {
+    view(step);
+    expect(screen.queryByText("Always included")).toBeNull();
+  });
+});

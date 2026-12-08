@@ -9,7 +9,10 @@ import static org.testng.Assert.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 {{/if}}
 
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.core.data.UserBuilder;
 import {{project.basePackage}}.ui.selenium.pages.LoginPage;
+import {{project.basePackage}}.ui.selenium.steps.LoginSteps;
 {{#if has.testng}}
 import org.testng.annotations.Test;
 {{else}}
@@ -34,7 +37,8 @@ class LoginSmokeTest extends SeleniumTest {
 {{#if has.testng}}
     @Test(groups = "smoke", description = "a user can log in to the demo application")
     public void userCanLogIn() {
-        LoginPage login = new LoginPage(driver).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+        DemoUser user = UserBuilder.aUser().withName(DEMO_USERNAME).build();
+        LoginPage login = new LoginSteps(driver).logInAs(user, DEMO_PASSWORD);
 
         assertEquals(login.message(), "Welcome, " + DEMO_USERNAME + "!");
     }
@@ -42,7 +46,8 @@ class LoginSmokeTest extends SeleniumTest {
     @Test
     @DisplayName("a user can log in to the demo application")
     void userCanLogIn() {
-        LoginPage login = new LoginPage(driver).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+        DemoUser user = UserBuilder.aUser().withName(DEMO_USERNAME).build();
+        LoginPage login = new LoginSteps(driver).logInAs(user, DEMO_PASSWORD);
 
         assertEquals("Welcome, " + DEMO_USERNAME + "!", login.message());
     }

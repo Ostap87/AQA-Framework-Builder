@@ -23,6 +23,20 @@
           "title": { "$ref": "#/$defs/i18n" }
         }
       }
+    },
+    "defaults": {
+      "description": "Read-only list of what every generated project includes for this step (not options).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "summary"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "$ref": "#/$defs/i18n" },
+          "summary": { "$ref": "#/$defs/i18n" }
+        }
+      }
     }
   },
   "$defs": {

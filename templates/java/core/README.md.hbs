@@ -1240,9 +1240,53 @@ int violations = validator.validate(new Customer()).size(); // 1: name is null
 `org.glassfish.expressly:expressly` is added next to Hibernate Validator because the specification needs an Expression Language implementation in a Java SE project.
 {{/if}}
 {{/if}}
-{{#if (or has.pageFactory has.objectMother has.agentsMd has.adr)}}
 
 ## Architecture and patterns
+
+### Default patterns
+
+Every project uses these patterns; they are not options.
+
+{{#if (or has.playwright has.selenium has.selenide)}}
+{{#if project.includeExamples}}
+- **Page Object** with **Fluent** actions: `LoginPage` opens the page and returns itself, so calls chain.
+- **Page Component**: `pages.components.LoginForm` wraps one part of a page (the login form) and is reused by any page
+  that shows it.
+{{#unless has.bdd}}
+- **Facade (steps layer)**: `steps.LoginSteps` combines page actions into one business step
+  (`new LoginSteps(...).logInAs(user, secret)`), so tests read as scenarios.
+{{/unless}}
+{{/if}}
+{{#unless has.bdd}}
+- **Template Method**: the base test class of each engine (for example `{{#if has.playwright}}PlaywrightTest{{else}}{{#if has.selenium}}SeleniumTest{{else}}SelenideTest{{/if}}{{/if}}`)
+  prepares and cleans up the browser around every test; the tests only add their steps.
+{{/unless}}
+{{/if}}
+{{#if has.playwright}}
+- **Factory** and **ThreadLocal**: `PlaywrightFactory` creates the Playwright browser and keeps one per test thread, so
+  tests can run in parallel.
+{{/if}}
+{{#if has.selenium}}
+{{#unless has.serenity}}
+- **Factory** and **ThreadLocal**: `DriverFactory` creates the WebDriver and keeps one per test thread, so tests can run
+  in parallel.
+{{/unless}}
+{{/if}}
+- **Factory** for test data: `TestDataFactory` creates unique, run-scoped data; `TeardownRegistry` keeps the cleanup
+  actions per test thread (**ThreadLocal**).
+- **Builder**: `UserBuilder.aUser().withName("ada").build()` sets only the fields a test cares about.
+{{#if has.httpApi}}
+{{#if project.includeExamples}}
+- **Service Object**: the user service of the API client wraps the `/users` endpoints, so tests call methods instead of
+  building requests.
+{{/if}}
+{{/if}}
+{{#if has.multiWeb}}
+- **Strategy**: `ui.LoginScreen` has one implementation per web engine; `ui.engine` selects it at run time.
+{{/if}}
+- **Singleton** (configuration only): `ConfigLoader` loads each configuration file once and shares it for the run.
+- **Decorator / Listener**: listeners and extensions of the test runner add behaviour around tests without changing
+  them{{#if (or has.playwright has.selenium has.selenide)}} (for example the screenshot on failure){{/if}}.
 {{#if has.pageFactory}}
 
 ### Page Factory
@@ -1255,8 +1299,11 @@ The Selenium page objects declare their elements as `@FindBy` fields, and the co
 @FindBy(id = "username")
 private WebElement username;
 
-visible(username).sendKeys(user);
+username.sendKeys(user);
 ```
+
+Inside a page component (`LoginForm`) the fields are looked up under the component root
+(`new DefaultElementLocatorFactory(root)`), not in the whole page.
 
 The Selenium documentation lists Page Factory under its legacy (Selenium 2 and 3) pages and recommends `By` locators;
 keep one style per project.
@@ -1269,6 +1316,24 @@ keep one style per project.
 `UserMother.admin()` and `UserMother.withEmail("qa@example.test")`. Each persona is built on `TestDataFactory.user()`, so
 its id stays unique per run. Add a method when several tests need the same kind of user; build one-off variations in the
 test.{{#unless has.bdd}} `tests.data.UserMotherTest` (smoke) checks the personas.{{/unless}}
+{{/if}}
+{{#if has.screenplay}}
+
+### Screenplay
+
+The Serenity BDD steps of `login.feature` follow the Screenplay pattern: an actor (`OnStage.theActorCalled(...)`)
+performs tasks and asks questions instead of calling page objects. `hooks.ScreenplayStage` sets the stage (an
+`OnlineCast`, whose actors browse the web with the browser Serenity manages) before each scenario and draws the curtain
+after it.{{#if project.includeExamples}} The `tests.screenplay` package holds the targets (`LoginTargets`), a task
+(`LogIn.as(user, password)`) and a question (`TheStatusMessage.text()`):
+
+```java
+user().attemptsTo(LogIn.as(username, password));
+assertEquals(message, user().asksFor(TheStatusMessage.text()));
+```
+
+The other steps still use page objects; move them to tasks and questions as the suite grows.{{/if}} Both Screenplay
+libraries use the Serenity BDD version; upgrade them together.
 {{/if}}
 {{#if has.agentsMd}}
 
@@ -1286,7 +1351,6 @@ a coding agent.
 `docs/adr/` holds one record per decision of the generator ([MADR 4.0.0](https://adr.github.io/madr/)): the options the
 catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
 decision, add a record with the next number and mark the old one `superseded`.
-{{/if}}
 {{/if}}
 {{#if has.tms}}
 

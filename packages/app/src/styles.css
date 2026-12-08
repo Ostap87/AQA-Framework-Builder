@@ -314,6 +314,22 @@ a {
   font-size: 1.05rem;
 }
 
+.step-defaults {
+  margin-top: 1.5rem;
+}
+
+.step-defaults h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.step-defaults ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
 .card {
   position: relative;
   padding: 0.9rem 1rem;

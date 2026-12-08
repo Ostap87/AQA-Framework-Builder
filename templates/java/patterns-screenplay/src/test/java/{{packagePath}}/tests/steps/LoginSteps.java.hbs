@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.steps;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import {{project.basePackage}}.tests.screenplay.LogIn;
+import {{project.basePackage}}.tests.screenplay.TheStatusMessage;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import net.serenitybdd.screenplay.Actor;
+import net.serenitybdd.screenplay.actors.OnStage;
+
+/**
+ * Steps of {@code login.feature} in the Screenplay style: an actor performs tasks ({@link LogIn}) and answers
+ * questions ({@link TheStatusMessage}); the stage is set by {@code hooks.ScreenplayStage}.
+{{#if has.bddDi}}
+ * The user name that logs in is stored in the {@link ScenarioContext}, where {@link CommonSteps} reads it.
+{{/if}}
+ */
+public class LoginSteps {
+
+{{#if has.bddDi}}
+    private final ScenarioContext context;
+
+    public LoginSteps(ScenarioContext context) {
+        this.context = context;
+    }
+
+{{/if}}
+    private static Actor user() {
+        return OnStage.theActorCalled("Demo user");
+    }
+
+    @Given("the login page is open")
+    public void theLoginPageIsOpen() {
+        user().attemptsTo(LogIn.openThePage());
+    }
+
+    @When("the user logs in as {string} with the password {string}")
+    public void theUserLogsIn(String username, String password) {
+        user().attemptsTo(LogIn.as(username, password));
+{{#if has.bddDi}}
+        context.put(ScenarioContext.USER_NAME, username);
+{{/if}}
+    }
+
+    @Then("the message {string} is shown")
+    public void theMessageIsShown(String message) {
+        assertEquals(message, user().asksFor(TheStatusMessage.text()));
+    }
+}
+{{/if}}
+{{/if}}

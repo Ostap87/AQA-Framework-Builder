@@ -167,6 +167,14 @@
 | `object-mother` | n/a | лише шаблони (`UserMother`); джерело патерну — martinfowler.com |
 | `agents-md` | n/a | лише шаблони (`AGENTS.md`, `CLAUDE.md`); agents.md, code.claude.com/docs/en/memory; за замовчуванням |
 
+## План 3d4: патерни за замовчуванням, Screenplay (повторна перевірка 2026-12-07)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM, jar — класи перевірено `javap`) і документація Serenity BDD; докладно — у розділі «Повторна перевірка (2026-12-07, план 3d4 …)» у [decisions.md](decisions.md). Патерни за замовчуванням (`LoginForm`, `UserBuilder`, `LoginSteps`) — лише шаблони, без артефактів.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `screenplay` | 5.4.2 | `net.serenity-bdd:serenity-screenplay`, `net.serenity-bdd:serenity-screenplay-webdriver`; scope `test`; Apache-2.0; реліз 2026-11-02, як `serenity-core`; POM залежать лише від `serenity-core` 5.4.2; версія успадковується від Serenity (`${serenity.version}` у документації); лише із Serenity BDD і Selenium |
+
 ## План 3e: VCS, Jenkins, якість коду (повторна перевірка 2026-12-06)
 
 Джерело: Maven Central (`maven-metadata.xml`), центр оновлень Jenkins (`stable/latestCore.txt`), документація хостингів, Dependabot і Renovate; докладно — у розділі «Повторна перевірка (2026-12-06, план 3e: VCS, Jenkins, якість коду)» у [decisions.md](decisions.md) і в `docs/research/2026-12-06-plan-3e-vcs-ci-quality.md`.

@@ -537,9 +537,12 @@ describe('Playwright LoginPage locators are role-first', () => {
   it('locates fields by label, the button and the status by role', () => {
     const tree = generate(resolveWith('single'), templates, META);
     const source = text(tree, PW_LOGIN);
-    expect(source).toContain('page.getByLabel("Username")');
-    expect(source).toContain('page.getByLabel("Password")');
-    expect(source).toContain('page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Log in"))');
+    const form = text(tree, PW_LOGIN.replace('/LoginPage.java', '/components/LoginForm.java'));
+    expect(form).toContain('root.getByLabel("Username")');
+    expect(form).toContain('root.getByLabel("Password")');
+    expect(form).toContain('root.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Log in"))');
+    expect(form).not.toContain('locator("#');
+    expect(source).toContain('page.getByRole(AriaRole.FORM, new Page.GetByRoleOptions().setName("Login form"))');
     expect(source).toContain('page.getByRole(AriaRole.STATUS)');
     expect(source).toContain('import com.microsoft.playwright.options.AriaRole;');
     expect(source).not.toContain('page.locator("#');

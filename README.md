@@ -140,7 +140,13 @@ What the generated project can use:
   objects; Selenium only, not with Serenity; ⚠ legacy in the Selenium documentation), Object Mother (`UserMother` personas
   on `TestDataFactory`, with a smoke test) and `AGENTS.md` for coding agents (default; plus a `CLAUDE.md` that imports it
   with `@AGENTS.md`), built from the selection: commands, module layout, packages, conventions, no versions, under 8 KiB.
-  Nothing is added to the build.
+  Screenplay (Serenity BDD with Selenium only): the login scenario's steps become an actor with a `LogIn` task and a
+  `TheStatusMessage` question (`serenity-screenplay`, `serenity-screenplay-webdriver`). Every project with examples also
+  gets the default patterns, listed read-only on the step and in the README: Page Object with a Page Component
+  (`LoginForm`), Fluent pages, a test-data Builder (`UserBuilder`), factories, ThreadLocal drivers, Strategy for several
+  engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
+  configuration and listeners as Decorators.
+  Nothing else is added to the build.
 - **Version control** (step 15, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
   DevOps Repos: the host's pull / merge request template and a commented `CODEOWNERS` placeholder where the host reads one,
   plus a README section. GitHub Actions and Dependabot need GitHub.
@@ -205,8 +211,9 @@ Utilities combos include `utilities-processors-junit6-single`, `utilities-proces
 `utilities-all-testng-multi`.
 
 Test management and patterns combos include `tms-qase-junit6-single`, `tms-qase-testng-multi`, `tms-xray-junit6-single`,
-`tms-xray-junit5-multi`, `tms-allure-testops-junit5-single`, `patterns-page-factory-junit6-single` and
-`patterns-object-mother-testng-multi`.
+`tms-xray-junit5-multi`, `tms-allure-testops-junit5-single`, `patterns-page-factory-junit6-single`,
+`patterns-object-mother-testng-multi`, `patterns-screenplay-serenity-junit6-single` and
+`patterns-screenplay-serenity-quality-java17-single`.
 
 Code quality combos set `"verify": true` in `expect`: a further run `verify -DskipTests -Denv=dev` must pass, so every
 chosen check (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code. They include `quality-all-java17-single`,

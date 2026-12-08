@@ -50,6 +50,7 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
     );
   };
   const groups = step.groups ?? [];
+  const defaults = step.defaults ?? [];
   const sections = groups.flatMap((g) => {
     const members = visible.filter((o) => o.group === g.id);
     if (members.length === 0) return [];
@@ -113,6 +114,19 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
         )}
         {none}
       </div>
+      {defaults.length > 0 && (
+        <section className="step-defaults" aria-labelledby={`${id}-defaults`}>
+          <h3 id={`${id}-defaults`}>{t('step.defaults')}</h3>
+          <p className="step-hint">{t('step.defaultsHint')}</p>
+          <ul>
+            {defaults.map((d) => (
+              <li key={d.id}>
+                <strong>{d.title[lang]}</strong>: {d.summary[lang]}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }

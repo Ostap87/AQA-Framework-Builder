@@ -4,7 +4,10 @@
 package {{project.basePackage}}.tests.ui.playwright;
 
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
+import {{project.basePackage}}.core.data.TestDataFactory.DemoUser;
+import {{project.basePackage}}.core.data.UserBuilder;
 import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+import {{project.basePackage}}.ui.playwright.steps.LoginSteps;
 {{#if has.testng}}
 import org.testng.annotations.Test;
 {{else}}
@@ -34,7 +37,8 @@ class LoginSmokeTest extends PlaywrightTest {
     @DisplayName("a user can log in to the demo application")
     void userCanLogIn() {
 {{/if}}
-        LoginPage login = new LoginPage(page).open().loginAs(DEMO_USERNAME, DEMO_PASSWORD);
+        DemoUser user = UserBuilder.aUser().withName(DEMO_USERNAME).build();
+        LoginPage login = new LoginSteps(page).logInAs(user, DEMO_PASSWORD);
 
         PlaywrightAssertions.assertThat(login.message()).isVisible();
         PlaywrightAssertions.assertThat(login.message()).hasText("Welcome, " + DEMO_USERNAME + "!");

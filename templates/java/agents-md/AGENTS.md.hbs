@@ -60,9 +60,16 @@ Packages under `{{project.basePackage}}`:
 - Layers: {{#if has.bdd}}a step{{else}}a test{{/if}} calls page objects and services; browser and HTTP calls live in those classes, never in
   {{#if has.bdd}}step definitions{{else}}tests{{/if}}. Assertions stay in {{#if has.bdd}}steps{{else}}tests{{/if}}; page objects and services return values and assert nothing.
 - Page object actions return a page object, so calls chain. Locate elements by id or a test attribute.
+{{#if project.includeExamples}}
+{{#if (or has.playwright has.selenium has.selenide)}}
+- A part of a page that has its own locators is a page component (`pages.components`, for example `LoginForm`); the page
+  object delegates to it.{{#unless has.bdd}} Business steps that combine several page actions live in `steps`
+  (for example `LoginSteps`); tests call them.{{/unless}}
+{{/if}}
+{{/if}}
 - Waits: no `Thread.sleep`. Use the explicit waits of the page objects{{#if (or has.playwright has.selenide)}} (Playwright and Selenide wait automatically){{/if}}{{#if has.awaitility}} or Awaitility for other conditions{{/if}}.
 - Test data: never hard-code values the system needs to be unique. Use `TestDataFactory.uniqueId("order")` and
-  `TestDataFactory.user()`{{#if has.objectMother}}, or a `UserMother` persona{{/if}}; every id starts with the run id. Each test creates its own data and
+  `TestDataFactory.user()` (`UserBuilder.aUser()` to set fields){{#if has.objectMother}}, or a `UserMother` persona{{/if}}; every id starts with the run id. Each test creates its own data and
   registers its removal with `TeardownRegistry.forCurrentThread().register("description", () -> ...)`.
 - Suites: mark fast checks {{#if has.bdd}}with the `@smoke` tag{{else}}{{#if has.testng}}with `groups = "smoke"`{{else}}with `@Tag("smoke")`{{/if}}{{/if}}; everything else runs in the regression suite.
 - Configuration: read values through `Config`; never hard-code URLs or timeouts. Secrets come from environment

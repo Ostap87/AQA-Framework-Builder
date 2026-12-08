@@ -4,14 +4,13 @@ package {{project.basePackage}}.ui.selenide.pages;
 {{#if has.multiWeb}}
 import {{project.basePackage}}.ui.LoginScreen;
 {{/if}}
+import {{project.basePackage}}.ui.selenide.pages.components.LoginForm;
 import org.openqa.selenium.By;
 
 /** The login page ({@code /login.html}). Actions return the page object, so calls can be chained. */
 public final class LoginPage extends BasePage{{#if has.multiWeb}} implements LoginScreen{{/if}} {
 
-    private static final By USERNAME = By.id("username");
-    private static final By PASSWORD = By.id("password");
-    private static final By LOGIN_BUTTON = By.id("login-button");
+    private static final By LOGIN_FORM = By.id("login-form");
     private static final By MESSAGE = By.id("message");
 
 {{#if has.multiWeb}}    @Override
@@ -22,9 +21,7 @@ public final class LoginPage extends BasePage{{#if has.multiWeb}} implements Log
 
 {{#if has.multiWeb}}    @Override
 {{/if}}    public LoginPage loginAs(String user, String secret) {
-        visible(USERNAME).setValue(user);
-        visible(PASSWORD).setValue(secret);
-        visible(LOGIN_BUTTON).click();
+        new LoginForm(visible(LOGIN_FORM)).submit(user, secret);
         return this;
     }
 

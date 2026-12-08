@@ -89,8 +89,8 @@ describe('Test data and Configuration steps', () => {
     });
   });
 
-  it('the catalog version is 2026.12.10', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.10');
+  it('the catalog version is 2026.12.11', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.11');
   });
 });
 
@@ -171,8 +171,8 @@ describe('Review Focus 1: a selection without data and config keys', () => {
     expect([...withoutKeys.keys()].sort()).toEqual([...explicitEmpty.keys()].sort());
     const added = [...withoutKeys.keys()].filter((p) => /\/core\/data\/|\/tests\/data\//.test(p));
     expect(added.length).toBeGreaterThan(0);
-    // The new files are exactly the main classes and the two tests (per tests module).
-    for (const p of added) expect(p).toMatch(/(RunId|TestDataFactory|TeardownRegistry|TestDataFactoryTest|TeardownRegistryTest)\.java$/);
+    // The new files are exactly the main classes (incl. the 3d4 UserBuilder) and the two tests (per tests module).
+    for (const p of added) expect(p).toMatch(/(RunId|TestDataFactory|TeardownRegistry|UserBuilder|TestDataFactoryTest|TeardownRegistryTest)\.java$/);
   });
 
   it('a saved selection with no data / config keys still resolves', () => {
