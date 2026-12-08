@@ -19,8 +19,8 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
-- **Starters.** The first step offers seven preset selections (Web UI + API, API only, BDD with Cucumber,
-  Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API). A starter replaces the choices and keeps the
+- **Starters.** The first step offers eight preset selections (Web UI + API, API only, BDD with Cucumber,
+  Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
@@ -89,7 +89,16 @@ What the generated project can use:
   `db.password`), and `stage`/`prod` read `DB_URL`, `DB_USER` and `DB_PASSWORD` from the environment. `mongo.uri` and
   `redis.uri` are empty everywhere and are set through `MONGO_URI` / `REDIS_URI`. No
   database step definitions are generated for Cucumber.
-- **Test data** (step 10, "Test data", multi-select, optional). Generators: Datafaker (2.7.0, or 3.0.0; preselected),
+- **Hardware / QAT** (step 9, multi-select, optional; nothing is preselected). Qualification and acceptance tests for
+  devices and firmware: Modbus TCP (j2mod 3.4.0), MQTT 3.1.1 (HiveMQ MQTT Client 1.4.2), OPC UA (Eclipse Milo 1.1.8),
+  SNMP v2c (SNMP4J 3.13.2), serial ports (jSerialComm 2.11.4, LGPL-3.0 or Apache-2.0) and SCPI over TCP (generated
+  code, no library). The project gets a `framework-hardware` module (multi-module) with a QAT core (`Device`,
+  `TestStation`, `Limits` with a marginal band, `Measurement`, a JSON `TestRecord` in `target/qat-records/`, attached to
+  Allure when Allure is chosen) and, per protocol, a client and an in-process simulator. The smoke tests run every
+  procedure against its simulator on loopback, so CI needs no hardware; no physical device, port or instrument is
+  opened. MQTT and OPC UA share the Netty 4.2 line of the Azure SDK and exclude the AWS SDK and Google Cloud options.
+  With Cucumber or Serenity BDD only the library is generated.
+- **Test data** (step 11, "Test data", multi-select, optional). Generators: Datafaker (2.7.0, or 3.0.0; preselected),
   Instancio (6.2.2 with JUnit 6 or TestNG, 5.6.0 with JUnit 5; there is no TestNG module, so TestNG gets `instancio-core`
   only) and EasyRandom 6.0.1 (its README still says "maintenance mode"). Sources for data-driven tests: JSON (preselected;
   adds Jackson 2 unless Jackson 3 or Gson is selected), YAML (conflicts with Gson; adds Jackson 2 unless Jackson 3 is selected; Jackson YAML, hidden `jackson2-yaml` / `jackson3-yaml`), CSV
@@ -98,7 +107,7 @@ What the generated project can use:
   data carries the run id as a prefix (`-Drun.id=<id>` sets it; otherwise a timestamp plus random characters), so parallel
   runs with the default prefix do not collide (a shared `-Drun.id` across several JVMs or modules shares the prefix, so ids can collide there), and the registry drains in the after-hook even when a test fails. A project with HTTP API options also
   gets the `UserLifecycleTest` teardown demo.
-- **Configuration & DI** (step 11, "Configuration & DI", multi-select, optional). Configuration: the built-in `ConfigLoader`
+- **Configuration & DI** (step 12, "Configuration & DI", multi-select, optional). Configuration: the built-in `ConfigLoader`
   with `.properties` files plus `dotenv-java` 3.2.0 (preselected; the `.env` lookup stops after the project root; `.env` is
   git-ignored and `.env.example` lists the keys with empty values), Typesafe Config 1.4.10 (`.conf` files), SmallRye Config
   (4.3.0 or 3.18.3) and Owner 1.0.12 (⚠ deprecated, no release since 2020); one file layer per project. The precedence is the
@@ -108,15 +117,15 @@ What the generated project can use:
   `cucumber-picocontainer`, `cucumber-spring` or `cucumber-guice` module. Serenity works only with PicoContainer, through a
   generated `SerenityPicoObjectFactory`; step classes whose constructor takes Serenity's `Pages` object are not supported.
   Spring `@ConfigurationProperties` is not offered yet.
-- **Assertions** (step 9). AssertJ 3.27.7 (default) and Google Truth 1.4.5 (test scope; it brings the JUnit 4 jar
+- **Assertions** (step 10). AssertJ 3.27.7 (default) and Google Truth 1.4.5 (test scope; it brings the JUnit 4 jar
   `junit:junit` 4.13.2, which no runner uses). Hamcrest has no option: it comes with REST Assured (2.2 with 6.3.0, 3.0
   with 7.0.0). `BaseTest.softly(...)` groups assertions: AssertJ `SoftAssertions` when AssertJ is selected, otherwise
   JUnit `assertAll` or TestNG `SoftAssert` (Truth's `Expect` is a JUnit 4 rule).
-- **Logging** (step 12, single choice). SLF4J with Logback (default) or Log4j 2 (2.26.1, or 2.25.6 from the LTS line). Both
+- **Logging** (step 13, single choice). SLF4J with Logback (default) or Log4j 2 (2.26.1, or 2.25.6 from the LTS line). Both
   write the console, `target/logs/run.log` and one file per test attempt, `target/logs/tests/<name>[-n].log`, keyed on the
   MDC key `testName`. The log level comes from the config key `log.level` (`DEBUG` in the default environment, `INFO` in
   the others) with the usual precedence `-D` > environment variable > `.env` > file, for example `-Dlog.level=TRACE`.
-- **Reports** (step 13, multi-select). Allure Report 2 (default; adapters 3.1.1 with JUnit 6 and TestNG, 2.35.6 with
+- **Reports** (step 14, multi-select). Allure Report 2 (default; adapters 3.1.1 with JUnit 6 and TestNG, 2.35.6 with
   JUnit 5; the report runtime is pinned to Allure 2.46.2, because `allure-maven` 3.x builds Allure 3 when no version
   is set) and Allure Report 3 (3.33.0; needs Allure Report 2 (its adapters write the results); `allure-maven` downloads its own Node.js, 22.18 or newer).
   ReportPortal (agents 5.5.8 for JUnit 5 and JUnit 6 (⚠), 5.6.8 for TestNG; configuration only, no server; `rp.enable=false`
@@ -126,7 +135,7 @@ What the generated project can use:
   page source and the test log under `target/` (and in Allure when selected); with Playwright the trace and video are kept
   for failed attempts only (`playwright.trace` and `playwright.video`: `off`, `on` or `retain-on-failure`). HTTP
   request/response attachments exist only for REST Assured.
-- **Utilities** (step 14, multi-select, optional; eight groups with headings). Defaults: Lombok, Commons Lang3, Awaitility.
+- **Utilities** (step 15, multi-select, optional; eight groups with headings). Defaults: Lombok, Commons Lang3, Awaitility.
   - A, code generation: Lombok 1.18.48 (default), MapStruct 1.6.3 (⚠ Java 25 is not documented) and Manifold 2026.1.16. They
     are wired through `annotationProcessorPaths` (javac 23+ no longer runs processors from the classpath), with an example
     test each.
@@ -145,7 +154,7 @@ What the generated project can use:
   Most utilities are a dependency plus a short usage snippet in the generated README ("Utilities" section; the snippets use
   placeholders and read hosts and secrets from the environment). The snippets are compiled only for the four wired options
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
-- **Test management** (step 15, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
+- **Test management** (step 16, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
   off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
   (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
   its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
@@ -154,7 +163,7 @@ What the generated project can use:
   secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
   the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
   runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
-- **Patterns & architecture** (step 16, multi-select, optional). Architecture decision records (default): one MADR
+- **Patterns & architecture** (step 17, multi-select, optional). Architecture decision records (default): one MADR
   4.0.0 record per step with a choice in `docs/adr/`, written from the catalog texts (the chosen option, the alternatives
   and when each one fits), dated by the catalog verification date, never the clock. Page Factory (`@FindBy` fields in the Selenium page
   objects; Selenium only, not with Serenity; ⚠ legacy in the Selenium documentation), Object Mother (`UserMother` personas
@@ -167,10 +176,10 @@ What the generated project can use:
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
   configuration and listeners as Decorators.
   Nothing else is added to the build.
-- **Version control** (step 17, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
+- **Version control** (step 18, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
   DevOps Repos: the host's pull / merge request template and a commented `CODEOWNERS` placeholder where the host reads one,
   plus a README section. GitHub Actions and Dependabot need GitHub.
-- **CI/CD** (step 18, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
+- **CI/CD** (step 19, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
   environment parameters, a nightly regression run, JUnit, artifacts and Allure). ⚠ The `Jenkinsfile` was not run on a
   Jenkins server. GitLab CI (`.gitlab-ci.yml`, needs GitLab), Azure Pipelines (`azure-pipelines.yml`; Azure Repos, GitHub
   or Bitbucket), Bitbucket Pipelines (needs Bitbucket), TeamCity (Kotlin DSL `.teamcity/settings.kts`) and CircleCI
@@ -181,7 +190,7 @@ What the generated project can use:
   runs the tests once per browser in its native matrix (GitHub `strategy.matrix`, GitLab `parallel:matrix`, Azure
   `strategy.matrix`, CircleCI matrix jobs, Bitbucket parallel steps, the TeamCity matrix feature, a Jenkins `matrix`);
   each cell sets `BROWSER_NAME`. ⚠ Edge in the `cimg` images (GitLab, Bitbucket, CircleCI) was not tried.
-- **Code quality** (step 19, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
+- **Code quality** (step 20, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
   newline, LF), Checkstyle (14.5.0; 12.3.1 on Java 17), PMD 7.30.0 and SpotBugs run in `./mvnw verify -DskipTests` with
   rulesets generated into `config/`; Dependabot or Renovate keep dependencies up to date. With a check, the GitHub Actions
   workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.

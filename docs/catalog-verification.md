@@ -253,3 +253,18 @@
 | `sauce-labs` | n/a | лише `sauce:options` (`username`, `accessKey` зі змінних середовища); платний |
 
 java-client 10.x більше не пропонується (R-P3 плану 3g): 11.0.0 змінив API. Сервер Appium 4 з java-client 11 — НЕ ПЕРЕВІРЕНО. Жодна сесія Appium не відкривалася: smoke перевіряє конфігурацію, capabilities і зв'язування екранів без пристрою.
+
+## План 3h: Hardware / QAT (перевірка 2026-12-08)
+
+Джерело: Maven Central (`maven-metadata.xml` і POM кожного артефакту; дата випуску — заголовок `Last-Modified` POM), репозиторії та документація j2mod, HiveMQ MQTT Client, Eclipse Milo і jSerialComm, сайт SNMP4J; докладно — у розділі «Повторна перевірка (2026-12-08, план 3h …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-08-plan-3h-qat-hardware.md`. Новий крок «Hardware / QAT» (`hardware`, порядок 9); `catalogVersion` — `2026.12.16`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `modbus-j2mod` | `com.ghgande:j2mod` 3.4.0 | Maven Central (2026-09-06); `slf4j-reload4j` виключено (`exclusions`), `slf4j-api` 2.0.20 закріплено; Apache-2.0 |
+| `mqtt-hivemq` | `com.hivemq:hivemq-mqtt-client` 1.4.2 | Maven Central (2026-11-03); імпорт `netty-bom` 4.2.19.Final, `reactive-streams` 1.0.4 і `org.jetbrains:annotations` 26.1.0 закріплено; конфліктує з `aws-sdk` і `google-cloud`; Apache-2.0 |
+| `opcua-milo` | `org.eclipse.milo:milo-sdk-client` і `milo-sdk-server` 1.1.8 | Maven Central (2026-10-06); `1.2.0-RC4` — передреліз (G11); імпорт `netty-bom` 4.2.19.Final, Bouncy Castle 1.87, `jspecify` 1.0.1, `slf4j-api` 2.0.20; конфліктує з `aws-sdk` і `google-cloud`; EPL-2.0 |
+| `snmp-snmp4j` | `org.snmp4j:snmp4j` 3.13.2 | Maven Central (2026-11-02); репозиторію на GitHub немає (`scm` — `git@snmp.app:snmp4j.git`), тож метрик GitHub немає; Apache-2.0 |
+| `serial-jserialcomm` | `com.fazecast:jSerialComm` 2.11.4 | Maven Central (2025-11-01); POM: «GNU Lesser GPL, Version 3» і Apache 2.0 — у каталозі `LGPL-3.0-only OR Apache-2.0` («only» чи «or later» — НЕ ПЕРЕВІРЕНО) |
+| `scpi-socket` | n/a | згенерований код на `java.net.Socket`; порт 5025 — налаштовуване значення за замовчуванням (LXI — НЕ ПЕРЕВІРЕНО) |
+
+Кожен протокол перевірено лише проти згенерованого симулятора в процесі (smoke на JDK 17, 21 і 25); справжнє залізо не підключалося. HiveMQ MQTT Client і Milo зібрано під Netty 4.1, у каталозі вони працюють на 4.2.19 — офіційна підтримка НЕ ПЕРЕВІРЕНО.
