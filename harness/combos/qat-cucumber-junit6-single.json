@@ -1,0 +1,48 @@
+{
+  "project": {
+    "name": "QAT Cucumber JUnit6 Single",
+    "artifactId": "qat-cucumber-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.qatbdd",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Modbus and SCPI with Cucumber: the QAT library and its simulators compile next to the Cucumber smoke scenarios",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "hardware": [
+      "modbus-j2mod",
+      "scpi-socket"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}
