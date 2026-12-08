@@ -33,6 +33,7 @@
 | 6 | API (REST Assured, …) + серіалізація JSON | ✅ |
 | 7 | Інші протоколи: GraphQL, gRPC, SOAP, WebSocket, Kafka, RabbitMQ, MQTT + формати Protobuf, Avro | ✅ |
 | 8 | Database (JDBC, ORM, драйвери, Testcontainers) | ✅ |
+| 8a | Hardware / QAT: Modbus TCP, MQTT, OPC UA, SNMP, SCPI, послідовний порт (план 3h) | ✅ |
 | 9 | Assertions | ✅ |
 | 10 | Тестові дані | ✅ |
 | 11 | Конфігурація та DI | ✅ |
@@ -104,6 +105,12 @@
 - **8.3 Пул:** HikariCP — автоматично для JDBC / JdbcTemplate / Jdbi.
 - **8.4 Тестове середовище БД** (за замовчуванням вимкнено): Testcontainers (2.x, попередня 1.x; потрібен Docker; JUnit 6 — G9), Flyway, Liquibase.
 - Генератор: `DbClient`, `ConnectionManager`, `src/test/resources/db/`, налаштування БД для кожного середовища.
+
+
+### Крок 8a — Hardware / QAT ✅
+- Необов'язковий крок (за замовчуванням нічого не обрано), додано в плані 3h: кваліфікаційні та приймальні тести (QAT) для заліза й прошивки.
+- **Стан (план 3h):** крок «Hardware / QAT» (`hardware`, порядок 9, після «Database»; наступні кроки зсунулися на один). Протоколи: **Modbus TCP** (j2mod 3.4.0), **MQTT 3.1.1** (HiveMQ MQTT Client 1.4.2), **OPC UA** (Eclipse Milo 1.1.8), **SNMP v2c** (SNMP4J 3.13.2); прилади: **SCPI через TCP** (згенерований код, без бібліотеки) і **послідовний порт** (jSerialComm 2.11.4). Кожна опція генерує симулятор, який smoke-тест запускає в процесі на loopback, і спільне ядро QAT (`Device`, `TestStation`, `Limits`, `Measurement`, `TestRecord` у JSON за мотивами OpenHTF).
+- Python-інструменти (OpenHTF, pytest-embedded) не генеруються; CAN, BLE, USB, CoAP, PLC4X, ATML/STDF, JVisa, Renode/QEMU/OpenOCD, Robot Framework remote, labgrid/LAVA і Pi4J відкладено (R-P1 плану 3h).
 
 ### Крок 9 — Assertions ✅
 - За замовчуванням: **AssertJ** (soft assertions, recursive comparison). Альтернатива: **Google Truth**. Вбудовані JUnit / TestNG — завжди доступні.
@@ -618,6 +625,27 @@
 - 🔵 Нові комбо: `mobile-android-api-junit6-multi` (набір; 49 smoke), `mobile-ios-sauce-quality-junit5-java17-single` (JDK 17, Sauce Labs, перевірки коду; 31 smoke, verify), `mobile-android-ios-browserstack-db-testng-single` (TestNG, обидві платформи, BrowserStack, БД; 36 smoke, verify). У кожному прогін `-Pmobile` звітує тест на пристрої й виконує 0 тестів. Smoke-лічильники наявних комбо не змінилися. HARNESS_RESULT
 - ✅ Старі збережені вибори: id опцій не змінилися; без опцій кроку «Mobile» файли ті самі.
 
+
+**Повторна перевірка (2026-12-08, план 3h: крок Hardware / QAT і набір «Hardware QAT»)**
+
+План — `docs/superpowers/plans/2026-12-08-plan-3h-qat-hardware.md`, дослідження з усіма джерелами — `docs/research/2026-12-08-plan-3h-qat-hardware.md`. Джерела: Maven Central (`maven-metadata.xml` і POM кожного артефакту), репозиторії й документація j2mod, HiveMQ MQTT Client, Eclipse Milo, jSerialComm, сайт SNMP4J (`https://www.snmp4j.org/`; репозиторію на GitHub немає — `scm` у POM `git@snmp.app:snmp4j.git`). Перед шаблонами кожен клієнт із симулятором перевірено в окремому Maven-проєкті під `dependencyConvergence` на JDK 17, 21 і 25. `catalogVersion` — `2026.12.16`.
+- ✅ **Рішення R-P1:** обсяг 3h — Modbus TCP, MQTT 3.1.1, OPC UA, SNMP v2c, SCPI через TCP і послідовний порт, кожен зі згенерованим симулятором, ядро QAT і набір «Hardware QAT». Відкладено: Pi4J (GPIO), CAN, BLE, USB, CoAP, Apache PLC4X, записи ATML/STDF, JVisa і нативна VISA, обгортки Renode/QEMU/OpenOCD, Robot Framework remote, labgrid/LAVA, Modbus RTU і Modbus через послідовний порт, MQTT 5, політики безпеки й сертифікати OPC UA, SNMPv3, кроки Cucumber для заліза, CI-завдання зі справжнім залізом. Python-інструменти (OpenHTF, pytest-embedded) не генеруються; JSON-запис лише запозичує поняття OpenHTF. Ціна помилки: окремий план на кожен пункт.
+- ✅ **Рішення R-P2:** окремий крок «Hardware / QAT» (кілька варіантів, порядок 9) між «Database» і «Assertions»: протоколи — цілі інтеграції, як бази даних. Групи: `protocols` (Modbus TCP, MQTT, OPC UA, SNMP) і `instruments` (SCPI, послідовний порт). За замовчуванням нічого не обрано, тож старі вибори зберігають значення. Ціна помилки: перенесення шести опцій.
+- ✅ **Рішення R-P3:** нові типи модулів `hardware` і `tests-hardware`: у мультимодульному проєкті — `framework/framework-hardware` (залежить від `framework-core`) і `tests/hardware-tests`; в одномодульному — один модуль. Симулятори лежать у `src/main` бібліотеки (scope compile), тож тести будь-якого модуля можуть їх запускати. Ціна помилки: зміна розміщення.
+- ✅ **Рішення R-P4:** одне ядро QAT для всіх протоколів: кожна опція має папки шаблонів `[qat-core, qat-<протокол>]`, генератор рендерить папку один раз. Ядро: `Device`, `TestStation` (`qat.station`/`QAT_STATION`, `qat.operator`/`QAT_OPERATOR`), `Limits` (межі, одиниця, смуга MARGINAL), `Outcome` (PASS, MARGINAL, FAIL), `Measurement`, `TestRecord` (м'які перевірки: записуються всі вимірювання, `assertPassed()` падає один раз з усіма невдалими). Запис — JSON без JSON-бібліотеки у `target/qat-records/<процедура>.json`; з Allure тести прикріплюють його до звіту. Ціна помилки: зміна формату запису, поки в нього немає споживачів.
+- ✅ **Рішення R-P5:** smoke із реальним трафіком протоколу, без заліза. Кожен протокол має `<Протокол>SimulatorTest` (тег/група `smoke`), який запускає симулятор на вільному порту loopback, під'єднує згенерований клієнт і вимірює через нього: регістри Modbus, publish/subscribe MQTT, читання й запис OPC UA, SNMP GET, SCPI `*IDN?`/`MEAS:VOLT:DC?`/`SOUR:VOLT`, команда/відповідь через послідовний транспорт у пам'яті. Ключ harness `qatSimulators` перевіряє кількість виконаних класів `*SimulatorTest`. **Що НЕ запускається:** жодного фізичного пристрою, послідовного порту, приладу чи PLC; smoke лише перевіряє, що нативна бібліотека jSerialComm завантажується на раннері, порт не відкривається. Ціна помилки: перший справжній стенд може виявити деталі протоколу, які симулятор приховує.
+- ✅ **Рішення R-P6:** одна лінія Netty: `mqtt-hivemq` і `opcua-milo` імпортують `netty-bom` 4.2.19.Final — ту саму версію, що й `azure-sdk`, тож будь-яке їх поєднання дає один імпорт. Вони конфліктують з `aws-sdk` і `google-cloud` (з обох боків, `fixStep: utilities`), бо ті приносять Netty 4.1. Selenium, Selenide, Playwright, Appium і Testcontainers власного Netty не приносять; змішане комбо перевіряє QAT із Selenide, Playwright, REST Assured, Allure й Azure. Ціна помилки: конфлікт для поєднання, яке працює.
+- ✅ **Рішення R-P7:** Milo 1.1.8, а не 0.6.16 із дослідження: підтримувана лінія — `milo-sdk-client`/`milo-sdk-server` 1.x з іншим API; `1.2.0-RC4` — передреліз (G11). Симулятор працює з політикою безпеки None і анонімними користувачами, сертифікати не створюються. Ціна помилки: шаблони під одну лінію API.
+- ✅ **Рішення R-P8:** згенерований MQTT-брокер: `moquette-broker` 0.17 (2023) приносить reload4j і діапазони версій, `hivemq-community-edition-embedded` — Guice і Logback; обидва відхилено. Симулятор — мінімальний брокер MQTT 3.1.1 на чистій Java (CONNECT, SUBSCRIBE з `+`/`#`, UNSUBSCRIBE, PUBLISH QoS 0/1 з доставкою QoS 0, PINGREQ, DISCONNECT; без retained, сесій і TLS). Ціна помилки: тестовий дублер без потрібної функції; наступний крок — справжній брокер (наприклад Mosquitto у Testcontainers).
+- ✅ **Рішення R-P9:** загальні виключення артефактів: j2mod 3.4.0 оголошує `slf4j-reload4j` у scope compile. Нове необов'язкове поле артефакту `exclusions: [{groupId, artifactId}]` (схема, `MavenArtifact`, генератор) пише `<exclusions>` у запис `dependencyManagement`. Це дані, доступні будь-якій опції. Ціна помилки: поле схеми, яке доведеться прибрати.
+- ✅ **Рішення R-P10:** SNMP-відповідач без `snmp4j-agent`: симулятор відповідає на GET і GETNEXT для фіксованої таблиці OID через `CommandResponder` SNMP4J по UDP loopback (v2c, community `public`). SNMP4J не має репозиторію на GitHub, тож опція без `githubRepo` і без рядка в `metrics.json`. Ціна помилки: багатший агент пізніше.
+- ✅ **Рішення R-P11:** послідовний порт через інтерфейс транспорту: `SerialTransport` має реалізацію на jSerialComm і в пам'яті; smoke використовує транспорт у пам'яті зі скриптованою «прошивкою», а другий smoke-тест лише завантажує нативну бібліотеку й перелічує порти. Ліцензія подвійна: каталог записує `LGPL-3.0-only OR Apache-2.0` (POM: «GNU Lesser GPL, Version 3» і Apache 2.0; «only» чи «or later» — НЕ ПЕРЕВІРЕНО, обрано вужче). Ціна помилки: перший прогін зі справжнім портом може потребувати драйверів чи прав (README описує групу `dialout`).
+- ✅ **Рішення R-P12:** SCPI без бібліотеки: `ScpiInstrument` надсилає команди з переведенням рядка через TCP; порт 5025 — поширений порт raw-socket SCPI (текст специфікації LXI — НЕ ПЕРЕВІРЕНО, тож порт лише налаштовуване значення за замовчуванням). JVisa і нативну VISA відкладено. Ціна помилки: опція VISA пізніше.
+- ✅ **Рішення R-P13:** з Cucumber чи Serenity BDD генерується бібліотека заліза, але без тестів симуляторів (як для mobile, R-P7 плану 3g). Конфліктів із підходами немає. Ціна помилки: додаткові шаблони.
+- ✅ **Рішення R-P14:** набір «Hardware QAT» (`hardware-qat`, порядок 7): Java 21, JUnit 6, classic, усі шість опцій заліза, AssertJ, SLF4J + Logback, Allure, ADR, GitHub, GitHub Actions, мультимодульний; дорівнює комбо harness `qat-all-allure-junit6-multi`. Ціна помилки: дані набору.
+- 🔵 Нові комбо: `qat-all-allure-junit6-multi` (набір; 31 smoke, 6 симуляторів), `qat-all-quality-junit5-java17-single` (JDK 17, Allure 2, перевірки коду, verify), `qat-all-quality-testng-java25-single` (TestNG, JDK 25, verify), `qat-mixed-web-azure-junit6-multi` (MQTT, OPC UA, Modbus із Selenide, Playwright, REST Assured, Azure і Allure; 94 smoke, 3 симулятори), `qat-cucumber-junit6-single` (Cucumber; 22 smoke). Перший прогін verify знайшов PMD `EnumComparison` у `QatCoreTest` — виправлено. Smoke-лічильники наявних комбо не змінилися. HARNESS_3H
+- ✅ Старі збережені вибори: id опцій не змінилися; без опцій кроку «Hardware / QAT» файли ті самі, крім позначки версії каталогу.
+
 ## Відкриті уточнення
 
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -789,3 +817,13 @@
 - **java-client 11 і Appium 4** — НЕ ПЕРЕВІРЕНО (R-P8); URL хаба BrowserStack App Automate — НЕ ПЕРЕВІРЕНО (R-P6).
 - **Cucumber отримує лише шар Appium** — без мобільних сценаріїв і кроків; Serenity з Appium недоступний (R-P7).
 - **Одна лінія java-client** (11.1.0, R-P3); Espresso, Flutter, Selenide-Appium, serenity-appium, AWS Device Farm, Firebase Test Lab, LambdaTest/TestMu AI — поза обсягом (R-P1).
+
+## Відкладені відомі обмеження (план 3h)
+
+- **Жодного справжнього заліза** (R-P5): усі протоколи перевірено лише проти згенерованих симуляторів у процесі; послідовний порт не відкривався, прилад SCPI, PLC, сервер OPC UA чи агент SNMP від виробника не підключалися.
+- **Симулятори — мінімальні тестові дублери:** брокер MQTT без retained, сесій, QoS 2 і TLS (R-P8); OPC UA лише з політикою None й анонімним входом (R-P7); SNMP лише v2c GET/GETNEXT (R-P10); SCPI — один блок живлення з кількома командами (R-P12).
+- **Порт SCPI 5025 за специфікацією LXI** і **ліцензія jSerialComm «only» чи «or later»** — НЕ ПЕРЕВІРЕНО (R-P11, R-P12).
+- **Нативна бібліотека jSerialComm** перевірялася лише на Windows x64 і Linux x64 (раннер CI); macOS і ARM — НЕ ПЕРЕВІРЕНО.
+- **HiveMQ MQTT Client і Milo на Netty 4.2** (R-P6): обидва зібрано під Netty 4.1; на 4.2.19 працюють у smoke й harness, але офіційна підтримка 4.2 — НЕ ПЕРЕВІРЕНО. AWS SDK і Google Cloud із ними несумісні.
+- **SNMP4J без GitHub:** метрики популярності й свіжості репозиторію для нього не збираються (R-P10).
+- **Cucumber і Serenity отримують лише бібліотеку заліза** — без сценаріїв і кроків (R-P13).
