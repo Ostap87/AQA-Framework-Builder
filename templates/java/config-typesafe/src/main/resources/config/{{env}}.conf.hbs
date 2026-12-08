@@ -58,3 +58,16 @@ mongo.uri = ""
 # Redis URI, for example redis://host:6379. Set REDIS_URI as an environment variable (or -Dredis.uri=...); never write a password into this file.
 redis.uri = ""
 {{/if}}
+{{#if has.mobile}}
+# Mobile (Appium): platform {{#if has.appiumAndroid}}android{{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}ios{{/if}}. Set APPIUM_URL (for example http://127.0.0.1:4723) to run the
+# device tests (mvnw test -Pmobile); without it they are skipped. MOBILE_APP is a local .apk/.ipa/.app path or a cloud app id.
+mobile.platform.name = "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}"
+appium.url = ""
+mobile.app = ""
+mobile.device.name = ""
+mobile.platform.version = ""
+{{#if has.mobileCloud}}
+# Device cloud: none (a local Appium server){{#if has.browserstack}}, browserstack{{/if}}{{#if has.sauceLabs}}, sauce-labs{{/if}}. Credentials come only from environment variables.
+mobile.cloud = "none"
+{{/if}}
+{{/if}}

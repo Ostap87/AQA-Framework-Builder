@@ -1,0 +1,4 @@
+{{#unless has.testcontainers}}
+<!-- Tests tagged "mobile" (JUnit tag, TestNG group) need an Appium server and a device: the default run and the smoke profile skip them; the mobile profile runs only them. -->
+<excludedGroups>mobile</excludedGroups>
+{{/unless}}

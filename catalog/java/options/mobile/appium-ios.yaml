@@ -1,0 +1,80 @@
+id: appium-ios
+step: mobile
+group: platform
+name: Appium — iOS (XCUITest)
+summary:
+  en: >-
+    Appium Java client 11.1.0 for native iOS apps through the XCUITest driver: capabilities, a driver factory and screen
+    objects in a framework-mobile module. The smoke tests run without a device; the device tests need an Appium server on
+    a Mac (APPIUM_URL) or a device cloud and run with mvnw test -Pmobile.
+  uk: >-
+    Java-клієнт Appium 11.1.0 для нативних iOS-застосунків через драйвер XCUITest: capabilities, фабрика драйвера й
+    об'єкти екранів у модулі framework-mobile. Smoke-тести працюють без пристрою; тести на пристрої потребують сервера
+    Appium на Mac (APPIUM_URL) або хмари пристроїв і запускаються командою mvnw test -Pmobile.
+details:
+  en: >-
+    Why chosen: the same Appium client and screen objects serve iOS and Android (one screen class can carry both
+    @AndroidFindBy and @iOSXCUITFindBy locators), and the Java client builds on Selenium, so the project keeps one
+    Selenium line (selenium-bom 4.54.0). Apache-2.0. What is generated: MobileCapabilities builds XCUITestOptions plus
+    extra capabilities from mobile/ios.properties; the rest is shared with the Android option. The smoke tests need no
+    device; the device test (tag mobile) runs only with mvnw test -Pmobile and is skipped while APPIUM_URL is empty. The
+    XCUITest driver needs macOS with Xcode (or a device cloud); you install Appium (npm i -g appium) and the driver
+    (appium driver install xcuitest) yourself. CI runs no device test. When not: you only ship Android, you test with
+    XCUITest directly in Swift inside the app project, or the app is Flutter or React Native with its own tooling.
+  uk: >-
+    Чому обирають: той самий клієнт Appium і ті самі об'єкти екранів працюють для iOS і Android (один клас екрана може
+    мати і @AndroidFindBy, і @iOSXCUITFindBy), а Java-клієнт побудований на Selenium, тож проєкт тримає одну лінію
+    Selenium (selenium-bom 4.54.0). Apache-2.0. Що генерується: MobileCapabilities будує XCUITestOptions плюс додаткові
+    capabilities з mobile/ios.properties; решта спільна з опцією Android. Smoke-тести не потребують пристрою; тест на
+    пристрої (тег mobile) запускається лише командою mvnw test -Pmobile і пропускається, поки APPIUM_URL порожній.
+    Драйверу XCUITest потрібні macOS і Xcode (або хмара пристроїв); Appium (npm i -g appium) і драйвер (appium driver
+    install xcuitest) ви встановлюєте самі. CI не запускає тестів на пристрої. Коли не підходить: ви випускаєте лише
+    Android, тестуєте через XCUITest напряму на Swift у проєкті застосунку або застосунок на Flutter чи React Native із
+    власними засобами тестування.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD has its own Appium integration and Selenium line; the generated mobile layer is offered with the classic approach or Cucumber.
+      uk: Serenity BDD має власну інтеграцію з Appium і власну лінію Selenium; згенерований мобільний шар пропонується з класичним підходом або Cucumber.
+    fixStep: approach
+    alternatives: [classic, cucumber]
+depth: full
+module: mobile
+versions:
+  - label: current
+    version: 11.1.0
+    artifacts:
+      # Same Selenium line as appium-android and selenium.yaml (one selenium-bom version; a test checks it).
+      - groupId: org.seleniumhq.selenium
+        artifactId: selenium-bom
+        version: 4.54.0
+        scope: import
+        type: pom
+      # An explicit version gives the shared property java-client.version (the same for Android and iOS).
+      - groupId: io.appium
+        artifactId: java-client
+        version: 11.1.0
+        scope: compile
+      # java-client 11.1.0 brings Gson 2.15.0 and through it error_prone_annotations 2.50.0, while Selenium (via Guava) brings
+      # 2.52.0 and Selenide 2.53.0; the enforcer's convergence rule fails on that. This pin (managedOnly) is the same 2.53.0
+      # that Gson, Selenide and WebDriverManager pin (identical coordinates are written once).
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+templates:
+  - mobile-appium
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/appium/java-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/appium/java-client/11.1.0/java-client-11.1.0.pom
+  - https://github.com/appium/java-client/blob/master/README.md
+  - https://appium.github.io/appium-xcuitest-driver/
+docsUrl: https://github.com/appium/java-client

@@ -14,6 +14,8 @@ const SLICE_IDS = [
   'allure-testops',
   'allure3',
   'angus-mail',
+  'appium-android',
+  'appium-ios',
   'aspectj',
   'assertj',
   'awaitility',
@@ -25,6 +27,7 @@ const SLICE_IDS = [
   'bitbucket',
   'bitbucket-pipelines',
   'bouncy-castle',
+  'browserstack',
   'chaintest',
   'checkstyle',
   'chrome',
@@ -123,6 +126,7 @@ const SLICE_IDS = [
   'reportportal-logback',
   'rest-assured',
   'retrofit',
+  'sauce-labs',
   'screenplay',
   'selenide',
   'selenium',
@@ -163,7 +167,7 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   it('load in their order, each equal to its harness combo and valid with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const starters = catalog.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api']);
     for (const starter of starters) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({
@@ -183,7 +187,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 148 slice options', async () => {
+  it('contains exactly the 152 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -205,6 +209,7 @@ describe('real java catalog slice', () => {
       ['approach', 'single', true],
       ['web', 'multi', false],
       ['browsers', 'multi', false],
+      ['mobile', 'multi', false],
       ['api', 'multi', false],
       ['db', 'multi', false],
       ['assertions', 'multi', false],
@@ -219,7 +224,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.14');
+    expect(catalog.catalogVersion).toBe('2026.12.15');
     expect(catalog.language).toBe('java');
   });
 
@@ -274,8 +279,8 @@ describe('real java catalog slice', () => {
   it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
-      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['api', 6],
-      ['db', 7], ['assertions', 8], ['data', 9], ['config', 10], ['logging', 11], ['reports', 12], ['utilities', 13], ['tms', 14], ['patterns', 15], ['vcs', 16], ['ci', 17], ['quality', 18],
+      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7],
+      ['db', 8], ['assertions', 9], ['data', 10], ['config', 11], ['logging', 12], ['reports', 13], ['utilities', 14], ['tms', 15], ['patterns', 16], ['vcs', 17], ['ci', 18], ['quality', 19],
     ]);
   });
 
@@ -379,7 +384,7 @@ describe('real java catalog slice', () => {
   });
 
   it('keeps one Selenium line: every selenium-bom import is on the version of the selenium option', async () => {
-    // Selenide (and Serenity) set the selenium-bom version per artifact, Selenium takes the variant version; the
+    // Selenide, Serenity and the Appium options set the selenium-bom version per artifact, Selenium takes the variant version; the
     // generator writes one import, so a drift would silently pick one of them.
     const catalog = await loadCatalogFromDir(catalogDir);
     const selenium = catalog.options.find((o) => o.id === 'selenium');
@@ -390,7 +395,7 @@ describe('real java catalog slice', () => {
         v.artifacts.filter((a) => a.artifactId === 'selenium-bom').map((a) => [o.id, a.version ?? v.version] as const),
       ),
     );
-    expect(boms.map(([id]) => id).sort()).toEqual(['selenide', 'selenium']);
+    expect(boms.map(([id]) => id).sort()).toEqual(['appium-android', 'appium-ios', 'selenide', 'selenium']);
     for (const [id, version] of boms) expect(seleniumVersions.has(version), `${id} ${version}`).toBe(true);
   });
 
@@ -406,8 +411,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation); not generated.
-      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory']);
+      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation, Apple's XCUITest); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory', 'XCUITest']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {

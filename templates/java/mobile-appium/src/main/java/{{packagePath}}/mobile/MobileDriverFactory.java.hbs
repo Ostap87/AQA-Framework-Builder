@@ -1,0 +1,57 @@
+package {{project.basePackage}}.mobile;
+
+import io.appium.java_client.AppiumDriver;
+{{#if has.appiumAndroid}}
+import io.appium.java_client.android.AndroidDriver;
+{{/if}}
+{{#if has.appiumIos}}
+import io.appium.java_client.ios.IOSDriver;
+{{/if}}
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+import org.openqa.selenium.MutableCapabilities;
+
+/**
+ * Starts an Appium session. It needs a running Appium server (or a device cloud hub) at {@code APPIUM_URL} with the
+ * UiAutomator2 (Android) or XCUITest (iOS) driver installed; see the README, section "Mobile tests".
+ */
+public final class MobileDriverFactory {
+
+    private MobileDriverFactory() {
+    }
+
+    public static AppiumDriver create() {
+        return create(MobileConfig.fromConfig());
+    }
+
+    public static AppiumDriver create(MobileConfig config) {
+        URL server = serverUrl(config);
+        MutableCapabilities capabilities = MobileCapabilities.build(config);
+{{#if has.appiumAndroid}}
+        if ("android".equals(config.platform())) {
+            return new AndroidDriver(server, capabilities);
+        }
+{{/if}}
+{{#if has.appiumIos}}
+        if ("ios".equals(config.platform())) {
+            return new IOSDriver(server, capabilities);
+        }
+{{/if}}
+        throw new IllegalArgumentException("Unsupported mobile platform \"" + config.platform() + "\"");
+    }
+
+    /** The Appium server URL; fails with a message naming APPIUM_URL when it is missing or invalid. */
+    public static URL serverUrl(MobileConfig config) {
+        if (!config.hasAppiumServer()) {
+            throw new IllegalStateException(
+                    "APPIUM_URL is not set: start an Appium server (for example http://127.0.0.1:4723) or use a device cloud hub,"
+                            + " and set the environment variable APPIUM_URL or -Dappium.url");
+        }
+        try {
+            return URI.create(config.appiumUrl()).toURL();
+        } catch (IllegalArgumentException | MalformedURLException e) {
+            throw new IllegalArgumentException("Invalid APPIUM_URL \"" + config.appiumUrl() + "\": " + e.getMessage(), e);
+        }
+    }
+}

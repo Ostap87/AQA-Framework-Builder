@@ -1,0 +1,19 @@
+<!-- mvnw test -Pmobile -Denv=dev: runs only the tests tagged "mobile" (Appium sessions); they are skipped when APPIUM_URL is not set. -->
+<profile>
+  <id>mobile</id>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <groups>mobile</groups>
+            <!-- Empty, and combine.self=override: without it Maven merges an empty element with the inherited value "mobile". -->
+            <excludedGroups combine.self="override"></excludedGroups>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</profile>

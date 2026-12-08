@@ -1,0 +1,89 @@
+{{!-- Device tests are plain tests: with Cucumber or Serenity BDD none are generated (plan 3g). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.mobile;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertNotNull;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+{{/if}}
+
+import io.appium.java_client.AppiumDriver;
+import {{project.basePackage}}.mobile.MobileConfig;
+import {{project.basePackage}}.mobile.MobileDriverFactory;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Starts a real Appium session on a device, an emulator/simulator or a device cloud. Tagged {@code mobile}: only
+ * {@code mvnw test -Pmobile -Denv=dev} runs it, and it is skipped when APPIUM_URL is not set. Neither CI nor the
+ * default and smoke runs start a device.
+ */
+{{#if has.testng}}
+public class MobileSessionDeviceTest extends BaseTest {
+{{else}}
+@Tag("mobile")
+@DisplayName("Mobile session (needs Appium)")
+class MobileSessionDeviceTest extends BaseTest {
+{{/if}}
+
+    private AppiumDriver driver;
+
+{{#if has.testng}}
+    @BeforeMethod(alwaysRun = true)
+    public void startSession() {
+        MobileConfig config = MobileConfig.fromConfig();
+        if (!config.hasAppiumServer()) {
+            throw new SkipException("APPIUM_URL is not set: no Appium server or device cloud to run on");
+        }
+        driver = MobileDriverFactory.create(config);
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void quitSession() {
+        if (driver != null) {
+            driver.quit();
+        }
+    }
+
+    @Test(groups = "mobile", description = "starts an Appium session")
+    public void startsSession() {
+        assertNotNull(driver.getSessionId(), "the Appium server returned no session id");
+    }
+{{else}}
+    @BeforeEach
+    void startSession() {
+        MobileConfig config = MobileConfig.fromConfig();
+        Assumptions.assumeTrue(config.hasAppiumServer(), "APPIUM_URL is not set: no Appium server or device cloud to run on");
+        driver = MobileDriverFactory.create(config);
+    }
+
+    @AfterEach
+    void quitSession() {
+        if (driver != null) {
+            driver.quit();
+        }
+    }
+
+    @Test
+    @DisplayName("starts an Appium session")
+    void startsSession() {
+        assertNotNull(driver.getSessionId(), "the Appium server returned no session id");
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

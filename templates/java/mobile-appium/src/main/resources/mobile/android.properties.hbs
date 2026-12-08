@@ -1,0 +1,9 @@
+{{#if has.appiumAndroid}}
+# Extra capabilities of Android sessions (UiAutomator2), added to those MobileCapabilities builds from the configuration.
+# One capability per line, without the appium: prefix (java-client adds it; a ':' would end the name in a .properties file).
+# true, false and whole numbers are sent as such. Examples:
+#   autoGrantPermissions=true
+#   appPackage=com.example.app
+#   appActivity=.MainActivity
+newCommandTimeout=120
+{{/if}}

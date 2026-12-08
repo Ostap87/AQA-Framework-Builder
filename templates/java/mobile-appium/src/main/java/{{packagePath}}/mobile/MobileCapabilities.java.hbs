@@ -1,0 +1,143 @@
+package {{project.basePackage}}.mobile;
+
+{{#if has.appiumAndroid}}
+import io.appium.java_client.android.options.UiAutomator2Options;
+{{/if}}
+{{#if has.appiumIos}}
+import io.appium.java_client.ios.options.XCUITestOptions;
+{{/if}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+{{#if has.mobileCloud}}
+import java.util.LinkedHashMap;
+import java.util.Map;
+{{/if}}
+import java.util.Properties;
+import org.openqa.selenium.MutableCapabilities;
+
+/**
+ * Builds the W3C capabilities of an Appium session from {@link MobileConfig}:{{#if has.appiumAndroid}} {@code UiAutomator2Options} for Android{{#if has.appiumIos}},{{/if}}{{/if}}{{#if has.appiumIos}}
+ * {@code XCUITestOptions} for iOS{{/if}}.
+ * Extra capabilities of a platform come from the classpath file {@code mobile/<platform>.properties} (one
+ * {@code name=value} per line, without the {@code appium:} prefix that the options class adds; {@code true}, {@code false}
+ * and whole numbers are sent as such, the rest as text).
+ * Nothing here opens a connection, so the smoke tests check it without a device.
+ */
+public final class MobileCapabilities {
+
+    private MobileCapabilities() {
+    }
+
+    public static MutableCapabilities build(MobileConfig config) {
+        MutableCapabilities options = platformOptions(config);
+        extraCapabilities(config.platform()).forEach((name, value) -> options.setCapability((String) name, typed((String) value)));
+{{#if has.mobileCloud}}
+        cloudOptions(config, options);
+{{/if}}
+        return options;
+    }
+
+    private static MutableCapabilities platformOptions(MobileConfig config) {
+{{#if has.appiumAndroid}}
+        if ("android".equals(config.platform())) {
+            return android(config);
+        }
+{{/if}}
+{{#if has.appiumIos}}
+        if ("ios".equals(config.platform())) {
+            return ios(config);
+        }
+{{/if}}
+        throw new IllegalArgumentException("Unsupported mobile platform \"" + config.platform()
+                + "\" (mobile.platform.name / MOBILE_PLATFORM_NAME): use {{#if has.appiumAndroid}}android{{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}ios{{/if}}");
+    }
+{{#if has.appiumAndroid}}
+
+    private static UiAutomator2Options android(MobileConfig config) {
+        UiAutomator2Options options = new UiAutomator2Options();
+        if (!config.app().isBlank()) {
+            options.setApp(config.app());
+        }
+        if (!config.deviceName().isBlank()) {
+            options.setDeviceName(config.deviceName());
+        }
+        if (!config.platformVersion().isBlank()) {
+            options.setPlatformVersion(config.platformVersion());
+        }
+        return options;
+    }
+{{/if}}
+{{#if has.appiumIos}}
+
+    private static XCUITestOptions ios(MobileConfig config) {
+        XCUITestOptions options = new XCUITestOptions();
+        if (!config.app().isBlank()) {
+            options.setApp(config.app());
+        }
+        if (!config.deviceName().isBlank()) {
+            options.setDeviceName(config.deviceName());
+        }
+        if (!config.platformVersion().isBlank()) {
+            options.setPlatformVersion(config.platformVersion());
+        }
+        return options;
+    }
+{{/if}}
+{{#if has.mobileCloud}}
+
+    /** Adds the vendor block of the device cloud named by {@code mobile.cloud}; {@code none} adds nothing. */
+    private static void cloudOptions(MobileConfig config, MutableCapabilities options) {
+        switch (config.cloud()) {
+            case "none" -> {
+                // A local Appium server: no vendor block.
+            }
+{{#if has.browserstack}}
+            case "browserstack" -> options.setCapability("bstack:options",
+                    credentials(config, "userName", "BROWSERSTACK_USERNAME", "BROWSERSTACK_ACCESS_KEY"));
+{{/if}}
+{{#if has.sauceLabs}}
+            case "sauce-labs" -> options.setCapability("sauce:options",
+                    credentials(config, "username", "SAUCE_USERNAME", "SAUCE_ACCESS_KEY"));
+{{/if}}
+            default -> throw new IllegalArgumentException("Unsupported device cloud \"" + config.cloud()
+                    + "\" (mobile.cloud / MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}");
+        }
+    }
+
+    private static Map<String, Object> credentials(MobileConfig config, String userKey, String userVariable, String keyVariable) {
+        if (config.cloudUser().isBlank() || config.cloudAccessKey().isBlank()) {
+            throw new IllegalStateException("Set the environment variables " + userVariable + " and " + keyVariable
+                    + " for the device cloud " + config.cloud());
+        }
+        Map<String, Object> vendor = new LinkedHashMap<>();
+        vendor.put(userKey, config.cloudUser());
+        vendor.put("accessKey", config.cloudAccessKey());
+        return vendor;
+    }
+{{/if}}
+
+    private static Properties extraCapabilities(String platform) {
+        Properties properties = new Properties();
+        String resource = "mobile/" + platform + ".properties";
+        try (InputStream in = MobileCapabilities.class.getClassLoader().getResourceAsStream(resource)) {
+            if (in != null) {
+                properties.load(in);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + resource, e);
+        }
+        return properties;
+    }
+
+    private static Object typed(String value) {
+        String text = value.trim();
+        if (text.equals("true") || text.equals("false")) {
+            return Boolean.parseBoolean(text);
+        }
+        if (text.matches("-?\\d{1,9}")) {
+            return Integer.parseInt(text);
+        }
+        return text;
+    }
+}

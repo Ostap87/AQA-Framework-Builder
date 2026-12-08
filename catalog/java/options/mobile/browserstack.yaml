@@ -1,0 +1,63 @@
+id: browserstack
+step: mobile
+group: cloud
+name: BrowserStack App Automate
+summary:
+  en: >-
+    A capability preset for BrowserStack App Automate: with mobile.cloud=browserstack the session sends the bstack:options
+    block with the user name and access key from the environment variables BROWSERSTACK_USERNAME and
+    BROWSERSTACK_ACCESS_KEY. No extra library; the hub URL goes into APPIUM_URL.
+  uk: >-
+    Набір capabilities для BrowserStack App Automate: із mobile.cloud=browserstack сесія надсилає блок bstack:options з
+    іменем користувача й ключем доступу зі змінних середовища BROWSERSTACK_USERNAME і BROWSERSTACK_ACCESS_KEY. Без
+    додаткової бібліотеки; URL хаба задається в APPIUM_URL.
+details:
+  en: >-
+    Why chosen: real Android and iOS devices without a device lab, and the session is a plain Appium session, so the
+    generated factory only adds the vendor block (W3C extension capability bstack:options with userName and accessKey).
+    Upload the app first and put its bs:// id into MOBILE_APP. The credentials are read only from environment variables
+    (never from the config files), and the smoke test checks the preset with fake values, so no account is needed to
+    build the project. The BrowserStack SDK (browserstack.yml, Java agent) is not generated. The hub URL is not written
+    into the project: take it from your BrowserStack dashboard. Commercial service with a free trial. When not: you run
+    devices yourself, or your company already uses another device cloud.
+  uk: >-
+    Чому обирають: реальні пристрої Android та iOS без власної лабораторії, а сесія — звичайна сесія Appium, тож
+    згенерована фабрика лише додає блок постачальника (розширена W3C capability bstack:options з userName і accessKey).
+    Спершу завантажте застосунок і вкажіть його ідентифікатор bs:// у MOBILE_APP. Облікові дані читаються лише зі
+    змінних середовища (ніколи з файлів конфігурації), а smoke-тест перевіряє набір із фіктивними значеннями, тож для
+    збирання проєкту обліковий запис не потрібен. BrowserStack SDK (browserstack.yml, Java-агент) не генерується. URL
+    хаба не записується в проєкт: візьміть його з панелі BrowserStack. Комерційний сервіс із пробним періодом. Коли не
+    підходить: ви тримаєте пристрої самі або компанія вже користується іншою хмарою пристроїв.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available.
+    uk: Платні тарифи; є пробний період.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [appium-android, appium-ios]
+    reason:
+      en: A device cloud preset configures an Appium session; choose Android or iOS in the Mobile step.
+      uk: Набір для хмари пристроїв налаштовує сесію Appium; оберіть Android або iOS на кроці Mobile.
+    fixStep: mobile
+  - type: conflictsWith
+    options: [sauce-labs]
+    reason:
+      en: The project supports one device cloud preset; choose BrowserStack or Sauce Labs.
+      uk: Проєкт підтримує один набір для хмари пристроїв; оберіть BrowserStack або Sauce Labs.
+    fixStep: mobile
+depth: wired
+module: mobile
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://www.browserstack.com/docs/app-automate/capabilities
+  - https://www.browserstack.com/docs/app-automate/appium/getting-started/java/integrate-your-tests
+  - https://www.browserstack.com/docs/app-automate/appium/upload-app-from-filesystem
+docsUrl: https://www.browserstack.com/docs/app-automate/capabilities

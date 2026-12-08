@@ -1,0 +1,296 @@
+{{!-- With Cucumber or Serenity BDD mobile checks would be scenarios; none are generated for mobile yet (plan 3g). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.mobile;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+{{#if has.mobileCloud}}
+import java.util.Map;
+{{/if}}
+import {{project.basePackage}}.mobile.MobileCapabilities;
+import {{project.basePackage}}.mobile.MobileConfig;
+import {{project.basePackage}}.mobile.MobileDriverFactory;
+import {{project.basePackage}}.mobile.screens.LoginScreen;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.openqa.selenium.By;
+import org.openqa.selenium.HasCapabilities;
+import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+
+/**
+ * Checks the mobile set-up without a device or an Appium server: the configuration loads, the capabilities are built,
+ * a missing APPIUM_URL fails with a clear message and the screen objects are wired. The screen object runs against a
+ * fake driver that records what would be sent to the device. Real sessions run in {@code MobileSessionDeviceTest}
+ * ({@code mvnw test -Pmobile -Denv=dev} with an Appium server).
+ */
+{{#if has.testng}}
+public class MobileSetupSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Mobile set-up (no device)")
+class MobileSetupSmokeTest extends BaseTest {
+{{/if}}
+
+    private static final String DEFAULT_PLATFORM = "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "loads the mobile configuration of the environment")
+    public void loadsConfiguration() {
+{{else}}
+    @Test
+    @DisplayName("loads the mobile configuration of the environment")
+    void loadsConfiguration() {
+{{/if}}
+        MobileConfig config = MobileConfig.fromConfig();
+
+        assertTrue(List.of({{#if has.appiumAndroid}}"android"{{#if has.appiumIos}}, {{/if}}{{/if}}{{#if has.appiumIos}}"ios"{{/if}}).contains(config.platform()),
+                "unexpected mobile.platform.name: " + config.platform());
+    }
+{{#if has.appiumAndroid}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "builds UiAutomator2 capabilities for Android")
+    public void buildsAndroidCapabilities() {
+{{else}}
+    @Test
+    @DisplayName("builds UiAutomator2 capabilities for Android")
+    void buildsAndroidCapabilities() {
+{{/if}}
+        MutableCapabilities capabilities = MobileCapabilities.build(config("android", "", "app/demo.apk"));
+
+        assertTrue("android".equalsIgnoreCase(String.valueOf(capabilities.getCapability("platformName"))), capabilities.toString());
+        assertTrue("UiAutomator2".equalsIgnoreCase((String) capabilities.getCapability("appium:automationName")), capabilities.toString());
+        assertTrue("app/demo.apk".equals(capabilities.getCapability("appium:app")), capabilities.toString());
+        assertTrue(Integer.valueOf(120).equals(capabilities.getCapability("appium:newCommandTimeout")),
+                "the extra capability from mobile/android.properties is missing: " + capabilities);
+        assertTrue(capabilities.getCapability("appium:deviceName") == null, "an empty device name must not be sent");
+    }
+{{/if}}
+{{#if has.appiumIos}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "builds XCUITest capabilities for iOS")
+    public void buildsIosCapabilities() {
+{{else}}
+    @Test
+    @DisplayName("builds XCUITest capabilities for iOS")
+    void buildsIosCapabilities() {
+{{/if}}
+        MutableCapabilities capabilities = MobileCapabilities.build(config("ios", "", "app/Demo.app"));
+
+        assertTrue("ios".equalsIgnoreCase(String.valueOf(capabilities.getCapability("platformName"))), capabilities.toString());
+        assertTrue("XCUITest".equalsIgnoreCase((String) capabilities.getCapability("appium:automationName")), capabilities.toString());
+        assertTrue("app/Demo.app".equals(capabilities.getCapability("appium:app")), capabilities.toString());
+        assertTrue(Integer.valueOf(120).equals(capabilities.getCapability("appium:newCommandTimeout")),
+                "the extra capability from mobile/ios.properties is missing: " + capabilities);
+    }
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "rejects an unknown platform with the allowed values")
+    public void rejectsUnknownPlatform() {
+{{else}}
+    @Test
+    @DisplayName("rejects an unknown platform with the allowed values")
+    void rejectsUnknownPlatform() {
+{{/if}}
+        IllegalArgumentException error = thrown(IllegalArgumentException.class,
+                () -> MobileCapabilities.build(config("windows-phone", "", "")));
+
+        assertTrue(error.getMessage().contains("mobile.platform.name"), error.getMessage());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "needs APPIUM_URL before it starts a session")
+    public void needsAppiumUrl() {
+{{else}}
+    @Test
+    @DisplayName("needs APPIUM_URL before it starts a session")
+    void needsAppiumUrl() {
+{{/if}}
+        IllegalStateException missing = thrown(IllegalStateException.class,
+                () -> MobileDriverFactory.create(config(DEFAULT_PLATFORM, "", "")));
+        IllegalArgumentException invalid = thrown(IllegalArgumentException.class,
+                () -> MobileDriverFactory.serverUrl(config(DEFAULT_PLATFORM, "not a url", "")));
+
+        assertTrue(missing.getMessage().contains("APPIUM_URL"), missing.getMessage());
+        assertTrue(invalid.getMessage().contains("APPIUM_URL"), invalid.getMessage());
+        assertTrue(MobileDriverFactory.serverUrl(config(DEFAULT_PLATFORM, "http://127.0.0.1:4723", "")).getPort() == 4723,
+                "the Appium server URL was not parsed");
+    }
+{{#if has.browserstack}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "adds the BrowserStack block from environment credentials only")
+    public void addsBrowserStackOptions() {
+{{else}}
+    @Test
+    @DisplayName("adds the BrowserStack block from environment credentials only")
+    void addsBrowserStackOptions() {
+{{/if}}
+        IllegalStateException noCredentials = thrown(IllegalStateException.class,
+                () -> MobileCapabilities.build(cloudConfig("browserstack", "", "")));
+        MutableCapabilities capabilities = MobileCapabilities.build(cloudConfig("browserstack", "demo-user", "demo-key"));
+
+        assertTrue(noCredentials.getMessage().contains("BROWSERSTACK_USERNAME"), noCredentials.getMessage());
+        Map<?, ?> vendor = (Map<?, ?>) capabilities.getCapability("bstack:options");
+        assertTrue("demo-user".equals(vendor.get("userName")) && "demo-key".equals(vendor.get("accessKey")), vendor.toString());
+    }
+{{/if}}
+{{#if has.sauceLabs}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "adds the Sauce Labs block from environment credentials only")
+    public void addsSauceLabsOptions() {
+{{else}}
+    @Test
+    @DisplayName("adds the Sauce Labs block from environment credentials only")
+    void addsSauceLabsOptions() {
+{{/if}}
+        IllegalStateException noCredentials = thrown(IllegalStateException.class,
+                () -> MobileCapabilities.build(cloudConfig("sauce-labs", "", "")));
+        MutableCapabilities capabilities = MobileCapabilities.build(cloudConfig("sauce-labs", "demo-user", "demo-key"));
+
+        assertTrue(noCredentials.getMessage().contains("SAUCE_USERNAME"), noCredentials.getMessage());
+        Map<?, ?> vendor = (Map<?, ?>) capabilities.getCapability("sauce:options");
+        assertTrue("demo-user".equals(vendor.get("username")) && "demo-key".equals(vendor.get("accessKey")), vendor.toString());
+    }
+{{/if}}
+{{#if has.appiumAndroid}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "wires the Android locators of the login screen")
+    public void wiresAndroidLoginScreen() {
+{{else}}
+    @Test
+    @DisplayName("wires the Android locators of the login screen")
+    void wiresAndroidLoginScreen() {
+{{/if}}
+        assertLoginScreenWired("android");
+    }
+{{/if}}
+{{#if has.appiumIos}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "wires the iOS locators of the login screen")
+    public void wiresIosLoginScreen() {
+{{else}}
+    @Test
+    @DisplayName("wires the iOS locators of the login screen")
+    void wiresIosLoginScreen() {
+{{/if}}
+        assertLoginScreenWired("ios");
+    }
+{{/if}}
+
+    private static void assertLoginScreenWired(String platform) {
+        FakeDevice device = new FakeDevice(MobileCapabilities.build(config(platform, "", "")));
+
+        new LoginScreen(device.driver()).logIn("demo-user", "demo-secret");
+
+        assertTrue(device.actions.size() == 3, "expected three actions, got " + device.actions);
+        assertAction(device.actions.get(0), "username", "type demo-user");
+        assertAction(device.actions.get(1), "password", "type demo-secret");
+        assertAction(device.actions.get(2), "login", "click");
+    }
+
+    private static void assertAction(String action, String accessibilityId, String expected) {
+        assertTrue(action.contains(accessibilityId) && action.endsWith(expected),
+                "expected \"" + expected + "\" on " + accessibilityId + ", got " + action);
+    }
+
+    private static MobileConfig config(String platform, String appiumUrl, String app) {
+        return new MobileConfig(platform, appiumUrl, app, "", ""{{#if has.mobileCloud}}, "none", "", ""{{/if}});
+    }
+{{#if has.mobileCloud}}
+
+    private static MobileConfig cloudConfig(String cloud, String user, String accessKey) {
+        return new MobileConfig(DEFAULT_PLATFORM, "", "", "", "", cloud, user, accessKey);
+    }
+{{/if}}
+
+    private static <T extends Throwable> T thrown(Class<T> type, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable error) {
+            if (type.isInstance(error)) {
+                return type.cast(error);
+            }
+            throw new AssertionError("expected " + type.getSimpleName() + " but got " + error, error);
+        }
+        throw new AssertionError("expected " + type.getSimpleName() + " but nothing was thrown");
+    }
+
+    /** A driver without a device: it reports the given capabilities and records what the elements are asked to do. */
+    @SuppressWarnings("PMD.CompareObjectsWithEquals") // a proxy is equal only to itself
+    private static final class FakeDevice implements InvocationHandler {
+
+        private final MutableCapabilities capabilities;
+        private final List<String> actions = new ArrayList<>();
+
+        private FakeDevice(MutableCapabilities capabilities) {
+            this.capabilities = capabilities;
+        }
+
+        private WebDriver driver() {
+            return (WebDriver) Proxy.newProxyInstance(getClass().getClassLoader(),
+                    new Class<?>[] {WebDriver.class, HasCapabilities.class}, this);
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) {
+            return switch (method.getName()) {
+                case "getCapabilities" -> capabilities;
+                case "findElement" -> element((By) args[0]);
+                case "findElements" -> List.of(element((By) args[0]));
+                case "toString" -> "FakeDevice";
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == args[0];
+                default -> throw new UnsupportedOperationException("The fake device does not support " + method.getName());
+            };
+        }
+
+        private WebElement element(By by) {
+            return (WebElement) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {WebElement.class},
+                    (proxy, method, args) -> switch (method.getName()) {
+                        case "sendKeys" -> {
+                            StringBuilder text = new StringBuilder();
+                            for (CharSequence part : (CharSequence[]) args[0]) {
+                                text.append(part);
+                            }
+                            actions.add(by + " type " + text);
+                            yield null;
+                        }
+                        case "click" -> {
+                            actions.add(by + " click");
+                            yield null;
+                        }
+                        case "isDisplayed", "isEnabled" -> true;
+                        case "toString" -> "FakeElement " + by;
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        case "equals" -> proxy == args[0];
+                        default -> throw new UnsupportedOperationException("The fake element does not support " + method.getName());
+                    });
+        }
+    }
+}
+{{/if}}
+{{/unless}}

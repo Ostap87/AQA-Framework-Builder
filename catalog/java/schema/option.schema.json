@@ -38,7 +38,7 @@
     "default": { "type": "boolean" },
     "group": { "type": "string", "minLength": 1 },
     "depth": { "enum": ["full", "wired", "dependency"] },
-    "module": { "enum": ["core", "ui", "api", "db", "tests-ui", "tests-api", "tests-db", "root"] },
+    "module": { "enum": ["core", "ui", "api", "db", "mobile", "tests-ui", "tests-api", "tests-db", "root"] },
     "constraints": {
       "type": "array",
       "items": {

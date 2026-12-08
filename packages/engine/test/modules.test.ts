@@ -13,6 +13,7 @@ const core = ro('assertj', 'core');
 const ui = ro('playwright', 'ui');
 const api = ro('rest-assured', 'api');
 const db = ro('jdbc', 'db');
+const mobile = ro('appium-android', 'mobile');
 
 function all(n: ModuleNode): ModuleNode[] {
   return [n, ...n.children.flatMap(all)];
@@ -178,6 +179,18 @@ describe('multiModuleNames', () => {
     const e2e = all(full).find((n) => n.name === 'e2e-tests')!;
     expect(e2e.dependsOn).toEqual(['framework-ui', 'framework-api']);
     expect(all(full).find((n) => n.name === 'db-tests')!.dependsOn).toEqual(['framework-db']);
+  });
+
+  it('mobile option: framework-mobile after framework-core, mobile-tests depends only on framework-mobile', () => {
+    const t = buildModuleTree('demo', [root, core, ui, api, db, mobile], 'multi');
+    const names = all(t).map((n) => n.name);
+    expect(names.indexOf('framework-mobile')).toBe(names.indexOf('framework-db') + 1);
+    const by = Object.fromEntries(all(t).map((n) => [n.name, n]));
+    expect(by['framework-mobile']).toMatchObject({ kind: 'mobile', dependsOn: ['framework-core'], optionIds: ['appium-android'] });
+    expect(by['mobile-tests']).toMatchObject({ kind: 'tests-mobile', dependsOn: ['framework-mobile'] });
+    expect(by['e2e-tests']!.dependsOn).toEqual(['framework-ui', 'framework-api']);
+    const renamed = buildModuleTree('demo', [root, core, mobile], 'multi', { 'framework-mobile': 'app-lib', 'mobile-tests': 'app-tests' });
+    expect(all(renamed).find((n) => n.name === 'app-tests')!.dependsOn).toEqual(['app-lib']);
   });
 
   it('db modules can be renamed', () => {

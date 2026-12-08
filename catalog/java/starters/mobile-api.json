@@ -1,0 +1,48 @@
+{
+  "id": "mobile-api",
+  "order": 6,
+  "title": {
+    "en": "Mobile + API",
+    "uk": "Мобільні + API"
+  },
+  "summary": {
+    "en": "Appium (Android, UiAutomator2) with REST Assured on JUnit 6. The smoke tests need no device; the device tests run with -Pmobile against your Appium server.",
+    "uk": "Appium (Android, UiAutomator2) із REST Assured на JUnit 6. Smoke-тестам пристрій не потрібен; тести на пристрої запускаються з -Pmobile на вашому сервері Appium."
+  },
+  "harnessCombo": "mobile-android-api-junit6-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "mobile": [
+      "appium-android"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}

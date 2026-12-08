@@ -31,8 +31,8 @@ export function validateModuleName(name: string): string | null {
 }
 
 const DEFAULT_MODULE_NAMES = [
-  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'ui-tests', 'api-tests',
-  'db-tests', 'e2e-tests',
+  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'framework-mobile', 'ui-tests',
+  'api-tests', 'db-tests', 'mobile-tests', 'e2e-tests',
 ];
 
 interface Spec {
@@ -80,6 +80,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
   const hasUi = options.some((o) => o.module === 'ui');
   const hasApi = options.some((o) => o.module === 'api');
   const hasDb = options.some((o) => o.module === 'db');
+  const hasMobile = options.some((o) => o.module === 'mobile');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
@@ -87,6 +88,9 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasUi ? [spec('framework-ui', 'ui', 'jar', { dependsOn: ['framework-core'], optionIds: ids('ui') })] : []),
       ...(hasApi ? [spec('framework-api', 'api', 'jar', { dependsOn: ['framework-core'], optionIds: ids('api') })] : []),
       ...(hasDb ? [spec('framework-db', 'db', 'jar', { dependsOn: ['framework-core'], optionIds: ids('db') })] : []),
+      ...(hasMobile
+        ? [spec('framework-mobile', 'mobile', 'jar', { dependsOn: ['framework-core'], optionIds: ids('mobile') })]
+        : []),
     ],
   });
   const tests = spec('tests', 'group', 'pom', {
@@ -94,6 +98,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasUi ? [spec('ui-tests', 'tests-ui', 'jar', { dependsOn: ['framework-ui'] })] : []),
       ...(hasApi ? [spec('api-tests', 'tests-api', 'jar', { dependsOn: ['framework-api'] })] : []),
       ...(hasDb ? [spec('db-tests', 'tests-db', 'jar', { dependsOn: ['framework-db'] })] : []),
+      ...(hasMobile ? [spec('mobile-tests', 'tests-mobile', 'jar', { dependsOn: ['framework-mobile'] })] : []),
       ...(hasUi && hasApi
         ? [spec('e2e-tests', 'tests-e2e', 'jar', { dependsOn: ['framework-ui', 'framework-api'] })]
         : []),

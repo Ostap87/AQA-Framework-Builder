@@ -1,0 +1,16 @@
+id: mobile
+order: 6
+title:
+  en: Mobile
+  uk: Мобільні застосунки
+select: multi
+required: false
+groups:
+  - id: platform
+    title:
+      en: "Platforms (Appium)"
+      uk: "Платформи (Appium)"
+  - id: cloud
+    title:
+      en: "Device clouds (capability presets)"
+      uk: "Хмари пристроїв (набори capabilities)"
