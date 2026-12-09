@@ -1,0 +1,62 @@
+id: serial-jserialcomm
+step: hardware
+group: instruments
+name: Serial ports (jSerialComm)
+summary:
+  en: >-
+    jSerialComm 2.11.4 for UART, RS-232 and USB virtual COM ports of boards, firmware consoles and bench instruments,
+    behind a SerialTransport interface; the QAT smoke tests use an in-memory transport, so no port or native library is
+    needed in CI.
+  uk: >-
+    jSerialComm 2.11.4 для UART, RS-232 і віртуальних USB COM-портів плат, консолей прошивок і настільних приладів за
+    інтерфейсом SerialTransport; smoke-тести QAT використовують транспорт у пам'яті, тож у CI не потрібні ні порт, ні
+    нативна бібліотека.
+details:
+  en: >-
+    Why chosen: jSerialComm is a Java serial-port library without a separate native install (it ships its native parts
+    inside the jar and extracts them at run time) for Windows, Linux and macOS, dual-licensed LGPL-3.0 or Apache-2.0
+    (you may use it under Apache-2.0). What is generated: SerialTransport (open, write a line, read a line with a
+    timeout, close), JSerialCommTransport (port name, baud rate, 8N1 from configuration), InMemorySerialTransport (a
+    scripted responder that plays the device firmware), SerialDevice (command and response over a transport) and a smoke
+    procedure that queries a simulated firmware console and measures the answer with limits. Real ports are opt-in: the
+    smoke run never opens one. Linux users need the dialout group (or the distribution's equivalent) for /dev/tty*
+    ports; virtual null-modem pairs (socat on Linux, com0com on Windows) are your own set-up. When not: the device
+    exposes a network interface (use the protocol options), or the bench uses a VISA instrument driver.
+  uk: >-
+    Чому обирають: jSerialComm — Java-бібліотека послідовних портів без окремого встановлення нативних частин (вони
+    лежать у jar і розпаковуються під час роботи) для Windows, Linux і macOS з подвійною ліцензією LGPL-3.0 або
+    Apache-2.0 (можна використовувати за Apache-2.0). Що генерується: SerialTransport (відкрити, записати рядок,
+    прочитати рядок із тайм-аутом, закрити), JSerialCommTransport (ім'я порту, швидкість, 8N1 з конфігурації),
+    InMemorySerialTransport (скриптований відповідач, що грає роль прошивки пристрою), SerialDevice (команда й відповідь
+    через транспорт) та smoke-процедура, що опитує симульовану консоль прошивки й вимірює відповідь з межами. Справжні
+    порти вмикаються свідомо: smoke-запуск ніколи їх не відкриває. У Linux для портів /dev/tty* потрібна група dialout
+    (або її відповідник у дистрибутиві); віртуальні пари null-modem (socat у Linux, com0com у Windows) ви налаштовуєте
+    самі. Коли не підходить: пристрій має мережевий інтерфейс (скористайтеся опціями протоколів) або стенд працює через
+    VISA-драйвер приладу.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-3.0-only OR Apache-2.0
+  note:
+    en: The POM lists both licenses (GNU Lesser GPL version 3 and Apache License 2.0); choose Apache-2.0.
+    uk: POM містить обидві ліцензії (GNU Lesser GPL версії 3 та Apache License 2.0); оберіть Apache-2.0.
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 2.11.4
+    artifacts:
+      - groupId: com.fazecast
+        artifactId: jSerialComm
+        scope: compile
+templates:
+  - qat-core
+  - qat-serial
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/fazecast/jSerialComm/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/fazecast/jSerialComm/2.11.4/jSerialComm-2.11.4.pom
+  - https://github.com/Fazecast/jSerialComm
+docsUrl: https://github.com/Fazecast/jSerialComm/wiki
+githubRepo: Fazecast/jSerialComm

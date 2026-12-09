@@ -1,0 +1,23 @@
+package {{project.basePackage}}.qat;
+
+import java.time.Instant;
+
+/** One recorded measurement: what was measured, the value, the limits it was judged against and the verdict. */
+public record Measurement(String name, double value, Limits limits, Outcome outcome, Instant takenAt) {
+
+    /** Measures {@code value} against {@code limits} now. */
+    public static Measurement of(String name, double value, Limits limits) {
+        return new Measurement(name, value, limits, limits.evaluate(value), Instant.now());
+    }
+
+    /** A pass/fail check without a numeric value (for example "firmware version matches"): 1 passes, 0 fails. */
+    public static Measurement check(String name, boolean passed) {
+        return of(name, passed ? 1 : 0, Limits.between(1, 1, ""));
+    }
+
+    /** The measurement as one line, for example {@code supply voltage = 12.0 V [11.4 .. 12.6] V -> PASS}. */
+    public String describe() {
+        String unit = limits.unit().isEmpty() ? "" : " " + limits.unit();
+        return name + " = " + value + unit + " " + limits.describe() + " -> " + outcome;
+    }
+}

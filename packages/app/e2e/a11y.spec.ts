@@ -53,7 +53,7 @@ test('the starters (uk) and an open option comparison have no axe violations', a
   await openApp(page);
   await page.getByRole('button', { name: /Українська/ }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
-  await expect(page.locator('.starter-list button')).toHaveCount(7);
+  await expect(page.locator('.starter-list button')).toHaveCount(8);
   expect(await violations(page)).toEqual([]);
   await page.getByRole('button', { name: 'English' }).click();
   await navButton(page, 'Web UI').click();

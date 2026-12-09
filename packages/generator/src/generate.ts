@@ -60,7 +60,7 @@ interface Placement {
 }
 
 // Option module kinds that have their own library module (framework-<kind>) and tests module (<kind>-tests).
-const LIBRARY_KINDS = new Set<ModuleNode['kind']>(['ui', 'api', 'db', 'mobile']);
+const LIBRARY_KINDS = new Set<ModuleNode['kind']>(['ui', 'api', 'db', 'mobile', 'hardware']);
 
 function placement(resolved: ResolvedProject): Placement {
   const root = resolved.modules;
@@ -97,10 +97,12 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   api: 'API library: client, services, models, stubs',
   db: 'DB library: connection pool, repositories, schema',
   mobile: 'mobile library: Appium capabilities, driver factory, screen objects',
+  hardware: 'hardware library: QAT core, device clients, protocol simulators',
   'tests-ui': 'UI tests',
   'tests-api': 'API tests',
   'tests-db': 'database tests',
   'tests-mobile': 'mobile tests: device-free smoke checks and device tests (profile mobile)',
+  'tests-hardware': 'hardware tests: QAT procedures against the protocol simulators',
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
@@ -209,6 +211,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['appium-ios']) has['appiumIos'] = true;
   if (has['sauce-labs']) has['sauceLabs'] = true;
   if (has['browserstack'] || has['sauce-labs']) has['mobileCloud'] = true;
+
+  // Hardware / QAT step (plan 3h): any hardware option (the shared QAT core); aliases of the hyphenated protocol option ids.
+  if (resolved.options.some(({ option }) => option.step === 'hardware')) has['hardware'] = true;
+  if (has['modbus-j2mod']) has['qatModbus'] = true;
+  if (has['mqtt-hivemq']) has['qatMqtt'] = true;
+  if (has['opcua-milo']) has['qatOpcUa'] = true;
+  if (has['snmp-snmp4j']) has['qatSnmp'] = true;
+  if (has['serial-jserialcomm']) has['qatSerial'] = true;
+  if (has['scpi-socket']) has['qatScpi'] = true;
 
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;

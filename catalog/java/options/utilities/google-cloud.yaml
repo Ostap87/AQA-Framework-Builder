@@ -39,6 +39,12 @@ constraints:
       en: One cloud SDK per project; together they bring both netty 4.1 and 4.2.
       uk: Один хмарний SDK на проєкт; разом вони приносять і netty 4.1, і 4.2.
     fixStep: utilities
+  - type: conflictsWith
+    options: [mqtt-hivemq, opcua-milo]
+    reason:
+      en: The HiveMQ MQTT client and Eclipse Milo run on the Netty 4.2 line (netty-bom 4.2.19.Final); this SDK brings Netty 4.1.
+      uk: Клієнт HiveMQ MQTT і Eclipse Milo працюють на лінії Netty 4.2 (netty-bom 4.2.19.Final); цей SDK приносить Netty 4.1.
+    fixStep: hardware
 depth: dependency
 module: core
 versions:

@@ -1,0 +1,67 @@
+package {{project.basePackage}}.qat.serial;
+
+import {{project.basePackage}}.qat.Device;
+import {{project.basePackage}}.qat.DeviceException;
+import java.time.Duration;
+
+/**
+ * A device with a text command console on a serial port (firmware debug console, an instrument, a test fixture): send
+ * a command line, read the answer line. The transport decides whether it is a real port or an in-memory fake.
+ *
+ * <pre>{@code
+ * try (SerialDevice dut = new SerialDevice(new JSerialCommTransport("COM3", 115200))) {
+ *     dut.open();
+ *     String version = dut.query("VER?");
+ * }
+ * }</pre>
+ */
+public final class SerialDevice implements Device {
+
+    private final SerialTransport transport;
+    private final Duration timeout;
+
+    public SerialDevice(SerialTransport transport) {
+        this(transport, Duration.ofSeconds(2));
+    }
+
+    public SerialDevice(SerialTransport transport, Duration timeout) {
+        this.transport = transport;
+        this.timeout = timeout;
+    }
+
+    @Override
+    public void open() {
+        transport.open();
+    }
+
+    @Override
+    public String identify() {
+        return "serial:" + transport.describe();
+    }
+
+    /** Sends a command and returns the answer line, trimmed. */
+    public String query(String command) {
+        transport.writeLine(command);
+        return transport.readLine(timeout).trim();
+    }
+
+    /** Sends a command and parses the answer as a number. */
+    public double queryNumber(String command) {
+        String answer = query(command);
+        try {
+            return Double.parseDouble(answer);
+        } catch (NumberFormatException e) {
+            throw new DeviceException("'" + command + "' answered '" + answer + "', not a number", e);
+        }
+    }
+
+    /** Sends a command that has no answer. */
+    public void send(String command) {
+        transport.writeLine(command);
+    }
+
+    @Override
+    public void close() {
+        transport.close();
+    }
+}

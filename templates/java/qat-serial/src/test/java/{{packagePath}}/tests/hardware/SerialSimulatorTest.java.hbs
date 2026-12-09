@@ -1,0 +1,90 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.serial.InMemorySerialTransport;
+import {{project.basePackage}}.qat.serial.JSerialCommTransport;
+import {{project.basePackage}}.qat.serial.SerialDevice;
+import {{project.basePackage}}.tests.BaseTest;
+import java.util.List;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * A firmware console procedure over a serial link, run against an in-memory fake of the firmware: read the version and
+ * the board temperature, switch the LED on. On the bench, replace the {@link InMemorySerialTransport} with
+ * {@code new JSerialCommTransport("COM3", 115200)} (or {@code /dev/ttyUSB0}); the procedure stays the same.
+ */
+{{#if has.testng}}
+public class SerialSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Serial console procedure against the simulator")
+class SerialSimulatorTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "queries a firmware console over a serial link")
+    public void queriesFirmwareConsole() {
+{{else}}
+    @Test
+    @DisplayName("queries a firmware console over a serial link")
+    void queriesFirmwareConsole() {
+{{/if}}
+        InMemorySerialTransport link = new InMemorySerialTransport(SerialSimulatorTest::firmware);
+        try (SerialDevice dut = new SerialDevice(link)) {
+            dut.open();
+            TestRecord record = TestRecord.start("serial-firmware-check", dut.identify());
+
+            record.check("firmware version", "1.2.3".equals(dut.query("VER?")));
+            record.measure("board temperature", dut.queryNumber("TEMP?"), Limits.between(0, 85, "degC").withMarginal(10));
+            record.check("LED switched on", "OK".equals(dut.query("LED ON")));
+
+            QatEvidence.finishAndAssert(record);
+            assertTrue(List.of("VER?", "TEMP?", "LED ON").equals(link.written()), "unexpected commands: " + link.written());
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "loads the jSerialComm native library on this platform")
+    public void loadsNativeLibrary() {
+{{else}}
+    @Test
+    @DisplayName("loads the jSerialComm native library on this platform")
+    void loadsNativeLibrary() {
+{{/if}}
+        List<String> ports = JSerialCommTransport.availablePorts();
+
+        assertTrue(!JSerialCommTransport.libraryVersion().isBlank(), "jSerialComm did not load; ports: " + ports);
+    }
+
+    /** The fake firmware: answers the console commands of the device. */
+    private static String firmware(String command) {
+        if ("VER?".equals(command)) {
+            return "1.2.3";
+        }
+        if ("TEMP?".equals(command)) {
+            return "41.5";
+        }
+        if (command.startsWith("LED ")) {
+            return "OK";
+        }
+        return "ERR unknown command";
+    }
+}
+{{/if}}
+{{/unless}}

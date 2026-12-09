@@ -1,0 +1,15 @@
+package {{project.basePackage}}.qat;
+
+/** A device did not answer, refused a request or answered with something that is not a valid reply. */
+public class DeviceException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
+    public DeviceException(String message) {
+        super(message);
+    }
+
+    public DeviceException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}

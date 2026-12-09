@@ -31,8 +31,8 @@ export function validateModuleName(name: string): string | null {
 }
 
 const DEFAULT_MODULE_NAMES = [
-  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'framework-mobile', 'ui-tests',
-  'api-tests', 'db-tests', 'mobile-tests', 'e2e-tests',
+  'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'framework-mobile',
+  'framework-hardware', 'ui-tests', 'api-tests', 'db-tests', 'mobile-tests', 'hardware-tests', 'e2e-tests',
 ];
 
 interface Spec {
@@ -81,6 +81,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
   const hasApi = options.some((o) => o.module === 'api');
   const hasDb = options.some((o) => o.module === 'db');
   const hasMobile = options.some((o) => o.module === 'mobile');
+  const hasHardware = options.some((o) => o.module === 'hardware');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
@@ -91,6 +92,9 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasMobile
         ? [spec('framework-mobile', 'mobile', 'jar', { dependsOn: ['framework-core'], optionIds: ids('mobile') })]
         : []),
+      ...(hasHardware
+        ? [spec('framework-hardware', 'hardware', 'jar', { dependsOn: ['framework-core'], optionIds: ids('hardware') })]
+        : []),
     ],
   });
   const tests = spec('tests', 'group', 'pom', {
@@ -99,6 +103,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasApi ? [spec('api-tests', 'tests-api', 'jar', { dependsOn: ['framework-api'] })] : []),
       ...(hasDb ? [spec('db-tests', 'tests-db', 'jar', { dependsOn: ['framework-db'] })] : []),
       ...(hasMobile ? [spec('mobile-tests', 'tests-mobile', 'jar', { dependsOn: ['framework-mobile'] })] : []),
+      ...(hasHardware ? [spec('hardware-tests', 'tests-hardware', 'jar', { dependsOn: ['framework-hardware'] })] : []),
       ...(hasUi && hasApi
         ? [spec('e2e-tests', 'tests-e2e', 'jar', { dependsOn: ['framework-ui', 'framework-api'] })]
         : []),

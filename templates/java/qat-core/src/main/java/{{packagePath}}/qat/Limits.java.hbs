@@ -1,0 +1,57 @@
+package {{project.basePackage}}.qat;
+
+/**
+ * The acceptance limits of a numeric measurement: {@code low <= value <= high} passes, anything else fails. A value
+ * within {@code marginal} of either limit (still inside) is MARGINAL. Use {@code Double.NEGATIVE_INFINITY} or
+ * {@code Double.POSITIVE_INFINITY} for a one-sided limit.
+ *
+ * <pre>{@code
+ * Limits supply = Limits.between(11.4, 12.6, "V").withMarginal(0.1);
+ * supply.evaluate(12.0);  // PASS
+ * supply.evaluate(12.55); // MARGINAL
+ * supply.evaluate(12.7);  // FAIL
+ * }</pre>
+ */
+public record Limits(double low, double high, String unit, double marginal) {
+
+    public Limits {
+        if (Double.isNaN(low) || Double.isNaN(high) || low > high) {
+            throw new IllegalArgumentException("Invalid limits: low " + low + " must not be greater than high " + high);
+        }
+        if (Double.isNaN(marginal) || marginal < 0) {
+            throw new IllegalArgumentException("The marginal band must be zero or positive, got " + marginal);
+        }
+        unit = unit == null ? "" : unit;
+    }
+
+    /** Limits from {@code low} to {@code high} (both inclusive) without a marginal band. */
+    public static Limits between(double low, double high, String unit) {
+        return new Limits(low, high, unit, 0);
+    }
+
+    /** {@code value} exactly, give or take {@code tolerance}. */
+    public static Limits around(double value, double tolerance, String unit) {
+        return between(value - tolerance, value + tolerance, unit);
+    }
+
+    /** The same limits with a marginal band of {@code band} inside each limit. */
+    public Limits withMarginal(double band) {
+        return new Limits(low, high, unit, band);
+    }
+
+    /** Evaluates a measured value against these limits. NaN always fails. */
+    public Outcome evaluate(double value) {
+        if (Double.isNaN(value) || value < low || value > high) {
+            return Outcome.FAIL;
+        }
+        if (value - low < marginal || high - value < marginal) {
+            return Outcome.MARGINAL;
+        }
+        return Outcome.PASS;
+    }
+
+    /** The limits as text, for example {@code [11.4 .. 12.6] V}. */
+    public String describe() {
+        return "[" + low + " .. " + high + "]" + (unit.isEmpty() ? "" : " " + unit);
+    }
+}

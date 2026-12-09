@@ -1,0 +1,107 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.Outcome;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.TestStation;
+import {{project.basePackage}}.tests.BaseTest;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Checks the QAT core without any device: limits, verdicts, the soft test record and its JSON evidence. */
+{{#if has.testng}}
+public class QatCoreTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("QAT core: limits and test records")
+class QatCoreTest extends BaseTest {
+{{/if}}
+
+    private static final TestStation STATION = new TestStation("bench-1", "qa-operator");
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "judges values as pass, marginal or fail")
+    public void judgesValuesAgainstLimits() {
+{{else}}
+    @Test
+    @DisplayName("judges values as pass, marginal or fail")
+    void judgesValuesAgainstLimits() {
+{{/if}}
+        Limits supply = Limits.between(11.4, 12.6, "V").withMarginal(0.1);
+
+        assertTrue(Outcome.PASS == supply.evaluate(12.0), "12.0 V must pass");
+        assertTrue(Outcome.MARGINAL == supply.evaluate(12.55), "12.55 V is within 0.1 V of the high limit");
+        assertTrue(Outcome.MARGINAL == supply.evaluate(11.4), "the limit itself is inside, but marginal");
+        assertTrue(Outcome.FAIL == supply.evaluate(12.7), "12.7 V is above the high limit");
+        assertTrue(Outcome.FAIL == supply.evaluate(Double.NaN), "NaN never passes");
+        assertTrue(Outcome.PASS == Limits.around(5, 0.25, "V").evaluate(5.2), "5.2 V is within 5 V +/- 0.25 V");
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "collects every measurement and fails once with all failures")
+    public void collectsMeasurementsSoftly() {
+{{else}}
+    @Test
+    @DisplayName("collects every measurement and fails once with all failures")
+    void collectsMeasurementsSoftly() {
+{{/if}}
+        TestRecord record = TestRecord.start("soft-collection", "DUT-0001", STATION);
+        record.measure("output voltage", 13.1, Limits.between(11.4, 12.6, "V"));
+        record.measure("ripple", 0.02, Limits.between(0, 0.05, "V"));
+        record.check("firmware version", false);
+
+        AssertionError error = null;
+        try {
+            record.assertPassed();
+        } catch (AssertionError expected) {
+            error = expected;
+        }
+
+        assertTrue(Outcome.FAIL == record.outcome(), "two measurements failed");
+        assertTrue(record.measurements().size() == 3, "every measurement is kept: " + record.measurements());
+        String message = error == null ? "" : error.getMessage();
+        assertTrue(message.contains("output voltage") && message.contains("firmware version"),
+                "the failure must list both failed measurements: " + message);
+        assertTrue(!message.contains("ripple"), "a passed measurement is not a failure: " + message);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "writes the record as JSON evidence")
+    public void writesJsonRecord() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("writes the record as JSON evidence")
+    void writesJsonRecord() throws IOException {
+{{/if}}
+        TestRecord record = TestRecord.start("json-evidence", "DUT \"quoted\"", STATION);
+        record.measure("temperature", 41.5, Limits.between(0, 70, "degC").withMarginal(5));
+
+        Path file = QatEvidence.finishAndAssert(record);
+        String json = Files.readString(file, StandardCharsets.UTF_8);
+
+        assertTrue(file.toString().replace('\\', '/').contains("target/qat-records/json-evidence"), file.toString());
+        assertTrue(json.contains("\"dut\": \"DUT \\\"quoted\\\"\""), "quotes must be escaped: " + json);
+        assertTrue(json.contains("\"station\": \"bench-1\"") && json.contains("\"operator\": \"qa-operator\""), json);
+        assertTrue(json.contains("\"outcome\": \"PASS\"") && json.contains("\"name\": \"temperature\""), json);
+    }
+}
+{{/if}}
+{{/unless}}

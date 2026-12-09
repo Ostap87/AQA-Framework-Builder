@@ -1,0 +1,176 @@
+package {{project.basePackage}}.qat.scpi;
+
+import {{project.basePackage}}.qat.DeviceException;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * An in-process SCPI instrument on a free loopback TCP port (raw socket, as LXI instruments serve on port 5025): a
+ * single-channel DC power supply, so that an instrument procedure runs in CI without the instrument. It understands
+ * {@code *IDN?}, {@code *RST}, {@code *CLS}, {@code SOUR:VOLT <volts>}, {@code SOUR:VOLT?}, {@code OUTP ON|OFF},
+ * {@code OUTP?}, {@code MEAS:VOLT:DC?} and {@code SYST:ERR?}; anything else queues the SCPI error -113.
+ */
+public final class ScpiSimulator implements AutoCloseable {
+
+    /** The answer to {@code *IDN?}: manufacturer, model, serial number, firmware version. */
+    public static final String IDENTITY = "QAT,SIM-PSU-1,SN0001,1.0.0";
+
+    private static final String NO_ERROR = "0,\"No error\"";
+    private static final double MEASUREMENT_OFFSET = 0.002;
+
+    private final ServerSocket server;
+    private final ExecutorService pool = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "scpi-simulator");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final List<Socket> clients = new CopyOnWriteArrayList<>();
+    private final Deque<String> errors = new ArrayDeque<>();
+    private double voltage;
+    private boolean output;
+
+    private ScpiSimulator(ServerSocket server) {
+        this.server = server;
+    }
+
+    /** Starts the instrument on a free loopback port. */
+    public static ScpiSimulator start() {
+        try {
+            ScpiSimulator simulator = new ScpiSimulator(new ServerSocket(0, 10, InetAddress.getLoopbackAddress()));
+            simulator.pool.execute(simulator::acceptLoop);
+            return simulator;
+        } catch (IOException e) {
+            throw new DeviceException("Cannot start the SCPI simulator", e);
+        }
+    }
+
+    public int port() {
+        return server.getLocalPort();
+    }
+
+    /** True when the output is switched on (for example after the test sent {@code OUTP ON}). */
+    public synchronized boolean outputOn() {
+        return output;
+    }
+
+    @Override
+    public void close() {
+        try {
+            server.close();
+        } catch (IOException ignored) {
+            // the accept loop ends either way
+        }
+        for (Socket client : clients) {
+            try {
+                client.close();
+            } catch (IOException ignored) {
+                // already closed
+            }
+        }
+        pool.shutdownNow();
+    }
+
+    private void acceptLoop() {
+        while (!server.isClosed()) {
+            try {
+                Socket client = server.accept();
+                clients.add(client);
+                pool.execute(() -> serve(client));
+            } catch (IOException e) {
+                return;
+            }
+        }
+    }
+
+    private void serve(Socket client) {
+        try (Socket open = client;
+                BufferedReader in = new BufferedReader(new InputStreamReader(open.getInputStream(), StandardCharsets.US_ASCII));
+                PrintWriter out = new PrintWriter(new OutputStreamWriter(open.getOutputStream(), StandardCharsets.US_ASCII), true)) {
+            String line = in.readLine();
+            while (line != null) {
+                for (String command : line.split(";")) {
+                    String answer = execute(command.trim());
+                    if (answer != null) {
+                        out.print(answer + "\n");
+                        out.flush();
+                    }
+                }
+                line = in.readLine();
+            }
+        } catch (IOException ignored) {
+            // the client went away
+        } finally {
+            clients.remove(client);
+        }
+    }
+
+    /** Executes one command; returns the answer of a query, or null. */
+    synchronized String execute(String command) {
+        String upper = command.toUpperCase(Locale.ROOT);
+        String header = upper.startsWith(":") ? upper.substring(1) : upper;
+        if (header.isEmpty()) {
+            return null;
+        }
+        if ("*IDN?".equals(header)) {
+            return IDENTITY;
+        }
+        if ("*RST".equals(header)) {
+            voltage = 0;
+            output = false;
+            return null;
+        }
+        if ("*CLS".equals(header)) {
+            errors.clear();
+            return null;
+        }
+        if ("SOUR:VOLT?".equals(header) || "SOURCE:VOLTAGE?".equals(header)) {
+            return format(voltage);
+        }
+        if (header.startsWith("SOUR:VOLT ") || header.startsWith("SOURCE:VOLTAGE ")) {
+            setVoltage(header.substring(header.indexOf(' ') + 1).trim());
+            return null;
+        }
+        if ("OUTP?".equals(header) || "OUTPUT?".equals(header)) {
+            return output ? "1" : "0";
+        }
+        if (header.startsWith("OUTP ") || header.startsWith("OUTPUT ")) {
+            String state = header.substring(header.indexOf(' ') + 1).trim();
+            output = "ON".equals(state) || "1".equals(state);
+            return null;
+        }
+        if ("MEAS:VOLT:DC?".equals(header) || "MEASURE:VOLTAGE:DC?".equals(header) || "MEAS:VOLT?".equals(header)) {
+            return format(output ? voltage + MEASUREMENT_OFFSET : 0);
+        }
+        if ("SYST:ERR?".equals(header) || "SYSTEM:ERROR?".equals(header)) {
+            return errors.isEmpty() ? NO_ERROR : errors.removeFirst();
+        }
+        errors.addLast("-113,\"Undefined header;" + command + "\"");
+        return null;
+    }
+
+    private void setVoltage(String value) {
+        try {
+            voltage = Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            errors.addLast("-104,\"Data type error;" + value + "\"");
+        }
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%+.6E", value);
+    }
+}

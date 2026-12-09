@@ -1,0 +1,37 @@
+package {{project.basePackage}}.qat;
+
+/**
+ * The test station a record was produced on and the operator who ran it. Read from the system properties
+ * {@code qat.station} and {@code qat.operator}, else the environment variables {@code QAT_STATION} and
+ * {@code QAT_OPERATOR}, else the host name and the user name.
+ */
+public record TestStation(String station, String operator) {
+
+    public TestStation {
+        station = station == null || station.isBlank() ? "unknown-station" : station;
+        operator = operator == null || operator.isBlank() ? "unknown-operator" : operator;
+    }
+
+    /** The station of this JVM (system properties, then environment variables, then host and user name). */
+    public static TestStation current() {
+        return new TestStation(
+                setting("qat.station", "QAT_STATION", hostName()),
+                setting("qat.operator", "QAT_OPERATOR", System.getProperty("user.name")));
+    }
+
+    private static String setting(String property, String variable, String fallback) {
+        String value = System.getProperty(property);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(variable);
+        }
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private static String hostName() {
+        String name = System.getenv("COMPUTERNAME");
+        if (name == null || name.isBlank()) {
+            name = System.getenv("HOSTNAME");
+        }
+        return name;
+    }
+}

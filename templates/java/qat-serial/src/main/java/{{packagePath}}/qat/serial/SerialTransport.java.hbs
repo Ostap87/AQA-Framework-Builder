@@ -1,0 +1,25 @@
+package {{project.basePackage}}.qat.serial;
+
+import java.time.Duration;
+
+/**
+ * A line-oriented serial link to a device: a real port ({@link JSerialCommTransport}) on the bench, or an in-memory fake
+ * ({@link InMemorySerialTransport}) in CI. {@link SerialDevice} speaks a text command protocol over it.
+ */
+public interface SerialTransport extends AutoCloseable {
+
+    /** Opens the link. */
+    void open();
+
+    /** Writes one line; the transport adds the line terminator. */
+    void writeLine(String line);
+
+    /** Reads one line without its terminator, waiting up to {@code timeout}. Throws when nothing arrives in time. */
+    String readLine(Duration timeout);
+
+    /** A description for the test record, for example {@code COM3@115200} or {@code in-memory}. */
+    String describe();
+
+    @Override
+    void close();
+}

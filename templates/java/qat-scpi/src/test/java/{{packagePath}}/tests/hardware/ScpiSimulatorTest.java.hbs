@@ -1,0 +1,84 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.scpi.ScpiInstrument;
+import {{project.basePackage}}.qat.scpi.ScpiSimulator;
+import {{project.basePackage}}.tests.BaseTest;
+import java.util.List;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * A SCPI instrument procedure against the in-process power supply simulator: reset, set 12 V, switch the output on,
+ * measure the voltage and check the error queue. Point {@link ScpiInstrument} at a real LXI instrument (its address and
+ * {@link ScpiInstrument#DEFAULT_PORT}) to run the same procedure on the bench.
+ */
+{{#if has.testng}}
+public class ScpiSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("SCPI instrument procedure against the simulator")
+class ScpiSimulatorTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "drives a power supply over SCPI")
+    public void drivesPowerSupply() {
+{{else}}
+    @Test
+    @DisplayName("drives a power supply over SCPI")
+    void drivesPowerSupply() {
+{{/if}}
+        try (ScpiSimulator simulator = ScpiSimulator.start();
+                ScpiInstrument psu = new ScpiInstrument("127.0.0.1", simulator.port())) {
+            psu.open();
+            TestRecord record = TestRecord.start("scpi-psu-output-check", psu.identify());
+
+            psu.write("*RST");
+            psu.write("SOUR:VOLT 12.0");
+            psu.write("OUTP ON");
+            record.measure("set voltage", psu.queryNumber("SOUR:VOLT?"), Limits.around(12.0, 0.01, "V"));
+            record.measure("output voltage", psu.queryNumber("MEAS:VOLT:DC?"), Limits.around(12.0, 0.05, "V").withMarginal(0.01));
+            record.check("output switched on", simulator.outputOn());
+            record.check("no instrument errors", psu.errors().isEmpty());
+
+            QatEvidence.finishAndAssert(record);
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "reports an unknown command through the error queue")
+    public void reportsUnknownCommand() {
+{{else}}
+    @Test
+    @DisplayName("reports an unknown command through the error queue")
+    void reportsUnknownCommand() {
+{{/if}}
+        try (ScpiSimulator simulator = ScpiSimulator.start();
+                ScpiInstrument psu = new ScpiInstrument("127.0.0.1", simulator.port())) {
+            psu.open();
+            psu.write("SOUR:CURR 1.5");
+
+            List<String> errors = psu.errors();
+
+            assertTrue(errors.size() == 1 && errors.get(0).startsWith("-113,"), "one -113 error expected: " + errors);
+        }
+    }
+}
+{{/if}}
+{{/unless}}

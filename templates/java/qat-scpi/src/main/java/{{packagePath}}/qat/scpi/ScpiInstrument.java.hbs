@@ -1,0 +1,146 @@
+package {{project.basePackage}}.qat.scpi;
+
+import {{project.basePackage}}.qat.Device;
+import {{project.basePackage}}.qat.DeviceException;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A SCPI instrument (power supply, multimeter, oscilloscope, load) over a raw TCP socket, as LXI instruments serve on
+ * port 5025: commands and answers are text lines. No VISA library is needed; GPIB and USBTMC instruments need a VISA
+ * layer and are not covered.
+ *
+ * <pre>{@code
+ * try (ScpiInstrument psu = new ScpiInstrument("192.168.1.50", ScpiInstrument.DEFAULT_PORT)) {
+ *     psu.open();
+ *     psu.write("SOUR:VOLT 12.0");
+ *     double volts = psu.queryNumber("MEAS:VOLT:DC?");
+ * }
+ * }</pre>
+ */
+public final class ScpiInstrument implements Device {
+
+    /** The raw-socket SCPI port of LXI instruments (IANA service name {@code scpi-raw}). */
+    public static final int DEFAULT_PORT = 5025;
+
+    private static final String NO_ERROR_CODE = "0";
+    private static final int MAX_ERRORS = 32;
+
+    private final String host;
+    private final int port;
+    private final Duration timeout;
+    private Socket socket;
+    private BufferedReader in;
+    private PrintWriter out;
+
+    public ScpiInstrument(String host, int port) {
+        this(host, port, Duration.ofSeconds(5));
+    }
+
+    public ScpiInstrument(String host, int port, Duration timeout) {
+        this.host = host;
+        this.port = port;
+        this.timeout = timeout;
+    }
+
+    @Override
+    public void open() {
+        Socket connecting = new Socket();
+        try {
+            connecting.connect(new InetSocketAddress(host, port), (int) timeout.toMillis());
+            connecting.setSoTimeout((int) timeout.toMillis());
+            connecting.setTcpNoDelay(true);
+            in = new BufferedReader(new InputStreamReader(connecting.getInputStream(), StandardCharsets.US_ASCII));
+            out = new PrintWriter(new OutputStreamWriter(connecting.getOutputStream(), StandardCharsets.US_ASCII), false);
+            socket = connecting;
+        } catch (IOException e) {
+            closeQuietly(connecting);
+            throw new DeviceException("Cannot connect to the SCPI instrument at " + host + ":" + port, e);
+        }
+    }
+
+    /** Returns the answer to {@code *IDN?}: manufacturer, model, serial number, firmware version. */
+    @Override
+    public String identify() {
+        return query("*IDN?");
+    }
+
+    /** Sends a command that has no answer. */
+    public void write(String command) {
+        if (out == null) {
+            throw new IllegalStateException("Open the SCPI instrument " + host + ":" + port + " first");
+        }
+        out.print(command + "\n");
+        out.flush();
+        if (out.checkError()) {
+            throw new DeviceException("Cannot send '" + command + "' to " + host + ":" + port);
+        }
+    }
+
+    /** Sends a query and returns the answer line, trimmed. */
+    public String query(String command) {
+        write(command);
+        try {
+            String answer = in.readLine();
+            if (answer == null) {
+                throw new DeviceException("The SCPI instrument " + host + ":" + port + " closed the connection");
+            }
+            return answer.trim();
+        } catch (SocketTimeoutException e) {
+            throw new DeviceException("No answer to '" + command + "' within " + timeout.toMillis() + " ms", e);
+        } catch (IOException e) {
+            throw new DeviceException("Cannot read the answer to '" + command + "'", e);
+        }
+    }
+
+    /** Sends a query and parses the answer as a number (SCPI answers such as {@code +1.200000E+01}). */
+    public double queryNumber(String command) {
+        String answer = query(command);
+        try {
+            return Double.parseDouble(answer);
+        } catch (NumberFormatException e) {
+            throw new DeviceException("'" + command + "' answered '" + answer + "', not a number", e);
+        }
+    }
+
+    /** Drains the instrument error queue with {@code SYST:ERR?}; an empty list means no error. */
+    public List<String> errors() {
+        List<String> errors = new ArrayList<>();
+        for (int i = 0; i < MAX_ERRORS; i++) {
+            String error = query("SYST:ERR?");
+            if (error.startsWith(NO_ERROR_CODE + ",") || error.startsWith("+" + NO_ERROR_CODE + ",")) {
+                break;
+            }
+            errors.add(error);
+        }
+        return errors;
+    }
+
+    @Override
+    public void close() {
+        if (socket != null) {
+            closeQuietly(socket);
+            socket = null;
+            in = null;
+            out = null;
+        }
+    }
+
+    private static void closeQuietly(Socket closing) {
+        try {
+            closing.close();
+        } catch (IOException ignored) {
+            // nothing left to release
+        }
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "hardware-qat",
+  "order": 7,
+  "title": {
+    "en": "Hardware QAT",
+    "uk": "QAT для обладнання"
+  },
+  "summary": {
+    "en": "Qualification and acceptance procedures for devices over Modbus TCP, MQTT, OPC UA, SNMP, a serial console and SCPI on JUnit 6 with Allure. Every procedure runs against an in-process simulator, so no hardware is needed in CI.",
+    "uk": "Кваліфікаційні та приймальні процедури для пристроїв через Modbus TCP, MQTT, OPC UA, SNMP, послідовну консоль і SCPI на JUnit 6 з Allure. Кожна процедура працює із симулятором у процесі, тож у CI обладнання не потрібне."
+  },
+  "harnessCombo": "qat-all-allure-junit6-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "hardware": [
+      "modbus-j2mod",
+      "mqtt-hivemq",
+      "opcua-milo",
+      "snmp-snmp4j",
+      "serial-jserialcomm",
+      "scpi-socket"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  }
+}

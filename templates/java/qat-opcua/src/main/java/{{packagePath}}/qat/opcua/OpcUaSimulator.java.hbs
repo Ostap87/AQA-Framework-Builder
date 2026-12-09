@@ -1,0 +1,186 @@
+package {{project.basePackage}}.qat.opcua;
+
+import {{project.basePackage}}.qat.DeviceException;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import org.eclipse.milo.opcua.sdk.core.AccessLevel;
+import org.eclipse.milo.opcua.sdk.core.Reference;
+import org.eclipse.milo.opcua.sdk.server.EndpointConfig;
+import org.eclipse.milo.opcua.sdk.server.ManagedNamespaceWithLifecycle;
+import org.eclipse.milo.opcua.sdk.server.OpcUaServer;
+import org.eclipse.milo.opcua.sdk.server.OpcUaServerConfig;
+import org.eclipse.milo.opcua.sdk.server.items.DataItem;
+import org.eclipse.milo.opcua.sdk.server.items.MonitoredItem;
+import org.eclipse.milo.opcua.sdk.server.nodes.UaVariableNode;
+import org.eclipse.milo.opcua.sdk.server.util.SubscriptionModel;
+import org.eclipse.milo.opcua.stack.core.NodeIds;
+import org.eclipse.milo.opcua.stack.core.security.DefaultCertificateManager;
+import org.eclipse.milo.opcua.stack.core.security.MemoryCertificateQuarantine;
+import org.eclipse.milo.opcua.stack.core.security.SecurityPolicy;
+import org.eclipse.milo.opcua.stack.core.transport.TransportProfile;
+import org.eclipse.milo.opcua.stack.core.types.builtin.DataValue;
+import org.eclipse.milo.opcua.stack.core.types.builtin.LocalizedText;
+import org.eclipse.milo.opcua.stack.core.types.builtin.Variant;
+import org.eclipse.milo.opcua.stack.core.types.enumerated.MessageSecurityMode;
+import org.eclipse.milo.opcua.stack.transport.server.tcp.OpcTcpServerTransport;
+import org.eclipse.milo.opcua.stack.transport.server.tcp.OpcTcpServerTransportConfig;
+
+/**
+ * An in-process OPC UA server (Eclipse Milo) on a free loopback port that exposes read-write Double variables with the
+ * string node ids {@code Device/<name>} in the namespace {@link #NAMESPACE_URI}, so that a procedure runs in CI without
+ * a PLC or a gateway. It accepts anonymous clients over security policy None only, so no certificate is created; a
+ * real server needs security configured.
+ */
+public final class OpcUaSimulator implements AutoCloseable {
+
+    /** The namespace of the simulated device variables. */
+    public static final String NAMESPACE_URI = "urn:qat:simulator:device";
+
+    private static final String PATH = "/qat";
+
+    private final OpcUaServer server;
+    private final DeviceNamespace namespace;
+    private final int port;
+
+    private OpcUaSimulator(OpcUaServer server, DeviceNamespace namespace, int port) {
+        this.server = server;
+        this.namespace = namespace;
+        this.port = port;
+    }
+
+    /** Starts a server with the given variables and their initial values. */
+    public static OpcUaSimulator start(Map<String, Double> variables) {
+        int port = freePort();
+        EndpointConfig endpoint = EndpointConfig.newBuilder()
+                .setBindAddress("127.0.0.1")
+                .setHostname("127.0.0.1")
+                .setPath(PATH)
+                .setBindPort(port)
+                .setSecurityPolicy(SecurityPolicy.None)
+                .setSecurityMode(MessageSecurityMode.None)
+                .setTransportProfile(TransportProfile.TCP_UASC_UABINARY)
+                .addTokenPolicies(OpcUaServerConfig.USER_TOKEN_POLICY_ANONYMOUS)
+                .build();
+        OpcUaServerConfig config = OpcUaServerConfig.builder()
+                .setApplicationUri("urn:qat:simulator")
+                .setProductUri("urn:qat")
+                .setApplicationName(LocalizedText.english("QAT OPC UA simulator"))
+                .setEndpoints(Set.of(endpoint))
+                .setCertificateManager(new DefaultCertificateManager(new MemoryCertificateQuarantine()))
+                .build();
+        OpcUaServer server = new OpcUaServer(config,
+                profile -> new OpcTcpServerTransport(OpcTcpServerTransportConfig.newBuilder().build()));
+        DeviceNamespace namespace = new DeviceNamespace(server, new LinkedHashMap<>(variables));
+        try {
+            namespace.startup();
+            server.startup().get();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new DeviceException("Cannot start the OPC UA simulator on port " + port, e);
+        }
+        return new OpcUaSimulator(server, namespace, port);
+    }
+
+    /** The endpoint URL a client connects to, for example {@code opc.tcp://127.0.0.1:49152/qat}. */
+    public String endpointUrl() {
+        return "opc.tcp://127.0.0.1:" + port + PATH;
+    }
+
+    /** Sets a variable as the device would (for example a new sensor reading). */
+    public void setValue(String name, double value) {
+        namespace.node(name).setValue(new DataValue(new Variant(value)));
+    }
+
+    /** The current value of a variable (for example what the test wrote). */
+    public double value(String name) {
+        Object value = namespace.node(name).getValue().getValue().getValue();
+        return ((Number) value).doubleValue();
+    }
+
+    @Override
+    public void close() {
+        namespace.shutdown();
+        try {
+            server.shutdown().get();
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            throw new DeviceException("Cannot stop the OPC UA simulator", e);
+        }
+    }
+
+    private static int freePort() {
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new DeviceException("No free port for the OPC UA simulator", e);
+        }
+    }
+
+    /** The namespace with one Double variable per entry, organised under the Objects folder. */
+    private static final class DeviceNamespace extends ManagedNamespaceWithLifecycle {
+
+        private final SubscriptionModel subscriptions;
+        private final Map<String, UaVariableNode> nodes = new ConcurrentHashMap<>();
+
+        private DeviceNamespace(OpcUaServer server, Map<String, Double> variables) {
+            super(server, NAMESPACE_URI);
+            subscriptions = new SubscriptionModel(server, this);
+            getLifecycleManager().addLifecycle(subscriptions);
+            getLifecycleManager().addStartupTask(() -> variables.forEach(this::addVariable));
+        }
+
+        private void addVariable(String name, Double initial) {
+            UaVariableNode node = new UaVariableNode.UaVariableNodeBuilder(getNodeContext())
+                    .setNodeId(newNodeId("Device/" + name))
+                    .setAccessLevel(AccessLevel.READ_WRITE)
+                    .setUserAccessLevel(AccessLevel.READ_WRITE)
+                    .setBrowseName(newQualifiedName(name))
+                    .setDisplayName(LocalizedText.english(name))
+                    .setDataType(NodeIds.Double)
+                    .setTypeDefinition(NodeIds.BaseDataVariableType)
+                    .build();
+            node.setValue(new DataValue(new Variant(initial)));
+            getNodeManager().addNode(node);
+            node.addReference(new Reference(node.getNodeId(), NodeIds.Organizes, NodeIds.ObjectsFolder.expanded(), false));
+            nodes.put(name, node);
+        }
+
+        private UaVariableNode node(String name) {
+            UaVariableNode node = nodes.get(name);
+            if (node == null) {
+                throw new IllegalArgumentException("The OPC UA simulator has no variable " + name + "; it has " + nodes.keySet());
+            }
+            return node;
+        }
+
+        @Override
+        public void onDataItemsCreated(List<DataItem> dataItems) {
+            subscriptions.onDataItemsCreated(dataItems);
+        }
+
+        @Override
+        public void onDataItemsModified(List<DataItem> dataItems) {
+            subscriptions.onDataItemsModified(dataItems);
+        }
+
+        @Override
+        public void onDataItemsDeleted(List<DataItem> dataItems) {
+            subscriptions.onDataItemsDeleted(dataItems);
+        }
+
+        @Override
+        public void onMonitoringModeChanged(List<MonitoredItem> monitoredItems) {
+            subscriptions.onMonitoringModeChanged(monitoredItems);
+        }
+    }
+}

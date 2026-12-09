@@ -69,13 +69,14 @@ const CORE_MULTI = 'framework/framework-core/src/main/java/com/example/demo/core
 const CORE_SINGLE = 'src/main/java/com/example/demo/core/data';
 
 describe('Test data and Configuration steps', () => {
-  it('the step order is build, runner, approach, web, browsers, mobile, api, db, assertions, data, config, logging, reports, utilities, tms, patterns, vcs, ci, quality', () => {
+  it('the step order is build, runner, approach, web, browsers, mobile, api, db, hardware, assertions, data, config, logging, reports, utilities, tms, patterns, vcs, ci, quality', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'utilities', 'tms', 'patterns', 'vcs', 'ci', 'quality',
+      'build', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'db', 'hardware', 'assertions', 'data', 'config', 'logging', 'reports',
+      'utilities', 'tms', 'patterns', 'vcs', 'ci', 'quality',
     ]);
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ db: 8, assertions: 9, data: 10, config: 11, logging: 12, reports: 13, utilities: 14, tms: 15, patterns: 16, vcs: 17, ci: 18, quality: 19 });
+    expect(order).toMatchObject({ db: 8, hardware: 9, assertions: 10, data: 11, config: 12, logging: 13, reports: 14, utilities: 15, tms: 16, patterns: 17, vcs: 18, ci: 19, quality: 20 });
   });
 
   it('both steps are optional multi-select steps with en and uk titles', () => {
@@ -89,8 +90,8 @@ describe('Test data and Configuration steps', () => {
     });
   });
 
-  it('the catalog version is 2026.12.15', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.15');
+  it('the catalog version is 2026.12.16', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.16');
   });
 });
 

@@ -1,0 +1,49 @@
+package {{project.basePackage}}.tests.hardware;
+
+import {{project.basePackage}}.qat.TestRecord;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+{{#unless has.junit5}}
+import io.qameta.allure.AttachmentOptions;
+{{/unless}}
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+{{/if}}
+import java.nio.file.Path;
+
+/**
+ * Closes a QAT procedure in a test: finishes the record, writes it to {@code target/qat-records/}{{#if has.allure}}, attaches
+ * the JSON to the Allure report{{/if}} and fails the test when a measurement failed (every failed one is listed).
+ */
+public final class QatEvidence {
+
+    private QatEvidence() {
+    }
+
+    /** Finishes and stores the record, then asserts that it passed. Returns the JSON file of the record. */
+    public static Path finishAndAssert(TestRecord record) {
+        Path file = store(record);
+        record.assertPassed();
+        return file;
+    }
+
+    /** Finishes and stores the record without judging it (for procedures that check the record themselves). */
+    public static Path store(TestRecord record) {
+        Path file = record.finish().write();
+{{#if has.allure}}
+        try (InputStream content = Files.newInputStream(file)) {
+{{#if has.junit5}}
+            Allure.addAttachment("QAT record " + record.procedure(), "application/json", content, "json");
+{{else}}
+            Allure.attachment("QAT record " + record.procedure(), "application/json", content,
+                    AttachmentOptions.withFileExtension("json"));
+{{/if}}
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot attach the test record " + file, e);
+        }
+{{/if}}
+        return file;
+    }
+}

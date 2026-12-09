@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(7);
+  await expect(starters.getByRole('button')).toHaveCount(8);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
@@ -613,6 +613,39 @@ test('the Mobile + API starter builds a ZIP that is byte-identical to the CLI ou
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
   expect(zipTexts(uiBytes, 'framework-mobile/pom.xml')).toContain('<artifactId>java-client</artifactId>');
   expect(zipTexts(uiBytes, 'MobileSetupSmokeTest.java')).toContain('@Tag("smoke")');
+});
+
+test('the Hardware / QAT step: six protocol options, MQTT excludes the AWS SDK, and the Summary lists the HiveMQ client', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Hardware / QAT').click();
+  await expect(stepHeading(page)).toHaveText('Hardware / QAT');
+  await expect(page.locator('main .cards .card')).toHaveCount(6);
+  await expect(page.locator('main h3')).toHaveText(['Device and field protocols', 'Instrument links']);
+  await expect(page.getByRole('checkbox', { name: /MQTT \(HiveMQ MQTT Client\)/ })).not.toBeChecked();
+
+  await page.locator('label.card-label', { hasText: 'MQTT (HiveMQ MQTT Client)' }).click();
+  await expect(page.getByRole('checkbox', { name: /MQTT \(HiveMQ MQTT Client\)/ })).toBeChecked();
+  await navButton(page, 'Utilities').click();
+  await expect(page.getByRole('checkbox', { name: /AWS SDK for Java 2/ })).toBeDisabled();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'MQTT (HiveMQ MQTT Client)')).toContainText('com.hivemq:hivemq-mqtt-client:1.4.2');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('the Hardware QAT starter builds a ZIP that is byte-identical to the CLI output, with the hardware module and simulators', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use Hardware QAT' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Hardware QAT');
+  await navButton(page, 'Hardware / QAT').click();
+  await expect(page.getByRole('checkbox', { name: /SCPI over TCP/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'framework-hardware/pom.xml')).toContain('<artifactId>j2mod</artifactId>');
+  expect(zipTexts(uiBytes, 'ModbusSimulatorTest.java')).toContain('@Tag("smoke")');
 });
 
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);

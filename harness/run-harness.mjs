@@ -12,7 +12,7 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
-//       "verify": true, "mobile": true }
+//       "verify": true, "mobile": true, "qatSimulators": n }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -24,6 +24,8 @@
 //   With `mobile` (Appium device tests tagged mobile, plan 3g), neither the smoke run nor the default run may run a device
 //   test (*DeviceTest), and a further run `test -Pmobile -Denv=dev` must pass, report at least one device test and execute
 //   none: without APPIUM_URL every device test is skipped, so no emulator or Appium server is needed.
+//   With `qatSimulators` (hardware/QAT procedures, plan 3h), the smoke run must have run at least that many distinct
+//   *SimulatorTest classes: each drives a protocol client against its in-process simulator, so no hardware is needed.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
@@ -46,7 +48,7 @@ const MAVEN_GOALS_DOCKER = ['-B', '-q', 'test', '-Pdocker', '-Denv=dev'];
 const MAVEN_GOALS_MOBILE = ['-B', '-q', 'test', '-Pmobile', '-Denv=dev'];
 const MAVEN_GOALS_DEFAULT_ENV = ['-B', '-q', 'test', '-Psmoke'];
 const MAVEN_GOALS_VERIFY = ['-B', '-q', 'verify', '-DskipTests', '-Denv=dev'];
-const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile']);
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'qatSimulators']);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
@@ -165,6 +167,13 @@ async function runCombo(name) {
   // Likewise tests tagged mobile (Appium sessions).
   const deviceTestsRan = () => classTestReports(projectDir, 'DeviceTest').length > 0;
   if (expect.mobile && deviceTestsRan()) return fail('the smoke run ran a device test (tagged mobile)');
+  if (expect.qatSimulators !== undefined) {
+    const simulators = simulatorClasses(projectDir);
+    counts.push(`QAT simulators: ${simulators.length}`);
+    if (simulators.length < expect.qatSimulators) {
+      return fail(`the smoke run ran ${simulators.length} *SimulatorTest classes (${simulators.join(', ')}), expected at least ${expect.qatSimulators}`);
+    }
+  }
   if (expect.defaultEnvSmoke) {
     clearSurefireReports(projectDir);
     const noEnv = await mvnw(MAVEN_GOALS_DEFAULT_ENV);
@@ -221,7 +230,7 @@ function expectProblems(expect) {
   if (expect === undefined) return [];
   if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
   const problems = Object.keys(expect).filter((k) => !EXPECT_KEYS.has(k)).map((k) => `unknown "expect" key "${k}"`);
-  for (const key of ['smokeTestsMin', 'smokeTestsMax']) {
+  for (const key of ['smokeTestsMin', 'smokeTestsMax', 'qatSimulators']) {
     if (key in expect && !(Number.isInteger(expect[key]) && expect[key] >= 0)) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
@@ -262,6 +271,22 @@ function classTestReports(projectDir, suffix) {
       .filter((f) => /^TEST-.*\.xml$/.test(f))
       .filter((f) => name.test(f) || classname.test(readFileSync(join(dir, f), 'utf8'))),
   );
+}
+
+/**
+ * Distinct test classes named *SimulatorTest that the last run reported (QAT procedures, plan 3h). JUnit writes one report
+ * per class named after it; TestNG may write one suite report whose test cases carry the class name.
+ */
+function simulatorClasses(projectDir) {
+  const found = new Set();
+  for (const dir of surefireReportDirs(projectDir)) {
+    for (const file of readdirSync(dir).filter((f) => /^TEST-.*\.xml$/.test(f))) {
+      const byName = /^TEST-(?:.*\.)?(\w+SimulatorTest)\.xml$/.exec(file);
+      if (byName) found.add(byName[1]);
+      for (const m of readFileSync(join(dir, file), 'utf8').matchAll(/classname="(?:[\w.]*\.)?(\w+SimulatorTest)"/g)) found.add(m[1]);
+    }
+  }
+  return [...found].sort();
 }
 
 /** Tests executed (run minus skipped) according to the Surefire XML reports of every module of `projectDir`. */

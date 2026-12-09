@@ -1,0 +1,76 @@
+{{!-- With Cucumber or Serenity BDD hardware checks would be scenarios; none are generated for hardware yet (plan 3h). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.hardware;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.qat.Limits;
+import {{project.basePackage}}.qat.TestRecord;
+import {{project.basePackage}}.qat.mqtt.MqttDevice;
+import {{project.basePackage}}.qat.mqtt.MqttSimulator;
+import {{project.basePackage}}.tests.BaseTest;
+import java.time.Duration;
+import java.util.Optional;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * An MQTT telemetry and command procedure against the in-process broker: a simulated device publishes its supply
+ * voltage, the station checks it against the limits, sends a command and the device receives it. On the bench the
+ * device publishes itself; connect the station's {@link MqttDevice} to the real broker.
+ */
+{{#if has.testng}}
+public class MqttSimulatorTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("MQTT procedure against the simulator")
+class MqttSimulatorTest extends BaseTest {
+{{/if}}
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "receives telemetry and delivers a command over MQTT")
+    public void receivesTelemetryAndDeliversCommand() {
+{{else}}
+    @Test
+    @DisplayName("receives telemetry and delivers a command over MQTT")
+    void receivesTelemetryAndDeliversCommand() {
+{{/if}}
+        try (MqttSimulator broker = MqttSimulator.start();
+                MqttDevice station = new MqttDevice("127.0.0.1", broker.port(), "qat-station");
+                MqttDevice device = new MqttDevice("127.0.0.1", broker.port(), "psu-1")) {
+            station.open();
+            device.open();
+            station.subscribe("devices/+/telemetry");
+            device.subscribe("devices/psu-1/commands");
+            TestRecord record = TestRecord.start("mqtt-telemetry", "psu-1");
+
+            device.publish("devices/psu-1/telemetry", "12.01");
+            Optional<MqttDevice.Message> telemetry = station.receive(TIMEOUT);
+            record.check("telemetry received", telemetry.isPresent());
+            telemetry.ifPresent(message -> record.measure("supply voltage", Double.parseDouble(message.payload()),
+                    Limits.between(11.4, 12.6, "V")));
+
+            station.publish("devices/psu-1/commands", "OUTPUT ON");
+            Optional<MqttDevice.Message> command = device.receive(TIMEOUT);
+            record.check("command delivered", command.map(message -> "OUTPUT ON".equals(message.payload())).orElse(false));
+
+            QatEvidence.finishAndAssert(record);
+            assertTrue(MqttSimulator.matches("devices/#", "devices/psu-1/telemetry"), "# matches every level below");
+            assertTrue(!MqttSimulator.matches("devices/+", "devices/psu-1/telemetry"), "+ matches exactly one level");
+        }
+    }
+}
+{{/if}}
+{{/unless}}

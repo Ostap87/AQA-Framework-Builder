@@ -1,0 +1,62 @@
+id: modbus-j2mod
+step: hardware
+group: protocols
+name: Modbus TCP (j2mod)
+summary:
+  en: >-
+    j2mod 3.4.0 Modbus TCP master for PLCs, drives, power meters and I/O modules, plus a generated in-process Modbus slave
+    (simulator) so the QAT smoke tests read and write registers over loopback without hardware.
+  uk: >-
+    Modbus TCP master j2mod 3.4.0 для ПЛК, приводів, лічильників енергії та модулів вводу-виводу, а також згенерований
+    вбудований Modbus slave (симулятор), тож smoke-тести QAT читають і записують регістри через loopback без обладнання.
+details:
+  en: >-
+    Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and j2mod is the
+    maintained Java fork of jamod with master and slave in one Apache-2.0 jar and no further dependency besides SLF4J.
+    What is generated: ModbusDevice (connect, read and write holding registers), ModbusSimulator (a j2mod TCP slave with a
+    process image on 127.0.0.1 and a free port) and a smoke procedure that measures through the client against the
+    simulator, with limits and a JSON test record (the shared QAT core). The POM excludes j2mod's compile-scope
+    slf4j-reload4j binding and pins slf4j-api 2.0.20. When not: Modbus RTU over RS-485 (j2mod supports it, but no
+    generated code or simulator here), a device that speaks only a vendor protocol, or a project already on Apache PLC4X.
+  uk: >-
+    Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а j2mod —
+    підтримуваний Java-форк jamod з master і slave в одному jar під Apache-2.0 без інших залежностей, крім SLF4J. Що
+    генерується: ModbusDevice (підключення, читання й запис holding-регістрів), ModbusSimulator (TCP slave j2mod з
+    образом процесу на 127.0.0.1 і вільному порту) та smoke-процедура, що вимірює через клієнт на симуляторі, з межами й
+    JSON-записом тесту (спільне ядро QAT). POM виключає compile-залежність j2mod slf4j-reload4j і фіксує slf4j-api
+    2.0.20. Коли не підходить: Modbus RTU через RS-485 (j2mod його підтримує, але згенерованого коду й симулятора тут
+    немає), пристрій лише з протоколом виробника або проєкт уже на Apache PLC4X.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 3.4.0
+    artifacts:
+      # j2mod 3.4.0 declares slf4j-reload4j at compile scope: a second SLF4J provider plus reload4j, so it is excluded.
+      - groupId: com.ghgande
+        artifactId: j2mod
+        scope: compile
+        exclusions:
+          - groupId: org.slf4j
+            artifactId: slf4j-reload4j
+      # j2mod asks for slf4j-api 2.0.9; the catalog's logging options use 2.0.20.
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - qat-core
+  - qat-modbus
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/ghgande/j2mod/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/ghgande/j2mod/3.4.0/j2mod-3.4.0.pom
+  - https://github.com/steveohara/j2mod
+docsUrl: https://github.com/steveohara/j2mod/wiki
+githubRepo: steveohara/j2mod
