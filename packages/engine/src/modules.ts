@@ -32,7 +32,8 @@ export function validateModuleName(name: string): string | null {
 
 const DEFAULT_MODULE_NAMES = [
   'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'framework-mobile',
-  'framework-hardware', 'ui-tests', 'api-tests', 'db-tests', 'mobile-tests', 'hardware-tests', 'e2e-tests',
+  'framework-hardware', 'framework-protocols', 'ui-tests', 'api-tests', 'db-tests', 'mobile-tests', 'hardware-tests',
+  'protocols-tests', 'e2e-tests',
 ];
 
 interface Spec {
@@ -82,6 +83,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
   const hasDb = options.some((o) => o.module === 'db');
   const hasMobile = options.some((o) => o.module === 'mobile');
   const hasHardware = options.some((o) => o.module === 'hardware');
+  const hasProtocols = options.some((o) => o.module === 'protocols');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
@@ -95,6 +97,9 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasHardware
         ? [spec('framework-hardware', 'hardware', 'jar', { dependsOn: ['framework-core'], optionIds: ids('hardware') })]
         : []),
+      ...(hasProtocols
+        ? [spec('framework-protocols', 'protocols', 'jar', { dependsOn: ['framework-core'], optionIds: ids('protocols') })]
+        : []),
     ],
   });
   const tests = spec('tests', 'group', 'pom', {
@@ -104,6 +109,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasDb ? [spec('db-tests', 'tests-db', 'jar', { dependsOn: ['framework-db'] })] : []),
       ...(hasMobile ? [spec('mobile-tests', 'tests-mobile', 'jar', { dependsOn: ['framework-mobile'] })] : []),
       ...(hasHardware ? [spec('hardware-tests', 'tests-hardware', 'jar', { dependsOn: ['framework-hardware'] })] : []),
+      ...(hasProtocols ? [spec('protocols-tests', 'tests-protocols', 'jar', { dependsOn: ['framework-protocols'] })] : []),
       ...(hasUi && hasApi
         ? [spec('e2e-tests', 'tests-e2e', 'jar', { dependsOn: ['framework-ui', 'framework-api'] })]
         : []),

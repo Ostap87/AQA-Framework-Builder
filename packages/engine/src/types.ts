@@ -3,8 +3,8 @@ export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
 export type ModuleKind =
-  | 'core' | 'ui' | 'api' | 'db' | 'mobile' | 'hardware'
-  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-e2e' | 'root';
+  | 'core' | 'ui' | 'api' | 'db' | 'mobile' | 'hardware' | 'protocols'
+  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-protocols' | 'tests-e2e' | 'root';
 
 export interface MavenArtifact {
   groupId: string;
