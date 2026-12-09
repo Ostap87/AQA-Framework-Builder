@@ -172,3 +172,6 @@ commons-lang3 3.22.0 (Avro's commons-compress); slf4j-api 2.0.20 (Kafka, RabbitM
   `HARNESS_DOCKER=1` runs them; the Testcontainers previous variant + Kafka/RabbitMQ at runtime.
 - Full harness on `e4b8957` (real JDKs 17/21/25, `HARNESS_REQUIRE_ALL=1`): 128 PASS, 0 SKIP, 0 FAIL. `npm test`
   1615 tests, typecheck clean, `app:e2e` 54/54.
+- The CI Docker run (Ubuntu) found that RabbitMQ 4.x refuses transient non-exclusive queues (deprecated feature
+  `transient_nonexcl_queues`); `RabbitMqClient.declareTemporaryQueue` now declares an exclusive queue. The affected
+  combos were rerun locally (smoke and `verify`); the Docker run itself is checked by CI only.

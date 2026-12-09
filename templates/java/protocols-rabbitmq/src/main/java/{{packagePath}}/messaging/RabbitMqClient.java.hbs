@@ -41,9 +41,12 @@ public final class RabbitMqClient {
         return factory(amqpUri).newConnection("tests");
     }
 
-    /** Declares a non-durable queue that is deleted when the connection closes. */
+    /**
+     * Declares an exclusive, non-durable queue that is deleted when the connection closes. RabbitMQ 4 refuses transient
+     * queues that are not exclusive (deprecated feature {@code transient_nonexcl_queues}).
+     */
     public static void declareTemporaryQueue(Channel channel, String queue) throws IOException {
-        channel.queueDeclare(queue, false, false, true, null);
+        channel.queueDeclare(queue, false, true, true, null);
     }
 
     public static void publish(Channel channel, String queue, String body) throws IOException {
