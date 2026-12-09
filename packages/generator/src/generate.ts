@@ -59,6 +59,9 @@ interface Placement {
   tests(option: Option): ModuleNode[];
 }
 
+// Option module kinds that have their own library module (framework-<kind>) and tests module (<kind>-tests).
+const LIBRARY_KINDS = new Set<ModuleNode['kind']>(['ui', 'api', 'db', 'mobile']);
+
 function placement(resolved: ResolvedProject): Placement {
   const root = resolved.modules;
   if (resolved.structure === 'single') return { root, library: () => root, tests: () => [root] };
@@ -70,15 +73,14 @@ function placement(resolved: ResolvedProject): Placement {
   const everyTests = tests.length ? tests : [core];
   return {
     root,
-    library: (option) => (option.module === 'ui' || option.module === 'api' || option.module === 'db' ? byKind(option.module) : core),
+    library: (option) => (LIBRARY_KINDS.has(option.module) ? byKind(option.module) : core),
     tests: (option) => {
       // An option of a tests-<kind> module (for example the API extras: tests-api) is written to that module only.
-      const domain =
-        option.module === 'ui' || option.module === 'api' || option.module === 'db'
-          ? `tests-${option.module}`
-          : option.module.startsWith('tests-')
-            ? option.module
-            : undefined;
+      const domain = LIBRARY_KINDS.has(option.module)
+        ? `tests-${option.module}`
+        : option.module.startsWith('tests-')
+          ? option.module
+          : undefined;
       const own = tests.filter((m) => m.kind === domain);
       return own.length ? own : everyTests;
     },
@@ -94,9 +96,11 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   ui: 'UI library: browser setup, page objects',
   api: 'API library: client, services, models, stubs',
   db: 'DB library: connection pool, repositories, schema',
+  mobile: 'mobile library: Appium capabilities, driver factory, screen objects',
   'tests-ui': 'UI tests',
   'tests-api': 'API tests',
   'tests-db': 'database tests',
+  'tests-mobile': 'mobile tests: device-free smoke checks and device tests (profile mobile)',
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
@@ -198,6 +202,13 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if ((['flyway', 'liquibase'] as const).some((id) => has[id])) has['dbMigrations'] = true;
   if ((['jedis', 'lettuce'] as const).some((id) => has[id])) has['redis'] = true;
   if (has['relationalDb'] || (['mongodb', 'jedis', 'lettuce'] as const).some((id) => has[id])) has['anyDb'] = true;
+
+  // Mobile step (plan 3g): any mobile option; aliases of the hyphenated platform and cloud option ids; a cloud preset.
+  if (resolved.options.some(({ option }) => option.step === 'mobile')) has['mobile'] = true;
+  if (has['appium-android']) has['appiumAndroid'] = true;
+  if (has['appium-ios']) has['appiumIos'] = true;
+  if (has['sauce-labs']) has['sauceLabs'] = true;
+  if (has['browserstack'] || has['sauce-labs']) has['mobileCloud'] = true;
 
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;

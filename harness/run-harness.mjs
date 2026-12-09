@@ -12,7 +12,7 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
-//       "verify": true }
+//       "verify": true, "mobile": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -21,6 +21,9 @@
 //   With `docker` (Testcontainers tests tagged docker), the default run must not run any container test, and with
 //   HARNESS_DOCKER=1 (needs a Docker daemon; CI sets it on Linux only) a further run `test -Pdocker -Denv=dev` must pass
 //   and execute at least one test (skipped tests do not count). Without HARNESS_DOCKER it prints that the docker run was skipped.
+//   With `mobile` (Appium device tests tagged mobile, plan 3g), neither the smoke run nor the default run may run a device
+//   test (*DeviceTest), and a further run `test -Pmobile -Denv=dev` must pass, report at least one device test and execute
+//   none: without APPIUM_URL every device test is skipped, so no emulator or Appium server is needed.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
@@ -40,9 +43,10 @@ const IS_WINDOWS = process.platform === 'win32';
 const MAVEN_GOALS = ['-B', '-q', 'test', '-Psmoke', '-Denv=dev'];
 const MAVEN_GOALS_FULL = ['-B', '-q', 'test', '-Denv=dev'];
 const MAVEN_GOALS_DOCKER = ['-B', '-q', 'test', '-Pdocker', '-Denv=dev'];
+const MAVEN_GOALS_MOBILE = ['-B', '-q', 'test', '-Pmobile', '-Denv=dev'];
 const MAVEN_GOALS_DEFAULT_ENV = ['-B', '-q', 'test', '-Psmoke'];
 const MAVEN_GOALS_VERIFY = ['-B', '-q', 'verify', '-DskipTests', '-Denv=dev'];
-const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify']);
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile']);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
@@ -156,8 +160,11 @@ async function runCombo(name) {
     return fail(`the smoke run executed ${smoke} tests, expected at most ${expect.smokeTestsMax}`);
   }
   // Tests tagged docker never run in the smoke run or in the default run, not even as skipped tests.
-  const containerTestsRan = () => containerTestReports(projectDir).length > 0;
+  const containerTestsRan = () => classTestReports(projectDir, 'ContainerTest').length > 0;
   if (expect.docker && containerTestsRan()) return fail('the smoke run ran a container test (tagged docker)');
+  // Likewise tests tagged mobile (Appium sessions).
+  const deviceTestsRan = () => classTestReports(projectDir, 'DeviceTest').length > 0;
+  if (expect.mobile && deviceTestsRan()) return fail('the smoke run ran a device test (tagged mobile)');
   if (expect.defaultEnvSmoke) {
     clearSurefireReports(projectDir);
     const noEnv = await mvnw(MAVEN_GOALS_DEFAULT_ENV);
@@ -166,7 +173,7 @@ async function runCombo(name) {
     counts.push(`no -Denv: ${ran} tests`);
     if (ran !== smoke) return fail(`the smoke run without -Denv executed ${ran} tests, the one with it ${smoke}`);
   }
-  if (expect.fullRunExceedsSmoke || expect.docker) {
+  if (expect.fullRunExceedsSmoke || expect.docker || expect.mobile) {
     clearSurefireReports(projectDir);
     const full = await mvnw(MAVEN_GOALS_FULL);
     if (full.code !== 0) return mavenFailure(full, 'run without profile');
@@ -176,6 +183,17 @@ async function runCombo(name) {
       return fail(`the run without profile executed ${all} tests, not more than the smoke run (${smoke})`);
     }
     if (expect.docker && containerTestsRan()) return fail('the run without profile ran a container test (tagged docker)');
+    if (expect.mobile && deviceTestsRan()) return fail('the run without profile ran a device test (tagged mobile)');
+  }
+  if (expect.mobile) {
+    clearSurefireReports(projectDir);
+    const mobile = await mvnw(MAVEN_GOALS_MOBILE);
+    if (mobile.code !== 0) return mavenFailure(mobile, 'mobile run');
+    const reported = classTestReports(projectDir, 'DeviceTest').length;
+    const ran = executedTests(projectDir);
+    counts.push(`mobile: ${reported} device test report(s), ${ran} executed`);
+    if (reported < 1) return fail('the mobile run reported no device test (tagged mobile)');
+    if (ran !== 0) return fail(`the mobile run executed ${ran} tests; without APPIUM_URL every device test must be skipped`);
   }
   if (expect.docker) {
     if (RUN_DOCKER) {
@@ -208,7 +226,7 @@ function expectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  for (const key of ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify']) {
+  for (const key of ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile']) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
@@ -230,16 +248,19 @@ function surefireReportDirs(dir) {
 }
 
 /**
- * The Surefire XML reports (TEST-*.xml) of every module of `projectDir` that contain a container test. Two signals, because
+ * The Surefire XML reports (TEST-*.xml) of every module of `projectDir` that contain a test of a class whose name ends with
+ * `suffix` (ContainerTest: tagged docker; DeviceTest: tagged mobile). Two signals, because
  * the runners differ: JUnit writes one report per class, named after the class (TEST-...ContainerTest.xml), and records the
  * display name as the test case's classname; TestNG may write one report for the whole suite, whose test cases carry the real
  * class name (`<testcase classname="...ContainerTest">`). A report counts if either signal is present; skipped test cases count too.
  */
-function containerTestReports(projectDir) {
+function classTestReports(projectDir, suffix) {
+  const name = new RegExp(`${suffix}\\.xml$`);
+  const classname = new RegExp(`classname="[^"]*${suffix}"`);
   return surefireReportDirs(projectDir).flatMap((dir) =>
     readdirSync(dir)
       .filter((f) => /^TEST-.*\.xml$/.test(f))
-      .filter((f) => /ContainerTest\.xml$/.test(f) || /classname="[^"]*ContainerTest"/.test(readFileSync(join(dir, f), 'utf8'))),
+      .filter((f) => name.test(f) || classname.test(readFileSync(join(dir, f), 'utf8'))),
   );
 }
 

@@ -1,0 +1,8 @@
+{{#if has.appiumIos}}
+# Extra capabilities of iOS sessions (XCUITest), added to those MobileCapabilities builds from the configuration.
+# One capability per line, without the appium: prefix (java-client adds it; a ':' would end the name in a .properties file).
+# true, false and whole numbers are sent as such. Examples:
+#   bundleId=com.example.app
+#   udid=<device id>
+newCommandTimeout=120
+{{/if}}

@@ -1,0 +1,88 @@
+id: appium-android
+step: mobile
+group: platform
+name: Appium — Android (UiAutomator2)
+summary:
+  en: >-
+    Appium Java client 11.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver factory and
+    screen objects in a framework-mobile module. The smoke tests run without a device; the device tests need an Appium
+    server (APPIUM_URL) and run with mvnw test -Pmobile.
+  uk: >-
+    Java-клієнт Appium 11.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика драйвера
+    й об'єкти екранів у модулі framework-mobile. Smoke-тести працюють без пристрою; тести на пристрої потребують
+    сервера Appium (APPIUM_URL) і запускаються командою mvnw test -Pmobile.
+details:
+  en: >-
+    Why chosen: Appium is the W3C WebDriver standard for mobile automation, the same client drives a local emulator, a
+    real device or a device cloud, and the Java client builds on Selenium, so the project keeps one Selenium line
+    (selenium-bom 4.54.0; java-client 11.1.0 accepts Selenium 4.50.0 up to 5.0). Apache-2.0. What is generated:
+    MobileConfig, MobileCapabilities (UiAutomator2Options plus extra capabilities from mobile/android.properties),
+    MobileDriverFactory, a BaseScreen with the Appium page factory and an example LoginScreen with @AndroidFindBy
+    locators. The smoke tests check the configuration, the capabilities and the screen wiring without any device. The
+    device test (tag mobile) is excluded from the default run and from -Psmoke; mvnw test -Pmobile runs it, and it is
+    skipped while APPIUM_URL is empty. You install the Appium server (npm i -g appium, Node 22.22.2+ or 24.15+) and the
+    driver (appium driver install uiautomator2) yourself, plus the Android SDK and an emulator or a device. CI runs no
+    device test. When not: a Flutter or React Native app with its own test tooling, Espresso-only white-box tests inside
+    the app, or a team that drives mobile through Serenity BDD (not offered here).
+  uk: >-
+    Чому обирають: Appium — стандарт W3C WebDriver для мобільної автоматизації, той самий клієнт керує локальним
+    емулятором, реальним пристроєм чи хмарою пристроїв, а Java-клієнт побудований на Selenium, тож проєкт тримає одну
+    лінію Selenium (selenium-bom 4.54.0; java-client 11.1.0 приймає Selenium від 4.50.0 до 5.0). Apache-2.0. Що
+    генерується: MobileConfig, MobileCapabilities (UiAutomator2Options плюс додаткові capabilities з
+    mobile/android.properties), MobileDriverFactory, BaseScreen із page factory Appium і приклад LoginScreen з
+    локаторами @AndroidFindBy. Smoke-тести перевіряють конфігурацію, capabilities і зв'язування екранів без пристрою.
+    Тест на пристрої (тег mobile) виключено зі звичайного запуску й із -Psmoke; його запускає mvnw test -Pmobile, а
+    поки APPIUM_URL порожній, він пропускається. Сервер Appium (npm i -g appium, Node 22.22.2+ або 24.15+) і драйвер
+    (appium driver install uiautomator2) ви встановлюєте самі, а також Android SDK та емулятор чи пристрій. CI не
+    запускає тестів на пристрої. Коли не підходить: застосунок на Flutter чи React Native із власними засобами
+    тестування, лише white-box тести Espresso всередині застосунку або команда, що працює з мобільними через Serenity
+    BDD (тут не пропонується).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD has its own Appium integration and Selenium line; the generated mobile layer is offered with the classic approach or Cucumber.
+      uk: Serenity BDD має власну інтеграцію з Appium і власну лінію Selenium; згенерований мобільний шар пропонується з класичним підходом або Cucumber.
+    fixStep: approach
+    alternatives: [classic, cucumber]
+depth: full
+module: mobile
+versions:
+  - label: current
+    version: 11.1.0
+    artifacts:
+      # java-client 11.1.0 depends on selenium-api [4.50.0, 5.0); the BOM keeps it on the catalog's Selenium line (keep this
+      # version equal to selenium.yaml; a test checks that every selenium-bom import has one version).
+      - groupId: org.seleniumhq.selenium
+        artifactId: selenium-bom
+        version: 4.54.0
+        scope: import
+        type: pom
+      # An explicit version gives the shared property java-client.version (the same for Android and iOS).
+      - groupId: io.appium
+        artifactId: java-client
+        version: 11.1.0
+        scope: compile
+      # java-client 11.1.0 brings Gson 2.15.0 and through it error_prone_annotations 2.50.0, while Selenium (via Guava) brings
+      # 2.52.0 and Selenide 2.53.0; the enforcer's convergence rule fails on that. This pin (managedOnly) is the same 2.53.0
+      # that Gson, Selenide and WebDriverManager pin (identical coordinates are written once).
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+templates:
+  - mobile-appium
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/appium/java-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/appium/java-client/11.1.0/java-client-11.1.0.pom
+  - https://github.com/appium/java-client/blob/master/README.md
+  - https://github.com/appium/java-client/blob/master/CHANGELOG.md
+  - https://appium.github.io/appium-uiautomator2-driver/
+docsUrl: https://github.com/appium/java-client

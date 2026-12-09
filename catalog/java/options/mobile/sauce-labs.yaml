@@ -1,0 +1,60 @@
+id: sauce-labs
+step: mobile
+group: cloud
+name: Sauce Labs Real Device Cloud
+summary:
+  en: >-
+    A capability preset for Sauce Labs: with mobile.cloud=sauce-labs the session sends the sauce:options block with the
+    user name and access key from the environment variables SAUCE_USERNAME and SAUCE_ACCESS_KEY. No extra library; the
+    regional endpoint goes into APPIUM_URL.
+  uk: >-
+    Набір capabilities для Sauce Labs: із mobile.cloud=sauce-labs сесія надсилає блок sauce:options з іменем
+    користувача й ключем доступу зі змінних середовища SAUCE_USERNAME і SAUCE_ACCESS_KEY. Без додаткової бібліотеки;
+    регіональну адресу задає APPIUM_URL.
+details:
+  en: >-
+    Why chosen: real devices and emulators in the cloud through a plain Appium session; the factory only adds the
+    sauce:options vendor block with username and accessKey. The endpoint depends on the data center, for example
+    https://ondemand.us-west-1.saucelabs.com/wd/hub; set it as APPIUM_URL. The credentials are read only from
+    environment variables, and the smoke test checks the preset with fake values, so no account is needed to build the
+    project. Commercial service with a free trial. When not: you run devices yourself, or your company already uses
+    another device cloud.
+  uk: >-
+    Чому обирають: реальні пристрої й емулятори в хмарі через звичайну сесію Appium; фабрика лише додає блок
+    постачальника sauce:options з username і accessKey. Адреса залежить від дата-центру, наприклад
+    https://ondemand.us-west-1.saucelabs.com/wd/hub; задайте її як APPIUM_URL. Облікові дані читаються лише зі змінних
+    середовища, а smoke-тест перевіряє набір із фіктивними значеннями, тож для збирання проєкту обліковий запис не
+    потрібен. Комерційний сервіс із пробним періодом. Коли не підходить: ви тримаєте пристрої самі або компанія вже
+    користується іншою хмарою пристроїв.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available.
+    uk: Платні тарифи; є пробний період.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [appium-android, appium-ios]
+    reason:
+      en: A device cloud preset configures an Appium session; choose Android or iOS in the Mobile step.
+      uk: Набір для хмари пристроїв налаштовує сесію Appium; оберіть Android або iOS на кроці Mobile.
+    fixStep: mobile
+  - type: conflictsWith
+    options: [browserstack]
+    reason:
+      en: The project supports one device cloud preset; choose BrowserStack or Sauce Labs.
+      uk: Проєкт підтримує один набір для хмари пристроїв; оберіть BrowserStack або Sauce Labs.
+    fixStep: mobile
+depth: wired
+module: mobile
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://docs.saucelabs.com/dev/test-configuration-options/
+  - https://docs.saucelabs.com/basics/data-center-endpoints/
+docsUrl: https://docs.saucelabs.com/dev/test-configuration-options/

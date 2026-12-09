@@ -1,0 +1,62 @@
+package {{project.basePackage}}.mobile;
+
+import {{project.basePackage}}.core.config.Config;
+{{#if has.mobileCloud}}
+import {{project.basePackage}}.core.config.ConfigLoader;
+{{/if}}
+
+/**
+ * Settings of an Appium session.
+ *
+ * @param platform {@code android} or {@code ios} ({@code mobile.platform.name}); only the selected platforms are supported
+ * @param appiumUrl the Appium server or device cloud hub ({@code APPIUM_URL}); empty: no device is available
+ * @param app a local .apk/.ipa/.app path or a cloud app id ({@code MOBILE_APP}); empty: none is installed
+ * @param deviceName the {@code appium:deviceName} capability; empty: not sent
+ * @param platformVersion the {@code appium:platformVersion} capability; empty: not sent
+{{#if has.mobileCloud}}
+ * @param cloud {@code none}{{#if has.browserstack}}, {@code browserstack}{{/if}}{{#if has.sauceLabs}}, {@code sauce-labs}{{/if}} ({@code mobile.cloud})
+ * @param cloudUser the device cloud user name, from an environment variable only
+ * @param cloudAccessKey the device cloud access key, from an environment variable only
+{{/if}}
+ */
+public record MobileConfig(
+        String platform,
+        String appiumUrl,
+        String app,
+        String deviceName,
+{{#if has.mobileCloud}}
+        String platformVersion,
+        String cloud,
+        String cloudUser,
+        String cloudAccessKey) {
+{{else}}
+        String platformVersion) {
+{{/if}}
+
+{{#if has.mobileCloud}}
+    /** The settings of the selected environment; the device cloud credentials come from environment variables only. */
+{{else}}
+    /** The settings of the selected environment. */
+{{/if}}
+    public static MobileConfig fromConfig() {
+        return new MobileConfig(
+                Config.mobilePlatformName(),
+                Config.appiumUrl(),
+                Config.mobileApp(),
+                Config.mobileDeviceName(),
+{{#if has.mobileCloud}}
+                Config.mobilePlatformVersion(),
+                Config.mobileCloud(),
+                // Environment variables only (or .env with dotenv-java, or -D for one run): never put them into config files.
+                ConfigLoader.get("{{#if has.browserstack}}browserstack.username{{else}}sauce.username{{/if}}", ""),
+                ConfigLoader.get("{{#if has.browserstack}}browserstack.access.key{{else}}sauce.access.key{{/if}}", ""));
+{{else}}
+                Config.mobilePlatformVersion());
+{{/if}}
+    }
+
+    /** Whether an Appium server (or device cloud hub) is configured, so that the device tests can run. */
+    public boolean hasAppiumServer() {
+        return !appiumUrl.isBlank();
+    }
+}

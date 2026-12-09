@@ -1,0 +1,22 @@
+package {{project.basePackage}}.mobile.screens;
+
+import io.appium.java_client.pagefactory.AppiumFieldDecorator;
+import io.appium.java_client.support.PageFactory;
+import java.time.Duration;
+import {{project.basePackage}}.core.config.Config;
+import org.openqa.selenium.WebDriver;
+
+/**
+ * Base class of the screen objects. The Appium page factory fills the annotated {@code WebElement} fields with lazy
+ * proxies: {@code @AndroidFindBy} locators apply on Android and {@code @iOSXCUITFindBy} locators on iOS, chosen by the
+ * session's {@code platformName}. An element is looked up only when a method uses it, waiting up to {@code timeout.seconds}.
+ */
+public abstract class BaseScreen {
+
+    protected final WebDriver driver;
+
+    protected BaseScreen(WebDriver driver) {
+        this.driver = driver;
+        PageFactory.initElements(new AppiumFieldDecorator(driver, Duration.ofSeconds(Config.timeoutSeconds())), this);
+    }
+}

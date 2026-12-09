@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+package {{project.basePackage}}.mobile.screens;
+
+{{#if has.appiumAndroid}}
+import io.appium.java_client.pagefactory.AndroidFindBy;
+{{/if}}
+{{#if has.appiumIos}}
+import io.appium.java_client.pagefactory.iOSXCUITFindBy;
+{{/if}}
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+
+/**
+ * Example screen object: a login screen whose fields carry the accessibility ids {@code username}, {@code password} and
+ * {@code login}. Replace the locators with those of your app (Appium Inspector shows them).
+ */
+public class LoginScreen extends BaseScreen {
+
+{{#if has.appiumAndroid}}
+    @AndroidFindBy(accessibility = "username")
+{{/if}}
+{{#if has.appiumIos}}
+    @iOSXCUITFindBy(accessibility = "username")
+{{/if}}
+    private WebElement username;
+
+{{#if has.appiumAndroid}}
+    @AndroidFindBy(accessibility = "password")
+{{/if}}
+{{#if has.appiumIos}}
+    @iOSXCUITFindBy(accessibility = "password")
+{{/if}}
+    private WebElement password;
+
+{{#if has.appiumAndroid}}
+    @AndroidFindBy(accessibility = "login")
+{{/if}}
+{{#if has.appiumIos}}
+    @iOSXCUITFindBy(accessibility = "login")
+{{/if}}
+    private WebElement loginButton;
+
+    public LoginScreen(WebDriver driver) {
+        super(driver);
+    }
+
+    public void logIn(String user, String secret) {
+        username.sendKeys(user);
+        password.sendKeys(secret);
+        loginButton.click();
+    }
+}
+{{/if}}

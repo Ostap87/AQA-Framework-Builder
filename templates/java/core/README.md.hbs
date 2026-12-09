@@ -11,6 +11,10 @@ Group `{{project.groupId}}`, artifact `{{project.artifactId}}`, version `{{proje
   with a clear message on an older JDK (Maven Enforcer).
 - **No Maven installation needed**: the Maven Wrapper (`mvnw`, `mvnw.cmd`) downloads Maven 3.9.16 on the first run.
 - Internet access on the first run, to download Maven and the dependencies (cached afterwards).
+{{#if has.mobile}}
+- **Device tests only** (not the smoke tests): an Appium server with the {{#if has.appiumAndroid}}UiAutomator2{{#if has.appiumIos}} and {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest{{/if}} driver and a device, an
+  emulator/simulator{{#if has.mobileCloud}} or a device cloud{{/if}}; see [Mobile tests](#mobile-tests).
+{{/if}}
 
 ## Quick start
 
@@ -179,7 +183,7 @@ Each environment has its own file under `src/main/resources/config/`{{#if root.c
 Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
 [Configuration precedence](#configuration-precedence) below.
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -447,6 +451,59 @@ try (StatefulRedisConnection<String, String> connection = client.connect()) {
 {{/unless}}
 
 {{/if}}
+{{#if has.mobile}}
+## Mobile tests
+
+The package `{{project.basePackage}}.mobile`{{#if root.children.length}} (in the framework mobile module){{/if}} holds the Appium layer (java-client {{lookup versions "java-client.version"}}):
+`MobileConfig` (the settings below), `MobileCapabilities` (W3C capabilities{{#if has.appiumAndroid}}: `UiAutomator2Options` for Android{{/if}}{{#if has.appiumIos}}{{#if has.appiumAndroid}},{{else}}:{{/if}} `XCUITestOptions` for iOS{{/if}}),
+`MobileDriverFactory` (starts the session) and the screen objects in `mobile.screens` (`BaseScreen` with the Appium page
+factory{{#if project.includeExamples}}, the example `LoginScreen`{{/if}}).
+
+| Key (environment variable) | Meaning |
+| --- | --- |
+| `mobile.platform.name` (`MOBILE_PLATFORM_NAME`) | {{#if has.appiumAndroid}}`android`{{#if has.appiumIos}} or `ios`{{/if}}{{else}}`ios`{{/if}}; default `{{#if has.appiumAndroid}}android{{else}}ios{{/if}}` |
+| `appium.url` (`APPIUM_URL`) | Appium server{{#if has.mobileCloud}} or device cloud hub{{/if}}, for example `http://127.0.0.1:4723`; empty by default, so no device test runs |
+| `mobile.app` (`MOBILE_APP`) | Path of the `.apk`/`.ipa`/`.app`{{#if has.mobileCloud}} or the app id of the device cloud{{/if}}; empty: no app is installed |
+| `mobile.device.name`, `mobile.platform.version` | `appium:deviceName`, `appium:platformVersion`; empty: not sent |
+{{#if has.mobileCloud}}
+| `mobile.cloud` (`MOBILE_CLOUD`) | `none` (default){{#if has.browserstack}} or `browserstack`{{/if}}{{#if has.sauceLabs}} or `sauce-labs`{{/if}}: adds the vendor capabilities |
+{{/if}}
+
+Further capabilities go into {{#if has.appiumAndroid}}`mobile/android.properties`{{#if has.appiumIos}} and {{/if}}{{/if}}{{#if has.appiumIos}}`mobile/ios.properties`{{/if}} (in `src/main/resources`), one per line
+without the `appium:` prefix, for example `appPackage=com.example.app`.
+
+**What runs without a device.** {{#if project.includeExamples}}{{#if has.bdd}}No mobile tests are generated with BDD: write steps that use the screen objects.{{else}}`MobileSetupSmokeTest` (smoke) checks the configuration, the capabilities, the
+error for a missing `APPIUM_URL` and the wiring of the screen objects against a fake driver. It never starts a
+session, so `./mvnw test -Psmoke` and CI need no emulator and no Appium server.{{/if}}{{else}}Nothing mobile: add your tests.{{/if}}
+
+**What does not run by default.** Tests tagged `mobile` (JUnit tag, TestNG group){{#if project.includeExamples}}{{#unless has.bdd}}, such as
+`MobileSessionDeviceTest`,{{/unless}}{{/if}} start a real session. The default run and `-Psmoke` skip them; `./mvnw test -Pmobile -Denv={{defaultEnv}}`
+runs only them, and they are reported as skipped while `APPIUM_URL` is empty. The generated CI workflow does not run
+them: it has no device.
+
+**Running on a device.** Install Node.js (Appium 3 needs 20.19+, 22.12+ or 24+; Appium 4 needs 22.22.2+, 24.15+ or 26+) and then:
+
+```bash
+npm install -g appium
+{{#if has.appiumAndroid}}
+appium driver install uiautomator2   # Android: also the Android SDK, ANDROID_HOME and an emulator or a device (adb devices)
+{{/if}}
+{{#if has.appiumIos}}
+appium driver install xcuitest       # iOS: macOS with Xcode only, a simulator or a provisioned device
+{{/if}}
+appium                               # listens on http://127.0.0.1:4723
+APPIUM_URL=http://127.0.0.1:4723 MOBILE_APP=/path/to/app ./mvnw test -Pmobile -Denv={{defaultEnv}}
+```
+{{#if has.mobileCloud}}
+
+**Device cloud.** Set `mobile.cloud` (or `MOBILE_CLOUD`) to {{#if has.browserstack}}`browserstack`{{/if}}{{#if has.sauceLabs}}`sauce-labs`{{/if}} and `APPIUM_URL` to the hub of your account
+{{#if has.browserstack}}(BrowserStack App Automate; upload the app first and put its `bs://...` id into `MOBILE_APP`){{/if}}{{#if has.sauceLabs}}(Sauce Labs, for example `https://ondemand.us-west-1.saucelabs.com/wd/hub` for the US West data center; upload the app to Sauce Storage first){{/if}}.
+The credentials come only from the environment variables {{#if has.browserstack}}`BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY`{{/if}}{{#if has.sauceLabs}}`SAUCE_USERNAME` and `SAUCE_ACCESS_KEY`{{/if}}
+(or `.env`, see `.env.example`); never write them into the configuration files. Without them a cloud session fails
+with a message that names the variables.
+{{/if}}
+
+{{/if}}
 ## Test data rules
 
 Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs
@@ -562,6 +619,9 @@ Truth adds `hamcrest-core` 1.3 through JUnit 4, so the test classpath holds two 
 | `./mvnw test -Psmoke` | Fast checks only: {{#if has.testng}}tests in the TestNG group `smoke`{{else}}tests tagged `@Tag("smoke")`{{/if}}{{#if has.cucumber}} and Cucumber scenarios tagged `@smoke`{{/if}}{{#if has.serenity}} and scenarios tagged `@smoke`{{/if}} |
 | `./mvnw test -Pregression` | All tests |
 | `./mvnw test` | All tests |
+{{#if has.mobile}}
+| `./mvnw test -Pmobile` | Only the device tests (tag `mobile`); the other runs skip them. Skipped while `APPIUM_URL` is empty |
+{{/if}}
 
 Run a single test class with `./mvnw test -Dtest=FrameworkSmokeTest`.
 {{#if has.testng}}

@@ -76,6 +76,46 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.mobile}}
+    /** Mobile platform of the Appium session ({@code mobile.platform.name}, environment variable {@code MOBILE_PLATFORM_NAME}): {{#if has.appiumAndroid}}{@code android}{{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}{@code ios}{{/if}}. */
+    public static String mobilePlatformName() {
+        return ConfigLoader.get("mobile.platform.name", "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}").trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * URL of the Appium server or device cloud hub ({@code appium.url}, environment variable {@code APPIUM_URL}), for
+     * example {@code http://127.0.0.1:4723}. Empty by default: the device tests are skipped until it is set.
+     */
+    public static String appiumUrl() {
+        return ConfigLoader.get("appium.url", "").trim();
+    }
+
+    /** The app under test ({@code mobile.app}, environment variable {@code MOBILE_APP}): a local .apk/.ipa/.app path or a cloud app id; empty: none is installed. */
+    public static String mobileApp() {
+        return ConfigLoader.get("mobile.app", "").trim();
+    }
+
+    /** Device name capability ({@code mobile.device.name}, environment variable {@code MOBILE_DEVICE_NAME}); empty: not sent. */
+    public static String mobileDeviceName() {
+        return ConfigLoader.get("mobile.device.name", "").trim();
+    }
+
+    /** Platform version capability ({@code mobile.platform.version}, environment variable {@code MOBILE_PLATFORM_VERSION}); empty: not sent. */
+    public static String mobilePlatformVersion() {
+        return ConfigLoader.get("mobile.platform.version", "").trim();
+    }
+
+{{#if has.mobileCloud}}
+    /**
+     * Device cloud of the Appium session ({@code mobile.cloud}, environment variable {@code MOBILE_CLOUD}): {@code none}
+     * (default: a local Appium server){{#if has.browserstack}}, {@code browserstack}{{/if}}{{#if has.sauceLabs}}, {@code sauce-labs}{{/if}}. The credentials come only from environment variables.
+     */
+    public static String mobileCloud() {
+        return ConfigLoader.get("mobile.cloud", "none").trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+{{/if}}
+{{/if}}
 {{#if has.logging}}
     /**
      * The log level of this project's loggers ({@code log.level}, environment variable {@code LOG_LEVEL}): TRACE, DEBUG, INFO,
