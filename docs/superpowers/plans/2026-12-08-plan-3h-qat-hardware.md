@@ -117,3 +117,5 @@
 - Harness iteration: the five new combos passed (starter combo 31 smoke tests, 6 simulators; mixed web combo 94 smoke tests, 3 simulators).
 - `metrics.json` rows for j2mod, hivemq-mqtt-client, milo and jSerialComm were added from the GitHub API on 2026-12-08; `collectedAt` stays as the last `fb metrics` run.
 - Environment only: this machine cannot reach `*.github.io`, so the local full harness pins `WDM_CHROMEDRIVERVERSION`; CI does not need it.
+- Full harness on `ca5a2f9` (later commits: the Ukrainian starter text, e2e and docs) with real JDK 17/21/25 and `HARNESS_REQUIRE_ALL=1`: 122 PASS, 0 SKIP, 0 FAIL. `npm test`: 1591 tests; `npm run typecheck`: clean; `npm run app:e2e`: 51/51; PR CI (unit, app, harness on Ubuntu and Windows): green, so the jSerialComm native library loads on the Linux and Windows runners.
+- The Ukrainian title and summary of the starter had been written as `?` through a PowerShell pipe; fixed in a separate commit (no test checks the script of `uk` strings).
