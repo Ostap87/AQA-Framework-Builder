@@ -229,11 +229,12 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
 }
 
 /**
- * In a multi-module project the test-scoped artifacts that only database options (module `db`) request belong to the
- * database tests module (the one that holds its tests), as its test templates do; the others would get dependencies they
- * never use (Testcontainers' old jackson-annotations breaks REST Assured in the API tests). Every other artifact, including
- * the test-scoped ones of `tests-<kind>` options, is placed as before Plan 3c: in every tests module. Without a database
- * tests module, every tests module takes them.
+ * In a multi-module project the test-scoped artifacts that only database options (module `db`) or only protocol options
+ * (module `protocols`, plan 3i) request belong to the matching tests module (`tests-db` / `tests-protocols`, the one that
+ * holds their tests), as their test templates do; the others would get dependencies they never use (Testcontainers' old
+ * jackson-annotations breaks REST Assured in the API tests). Every other artifact, including the test-scoped ones of
+ * `tests-<kind>` options, is placed as before Plan 3c: in every tests module. Without the matching tests module, every
+ * tests module takes them.
  */
 function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: string[]): boolean {
   if (resolved.structure === 'single') return true;

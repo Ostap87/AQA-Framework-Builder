@@ -1,22 +1,5 @@
 # Plan 3i: Other Protocols and Formats Step (spec step 7) Implementation Plan
 
-> **Resume note (2026-12-09, WIP commit; remove before the PR).**
-> - Done: Tasks 1–5 code and docs: step `protocols` (order 8), 10 options, `catalogVersion` 2026.12.17, templates,
->   generator flags, `protocols` starter, 6 harness combos (each PASSED alone on real JDKs), `generate-protocols.test.ts`,
->   two-sided gRPC/Protobuf ↔ Google Cloud conflict, SpotBugs `exclude.xml.hbs`. `npm test` 1615/1615, typecheck clean,
->   `app:e2e` 54/54. The 122 old combos regenerate with no diff apart from `catalogVersion`.
->   Docs updated: this plan (rulings, self-review), the 3a roadmap, `decisions.md` step 7 status, `catalog-verification.md`, README.
-> - In progress: the full harness run (128 combos); it was stopped after 2 PASS because of a shutdown.
-> - Next: (1) run the full harness again (command in the 3a plan / plan 3h), target 0 FAIL / 0 SKIP. (2) Add to
->   `docs/decisions.md` a "Повторна перевірка (2026-12-09, план 3i …)" block with the R-P1…R-P10 rulings and the harness
->   counts, plus a "Відкладені відомі обмеження (план 3i)" section. (3) Update the `pom.ts` `testScopeFits` doc comment
->   (it should mention protocols). (4) Remove this note, push, and open the PR "Plan 3i: other protocols and formats
->   (step 7)". Then wait for CI, post a PR comment with the harness counts, and clean up `C:\Dev\fb-*-3i`,
->   `C:\Dev\spike3i-*`, `C:\Dev\gen-all-3i.mjs`, `C:\Dev\pmp.jar` and `C:\Dev\metrics-3i.json`.
-> - Versions: grpc 1.86.0, protobuf 4.36.2 (protobuf-maven-plugin 5.1.13), avro 1.12.2, okhttp 4.12.0, tyrus 2.2.2,
->   kafka-clients 4.4.0, amqp-client 5.38.0 (Netty excluded), testcontainers-kafka/rabbitmq 2.0.5.
-> - NOT VERIFIED: the Docker broker tests (only CI Linux runs them); Testcontainers previous (1.21.4) + Kafka at runtime.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add the optional step **Other protocols** of the spec (step 7): the user ticks only the protocols the product
@@ -187,3 +170,5 @@ commons-lang3 3.22.0 (Avro's commons-compress); slf4j-api 2.0.20 (Kafka, RabbitM
 - The wizard E2E found the one-sided gRPC ? Google Cloud conflict; the reverse constraint was added to Google Cloud.
 - NOT VERIFIED locally: the `docker` runs (`KafkaContainerTest`, `RabbitMqContainerTest`) ? only CI Linux with
   `HARNESS_DOCKER=1` runs them; the Testcontainers previous variant + Kafka/RabbitMQ at runtime.
+- Full harness on `e4b8957` (real JDKs 17/21/25, `HARNESS_REQUIRE_ALL=1`): 128 PASS, 0 SKIP, 0 FAIL. `npm test`
+  1615 tests, typecheck clean, `app:e2e` 54/54.
