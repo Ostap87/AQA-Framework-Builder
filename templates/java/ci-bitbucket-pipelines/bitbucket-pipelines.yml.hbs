@@ -15,10 +15,17 @@ definitions:
         script:
           - chmod +x mvnw
 {{#if has.playwright}}
-          # Playwright downloads its browser on the first run, but not the Linux libraries it needs (installed with sudo).
-          - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+          # Playwright downloads its browser{{#if has.browserMatrix}}s{{/if}} on the first run, but not the Linux libraries {{#if has.browserMatrix}}they need{{else}}it needs{{/if}} (installed with sudo).
+          - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#if has.playwrightEdge}}
+          # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
+          - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
           # SUITE and TEST_ENV come from the custom pipeline run-tests; pull requests use the defaults.
+{{#if has.browserMatrix}}
+          # BROWSER_NAME (run-tests, or set by the per-browser steps below) overrides the browser.name key of the configuration.
+{{/if}}
           - if [ -z "$TEST_ENV" ]; then TEST_ENV={{defaultEnv}}; fi; ./mvnw -B test -P"${SUITE:-smoke}" -Denv="$TEST_ENV"
         artifacts:
 {{#if has.allure}}
@@ -76,6 +83,30 @@ definitions:
 pipelines:
   pull-requests:
     '**':
+{{#if has.browserMatrix}}
+      # One Tests step per browser (Bitbucket has no matrix); each sets BROWSER_NAME for the tests.
+      - parallel:
+{{#each browsers}}
+          - step:
+              <<: *tests
+              name: Tests ({{this}})
+              script:
+                - chmod +x mvnw
+{{#if @root.has.playwright}}
+                - npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install-deps {{@root.playwrightDeps}}
+{{/if}}
+{{#if @root.has.playwrightEdge}}
+                - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install msedge
+{{/if}}
+                - BROWSER_NAME={{this}} ./mvnw -B test -Psmoke -Denv={{@root.defaultEnv}}
+{{/each}}
+{{#if has.qualityChecks}}
+          - step: *quality
+{{/if}}
+{{#if has.sonar}}
+          - step: *sonar
+{{/if}}
+{{else}}
 {{#if (or has.qualityChecks has.sonar)}}
       - parallel:
           - step: *tests
@@ -87,6 +118,7 @@ pipelines:
 {{/if}}
 {{else}}
       - step: *tests
+{{/if}}
 {{/if}}
   custom:
     run-tests:
@@ -102,14 +134,43 @@ pipelines:
 {{#each project.environments}}
               - {{this}}
 {{/each}}
+{{#if has.browserMatrix}}
+          - name: BROWSER_NAME
+            default: {{defaultBrowser}}
+            allowed-values:
+{{#each browsers}}
+              - {{this}}
+{{/each}}
+{{/if}}
       - step: *tests
     nightly-regression:
+{{#if has.browserMatrix}}
+      - parallel:
+{{#each browsers}}
+          - step:
+              <<: *tests
+              name: Nightly regression ({{this}})
+              script:
+                - chmod +x mvnw
+{{#if @root.has.playwright}}
+                - npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install-deps {{@root.playwrightDeps}}
+{{/if}}
+{{#if @root.has.playwrightEdge}}
+                - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install msedge
+{{/if}}
+                - BROWSER_NAME={{this}} ./mvnw -B test -Pregression -Denv={{@root.defaultEnv}}
+{{/each}}
+{{else}}
       - step:
           <<: *tests
           name: Nightly regression
           script:
             - chmod +x mvnw
 {{#if has.playwright}}
-            - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+            - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#if has.playwrightEdge}}
+            - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
             - ./mvnw -B test -Pregression -Denv={{defaultEnv}}
+{{/if}}

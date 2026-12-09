@@ -167,6 +167,10 @@ function normalizeLineEndings(path: string, content: string): string {
 
 const join = (dir: string, path: string): string => (dir ? `${dir}/${path}` : path);
 
+// The values of the `browser` configuration key in matrix order, and the Playwright browser each one needs (install-deps).
+const BROWSER_ORDER = ['chrome', 'firefox', 'edge', 'webkit'];
+const PLAYWRIGHT_BROWSER: Record<string, string> = { chrome: 'chromium', firefox: 'firefox', edge: 'chromium', webkit: 'webkit' };
+
 export function generate(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
   const { project } = resolved;
   const where = placement(resolved);
@@ -245,6 +249,15 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // is chosen, or Serenity BDD (it drives a browser itself); the Docker-based CIs then use the image with a browser.
   if (resolved.options.some(({ option }) => option.step === 'ci')) has['anyCi'] = true;
   if (has['serenity'] || resolved.options.some(({ option }) => option.step === 'web')) has['webUi'] = true;
+  // Browsers step (plan 3e3): the chosen browsers in a fixed order, Chrome when none is chosen; the first is the default of
+  // the `browser` key, and two or more make every CI run the tests once per browser (`has.browserMatrix`).
+  const chosenBrowsers = new Set(resolved.options.filter(({ option }) => option.step === 'browsers').map(({ option }) => option.id));
+  const browsers = BROWSER_ORDER.filter((id) => chosenBrowsers.has(id));
+  if (browsers.length === 0) browsers.push('chrome');
+  if (browsers.length >= 2) has['browserMatrix'] = true;
+  // Playwright runs Edge through the installed Microsoft Edge (channel msedge); the CI installs it when it is missing.
+  if (has['playwright'] && has['edge']) has['playwrightEdge'] = true;
+  const playwrightDeps = [...new Set(browsers.map((id) => PLAYWRIGHT_BROWSER[id] ?? 'chromium'))].join(' ');
 
   // Per module: the options whose src/test templates are placed there (memoized; modules are compared by identity).
   const hereCache = new Map<ModuleNode, Record<string, boolean>>();
@@ -269,6 +282,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     versions: versionProperties(resolved),
     packagePath: project.basePackage.replace(/\./g, '/'),
     defaultEnv,
+    browsers,
+    defaultBrowser: browsers[0]!,
+    playwrightDeps,
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     selection: resolved.selection,

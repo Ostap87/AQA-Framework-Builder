@@ -91,7 +91,7 @@ describe('Selenide, classic JUnit 6, single module', () => {
     expect(text(tree, `${TEST}/tests/ui/selenide/LoginSmokeTest.java`)).toContain('@Tag("smoke")');
     const factory = text(tree, `${MAIN}/ui/selenide/SelenideFactory.java`);
     for (const part of [
-      'Configuration.browser = "chrome"',
+      'Configuration.browser = browser;',
       'Configuration.headless = Config.browserHeadless()',
       'Configuration.browserSize = "1280x800"',
       'Configuration.timeout = Config.timeoutSeconds() * 1000L',

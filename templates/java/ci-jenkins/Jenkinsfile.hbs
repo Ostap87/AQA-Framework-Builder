@@ -2,11 +2,23 @@
 // - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): regression suite
 // - "Build with Parameters": chosen suite against the chosen environment
-// The agent needs JDK {{javaVersion}} (JAVA_HOME or java on the PATH).{{#if has.playwright}} Playwright also needs the Linux libraries of its browser:
-// run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium` on the agent once.{{/if}}
-// Plugins used: Pipeline, JUnit, Timestamper{{#if has.sonar}}, Credentials Binding{{/if}}{{#if has.allure}}, Allure Jenkins Plugin (Manage Jenkins > Tools > Allure Commandline){{/if}}, Workspace Cleanup.
+// The agent needs JDK {{javaVersion}} (JAVA_HOME or java on the PATH).{{#if has.playwright}} Playwright also needs the Linux libraries of its browser{{#if has.browserMatrix}}s{{/if}}:
+// run `npx playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}` on the agent once.{{#if has.playwrightEdge}} Edge runs through the installed Microsoft Edge.{{/if}}{{/if}}
+// Plugins used: Pipeline, JUnit, Timestamper{{#if has.browserMatrix}}, Pipeline: Declarative 1.5.0 or later (matrix){{/if}}{{#if has.sonar}}, Credentials Binding{{/if}}{{#if has.allure}}, Allure Jenkins Plugin (Manage Jenkins > Tools > Allure Commandline){{/if}}, Workspace Cleanup.
+{{#if has.browserMatrix}}
+// The Tests stage is a matrix: one cell per browser ({{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}), each with its own agent and workspace and the
+// BROWSER_NAME variable, which overrides the browser.name key of the configuration.
+{{/if}}
 pipeline {
+{{#if has.browserMatrix}}
+  agent none
+
+  environment {
+    TEST_ENV = "${params.ENV ?: '{{defaultEnv}}'}"
+  }
+{{else}}
   agent any
+{{/if}}
 
   options {
     timestamps()
@@ -25,6 +37,42 @@ pipeline {
   }
 
   stages {
+{{#if has.browserMatrix}}
+    stage('Tests') {
+      matrix {
+        agent any
+        axes {
+          axis {
+            name 'BROWSER_NAME'
+            values {{#each browsers}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}
+          }
+        }
+        stages {
+          stage('Run') {
+            steps {
+              script {
+                // The nightly timer build runs the regression suite; other builds run the chosen one.
+                def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+                env.SUITE = nightly ? 'regression' : (params.SUITE ?: 'smoke')
+              }
+              sh 'chmod +x mvnw'
+              sh './mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+            }
+            post {
+              always {
+                junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
+                archiveArtifacts artifacts: '**/target/logs/**, **/target/screenshots/**, **/target/page-sources/**{{#if has.playwright}}, **/target/traces/**, **/target/videos/**{{/if}}{{#if has.serenity}}, **/target/site/serenity/**{{/if}}{{#if has.extentreports}}, **/target/extent/**{{/if}}{{#if has.chaintest}}, **/target/chaintest/**{{/if}}', allowEmptyArchive: true
+{{#if has.allure}}
+                allure includeProperties: false, jdk: '', results: [[path: 'target/allure-results']]
+{{/if}}
+                cleanWs()
+              }
+            }
+          }
+        }
+      }
+    }
+{{else}}
     stage('Tests') {
       steps {
         script {
@@ -37,31 +85,57 @@ pipeline {
         sh './mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
       }
     }
+{{/if}}
 {{#if has.qualityChecks}}
 
     stage('Quality') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
       // The code checks (mvnw verify without the tests) are skipped on the nightly run.
       when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
         not { triggeredBy 'TimerTrigger' }
       }
       steps {
+{{#if has.browserMatrix}}
+        sh 'chmod +x mvnw'
+{{/if}}
         sh './mvnw -B verify -DskipTests -Denv="$TEST_ENV"'
       }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          cleanWs()
+        }
+      }
+{{/if}}
     }
 {{/if}}
 {{#if has.sonar}}
 
     stage('Sonar') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
       // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
       // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
       // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional.
       when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
         allOf {
           not { triggeredBy 'TimerTrigger' }
           expression { env.SONAR_CREDENTIALS_ID }
         }
       }
       steps {
+{{#if has.browserMatrix}}
+        sh 'chmod +x mvnw'
+{{/if}}
         withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')]) {
           sh '''
             ./mvnw -B verify sonar:sonar -DskipTests -Denv="$TEST_ENV" \
@@ -70,9 +144,17 @@ pipeline {
           '''
         }
       }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          cleanWs()
+        }
+      }
+{{/if}}
     }
 {{/if}}
   }
+{{#unless has.browserMatrix}}
 
   post {
     always {
@@ -84,4 +166,5 @@ pipeline {
       cleanWs()
     }
   }
+{{/unless}}
 }

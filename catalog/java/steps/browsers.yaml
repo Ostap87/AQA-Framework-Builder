@@ -1,0 +1,7 @@
+id: browsers
+order: 5
+title:
+  en: Browsers
+  uk: Браузери
+select: multi
+required: false

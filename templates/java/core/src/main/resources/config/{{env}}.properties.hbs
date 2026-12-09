@@ -20,6 +20,12 @@ demo.sut.enabled=true
 {{/if}}
 ui.engine={{#if has.playwright}}playwright{{else if has.selenium}}selenium{{else}}selenide{{/if}}
 {{/if}}
+{{#if has.webUi}}
+# Browser of the UI tests: chrome, firefox{{#if has.playwright}}, edge or webkit (Playwright only){{else}} or edge{{/if}}. Override with -Dbrowser.name=... or BROWSER_NAME{{#if has.browserMatrix}}
+# (the CI runs the tests once per browser: {{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}){{/if}}.{{#if has.serenity}} Serenity BDD
+# reads the default from serenity.conf.{{/if}}
+browser.name={{defaultBrowser}}
+{{/if}}
 browser.headless=true
 timeout.seconds=10
 {{#if has.playwright}}

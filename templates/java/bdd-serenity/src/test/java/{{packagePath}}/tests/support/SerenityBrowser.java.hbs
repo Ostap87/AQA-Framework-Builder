@@ -1,0 +1,33 @@
+{{#if here.selenium}}
+package {{project.basePackage}}.tests.support;
+
+import {{project.basePackage}}.core.config.Config;
+import org.junit.platform.launcher.LauncherSession;
+import org.junit.platform.launcher.LauncherSessionListener;
+
+/**
+ * Hands the browser of this run to Serenity BDD: {@code browser.name} ({@code -Dbrowser.name=<name>}, the environment
+ * variable {@code BROWSER_NAME} or the config file, see {@link Config}) becomes Serenity's {@code webdriver.driver} before
+ * Serenity reads its configuration; an explicit {@code -Dwebdriver.driver=<name>} still wins. The browser's section of
+ * {@code serenity.conf} ({@code environments.<name>}, with the W3C browser name and the headless arguments) becomes
+ * Serenity's active {@code environment} unless one is given. serenity.conf cannot do this itself: Serenity resolves its
+ * substitutions against the system properties only, and it builds Chrome options for a Chromium browser without a W3C
+ * browser name from the config file (Edge would fail). The JUnit Platform opens
+ * the launcher session before any test engine starts; the class is registered in
+ * {@code META-INF/services/org.junit.platform.launcher.LauncherSessionListener}.
+ */
+public final class SerenityBrowser implements LauncherSessionListener {
+
+    @Override
+    public void launcherSessionOpened(LauncherSession session) {
+        String driver = System.getProperty("webdriver.driver");
+        if (driver == null) {
+            driver = Config.browserName();
+            System.setProperty("webdriver.driver", driver);
+        }
+        if (System.getProperty("environment") == null) {
+            System.setProperty("environment", driver);
+        }
+    }
+}
+{{/if}}

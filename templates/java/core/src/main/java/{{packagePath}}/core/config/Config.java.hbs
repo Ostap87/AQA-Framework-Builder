@@ -109,6 +109,16 @@ public final class Config {
     }
 
 {{/if}}
+{{#if has.webUi}}
+    /**
+     * Browser of the UI tests ({@code browser.name}): {@code chrome}, {@code firefox}, {@code edge} or {@code webkit}
+     * (Playwright only). Override it with {@code -Dbrowser.name=firefox} or the environment variable {@code BROWSER_NAME}.
+     */
+    public static String browserName() {
+        return ConfigLoader.get("browser.name", "{{defaultBrowser}}").trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+{{/if}}
     public static boolean browserHeadless() {
         return ConfigLoader.getBoolean("browser.headless", true);
     }

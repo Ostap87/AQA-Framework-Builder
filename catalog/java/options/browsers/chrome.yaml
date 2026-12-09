@@ -1,0 +1,48 @@
+id: chrome
+step: browsers
+name: Chrome
+summary:
+  en: >-
+    The UI tests run in Chrome: Playwright's bundled Chromium, or Google Chrome with Selenium, Selenide and Serenity BDD.
+    With another browser chosen too, every CI runs the tests once per browser.
+  uk: >-
+    UI-тести працюють у Chrome: вбудований Chromium у Playwright або Google Chrome із Selenium, Selenide і Serenity BDD.
+    Якщо обрано ще один браузер, кожен CI запускає тести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the most used desktop browser and the default when no browser is chosen. Selenium Manager finds or
+    downloads Chrome for Testing and its driver; Playwright downloads its own Chromium. The configuration key browser
+    (-Dbrowser=chrome or the environment variable BROWSER) selects it for one run. When not: your users are mostly on
+    another browser, or you want a cross-browser matrix — then choose more browsers here.
+  uk: >-
+    Чому обирають: найпоширеніший десктопний браузер і браузер за замовчуванням, коли нічого не обрано. Selenium Manager
+    знаходить або завантажує Chrome for Testing і його драйвер; Playwright завантажує власний Chromium. Ключ конфігурації
+    browser (-Dbrowser=chrome або змінна середовища BROWSER) обирає його для одного запуску. Коли не підходить: ваші
+    користувачі здебільшого в іншому браузері або потрібна кросбраузерна матриця — тоді оберіть тут кілька браузерів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Google Chrome is proprietary freeware; Playwright's Chromium is BSD-3-Clause.
+    uk: Google Chrome — пропрієтарна безкоштовна програма; Chromium із Playwright — BSD-3-Clause.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright, selenium, selenide]
+    reason:
+      en: A browser is started by a web UI engine; choose Playwright, Selenium or Selenide in the Web UI step.
+      uk: Браузер запускає вебрушій; оберіть Playwright, Selenium або Selenide на кроці Web UI.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://playwright.dev/java/docs/browsers
+  - https://www.selenium.dev/documentation/webdriver/browsers/chrome/
+  - https://www.selenium.dev/documentation/selenium_manager/
+docsUrl: https://www.selenium.dev/documentation/webdriver/browsers/chrome/

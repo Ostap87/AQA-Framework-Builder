@@ -1,0 +1,64 @@
+{
+  "project": {
+    "name": "Browsers Playwright Matrix",
+    "artifactId": "browsers-playwright-firefox-webkit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.browsers",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Playwright in Firefox and WebKit with a browser matrix in GitHub Actions, Azure Pipelines and Jenkins on GitHub in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions",
+      "azure-pipelines",
+      "jenkins"
+    ],
+    "quality": [
+      "checkstyle",
+      "sonar"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 67,
+    "smokeTestsMax": 67,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

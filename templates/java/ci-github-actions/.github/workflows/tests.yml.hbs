@@ -32,7 +32,17 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+{{#if has.browserMatrix}}
+    # One job per browser; the BROWSER_NAME variable overrides the browser.name key of the configuration.
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [{{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+{{/if}}
     env:
+{{#if has.browserMatrix}}
+      BROWSER_NAME: $\{{ matrix.browser }}
+{{/if}}
       SUITE: $\{{ github.event_name == 'schedule' && 'regression' || inputs.suite || 'smoke' }}
 {{#if has.qase}}
       # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
@@ -85,8 +95,14 @@ jobs:
 {{#if has.playwright}}
       # Playwright downloads its browsers on the first run, but not the Linux libraries they need.
       # The npm package of the same minor version installs them (Node.js is preinstalled on GitHub runners).
-      - name: Install the OS libraries for the Playwright browser
-        run: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+      - name: Install the OS libraries for the Playwright browser{{#if has.browserMatrix}}s{{/if}}
+        run: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{#if has.playwrightEdge}}
+
+      # Playwright runs Edge through the installed Microsoft Edge; GitHub runners have it, otherwise it is installed here.
+      - name: Install Microsoft Edge
+        run: command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
+{{/if}}
 
 {{/if}}
 {{#if has.allureTestops}}
@@ -151,7 +167,7 @@ jobs:
           pip install trcli==1.16.0
           trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
             parse_junit -f "**/target/surefire-reports/TEST-*.xml" --case-matcher name \
-            --title "{{project.name}} $\{{ env.SUITE }} run $\{{ github.run_number }}"
+            --title "{{project.name}} $\{{ env.SUITE }}{{#if has.browserMatrix}} $\{{ matrix.browser }}{{/if}} run $\{{ github.run_number }}"
 {{/if}}
 {{#if has.allure}}
 
@@ -159,7 +175,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: allure-results
+          name: allure-results{{#if has.browserMatrix}}-$\{{ matrix.browser }}{{/if}}
           path: target/allure-results
           if-no-files-found: ignore
 {{/if}}
@@ -168,7 +184,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: test-logs
+          name: test-logs{{#if has.browserMatrix}}-$\{{ matrix.browser }}{{/if}}
           path: |
             **/target/logs/
             **/target/surefire-reports/

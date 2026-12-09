@@ -65,6 +65,16 @@ jobs:
 {{#if has.azureTestPlans}}
     condition: eq('$\{{ parameters.testPlan }}', 'none')
 {{/if}}
+{{#if has.browserMatrix}}
+    # One job per browser; the BROWSER_NAME variable (an environment variable of the steps) overrides the browser.name key of the
+    # configuration.
+    strategy:
+      matrix:
+{{#each browsers}}
+        {{this}}:
+          BROWSER_NAME: {{this}}
+{{/each}}
+{{/if}}
     steps:
       - task: JavaToolInstaller@0
         displayName: Use the preinstalled JDK {{javaVersion}}
@@ -86,9 +96,15 @@ jobs:
         displayName: Make the Maven Wrapper executable
 {{#if has.playwright}}
 
-      # Playwright downloads its browser on the first run, but not the Linux libraries it needs.
-      - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
-        displayName: Install the OS libraries for the Playwright browser
+      # Playwright downloads its browser{{#if has.browserMatrix}}s{{/if}} on the first run, but not the Linux libraries {{#if has.browserMatrix}}they need{{else}}it needs{{/if}}.
+      - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+        displayName: Install the OS libraries for the Playwright browser{{#if has.browserMatrix}}s{{/if}}
+{{#if has.playwrightEdge}}
+
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - script: command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
+        displayName: Install Microsoft Edge
+{{/if}}
 {{/if}}
 
       # The nightly (scheduled) run always runs the regression suite.
@@ -106,7 +122,7 @@ jobs:
           testResultsFormat: JUnit
           testResultsFiles: '**/target/surefire-reports/TEST-*.xml'
           failTaskOnFailedTests: false
-          testRunTitle: '$(SUITE) suite, $(Build.BuildNumber)'
+          testRunTitle: '$(SUITE) suite{{#if has.browserMatrix}}, $(BROWSER_NAME){{/if}}, $(Build.BuildNumber)'
 
       - task: CopyFiles@2
         displayName: Collect the logs and reports
@@ -140,7 +156,7 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/test-logs
-          artifact: test-logs
+          artifact: test-logs{{#if has.browserMatrix}}-$(BROWSER_NAME){{/if}}
 {{#if has.azureTestPlans}}
 
   # Runs the automated test cases of the given test plan with Maven and publishes the results to that plan.
@@ -168,8 +184,8 @@ jobs:
           displayName: Make the Maven Wrapper executable
 {{#if has.playwright}}
 
-        - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
-          displayName: Install the OS libraries for the Playwright browser
+        - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+          displayName: Install the OS libraries for the Playwright browser{{#if has.browserMatrix}}s{{/if}}
 {{/if}}
 
         - task: AzureTestPlan@0

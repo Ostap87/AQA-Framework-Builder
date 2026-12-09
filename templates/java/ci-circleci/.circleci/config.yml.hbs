@@ -43,13 +43,26 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.browserMatrix}}
+      browser:
+        type: string
+    # The BROWSER_NAME variable overrides the browser.name key of the configuration; the workflows run one job per browser.
+    environment:
+      BROWSER_NAME: << parameters.browser >>
+{{/if}}
     steps:
       - prepare
 {{#if has.playwright}}
-      # Playwright downloads its browser on the first run, but not the Linux libraries it needs.
+      # Playwright downloads its browser{{#if has.browserMatrix}}s{{/if}} on the first run, but not the Linux libraries {{#if has.browserMatrix}}they need{{else}}it needs{{/if}}.
       - run:
-          name: Install the OS libraries for the Playwright browser
-          command: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps chromium
+          name: Install the OS libraries for the Playwright browser{{#if has.browserMatrix}}s{{/if}}
+          command: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#if has.playwrightEdge}}
+      # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
+      - run:
+          name: Install Microsoft Edge
+          command: command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
       - run:
           name: Run the tests
@@ -120,6 +133,11 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.browserMatrix}}
+          matrix:
+            parameters:
+              browser: [{{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+{{/if}}
 {{#if has.qualityChecks}}
       - quality
 {{/if}}
@@ -132,3 +150,8 @@ workflows:
       - tests:
           suite: regression
           env: {{defaultEnv}}
+{{#if has.browserMatrix}}
+          matrix:
+            parameters:
+              browser: [{{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+{{/if}}

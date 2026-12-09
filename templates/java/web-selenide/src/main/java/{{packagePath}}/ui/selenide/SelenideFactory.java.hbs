@@ -14,10 +14,12 @@ import org.openqa.selenium.WebDriver;
 /**
  * Configures Selenide from {@link Config}. Selenide keeps one browser per thread and starts it on the first
  * {@code Selenide.open(...)}; {@link #start()} only applies the settings, {@link #quit()} closes the browser.
- * The browser is Chrome, headless unless {@code browser.headless=false}. Selenium Manager (built into Selenium)
- * finds or downloads a matching driver and, when Chrome is not installed, Chrome for Testing.
+ * The browser comes from {@code browser.name} ({@code chrome}, {@code firefox} or {@code edge}), headless unless
+ * {@code browser.headless=false}. Selenium Manager (built into Selenium) finds or downloads a matching driver and,
+ * when the browser is not installed, downloads it too (Chrome for Testing, Firefox or Edge).
 {{#if has.webdrivermanager}}
- * WebDriverManager sets up the Chrome driver first (it resolves the driver version and caches it).
+ * WebDriverManager sets up the driver first (it resolves the driver version and caches it); it does not download
+ * browsers.
 {{/if}}
  */
 public final class SelenideFactory {
@@ -28,13 +30,21 @@ public final class SelenideFactory {
     /** Closes a browser left over from an earlier test and applies the project settings; opens nothing yet. */
     public static void start() {
         quit();
-        Configuration.browser = "chrome";
+        String browser = Config.browserName();
+        if (!browser.equals("chrome") && !browser.equals("firefox") && !browser.equals("edge")) {
+            throw new IllegalArgumentException("Unsupported browser.name \"" + browser + "\": use chrome, firefox or edge");
+        }
+        Configuration.browser = browser;
         Configuration.headless = Config.browserHeadless();
         Configuration.browserSize = "1280x800";
         Configuration.timeout = Config.timeoutSeconds() * 1000L;
         Configuration.reportsFolder = "target/selenide";
 {{#if has.webdrivermanager}}
-        WebDriverManager.chromedriver().setup();
+        switch (browser) {
+            case "firefox" -> WebDriverManager.firefoxdriver().setup();
+            case "edge" -> WebDriverManager.edgedriver().setup();
+            default -> WebDriverManager.chromedriver().setup();
+        }
 {{/if}}
     }
 

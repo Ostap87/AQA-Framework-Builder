@@ -1,0 +1,54 @@
+id: webkit
+step: browsers
+name: WebKit (Playwright)
+summary:
+  en: >-
+    The UI tests run in Playwright's WebKit build, the engine of Safari, on Linux, Windows and macOS. Playwright only.
+    With another browser chosen too, every CI runs the tests once per browser.
+  uk: >-
+    UI-тести працюють у збірці WebKit із Playwright — рушії Safari — на Linux, Windows і macOS. Лише для Playwright.
+    Якщо обрано ще один браузер, кожен CI запускає тести окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the closest to Safari that runs on any CI agent; Playwright downloads the build and the generated CI
+    installs its Linux libraries. The configuration key browser (-Dbrowser=webkit or the environment variable BROWSER)
+    selects it for one run. When not: you use Selenium or Selenide (Selenium drives WebKit only through safaridriver on
+    macOS), or you need the real Safari, whose behaviour the WebKit build approximates.
+  uk: >-
+    Чому обирають: найближче до Safari, що працює на будь-якому агенті CI; Playwright завантажує збірку, а згенерований
+    CI встановлює її бібліотеки для Linux. Ключ конфігурації browser (-Dbrowser=webkit або змінна середовища BROWSER)
+    обирає її для одного запуску. Коли не підходить: ви використовуєте Selenium або Selenide (Selenium керує WebKit лише
+    через safaridriver на macOS) або потрібен справжній Safari, поведінку якого збірка WebKit лише наближує.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+  note:
+    en: WebKit is BSD-2-Clause and LGPL-2.1 in parts.
+    uk: WebKit поширюється за BSD-2-Clause, окремі частини — за LGPL-2.1.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: Only Playwright drives WebKit on every operating system; choose Playwright in the Web UI step.
+      uk: Лише Playwright керує WebKit на будь-якій операційній системі; оберіть Playwright на кроці Web UI.
+    fixStep: web
+  - type: conflictsWith
+    options: [selenium, selenide]
+    reason:
+      en: Selenium and Selenide have no WebKit driver outside Safari on macOS, so their tests could not run in WebKit.
+      uk: Selenium і Selenide не мають драйвера WebKit поза Safari на macOS, тож їхні тести не можуть працювати у WebKit.
+    fixStep: web
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+verifiedAt: "2026-12-08"
+sourceUrls:
+  - https://playwright.dev/java/docs/browsers
+  - https://www.selenium.dev/documentation/webdriver/browsers/safari/
+  - https://webkit.org/licensing-webkit/
+docsUrl: https://playwright.dev/java/docs/browsers

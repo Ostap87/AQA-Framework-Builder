@@ -101,11 +101,11 @@ jobs:
             catalog/java/**/*.yaml
             templates/java/**
 
-      - name: Install the OS libraries for the Playwright browser
+      - name: Install the OS libraries for the Playwright browsers
         if: steps.diff.outputs.versions == 'true'
         run: |
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
-          npx --yes "playwright@${version}" install-deps chromium
+          npx --yes "playwright@${version}" install-deps chromium firefox webkit
 
       - name: 'Gate: harness'
         id: harness
