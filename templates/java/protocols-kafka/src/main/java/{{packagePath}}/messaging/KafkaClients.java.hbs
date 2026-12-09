@@ -1,0 +1,74 @@
+package {{project.basePackage}}.messaging;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Properties;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.Producer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
+
+/**
+ * Kafka producers and consumers for tests: String keys and values, the producer waits for all replicas, the consumer
+ * starts from the earliest offset and commits nothing, so every test reads the topic from the beginning. The
+ * {@link Producer} and {@link Consumer} interfaces let the smoke tests use the MockProducer and MockConsumer of
+ * kafka-clients instead of a broker.
+ */
+public final class KafkaClients {
+
+    private KafkaClients() {
+    }
+
+    public static Properties producerConfig(String bootstrapServers) {
+        Properties config = new Properties();
+        config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        config.put(ProducerConfig.ACKS_CONFIG, "all");
+        config.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
+        config.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+        config.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
+        return config;
+    }
+
+    public static Properties consumerConfig(String bootstrapServers, String groupId) {
+        Properties config = new Properties();
+        config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+        config.put(ConsumerConfig.GROUP_ID_CONFIG, groupId);
+        config.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+        config.put(ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG, false);
+        config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
+        config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
+        return config;
+    }
+
+    public static Producer<String, String> producer(String bootstrapServers) {
+        return new KafkaProducer<>(producerConfig(bootstrapServers));
+    }
+
+    public static Consumer<String, String> consumer(String bootstrapServers, String groupId) {
+        return new KafkaConsumer<>(consumerConfig(bootstrapServers, groupId));
+    }
+
+    /** Sends one record and waits until the broker acknowledged it. */
+    public static RecordMetadata send(Producer<String, String> producer, String topic, String key, String value, Duration timeout)
+            throws ExecutionException, InterruptedException, TimeoutException {
+        return producer.send(new ProducerRecord<>(topic, key, value)).get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    /** Polls once for at most {@code timeout} and returns what arrived, possibly nothing. */
+    public static List<ConsumerRecord<String, String>> pollOnce(Consumer<String, String> consumer, Duration timeout) {
+        List<ConsumerRecord<String, String>> records = new ArrayList<>();
+        consumer.poll(timeout).forEach(records::add);
+        return records;
+    }
+}

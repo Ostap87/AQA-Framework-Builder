@@ -1,0 +1,81 @@
+id: avro
+step: protocols
+group: formats
+name: Apache Avro
+summary:
+  en: >-
+    Apache Avro 1.12.2 with Java classes generated from .avsc schemas in src/test/avro at build time by
+    avro-maven-plugin, an AvroCodec helper for the binary encoding and a smoke test that round-trips a record.
+  uk: >-
+    Apache Avro 1.12.2 з Java-класами, що генеруються зі схем .avsc у src/test/avro під час збірки плагіном
+    avro-maven-plugin, помічником AvroCodec для бінарного кодування та smoke-тестом, що проганяє запис туди й назад.
+details:
+  en: >-
+    Why chosen: Avro is the common schema format of Kafka topics and data pipelines; the Apache runtime and Maven plugin
+    (Apache-2.0) are all that is needed to encode, decode and check schema evolution in tests. What is generated:
+    src/test/avro/order-event.avsc, AvroCodec (binary encode and decode of generated records; it adds the generated
+    package to Avro's trusted packages, because Avro 1.12 refuses to instantiate classes outside them) and
+    AvroProtocolTest. The POM imports jackson-bom 2.21.9 and pins commons-io, commons-codec and commons-lang3 (brought by
+    commons-compress) to the versions the other options use. When not: the contracts are Protocol Buffers or JSON, or
+    you need the Confluent Schema Registry serializers (not offered: they are not on Maven Central and the registry is
+    under the Confluent Community License).
+  uk: >-
+    Чому обирають: Avro — поширений формат схем для топіків Kafka і конвеєрів даних; середовища виконання й
+    Maven-плагіна Apache (Apache-2.0) достатньо, щоб у тестах кодувати, декодувати й перевіряти еволюцію схем. Що
+    генерується: src/test/avro/order-event.avsc, AvroCodec (бінарне кодування й декодування згенерованих записів; він
+    додає пакет generated до довірених пакетів Avro, бо Avro 1.12 відмовляється створювати класи поза ними) і
+    AvroProtocolTest. POM імпортує jackson-bom 2.21.9 і фіксує commons-io, commons-codec і commons-lang3 (їх приносить
+    commons-compress) на версіях, які використовують інші опції. Коли не підходить: контракти в Protocol Buffers чи JSON,
+    або потрібні серіалізатори Confluent Schema Registry (не пропонуються: їх немає на Maven Central, а реєстр
+    поширюється за Confluent Community License).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.12.2
+    artifacts:
+      - groupId: org.apache.avro
+        artifactId: avro
+        scope: compile
+      - groupId: org.apache.avro
+        artifactId: avro-maven-plugin
+        plugin: true
+      # Avro brings jackson-core 2.22.1; keeps every Jackson module on the 2.21.9 line of the jackson2 option (as minio).
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        versionLine: "2.21"
+        scope: import
+        type: pom
+      # commons-compress 1.28.0 brings commons-io 2.20.0, commons-codec 1.19.0 and commons-lang3 3.18.0; the same pins as
+      # the data-csv, webdrivermanager, liquibase and minio options (written once).
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-codec
+        artifactId: commons-codec
+        version: 1.23.0
+        scope: compile
+        managedOnly: true
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
+templates:
+  - protocols-avro
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/avro/avro/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/avro/avro/1.12.2/avro-1.12.2.pom
+  - https://repo1.maven.org/maven2/org/apache/avro/avro-maven-plugin/maven-metadata.xml
+  - https://avro.apache.org/docs/1.12.0/getting-started-java/
+docsUrl: https://avro.apache.org/docs/
+githubRepo: apache/avro

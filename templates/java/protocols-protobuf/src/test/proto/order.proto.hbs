@@ -1,0 +1,24 @@
+// An example contract: protoc compiles it into {{project.basePackage}}.generated.protobuf at build time.
+syntax = "proto3";
+
+package demo.orders;
+
+option java_multiple_files = true;
+option java_package = "{{project.basePackage}}.generated.protobuf";
+
+message Order {
+  string id = 1;
+  repeated OrderLine lines = 2;
+  Status status = 3;
+
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    PLACED = 1;
+    SHIPPED = 2;
+  }
+}
+
+message OrderLine {
+  string sku = 1;
+  int32 quantity = 2;
+}

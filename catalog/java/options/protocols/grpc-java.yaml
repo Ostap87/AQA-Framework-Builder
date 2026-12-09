@@ -1,0 +1,87 @@
+id: grpc-java
+step: protocols
+group: rpc
+name: gRPC (grpc-java)
+summary:
+  en: >-
+    Recommended for gRPC. grpc-java 1.86.0 with stubs generated from .proto files in src/test/proto at build time, a
+    GrpcChannels helper for plaintext and in-process channels, and a smoke test that calls a generated service on an
+    in-process server.
+  uk: >-
+    Рекомендовано для gRPC. grpc-java 1.86.0 зі стабами, що генеруються з файлів .proto у src/test/proto під час збірки,
+    помічник GrpcChannels для plaintext- і in-process-каналів та smoke-тест, що викликає згенерований сервіс на
+    in-process-сервері.
+details:
+  en: >-
+    Why chosen: grpc-java is the official Java implementation (Apache-2.0); its in-process transport runs a real gRPC
+    server and client inside the test JVM, so the smoke test checks the generated stubs, status codes and deadlines
+    without a network service. Protocol Buffers is added automatically (the message format and the protoc build), and
+    the protoc-gen-grpc-java 1.86.0 plugin generates the service stubs. What is generated: src/test/proto/greeter.proto,
+    GrpcChannels (plaintext channel to host:port with a deadline helper, in-process channel, orderly shutdown) and
+    GrpcProtocolTest (a unary call and a NOT_FOUND status against an in-process Greeter service). grpc-netty-shaded is
+    the runtime transport for real servers; it shades its own Netty, so it does not clash with other options. When not:
+    the service exposes REST or GraphQL only, or the project uses the Google Cloud SDK option (its BOM manages its own
+    gRPC line). WireMock's gRPC extension is not offered yet (only beta releases).
+  uk: >-
+    Чому обирають: grpc-java — офіційна Java-реалізація (Apache-2.0); її in-process-транспорт запускає справжні
+    gRPC-сервер і клієнт усередині тестової JVM, тож smoke-тест перевіряє згенеровані стаби, коди статусу й дедлайни без
+    мережевого сервісу. Protocol Buffers додається автоматично (формат повідомлень і збірка protoc), а плагін
+    protoc-gen-grpc-java 1.86.0 генерує стаби сервісу. Що генерується: src/test/proto/greeter.proto, GrpcChannels
+    (plaintext-канал до host:port з помічником дедлайну, in-process-канал, коректне закриття) і GrpcProtocolTest (унарний
+    виклик і статус NOT_FOUND на in-process-сервісі Greeter). grpc-netty-shaded — транспорт для справжніх серверів; він
+    містить власний Netty, тож не конфліктує з іншими опціями. Коли не підходить: сервіс має лише REST чи GraphQL, або
+    проєкт використовує опцію Google Cloud SDK (її BOM керує власною лінією gRPC). Розширення WireMock для gRPC поки не
+    пропонується (лише бета-релізи).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [google-cloud]
+    reason:
+      en: The Google Cloud libraries BOM manages its own gRPC and protobuf versions; the catalog pins gRPC 1.86.0 and protobuf 4.36.2.
+      uk: BOM бібліотек Google Cloud керує власними версіями gRPC і protobuf; каталог фіксує gRPC 1.86.0 і protobuf 4.36.2.
+    fixStep: utilities
+    alternatives: [aws-sdk, azure-sdk, minio]
+depth: full
+module: protocols
+autoInclude:
+  - protobuf-java
+versions:
+  - label: current
+    version: 1.86.0
+    artifacts:
+      - groupId: io.grpc
+        artifactId: grpc-bom
+        scope: import
+        type: pom
+      - groupId: io.grpc
+        artifactId: grpc-protobuf
+        scope: compile
+      - groupId: io.grpc
+        artifactId: grpc-stub
+        scope: compile
+      - groupId: io.grpc
+        artifactId: grpc-inprocess
+        scope: compile
+      - groupId: io.grpc
+        artifactId: grpc-netty-shaded
+        scope: runtime
+      # The protoc plugin that writes the service stubs (plugin: true is a version property only).
+      - groupId: io.grpc
+        artifactId: protoc-gen-grpc-java
+        plugin: true
+templates:
+  - proto-build
+  - protocols-grpc
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/grpc/grpc-bom/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/grpc/grpc-core/1.86.0/grpc-core-1.86.0.pom
+  - https://repo1.maven.org/maven2/io/grpc/protoc-gen-grpc-java/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/wiremock/wiremock-grpc-extension/maven-metadata.xml
+  - https://github.com/grpc/grpc-java/blob/master/LICENSE
+docsUrl: https://grpc.io/docs/languages/java/
+githubRepo: grpc/grpc-java

@@ -1,0 +1,179 @@
+package {{project.basePackage}}.websocket;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * A minimal RFC 6455 WebSocket echo server on 127.0.0.1 and a free port, so the WebSocket tests need no backend: it
+ * echoes text and binary frames, answers ping with pong and close with close. No extensions, fragmentation or TLS.
+ */
+public final class WebSocketEchoServer implements AutoCloseable {
+
+    private static final String ACCEPT_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    private static final int OP_TEXT = 0x1;
+    private static final int OP_BINARY = 0x2;
+    private static final int OP_CLOSE = 0x8;
+    private static final int OP_PING = 0x9;
+    private static final int OP_PONG = 0xA;
+    private static final int MAX_PAYLOAD = 1 << 20;
+
+    private final ServerSocket socket;
+    private final ExecutorService workers = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "ws-echo");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private WebSocketEchoServer(ServerSocket socket) {
+        this.socket = socket;
+    }
+
+    /** Starts the server on a free port of the loopback interface. */
+    public static WebSocketEchoServer start() throws IOException {
+        WebSocketEchoServer server = new WebSocketEchoServer(new ServerSocket(0, 50, InetAddress.getLoopbackAddress()));
+        server.workers.execute(server::acceptLoop);
+        return server;
+    }
+
+    /** For example {@code ws://127.0.0.1:54321/echo}. */
+    public URI uri() {
+        return URI.create("ws://127.0.0.1:" + socket.getLocalPort() + "/echo");
+    }
+
+    @Override
+    public void close() throws IOException {
+        socket.close();
+        workers.shutdownNow();
+    }
+
+    private void acceptLoop() {
+        while (!socket.isClosed()) {
+            try {
+                Socket client = socket.accept();
+                workers.execute(() -> serve(client));
+            } catch (IOException e) {
+                return;
+            }
+        }
+    }
+
+    private void serve(Socket client) {
+        try (client) {
+            DataInputStream in = new DataInputStream(new BufferedInputStream(client.getInputStream()));
+            OutputStream out = client.getOutputStream();
+            String key = handshakeKey(in);
+            if (key == null) {
+                out.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+                return;
+            }
+            out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                    + "Sec-WebSocket-Accept: " + accept(key) + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            echoFrames(in, out);
+        } catch (IOException e) {
+            // The client went away: closing the socket is all that is left to do.
+        }
+    }
+
+    private static String handshakeKey(InputStream in) throws IOException {
+        String key = null;
+        for (String line = readLine(in); !line.isEmpty(); line = readLine(in)) {
+            int colon = line.indexOf(':');
+            if (colon > 0 && "sec-websocket-key".equals(line.substring(0, colon).trim().toLowerCase(Locale.ROOT))) {
+                key = line.substring(colon + 1).trim();
+            }
+        }
+        return key;
+    }
+
+    private static void echoFrames(DataInputStream in, OutputStream out) throws IOException {
+        while (true) {
+            int first = in.readUnsignedByte();
+            int second = in.readUnsignedByte();
+            int opcode = first & 0x0F;
+            long length = second & 0x7F;
+            if (length == 126) {
+                length = in.readUnsignedShort();
+            } else if (length == 127) {
+                length = in.readLong();
+            }
+            if (length < 0 || length > MAX_PAYLOAD) {
+                throw new IOException("Frame of " + length + " bytes is larger than the echo server accepts.");
+            }
+            byte[] mask = new byte[4];
+            if ((second & 0x80) != 0) {
+                in.readFully(mask);
+            }
+            byte[] payload = new byte[(int) length];
+            in.readFully(payload);
+            for (int i = 0; i < payload.length; i++) {
+                payload[i] ^= mask[i % 4];
+            }
+            if (opcode == OP_TEXT || opcode == OP_BINARY) {
+                writeFrame(out, opcode, payload);
+            } else if (opcode == OP_PING) {
+                writeFrame(out, OP_PONG, payload);
+            } else if (opcode == OP_CLOSE) {
+                writeFrame(out, OP_CLOSE, payload);
+                return;
+            }
+        }
+    }
+
+    private static void writeFrame(OutputStream out, int opcode, byte[] payload) throws IOException {
+        ByteArrayOutputStream frame = new ByteArrayOutputStream();
+        frame.write(0x80 | opcode);
+        if (payload.length < 126) {
+            frame.write(payload.length);
+        } else if (payload.length <= 0xFFFF) {
+            frame.write(126);
+            frame.write(payload.length >>> 8);
+            frame.write(payload.length & 0xFF);
+        } else {
+            frame.write(127);
+            for (int shift = 56; shift >= 0; shift -= 8) {
+                frame.write((int) (((long) payload.length >>> shift) & 0xFF));
+            }
+        }
+        frame.write(payload);
+        out.write(frame.toByteArray());
+        out.flush();
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        StringBuilder line = new StringBuilder();
+        for (int c = in.read(); c != '\n'; c = in.read()) {
+            if (c == -1) {
+                throw new IOException("Connection closed during the handshake.");
+            }
+            if (c != '\r') {
+                line.append((char) c);
+            }
+        }
+        return line.toString();
+    }
+
+    private static String accept(String key) {
+        try {
+            byte[] sha1 = MessageDigest.getInstance("SHA-1").digest((key + ACCEPT_GUID).getBytes(StandardCharsets.US_ASCII));
+            return Base64.getEncoder().encodeToString(sha1);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("The JVM has no SHA-1, which every Java platform must provide", e);
+        }
+    }
+}

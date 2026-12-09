@@ -1,0 +1,93 @@
+id: protobuf-java
+step: protocols
+group: formats
+name: Protocol Buffers (protobuf-java)
+summary:
+  en: >-
+    Recommended message format for binary contracts. protobuf-java 4.36.2 with protobuf-java-util, and Java classes
+    generated from .proto files in src/test/proto at build time by protobuf-maven-plugin. The smoke test round-trips a
+    message through the binary and the JSON form.
+  uk: >-
+    Рекомендований формат повідомлень для бінарних контрактів. protobuf-java 4.36.2 з protobuf-java-util, а Java-класи
+    генеруються з файлів .proto у src/test/proto під час збірки плагіном protobuf-maven-plugin. Smoke-тест проганяє
+    повідомлення через бінарну та JSON-форму.
+details:
+  en: >-
+    Why chosen: Protocol Buffers is the contract format of gRPC and of many Kafka topics; protobuf-java is the official
+    runtime (BSD-3-Clause) and protobuf-java-util adds JsonFormat, so a test can log or compare a message as JSON. The
+    build uses io.github.ascopes:protobuf-maven-plugin 5.1.13 (maintained; the older xolstice plugin was last released
+    in 2018), which downloads protoc 4.36.2 from Maven Central, so no protoc install is needed. What is generated:
+    src/test/proto/order.proto (classes in the generated package), ProtoJson (JSON print and parse helpers) and
+    ProtobufProtocolTest. Guava, Gson and error_prone_annotations are pinned to the versions the other options use. When
+    not: the contracts are Avro (choose Avro) or JSON only, or the project uses the Google Cloud SDK option (its BOM
+    manages its own protobuf line).
+  uk: >-
+    Чому обирають: Protocol Buffers — формат контрактів gRPC і багатьох топіків Kafka; protobuf-java — офіційне
+    середовище виконання (BSD-3-Clause), а protobuf-java-util додає JsonFormat, тож тест може записати в лог чи порівняти
+    повідомлення як JSON. Збірка використовує io.github.ascopes:protobuf-maven-plugin 5.1.13 (підтримується; старий
+    плагін xolstice востаннє виходив 2018 року), який завантажує protoc 4.36.2 з Maven Central, тож встановлювати protoc
+    не треба. Що генерується: src/test/proto/order.proto (класи в пакеті generated), ProtoJson (друк і розбір JSON) і
+    ProtobufProtocolTest. Guava, Gson і error_prone_annotations зафіксовано на версіях, які використовують інші опції.
+    Коли не підходить: контракти в Avro (оберіть Avro) або лише в JSON, або проєкт використовує опцію Google Cloud SDK
+    (її BOM керує власною лінією protobuf).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+constraints:
+  - type: conflictsWith
+    options: [google-cloud]
+    reason:
+      en: The Google Cloud libraries BOM manages its own protobuf and gRPC versions; the catalog pins protobuf-java 4.36.2.
+      uk: BOM бібліотек Google Cloud керує власними версіями protobuf і gRPC; каталог фіксує protobuf-java 4.36.2.
+    fixStep: utilities
+    alternatives: [aws-sdk, azure-sdk, minio]
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 4.36.2
+    artifacts:
+      - groupId: com.google.protobuf
+        artifactId: protobuf-java
+        scope: compile
+      - groupId: com.google.protobuf
+        artifactId: protobuf-java-util
+        scope: compile
+      # protoc of the same release, downloaded by the Maven plugin (plugin: true is a version property only).
+      - groupId: com.google.protobuf
+        artifactId: protoc
+        plugin: true
+      - groupId: io.github.ascopes
+        artifactId: protobuf-maven-plugin
+        version: 5.1.13
+        plugin: true
+      # protobuf-java-util and gRPC bring Guava 33.x-android, Gson and error_prone_annotations 2.4x/2.51; the enforcer's
+      # convergence rule fails on that. The same pins as the guava, gson, truth and minio options (written once).
+      - groupId: com.google.guava
+        artifactId: guava
+        version: 33.8.0-jre
+        scope: compile
+        managedOnly: true
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+      - groupId: com.google.code.gson
+        artifactId: gson
+        version: 2.15.0
+        scope: compile
+        managedOnly: true
+templates:
+  - proto-build
+  - protocols-protobuf
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/google/protobuf/protobuf-java/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/google/protobuf/protobuf-java-util/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/github/ascopes/protobuf-maven-plugin/maven-metadata.xml
+  - https://github.com/protocolbuffers/protobuf/blob/main/LICENSE
+docsUrl: https://protobuf.dev/getting-started/javatutorial/
+githubRepo: protocolbuffers/protobuf

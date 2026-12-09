@@ -1,0 +1,64 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.soap.SoapClient;
+import {{project.basePackage}}.tests.BaseTest;
+import io.restassured.path.xml.XmlPath;
+import java.io.IOException;
+import java.io.InputStream;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Calls the Add operation of the calculator service described by {@code wsdl/calculator.wsdl} (local stubs unless
+ * {@code demo.sut.enabled=false}); the SOAPAction is read from the WSDL, so the contract drives the call.
+ */
+{{#if has.testng}}
+public class SoapProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("SOAP (REST Assured and XmlPath)")
+class SoapProtocolTest extends BaseTest {
+{{/if}}
+
+    private final SoapClient calculator = new SoapClient(ApiClient.create(), "/soap/calculator");
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the Add operation returns the sum")
+    public void addReturnsSum() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("the Add operation returns the sum")
+    void addReturnsSum() throws IOException {
+{{/if}}
+        String soapAction;
+        try (InputStream wsdl = SoapProtocolTest.class.getResourceAsStream("/wsdl/calculator.wsdl")) {
+            soapAction = new XmlPath(wsdl).getString("definitions.binding.operation.operation.@soapAction");
+        }
+
+        XmlPath response = calculator.call(soapAction,
+                "<Add xmlns=\"http://example.test/calculator\"><a>2</a><b>3</b></Add>");
+
+{{#if has.testng}}
+        assertEquals(response.getInt("Envelope.Body.AddResponse.AddResult"), 5);
+{{else}}
+        assertEquals(5, response.getInt("Envelope.Body.AddResponse.AddResult"));
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

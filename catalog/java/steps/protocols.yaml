@@ -1,0 +1,32 @@
+id: protocols
+order: 8
+title:
+  en: Other protocols
+  uk: Інші протоколи
+select: multi
+required: false
+groups:
+  - id: graphql
+    title:
+      en: "GraphQL"
+      uk: "GraphQL"
+  - id: rpc
+    title:
+      en: "gRPC"
+      uk: "gRPC"
+  - id: formats
+    title:
+      en: "Message formats"
+      uk: "Формати повідомлень"
+  - id: soap
+    title:
+      en: "SOAP"
+      uk: "SOAP"
+  - id: websocket
+    title:
+      en: "WebSocket"
+      uk: "WebSocket"
+  - id: messaging
+    title:
+      en: "Message brokers"
+      uk: "Брокери повідомлень"

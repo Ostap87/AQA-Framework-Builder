@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "Protocols All No Examples JUnit5 Java17 Multi",
+    "artifactId": "protocols-all-no-examples-junit5-java17-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.protocolsall",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Every option of the Other protocols step together without examples on JUnit 5 and Java 17 in a multi-module project: the clients, the generated code and the dependencies converge",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "protocols": [
+      "graphql-rest-assured",
+      "soap-rest-assured",
+      "grpc-java",
+      "protobuf-java",
+      "avro",
+      "websocket-okhttp",
+      "websocket-tyrus",
+      "playwright-websocket",
+      "kafka-clients",
+      "rabbitmq"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 68,
+    "smokeTestsMax": 68,
+    "protocolTests": 0
+  }
+}

@@ -1,0 +1,59 @@
+{{#if project.includeExamples}}
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The contract of the demo calculator service that the local API stubs answer; replace it with the WSDL of your service. -->
+<definitions xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://example.test/calculator"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+             name="Calculator"
+             targetNamespace="http://example.test/calculator">
+  <types>
+    <xsd:schema targetNamespace="http://example.test/calculator" elementFormDefault="qualified">
+      <xsd:element name="Add">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="a" type="xsd:int"/>
+            <xsd:element name="b" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="AddResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="AddResult" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+  <message name="AddRequest">
+    <part name="parameters" element="tns:Add"/>
+  </message>
+  <message name="AddResponse">
+    <part name="parameters" element="tns:AddResponse"/>
+  </message>
+  <portType name="CalculatorPortType">
+    <operation name="Add">
+      <input message="tns:AddRequest"/>
+      <output message="tns:AddResponse"/>
+    </operation>
+  </portType>
+  <binding name="CalculatorBinding" type="tns:CalculatorPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="Add">
+      <soap:operation soapAction="http://example.test/calculator/Add"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+  </binding>
+  <service name="CalculatorService">
+    <port name="CalculatorPort" binding="tns:CalculatorBinding">
+      <soap:address location="http://localhost/soap/calculator"/>
+    </port>
+  </service>
+</definitions>
+{{/if}}

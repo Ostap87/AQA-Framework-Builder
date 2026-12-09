@@ -1,0 +1,101 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.messaging.KafkaClients;
+import {{project.basePackage}}.tests.BaseTest;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.MockConsumer;
+import org.apache.kafka.clients.producer.MockProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.serialization.StringSerializer;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Kafka without a broker: the MockProducer and MockConsumer of kafka-clients stand in for the cluster, so the smoke run
+ * checks how messages are built and read. KafkaContainerTest (tagged {@code docker}) talks to a real broker.
+ */
+{{#if has.testng}}
+public class KafkaProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Kafka (mock producer and consumer)")
+class KafkaProtocolTest extends BaseTest {
+{{/if}}
+
+    private static final String TOPIC = "orders";
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the producer sends the record with its key to the topic")
+    public void producerSendsKeyedRecord() throws Exception {
+{{else}}
+    @Test
+    @DisplayName("the producer sends the record with its key to the topic")
+    void producerSendsKeyedRecord() throws Exception {
+{{/if}}
+        try (MockProducer<String, String> producer =
+                new MockProducer<>(true, null, new StringSerializer(), new StringSerializer())) {
+            KafkaClients.send(producer, TOPIC, "order-1", "{\"quantity\":2}", TIMEOUT);
+
+            List<ProducerRecord<String, String>> sent = producer.history();
+{{#if has.testng}}
+            assertEquals(sent.size(), 1);
+            assertEquals(sent.get(0).topic(), TOPIC);
+            assertEquals(sent.get(0).key(), "order-1");
+{{else}}
+            assertEquals(1, sent.size());
+            assertEquals(TOPIC, sent.get(0).topic());
+            assertEquals("order-1", sent.get(0).key());
+{{/if}}
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the consumer reads the records of its partition in order")
+    public void consumerReadsInOrder() {
+{{else}}
+    @Test
+    @DisplayName("the consumer reads the records of its partition in order")
+    void consumerReadsInOrder() {
+{{/if}}
+        TopicPartition partition = new TopicPartition(TOPIC, 0);
+        try (MockConsumer<String, String> consumer = new MockConsumer<>("earliest")) {
+            consumer.assign(List.of(partition));
+            consumer.updateBeginningOffsets(Map.of(partition, 0L));
+            consumer.addRecord(new ConsumerRecord<>(TOPIC, 0, 0L, "order-1", "placed"));
+            consumer.addRecord(new ConsumerRecord<>(TOPIC, 0, 1L, "order-1", "shipped"));
+
+            List<ConsumerRecord<String, String>> records = KafkaClients.pollOnce(consumer, TIMEOUT);
+
+{{#if has.testng}}
+            assertEquals(records.size(), 2);
+            assertEquals(records.get(0).value(), "placed");
+            assertEquals(records.get(1).value(), "shipped");
+{{else}}
+            assertEquals(2, records.size());
+            assertEquals("placed", records.get(0).value());
+            assertEquals("shipped", records.get(1).value());
+{{/if}}
+        }
+    }
+}
+{{/if}}
+{{/unless}}

@@ -45,6 +45,12 @@ constraints:
       en: The HiveMQ MQTT client and Eclipse Milo run on the Netty 4.2 line (netty-bom 4.2.19.Final); this SDK brings Netty 4.1.
       uk: Клієнт HiveMQ MQTT і Eclipse Milo працюють на лінії Netty 4.2 (netty-bom 4.2.19.Final); цей SDK приносить Netty 4.1.
     fixStep: hardware
+  - type: conflictsWith
+    options: [grpc-java, protobuf-java]
+    reason:
+      en: The Google Cloud libraries BOM manages its own gRPC and protobuf versions; the catalog pins gRPC 1.86.0 and protobuf 4.36.2.
+      uk: BOM ????????? Google Cloud ????? ???????? ???????? gRPC ? protobuf; ??????? ?????? gRPC 1.86.0 ? protobuf 4.36.2.
+    fixStep: protocols
 depth: dependency
 module: core
 versions:

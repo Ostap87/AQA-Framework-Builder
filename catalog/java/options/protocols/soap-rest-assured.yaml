@@ -1,0 +1,54 @@
+id: soap-rest-assured
+step: protocols
+group: soap
+name: SOAP over REST Assured (XmlPath)
+summary:
+  en: >-
+    Recommended for SOAP. A generated SoapClient posts SOAP 1.1 envelopes through REST Assured and reads the reply with
+    XmlPath; the service contract is kept in resources/wsdl/. The smoke test runs against a local WireMock stub.
+  uk: >-
+    Рекомендовано для SOAP. Згенерований SoapClient надсилає конверти SOAP 1.1 через REST Assured і читає відповідь
+    через XmlPath; контракт сервісу зберігається в resources/wsdl/. Smoke-тест працює з локальною заглушкою WireMock.
+details:
+  en: >-
+    Why chosen: most SOAP checks in tests are "send this envelope, assert these fields of the reply", which REST Assured
+    and its XmlPath do without generating a JAX-WS client, so the project keeps one HTTP stack and the Allure filter.
+    What is generated: resources/wsdl/calculator.wsdl (the contract of the example), SoapClient (wraps a body in a SOAP
+    1.1 envelope, sets text/xml and the SOAPAction header, returns XmlPath of the reply and detects SOAP faults) and
+    SoapProtocolTest, which checks a call and a fault against its own WireMock server on 127.0.0.1 and a free port. No
+    library is added. When not: you need a typed client generated from a large WSDL, WS-Security or MTOM (Apache CXF;
+    deferred), or the service is a Spring-WS application and you want its MockWebServiceClient (deferred: Spring Boot).
+  uk: >-
+    Чому обирають: більшість SOAP-перевірок у тестах — «надіслати цей конверт, перевірити ці поля відповіді», і REST
+    Assured з його XmlPath робить це без генерації JAX-WS-клієнта, тож проєкт зберігає один HTTP-стек і фільтр Allure.
+    Що генерується: resources/wsdl/calculator.wsdl (контракт прикладу), SoapClient (загортає тіло в конверт SOAP 1.1,
+    задає text/xml і заголовок SOAPAction, повертає XmlPath відповіді й розпізнає SOAP fault) і SoapProtocolTest, що
+    перевіряє виклик і fault на власному сервері WireMock на 127.0.0.1 і вільному порту. Бібліотека не додається. Коли не
+    підходить: потрібен типізований клієнт, згенерований з великого WSDL, WS-Security чи MTOM (Apache CXF; відкладено),
+    або сервіс — застосунок Spring-WS і потрібен його MockWebServiceClient (відкладено: Spring Boot).
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+constraints:
+  - type: requiresAnyOf
+    options: [rest-assured]
+    reason:
+      en: The SOAP client sends its envelopes through REST Assured and reads the replies with its XmlPath.
+      uk: Клієнт SOAP надсилає конверти через REST Assured і читає відповіді його XmlPath.
+    fixStep: api
+    alternatives: [rest-assured]
+depth: full
+module: api
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-soap
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://www.w3.org/TR/2000/NOTE-SOAP-20000508/
+  - https://github.com/rest-assured/rest-assured/wiki/Usage#xml-using-xmlpath
+docsUrl: https://github.com/rest-assured/rest-assured/wiki/Usage#xml-using-xmlpath

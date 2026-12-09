@@ -1,0 +1,84 @@
+package {{project.basePackage}}.api.graphql;
+
+import {{project.basePackage}}.api.ApiClient;
+import io.restassured.path.json.JsonPath;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * GraphQL over HTTP with REST Assured: a POST of {@code {"query": ..., "variables": ...}} to the GraphQL endpoint.
+ * Documents live in {@code src/main/resources/graphql/*.graphql}, so they can be checked and reused like any other
+ * file. GraphQL answers errors with status 200 too, so {@link #execute} fails when the response has {@code errors}.
+ */
+public final class GraphQlClient {
+
+    private final ApiClient client;
+    private final String path;
+
+    public GraphQlClient(ApiClient client) {
+        this(client, "/graphql");
+    }
+
+    public GraphQlClient(ApiClient client, String path) {
+        this.client = client;
+        this.path = path;
+    }
+
+    /** The text of {@code /graphql/<name>.graphql} on the classpath. */
+    public static String document(String name) {
+        String resource = "/graphql/" + name + ".graphql";
+        try (InputStream in = GraphQlClient.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                throw new IllegalArgumentException("No GraphQL document " + resource + " on the classpath");
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + resource, e);
+        }
+    }
+
+    /**
+     * Runs a query or mutation; {@code variablesJson} is a JSON object such as {@code {"id": "1"}}, or null.
+     * Returns the JSON response, for example {@code execute(...).getString("data.user.username")}.
+     */
+    public JsonPath execute(String document, String variablesJson) {
+        String body = "{\"query\": " + jsonString(document) + ", \"variables\": " + (variablesJson == null ? "null" : variablesJson) + "}";
+        JsonPath response = client.request()
+                .body(body)
+                .when()
+                .post(path)
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath();
+        Object errors = response.get("errors");
+        if (errors != null) {
+            throw new IllegalStateException("The GraphQL response has errors: " + errors);
+        }
+        return response;
+    }
+
+    /** The text as a JSON string literal; written here so that no JSON library is needed. */
+    static String jsonString(String text) {
+        StringBuilder json = new StringBuilder("\"");
+        for (char c : text.toCharArray()) {
+            switch (c) {
+                case '"' -> json.append("\\\"");
+                case '\\' -> json.append("\\\\");
+                case '\n' -> json.append("\\n");
+                case '\r' -> json.append("\\r");
+                case '\t' -> json.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        json.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        json.append(c);
+                    }
+                }
+            }
+        }
+        return json.append('"').toString();
+    }
+}

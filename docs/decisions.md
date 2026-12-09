@@ -98,6 +98,7 @@
 - **WebSocket:** OkHttp ⭐, Jakarta WebSocket (Tyrus), Playwright `routeWebSocket` (лише Playwright).
 - **Kafka:** kafka-clients ⭐, Spring Kafka (лише Spring), Testcontainers Kafka. **RabbitMQ:** RabbitMQ Java Client. **MQTT:** HiveMQ MQTT Client.
 - Генератор: `resources/graphql/`, `src/test/proto/`, `resources/wsdl/`, пакети `messaging/` (producer/consumer + Awaitility) і `grpc/`, брокери в compose.
+- **Стан (план 3i):** крок «Інші протоколи» (`protocols`, порядок 8, після «API»; наступні кроки зсунулися на один). Опції: **GraphQL** і **SOAP** через REST Assured (`.graphql`-файли, `XmlPath`, `resources/wsdl/`), **gRPC** (grpc-java 1.86.0, сервер у процесі, генерація з `.proto` через `protobuf-maven-plugin`), **Protocol Buffers** (protobuf-java + util 4.36.2), **Apache Avro** 1.12.2 (`avro-maven-plugin`), **WebSocket** (OkHttp 4.12.0, Tyrus 2.2.2, Playwright `routeWebSocket`), **Kafka** (kafka-clients 4.4.0) і **RabbitMQ** (amqp-client 5.38.0 без Netty), для брокерів — тести Testcontainers із тегом `docker`. Набір «API та протоколи». **MQTT** не дублюється — це опція `mqtt-hivemq` кроку «Hardware / QAT» (R-P3 плану 3i). Spring `HttpGraphQlTester`, Spring-WS, Spring Kafka, Apache CXF, WireMock gRPC extension, серіалізатори Confluent і compose із брокерами відкладено (R-P1 плану 3i).
 
 ### Крок 8 — Database ✅
 - **8.1 Доступ** (multi-select): **JDBC** (за замовчуванням, з обгорткою `DbClient`), **Spring JdbcTemplate** (без Spring Boot), **Jdbi 3**, **Hibernate ORM** (7.x, попередня 6.x), **MyBatis**. jOOQ — **не включаємо**.
@@ -109,7 +110,7 @@
 
 ### Крок 8a — Hardware / QAT ✅
 - Необов'язковий крок (за замовчуванням нічого не обрано), додано в плані 3h: кваліфікаційні та приймальні тести (QAT) для заліза й прошивки.
-- **Стан (план 3h):** крок «Hardware / QAT» (`hardware`, порядок 9, після «Database»; наступні кроки зсунулися на один). Протоколи: **Modbus TCP** (j2mod 3.4.0), **MQTT 3.1.1** (HiveMQ MQTT Client 1.4.2), **OPC UA** (Eclipse Milo 1.1.8), **SNMP v2c** (SNMP4J 3.13.2); прилади: **SCPI через TCP** (згенерований код, без бібліотеки) і **послідовний порт** (jSerialComm 2.11.4). Кожна опція генерує симулятор, який smoke-тест запускає в процесі на loopback, і спільне ядро QAT (`Device`, `TestStation`, `Limits`, `Measurement`, `TestRecord` у JSON за мотивами OpenHTF).
+- **Стан (план 3h):** крок «Hardware / QAT» (`hardware`, порядок 9, після «Database»; наступні кроки зсунулися на один; із плану 3i — порядок 10). Протоколи: **Modbus TCP** (j2mod 3.4.0), **MQTT 3.1.1** (HiveMQ MQTT Client 1.4.2), **OPC UA** (Eclipse Milo 1.1.8), **SNMP v2c** (SNMP4J 3.13.2); прилади: **SCPI через TCP** (згенерований код, без бібліотеки) і **послідовний порт** (jSerialComm 2.11.4). Кожна опція генерує симулятор, який smoke-тест запускає в процесі на loopback, і спільне ядро QAT (`Device`, `TestStation`, `Limits`, `Measurement`, `TestRecord` у JSON за мотивами OpenHTF).
 - Python-інструменти (OpenHTF, pytest-embedded) не генеруються; CAN, BLE, USB, CoAP, PLC4X, ATML/STDF, JVisa, Renode/QEMU/OpenOCD, Robot Framework remote, labgrid/LAVA і Pi4J відкладено (R-P1 плану 3h).
 
 ### Крок 9 — Assertions ✅

@@ -1,0 +1,73 @@
+package {{project.basePackage}}.websocket;
+
+import jakarta.websocket.ClientEndpointConfig;
+import jakarta.websocket.CloseReason;
+import jakarta.websocket.DeploymentException;
+import jakarta.websocket.Endpoint;
+import jakarta.websocket.EndpointConfig;
+import jakarta.websocket.MessageHandler;
+import jakarta.websocket.Session;
+import java.io.IOException;
+import java.net.URI;
+import java.time.Duration;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.glassfish.tyrus.client.ClientManager;
+
+/**
+ * A WebSocket client for tests on the Jakarta WebSocket API (Eclipse Tyrus): a programmatic endpoint queues every text
+ * message, and the test takes them with {@link #nextMessage(Duration)} in order.
+ */
+public final class TyrusWsClient implements AutoCloseable {
+
+    private final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+    private final ClientManager container = ClientManager.createClient();
+    private Session session;
+
+    private TyrusWsClient() {
+    }
+
+    /** Opens a connection to {@code uri} (ws:// or wss://); connectToServer returns after the handshake. */
+    public static TyrusWsClient connect(URI uri) throws IOException {
+        TyrusWsClient client = new TyrusWsClient();
+        Endpoint endpoint = new Endpoint() {
+            @Override
+            public void onOpen(Session opened, EndpointConfig config) {
+                opened.addMessageHandler(String.class, (MessageHandler.Whole<String>) client.messages::add);
+            }
+        };
+        try {
+            client.session = client.container.connectToServer(endpoint, ClientEndpointConfig.Builder.create().build(), uri);
+        } catch (DeploymentException e) {
+            client.container.shutdown();
+            throw new IOException("Cannot open a WebSocket connection to " + uri, e);
+        }
+        return client;
+    }
+
+    /** Sends a text message and waits until it is written. */
+    public void send(String text) throws IOException {
+        session.getBasicRemote().sendText(text);
+    }
+
+    /** The next text message from the server; fails when none arrives within {@code timeout}. */
+    public String nextMessage(Duration timeout) throws InterruptedException {
+        String message = messages.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        if (message == null) {
+            throw new IllegalStateException("No WebSocket message within " + timeout);
+        }
+        return message;
+    }
+
+    @Override
+    public void close() throws IOException {
+        try {
+            if (session != null && session.isOpen()) {
+                session.close(new CloseReason(CloseReason.CloseCodes.NORMAL_CLOSURE, "done"));
+            }
+        } finally {
+            container.shutdown();
+        }
+    }
+}

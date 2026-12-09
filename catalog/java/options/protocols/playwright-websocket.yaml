@@ -1,0 +1,51 @@
+id: playwright-websocket
+step: protocols
+group: websocket
+name: WebSocket in the browser (Playwright routeWebSocket)
+summary:
+  en: >-
+    For web pages that talk over WebSocket: a Playwright test that answers the page's socket with page.routeWebSocket, so
+    the browser side of a real-time feature is tested without its backend. Needs Playwright in the Web UI step.
+  uk: >-
+    Для вебсторінок, що працюють через WebSocket: Playwright-тест, який відповідає на сокет сторінки через
+    page.routeWebSocket, тож браузерну частину real-time-функції перевіряють без її бекенду. Потрібен Playwright у кроці
+    Web UI.
+details:
+  en: >-
+    Why chosen: since 1.48 Playwright can intercept WebSocket connections the page opens, answer them, or forward them to
+    the real server and inspect the frames, which is how chat, notification and live-update features are tested in a
+    browser. What is generated: PlaywrightWebSocketProtocolTest (the page opens a socket, the route replies to every
+    message, the test checks what the page received). No library is added. When not: the client under test is not a web
+    page (choose OkHttp or Tyrus), or the project uses Selenium or Selenide only.
+  uk: >-
+    Чому обирають: з версії 1.48 Playwright може перехоплювати WebSocket-з'єднання, які відкриває сторінка, відповідати
+    на них або пересилати на справжній сервер і перевіряти кадри — так тестують у браузері чати, сповіщення й живі
+    оновлення. Що генерується: PlaywrightWebSocketProtocolTest (сторінка відкриває сокет, маршрут відповідає на кожне
+    повідомлення, тест перевіряє, що отримала сторінка). Бібліотека не додається. Коли не підходить: клієнт, що
+    тестується, не вебсторінка (оберіть OkHttp чи Tyrus), або проєкт використовує лише Selenium чи Selenide.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The test uses Playwright's page.routeWebSocket; choose Playwright in the Web UI step.
+      uk: Тест використовує page.routeWebSocket з Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-ws-playwright
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://playwright.dev/java/docs/api/class-page#page-route-web-socket
+  - https://playwright.dev/java/docs/api/class-websocketroute
+docsUrl: https://playwright.dev/java/docs/api/class-websocketroute

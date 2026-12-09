@@ -1,0 +1,67 @@
+id: websocket-okhttp
+step: protocols
+group: websocket
+name: WebSocket (OkHttp)
+summary:
+  en: >-
+    Recommended for WebSocket. OkHttp 4.12.0's WebSocket client wrapped in a WsClient that queues incoming messages for
+    assertions, plus a generated in-process echo server, so the smoke test opens a real socket without a backend.
+  uk: >-
+    Рекомендовано для WebSocket. WebSocket-клієнт OkHttp 4.12.0, обгорнутий у WsClient, що складає вхідні повідомлення в
+    чергу для перевірок, і згенерований in-process echo-сервер, тож smoke-тест відкриває справжній сокет без бекенду.
+details:
+  en: >-
+    Why chosen: OkHttp is a small, widely used Apache-2.0 HTTP client with a mature WebSocket implementation (ping
+    intervals, close codes, TLS), and the catalog already uses it as an API client, so the version and the Kotlin pins
+    are shared. What is generated: OkHttpWsClient (connect, send text, await the next message with a timeout, close with
+    a code), WebSocketEchoServer (a minimal RFC 6455 server on 127.0.0.1 and a free port: text and binary frames, ping,
+    close; no extensions or TLS) and OkHttpWebSocketProtocolTest. When not: you prefer the Jakarta WebSocket API
+    (choose Tyrus), or the socket is opened by a web page under Playwright (choose Playwright WebSocket routing).
+  uk: >-
+    Чому обирають: OkHttp — невеликий поширений HTTP-клієнт під Apache-2.0 зі зрілою реалізацією WebSocket (інтервали
+    ping, коди закриття, TLS), і каталог уже використовує його як API-клієнт, тож версія та фіксації Kotlin спільні. Що
+    генерується: OkHttpWsClient (підключення, надсилання тексту, очікування наступного повідомлення з тайм-аутом,
+    закриття з кодом), WebSocketEchoServer (мінімальний RFC 6455-сервер на 127.0.0.1 і вільному порту: текстові й
+    бінарні кадри, ping, close; без розширень і TLS) і OkHttpWebSocketProtocolTest. Коли не підходить: вам ближчий
+    Jakarta WebSocket API (оберіть Tyrus), або сокет відкриває вебсторінка під Playwright (оберіть маршрутизацію
+    WebSocket у Playwright).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 4.12.0
+    artifacts:
+      - groupId: com.squareup.okhttp3
+        artifactId: okhttp
+        scope: compile
+      # The Kotlin pins of the okhttp and retrofit API options (written once).
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains.kotlin
+        artifactId: kotlin-stdlib-jdk8
+        version: 2.3.21
+        scope: compile
+        managedOnly: true
+      - groupId: org.jetbrains
+        artifactId: annotations
+        version: 26.1.0
+        scope: compile
+        managedOnly: true
+templates:
+  - ws-echo
+  - protocols-ws-okhttp
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml
+  - https://square.github.io/okhttp/
+  - https://www.rfc-editor.org/rfc/rfc6455
+docsUrl: https://square.github.io/okhttp/
+githubRepo: lysine-dev/okhttp

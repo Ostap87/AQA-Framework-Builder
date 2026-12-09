@@ -1,0 +1,62 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.websocket.TyrusWsClient;
+import {{project.basePackage}}.websocket.WebSocketEchoServer;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * A WebSocket conversation through the Jakarta WebSocket API (Tyrus) with the in-process echo server; connect
+ * {@link TyrusWsClient} to the URI of your service to test it instead.
+ */
+{{#if has.testng}}
+public class TyrusWebSocketProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("WebSocket over Jakarta WebSocket (Tyrus)")
+class TyrusWebSocketProtocolTest extends BaseTest {
+{{/if}}
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "receives the echo of every message in order")
+    public void receivesEchoInOrder() throws Exception {
+{{else}}
+    @Test
+    @DisplayName("receives the echo of every message in order")
+    void receivesEchoInOrder() throws Exception {
+{{/if}}
+        try (WebSocketEchoServer server = WebSocketEchoServer.start();
+                TyrusWsClient client = TyrusWsClient.connect(server.uri())) {
+            client.send("first");
+            client.send("second");
+
+{{#if has.testng}}
+            assertEquals(client.nextMessage(TIMEOUT), "first");
+            assertEquals(client.nextMessage(TIMEOUT), "second");
+{{else}}
+            assertEquals("first", client.nextMessage(TIMEOUT));
+            assertEquals("second", client.nextMessage(TIMEOUT));
+{{/if}}
+        }
+    }
+}
+{{/if}}
+{{/unless}}

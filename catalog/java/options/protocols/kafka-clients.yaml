@@ -1,0 +1,70 @@
+id: kafka-clients
+step: protocols
+group: messaging
+name: Apache Kafka (kafka-clients)
+summary:
+  en: >-
+    Recommended for Kafka. The official kafka-clients 4.4.0 with a KafkaClients helper (producer and consumer settings,
+    poll until a record arrives), a smoke test on MockProducer and MockConsumer, and a real-broker test through
+    Testcontainers in the docker group.
+  uk: >-
+    Рекомендовано для Kafka. Офіційний kafka-clients 4.4.0 з помічником KafkaClients (налаштування producer і consumer,
+    опитування до появи запису), smoke-тест на MockProducer і MockConsumer та тест зі справжнім брокером через
+    Testcontainers у групі docker.
+details:
+  en: >-
+    Why chosen: kafka-clients is the client every other Kafka library builds on (Apache-2.0); it ships MockProducer and
+    MockConsumer, so serialization, keys, headers and the consume loop are checked in smoke without a broker. What is
+    generated: messaging/KafkaClients (string producer and consumer properties for a bootstrap server, send and wait,
+    poll with Awaitility until a matching record arrives), KafkaProtocolTest (smoke, mocks) and KafkaContainerTest
+    (docker group: starts apache/kafka:4.4.0 with testcontainers-kafka 2.0.5, produces and consumes a record; skipped
+    without Docker and run by -Pdocker). Awaitility is added automatically. Spring Kafka is not offered (the generated
+    projects have no Spring Boot). When not: the product uses another broker, or only REST/WebSocket APIs.
+  uk: >-
+    Чому обирають: kafka-clients — клієнт, на якому будуються всі інші Kafka-бібліотеки (Apache-2.0); він має
+    MockProducer і MockConsumer, тож серіалізацію, ключі, заголовки й цикл читання перевіряють у smoke без брокера. Що
+    генерується: messaging/KafkaClients (властивості string-producer і consumer для bootstrap-сервера, надсилання з
+    очікуванням, опитування з Awaitility до появи потрібного запису), KafkaProtocolTest (smoke, моки) і
+    KafkaContainerTest (група docker: запускає apache/kafka:4.4.0 через testcontainers-kafka 2.0.5, надсилає й читає
+    запис; пропускається без Docker і запускається через -Pdocker). Awaitility додається автоматично. Spring Kafka не
+    пропонується (згенеровані проєкти не мають Spring Boot). Коли не підходить: продукт використовує інший брокер або
+    лише REST/WebSocket API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+autoInclude:
+  - awaitility
+versions:
+  - label: current
+    version: 4.4.0
+    artifacts:
+      - groupId: org.apache.kafka
+        artifactId: kafka-clients
+        scope: compile
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers-kafka
+        version: 2.0.5
+        scope: test
+      # kafka-clients and testcontainers bring different slf4j-api versions; the catalog-wide pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - protocols-kafka
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/4.4.0/kafka-clients-4.4.0.pom
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-kafka/maven-metadata.xml
+  - https://hub.docker.com/r/apache/kafka/tags
+  - https://kafka.apache.org/documentation/#producerapi
+docsUrl: https://kafka.apache.org/documentation/
+githubRepo: apache/kafka

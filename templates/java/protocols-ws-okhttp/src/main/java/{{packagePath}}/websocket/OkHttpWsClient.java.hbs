@@ -1,0 +1,87 @@
+package {{project.basePackage}}.websocket;
+
+import java.time.Duration;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
+/**
+ * A WebSocket client for tests on OkHttp: every text message the server sends is queued, and the test takes them with
+ * {@link #nextMessage(Duration)} in order. Errors of the connection are rethrown by the next call.
+ */
+public final class OkHttpWsClient implements AutoCloseable {
+
+    private final OkHttpClient http;
+    private final WebSocket socket;
+    private final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+    private final CountDownLatch opened = new CountDownLatch(1);
+    private volatile Throwable failure;
+
+    private OkHttpWsClient(OkHttpClient http, String url) {
+        this.http = http;
+        this.socket = http.newWebSocket(new Request.Builder().url(url).build(), new WebSocketListener() {
+            @Override
+            public void onOpen(WebSocket webSocket, Response response) {
+                opened.countDown();
+            }
+
+            @Override
+            public void onMessage(WebSocket webSocket, String text) {
+                messages.add(text);
+            }
+
+            @Override
+            public void onFailure(WebSocket webSocket, Throwable error, Response response) {
+                failure = error;
+                opened.countDown();
+            }
+        });
+    }
+
+    /** Opens a connection to {@code url} (ws:// or wss://) and waits until the handshake is done. */
+    public static OkHttpWsClient connect(String url, Duration timeout) throws InterruptedException {
+        OkHttpWsClient client = new OkHttpWsClient(new OkHttpClient.Builder().pingInterval(Duration.ofSeconds(20)).build(), url);
+        if (!client.opened.await(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            client.close();
+            throw new IllegalStateException("No WebSocket handshake with " + url + " within " + timeout);
+        }
+        client.throwIfFailed();
+        return client;
+    }
+
+    /** Sends a text message; false when the connection is closing or closed. */
+    public boolean send(String text) {
+        throwIfFailed();
+        return socket.send(text);
+    }
+
+    /** The next text message from the server; fails when none arrives within {@code timeout}. */
+    public String nextMessage(Duration timeout) throws InterruptedException {
+        String message = messages.poll(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        throwIfFailed();
+        if (message == null) {
+            throw new IllegalStateException("No WebSocket message within " + timeout);
+        }
+        return message;
+    }
+
+    @Override
+    public void close() {
+        socket.close(1000, "done");
+        http.dispatcher().executorService().shutdown();
+        http.connectionPool().evictAll();
+    }
+
+    private void throwIfFailed() {
+        Throwable error = failure;
+        if (error != null) {
+            throw new IllegalStateException("The WebSocket connection failed", error);
+        }
+    }
+}

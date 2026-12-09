@@ -238,9 +238,13 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
 function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: string[]): boolean {
   if (resolved.structure === 'single') return true;
   const byId = new Map(resolved.options.map((o) => [o.option.id, o.option]));
-  if (!owners.every((id) => byId.get(id)?.module === 'db')) return true;
-  const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === 'tests-db');
-  return own.length === 0 || own.includes(module);
+  // The same rule for the protocol options (plan 3i): their Testcontainers broker modules belong to tests-protocols.
+  for (const kind of ['db', 'protocols'] as const) {
+    if (!owners.every((id) => byId.get(id)?.module === kind)) continue;
+    const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === `tests-${kind}`);
+    return own.length === 0 || own.includes(module);
+  }
+  return true;
 }
 
 function dependency(a: MavenArtifact, extra: { version?: string; exclusions?: MavenArtifact['exclusions'] } = {}): XmlNode {

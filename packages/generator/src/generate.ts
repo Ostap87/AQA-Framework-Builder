@@ -60,7 +60,7 @@ interface Placement {
 }
 
 // Option module kinds that have their own library module (framework-<kind>) and tests module (<kind>-tests).
-const LIBRARY_KINDS = new Set<ModuleNode['kind']>(['ui', 'api', 'db', 'mobile', 'hardware']);
+const LIBRARY_KINDS = new Set<ModuleNode['kind']>(['ui', 'api', 'db', 'mobile', 'hardware', 'protocols']);
 
 function placement(resolved: ResolvedProject): Placement {
   const root = resolved.modules;
@@ -103,6 +103,8 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   'tests-db': 'database tests',
   'tests-mobile': 'mobile tests: device-free smoke checks and device tests (profile mobile)',
   'tests-hardware': 'hardware tests: QAT procedures against the protocol simulators',
+  protocols: 'protocols library: gRPC, message formats, WebSocket and messaging clients',
+  'tests-protocols': 'protocol tests against in-process servers (docker group for brokers)',
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
 };
 
@@ -220,6 +222,20 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['snmp-snmp4j']) has['qatSnmp'] = true;
   if (has['serial-jserialcomm']) has['qatSerial'] = true;
   if (has['scpi-socket']) has['qatScpi'] = true;
+
+  // Other protocols step (plan 3i): any protocols option; aliases of the hyphenated option ids; code generated at build
+  // time (protoc for .proto files, avro-maven-plugin for .avsc schemas); tests that need Docker (the docker profile).
+  if (resolved.options.some(({ option }) => option.step === 'protocols')) has['protocols'] = true;
+  if (has['graphql-rest-assured']) has['graphqlRestAssured'] = true;
+  if (has['soap-rest-assured']) has['soapRestAssured'] = true;
+  if (has['grpc-java']) has['grpcJava'] = true;
+  if (has['protobuf-java']) has['protobufJava'] = true;
+  if (has['websocket-okhttp']) has['websocketOkhttp'] = true;
+  if (has['websocket-tyrus']) has['websocketTyrus'] = true;
+  if (has['playwright-websocket']) has['playwrightWebsocket'] = true;
+  if (has['kafka-clients']) has['kafkaClients'] = true;
+  if (has['protobuf-java'] || has['avro']) has['generatedCode'] = true;
+  if (has['testcontainers'] || has['kafka-clients'] || has['rabbitmq']) has['dockerTests'] = true;
 
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;

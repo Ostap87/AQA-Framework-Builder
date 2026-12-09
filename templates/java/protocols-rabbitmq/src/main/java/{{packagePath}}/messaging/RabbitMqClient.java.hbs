@@ -1,0 +1,58 @@
+package {{project.basePackage}}.messaging;
+
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+import com.rabbitmq.client.ConnectionFactory;
+import com.rabbitmq.client.GetResponse;
+import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.concurrent.TimeoutException;
+
+/**
+ * RabbitMQ for tests on the RabbitMQ Java client: a connection from an AMQP URI with short timeouts, publishing to a
+ * queue through the default exchange, and reading one message without a consumer thread.
+ */
+public final class RabbitMqClient {
+
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+
+    private RabbitMqClient() {
+    }
+
+    /** A factory for {@code amqp://user:password@host:port/vhost} (amqps:// for TLS) that gives up quickly. */
+    public static ConnectionFactory factory(String amqpUri) {
+        ConnectionFactory factory = new ConnectionFactory();
+        try {
+            factory.setUri(amqpUri);
+        } catch (URISyntaxException | GeneralSecurityException e) {
+            throw new IllegalArgumentException("Not a valid AMQP URI: " + amqpUri, e);
+        }
+        factory.setConnectionTimeout((int) CONNECT_TIMEOUT.toMillis());
+        factory.setHandshakeTimeout((int) CONNECT_TIMEOUT.toMillis());
+        factory.setAutomaticRecoveryEnabled(false);
+        return factory;
+    }
+
+    public static Connection connect(String amqpUri) throws IOException, TimeoutException {
+        return factory(amqpUri).newConnection("tests");
+    }
+
+    /** Declares a non-durable queue that is deleted when the connection closes. */
+    public static void declareTemporaryQueue(Channel channel, String queue) throws IOException {
+        channel.queueDeclare(queue, false, false, true, null);
+    }
+
+    public static void publish(Channel channel, String queue, String body) throws IOException {
+        channel.basicPublish("", queue, null, body.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Takes one message from the queue and acknowledges it; empty when the queue is empty. */
+    public static Optional<String> getOne(Channel channel, String queue) throws IOException {
+        GetResponse response = channel.basicGet(queue, true);
+        return response == null ? Optional.empty() : Optional.of(new String(response.getBody(), StandardCharsets.UTF_8));
+    }
+}

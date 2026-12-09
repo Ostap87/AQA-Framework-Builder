@@ -18,6 +18,7 @@ const SLICE_IDS = [
   'appium-ios',
   'aspectj',
   'assertj',
+  'avro',
   'awaitility',
   'aws-sdk',
   'azure-pipelines',
@@ -62,7 +63,9 @@ const SLICE_IDS = [
   'gitlab',
   'gitlab-ci',
   'google-cloud',
+  'graphql-rest-assured',
   'greenmail',
+  'grpc-java',
   'gson',
   'guava',
   'guice',
@@ -90,6 +93,7 @@ const SLICE_IDS = [
   'junit-pioneer',
   'junit5',
   'junit6',
+  'kafka-clients',
   'karate',
   'lettuce',
   'liquibase',
@@ -119,9 +123,12 @@ const SLICE_IDS = [
   'picocontainer',
   'playwright',
   'playwright-api',
+  'playwright-websocket',
   'pmd',
   'postgresql',
+  'protobuf-java',
   'qase',
+  'rabbitmq',
   'reflections',
   'renovate',
   'reportportal',
@@ -140,6 +147,7 @@ const SLICE_IDS = [
   'slf4j-logback',
   'smallrye-config',
   'snmp-snmp4j',
+  'soap-rest-assured',
   'sonar',
   'spotbugs',
   'spotless',
@@ -163,6 +171,8 @@ const SLICE_IDS = [
   'typesafe-config',
   'webdrivermanager',
   'webkit',
+  'websocket-okhttp',
+  'websocket-tyrus',
   'xray',
   'zephyr-scale',
 ];
@@ -173,7 +183,7 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   it('load in their order, each equal to its harness combo and valid with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const starters = catalog.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat', 'protocols']);
     for (const starter of starters) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({
@@ -193,7 +203,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 158 slice options', async () => {
+  it('contains exactly the 168 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -217,6 +227,7 @@ describe('real java catalog slice', () => {
       ['browsers', 'multi', false],
       ['mobile', 'multi', false],
       ['api', 'multi', false],
+      ['protocols', 'multi', false],
       ['db', 'multi', false],
       ['hardware', 'multi', false],
       ['assertions', 'multi', false],
@@ -231,7 +242,7 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.16');
+    expect(catalog.catalogVersion).toBe('2026.12.17');
     expect(catalog.language).toBe('java');
   });
 
@@ -286,9 +297,9 @@ describe('real java catalog slice', () => {
   it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
-      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7],
-      ['db', 8], ['hardware', 9], ['assertions', 10], ['data', 11], ['config', 12], ['logging', 13], ['reports', 14], ['utilities', 15],
-      ['tms', 16], ['patterns', 17], ['vcs', 18], ['ci', 19], ['quality', 20],
+      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7], ['protocols', 8],
+      ['db', 9], ['hardware', 10], ['assertions', 11], ['data', 12], ['config', 13], ['logging', 14], ['reports', 15], ['utilities', 16],
+      ['tms', 17], ['patterns', 18], ['vcs', 19], ['ci', 20], ['quality', 21],
     ]);
   });
 
@@ -419,8 +430,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation, Apple's XCUITest); not generated.
-      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory', 'XCUITest']);
+      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation, Apple's XCUITest, the RabbitMQ client's ConnectionFactory); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory', 'XCUITest', 'ConnectionFactory']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {

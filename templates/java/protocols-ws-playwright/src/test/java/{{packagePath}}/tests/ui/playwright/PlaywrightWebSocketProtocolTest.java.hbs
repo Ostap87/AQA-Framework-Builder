@@ -1,0 +1,63 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.playwright;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * The browser side of a WebSocket feature without its backend: page.routeWebSocket answers the socket the page opens.
+ * In a real test the page under test opens the socket; route its URL the same way, or call {@code connectToServer()}
+ * in the handler to forward the frames to the real server and inspect them.
+ */
+{{#if has.testng}}
+public class PlaywrightWebSocketProtocolTest extends PlaywrightTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("WebSocket in the browser (Playwright)")
+class PlaywrightWebSocketProtocolTest extends PlaywrightTest {
+{{/if}}
+
+    private static final String SOCKET_URL = "ws://ws.example.test/updates";
+
+    private static final String OPEN_SOCKET_AND_SEND = "message => new Promise((resolve, reject) => {"
+            + " const socket = new WebSocket('" + SOCKET_URL + "');"
+            + " socket.onopen = () => socket.send(message);"
+            + " socket.onmessage = event => { resolve(event.data); socket.close(); };"
+            + " socket.onerror = () => reject(new Error('WebSocket error'));"
+            + " })";
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the page receives the reply of the routed socket")
+    public void pageReceivesRoutedReply() {
+{{else}}
+    @Test
+    @DisplayName("the page receives the reply of the routed socket")
+    void pageReceivesRoutedReply() {
+{{/if}}
+        page.routeWebSocket(SOCKET_URL, socket -> socket.onMessage(frame -> socket.send("ack:" + frame.text())));
+        page.setContent("<p>WebSocket demo</p>");
+
+        Object reply = page.evaluate(OPEN_SOCKET_AND_SEND, "hello");
+
+{{#if has.testng}}
+        assertEquals(reply, "ack:hello");
+{{else}}
+        assertEquals("ack:hello", reply);
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

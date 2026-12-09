@@ -1,5 +1,22 @@
 # Plan 3i: Other Protocols and Formats Step (spec step 7) Implementation Plan
 
+> **Resume note (2026-12-09, WIP commit; remove before the PR).**
+> - Done: Tasks 1–5 code and docs: step `protocols` (order 8), 10 options, `catalogVersion` 2026.12.17, templates,
+>   generator flags, `protocols` starter, 6 harness combos (each PASSED alone on real JDKs), `generate-protocols.test.ts`,
+>   two-sided gRPC/Protobuf ↔ Google Cloud conflict, SpotBugs `exclude.xml.hbs`. `npm test` 1615/1615, typecheck clean,
+>   `app:e2e` 54/54. The 122 old combos regenerate with no diff apart from `catalogVersion`.
+>   Docs updated: this plan (rulings, self-review), the 3a roadmap, `decisions.md` step 7 status, `catalog-verification.md`, README.
+> - In progress: the full harness run (128 combos); it was stopped after 2 PASS because of a shutdown.
+> - Next: (1) run the full harness again (command in the 3a plan / plan 3h), target 0 FAIL / 0 SKIP. (2) Add to
+>   `docs/decisions.md` a "Повторна перевірка (2026-12-09, план 3i …)" block with the R-P1…R-P10 rulings and the harness
+>   counts, plus a "Відкладені відомі обмеження (план 3i)" section. (3) Update the `pom.ts` `testScopeFits` doc comment
+>   (it should mention protocols). (4) Remove this note, push, and open the PR "Plan 3i: other protocols and formats
+>   (step 7)". Then wait for CI, post a PR comment with the harness counts, and clean up `C:\Dev\fb-*-3i`,
+>   `C:\Dev\spike3i-*`, `C:\Dev\gen-all-3i.mjs`, `C:\Dev\pmp.jar` and `C:\Dev\metrics-3i.json`.
+> - Versions: grpc 1.86.0, protobuf 4.36.2 (protobuf-maven-plugin 5.1.13), avro 1.12.2, okhttp 4.12.0, tyrus 2.2.2,
+>   kafka-clients 4.4.0, amqp-client 5.38.0 (Netty excluded), testcontainers-kafka/rabbitmq 2.0.5.
+> - NOT VERIFIED: the Docker broker tests (only CI Linux runs them); Testcontainers previous (1.21.4) + Kafka at runtime.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add the optional step **Other protocols** of the spec (step 7): the user ticks only the protocols the product
@@ -98,20 +115,22 @@ commons-lang3 3.22.0 (Avro's commons-compress); slf4j-api 2.0.20 (Kafka, RabbitM
   and `MockConsumer`. RabbitMQ: the client configuration and a fast failure against a closed port (the client has no
   in-memory broker). Real brokers: `KafkaContainerTest` and `RabbitMqContainerTest` in the `docker` group / tag, skipped
   without Docker, excluded from the default and smoke runs and enabled by `-Pdocker` (the Testcontainers DB pattern).
-  The harness key `protocolTests` checks the smoke run executed at least that many `*ProtocolTest` classes. *Cost if
+  The harness key `protocolTests` checks the smoke run executed exactly that many `*ProtocolTest` classes. *Cost if
   wrong:* a broker-specific behaviour shows up only in the `docker` run.
 - **R-P6 — one protobuf line.** gRPC 1.86.0 is built against protobuf-java 3.25.9; the catalog pins 4.36.2 for runtime
   and `protoc`, because the generated code must match the runtime and 4.x is the maintained line (grpc-protobuf runs on
   4.x). gRPC auto-includes the Protobuf option. gRPC and Protobuf conflict with the Google Cloud option (its
-  libraries BOM manages its own gRPC/protobuf lines; `fixStep: utilities`). *Cost if wrong:* a refused combination.
+  libraries BOM manages its own gRPC/protobuf lines); the constraint is declared on both sides (`fixStep: utilities` on
+  the protocol options, `fixStep: protocols` on Google Cloud), so whichever is chosen second shows as disabled. *Cost if wrong:* a refused combination.
 - **R-P7 — RabbitMQ without Netty.** amqp-client 5.38.0 declares Netty 4.2.21 but uses it only after `useNettyIo()`; the
   catalog excludes `netty-transport`, `netty-codec` and `netty-handler`, so the client uses blocking socket IO and does
   not conflict with the Netty 4.1 (AWS/Google SDK) or 4.2.19 (Azure, HiveMQ, Milo) options. *Cost if wrong:* a user who
   calls `useNettyIo()` adds Netty back.
 - **R-P8 — Testcontainers modules without the BOM.** Kafka and RabbitMQ declare `testcontainers-kafka` /
   `testcontainers-rabbitmq` 2.0.5 directly (test scope) and do not require the Testcontainers DB option. With the DB
-  option's previous variant (BOM 1.21.4) the core is managed to 1.21.4 under the 2.0.5 module: compile-checked by a
-  harness combo; the Docker run of that mix is NOT VERIFIED. *Cost if wrong:* that mix fails at `-Pdocker` runtime.
+  option's previous variant (BOM 1.21.4) the core is managed to 1.21.4 under the 2.0.5 module: checked at pom
+  level by a generator unit test (the CLI and the harness cannot select a previous variant); compilation and the Docker
+  run of that mix are NOT VERIFIED. *Cost if wrong:* that mix fails at `-Pdocker` runtime.
 - **R-P9 — Avro trusted packages.** Avro 1.12 refuses to instantiate generated classes outside its trusted packages;
   the generated `AvroCodec.trust(package)` adds the project's generated package to `ClassSecurityValidator`.
 - **R-P10 — generated code and quality tools.** Generated classes live in `<basePackage>.generated.*`; the SpotBugs
@@ -134,23 +153,37 @@ commons-lang3 3.22.0 (Avro's commons-compress); slf4j-api 2.0.20 (Kafka, RabbitM
 
 ### Task 2: Catalog and engine
 - [x] Module kinds `protocols` / `tests-protocols` (test first).
-- [ ] Step `protocols`, ten options, metrics, starter `protocols`, `catalogVersion`.
+- [x] Step `protocols`, ten options, metrics, starter `protocols`, `catalogVersion`.
 
 ### Task 3: Generator and templates
-- [ ] `generate-protocols.test.ts` (fails first), flags, placement rule, templates, README section.
-- [ ] Regenerate the 122 old combos and diff.
+- [x] `generate-protocols.test.ts` (fails first), flags, placement rule, templates, README section.
+- [x] Regenerate the 122 old combos and diff.
 
 ### Task 4: Harness
-- [ ] Combos covering every option, JDK 17 and 25, single and multi, TestNG and JUnit, Cucumber, quality `verify`,
-  Testcontainers previous + Kafka; key `protocolTests`.
+- [x] Combos covering every option, JDK 17 and 25, single and multi, TestNG and JUnit, Cucumber, quality `verify`;
+  key `protocolTests`. (Testcontainers previous + Kafka: unit test only, see R-P8.)
 
 ### Task 5: App and docs
-- [ ] Wizard E2E (step, starter), roadmap, `docs/decisions.md`, README.
+- [x] Wizard E2E (step, starter), roadmap, `docs/decisions.md`, README.
 
 ## Self-review
 
-To be completed after execution.
+- Spec step 7 coverage: every ? variant ships; the non-? variants that ship are Avro, Tyrus, Playwright
+  `routeWebSocket`, Testcontainers Kafka/RabbitMQ. Deferred items and reasons are in R-P1; MQTT in R-P3.
+- Catalog purity: no option id in engine or generator logic; templates test `has.protocols`, `has.generatedCode`,
+  `has.dockerTests` and per-option flags.
+- Old selections: all 122 old combos regenerated and diffed against `main` ? 0 files added, 0 removed, 0 changed
+  apart from `catalogVersion`.
+- Disabled states: every conflict has en/uk reasons and a `fixStep`; gRPC/Protobuf ? Google Cloud is two-sided.
 
 ## Execution notes
 
-To be completed after execution.
+- New harness combos (all PASS on real JDKs, no Docker): `protocols-junit6-multi` (JDK 21, starter combo),
+  `protocols-web-testng-java17-single`, `protocols-quality-java25-single` (`verify`),
+  `protocols-cucumber-db-junit6-multi`, `protocols-all-no-examples-junit5-java17-multi` (all ten options, no
+  examples), `protocols-grpc-web-testng-java25-multi`.
+- Fixes found by the harness: RabbitMQ's container test needs Awaitility (`autoInclude`); SpotBugs flagged the
+  generated protobuf/Avro classes, so its exclude file became a template that skips `*.generated.*`.
+- The wizard E2E found the one-sided gRPC ? Google Cloud conflict; the reverse constraint was added to Google Cloud.
+- NOT VERIFIED locally: the `docker` runs (`KafkaContainerTest`, `RabbitMqContainerTest`) ? only CI Linux with
+  `HARNESS_DOCKER=1` runs them; the Testcontainers previous variant + Kafka/RabbitMQ at runtime.

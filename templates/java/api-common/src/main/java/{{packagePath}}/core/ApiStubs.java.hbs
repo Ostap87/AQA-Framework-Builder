@@ -2,8 +2,17 @@
 package {{project.basePackage}}.core;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+{{#if has.graphqlRestAssured}}
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+{{/if}}
 import static com.github.tomakehurst.wiremock.client.WireMock.delete;
+{{#if has.soapRestAssured}}
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+{{/if}}
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
+{{#if has.graphqlRestAssured}}
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+{{/if}}
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -76,6 +85,23 @@ public final class ApiStubs implements AutoCloseable {
                         .withBody(echoIdBody())
                         .withTransformers("response-template")));
         server.stubFor(delete(urlPathMatching("/api/users/[^/]+")).willReturn(aResponse().withStatus(204)));
+{{#if has.graphqlRestAssured}}
+        // GraphQL: the user query of graphql/user.graphql.
+        server.stubFor(post(urlEqualTo("/graphql"))
+                .withRequestBody(matchingJsonPath("$.query", containing("user(id: $id)")))
+                .willReturn(okJson("{\"data\": {\"user\": {\"id\": \"1\", \"username\": \"demo-user\"}}}")));
+{{/if}}
+{{#if has.soapRestAssured}}
+        // SOAP: the Add operation of wsdl/calculator.wsdl, answered for 2 + 3.
+        server.stubFor(post(urlEqualTo("/soap/calculator"))
+                .withHeader("SOAPAction", equalTo("\"http://example.test/calculator/Add\""))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/xml; charset=UTF-8")
+                        .withBody("<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body>"
+                                + "<AddResponse xmlns=\"http://example.test/calculator\"><AddResult>5</AddResult></AddResponse>"
+                                + "</soap:Body></soap:Envelope>")));
+{{/if}}
     }
 }
 {{/if}}

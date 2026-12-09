@@ -1,0 +1,115 @@
+{{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the database container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols.docker;
+
+import static org.awaitility.Awaitility.await;
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.messaging.RabbitMqClient;
+import {{project.basePackage}}.tests.BaseTest;
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+import java.time.Duration;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
+
+/**
+ * Publishes and reads through a throwaway RabbitMQ broker that the class set-up starts and the class tear-down stops.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker -Denv=dev} runs it, and it is skipped when Docker is not available.
+ */
+{{#if has.testng}}
+public class RabbitMqContainerTest extends BaseTest {
+{{else}}
+@Tag("docker")
+@DisplayName("RabbitMQ (broker container)")
+class RabbitMqContainerTest extends BaseTest {
+{{/if}}
+
+    private static final String IMAGE = "rabbitmq:4.4.1-management-alpine";
+    private static final String QUEUE = "orders";
+
+{{#if has.testng}}
+    private RabbitMQContainer rabbit;
+
+    @BeforeClass(alwaysRun = true)
+    public void startBroker() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("Docker is not available");
+        }
+        rabbit = new RabbitMQContainer(IMAGE);
+        rabbit.start();
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void stopBroker() {
+        if (rabbit != null) {
+            rabbit.stop();
+        }
+    }
+
+    @Test(groups = "docker", description = "reads back the message that was published to the queue")
+    public void readsBackPublishedMessage() throws Exception {
+{{else}}
+    private static RabbitMQContainer rabbit;
+
+    @BeforeAll
+    static void startBroker() {
+        boolean available = DockerClientFactory.instance().isDockerAvailable();
+        Assumptions.assumeTrue(available, "Docker is not available");
+        rabbit = new RabbitMQContainer(IMAGE);
+        rabbit.start();
+    }
+
+    @AfterAll
+    static void stopBroker() {
+        if (rabbit != null) {
+            rabbit.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("reads back the message that was published to the queue")
+    void readsBackPublishedMessage() throws Exception {
+{{/if}}
+        try (Connection connection = RabbitMqClient.connect(rabbit.getAmqpUrl());
+                Channel channel = connection.createChannel()) {
+            RabbitMqClient.declareTemporaryQueue(channel, QUEUE);
+            RabbitMqClient.publish(channel, QUEUE, "placed");
+
+            AtomicReference<String> received = new AtomicReference<>();
+            await().pollInSameThread().atMost(Duration.ofSeconds(10)).until(() -> {
+                Optional<String> message = RabbitMqClient.getOne(channel, QUEUE);
+                message.ifPresent(received::set);
+                return message.isPresent();
+            });
+
+{{#if has.testng}}
+            assertEquals(received.get(), "placed");
+{{else}}
+            assertEquals("placed", received.get());
+{{/if}}
+        }
+    }
+}
+{{/if}}
+{{/unless}}
