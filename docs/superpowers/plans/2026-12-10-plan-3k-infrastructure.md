@@ -1,9 +1,5 @@
 # Plan 3k: Infrastructure Step (spec step 18) Implementation Plan
 
-> **Resume note (work in progress, remove at the end):** branch `plan/3k-infrastructure` (stacked on
-> `plan/3j-non-functional`). Check the task boxes below; the last unchecked task is the next one. Task 9: the full local harness runs on `242874e`; the decisions entry carries the placeholder `HARNESS_RESULT_3K` until its counts are in. Research is in
-> `docs/research/2026-12-10-plan-3k-infrastructure.md`.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add the optional step **Infrastructure** of the spec (step 18). The generated project gets:
@@ -139,7 +135,7 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
 - [x] **Task 7 — harness combos** (every option, JDK 17 and 25, single and multi-module, BDD / no examples, the
   container check on CI).
 - [x] **Task 8 — docs**: roadmap, decisions (uk), catalog verification, README.
-- [ ] **Task 9 — verification**: unit, typecheck, app E2E, full harness, PR, CI.
+- [x] **Task 9 — verification**: unit, typecheck, app E2E, full harness, PR, CI.
 
 ## Review focus
 
@@ -147,3 +143,34 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
 - No secret or real credential in any generated file; credentials only from environment variables.
 - Smoke never needs Docker, a grid, a farm or an identity provider.
 - The compose file is valid for every selection (`docker compose config` on CI) and the image runs the smoke tests.
+
+## Execution notes
+
+- New harness combos (all PASS on real JDKs): `infra-web-grid-keycloak-vault-junit6-single` (starter),
+  `infra-selenium-testmu-entra-vault-junit5-java25-single`, `infra-playwright-server-auth0-junit5-java25-multi`,
+  `infra-selenide-browserstack-okta-aws-testng-java17-multi`, `infra-cucumber-sauce-oidc-aws-junit6-single`,
+  `infra-no-examples-grid-keycloak-testng-multi`.
+- Fixes found by the harness: `NoClassDefFoundError: JsonSerializeAs` (R-P12); the AuthClient, Vault and AWS smoke
+  stubs kept state between tests on TestNG (one instance per class); the cloud browser test was renamed to
+  `BrowserFarmCloudTest` so that the `cloud` check counts it.
+- Re-generating the 135 older combos against `plan/3j-non-functional` found a trailing blank line in
+  `<env>.properties` (fixed; a generator test checks it); otherwise only the catalog version mark changed.
+- Review found the Ukrainian title and summary of the starter saved as question marks (restored; the real-catalog
+  test rejects `??`) and a `docker` key on the no-examples combo, which has no Docker test (removed).
+- The CI Docker run (Ubuntu) found that the Selenium test image failed its smoke run (`Chrome instance exited`):
+  Selenium Manager started the bare `/opt/google/chrome/chrome` instead of the image's launcher, which adds
+  `--no-sandbox`; the `Dockerfile` now sets `SE_BROWSER_PATH` (`/usr/bin/google-chrome`, Edge
+  `/usr/bin/microsoft-edge`). The harness Maven logs were not uploaded by CI (hidden `harness/.out`); the upload step
+  now sets `include-hidden-files`.
+- Full local harness (started on `242874e`, real JDKs 17/21/25, `HARNESS_REQUIRE_ALL=1`, no Docker): 140 PASS,
+  1 FAIL (`browsers-playwright-firefox-webkit-multi`, a Playwright 10 s timeout under load); its rerun PASS — 141 PASS,
+  0 SKIP, 0 FAIL. The later commits change only the starter text, docs, CI, the no-examples combo's `docker` key and
+  the Selenium `Dockerfile`, none of which the local run (without Docker) exercises. CI on `9b14ac4`: harness ubuntu
+  (with Docker; four `container` combos built and ran their smoke tests inside) and windows 141 PASS each.
+  `npm test` 1670 tests (one CLI test timed out at 5 s under load and passes alone; CI unit green), typecheck clean,
+  `app:e2e` 60/60.
+- NOT VERIFIED: Docker and Podman locally (no Docker; Podman never run); `docker compose --profile … up` of the grid,
+  Playwright server, Keycloak, Vault, Kafka, RabbitMQ and SonarQube services (only `docker compose config` and the
+  Testcontainers `*ContainerTest`s on CI); the cloud farms, Entra ID, Okta, Auth0, generic OIDC and AWS Secrets Manager
+  against real accounts (the `cloud` tests are compiled, reported and skipped without credentials); the Firefox and
+  Edge test images (CI builds only Chrome and Playwright images); ARM hosts (Selenium images are amd64 only).
