@@ -1,8 +1,5 @@
 # Plan 3j: Non-functional Testing Step (spec step 15) Implementation Plan
 
-> **RESUME NOTE (remove when done):** work in progress on branch `plan/3j-non-functional` (stacked on
-> `plan/3i-protocols`, PR #21). Check the task boxes below; the next unchecked task is where to continue.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add the optional step **Non-functional testing** of the spec (step 15). The user ticks only the kinds of
@@ -133,21 +130,21 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
 
 ## Tasks
 
-- [ ] **Task 1 — research and plan** (this document, research doc).
-- [ ] **Task 2 — engine:** module kind `tests-nonfunctional`, module `nonfunctional-tests`, schema enum; tests.
-- [ ] **Task 3 — catalog:** step YAML and order shifts, seven option YAMLs (en/uk), metrics, catalog version; CLI and
+- [x] **Task 1 — research and plan** (this document, research doc).
+- [x] **Task 2 — engine:** module kind `tests-nonfunctional`, module `nonfunctional-tests`, schema enum; tests.
+- [x] **Task 3 — catalog:** step YAML and order shifts, seven option YAMLs (en/uk), metrics, catalog version; CLI and
   generator catalog tests.
-- [ ] **Task 4 — generator:** flags, `excludedGroups`, `nonfunctionalRuns`, `testScopeFits`, module note; tests first
+- [x] **Task 4 — generator:** flags, `excludedGroups`, `nonfunctionalRuns`, `testScopeFits`, module note; tests first
   (`generate-nonfunctional.test.ts`).
-- [ ] **Task 5 — templates:** shared `nonfunctional`, `nf-a11y`, `nf-visual`, `nf-gatling`, `nf-zap`,
+- [x] **Task 5 — templates:** shared `nonfunctional`, `nf-a11y`, `nf-visual`, `nf-gatling`, `nf-zap`,
   `nf-dependency-check`, `nf-toxiproxy`; README section; CI jobs in seven CIs.
-- [ ] **Task 6 — quick check** of generated projects (`mvnw verify` / `-Psmoke`, `-Pa11y`, `-Pvisual`, `-Pperf`,
+- [x] **Task 6 — quick check** of generated projects (`mvnw verify` / `-Psmoke`, `-Pa11y`, `-Pvisual`, `-Pperf`,
   `-Psecurity -Ddependency-check.skip=true`) on JDK 17/21/25.
-- [ ] **Task 7 — harness:** expect keys `a11y`, `visual`, `perf`, `security`; new combos; regenerate the old combos and
+- [x] **Task 7 — harness:** expect keys `a11y`, `visual`, `perf`, `security`; new combos; regenerate the old combos and
   diff against `plan/3i-protocols`.
-- [ ] **Task 8 — app:** wizard step e2e; browser ZIP = CLI ZIP.
-- [ ] **Task 9 — docs:** roadmap entry, `decisions.md`, `catalog-verification.md`, README.
-- [ ] **Task 10 — verification:** `npm test`, `npm run typecheck`, `npm run app:e2e`, full harness; PR stacked on #21.
+- [x] **Task 8 — app:** wizard step e2e; browser ZIP = CLI ZIP.
+- [x] **Task 9 — docs:** roadmap entry, `decisions.md`, `catalog-verification.md`, README.
+- [x] **Task 10 — verification:** `npm test`, `npm run typecheck`, `npm run app:e2e`, full harness; PR stacked on #21.
 
 ## Review focus
 
@@ -155,3 +152,22 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
 - Profiles are not duplicated in a single-module POM (perf: root fragment vs tests fragment).
 - Smoke-level a11y/visual checks are not excluded by `excludedGroups`; the full scans are.
 - Docker tests are skipped (not failed) without Docker, for JUnit and TestNG.
+
+## Execution notes
+
+- New harness combos (all PASS on real JDKs): `nf-web-junit6-single` (starter), `nf-all-selenium-junit6-single`,
+  `nf-selenide-testng-java25-single`, `nf-playwright-testng-java17-multi`, `nf-no-examples-playwright-java17-single`,
+  `nf-api-junit5-java25-multi`, `nf-cucumber-selenium-junit6-multi`.
+- Fixes found by the harness: the class-count regex missed `AccessibilityTest`; a `ZapSecurityTest` line was longer
+  than 140 characters (Checkstyle); the `commons-lang3` conflict of axe-core Playwright (R-P13); two SLF4J providers
+  with Log4j 2 and Gatling (R-P11).
+- The TeamCity DSL compile found unescaped Kotlin `$` in the nightly script (R-P7).
+- The CI Docker run (Ubuntu) found the ZAP HTTP 502 startup wait and the harness security check of a project with
+  Dependency-Check only (R-P5); after the fix ZAP ran one security test in each of its three combos.
+- Full local harness (started on `0387e7b`, real JDKs 17/21/25, `HARNESS_REQUIRE_ALL=1`, no Docker): 134 PASS,
+  1 FAIL (`browsers-playwright-firefox-webkit-multi`, a Playwright 10 s timeout under load); a rerun of that combo
+  and all seven `nf-*` combos on `66fa2f3`: 8 PASS — 135 PASS, 0 SKIP, 0 FAIL. CI on `66fa2f3`: harness ubuntu (with
+  Docker) and windows 135 PASS each. `npm test` 1643 tests, typecheck clean, `app:e2e` 57/57.
+- NOT VERIFIED: ZAP and Toxiproxy locally (no Docker); Dependency-Check against the NVD feed; the nightly jobs on
+  their CI services (Jenkins only by generator tests); Gatling's official support of Netty 4.2.19; moving visual
+  baselines between machines.

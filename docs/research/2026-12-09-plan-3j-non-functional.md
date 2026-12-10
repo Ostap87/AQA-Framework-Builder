@@ -108,7 +108,8 @@ Each library alone converges in a minimal project. Next to the other catalog opt
 
 ## 5. Not verified
 
-* ZAP and Toxiproxy tests against a real Docker daemon (this machine has none; CI harness runs without
-  `HARNESS_DOCKER`). They compile and are reported as skipped. **NOT VERIFIED** end to end.
+* ZAP and Toxiproxy tests against a real Docker daemon on this machine (it has none). They compile and are reported as
+  skipped locally; the CI harness on Ubuntu runs them with `HARNESS_DOCKER=1` (passed on `66fa2f3`). Windows and other
+  Docker hosts are **NOT VERIFIED**.
 * Dependency-Check `aggregate` with a real NVD download (needs online NVD access, an API key and tens of minutes on
   the first run); the harness runs the `security` profile with `-Ddependency-check.skip=true`. **NOT VERIFIED.**
