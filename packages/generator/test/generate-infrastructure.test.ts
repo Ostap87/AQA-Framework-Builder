@@ -329,5 +329,7 @@ describe('Infrastructure step (plan 3k)', () => {
   it('an old selection gets no container file and no infrastructure code', () => {
     const tree = treeOf('multi', { web: ['playwright'] });
     expect([...tree.keys()].filter((p) => /Dockerfile|docker-compose|\.dockerignore|\/infra\/|RemoteBrowser|AuthClient|SecretStore/.test(p))).toEqual([]);
+    // The configuration file of an old selection ends as before: no blank line after its last key.
+    expect(text(treeOf('single', { web: ['selenium'] }), 'src/main/resources/config/dev.properties')).toMatch(/[^\n]\n$/);
   });
 });
