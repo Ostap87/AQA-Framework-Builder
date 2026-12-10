@@ -161,6 +161,8 @@ describe('Infrastructure step (plan 3k)', () => {
     const selenium = text(treeOf('single', { web: ['selenium'], infrastructure: ['docker'] }), 'Dockerfile');
     expect(selenium).toMatch(/^FROM selenium\/standalone-chrome:158\.0-chromedriver-158\.0-grid-4\.54\.0-20261124$/m);
     expect(selenium).toContain('COPY --from=eclipse-temurin:21.0.13.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk');
+    // The image's launcher adds --no-sandbox; Selenium Manager would otherwise start the bare binary, which exits.
+    expect(selenium).toMatch(/^ENV SE_BROWSER_PATH=\/usr\/bin\/google-chrome$/m);
   });
 
   it('compose has the services of the selection behind profiles', () => {

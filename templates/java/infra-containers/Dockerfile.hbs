@@ -8,8 +8,12 @@ FROM selenium/standalone-firefox:161.0-geckodriver-0.37.1-grid-4.54.0-20261124
 {{else}}
 {{#if (eq defaultBrowser 'edge')}}
 FROM selenium/standalone-edge:158.0-edgedriver-158.0-grid-4.54.0-20261124
+# Selenium Manager would pick the bare msedge binary; the image's launcher adds --no-sandbox, which Edge needs here.
+ENV SE_BROWSER_PATH=/usr/bin/microsoft-edge
 {{else}}
 FROM selenium/standalone-chrome:158.0-chromedriver-158.0-grid-4.54.0-20261124
+# Selenium Manager would pick the bare chrome binary; the image's launcher adds --no-sandbox, which Chrome needs here.
+ENV SE_BROWSER_PATH=/usr/bin/google-chrome
 {{/if}}
 {{/if}}
 COPY --from=eclipse-temurin:{{#if (eq javaVersion 17)}}17.0.21.1_2{{else}}{{#if (eq javaVersion 25)}}25.0.5.1_2{{else}}21.0.13.1_2{{/if}}{{/if}}-jdk-noble /opt/java/openjdk /opt/java/openjdk
