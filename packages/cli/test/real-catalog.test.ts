@@ -213,6 +213,8 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
       });
       const selection = { project: combo.project, structure: starter.structure, choices: starter.choices };
       expect(validateSelection(catalog, selection), starter.id).toEqual([]);
+      // A Ukrainian text saved through a non-UTF-8 shell turns into question marks.
+      expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
     }
   });
 });
