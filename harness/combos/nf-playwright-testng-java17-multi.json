@@ -53,6 +53,7 @@
     ]
   },
   "expect": {
+    "smokeTestsMin": 90,
     "docker": true,
     "a11y": true,
     "visual": true,

@@ -59,6 +59,7 @@
     ]
   },
   "expect": {
+    "smokeTestsMin": 28,
     "fullRunExceedsSmoke": true,
     "docker": true,
     "a11y": true,

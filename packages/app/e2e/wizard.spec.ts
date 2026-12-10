@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(9);
+  await expect(starters.getByRole('button')).toHaveCount(10);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');

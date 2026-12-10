@@ -59,6 +59,7 @@
     ]
   },
   "expect": {
+    "smokeTestsMin": 17,
     "verify": true
   }
 }

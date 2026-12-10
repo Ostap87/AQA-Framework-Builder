@@ -50,6 +50,7 @@
     ]
   },
   "expect": {
+    "smokeTestsMin": 44,
     "docker": true,
     "perf": true,
     "security": true

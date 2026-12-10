@@ -54,6 +54,7 @@
     ]
   },
   "expect": {
+    "smokeTestsMin": 28,
     "a11y": true,
     "visual": true,
     "perf": true
