@@ -1,7 +1,7 @@
 # Plan 3l: Domain Presets (spec step 19) Implementation Plan
 
 > **Resume note (remove when the plan is done):** branch `plan/3l-domain-presets` (stacked on `plan/3k-infrastructure`,
-> PR #23). Done: Task 1 (research, spike), Task 2 (engine), Task 3 (catalog + generator; industry-* combos PASS). Next: Task 4 (CLI).
+> PR #23). Done: Task 1 (research, spike), Task 2 (engine), Task 3 (catalog + generator; industry-* combos PASS), Task 4 (CLI, preset-* combos + parity test). Next: Task 5 (app), then Task 6.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -36,7 +36,7 @@ Playwright E2E, Maven harness.
 
 | Option | Artifacts | License |
 |---|---|---|
-| `hapi-fhir` | `ca.uhn.hapi.fhir:hapi-fhir-bom` (import), `hapi-fhir-base`, `hapi-fhir-structures-r4` **9.0.0** | Apache-2.0 (Saxon-HE MPL-2.0 transitive) |
+| `hapi-fhir` | `ca.uhn.hapi.fhir:hapi-fhir-base`, `hapi-fhir-structures-r4` **9.0.0** | Apache-2.0 (Saxon-HE MPL-2.0 transitive) |
 | `prowide-swift` | `com.prowidesoftware:pw-swift-core` **SRU2025-10.3.20** | Apache-2.0 |
 
 Pins (`managedOnly`): HAPI FHIR — opentelemetry-instrumentation-annotations 2.28.0, Jackson 3 databind/core 3.1.9,
@@ -104,15 +104,15 @@ commons-text 1.15.0, gson 2.15.0.
 - [x] Versions, licences, convergence on JDK 17 and 25 (HAPI FHIR, Prowide Core, jPOS).
 
 ### Task 2: Engine
-- [ ] Types, `applyPreset`, `presetRecommendations`, `UNKNOWN_PRESET`, catalog validation (tests first).
+- [x] Types, `applyPreset`, `presetRecommendations`, `UNKNOWN_PRESET`, catalog validation (tests first).
 
 ### Task 3: Catalog and generator
-- [ ] Preset schema and ten presets (en/uk), options `hapi-fhir` and `prowide-swift`, group `industry`,
+- [x] Preset schema and ten presets (en/uk), options `hapi-fhir` and `prowide-swift`, group `industry`,
   `catalogVersion` 2026.12.20.
-- [ ] Context `domain`, README "Domain notes", stamp key order, templates `protocols-fhir`, `protocols-swift`.
+- [x] Context `domain`, README "Domain notes", stamp key order, templates `protocols-fhir`, `protocols-swift`.
 
 ### Task 4: CLI
-- [ ] Load presets, keep `preset`, `--preset`, real-catalog tests (preset parity with harness combos).
+- [x] Load presets, keep `preset`, `--preset`, real-catalog tests (preset parity with harness combos).
 
 ### Task 5: App
 - [ ] Domain panel, 💡 badge, `presetAdded`, sanitize/persist/share/import, starters with a preset; E2E.

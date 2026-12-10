@@ -775,6 +775,55 @@ input[aria-invalid='true'] {
   color: var(--ok);
 }
 
+/* Domain preset (plan 3l) */
+.domain {
+  margin-bottom: var(--gap);
+  padding: var(--gap);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.domain h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+
+.domain label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.domain-summary {
+  margin: 0.5rem 0 0;
+}
+
+.domain-details {
+  margin-top: 0.5rem;
+}
+
+.domain-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+
+.domain-details h3 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.card-recommendation {
+  margin: 0.35rem 0 0;
+  padding-left: 0.5rem;
+  border-left: 3px solid var(--accent);
+}
+
+.badge-recommended {
+  border-color: var(--accent);
+}
+
 /* Option comparison */
 .compare {
   margin-bottom: var(--gap);

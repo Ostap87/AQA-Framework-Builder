@@ -148,10 +148,11 @@ describe('applyPreset (plan 3l)', () => {
 
     expect(finance.withdrawn).toEqual(['zap', 'playwright', 'fhir']);
     expect(finance.selection.preset).toBe('finance');
-    expect(finance.selection.choices).toEqual({ build: ['java-21'], tools: ['json-b', 'zap'], web: [] });
+    expect(finance.selection.choices).toEqual({ build: ['java-21'], tools: ['json-b', 'zap'] });
 
     const generic = applyPreset(catalog, finance.selection, null, finance.added);
-    expect(generic.selection).toEqual(base({ build: ['java-21'], tools: [], web: [] }));
+    // Withdrawing the last option of a step drops the step key, so the round trip gives back the original selection.
+    expect(generic.selection).toEqual(base());
     expect('preset' in generic.selection).toBe(false);
   });
 
@@ -169,7 +170,7 @@ describe('applyPreset (plan 3l)', () => {
     const generic = applyPreset(catalog, base({ build: ['java-21'], tools: ['zap'] }), null, ['fhir', 'zap']);
 
     expect(generic.withdrawn).toEqual(['zap']);
-    expect(generic.selection.choices['tools']).toEqual([]);
+    expect('tools' in generic.selection.choices).toBe(false);
   });
 
   it('throws for an unknown preset id', () => {

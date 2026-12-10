@@ -1,11 +1,14 @@
 import { useContext, useId } from 'react';
-import type { Selection, Starter } from '@fb/engine';
+import { applyPreset } from '@fb/engine';
+import type { Catalog, PresetApplication, Selection, Starter } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 
 export interface StartersPanelProps {
   starters: Starter[];
   selection: Selection;
   onApply: (starter: Starter) => void;
+  /** The selection applying `starter` gives (default: its own choices); marks the starter that matches the selection. */
+  resultOf?: (starter: Starter) => Pick<Selection, 'structure' | 'choices'>;
 }
 
 /**
@@ -25,8 +28,13 @@ export function applyStarter(selection: Selection, starter: Starter): Selection 
   return { project: selection.project, structure: starter.structure, choices };
 }
 
+/** `applyStarter`, then the current domain preset re-applied (plan 3l, R-P4); Generic stays Generic. */
+export function applyStarterWithDomain(catalog: Catalog, selection: Selection, starter: Starter): PresetApplication {
+  return applyPreset(catalog, applyStarter(selection, starter), selection.preset ?? null);
+}
+
 /** Preset selections on the first step: one button per starter, the one equal to the current selection marked. */
-export function StartersPanel({ starters, selection, onApply }: StartersPanelProps) {
+export function StartersPanel({ starters, selection, onApply, resultOf = (starter) => starter }: StartersPanelProps) {
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -38,7 +46,8 @@ export function StartersPanel({ starters, selection, onApply }: StartersPanelPro
       <p className="step-hint">{t('starters.hint')}</p>
       <ul className="starter-list">
         {starters.map((starter) => {
-          const matches = choicesKey(starter.structure, starter.choices) === current;
+          const result = resultOf(starter);
+          const matches = choicesKey(result.structure, result.choices) === current;
           return (
             <li key={starter.id} className={matches ? 'starter is-current' : 'starter'}>
               <button

@@ -1,5 +1,5 @@
-import { defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
-import type { Catalog, Lang, ProjectInfo, Selection } from '@fb/engine';
+import { applyPreset, defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
+import type { Catalog, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
 
 /**
  * `stepIndex` covers every catalog step (0..steps.length-1) plus a final `'project'` step at
@@ -10,6 +10,11 @@ export interface AppState {
   lang: Lang;
   stepIndex: number;
   touched: { artifactId: boolean; basePackage: boolean };
+  /**
+   * Options the domain preset added that the user has not toggled since (plan 3l, R-P4): choosing another domain or
+   * Generic withdraws them first. Empty for Generic and after a share link, an import or a restore.
+   */
+  presetAdded: OptionId[];
 }
 
 export const DEFAULT_PROJECT: ProjectInfo = {
@@ -42,6 +47,7 @@ export function initialState(catalog: Catalog): AppState {
     lang: DEFAULT_LANG,
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },
+    presetAdded: [],
   };
 }
 
@@ -57,7 +63,8 @@ export type Action =
   | { type: 'setStructure'; structure: Selection['structure'] }
   | { type: 'renameModule'; from: string; to: string }
   | { type: 'setLang'; lang: Lang }
-  | { type: 'replaceSelection'; selection: Selection }
+  /** presetAdded: what a domain preset added to selection (a starter re-applying the domain); default none. */
+  | { type: 'replaceSelection'; selection: Selection; presetAdded?: OptionId[] }
   /** Replaces the whole state (opening a share link in an open tab, restoring the state a link replaced). */
   | { type: 'replaceState'; state: AppState };
 
@@ -91,7 +98,22 @@ function toggleOption(catalog: Catalog, state: AppState, stepId: string, optionI
   const choices = { ...state.selection.choices };
   if (next.length === 0) delete choices[stepId];
   else choices[stepId] = next;
-  return { ...state, selection: { ...state.selection, choices } };
+  // A toggled option is the user's from now on: switching domains no longer withdraws it.
+  const presetAdded = state.presetAdded.filter((id) => id !== optionId);
+  return { ...state, presetAdded, selection: { ...state.selection, choices } };
+}
+
+/**
+ * Sets the domain preset (plan 3l, R-P4): withdraws what the previous domain added and the user has not touched, then
+ * applies `presetId` (`null`: Generic). The result's `added` / `skipped` / `withdrawn` feed the notice.
+ */
+export function choosePreset(
+  catalog: Catalog,
+  state: AppState,
+  presetId: string | null,
+): PresetApplication & { state: AppState } {
+  const result = applyPreset(catalog, state.selection, presetId, state.presetAdded);
+  return { ...result, state: { ...state, selection: result.selection, presetAdded: result.added } };
 }
 
 function renameModule(state: AppState, from: string, to: string): AppState {
@@ -128,6 +150,7 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
         return {
           ...state,
           selection: action.selection,
+          presetAdded: action.presetAdded ?? [],
           touched: {
             artifactId: p.artifactId !== deriveArtifactId(p.name),
             basePackage: p.basePackage !== derivePackage(p.groupId, p.artifactId),

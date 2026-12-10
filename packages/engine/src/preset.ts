@@ -26,8 +26,11 @@ export function findPreset(catalog: Catalog, id: string): Preset | undefined {
   return catalog.presets?.find((p) => p.id === id);
 }
 
+/** `choice` for `stepId`; an empty choice drops the step key (as the wizard does), so a withdrawal round-trips. */
 function withChoice(selection: Selection, stepId: string, choice: OptionId[]): Selection {
-  return { ...selection, choices: { ...selection.choices, [stepId]: choice } };
+  const choices = { ...selection.choices, [stepId]: choice };
+  if (choice.length === 0) delete choices[stepId];
+  return { ...selection, choices };
 }
 
 /**

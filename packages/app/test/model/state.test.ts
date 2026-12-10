@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { deriveArtifactId } from '@fb/engine';
 import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
-import { createReducer, DEFAULT_PROJECT, initialState } from '../../src/model/state.ts';
-import { smallCatalog } from './fixtures.ts';
+import { choosePreset, createReducer, DEFAULT_PROJECT, initialState } from '../../src/model/state.ts';
+import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 const reduce = createReducer(smallCatalog);
 
@@ -140,5 +140,52 @@ describe('other actions', () => {
     const s = reduce(s0, { type: 'replaceSelection', selection });
     expect(s.selection).toBe(selection);
     expect(s.touched).toEqual({ artifactId: true, basePackage: true });
+  });
+});
+
+describe('domain presets (plan 3l, R-P4)', () => {
+  const reducePresets = createReducer(presetCatalog);
+  const toggle = (state: ReturnType<typeof initialState>, stepId: string, optionId: string) =>
+    reducePresets(state, { type: 'toggleOption', stepId, optionId });
+
+  it('starts as Generic with nothing preset-added', () => {
+    expect(initialState(presetCatalog).presetAdded).toEqual([]);
+    expect('preset' in initialState(presetCatalog).selection).toBe(false);
+  });
+
+  it('choosing a domain adds its recommendations and remembers them as preset-added', () => {
+    const r = choosePreset(presetCatalog, initialState(presetCatalog), 'shop');
+    expect(r.added).toEqual(['playwright', 'slf4j']);
+    expect(r.state.selection.preset).toBe('shop');
+    expect(r.state.selection.choices).toEqual({ build: ['maven'], web: ['playwright'], logging: ['slf4j'] });
+    expect(r.state.presetAdded).toEqual(['playwright', 'slf4j']);
+  });
+
+  it('switching domains withdraws untouched preset options and keeps the ones the user toggled', () => {
+    let s = choosePreset(presetCatalog, initialState(presetCatalog), 'shop').state;
+    s = toggle(toggle(s, 'web', 'playwright'), 'web', 'playwright');
+    expect(s.presetAdded).toEqual(['slf4j']);
+
+    const r = choosePreset(presetCatalog, s, 'bank');
+    expect(r.withdrawn).toEqual(['slf4j']);
+    expect(r.state.selection.choices).toEqual({ build: ['maven'], web: ['playwright'], logging: ['log4j'] });
+    expect(r.state.selection.preset).toBe('bank');
+    expect(r.state.presetAdded).toEqual(['log4j']);
+  });
+
+  it('Generic withdraws the preset options and gives back the original selection', () => {
+    const start = initialState(presetCatalog);
+    const shop = choosePreset(presetCatalog, start, 'shop').state;
+    const generic = choosePreset(presetCatalog, shop, null);
+    expect(generic.state.selection).toEqual(start.selection);
+    expect(generic.state.presetAdded).toEqual([]);
+  });
+
+  it('replaceSelection forgets what the preset added unless it is given', () => {
+    const shop = choosePreset(presetCatalog, initialState(presetCatalog), 'shop').state;
+    expect(reducePresets(shop, { type: 'replaceSelection', selection: shop.selection }).presetAdded).toEqual([]);
+    expect(
+      reducePresets(shop, { type: 'replaceSelection', selection: shop.selection, presetAdded: ['slf4j'] }).presetAdded,
+    ).toEqual(['slf4j']);
   });
 });

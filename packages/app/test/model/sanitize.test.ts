@@ -3,7 +3,7 @@ import { DEFAULT_PROJECT } from '../../src/model/state.ts';
 import { sanitize } from '../../src/model/sanitize.ts';
 import { validateSelection } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
-import { option, smallCatalog } from './fixtures.ts';
+import { option, presetCatalog, smallCatalog } from './fixtures.ts';
 
 const sel = (over: Record<string, unknown>) => ({
   project: DEFAULT_PROJECT,
@@ -128,5 +128,23 @@ describe('sanitize', () => {
       expect(r.selection.choices['web']).toBeUndefined();
       expect(r.selection.choices['logging']).toBeUndefined();
     });
+  });
+});
+
+describe('sanitize: domain preset (plan 3l)', () => {
+  it('keeps a known preset as the domain label', () => {
+    const r = sanitize(presetCatalog, sel({ preset: 'shop' }) as never);
+    expect(r.selection.preset).toBe('shop');
+    expect(r.dropped).toEqual([]);
+  });
+
+  it('drops an unknown or malformed preset (Generic) and reports it', () => {
+    expect(sanitize(presetCatalog, sel({ preset: 'gone' }) as never)).toMatchObject({ dropped: ['preset/gone'] });
+    expect('preset' in sanitize(presetCatalog, sel({ preset: 'gone' }) as never).selection).toBe(false);
+    expect(sanitize(presetCatalog, sel({ preset: 7 }) as never).dropped).toEqual(['preset']);
+  });
+
+  it('a selection without a preset stays Generic', () => {
+    expect('preset' in sanitize(presetCatalog, sel({}) as never).selection).toBe(false);
   });
 });

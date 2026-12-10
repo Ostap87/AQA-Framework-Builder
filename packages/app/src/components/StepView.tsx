@@ -1,6 +1,6 @@
 import { useContext, useId } from 'react';
 import type { Ref } from 'react';
-import type { Catalog, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
+import type { Catalog, I18n, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
 import { OptionCard } from './OptionCard.tsx';
@@ -14,10 +14,13 @@ export interface StepViewProps {
   onToggle: (optionId: OptionId) => void;
   onGoToStep: (stepId: StepId) => void;
   stepTitle: (stepId: StepId) => string;
+  /** The 💡 recommendation of the chosen domain preset for an option, if any (plan 3l). */
+  recommendation?: (optionId: OptionId) => { domain: string; reason: I18n } | undefined;
 }
 
 /** A catalog step: heading, selection hint, the comparison disclosure, then one card per visible option. */
-export function StepView({ catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle }: StepViewProps) {
+export function StepView(props: StepViewProps) {
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -46,6 +49,7 @@ export function StepView({ catalog, step, chosen, states, headingRef, onToggle, 
         onGoToStep={onGoToStep}
         stepTitle={stepTitle}
         optionName={optionName}
+        recommendation={recommendation?.(option.id)}
       />
     );
   };

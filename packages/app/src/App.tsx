@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { evaluate, validateSelection } from '@fb/engine';
-import type { Catalog, Lang, SelectionIssue, Starter, StepId } from '@fb/engine';
+import type { Catalog, I18n, Lang, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { loadState, save } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import { openShareLink } from './model/share-open.ts';
-import { createReducer, initialState } from './model/state.ts';
+import { choosePreset, createReducer, initialState } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
+import { DomainPanel } from './components/DomainPanel.tsx';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { Notice } from './components/Notice.tsx';
 import { ProjectStep } from './components/ProjectStep.tsx';
-import { applyStarter, StartersPanel } from './components/StartersPanel.tsx';
+import { applyStarterWithDomain, StartersPanel } from './components/StartersPanel.tsx';
 import { StepNav } from './components/StepNav.tsx';
 import { StepView } from './components/StepView.tsx';
 import { TransferBar } from './components/TransferBar.tsx';
@@ -168,11 +169,56 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
     dispatch({ type: 'replaceState', state: { ...previous, lang } });
     setNotice({ lead: 'transfer.restored' });
   };
-  /** Replaces structure and choices with the starter's (project fields stay); the notice offers the old state back. */
+  /**
+   * Replaces structure and choices with the starter's (project fields stay) and re-applies the chosen domain; the
+   * notice offers the old state back.
+   */
   const applyStarterChoice = (starter: Starter) => {
-    dispatch({ type: 'replaceSelection', selection: applyStarter(selection, starter) });
+    const applied = applyStarterWithDomain(catalog, selection, starter);
+    dispatch({ type: 'replaceSelection', selection: applied.selection, presetAdded: applied.added });
     setNotice({ lead: 'starters.applied', detail: starter.title }, state);
   };
+  const starterResult = useMemo(() => {
+    const results = new Map<string, ReturnType<typeof applyStarterWithDomain>['selection']>();
+    return (starter: Starter) => {
+      const known = results.get(starter.id);
+      if (known !== undefined) return known;
+      const result = applyStarterWithDomain(catalog, selection, starter).selection;
+      results.set(starter.id, result);
+      return result;
+    };
+  }, [catalog, selection]);
+  const optionName = (id: OptionId) => catalog.options.find((o) => o.id === id)?.name ?? id;
+  /** Sets the domain preset (plan 3l); the notice lists what it pre-selected or withdrew and offers the old state back. */
+  const chooseDomain = (presetId: string | null) => {
+    const result = choosePreset(catalog, state, presetId);
+    dispatch({ type: 'replaceState', state: result.state });
+    const preset = catalog.presets?.find((p) => p.id === presetId);
+    // `withdrawn` lists the last added first; the notice names them in the order they were added.
+    const names = (ids: OptionId[]) => ids.map(optionName).join(', ');
+    const text = (l: Lang) =>
+      [
+        preset !== undefined ? `${preset.title[l]}.` : translate(l, 'domain.cleared'),
+        preset === undefined
+          ? ''
+          : result.added.length > 0
+            ? translate(l, 'domain.added', { names: names(result.added) })
+            : translate(l, 'domain.addedNone'),
+        result.withdrawn.length > 0 ? translate(l, 'domain.withdrawn', { names: names([...result.withdrawn].reverse()) }) : '',
+      ]
+        .filter((part) => part !== '')
+        .join(' ');
+    const detail: I18n = { en: text('en'), uk: text('uk') };
+    setNotice(preset !== undefined ? { lead: 'domain.applied', detail } : { detail }, state);
+  };
+  const recommendation = useMemo(() => {
+    const preset = catalog.presets?.find((p) => p.id === selection.preset);
+    const reasons = new Map((preset?.recommends ?? []).map((r) => [r.option, r.reason]));
+    return (optionId: OptionId) => {
+      const reason = reasons.get(optionId);
+      return preset !== undefined && reason !== undefined ? { domain: preset.title[lang], reason } : undefined;
+    };
+  }, [catalog, selection.preset, lang]);
   const navItems = [
     ...catalog.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
     { id: 'project', title: t('step.project') },
@@ -217,7 +263,15 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
             )}
           </Notice>
           {stepIndex === 0 && (
-            <StartersPanel starters={catalog.starters ?? []} selection={selection} onApply={applyStarterChoice} />
+            <>
+              <DomainPanel catalog={catalog} selection={selection} onChoose={chooseDomain} />
+              <StartersPanel
+                starters={catalog.starters ?? []}
+                selection={selection}
+                onApply={applyStarterChoice}
+                resultOf={starterResult}
+              />
+            </>
           )}
           {step !== undefined ? (
             <StepView
@@ -229,6 +283,7 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
               onToggle={(optionId) => dispatch({ type: 'toggleOption', stepId: step.id, optionId })}
               onGoToStep={goToStepId}
               stepTitle={stepTitle}
+              recommendation={recommendation}
             />
           ) : (
             <ProjectStep
