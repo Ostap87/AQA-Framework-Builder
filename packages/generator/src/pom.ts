@@ -291,6 +291,10 @@ function dependenciesSection(resolved: ResolvedProject, module: ModuleNode, frag
 }
 
 function dependencyManagement(resolved: ResolvedProject): XmlNode {
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  // A conditional exclusion (`ifSelected`) applies only when any of its options is selected.
+  const exclusions = (artifact: MavenArtifact): MavenArtifact['exclusions'] =>
+    artifact.exclusions?.filter((x) => x.ifSelected === undefined || x.ifSelected.some((id) => selected.has(id)));
   const placed = allArtifacts(resolved).filter((p) => !p.artifact.bomManaged && !p.artifact.plugin);
   const ordered = [...placed.filter((p) => p.artifact.scope === 'import'), ...placed.filter((p) => p.artifact.scope !== 'import')];
   return el('dependencyManagement', [
@@ -299,7 +303,7 @@ function dependencyManagement(resolved: ResolvedProject): XmlNode {
       ordered.map(({ resolved: r, artifact }) =>
         dependency(
           { ...artifact, scope: artifact.scope === 'import' ? 'import' : undefined },
-          { version: `\${${propertyName(r.option, artifact)}}`, exclusions: artifact.exclusions },
+          { version: `\${${propertyName(r.option, artifact)}}`, exclusions: exclusions(artifact) },
         ),
       ),
     ),

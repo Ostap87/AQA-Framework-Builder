@@ -185,6 +185,18 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [o] }))).toContain('ghost-req');
   });
 
+  it('reports unknown ids in a conditional exclusion (ifSelected) and accepts known ones', () => {
+    const artifact = (ifSelected: string[]) => ({
+      groupId: 'g',
+      artifactId: 'a',
+      exclusions: [{ groupId: 'x', artifactId: 'y', ifSelected }],
+    });
+    const ghost = option({ versions: [{ label: 'current', version: '21', artifacts: [artifact(['ghost-exclusion'])] }] });
+    expect(messages(catalog({ options: [ghost] }))).toContain('ghost-exclusion');
+    const ok = option({ versions: [{ label: 'current', version: '21', artifacts: [artifact(['java-21'])] }] });
+    expect(validateCatalog(catalog({ options: [ok] }), schemas)).toEqual([]);
+  });
+
   it('reports an option whose step is not in steps', () => {
     const o = option({ step: 'nowhere' });
     expect(messages(catalog({ options: [o] }))).toContain('nowhere');

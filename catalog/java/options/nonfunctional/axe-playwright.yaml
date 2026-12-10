@@ -58,14 +58,19 @@ versions:
         exclusions:
           - groupId: com.microsoft.playwright
             artifactId: playwright
-      # The binding brings jackson-databind 2.22.3, commons-io and commons-codec; the catalog's Jackson line and pins keep
-      # them converged with the other options (identical coordinates are written once).
+      # The binding brings jackson-databind 2.22.3, commons-io, commons-codec and (through commons-compress) commons-lang3;
+      # the catalog's Jackson line and pins keep them converged with the other options (identical coordinates are written once).
       - groupId: com.fasterxml.jackson
         artifactId: jackson-bom
         version: 2.21.9
         versionLine: "2.21"
         scope: import
         type: pom
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
       - groupId: commons-io
         artifactId: commons-io
         version: 2.22.0

@@ -190,7 +190,7 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   it('load in their order, each equal to its harness combo and valid with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const starters = catalog.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat', 'protocols']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat', 'protocols', 'web-nonfunctional']);
     for (const starter of starters) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({

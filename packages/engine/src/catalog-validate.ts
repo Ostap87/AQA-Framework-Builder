@@ -138,6 +138,11 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const id of autoIncludeRefs(option)) unknownOption(option, 'autoInclude', id);
     for (const v of option.versions ?? []) {
       for (const id of v.requiresAnyOf ?? []) unknownOption(option, 'versions[].requiresAnyOf', id);
+      for (const a of v.artifacts ?? []) {
+        for (const x of a.exclusions ?? []) {
+          for (const id of x.ifSelected ?? []) unknownOption(option, 'versions[].artifacts[].exclusions[].ifSelected', id);
+        }
+      }
     }
     if (!(option.versions ?? []).some((v) => v.label === 'current')) {
       issues.push({ optionId: option.id, message: `no version labelled 'current'` });

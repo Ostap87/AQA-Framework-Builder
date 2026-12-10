@@ -201,15 +201,22 @@ describe('Non-functional testing step (plan 3j)', () => {
     expect(text(testng, `${TEST}/tests/resilience/ToxiproxyResilienceTest.java`)).toContain('groups = "docker"');
   });
 
-  it('Gatling: a simulation with assertions, and a quiet Logback configuration unless Logback is chosen', () => {
-    const tree = treeOf('single', { logging: ['log4j2'], nonfunctional: ['gatling'] });
-    const simulation = text(tree, `${TEST}/tests/perf/DemoSutSimulation.java`);
+  it('Gatling: a simulation with assertions; Gatling logs through the chosen backend, else through its own quiet Logback', () => {
+    const gatlingEntry = (tree: FileTree) => /<artifactId>gatling-charts-highcharts<\/artifactId>[\s\S]*?<\/dependency>/.exec(text(tree, 'pom.xml'))?.[0] ?? '';
+    const log4j2 = treeOf('single', { logging: ['log4j2'], nonfunctional: ['gatling'] });
+    const simulation = text(log4j2, `${TEST}/tests/perf/DemoSutSimulation.java`);
     expect(simulation).toContain('extends Simulation');
     expect(simulation).toContain('constantUsersPerSec');
     expect(simulation).toContain('percentile(95');
-    expect(text(tree, 'src/test/resources/logback-test.xml')).toContain('io.gatling');
+    // With Log4j 2 Gatling's Logback is excluded (one SLF4J provider), and no Logback configuration is generated.
+    expect(gatlingEntry(log4j2)).toContain('<artifactId>logback-classic</artifactId>');
+    expect(log4j2.has('src/test/resources/logback-test.xml')).toBe(false);
     const logback = treeOf('single', { logging: ['slf4j-logback'], nonfunctional: ['gatling'] });
+    expect(gatlingEntry(logback)).not.toContain('<exclusions>');
     expect(text(logback, 'src/test/resources/logback-test.xml')).not.toContain('io.gatling');
+    const none = treeOf('single', { logging: [], nonfunctional: ['gatling'] });
+    expect(gatlingEntry(none)).not.toContain('<exclusions>');
+    expect(text(none, 'src/test/resources/logback-test.xml')).toContain('io.gatling');
   });
 
   it('with Cucumber the helpers, the simulation and the profiles are generated, the example tests are not', () => {
