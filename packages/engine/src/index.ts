@@ -9,4 +9,5 @@ export * from './selection-file.ts';
 export * from './complexity.ts';
 export * from './staleness.ts';
 export * from './build-time.ts';
+export * from './preset.ts';
 export { autoIncludeRefs } from './auto-include.ts';

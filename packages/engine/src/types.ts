@@ -203,6 +203,30 @@ export interface Starter {
   choices: Record<StepId, OptionId[]>;
 }
 
+/** One option a domain preset recommends (plan 3l), with the reason shown on its 💡 badge and in the README. */
+export interface PresetRecommendation {
+  option: OptionId;
+  reason: I18n;
+  /** `false`: recommended (💡) but never pre-selected. Paid and restrictive options are never pre-selected anyway. */
+  preselect?: boolean;
+}
+
+/**
+ * A domain preset (`catalog/<language>/presets/*.yaml`, plan 3l): it pre-selects the options it recommends (see
+ * `applyPreset`) and adds its notes to the generated README. "Generic" is the absence of a preset.
+ */
+export interface Preset {
+  id: string;
+  order: number;
+  title: I18n;
+  summary: I18n;
+  /** Domain notes for the README and the wizard: standards, tools that are not options, caveats. */
+  notes: I18n[];
+  recommends: PresetRecommendation[];
+  /** The harness combo that equals the preset applied to the default selection (with the combo's JDK and structure). */
+  harnessCombo: string;
+}
+
 export interface Catalog {
   catalogVersion: string;
   language: 'java';
@@ -210,6 +234,8 @@ export interface Catalog {
   options: Option[];
   /** Preset selections, in `order`. Absent in catalogs without a `starters` folder. */
   starters?: Starter[];
+  /** Domain presets, in `order`. Absent in catalogs without a `presets` folder. */
+  presets?: Preset[];
   /** GitHub metrics of the options' `githubRepo`s (`metrics.json`). Absent when the catalog has none. */
   metrics?: CatalogMetrics;
   /** Approximate build time per complexity level (`build-time.json`). Absent when the catalog has none. */
@@ -232,6 +258,8 @@ export interface Selection {
   structure: 'single' | 'multi';
   choices: Record<StepId, OptionId[]>;
   moduleRenames?: Record<string, string>;
+  /** The domain preset id (plan 3l); absent for Generic. It labels the domain, it does not add options by itself. */
+  preset?: string;
 }
 
 export interface ResolvedOption {

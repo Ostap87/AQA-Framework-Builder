@@ -1,7 +1,7 @@
 # Plan 3l: Domain Presets (spec step 19) Implementation Plan
 
 > **Resume note (remove when the plan is done):** branch `plan/3l-domain-presets` (stacked on `plan/3k-infrastructure`,
-> PR #23). Done: Task 1 (research, spike). Next: Task 2 (engine).
+> PR #23). Done: Task 1 (research, spike), Task 2 (engine). Next: Task 3 (catalog + generator).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 

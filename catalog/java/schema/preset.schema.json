@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/preset.schema.json",
+  "title": "Catalog domain preset (plan 3l)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "order", "title", "summary", "notes", "recommends", "harnessCombo"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "order": { "type": "integer", "minimum": 0 },
+    "title": { "$ref": "#/$defs/i18n" },
+    "summary": { "$ref": "#/$defs/i18n" },
+    "notes": {
+      "description": "Domain notes for the generated README and the wizard: standards, tools that are not options, caveats.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/i18n" }
+    },
+    "recommends": {
+      "description": "Recommended options in the order the preset applies them; the reason is shown on the option's badge.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["option", "reason"],
+        "properties": {
+          "option": { "type": "string", "minLength": 1 },
+          "reason": { "$ref": "#/$defs/i18n" },
+          "preselect": {
+            "description": "false: recommended but never pre-selected (paid and restrictive options never are anyway).",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "harnessCombo": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "type": "string", "minLength": 1 },
+        "uk": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}
