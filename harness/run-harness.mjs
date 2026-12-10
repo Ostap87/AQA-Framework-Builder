@@ -13,7 +13,7 @@
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
-//       "security": true, "cloud": true, "container": true }
+//       "security": true, "cloud": true, "container": true, "gitHook": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -45,11 +45,18 @@
 //   HARNESS_DOCKER it prints that the container check was skipped.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
+//   With `gitHook` (the gitleaks option, plan 5a), the generated init-git script (`init-git.ps1` on Windows, `init-git.sh`
+//   elsewhere) must create the first commit with core.hooksPath set to .githooks and .githooks/pre-commit recorded as
+//   executable; with HARNESS_GITLEAKS set, the hook scans that first commit and must then stop a commit of a fake AWS key.
+//   Git runs without the user's global and system configuration for this check.
+// - Secret scan (plan 5a): with HARNESS_GITLEAKS set to a gitleaks binary (named gitleaks / gitleaks.exe; CI downloads the
+//   pinned release), `gitleaks dir` scans every generated project before Maven runs, with the project's .gitleaks.toml when
+//   it has one, and a finding fails the combo. Without HARNESS_GITLEAKS it prints once that the scan was skipped (no SKIP).
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
 //   `node harness/build-times.mjs` turns it into catalog/java/build-time.json).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { delimiter, join, resolve as resolvePath } from 'node:path';
+import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 
@@ -73,11 +80,15 @@ const MAVEN_GOALS_SECURITY = ['-B', '-q', 'verify', '-Psecurity', '-Ddependency-
 const MAVEN_GOALS_CLOUD = ['-B', '-q', 'test', '-Pcloud', '-Denv=dev'];
 const BOOLEAN_EXPECT_KEYS = [
   'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security', 'cloud', 'container',
+  'gitHook',
 ];
 const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 'protocolTests', ...BOOLEAN_EXPECT_KEYS]);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
+const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
+// Built at run time so that a secret scan of this repository does not report the harness itself.
+const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
 
 /** Major version printed by `<javaBin> -version`, or undefined if it cannot run. */
 function javaMajor(javaBin) {
@@ -162,13 +173,20 @@ async function runCombo(name) {
     logPath,
   );
   if (generated.code !== 0) return { result: 'FAIL', note: 'generation failed', logPath };
+  const fail = (note) => ({ result: 'FAIL', note, logPath });
+
+  if (GITLEAKS) {
+    const scan = await runLogged(GITLEAKS, ['dir', projectDir, '--no-banner', '--redact'], { cwd: projectDir }, logPath);
+    if (scan.code !== 0) {
+      return fail(scan.error ? `gitleaks did not run: ${scan.error}` : `gitleaks found secrets in the generated project (exit code ${scan.code})`);
+    }
+  }
 
   // `.\` because cmd skips the current directory when NoDefaultCurrentDirectoryInExePath is set.
   const mvnw = (goals) => {
     const [command, args] = IS_WINDOWS ? ['cmd', ['/c', '.\\mvnw.cmd', ...goals]] : ['./mvnw', goals];
     return runLogged(command, args, { cwd: projectDir, env: java.env }, logPath);
   };
-  const fail = (note) => ({ result: 'FAIL', note, logPath });
   const mavenFailure = (maven, run) => fail(maven.error ? String(maven.error) : `Maven exit code ${maven.code} (${run})`);
 
   const smokeStarted = performance.now();
@@ -322,7 +340,50 @@ async function runCombo(name) {
     if (verify.code !== 0) return mavenFailure(verify, 'verify run');
     counts.push('verify passed');
   }
+  if (expect.gitHook) {
+    const hook = await checkGitHook(projectDir, logPath);
+    if (hook.problem) return fail(hook.problem);
+    counts.push(hook.note);
+  }
   return { result: 'PASS', note: counts.join(', '), smokeSeconds };
+}
+
+/**
+ * Runs the generated init-git script of `projectDir` and checks the secret-scanning pre-commit hook (`expect.gitHook`):
+ * resolves to `{ note }` when it works, else to `{ problem }`.
+ */
+async function checkGitHook(projectDir, logPath) {
+  const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+  const globalConfig = join(OUT_DIR, 'harness-empty.gitconfig');
+  writeFileSync(globalConfig, '');
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: 'Harness', GIT_AUTHOR_EMAIL: 'harness@example.com',
+    GIT_COMMITTER_NAME: 'Harness', GIT_COMMITTER_EMAIL: 'harness@example.com',
+    // A user's global core.hooksPath would (rightly) keep init-git from setting its own.
+    GIT_CONFIG_GLOBAL: globalConfig, GIT_CONFIG_NOSYSTEM: '1',
+  };
+  if (GITLEAKS) env[pathKey] = `${dirname(GITLEAKS)}${delimiter}${process.env[pathKey] ?? ''}`;
+  const [command, args] = IS_WINDOWS
+    ? ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'init-git.ps1']]
+    : ['sh', ['init-git.sh']];
+  const init = await runLogged(command, args, { cwd: projectDir, env }, logPath);
+  if (init.code !== 0) return { problem: init.error ? `init-git did not run: ${init.error}` : `init-git failed (exit code ${init.code})` };
+  const git = (gitArgs) => spawnSync('git', gitArgs, { cwd: projectDir, env, encoding: 'utf8' });
+  const head = git(['rev-parse', 'HEAD']);
+  if (head.status !== 0) return { problem: 'init-git created no commit' };
+  const hooksPath = git(['config', '--get', 'core.hooksPath']).stdout.trim();
+  if (hooksPath !== '.githooks') return { problem: `core.hooksPath is "${hooksPath}" after init-git, expected .githooks` };
+  if (!git(['ls-files', '-s', '.githooks/pre-commit']).stdout.startsWith('100755 ')) {
+    return { problem: '.githooks/pre-commit is not committed as executable (100755)' };
+  }
+  if (!GITLEAKS) return { note: 'git hook enabled (blocked-commit check skipped: HARNESS_GITLEAKS not set)' };
+  writeFileSync(join(projectDir, 'harness-leak.properties'), `aws_access_key_id=${FAKE_AWS_KEY}\n`);
+  if (git(['add', 'harness-leak.properties']).status !== 0) return { problem: 'git add of the fake key failed' };
+  const commit = await runLogged('git', ['commit', '-q', '-m', 'harness: fake key'], { cwd: projectDir, env }, logPath);
+  if (commit.code === 0) return { problem: 'the pre-commit hook let a commit with a fake AWS key through' };
+  if (git(['rev-parse', 'HEAD']).stdout !== head.stdout) return { problem: 'HEAD moved although the pre-commit hook failed' };
+  return { note: 'git hook enabled, first commit scanned, fake key commit stopped' };
 }
 
 /** Problems with a combo's `expect` block; empty when it is absent or valid. */
@@ -454,6 +515,7 @@ async function main() {
   }
   const names = requested.length > 0 ? requested : available;
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
+  console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
 
   const rows = [];
   for (const name of names) {

@@ -97,6 +97,23 @@ jobs:
           version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/web/playwright.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version.split('.').slice(0, 2).join('.'));")
           npx --yes "playwright@${version}" install-deps chromium firefox webkit
 
+      # The harness scans every generated project with the catalog's gitleaks version (plan 5a) and checks that the
+      # generated pre-commit hook stops a commit with a fake key. The release checksum file verifies the download.
+      - name: Download gitleaks for the secret scan
+        shell: bash
+        run: |
+          version=$(node --input-type=module -e "import { readFileSync } from 'node:fs'; import { parse } from 'yaml'; const { versions } = parse(readFileSync('catalog/java/options/quality/gitleaks.yaml', 'utf8')); console.log(versions.find((v) => v.label === 'current').version);")
+          if [ "$RUNNER_OS" = Windows ]; then asset="gitleaks_${version}_windows_x64.zip"; bin=gitleaks.exe; else asset="gitleaks_${version}_linux_x64.tar.gz"; bin=gitleaks; fi
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          cd "$RUNNER_TEMP/gitleaks"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${version}"
+          curl -fsSL -o "$asset" "$base/$asset"
+          curl -fsSL -o checksums.txt "$base/gitleaks_${version}_checksums.txt"
+          grep " ${asset}\$" checksums.txt | sha256sum -c -
+          if [ "$RUNNER_OS" = Windows ]; then powershell -NoProfile -Command "Expand-Archive -Path '$asset' -DestinationPath ."; else tar -xzf "$asset" "$bin"; fi
+          "./$bin" version
+          echo "HARNESS_GITLEAKS=$RUNNER_TEMP/gitleaks/$bin" >> "$GITHUB_ENV"
+
       - run: npm run harness
         env:
           # A combo whose JDK is missing fails instead of being skipped.
