@@ -77,7 +77,7 @@
   },
   "preset": "medical",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 166,
     "a11y": true,
     "security": true,
     "protocolTests": 1

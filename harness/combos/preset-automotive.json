@@ -78,7 +78,7 @@
   },
   "preset": "automotive",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 49,
     "docker": true,
     "mobile": true,
     "protocolTests": 1,

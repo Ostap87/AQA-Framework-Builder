@@ -76,7 +76,7 @@
   },
   "preset": "health-fitness",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 46,
     "mobile": true,
     "a11y": true
   }

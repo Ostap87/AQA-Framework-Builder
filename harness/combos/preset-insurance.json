@@ -75,7 +75,7 @@
   },
   "preset": "insurance",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 119,
     "protocolTests": 1
   }
 }

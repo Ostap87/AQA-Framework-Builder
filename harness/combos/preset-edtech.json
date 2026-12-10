@@ -75,7 +75,7 @@
   },
   "preset": "edtech",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 41,
     "a11y": true,
     "visual": true,
     "perf": true

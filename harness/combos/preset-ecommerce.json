@@ -75,7 +75,7 @@
   },
   "preset": "ecommerce",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 134,
     "a11y": true,
     "visual": true,
     "perf": true

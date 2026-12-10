@@ -76,7 +76,7 @@
   },
   "preset": "sport-betting",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 165,
     "docker": true,
     "perf": true,
     "protocolTests": 2

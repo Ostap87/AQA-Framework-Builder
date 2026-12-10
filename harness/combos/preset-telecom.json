@@ -80,7 +80,7 @@
   },
   "preset": "telecom",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 48,
     "docker": true,
     "perf": true,
     "protocolTests": 3,

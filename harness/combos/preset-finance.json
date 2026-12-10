@@ -78,7 +78,7 @@
   },
   "preset": "finance",
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 40,
     "security": true,
     "protocolTests": 1
   }
