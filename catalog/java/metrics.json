@@ -446,6 +446,16 @@
         "publishedAt": "2026-11-16"
       }
     },
+    "gitleaks/gitleaks": {
+      "url": "https://github.com/gitleaks/gitleaks",
+      "stars": 31714,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v8.30.1",
+        "publishedAt": "2026-03-21"
+      }
+    },
     "google/gson": {
       "url": "https://github.com/google/gson",
       "stars": 24236,

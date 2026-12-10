@@ -35,7 +35,7 @@ only, `.env` git-ignored.
 
 | Option | Tool | License |
 |---|---|---|
-| `gitleaks` | gitleaks **8.30.1** (Linux x64 tarball SHA-256 `551f6fc8…1255766`) | MIT |
+| `gitleaks` | gitleaks **8.30.1** (Linux x64 tarball SHA-256 `551f6fc8…f2470eb`) | MIT |
 
 ## Global Constraints
 

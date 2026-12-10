@@ -452,7 +452,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const emit = (path: string, content: string, source: string): void => {
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
     const name = path.slice(path.lastIndexOf('/') + 1);
-    const mode = name === 'mvnw' || name.endsWith('.sh') ? EXECUTABLE : undefined;
+    // Scripts run directly (the Maven Wrapper, shell scripts, Git hooks) keep their executable bit in the ZIP.
+    const mode = name === 'mvnw' || name.endsWith('.sh') || path.startsWith('.githooks/') ? EXECUTABLE : undefined;
     files.set(path, mode === undefined ? { content } : { content, mode });
   };
 

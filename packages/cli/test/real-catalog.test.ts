@@ -72,6 +72,7 @@ const SLICE_IDS = [
   'github-actions',
   'gitlab',
   'gitlab-ci',
+  'gitleaks',
   'google-cloud',
   'graphql-rest-assured',
   'greenmail',
@@ -253,7 +254,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 191 slice options', async () => {
+  it('contains exactly the 192 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -294,7 +295,7 @@ describe('real java catalog slice', () => {
       ['quality', 'multi', false],
       ['infrastructure', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.20');
+    expect(catalog.catalogVersion).toBe('2026.12.21');
     expect(catalog.language).toBe('java');
   });
 
