@@ -98,10 +98,16 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
   without Docker; Toxiproxy is tagged `docker` like the other container tests.
 - **R-P6 — Netty with Gatling.** The catalog's `netty-bom` 4.2.19.Final pin (Azure SDK, HiveMQ MQTT, Eclipse Milo)
   also manages Gatling's Netty 4.2.20.Final when they are combined (one patch release down, same minor). Accepted
-  and checked by a harness combo (Gatling + HiveMQ MQTT runs `-Pperf`).
+  and checked by the harness combo `nf-api-junit5-java25-multi` (Gatling + HiveMQ MQTT, runs `-Pperf`).
 - **R-P7 — CI.** One `nonfunctional` job per CI, on the nightly schedule and on manual runs, runs each chosen profile
   (`a11y`, `visual`, `perf`, `security`) as its own Maven call; `NVD_API_KEY` is read from the CI secrets. A weekly
-  split (security weekly) is not generated: the README says how to move a profile to its own schedule.
+  split (security weekly) is not generated: the README says how to move a profile to its own schedule. Validation as
+  in plans 3e2/3e3: generator tests parse every CI file; locally `ajv` against the official schemas of GitHub
+  Actions, GitLab CI, Bitbucket Pipelines and CircleCI, Azure Pipelines (structure and task inputs) — all VALID;
+  TeamCity `settings.kts` compiled with `teamcity-configs-maven-plugin:2026.3-dsl15:generate` (build type
+  `NonFunctional` generated). The compile found that Kotlin interpolated `$NVD_API_KEY` and `$status` in the script;
+  they are now written `${'$'}…` and a generator test rejects an unescaped `$name` in the TeamCity file. Jenkins is NOT
+  VERIFIED (no schema, no server; its shell steps are single-quoted). No job was run on its service.
 - **R-P8 — Dependency-Check.** `aggregate` in the root POM's `security` profile (`inherited=false`), `failBuildOnCVSS`
   7, HTML + JSON reports, NVD key from the `NVD_API_KEY` environment variable (`nvdApiKeyEnvironmentVariable`). It
   needs the NVD feed, so the harness runs the profile with `-Ddependency-check.skip=true`.
@@ -117,7 +123,7 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
   selected. The quiet Gatling `logback-test.xml` is generated only without a logging choice. Generic catalog data, no
   option id in engine or generator logic; old selections are unchanged.
 - **R-P12 — Starter.** `web-nonfunctional` ("Web with non-functional checks", order 9) = harness combo
-  `nf-web-junit6-single` (Playwright, JUnit 6, axe-core, visual comparator, Gatling).
+  `nf-web-junit6-single` (Selenium, JUnit 6, REST Assured, axe-core for Selenium, visual comparator, Gatling).
 - **R-P13 — Convergence pins.** axe-core Playwright 4.14.1 → commons-compress 1.28.0 → commons-lang3 3.18.0 meets
   REST Assured's 3.21.0: `commons-lang3` 3.22.0 is pinned (`managedOnly`) by both axe options.
 

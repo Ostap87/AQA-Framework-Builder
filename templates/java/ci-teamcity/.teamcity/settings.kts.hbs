@@ -250,13 +250,14 @@ object NonFunctional : BuildType({
         script {
             name = "Run the non-functional checks"
             // Each check runs even when an earlier one failed; the step fails if any did.
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
                 chmod +x mvnw
                 status=0
 {{#each nonfunctionalRuns}}
-                ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+                ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "${'$'}NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
 {{/each}}
-                exit $status
+                exit ${'$'}status
             """.trimIndent()
         }
     }

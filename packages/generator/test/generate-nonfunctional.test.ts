@@ -248,6 +248,8 @@ describe('Non-functional testing step (plan 3j)', () => {
       }
       expect(config, ci).toContain('NVD_API_KEY');
       if (file.endsWith('.yml')) expect(() => parse(config, { merge: true }), ci).not.toThrow();
+      // Kotlin interpolates $name and ${...} in raw strings; the shell must get ${'$'}name.
+      if (file.endsWith('.kts')) expect(config.replaceAll("${'$'}", ''), ci).not.toMatch(/\$[A-Za-z_{]/);
       const plain = text(treeOf('single', vcs), file);
       expect(plain, ci).not.toMatch(/-Pa11y|-Pperf|NVD_API_KEY/);
     }
