@@ -53,7 +53,6 @@
   "expect": {
     "smokeTestsMin": 51,
     "smokeTestsMax": 51,
-    "docker": true,
     "container": true
   }
 }

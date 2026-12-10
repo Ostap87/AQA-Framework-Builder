@@ -1,7 +1,7 @@
 # Plan 3k: Infrastructure Step (spec step 18) Implementation Plan
 
 > **Resume note (work in progress, remove at the end):** branch `plan/3k-infrastructure` (stacked on
-> `plan/3j-non-functional`). Check the task boxes below; the last unchecked task is the next one. Research is in
+> `plan/3j-non-functional`). Check the task boxes below; the last unchecked task is the next one. Task 9: the full local harness runs on `242874e`; the decisions entry carries the placeholder `HARNESS_RESULT_3K` until its counts are in. Research is in
 > `docs/research/2026-12-10-plan-3k-infrastructure.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
@@ -115,6 +115,16 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
   `eclipse-temurin`. All image tags are pinned; amd64 only for the Selenium images (README).
 - **R-P10 — Podman.** Same `Dockerfile` (Containerfile-compatible) and compose file; the README uses `podman build` /
   `podman compose` and documents the rootless socket for Testcontainers. CI checks the files with Docker only.
+- **R-P11 — services in compose (added during implementation).** Kafka (`apache/kafka:4.4.0`), RabbitMQ
+  (`rabbitmq:4.4.1-management-alpine`) and SonarQube (`sonarqube:26.12.0.136340-community`) join the compose file
+  behind profiles when the protocols and code-quality steps select them (spec 18.6). This reverses the "docker-compose
+  with brokers" deferral of plan 3i (R-P1 of plan 3i).
+- **R-P12 — jackson-annotations pin (found by the harness).** docker-java (Testcontainers 2.0.5) brings
+  jackson-annotations 2.20, nearer than 2.21 of jackson-bom in a tests module (`NoClassDefFoundError: JsonSerializeAs`):
+  Selenium Grid, the Playwright server, Keycloak and Vault pin `jackson-annotations` 2.21 (`managedOnly`).
+- **R-P13 — starter.** "Web with containers and infrastructure" (`web-infrastructure`, order 10): Selenium, JUnit 6,
+  REST Assured, Allure, Docker, Selenium Grid, Keycloak, Vault; equal to the harness combo
+  `infra-web-grid-keycloak-vault-junit6-single`.
 
 ## Tasks
 
@@ -125,10 +135,10 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
 - [x] **Task 3 — catalog**: step, 14 options, `catalogVersion`.
 - [x] **Task 4 — generator flags and context** (`generate.ts`, `render.ts`).
 - [x] **Task 5 — templates**: containers, remote / cloud browsers, auth, secrets, configuration, README.
-- [ ] **Task 6 — engine / CLI / app tests**, wizard E2E for the new step.
-- [ ] **Task 7 — harness combos** (every option, JDK 17 and 25, single and multi-module, BDD / no examples, the
+- [x] **Task 6 — engine / CLI / app tests**, wizard E2E for the new step.
+- [x] **Task 7 — harness combos** (every option, JDK 17 and 25, single and multi-module, BDD / no examples, the
   container check on CI).
-- [ ] **Task 8 — docs**: roadmap, decisions (uk), catalog verification, README.
+- [x] **Task 8 — docs**: roadmap, decisions (uk), catalog verification, README.
 - [ ] **Task 9 — verification**: unit, typecheck, app E2E, full harness, PR, CI.
 
 ## Review focus

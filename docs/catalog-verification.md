@@ -303,3 +303,21 @@ Smoke кожної опції працює в процесі без Docker на 
 | `toxiproxy` | `org.testcontainers:testcontainers-toxiproxy` 2.0.5 (test); образ `ghcr.io/shopify/toxiproxy:2.13.0` | Maven Central, GHCR (2026-10-14); Gson 2.15.0 і `slf4j-api` 2.0.20 закріплено; MIT (Toxiproxy, Testcontainers), Apache-2.0 (toxiproxy-java) |
 
 A11y, візуальне порівняння й Gatling працюють проти демо-SUT без Docker на JDK 17, 21 і 25 (harness). ZAP і Toxiproxy локально не запускалися (немає Docker) — лише в CI на Linux з `HARNESS_DOCKER=1` (пройшли на `66fa2f3`). Dependency-Check проти NVD не запускався: harness проходить профіль `security` з `-Ddependency-check.skip=true` (НЕ ПЕРЕВІРЕНО). Applitools Eyes, Percy, JMeter DSL і `jmeter-maven-plugin` перевірено лише в дослідженні й відкладено (R-P1 плану 3j).
+
+## План 3k: інфраструктура (перевірка 2026-12-10)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM), списки тегів Docker Hub, quay.io і MCR, документація постачальників і сторінки цін; докладно — у розділі «Повторна перевірка (2026-12-10, план 3k …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-10-plan-3k-infrastructure.md`. Новий крок «Інфраструктура» (`infrastructure`, порядок 23); `catalogVersion` — `2026.12.19`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `docker` | n/a; образи `eclipse-temurin:{17.0.21.1_2,21.0.13.1_2,25.0.5.1_2}-jdk-noble`, `mcr.microsoft.com/playwright:v1.65.2-noble`, `selenium/standalone-{chrome,firefox,edge}` (грід 4.54.0-20261124) | Docker Hub, MCR; позначено в новому майстрі; конфліктує з `podman`; Apache-2.0 (Docker Engine), Temurin — GPL-2.0 with Classpath Exception |
+| `podman` | n/a; ті самі образи | ті самі файли; лише Docker'ом (R-P10); Apache-2.0 |
+| `selenium-grid` | `org.testcontainers:testcontainers` 2.0.5 (test); образи `selenium/hub:4.54.0-20261124`, `selenium/node-{chrome,firefox,edge}` | Maven Central, Docker Hub; `jackson-annotations` 2.21 і `slf4j-api` 2.0.20 закріплено; потребує `selenium` або `selenide`, конфліктує з `serenity`; Apache-2.0 |
+| `playwright-server` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `mcr.microsoft.com/playwright:v1.65.2-noble` (`run-server`) | Maven Central, MCR; ті самі закріплення; потребує `playwright`; Apache-2.0 |
+| `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` | n/a (можливості постачальника W3C) | документація постачальників; потребує `selenium` або `selenide`, конфліктує з `serenity` і між собою; пропрієтарні служби 💲 |
+| `keycloak` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `quay.io/keycloak/keycloak:26.8.2` | Maven Central, quay.io; ті самі закріплення; Apache-2.0 |
+| `entra-id`, `okta`, `auth0`, `generic-oidc` | n/a (згенерований `AuthClient` на JDK `HttpClient`) | документація OIDC постачальників; один провайдер на проєкт; пропрієтарні служби / згенерований код |
+| `hashicorp-vault` | `org.testcontainers:testcontainers` 2.0.5 (test); образ `hashicorp/vault:2.2.2` | Maven Central, Docker Hub; ті самі закріплення; конфліктує з `aws-secrets-manager`; BUSL-1.1 (Vault), згенерований клієнт |
+| `aws-secrets-manager` | `software.amazon.awssdk:bom` + `secretsmanager` 2.59.16 | Maven Central (новіша 2.60.3 — утримано на лінії утиліти `aws-sdk`); httpclient5 5.6.5, httpcore5 / httpcore5-h2 5.4.4, `slf4j-api` 2.0.20 закріплено; конфліктує з `azure-sdk`, `google-cloud`, `mqtt-hivemq`, `opcua-milo` (Netty 4.1 проти 4.2); Apache-2.0 |
+
+Служби compose за профілями: `apache/kafka:4.4.0`, `rabbitmq:4.4.1-management-alpine` (як у плані 3i), `sonarqube:26.12.0.136340-community` (LGPL-3.0). Smoke кожної опції працює проти заглушок у процесі без Docker на JDK 17, 21 і 25 (harness). Перевірки в Docker і збирання образу локально не запускалися (немає Docker) — лише в CI на Linux з `HARNESS_DOCKER=1`. Хмарні перевірки (`cloud`) проти справжніх акаунтів не запускалися — harness перевіряє лише їхній пропуск без облікових даних (НЕ ПЕРЕВІРЕНО). MockServer, Moon, Azure Playwright Workspaces, Azure Key Vault і ReportPortal у compose перевірено лише в дослідженні й відкладено (R-P1 плану 3k).
