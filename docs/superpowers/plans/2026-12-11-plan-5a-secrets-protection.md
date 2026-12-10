@@ -80,6 +80,10 @@ only, `.env` git-ignored.
   `HARNESS_GITLEAKS` names the binary (the repository CI downloads the pinned one on Linux and Windows) and prints
   "secret scan skipped" otherwise (not a combo SKIP, so `HARNESS_REQUIRE_ALL` is unaffected). The `gitHook` expect key
   runs the generated `init-git` (always) and, with gitleaks, checks that the hook blocks a commit with a fake AWS key.
+- **R-P8 — fix found during verification: CircleCI nightly job list.** Validating the generated CircleCI configs
+  against the schema showed that plan 3j's `nightly-regression` workflow was invalid YAML when non-functional checks and
+  a browser matrix were both selected (`- nonfunctional` was written before the matrix block of the tests job). The
+  matrix block now comes first; a generator test parses that combination. Selections without both are unchanged.
 
 ## Review Focus
 
@@ -93,16 +97,19 @@ only, `.env` git-ignored.
 - [x] Versions, licences, local scan of the 3l harness projects, CI design (research doc).
 
 ### Task 2: Catalog, templates, generator (TDD)
-- [ ] Tests first: files, executable hook, init-git output, CI jobs, version/checksum consistency, secret patterns.
-- [ ] Option `gitleaks`, group `secrets`, `catalogVersion` 2026.12.21.
-- [ ] `quality-gitleaks` templates, init-git `.hbs`, `.githooks/` executable, README section.
-- [ ] `secrets` job in GitHub Actions, GitLab CI, Bitbucket, CircleCI, Azure Pipelines, Jenkins, TeamCity.
+- [x] Tests first: files, executable hook, init-git output, CI jobs, version/checksum consistency, secret patterns.
+- [x] Option `gitleaks`, group `secrets`, `catalogVersion` 2026.12.21.
+- [x] `quality-gitleaks` templates, init-git `.hbs`, `.githooks/` executable, README section.
+- [x] `secrets` job in GitHub Actions, GitLab CI, Bitbucket, CircleCI, Azure Pipelines, Jenkins, TeamCity.
+- [x] CircleCI nightly job list with a browser matrix and non-functional checks (R-P8).
 
 ### Task 3: Harness and repository CI
-- [ ] `HARNESS_GITLEAKS` scan, `gitHook` expect key, header docs; combos with gitleaks (JDK 17 and 25, single and multi).
-- [ ] `.github/workflows/ci.yml`: download the pinned gitleaks on both harness runners.
+- [x] `HARNESS_GITLEAKS` scan, `gitHook` expect key, header docs; combos `secrets-gitleaks-spotless-java17-single`,
+  `secrets-gitleaks-testng-java25-multi`, `secrets-gitleaks-api-bitbucket-azure-single` (JDK 17, 25 and 21; all seven
+  CI systems).
+- [x] `.github/workflows/ci.yml`: download the pinned gitleaks on both harness runners.
 
 ### Task 4: Docs and verification
-- [ ] CI schema validation and TeamCity DSL compile of the generated files.
-- [ ] Roadmap, improvements (B4 done), decisions (uk), README.
+- [x] CI schema validation and TeamCity DSL compile of the generated files.
+- [x] Roadmap, improvements (B4 done), decisions (uk), README.
 - [ ] `npm test`, typecheck, app E2E, full harness; PR.
