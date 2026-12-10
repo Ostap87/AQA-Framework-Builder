@@ -605,6 +605,61 @@ WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}
 {{#if (or has.kafkaClients has.rabbitmq)}}The broker tests in `tests.protocols.docker` start Kafka or RabbitMQ in Docker (Testcontainers) and run only with `./mvnw test -Pdocker -Denv=dev`.{{/if}}{{/if}}{{/if}}{{else}}Nothing protocol-specific: add your tests.{{/if}}
 
 {{/if}}
+{{#if has.nonfunctional}}
+## Non-functional testing
+
+Checks beyond functional behaviour. Each runs in its own Maven profile, so the default run and the smoke profile stay
+fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{/if}}.
+
+| Command | Checks | Report |
+| --- | --- | --- |
+{{#if has.a11y}}
+| `./mvnw test -Pa11y -Denv={{defaultEnv}}` | Accessibility: Deque axe-core scans the pages against WCAG 2.0, 2.1 and 2.2, levels A and AA (tests tagged `a11y`) | `target/a11y/`{{#if has.allure}}, Allure{{/if}} |
+{{/if}}
+{{#if has.visualComparator}}
+| `./mvnw test -Pvisual -Denv={{defaultEnv}}` | Visual regression: screenshots compared with the baselines in `src/test/visual-baselines/` (tests tagged `visual`) | `target/visual/`{{#if has.allure}}, Allure{{/if}} |
+{{/if}}
+{{#if has.gatling}}
+| `./mvnw verify -Pperf -Denv={{defaultEnv}}` | Load: the Gatling simulations of the test sources (`-Dperf.users=<new users per second>`, `-Dperf.seconds=<duration>`; 5 and 10 by default) | `target/gatling/` |
+{{/if}}
+{{#if has.securityChecks}}
+| `./mvnw verify -Psecurity -Denv={{defaultEnv}}` | Security:{{#if has.zap}} a passive ZAP scan of the application (tests tagged `security`, Docker){{/if}}{{#if has.dependencyCheck}}{{#if has.zap}} and{{/if}} known vulnerabilities (CVE) of the dependencies, OWASP Dependency-Check{{/if}} | {{#if has.zap}}`target/zap/`{{/if}}{{#if has.dependencyCheck}}{{#if has.zap}}, {{/if}}`target/dependency-check-report.html`{{/if}} |
+{{/if}}
+{{#if has.toxiproxy}}
+| `./mvnw test -Pdocker -Denv={{defaultEnv}}` | Resilience: network faults injected with Toxiproxy (tests tagged `docker`) | Test report |
+{{/if}}
+
+{{#if has.a11y}}
+**Accessibility.** {{#if has.axeSelenium}}`ui.a11y.AccessibilityChecker.scan(driver, name)`{{#if has.axePlaywright}} (Selenium{{#if has.selenide}} and Selenide{{/if}}) and {{/if}}{{/if}}{{#if has.axePlaywright}}`ui.a11y.PlaywrightAccessibilityChecker.scan(page, name)`{{#if has.axeSelenium}} (Playwright){{/if}}{{/if}} scans the open page and returns an `AccessibilityReport`: `violations()`, `blockingViolations()` (impact critical or serious), `text()` and `save()` (to `target/a11y/`).
+axe-core reports no false positives by design, but it finds only part of the WCAG problems (roughly half): keyboard use, screen-reader wording and the like still need a manual check.
+{{#if project.includeExamples}}{{#unless has.bdd}}`AccessibilityTest` has a smoke check (no critical or serious violation on the login page) and full scans tagged `a11y`.
+{{/unless}}{{/if}}
+
+{{/if}}
+{{#if has.visualComparator}}
+**Visual regression.** `ui.visual.VisualComparator` compares two screenshots pixel by pixel: a pixel counts as different when a colour channel differs by more than 16 (anti-aliasing noise), and two images match when they have the same size and at most 0.1 % of the pixels differ; both limits are constructor arguments, and `VisualComparator.exact()` allows no difference.
+`ui.visual.VisualBaselines.check(name, png)` compares a screenshot with `src/test/visual-baselines/<name>-<browser>-<os>.png`: browsers and operating systems render fonts differently, so take the baselines where the checks run (for example in CI) and commit them. A missing baseline is written and the check fails once; `-Dvisual.update=true` rewrites the baselines after an intended change. On a difference the actual screenshot and a difference image (changed pixels in red) go to `target/visual/`.
+{{#if project.includeExamples}}{{#unless has.bdd}}`VisualTest` has smoke checks (an unchanged page matches itself, a typed value is detected) and baseline comparisons tagged `visual`.
+{{/unless}}{{/if}}
+
+{{/if}}
+{{#if has.gatling}}
+**Load.** `tests.perf.DemoSutSimulation` is a Gatling simulation in Java: an open workload of `perf.users` new users per second for `perf.seconds` seconds that open {{#if project.includeExamples}}the demo pages{{else}}the pages of `base.url`{{/if}}, with assertions (at most 1 % failed requests, 95th percentile under 2 seconds) that fail the build. Gatling runs every class extending `Simulation`{{#if root.children.length}} in the nonfunctional-tests module{{/if}}; the HTML report is in `target/gatling/`. Gatling logs through Logback{{#unless has.slf4jLogback}} (`src/test/resources/logback-test.xml`{{#if root.children.length}} of that module{{/if}}){{/unless}}. Gatling is free (Apache-2.0); Gatling Enterprise (distributed load, dashboards) is paid and not used here.
+
+{{/if}}
+{{#if has.zap}}
+**Security scan.** {{#if project.includeExamples}}`tests.security.ZapSecurityTest` starts ZAP by Checkmarx in Docker (`zaproxy/zap-stable`), lets it spider the application, waits for the passive scan and fails on a High-risk alert; the report is in `target/zap/`. It only observes the traffic: an active scan (attacks) belongs to a test environment you own.{{else}}ZAP runs in Docker (`zaproxy/zap-stable`) and is controlled through the ZAP API client (`org.zaproxy.clientapi.core.ClientApi`): spider, passive or active scan, alerts and report.{{/if}} Skipped without Docker.
+
+{{/if}}
+{{#if has.dependencyCheck}}
+**Dependency vulnerabilities.** OWASP Dependency-Check compares every dependency with the National Vulnerability Database and fails the build at CVSS 7 or more. It downloads the database first: request a free NVD API key (https://nvd.nist.gov/developers/request-an-api-key) and put it into the environment variable `NVD_API_KEY`, or the first download takes hours. The database is cached in the local Maven repository; `-Ddependency-check.skip=true` skips the check. Suppress a false positive in a suppression file (`<suppressionFiles>` of the plugin).
+
+{{/if}}
+{{#if has.toxiproxy}}
+**Resilience.** {{#if project.includeExamples}}`tests.resilience.ToxiproxyResilienceTest` puts Toxiproxy (Testcontainers) between an HTTP client and the demo SUT and checks the client under faults: added latency hits the client timeout, a cut connection fails the request. Put your own client and service behind the proxy the same way to check retries and circuit breakers.{{else}}`org.testcontainers.toxiproxy.ToxiproxyContainer` starts Toxiproxy; create a proxy with `eu.rekawek.toxiproxy.ToxiproxyClient` and add toxics (latency, timeout, bandwidth) to it.{{/if}} Skipped without Docker.
+
+{{/if}}
+{{/if}}
 ## Test data rules
 
 Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs
@@ -722,6 +777,18 @@ Truth adds `hamcrest-core` 1.3 through JUnit 4, so the test classpath holds two 
 | `./mvnw test` | All tests |
 {{#if has.mobile}}
 | `./mvnw test -Pmobile` | Only the device tests (tag `mobile`); the other runs skip them. Skipped while `APPIUM_URL` is empty |
+{{/if}}
+{{#if has.a11y}}
+| `./mvnw test -Pa11y` | Only the accessibility scans (tag `a11y`); the other runs skip them |
+{{/if}}
+{{#if has.visualComparator}}
+| `./mvnw test -Pvisual` | Only the baseline screenshot comparisons (tag `visual`); the other runs skip them |
+{{/if}}
+{{#if has.gatling}}
+| `./mvnw verify -Pperf` | The Gatling simulations, no tests |
+{{/if}}
+{{#if has.securityChecks}}
+| `./mvnw verify -Psecurity` | {{#if has.zap}}Only the ZAP scan (tag `security`){{else}}No tests{{/if}}{{#if has.dependencyCheck}}, then OWASP Dependency-Check{{/if}} |
 {{/if}}
 
 Run a single test class with `./mvnw test -Dtest=FrameworkSmokeTest`.

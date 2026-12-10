@@ -232,7 +232,9 @@ function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[
  * In a multi-module project the test-scoped artifacts that only database options (module `db`) or only protocol options
  * (module `protocols`, plan 3i) request belong to the matching tests module (`tests-db` / `tests-protocols`, the one that
  * holds their tests), as their test templates do; the others would get dependencies they never use (Testcontainers' old
- * jackson-annotations breaks REST Assured in the API tests). Every other artifact, including the test-scoped ones of
+ * jackson-annotations breaks REST Assured in the API tests). The same holds for the options of the non-functional tests
+ * module (module `tests-nonfunctional`, plan 3j: Gatling, ZAP, Toxiproxy), whose classpath stays in `nonfunctional-tests`.
+ * Every other artifact, including the test-scoped ones of
  * `tests-<kind>` options, is placed as before Plan 3c: in every tests module. Without the matching tests module, every
  * tests module takes them.
  */
@@ -240,9 +242,10 @@ function testScopeFits(resolved: ResolvedProject, module: ModuleNode, owners: st
   if (resolved.structure === 'single') return true;
   const byId = new Map(resolved.options.map((o) => [o.option.id, o.option]));
   // The same rule for the protocol options (plan 3i): their Testcontainers broker modules belong to tests-protocols.
-  for (const kind of ['db', 'protocols'] as const) {
+  for (const kind of ['db', 'protocols', 'tests-nonfunctional'] as const) {
     if (!owners.every((id) => byId.get(id)?.module === kind)) continue;
-    const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === `tests-${kind}`);
+    const testsKind = kind.startsWith('tests-') ? kind : `tests-${kind}`;
+    const own = walk(resolved.modules).filter((m) => isTestsModule(m) && m.kind === testsKind);
     return own.length === 0 || own.includes(module);
   }
   return true;

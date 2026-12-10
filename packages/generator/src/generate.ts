@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Turns a `ResolvedProject` plus a template tree into the files of the generated project.
  *
  * Template folders are the `templates` of every resolved option (catalog order, each folder once).
@@ -34,7 +34,7 @@ import type { AdrRecord } from './adr.ts';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
-import type { Caveat, StackEntry, TemplateContext } from './render.ts';
+import type { Caveat, NonfunctionalRun, StackEntry, TemplateContext } from './render.ts';
 import type { TemplateSource } from './template-source.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
@@ -106,6 +106,7 @@ const MODULE_NOTES: Record<ModuleNode['kind'], string> = {
   protocols: 'protocols library: gRPC, message formats, WebSocket and messaging clients',
   'tests-protocols': 'protocol tests against in-process servers (docker group for brokers)',
   'tests-e2e': 'tests that combine UI and API; ships with the framework smoke checks',
+  'tests-nonfunctional': 'non-functional tests: Gatling simulations, security and resilience checks',
 };
 
 /** Notes that differ when the example layer (demo SUT, API stubs, example tests) is omitted. */
@@ -235,7 +236,18 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['playwright-websocket']) has['playwrightWebsocket'] = true;
   if (has['kafka-clients']) has['kafkaClients'] = true;
   if (has['protobuf-java'] || has['avro']) has['generatedCode'] = true;
-  if (has['testcontainers'] || has['kafka-clients'] || has['rabbitmq']) has['dockerTests'] = true;
+  if (has['testcontainers'] || has['kafka-clients'] || has['rabbitmq'] || has['toxiproxy']) has['dockerTests'] = true;
+
+  // Non-functional testing step (plan 3j): any option of the step; aliases of the hyphenated option ids; an axe-core
+  // option (`has.a11y`); a security check (ZAP or Dependency-Check). Toxiproxy runs in Docker (`has.dockerTests` above).
+  if (resolved.options.some(({ option }) => option.step === 'nonfunctional')) has['nonfunctional'] = true;
+  if (has['axe-selenium']) has['axeSelenium'] = true;
+  if (has['axe-playwright']) has['axePlaywright'] = true;
+  if (has['axe-selenium'] || has['axe-playwright']) has['a11y'] = true;
+  if (has['visual-comparator']) has['visualComparator'] = true;
+  if (has['dependency-check']) has['dependencyCheck'] = true;
+  if (has['zap'] || has['dependency-check']) has['securityChecks'] = true;
+  if (has['slf4j-logback']) has['slf4jLogback'] = true;
 
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;
@@ -310,6 +322,25 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     return flags;
   };
 
+  // The tags (JUnit) / groups (TestNG) that the default run and the smoke profile skip; each has a profile that runs it.
+  const excludedGroups = [
+    has['dockerTests'] && 'docker',
+    has['mobile'] && 'mobile',
+    has['a11y'] && 'a11y',
+    has['visualComparator'] && 'visual',
+    has['zap'] && 'security',
+  ]
+    .filter((tag): tag is string => typeof tag === 'string')
+    .join(',');
+  // The runs of the CI nonfunctional job (plan 3j), one Maven call per chosen profile.
+  const nonfunctionalRuns: NonfunctionalRun[] = [];
+  if (has['a11y']) nonfunctionalRuns.push({ profile: 'a11y', goal: 'test', title: 'accessibility checks', nvd: false });
+  if (has['visualComparator']) nonfunctionalRuns.push({ profile: 'visual', goal: 'test', title: 'visual comparison', nvd: false });
+  if (has['gatling']) nonfunctionalRuns.push({ profile: 'perf', goal: 'verify', title: 'load test', nvd: false });
+  if (has['securityChecks']) {
+    nonfunctionalRuns.push({ profile: 'security', goal: 'verify', title: 'security checks', nvd: has['dependency-check'] === true });
+  }
+
   const adrs = adrRecords(resolved);
   const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr'> = {
     project,
@@ -323,6 +354,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     browsers,
     defaultBrowser: browsers[0]!,
     playwrightDeps,
+    excludedGroups,
+    nonfunctionalRuns,
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     selection: resolved.selection,

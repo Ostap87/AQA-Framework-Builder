@@ -278,3 +278,75 @@ jobs:
           SONAR_ORGANIZATION: $(SONAR_ORGANIZATION)
           SONAR_PROJECT_KEY: $(SONAR_PROJECT_KEY)
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+
+  # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run nightly and on manual runs, not on pull requests.
+  - job: nonfunctional
+    displayName: Non-functional checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    steps:
+      - task: JavaToolInstaller@0
+        displayName: Use the preinstalled JDK {{javaVersion}}
+        inputs:
+          versionSpec: '{{javaVersion}}'
+          jdkArchitectureOption: x64
+          jdkSourceOption: PreInstalled
+
+      - task: Cache@2
+        displayName: Cache the Maven repository
+        inputs:
+          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          restoreKeys: |
+            maven | "$(Agent.OS)"
+            maven
+          path: $(MAVEN_CACHE_FOLDER)
+
+      - script: chmod +x mvnw
+        displayName: Make the Maven Wrapper executable
+{{#if has.playwright}}
+
+      - script: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+        displayName: Install the OS libraries for the Playwright browser
+{{/if}}
+
+      # Each check runs even when an earlier one failed; the step fails if any did.
+{{#if has.dependencyCheck}}
+      # Dependency-Check runs only when the NVD_API_KEY secret variable exists (a free key from
+      # https://nvd.nist.gov/developers/request-an-api-key); without it the first NVD download takes hours. An undefined
+      # variable stays the literal text $(NVD_API_KEY), so the script treats that as unset.
+{{/if}}
+      - bash: |
+{{#if has.dependencyCheck}}
+          case "$NVD_API_KEY" in '$('*')') unset NVD_API_KEY ;; esac
+{{/if}}
+          status=0
+{{#each nonfunctionalRuns}}
+          ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+{{/each}}
+          exit $status
+        displayName: Run the non-functional checks
+{{#if has.dependencyCheck}}
+        env:
+          NVD_API_KEY: $(NVD_API_KEY)
+{{/if}}
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            **/target/a11y/**
+            **/target/visual/**
+            **/target/gatling/**
+            **/target/zap/**
+            **/target/surefire-reports/**
+            target/dependency-check-report.*
+          TargetFolder: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
+          artifact: nonfunctional-reports
+{{/if}}

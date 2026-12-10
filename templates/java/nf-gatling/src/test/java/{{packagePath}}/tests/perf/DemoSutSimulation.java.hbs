@@ -1,0 +1,55 @@
+package {{project.basePackage}}.tests.perf;
+
+import static io.gatling.javaapi.core.CoreDsl.constantUsersPerSec;
+import static io.gatling.javaapi.core.CoreDsl.global;
+import static io.gatling.javaapi.core.CoreDsl.scenario;
+import static io.gatling.javaapi.http.HttpDsl.http;
+import static io.gatling.javaapi.http.HttpDsl.status;
+
+{{#if project.includeExamples}}
+import {{project.basePackage}}.core.DemoSut;
+{{/if}}
+import {{project.basePackage}}.core.config.Config;
+import io.gatling.javaapi.core.ScenarioBuilder;
+import io.gatling.javaapi.core.Simulation;
+import io.gatling.javaapi.http.HttpProtocolBuilder;
+import java.time.Duration;
+
+/**
+ * A Gatling load test: {@code mvnw verify -Pperf -Denv=}{{defaultEnv}} runs it ({@code -Dperf.users=<new users per
+ * second>}, {@code -Dperf.seconds=<duration>}), the HTML report is in {@code target/gatling/}. The run fails when more than
+ * 1 % of the requests fail or the 95th percentile of the response time exceeds 2 seconds. Replace the pages and the
+ * thresholds with your own; Gatling runs every class that extends {@link Simulation} in the test sources.
+ */
+public class DemoSutSimulation extends Simulation {
+
+    private static final int USERS_PER_SECOND = Integer.getInteger("perf.users", 5);
+    private static final int SECONDS = Integer.getInteger("perf.seconds", 10);
+    private static final int P95_MILLIS = 2000;
+    private static final double MAX_FAILED_PERCENT = 1.0;
+
+    public DemoSutSimulation() {
+        HttpProtocolBuilder protocol = http.baseUrl(baseUrl()).acceptHeader("text/html");
+        ScenarioBuilder browse = scenario("Browse the home and login pages")
+            .exec(http("home page").get("/").check(status().is(200)))
+            .exec(http("login page").get("/login.html").check(status().is(200)));
+
+        setUp(browse.injectOpen(constantUsersPerSec(USERS_PER_SECOND).during(Duration.ofSeconds(SECONDS))))
+            .protocols(protocol)
+            .assertions(
+                global().failedRequests().percent().lt(MAX_FAILED_PERCENT),
+                global().responseTime().percentile(95.0).lt(P95_MILLIS));
+    }
+
+{{#if project.includeExamples}}
+    /** The embedded demo SUT when {@code demo.sut.enabled=true}, otherwise {@code base.url} of the environment. */
+    private static String baseUrl() {
+        return Config.demoSutEnabled() ? DemoSut.shared().baseUrl() : Config.baseUrl();
+    }
+{{else}}
+    /** {@code base.url} of the selected environment. */
+    private static String baseUrl() {
+        return Config.baseUrl();
+    }
+{{/if}}
+}

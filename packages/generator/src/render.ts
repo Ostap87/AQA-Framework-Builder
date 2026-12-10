@@ -30,6 +30,13 @@ export interface TemplateContext {
   defaultBrowser: string;
   /** The Playwright `install-deps` browser names of `browsers`, space-separated (`chromium` by default). */
   playwrightDeps: string;
+  /**
+   * The tags (JUnit) / groups (TestNG) that the default run and the smoke profile exclude, comma-separated in a fixed order
+   * (docker, mobile, a11y, visual, security); empty when none is excluded.
+   */
+  excludedGroups: string;
+  /** The runs of the CI `nonfunctional` job (plan 3j), one per chosen profile; empty without the Non-functional step. */
+  nonfunctionalRuns: NonfunctionalRun[];
   generatorVersion: string;
   catalogVersion: string;
   /** The selection the project was generated from (recorded in `framework-builder.json`). */
@@ -44,6 +51,16 @@ export interface TemplateContext {
   adrs: AdrRecord[];
   /** The record a `{{adr}}` file is rendered for; `null` elsewhere. */
   adr: AdrRecord | null;
+}
+
+/** One Maven call of the CI `nonfunctional` job: `mvnw <goal> -P<profile>`. */
+export interface NonfunctionalRun {
+  profile: 'a11y' | 'visual' | 'perf' | 'security';
+  goal: 'test' | 'verify';
+  /** Lower-case step name, e.g. "load test". */
+  title: string;
+  /** The run includes OWASP Dependency-Check, which reads the NVD_API_KEY secret (skipped without it). */
+  nvd: boolean;
 }
 
 /** A `warnWith` warning of a selected option (English), for the README "Known caveats" section. */

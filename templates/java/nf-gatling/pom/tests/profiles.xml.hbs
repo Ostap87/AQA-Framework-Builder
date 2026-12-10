@@ -1,0 +1,32 @@
+{{!-- Single-module: the root perf profile (nonfunctional) holds the plugin. --}}
+{{#if root.children.length}}
+<!-- mvnw verify -Pperf -Denv={{defaultEnv}} (from the project root): runs the Gatling simulations of this module; HTML report in target/gatling. -->
+<profile>
+  <id>perf</id>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>io.gatling</groupId>
+        <artifactId>gatling-maven-plugin</artifactId>
+        <version>${gatling-maven-plugin.version}</version>
+        <configuration>
+          <runMultipleSimulations>true</runMultipleSimulations>
+          <jvmArgs>
+            <jvmArg>-Denv=${env}</jvmArg>
+            <jvmArg>-Dperf.users=${perf.users}</jvmArg>
+            <jvmArg>-Dperf.seconds=${perf.seconds}</jvmArg>
+          </jvmArgs>
+        </configuration>
+        <executions>
+          <execution>
+            <id>gatling-test</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</profile>
+{{/if}}

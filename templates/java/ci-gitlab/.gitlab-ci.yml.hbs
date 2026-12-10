@@ -105,3 +105,38 @@ sonar:
   script:
     - ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+
+# The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run in scheduled and manual pipelines, not on merge requests.
+{{#if has.dependencyCheck}}
+# Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
+# without it the first NVD download takes hours, so the check is skipped (Settings > CI/CD > Variables, masked).
+{{/if}}
+{{#if (or has.zap has.toxiproxy)}}
+# The ZAP and Toxiproxy tests need Docker, which the image does not have: they are skipped unless the runner provides it.
+{{/if}}
+nonfunctional:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"
+  script:
+{{#if has.playwright}}
+    - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+    - |
+      status=0
+{{#each nonfunctionalRuns}}
+      ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+{{/each}}
+      exit $status
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - "**/target/a11y/"
+      - "**/target/visual/"
+      - "**/target/gatling/"
+      - "**/target/zap/"
+      - "**/target/surefire-reports/"
+      - "target/dependency-check-report.*"
+{{/if}}

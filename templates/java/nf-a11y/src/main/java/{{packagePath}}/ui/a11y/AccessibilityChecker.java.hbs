@@ -1,0 +1,26 @@
+{{#if has.axeSelenium}}
+package {{project.basePackage}}.ui.a11y;
+
+import com.deque.html.axecore.results.Results;
+import com.deque.html.axecore.selenium.AxeBuilder;
+import org.openqa.selenium.WebDriver;
+
+/**
+ * Scans the page a WebDriver{{#if has.selenide}} (Selenium or Selenide){{/if}} has open with Deque axe-core against WCAG 2.2 AA. axe-core
+ * reports no false positives by design: every violation it lists is a real barrier.
+ */
+public final class AccessibilityChecker {
+
+    private AccessibilityChecker() {
+    }
+
+    /** Scans the current page; {@code name} names the report file ({@code target/a11y/<name>.txt}). */
+    public static AccessibilityReport scan(WebDriver driver, String name) {
+        Results results = new AxeBuilder().withTags(AccessibilityReport.WCAG_TAGS).analyze(driver);
+        if (results.isErrored()) {
+            throw new IllegalStateException("axe-core could not scan " + driver.getCurrentUrl() + ": " + results.getErrorMessage());
+        }
+        return new AccessibilityReport(name, results.getUrl(), results.getViolations());
+    }
+}
+{{/if}}

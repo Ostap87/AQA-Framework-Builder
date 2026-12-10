@@ -1,0 +1,81 @@
+package {{project.basePackage}}.ui.visual;
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import javax.imageio.ImageIO;
+
+/**
+ * Baseline screenshots in {@code src/test/visual-baselines/} (of the module that runs the tests), one per page, browser
+ * and operating system ({@code <name>-<browser>-<os>.png}): browsers and systems render fonts differently, so a baseline
+ * only fits the place it was taken in. Commit the baselines with the tests.
+ *
+ * <p>A missing baseline fails the check and is written, like Playwright's {@code toHaveScreenshot}: review it and run
+ * again. {@code -Dvisual.update=true} rewrites every baseline after an intended change. On a mismatch the actual
+ * screenshot and the difference image go to {@code target/visual/}.
+ */
+public final class VisualBaselines {
+
+    private static final Path DIRECTORY = Path.of("src", "test", "visual-baselines");
+    private static final System.Logger LOG = System.getLogger(VisualBaselines.class.getName());
+
+    private VisualBaselines() {
+    }
+
+    /** Compares {@code png} with the baseline {@code name} using the default tolerances of {@link VisualComparator}. */
+    public static Outcome check(String name, byte[] png) {
+        return check(name, png, new VisualComparator());
+    }
+
+    /** Compares {@code png} with the baseline {@code name}. */
+    public static Outcome check(String name, byte[] png, VisualComparator comparator) {
+        Path baseline = baselineOf(name);
+        try {
+            if (Boolean.getBoolean("visual.update") || !Files.exists(baseline)) {
+                boolean missing = !Files.exists(baseline);
+                Files.createDirectories(DIRECTORY);
+                Files.write(baseline, png);
+                if (missing && !Boolean.getBoolean("visual.update")) {
+                    LOG.log(System.Logger.Level.WARNING, "No baseline for {0}: wrote {1}; review it and run again", name, baseline);
+                    return new Outcome(false, "No baseline for " + name + " yet: wrote " + baseline.toAbsolutePath()
+                        + "; review it, commit it and run again", null, null);
+                }
+                return new Outcome(true, "Baseline " + baseline + " updated", null, null);
+            }
+            VisualComparator.Result result = comparator.compare(Files.readAllBytes(baseline), png);
+            if (result.matches()) {
+                return new Outcome(true, name + " matches " + baseline + ": " + result.describe(), null, null);
+            }
+            Path actual = ArtifactPaths.next("visual", name + "-actual", "png");
+            Files.write(actual, png);
+            Path diff = ArtifactPaths.next("visual", name + "-diff", "png");
+            ImageIO.write(result.diff(), "png", diff.toFile());
+            return new Outcome(false, name + " differs from " + baseline + ": " + result.describe() + "; actual: " + actual
+                + ", difference: " + diff + " (-Dvisual.update=true accepts the change)", actual, diff);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot compare with the baseline " + baseline, e);
+        }
+    }
+
+    /** {@code src/test/visual-baselines/<name>-<browser>-<os>.png}. */
+    public static Path baselineOf(String name) {
+        String os = System.getProperty("os.name", "os").toLowerCase(Locale.ROOT);
+        String family = os.contains("win") ? "windows" : os.contains("mac") ? "macos" : "linux";
+        return DIRECTORY.resolve(ArtifactPaths.safeName(name + "-" + Config.browserName() + "-" + family) + ".png");
+    }
+
+    /**
+     * The outcome of a check.
+     *
+     * @param matches whether the screenshot matches its baseline (or the baseline was updated on request)
+     * @param message what happened, for the assertion message
+     * @param actual the saved actual screenshot on a mismatch, else {@code null}
+     * @param diff the saved difference image on a mismatch, else {@code null}
+     */
+    public record Outcome(boolean matches, String message, Path actual, Path diff) {
+    }
+}

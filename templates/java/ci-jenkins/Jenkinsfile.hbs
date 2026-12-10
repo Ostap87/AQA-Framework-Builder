@@ -153,6 +153,62 @@ pipeline {
 {{/if}}
     }
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+
+    stage('Non-functional') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
+      // The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run against {{defaultEnv}} on the nightly build and on manual builds.
+{{#if has.dependencyCheck}}
+      // Dependency-Check runs only when the NVD_CREDENTIALS_ID environment variable names a "Secret text" credential with an NVD
+      // API key (free: https://nvd.nist.gov/developers/request-an-api-key); without it the first NVD download takes hours.
+{{/if}}
+      when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+      steps {
+{{#if has.browserMatrix}}
+        sh 'chmod +x mvnw'
+{{/if}}
+        script {
+          // Each check runs even when an earlier one failed; the stage fails if any did.
+          def runChecks = {
+{{#each nonfunctionalRuns}}
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+              sh './mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
+            }
+{{/each}}
+          }
+{{#if has.dependencyCheck}}
+          if (env.NVD_CREDENTIALS_ID) {
+            withCredentials([string(credentialsId: env.NVD_CREDENTIALS_ID, variable: 'NVD_API_KEY')]) {
+              runChecks()
+            }
+          } else {
+            runChecks()
+          }
+{{else}}
+          runChecks()
+{{/if}}
+        }
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: '**/target/a11y/**, **/target/visual/**, **/target/gatling/**, **/target/zap/**, target/dependency-check-report.*', allowEmptyArchive: true
+{{#if has.browserMatrix}}
+          cleanWs()
+{{/if}}
+        }
+      }
+    }
+{{/if}}
   }
 {{#unless has.browserMatrix}}
 

@@ -12,6 +12,9 @@
 {{#if has.qualityChecks}}
 // - Code checks: every commit, mvnw verify without the tests
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+// - Non-functional checks: every night at 03:00 (server time), the Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}
+{{/if}}
 {{#if has.sonar}}
 // - Sonar: every commit, when the env.SONAR_TOKEN password parameter is set in the project
 {{/if}}
@@ -30,14 +33,25 @@ project {
 {{#if has.qualityChecks}}
     buildType(CodeChecks)
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+    buildType(NonFunctional)
+{{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
+{{/if}}
+{{#if (or has.sonar has.dependencyCheck)}}
 
     params {
+{{#if has.sonar}}
         password("env.SONAR_TOKEN", "", label = "Sonar token", description = "Empty: the Sonar build skips the analysis")
         text("env.SONAR_HOST_URL", "", label = "SonarQube Server URL", description = "Empty: SonarQube Cloud", allowEmpty = true)
         text("env.SONAR_ORGANIZATION", "", label = "SonarQube Cloud organization", allowEmpty = true)
         text("env.SONAR_PROJECT_KEY", "", label = "Sonar project key", description = "Empty: groupId:artifactId", allowEmpty = true)
+{{/if}}
+{{#if has.dependencyCheck}}
+        // A free key: https://nvd.nist.gov/developers/request-an-api-key; without it the first NVD download takes hours.
+        password("env.NVD_API_KEY", "", label = "NVD API key", description = "Empty: the security checks skip Dependency-Check")
+{{/if}}
     }
 {{/if}}
 }
@@ -211,6 +225,57 @@ object Sonar : BuildType({
 
     triggers {
         vcs {
+        }
+    }
+})
+{{/if}}
+{{#if nonfunctionalRuns.length}}
+
+object NonFunctional : BuildType({
+    name = "Non-functional checks"
+    description = "The Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}} against {{defaultEnv}}, every night"
+    artifactRules = """
+        +:**/target/a11y/** => nonfunctional-reports.zip
+        +:**/target/visual/** => nonfunctional-reports.zip
+        +:**/target/gatling/** => nonfunctional-reports.zip
+        +:**/target/zap/** => nonfunctional-reports.zip
+        +:target/dependency-check-report.* => nonfunctional-reports.zip
+    """.trimIndent()
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Run the non-functional checks"
+            // Each check runs even when an earlier one failed; the step fails if any did.
+            scriptContent = """
+                chmod +x mvnw
+                status=0
+{{#each nonfunctionalRuns}}
+                ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+{{/each}}
+                exit $status
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 3
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.SUREFIRE
+            rules = "+:**/target/surefire-reports/TEST-*.xml"
         }
     }
 })

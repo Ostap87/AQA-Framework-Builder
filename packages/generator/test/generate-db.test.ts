@@ -129,7 +129,7 @@ describe('Database step: defaults stay database-free', () => {
 
   it('db step is the ninth step (after api and protocols); the Test data and Configuration steps follow assertions', () => {
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ protocols: 8, db: 9, hardware: 10, assertions: 11, data: 12, config: 13, logging: 14, reports: 15, utilities: 16, tms: 17, patterns: 18, vcs: 19, ci: 20, quality: 21 });
+    expect(order).toMatchObject({ protocols: 8, db: 9, hardware: 10, assertions: 11, data: 12, config: 13, logging: 14, reports: 15, utilities: 16, tms: 17, nonfunctional: 18, patterns: 19, vcs: 20, ci: 21, quality: 22 });
   });
 });
 

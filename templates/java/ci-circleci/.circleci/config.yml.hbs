@@ -124,6 +124,46 @@ jobs:
               ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
               ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+
+  # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}); each runs even when an earlier one failed.
+{{#if has.dependencyCheck}}
+  # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
+  # without it the first NVD download takes hours.
+{{/if}}
+{{#if (or has.zap has.toxiproxy)}}
+  # The ZAP and Toxiproxy tests need a local Docker daemon, which the Docker executor does not have: they are skipped.
+{{/if}}
+  nonfunctional:
+    executor: jdk
+    steps:
+      - prepare
+{{#if has.playwright}}
+      - run:
+          name: Install the OS libraries for the Playwright browser
+          command: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+      - run:
+          name: Run the non-functional checks
+          command: |
+            status=0
+{{#each nonfunctionalRuns}}
+            ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+{{/each}}
+            exit $status
+      - run:
+          name: Collect the reports
+          when: always
+          command: |
+            mkdir -p ~/nonfunctional-reports
+            for dir in $(find . -type d -path '*/target/*' \( -name a11y -o -name visual -o -name gatling -o -name zap \) -prune); do
+              mkdir -p ~/nonfunctional-reports/"$dir" && cp -r "$dir"/. ~/nonfunctional-reports/"$dir"/
+            done
+            cp target/dependency-check-report.* ~/nonfunctional-reports/ 2>/dev/null || true
+      - store_artifacts:
+          path: ~/nonfunctional-reports
+          destination: nonfunctional-reports
+{{/if}}
 
 workflows:
   tests:
@@ -150,6 +190,9 @@ workflows:
       - tests:
           suite: regression
           env: {{defaultEnv}}
+{{#if nonfunctionalRuns.length}}
+      - nonfunctional
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
