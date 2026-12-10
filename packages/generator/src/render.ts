@@ -44,8 +44,10 @@ export interface TemplateContext {
   nonfunctionalRuns: NonfunctionalRun[];
   generatorVersion: string;
   catalogVersion: string;
-  /** The selection the project was generated from (recorded in `framework-builder.json`). */
+  /** The selection the project was generated from (recorded in `framework-builder.json`), keys in a fixed order. */
   selection: Selection;
+  /** The domain preset of the selection (plan 3l, English texts) for the README "Domain notes"; `null` for Generic. */
+  domain: DomainNotes | null;
   /** Resolved options in catalog order, for documentation; `summary` is safe inside a Markdown table cell. */
   stack: StackEntry[];
   /** The project layout as a text tree with a short note per entry (README). */
@@ -66,6 +68,15 @@ export interface NonfunctionalRun {
   title: string;
   /** The run includes OWASP Dependency-Check, which reads the NVD_API_KEY secret (skipped without it). */
   nvd: boolean;
+}
+
+/** The README "Domain notes" of a domain preset (plan 3l): English texts, whitespace collapsed. */
+export interface DomainNotes {
+  title: string;
+  summary: string;
+  notes: string[];
+  /** The preset's recommendations in catalog order; `selected` is false for the ones the project does not use. */
+  recommendations: { name: string; reason: string; selected: boolean }[];
 }
 
 /** A `warnWith` warning of a selected option (English), for the README "Known caveats" section. */

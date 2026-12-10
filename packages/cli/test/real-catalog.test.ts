@@ -80,6 +80,7 @@ const SLICE_IDS = [
   'guava',
   'guice',
   'h2',
+  'hapi-fhir',
   'hashicorp-vault',
   'hibernate',
   'hibernate-validator',
@@ -142,6 +143,7 @@ const SLICE_IDS = [
   'podman',
   'postgresql',
   'protobuf-java',
+  'prowide-swift',
   'qase',
   'rabbitmq',
   'reflections',
@@ -226,7 +228,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 189 slice options', async () => {
+  it('contains exactly the 191 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -267,7 +269,7 @@ describe('real java catalog slice', () => {
       ['quality', 'multi', false],
       ['infrastructure', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.19');
+    expect(catalog.catalogVersion).toBe('2026.12.20');
     expect(catalog.language).toBe('java');
   });
 

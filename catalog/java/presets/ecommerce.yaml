@@ -1,0 +1,54 @@
+id: ecommerce
+order: 7
+title:
+  en: E-commerce / Retail
+  uk: Електронна комерція / ритейл
+summary:
+  en: >-
+    Online shops and marketplaces: catalogue, cart, checkout and order e-mails, with accessibility, visual layout and
+    performance under sales peaks.
+  uk: >-
+    Інтернет-магазини й маркетплейси: каталог, кошик, оформлення замовлення й листи про замовлення, з доступністю,
+    візуальним макетом і продуктивністю під час розпродажів.
+notes:
+  - en: >-
+      The European Accessibility Act applies to e-commerce from June 2025: run accessibility checks on the checkout path
+      at least.
+    uk: >-
+      Європейський акт про доступність (European Accessibility Act) застосовується до електронної комерції з червня 2025
+      року: запускайте перевірки доступності щонайменше на шляху оформлення замовлення.
+  - en: >-
+      Use the payment provider's sandbox and test cards for checkout; never real cards (PCI DSS).
+    uk: >-
+      Для оформлення замовлення використовуйте пісочницю платіжного провайдера й тестові картки; ніколи — справжні
+      картки (PCI DSS).
+recommends:
+  - option: axe-playwright
+    reason:
+      en: Checkout must be accessible (European Accessibility Act).
+      uk: Оформлення замовлення має бути доступним (European Accessibility Act).
+  - option: axe-selenium
+    reason:
+      en: Checkout must be accessible (European Accessibility Act).
+      uk: Оформлення замовлення має бути доступним (European Accessibility Act).
+  - option: gatling
+    reason:
+      en: Black Friday and flash sales multiply traffic.
+      uk: Чорна п'ятниця й флеш-розпродажі множать трафік.
+  - option: visual-comparator
+    reason:
+      en: Product pages and banners break visually more often than functionally.
+      uk: Сторінки товарів і банери частіше ламаються візуально, ніж функційно.
+  - option: datafaker
+    reason:
+      en: Synthetic customers, addresses and products.
+      uk: Синтетичні клієнти, адреси й товари.
+  - option: greenmail
+    reason:
+      en: Order confirmations and password resets are sent by e-mail.
+      uk: Підтвердження замовлень і скидання паролів надходять e-mail.
+  - option: rest-assured
+    reason:
+      en: Catalogue, cart and order services are HTTP APIs.
+      uk: Сервіси каталогу, кошика й замовлень — це HTTP API.
+harnessCombo: preset-ecommerce

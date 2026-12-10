@@ -1,7 +1,7 @@
 # Plan 3l: Domain Presets (spec step 19) Implementation Plan
 
 > **Resume note (remove when the plan is done):** branch `plan/3l-domain-presets` (stacked on `plan/3k-infrastructure`,
-> PR #23). Done: Task 1 (research, spike), Task 2 (engine). Next: Task 3 (catalog + generator).
+> PR #23). Done: Task 1 (research, spike), Task 2 (engine), Task 3 (catalog + generator; industry-* combos PASS). Next: Task 4 (CLI).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -82,7 +82,10 @@ commons-text 1.15.0, gson 2.15.0.
   in 2.1.x), dcm4che (not on Maven Central, tri-licence) and Synthea (a generator, not a library) are domain notes.
 - **R-P7 — HAPI FHIR without its web client.** The option parses and encodes resources; OkHttp 5 / Okio and
   jcl-over-slf4j are excluded (duplicate `okhttp3` and `commons-logging` classes next to other options). The FHIR REST
-  client and the validator are deferred.
+  client and the validator are deferred. The two artifacts are declared directly, **without** importing
+  `hapi-fhir-bom`: the BOM inherits the HAPI parent's `dependencyManagement` (hundreds of pins), which downgraded
+  Logback to 1.6.5 in the first harness run (`NoSuchMethodError`). The root `dependencyManagement` pins the HAPI
+  transitive libraries that diverge (Jackson 3, commons-*, SLF4J, Error Prone annotations, OpenTelemetry annotations).
 - **R-P8 — CLI `--preset`.** `fb generate --preset <id>` applies the preset to the selection file with the same engine
   function; the `preset` key of a file alone only labels the domain (README notes), it does not add options.
 - **R-P9 — harness: one combo per preset.** `preset-<id>` combos equal `applyPreset` on the default selection with the

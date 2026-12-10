@@ -1,0 +1,72 @@
+id: medical
+order: 1
+title:
+  en: Medical / Healthcare
+  uk: Медицина / охорона здоров'я
+summary:
+  en: >-
+    Clinical and patient-facing systems: EHR, patient portals, telemedicine, lab and imaging workflows. FHIR resources,
+    synthetic patient data, accessibility and security checks.
+  uk: >-
+    Клінічні системи й системи для пацієнтів: EHR, портали пацієнтів, телемедицина, лабораторні процеси й робота із
+    зображеннями. Ресурси FHIR, синтетичні дані пацієнтів, перевірки доступності й безпеки.
+notes:
+  - en: >-
+      Never put real patient data (PHI) into tests, logs or reports; HIPAA, GDPR and local health-data laws apply to test
+      environments too. Generate synthetic patients instead: Synthea (Apache-2.0, a standalone generator, not a library)
+      writes realistic FHIR bundles that FhirResources reads.
+    uk: >-
+      Ніколи не додавайте реальні дані пацієнтів (PHI) у тести, логи чи звіти; HIPAA, GDPR і місцеві закони про медичні
+      дані діють і для тестових середовищ. Натомість генеруйте синтетичних пацієнтів: Synthea (Apache-2.0, окремий
+      генератор, а не бібліотека) пише реалістичні FHIR-бандли, які читає FhirResources.
+  - en: >-
+      Not offered as options: HL7 v2 messages (HAPI HL7v2) and DICOM imaging (dcm4che, MPL-1.1/GPL-2.0/LGPL-2.1); add
+      them yourself when the product uses them. FHIR profile validation needs hapi-fhir-validation and the FHIR packages.
+    uk: >-
+      Не пропонуються як опції: повідомлення HL7 v2 (HAPI HL7v2) і медичні зображення DICOM (dcm4che,
+      MPL-1.1/GPL-2.0/LGPL-2.1); додайте їх самі, якщо продукт їх використовує. Валідації за профілями FHIR потрібні
+      hapi-fhir-validation і пакети FHIR.
+  - en: >-
+      Regulated software (IEC 62304, FDA 21 CFR Part 11, EU MDR) needs traceability from requirements to tests: a test
+      management system (Xray, TestRail) is recommended but paid, so it is not pre-selected.
+    uk: >-
+      Регульоване ПЗ (IEC 62304, FDA 21 CFR Part 11, EU MDR) потребує трасування від вимог до тестів: систему керування
+      тестами (Xray, TestRail) рекомендовано, але вона платна, тож не вибирається заздалегідь.
+recommends:
+  - option: hapi-fhir
+    reason:
+      en: FHIR R4 is the interoperability standard of modern health systems.
+      uk: FHIR R4 — стандарт взаємодії сучасних медичних систем.
+  - option: datafaker
+    reason:
+      en: Synthetic names, addresses and identifiers instead of real patient data.
+      uk: Синтетичні імена, адреси й ідентифікатори замість реальних даних пацієнтів.
+  - option: axe-playwright
+    reason:
+      en: Patient portals must be accessible (Section 508, the European Accessibility Act).
+      uk: Портали пацієнтів мають бути доступними (Section 508, European Accessibility Act).
+  - option: axe-selenium
+    reason:
+      en: Patient portals must be accessible (Section 508, the European Accessibility Act).
+      uk: Портали пацієнтів мають бути доступними (Section 508, European Accessibility Act).
+  - option: zap
+    reason:
+      en: Health data is a prime target; scan the web application for common vulnerabilities.
+      uk: Медичні дані — головна ціль атак; скануйте вебзастосунок на поширені вразливості.
+  - option: dependency-check
+    reason:
+      en: Known vulnerabilities in dependencies are an audit finding in regulated software.
+      uk: Відомі вразливості в залежностях — зауваження аудиту в регульованому ПЗ.
+  - option: xray
+    reason:
+      en: Requirement-to-test traceability for regulated software (paid).
+      uk: Трасування вимог до тестів для регульованого ПЗ (платно).
+  - option: testrail
+    reason:
+      en: Requirement-to-test traceability for regulated software (paid).
+      uk: Трасування вимог до тестів для регульованого ПЗ (платно).
+  - option: hashicorp-vault
+    reason:
+      en: Keeps the credentials of clinical test systems out of the repository (BUSL licence, so not pre-selected).
+      uk: Тримає облікові дані тестових клінічних систем поза репозиторієм (ліцензія BUSL, тож не вибирається заздалегідь).
+harnessCombo: preset-medical

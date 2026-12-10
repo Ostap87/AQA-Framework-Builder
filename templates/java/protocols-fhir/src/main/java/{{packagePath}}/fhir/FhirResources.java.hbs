@@ -1,0 +1,56 @@
+package {{project.basePackage}}.fhir;
+
+import ca.uhn.fhir.context.FhirContext;
+import ca.uhn.fhir.parser.IParser;
+import ca.uhn.fhir.parser.StrictErrorHandler;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import org.hl7.fhir.instance.model.api.IBaseResource;
+
+/**
+ * FHIR R4 resources as JSON (HAPI FHIR): request bodies built as objects, responses read back into the typed model. The
+ * context is created once (it scans the model, which takes a moment); parsers are cheap and not thread-safe, so each call
+ * makes its own.
+ */
+public final class FhirResources {
+
+    private static final FhirContext R4 = FhirContext.forR4();
+
+    private FhirResources() {
+    }
+
+    /** The shared FHIR R4 context, for XML parsers, the REST client or validation support. */
+    public static FhirContext context() {
+        return R4;
+    }
+
+    /** Reads JSON leniently: unknown elements are logged and skipped, as a FHIR client usually should. */
+    public static <T extends IBaseResource> T fromJson(String json, Class<T> type) {
+        return R4.newJsonParser().parseResource(type, json);
+    }
+
+    /** Reads JSON strictly: an unknown or invalid element is a {@code DataFormatException}, for checking a server's output. */
+    public static <T extends IBaseResource> T fromJsonStrict(String json, Class<T> type) {
+        IParser parser = R4.newJsonParser().setParserErrorHandler(new StrictErrorHandler());
+        return parser.parseResource(type, json);
+    }
+
+    /** Reads a resource from a classpath file strictly, for example {@code fromClasspath("fhir/patient-bundle.json", Bundle.class)}. */
+    public static <T extends IBaseResource> T fromClasspath(String path, Class<T> type) {
+        try (InputStream in = FhirResources.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalArgumentException("No FHIR resource file on the classpath: " + path);
+            }
+            return fromJsonStrict(new String(in.readAllBytes(), StandardCharsets.UTF_8), type);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + path, e);
+        }
+    }
+
+    /** The resource as compact JSON, as a request body or a report attachment. */
+    public static String toJson(IBaseResource resource) {
+        return R4.newJsonParser().encodeResourceToString(resource);
+    }
+}

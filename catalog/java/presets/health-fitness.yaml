@@ -1,0 +1,52 @@
+id: health-fitness
+order: 2
+title:
+  en: Health & Fitness
+  uk: Здоров'я та фітнес
+summary:
+  en: >-
+    Consumer wellness products: fitness trackers, workout and nutrition apps, wearables with a mobile companion app and a
+    cloud API. Mobile automation, API tests, synthetic user data and accessibility.
+  uk: >-
+    Споживчі продукти для здоров'я: фітнес-трекери, застосунки для тренувань і харчування, носимі пристрої з мобільним
+    застосунком-компаньйоном і хмарним API. Мобільна автоматизація, API-тести, синтетичні дані користувачів і доступність.
+notes:
+  - en: >-
+      ⚠ Bluetooth Low Energy wearables cannot be driven from a JVM test on a CI agent: test the device protocol with
+      vendor simulators or hardware-in-the-loop rigs, and cover the companion app and the cloud API here.
+    uk: >-
+      ⚠ Носимі пристрої Bluetooth Low Energy не керуються з JVM-тесту на CI-агенті: протокол пристрою тестуйте
+      симуляторами виробника або стендами hardware-in-the-loop, а тут покривайте застосунок-компаньйон і хмарний API.
+  - en: >-
+      Heart rate, sleep and weight are health data under GDPR (special category) and similar laws: use synthetic users
+      only, and check consent and data-export flows (Apple HealthKit and Google Health Connect permissions).
+    uk: >-
+      Пульс, сон і вага — це медичні дані за GDPR (особлива категорія) та схожими законами: використовуйте лише
+      синтетичних користувачів і перевіряйте сценарії згоди та експорту даних (дозволи Apple HealthKit і Google Health
+      Connect).
+recommends:
+  - option: appium-android
+    reason:
+      en: The companion app is the product most users see.
+      uk: Застосунок-компаньйон — це те, що бачить більшість користувачів.
+  - option: appium-ios
+    reason:
+      en: Fitness apps usually ship on iOS as well (needs a macOS agent to run).
+      uk: Фітнес-застосунки зазвичай виходять і на iOS (для запуску потрібен агент на macOS).
+  - option: rest-assured
+    reason:
+      en: Device data, workouts and goals are synchronised through a cloud API.
+      uk: Дані пристроїв, тренування й цілі синхронізуються через хмарний API.
+  - option: datafaker
+    reason:
+      en: Synthetic profiles instead of real health data.
+      uk: Синтетичні профілі замість реальних медичних даних.
+  - option: axe-playwright
+    reason:
+      en: Web dashboards must be accessible.
+      uk: Вебпанелі мають бути доступними.
+  - option: axe-selenium
+    reason:
+      en: Web dashboards must be accessible.
+      uk: Вебпанелі мають бути доступними.
+harnessCombo: preset-health-fitness

@@ -536,6 +536,16 @@
         "publishedAt": "2026-09-24"
       }
     },
+    "hapifhir/hapi-fhir": {
+      "url": "https://github.com/hapifhir/hapi-fhir",
+      "stars": 2466,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v9.0.0",
+        "publishedAt": "2026-11-18"
+      }
+    },
     "hashicorp/vault": {
       "url": "https://github.com/hashicorp/vault",
       "stars": 36623,
@@ -896,6 +906,16 @@
       "latestRelease": {
         "tag": "v36.2",
         "publishedAt": "2026-09-17"
+      }
+    },
+    "prowide/prowide-core": {
+      "url": "https://github.com/prowide/prowide-core",
+      "stars": 296,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "SRU2025-10.3.20",
+        "publishedAt": "2026-10-07"
       }
     },
     "qase-tms/qase-java": {

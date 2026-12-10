@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { parse } from 'yaml';
-import type { Catalog, CatalogBuildTime, CatalogMetrics, CatalogSchemas, Option, Starter, Step } from '@fb/engine';
+import type { Catalog, CatalogBuildTime, CatalogMetrics, CatalogSchemas, Option, Preset, Starter, Step } from '@fb/engine';
 
 /** Lists `*.yaml` files under `dir` (recursively if asked), sorted by relative path for stable output. */
 async function listYaml(dir: string, recursive: boolean): Promise<string[]> {
@@ -35,6 +35,16 @@ async function listJson(dir: string): Promise<string[]> {
     .map((name) => join(dir, name));
 }
 
+/** Lists `*.yaml` files directly in `dir`, sorted by name; none when the folder does not exist. */
+async function listPresetYaml(dir: string): Promise<string[]> {
+  try {
+    return await listYaml(dir, false);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+    throw error;
+  }
+}
+
 /** Reads a JSON file, or returns `undefined` when it does not exist. */
 async function readOptionalJson<T>(file: string): Promise<T | undefined> {
   try {
@@ -45,16 +55,17 @@ async function readOptionalJson<T>(file: string): Promise<T | undefined> {
   }
 }
 
-/** Reads the option, step, starter, metrics and build-time JSON Schemas from `<dir>/schema/`. */
+/** Reads the option, step, starter, preset, metrics and build-time JSON Schemas from `<dir>/schema/`. */
 export async function loadSchemas(dir: string): Promise<CatalogSchemas> {
-  const [option, step, starter, metrics, buildTime] = await Promise.all([
+  const [option, step, starter, preset, metrics, buildTime] = await Promise.all([
     readJson<object>(join(dir, 'schema', 'option.schema.json')),
     readJson<object>(join(dir, 'schema', 'step.schema.json')),
     readJson<object>(join(dir, 'schema', 'starter.schema.json')),
+    readJson<object>(join(dir, 'schema', 'preset.schema.json')),
     readJson<object>(join(dir, 'schema', 'metrics.schema.json')),
     readJson<object>(join(dir, 'schema', 'build-time.schema.json')),
   ]);
-  return { option, step, starter, metrics, buildTime };
+  return { option, step, starter, preset, metrics, buildTime };
 }
 
 /**
@@ -72,8 +83,9 @@ export async function loadOptionFiles(dir: string): Promise<{ path: string; text
 }
 
 /**
- * Loads a language catalog from disk: `catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json` and the
- * optional `metrics.json` and `build-time.json`. Steps and starters are returned in `order`; no validation happens here
+ * Loads a language catalog from disk: `catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`,
+ * `presets/*.yaml` (plan 3l) and the optional `metrics.json` and `build-time.json`. Steps, starters and presets are
+ * returned in `order`; no validation happens here
  * (use `validateCatalog`).
  */
 export async function loadCatalogFromDir(dir: string): Promise<Catalog> {
@@ -83,9 +95,11 @@ export async function loadCatalogFromDir(dir: string): Promise<Catalog> {
   const steps = await Promise.all(stepFiles.map((f) => readYaml<Step>(f)));
   const options = await Promise.all(optionFiles.map((f) => readYaml<Option>(f)));
   const starters = await Promise.all((await listJson(join(dir, 'starters'))).map((f) => readJson<Starter>(f)));
+  const presets = await Promise.all((await listPresetYaml(join(dir, 'presets'))).map((f) => readYaml<Preset>(f)));
   steps.sort((a, b) => a.order - b.order);
   starters.sort((a, b) => a.order - b.order);
-  const catalog: Catalog = { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters };
+  presets.sort((a, b) => a.order - b.order);
+  const catalog: Catalog = { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters, presets };
   const metrics = await readOptionalJson<CatalogMetrics>(join(dir, 'metrics.json'));
   const buildTime = await readOptionalJson<CatalogBuildTime>(join(dir, 'build-time.json'));
   if (metrics !== undefined) catalog.metrics = metrics;

@@ -22,7 +22,7 @@ marked **NOT VERIFIED**.
 
 | Library | Coordinates | Chosen | Why not newer / older | Java | Licence |
 |---|---|---|---|---|---|
-| HAPI FHIR | `ca.uhn.hapi.fhir:hapi-fhir-bom` (import), `hapi-fhir-base`, `hapi-fhir-structures-r4` | 9.0.0 | latest GA (previous line 8.12.1) | 17+ (class files major 61) | Apache-2.0 |
+| HAPI FHIR | `ca.uhn.hapi.fhir:hapi-fhir-base`, `hapi-fhir-structures-r4` (no BOM import, see §2) | 9.0.0 | latest GA (previous line 8.12.1) | 17+ (class files major 61) | Apache-2.0 |
 | Prowide Core | `com.prowidesoftware:pw-swift-core` | SRU2025-10.3.20 | latest GA (2026-10-07); no SRU2026 release yet | 11+ | Apache-2.0 |
 | jPOS | `org.jpos:jpos` | — (deferred) | 3.0.2 needs Java 24; 2.1.10 is the Java 8 line | 24+ / 8+ | AGPL-3.0 (commercial licence available) |
 | dcm4che | `org.dcm4che:dcm4che-core` | — (deferred) | not on Maven Central (dcm4che.org repository) | — | MPL-1.1 / GPL-2.0 / LGPL-2.1 |
@@ -39,7 +39,11 @@ Spike findings:
 
 * **HAPI FHIR 9.0.0 does not converge on its own**: `hapi-fhir-structures-r4` 9.0.0 brings `org.hl7.fhir.utilities`
   6.10.3, which depends on `hapi-fhir-base` **8.10.0**, and `opentelemetry-instrumentation-annotations` 2.27.0 vs 2.28.0.
-  Fix: import `hapi-fhir-bom` 9.0.0 (manages every `hapi-fhir-*` module to 9.0.0) and pin the annotations to 2.28.0.
+  Fix: declare `hapi-fhir-base` 9.0.0 in the root `dependencyManagement` next to `hapi-fhir-structures-r4` (the
+  transitive 8.10.0 is managed up) and pin the annotations to 2.28.0. **Do not import `hapi-fhir-bom`**: the spike used
+  it, but the BOM's parent is the HAPI build parent, whose `dependencyManagement` (hundreds of pins) comes in with the
+  import. In the first harness run it downgraded `logback-core` to 1.6.5 next to `logback-classic` 1.5.x
+  (`NoSuchMethodError` at start-up); without the BOM both `industry-*` combos pass.
 * HAPI's transitive libraries are pinned to the versions other options already use (one version per coordinate):
   commons-io 2.22.0, commons-codec 1.23.0, commons-lang3 3.22.0, commons-text 1.15.0, slf4j-api 2.0.20,
   error_prone_annotations 2.53.0 (Guava 33.8.0-jre is already the catalog's), Jackson 3 `jackson-databind` /

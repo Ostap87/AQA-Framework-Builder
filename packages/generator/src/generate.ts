@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Turns a `ResolvedProject` plus a template tree into the files of the generated project.
  *
  * Template folders are the `templates` of every resolved option (catalog order, each folder once).
@@ -28,13 +28,13 @@
  * Every module's `pom.xml` comes from `buildPom`. Output paths are POSIX, relative to the project root.
  */
 import { optionWarnings } from '@fb/engine';
-import type { ModuleNode, Option, ResolvedProject } from '@fb/engine';
+import type { ModuleNode, Option, ResolvedProject, Selection } from '@fb/engine';
 import { adrRecords } from './adr.ts';
 import type { AdrRecord } from './adr.ts';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
-import type { Caveat, NonfunctionalRun, StackEntry, TemplateContext } from './render.ts';
+import type { Caveat, DomainNotes, NonfunctionalRun, StackEntry, TemplateContext } from './render.ts';
 import type { TemplateSource } from './template-source.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
@@ -152,6 +152,42 @@ function stack(resolved: ResolvedProject): StackEntry[] {
   }));
 }
 
+/**
+ * The selection with its keys in a fixed order (`project`, `structure`, `choices`, then the optional `moduleRenames` and
+ * `preset`), so `framework-builder.json` does not depend on how the caller built the object (browser and CLI ZIPs match).
+ */
+function canonicalSelection(selection: Selection): Selection {
+  const { project, structure, choices, moduleRenames, preset } = selection;
+  return {
+    project,
+    structure,
+    choices,
+    ...(moduleRenames === undefined ? {} : { moduleRenames }),
+    ...(preset === undefined ? {} : { preset }),
+  };
+}
+
+/** The README "Domain notes" of the selection's domain preset (plan 3l); `null` for Generic. */
+function domainNotes(resolved: ResolvedProject): DomainNotes | null {
+  const id = resolved.selection.preset;
+  if (id === undefined) return null;
+  const preset = resolved.catalog.presets?.find((p) => p.id === id);
+  if (!preset) throw new Error(`Unknown domain preset "${id}".`);
+  const flat = (s: string): string => s.replace(/\s+/g, ' ').trim();
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  const names = new Map(resolved.catalog.options.map((o) => [o.id, o.name]));
+  return {
+    title: flat(preset.title.en),
+    summary: flat(preset.summary.en),
+    notes: preset.notes.map((n) => flat(n.en)),
+    recommendations: preset.recommends.map((r) => ({
+      name: names.get(r.option) ?? r.option,
+      reason: flat(r.reason.en),
+      selected: selected.has(r.option),
+    })),
+  };
+}
+
 /** `warnWith` warnings of the resolved options (selected plus auto-included), for the README. */
 function caveats(resolved: ResolvedProject): Caveat[] {
   const selected = new Set(resolved.options.map((o) => o.option.id));
@@ -235,6 +271,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['websocket-tyrus']) has['websocketTyrus'] = true;
   if (has['playwright-websocket']) has['playwrightWebsocket'] = true;
   if (has['kafka-clients']) has['kafkaClients'] = true;
+  if (has['hapi-fhir']) has['hapiFhir'] = true;
+  if (has['prowide-swift']) has['prowideSwift'] = true;
   if (has['protobuf-java'] || has['avro']) has['generatedCode'] = true;
   if (has['testcontainers'] || has['kafka-clients'] || has['rabbitmq'] || has['toxiproxy']) has['dockerTests'] = true;
 
@@ -387,7 +425,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     nonfunctionalRuns,
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
-    selection: resolved.selection,
+    selection: canonicalSelection(resolved.selection),
+    domain: domainNotes(resolved),
     stack: stack(resolved),
     structureTree: structureTree(resolved),
     caveats: caveats(resolved),

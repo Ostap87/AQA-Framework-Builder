@@ -1,0 +1,63 @@
+id: finance
+order: 3
+title:
+  en: Finance / Banking / FinTech
+  uk: Фінанси / банкінг / фінтех
+summary:
+  en: >-
+    Banking, payments, trading and FinTech platforms: SWIFT and card messages, signed and encrypted payloads, OAuth/JWT
+    APIs and strict security checks.
+  uk: >-
+    Банкінг, платежі, трейдинг і фінтех-платформи: повідомлення SWIFT і карткові повідомлення, підписані й зашифровані
+    дані, OAuth/JWT API та суворі перевірки безпеки.
+notes:
+  - en: >-
+      Card messages (ISO 8583) are not offered as an option: jPOS, the usual Java library, is AGPL-3.0 (network copyleft;
+      a commercial licence exists) and jPOS 3.x needs Java 24. Add org.jpos:jpos yourself after a licence review.
+    uk: >-
+      Карткові повідомлення (ISO 8583) не пропонуються як опція: jPOS, звична Java-бібліотека, має ліцензію AGPL-3.0
+      (мережевий копілефт; є комерційна ліцензія), а jPOS 3.x потребує Java 24. Додайте org.jpos:jpos самі після
+      перевірки ліцензії.
+  - en: >-
+      Payment APIs often require mutual TLS: configure the client certificate in the HTTP client (REST Assured
+      keyStore/trustStore) and read the key store password from the secrets provider, never from the repository.
+    uk: >-
+      Платіжні API часто вимагають взаємного TLS: налаштуйте клієнтський сертифікат в HTTP-клієнті (keyStore/trustStore у
+      REST Assured) і читайте пароль сховища ключів із провайдера секретів, а не з репозиторію.
+  - en: >-
+      SWIFT MT is being replaced by ISO 20022 (MX, pacs/pain/camt): Prowide also publishes pw-iso20022, not added here
+      because of its size. PCI DSS forbids real card numbers in test data: use test PANs from the payment provider.
+    uk: >-
+      SWIFT MT поступово замінюється на ISO 20022 (MX, pacs/pain/camt): Prowide публікує також pw-iso20022, який тут не
+      додано через розмір. PCI DSS забороняє реальні номери карток у тестових даних: беріть тестові PAN від
+      платіжного провайдера.
+recommends:
+  - option: prowide-swift
+    reason:
+      en: Build and parse SWIFT MT payment messages (MT103 and others).
+      uk: Створення й розбір платіжних повідомлень SWIFT MT (MT103 та інших).
+  - option: bouncy-castle
+    reason:
+      en: Signatures, encryption and certificates for payment payloads and mTLS test keys.
+      uk: Підписи, шифрування й сертифікати для платіжних даних і тестових ключів mTLS.
+  - option: nimbus-jose-jwt
+    reason:
+      en: Open banking and payment APIs use signed JWTs and OAuth 2.0 tokens.
+      uk: Open banking і платіжні API використовують підписані JWT і токени OAuth 2.0.
+  - option: rest-assured
+    reason:
+      en: Accounts, payments and trading are exposed as HTTP APIs.
+      uk: Рахунки, платежі й трейдинг доступні як HTTP API.
+  - option: dependency-check
+    reason:
+      en: Regulators and auditors expect known vulnerabilities to be tracked.
+      uk: Регулятори й аудитори очікують відстеження відомих вразливостей.
+  - option: zap
+    reason:
+      en: Scan internet banking for common web vulnerabilities.
+      uk: Скануйте інтернет-банкінг на поширені вебвразливості.
+  - option: hashicorp-vault
+    reason:
+      en: Banks usually keep certificates and API keys in a vault (BUSL licence, so not pre-selected).
+      uk: Банки зазвичай тримають сертифікати й API-ключі у сховищі секретів (ліцензія BUSL, тож не вибирається заздалегідь).
+harnessCombo: preset-finance

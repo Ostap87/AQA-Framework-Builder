@@ -171,6 +171,23 @@ JSON library: {{#if has.jackson2}}Jackson 2{{/if}}{{#if has.jackson3}}Jackson 3{
 
 All versions are defined once, in the root `pom.xml` (`<properties>`, `<dependencyManagement>`,
 `<pluginManagement>`); module POMs declare dependencies without versions.
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
 
 ## Environments and configuration
 
@@ -559,7 +576,7 @@ endpoint, the serial port such as `COM3` or `/dev/ttyUSB0`, the instrument addre
 {{#if has.protocols}}
 ## Other protocols and formats
 
-Clients for the protocols of the product beyond REST{{#if root.children.length}} (the gRPC, format, WebSocket and messaging clients are in the framework protocols module){{/if}}:
+Clients for the protocols of the product beyond REST{{#if root.children.length}} (the gRPC, format, WebSocket, messaging and industry-standard clients are in the framework protocols module){{/if}}:
 
 | Package | Protocol | What it gives you |
 | --- | --- | --- |
@@ -596,12 +613,18 @@ Clients for the protocols of the product beyond REST{{#if root.children.length}}
 {{#if has.rabbitmq}}
 | `messaging` | RabbitMQ (RabbitMQ Java client) | `RabbitMqClient`: connection from an AMQP URI, publish, read one message |
 {{/if}}
+{{#if has.hapiFhir}}
+| `fhir` | HL7 FHIR R4 (HAPI FHIR) | `FhirResources`: lenient and strict JSON parsing into the typed R4 model, resources from the classpath, JSON output. Sample data: `src/test/resources/fhir/patient-bundle.json` |
+{{/if}}
+{{#if has.prowideSwift}}
+| `swift` | SWIFT MT (Prowide Core) | `SwiftMessages`: MT103 customer transfers built field by field, FIN text parsed back into the model |
+{{/if}}
 
 Generated code (protoc, avro-maven-plugin) goes to `target/generated-test-sources/` during `generate-test-sources`; run
 `./mvnw test-compile` once after changing a `.proto` or `.avsc` file so the IDE sees the new classes.
 
 **What runs in CI.** {{#if project.includeExamples}}{{#if has.bdd}}No protocol tests are generated with BDD: write steps that use the clients.{{else}}The smoke tests `*ProtocolTest` need no external service: GraphQL and SOAP go to the local API stubs, gRPC to an in-process server,
-WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}}, Kafka to the MockProducer and MockConsumer of kafka-clients, RabbitMQ only checks the client settings{{/if}}.{{#if has.dockerTests}}
+WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}}, Kafka to the MockProducer and MockConsumer of kafka-clients, RabbitMQ only checks the client settings{{/if}}{{#if (or has.hapiFhir has.prowideSwift)}}; the FHIR and SWIFT tests only parse and write messages{{/if}}.{{#if has.dockerTests}}
 {{#if (or has.kafkaClients has.rabbitmq)}}The broker tests in `tests.protocols.docker` start Kafka or RabbitMQ in Docker (Testcontainers) and run only with `./mvnw test -Pdocker -Denv=dev`.{{/if}}{{/if}}{{/if}}{{else}}Nothing protocol-specific: add your tests.{{/if}}
 
 {{/if}}

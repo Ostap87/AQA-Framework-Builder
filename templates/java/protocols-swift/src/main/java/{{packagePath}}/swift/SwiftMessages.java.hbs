@@ -1,0 +1,68 @@
+package {{project.basePackage}}.swift;
+
+import com.prowidesoftware.swift.model.field.Field20;
+import com.prowidesoftware.swift.model.field.Field23B;
+import com.prowidesoftware.swift.model.field.Field32A;
+import com.prowidesoftware.swift.model.field.Field50K;
+import com.prowidesoftware.swift.model.field.Field59;
+import com.prowidesoftware.swift.model.field.Field71A;
+import com.prowidesoftware.swift.model.mt.mt1xx.MT103;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Calendar;
+import java.util.GregorianCalendar;
+
+/**
+ * SWIFT MT messages (Prowide Core): MT103 customer transfers built field by field and FIN text parsed back into the
+ * model, so tests check what a payment system sends field by field instead of comparing text. Use test BICs and
+ * fictitious accounts only.
+ */
+public final class SwiftMessages {
+
+    private SwiftMessages() {
+    }
+
+    /** One MT103 single customer credit transfer: the parties and the payment. */
+    public record Transfer(
+            String reference,
+            String senderBic,
+            String receiverBic,
+            LocalDate valueDate,
+            String currency,
+            BigDecimal amount,
+            String orderingCustomer,
+            String beneficiary) {
+    }
+
+    /** An MT103 with fields 20, 23B (CRED), 32A, 50K, 59 and 71A (SHA); the BICs are 12 characters (with the branch). */
+    public static MT103 mt103(Transfer transfer) {
+        MT103 mt = new MT103();
+        mt.setSender(transfer.senderBic());
+        mt.setReceiver(transfer.receiverBic());
+        mt.addField(new Field20(transfer.reference()));
+        mt.addField(new Field23B("CRED"));
+        mt.addField(new Field32A()
+                .setDate(calendar(transfer.valueDate()))
+                .setCurrency(transfer.currency())
+                .setAmount(transfer.amount()));
+        mt.addField(new Field50K(transfer.orderingCustomer()));
+        mt.addField(new Field59(transfer.beneficiary()));
+        mt.addField(new Field71A("SHA"));
+        return mt;
+    }
+
+    /** The FIN text of a message, as a payment system receives it. */
+    public static String fin(MT103 mt) {
+        return mt.message();
+    }
+
+    /** Parses the FIN text of an MT103. */
+    public static MT103 parseMt103(String fin) {
+        return MT103.parse(fin);
+    }
+
+    private static Calendar calendar(LocalDate date) {
+        return GregorianCalendar.from(date.atStartOfDay(ZoneOffset.UTC));
+    }
+}

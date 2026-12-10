@@ -1,0 +1,116 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.fhir.FhirResources;
+import {{project.basePackage}}.tests.BaseTest;
+import ca.uhn.fhir.parser.DataFormatException;
+import org.hl7.fhir.r4.model.Bundle;
+import org.hl7.fhir.r4.model.Observation;
+import org.hl7.fhir.r4.model.Patient;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * FHIR R4 resources with HAPI FHIR: the synthetic bundle of src/test/resources/fhir/patient-bundle.json read into the
+ * typed model, written back as JSON, and the strict parser that a server's responses can be checked with.
+ */
+{{#if has.testng}}
+public class FhirProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("FHIR R4 resources")
+class FhirProtocolTest extends BaseTest {
+{{/if}}
+
+    private static Bundle bundle() {
+        return FhirResources.fromClasspath("fhir/patient-bundle.json", Bundle.class);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "reads a patient and an observation from a bundle")
+    public void readsBundle() {
+{{else}}
+    @Test
+    @DisplayName("reads a patient and an observation from a bundle")
+    void readsBundle() {
+{{/if}}
+        Bundle bundle = bundle();
+
+        Patient patient = (Patient) bundle.getEntry().get(0).getResource();
+        Observation heartRate = (Observation) bundle.getEntry().get(1).getResource();
+
+{{#if has.testng}}
+        assertEquals(bundle.getEntry().size(), 2);
+        assertEquals(patient.getNameFirstRep().getFamily(), "Example");
+        assertEquals(patient.getIdentifierFirstRep().getValue(), "MRN-0001");
+        assertEquals(heartRate.getCode().getCodingFirstRep().getCode(), "8867-4");
+        assertEquals(heartRate.getValueQuantity().getValue().intValue(), 72);
+{{else}}
+        assertEquals(2, bundle.getEntry().size());
+        assertEquals("Example", patient.getNameFirstRep().getFamily());
+        assertEquals("MRN-0001", patient.getIdentifierFirstRep().getValue());
+        assertEquals("8867-4", heartRate.getCode().getCodingFirstRep().getCode());
+        assertEquals(72, heartRate.getValueQuantity().getValue().intValue());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "writes a bundle as JSON and reads the same resources back")
+    public void roundTripsJson() {
+{{else}}
+    @Test
+    @DisplayName("writes a bundle as JSON and reads the same resources back")
+    void roundTripsJson() {
+{{/if}}
+        Bundle bundle = bundle();
+
+        String json = FhirResources.toJson(bundle);
+        Bundle back = FhirResources.fromJsonStrict(json, Bundle.class);
+
+        assertTrue(json.contains("\"resourceType\":\"Bundle\""), json);
+        assertTrue(back.equalsDeep(bundle), json);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the strict parser rejects an unknown element")
+    public void rejectsUnknownElement() {
+{{else}}
+    @Test
+    @DisplayName("the strict parser rejects an unknown element")
+    void rejectsUnknownElement() {
+{{/if}}
+        String json = "{\"resourceType\":\"Patient\",\"id\":\"p-1\",\"nickname\":\"not FHIR\"}";
+
+{{#if has.testng}}
+        DataFormatException error = expectThrows(DataFormatException.class, () -> FhirResources.fromJsonStrict(json, Patient.class));
+{{else}}
+        DataFormatException error = assertThrows(DataFormatException.class, () -> FhirResources.fromJsonStrict(json, Patient.class));
+{{/if}}
+        assertTrue(error.getMessage().contains("nickname"), error.getMessage());
+        String lenientId = FhirResources.fromJson(json, Patient.class).getIdElement().getIdPart();
+{{#if has.testng}}
+        assertEquals(lenientId, "p-1");
+{{else}}
+        assertEquals("p-1", lenientId);
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}
