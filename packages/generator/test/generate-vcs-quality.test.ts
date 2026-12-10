@@ -72,7 +72,7 @@ const ALL_QUALITY = ['spotless', 'checkstyle', 'pmd', 'spotbugs'];
 describe('Version control step', () => {
   it('is a required single-select step before CI with GitHub by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
-    expect(steps.slice(-3)).toEqual(['vcs', 'ci', 'quality']);
+    expect(steps.slice(-4)).toEqual(['vcs', 'ci', 'quality', 'infrastructure']);
     expect(catalog.steps.find((s) => s.id === 'vcs')).toMatchObject({ select: 'single', required: true });
     expect(catalog.steps.find((s) => s.id === 'ci')?.select).toBe('multi');
     expect(defaultSelection(catalog, project).choices['vcs']).toEqual(['github']);

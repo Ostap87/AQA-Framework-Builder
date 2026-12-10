@@ -20,7 +20,7 @@ details:
     service was renamed from LambdaTest to TestMu AI; its documentation and hub still use the lambdatest.com hosts.
     What is generated: ui/remote/RemoteBrowser with the TestMu AI block and hub, the browser.cloud key,
     tests/infra/RemoteBrowserSmokeTest (smoke: the capabilities are built with fake values, no network) and
-    tests/infra/CloudBrowserTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
+    tests/infra/BrowserFarmCloudTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
     reachable from the farm: a public base.url or the TestMu AI tunnel). Freemium service. When not: you run the
     browsers yourself (Selenium Grid), or your company uses another farm.
   uk: >-
@@ -29,7 +29,7 @@ details:
     Selenium 4). Сервіс перейменовано з LambdaTest на TestMu AI; документація й хаб досі використовують домени
     lambdatest.com. Що генерується: ui/remote/RemoteBrowser із блоком і хабом TestMu AI, ключ browser.cloud,
     tests/infra/RemoteBrowserSmokeTest (smoke: capabilities будуються з фіктивними значеннями, без мережі) і
-    tests/infra/CloudBrowserTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
+    tests/infra/BrowserFarmCloudTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
     бути доступна з ферми: публічний base.url або тунель TestMu AI). Freemium-сервіс. Коли не підходить: ви запускаєте
     браузери самі (Selenium Grid) або компанія користується іншою фермою.
 status: active

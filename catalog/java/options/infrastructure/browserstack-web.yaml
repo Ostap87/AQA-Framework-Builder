@@ -20,7 +20,7 @@ details:
     userName and accessKey). The environment variables are the same as for the App Automate preset of the Mobile step.
     What is generated: ui/remote/RemoteBrowser with the BrowserStack block and hub, the browser.cloud key,
     tests/infra/RemoteBrowserSmokeTest (smoke: the capabilities are built with fake values, no network) and
-    tests/infra/CloudBrowserTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
+    tests/infra/BrowserFarmCloudTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
     reachable from the farm, so set base.url to a public address or use BrowserStack Local). The BrowserStack SDK
     (browserstack.yml, Java agent) is not generated. Commercial service with a free trial. When not: you run the
     browsers yourself (Selenium Grid), or your company uses another farm.
@@ -29,7 +29,7 @@ details:
     WebDriver, тож згенерований код лише додає блок постачальника (розширена W3C capability bstack:options з userName і
     accessKey). Змінні середовища ті самі, що й для набору App Automate кроку Mobile. Що генерується: ui/remote/
     RemoteBrowser із блоком і хабом BrowserStack, ключ browser.cloud, tests/infra/RemoteBrowserSmokeTest (smoke:
-    capabilities будуються з фіктивними значеннями, без мережі) і tests/infra/CloudBrowserTest (тег cloud; запуск —
+    capabilities будуються з фіктивними значеннями, без мережі) і tests/infra/BrowserFarmCloudTest (тег cloud; запуск —
     mvnw test -Pcloud зі справжніми обліковими даними; сторінка має бути доступна з ферми, тож задайте в base.url
     публічну адресу або скористайтеся BrowserStack Local). BrowserStack SDK (browserstack.yml, Java-агент) не
     генерується. Комерційний сервіс із пробним періодом. Коли не підходить: ви запускаєте браузери самі (Selenium Grid)

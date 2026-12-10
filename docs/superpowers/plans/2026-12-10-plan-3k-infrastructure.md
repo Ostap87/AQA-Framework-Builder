@@ -123,8 +123,8 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
   Dockerfile parse, pinned images, services per selection, `cloud` tag, `primaryTests`, realm copy, secrets never in
   files, old output unchanged.
 - [x] **Task 3 — catalog**: step, 14 options, `catalogVersion`.
-- [ ] **Task 4 — generator flags and context** (`generate.ts`, `render.ts`).
-- [ ] **Task 5 — templates**: containers, remote / cloud browsers, auth, secrets, configuration, README.
+- [x] **Task 4 — generator flags and context** (`generate.ts`, `render.ts`).
+- [x] **Task 5 — templates**: containers, remote / cloud browsers, auth, secrets, configuration, README.
 - [ ] **Task 6 — engine / CLI / app tests**, wizard E2E for the new step.
 - [ ] **Task 7 — harness combos** (every option, JDK 17 and 25, single and multi-module, BDD / no examples, the
   container check on CI).

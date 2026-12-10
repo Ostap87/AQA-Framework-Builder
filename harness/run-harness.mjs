@@ -13,7 +13,7 @@
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
-//       "security": true }
+//       "security": true, "cloud": true, "container": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -37,6 +37,12 @@
 //   `security`, `verify -Psecurity -Ddependency-check.skip=true -Denv=dev` (Dependency-Check needs the NVD download, hours
 //   without an API key) must pass, and with HARNESS_DOCKER=1 execute at least one test when the project has a *SecurityTest
 //   (ZAP in Docker; Dependency-Check alone has none); without Docker the ZAP test is skipped.
+//   Infrastructure (plan 3k): with `cloud` (tests tagged cloud: browser farms, identity providers, AWS), neither the smoke run
+//   nor the default run may run a *CloudTest, and a further run `test -Pcloud -Denv=dev` must pass, report at least one
+//   *CloudTest and execute none: without credentials every cloud test is skipped. With `container` (Docker or Podman files)
+//   and HARNESS_DOCKER=1, `docker compose config -q` must accept the compose file, `docker build` must build the image and
+//   `docker run --rm` of it must pass (the smoke tests inside the container); the image is removed afterwards. Without
+//   HARNESS_DOCKER it prints that the container check was skipped.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
@@ -64,7 +70,10 @@ const MAVEN_GOALS_VISUAL_UPDATE = ['-B', '-q', 'test', '-Pvisual', '-Dvisual.upd
 const MAVEN_GOALS_VISUAL = ['-B', '-q', 'test', '-Pvisual', '-Denv=dev'];
 const MAVEN_GOALS_PERF = ['-B', '-q', 'verify', '-Pperf', '-Dperf.seconds=3', '-Denv=dev'];
 const MAVEN_GOALS_SECURITY = ['-B', '-q', 'verify', '-Psecurity', '-Ddependency-check.skip=true', '-Denv=dev'];
-const BOOLEAN_EXPECT_KEYS = ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security'];
+const MAVEN_GOALS_CLOUD = ['-B', '-q', 'test', '-Pcloud', '-Denv=dev'];
+const BOOLEAN_EXPECT_KEYS = [
+  'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security', 'cloud', 'container',
+];
 const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 'protocolTests', ...BOOLEAN_EXPECT_KEYS]);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
@@ -184,6 +193,9 @@ async function runCombo(name) {
   // Likewise tests tagged mobile (Appium sessions).
   const deviceTestsRan = () => classTestReports(projectDir, 'DeviceTest').length > 0;
   if (expect.mobile && deviceTestsRan()) return fail('the smoke run ran a device test (tagged mobile)');
+  // Likewise tests tagged cloud (paid or external services, plan 3k).
+  const cloudTestsRan = () => classTestReports(projectDir, 'CloudTest').length > 0;
+  if (expect.cloud && cloudTestsRan()) return fail('the smoke run ran a cloud test (tagged cloud)');
   if (expect.qatSimulators !== undefined) {
     const simulators = testClasses(projectDir, 'SimulatorTest');
     counts.push(`QAT simulators: ${simulators.length}`);
@@ -206,7 +218,7 @@ async function runCombo(name) {
     counts.push(`no -Denv: ${ran} tests`);
     if (ran !== smoke) return fail(`the smoke run without -Denv executed ${ran} tests, the one with it ${smoke}`);
   }
-  if (expect.fullRunExceedsSmoke || expect.docker || expect.mobile) {
+  if (expect.fullRunExceedsSmoke || expect.docker || expect.mobile || expect.cloud) {
     clearSurefireReports(projectDir);
     const full = await mvnw(MAVEN_GOALS_FULL);
     if (full.code !== 0) return mavenFailure(full, 'run without profile');
@@ -217,6 +229,17 @@ async function runCombo(name) {
     }
     if (expect.docker && containerTestsRan()) return fail('the run without profile ran a container test (tagged docker)');
     if (expect.mobile && deviceTestsRan()) return fail('the run without profile ran a device test (tagged mobile)');
+    if (expect.cloud && cloudTestsRan()) return fail('the run without profile ran a cloud test (tagged cloud)');
+  }
+  if (expect.cloud) {
+    clearSurefireReports(projectDir);
+    const cloud = await mvnw(MAVEN_GOALS_CLOUD);
+    if (cloud.code !== 0) return mavenFailure(cloud, 'cloud run');
+    const reported = classTestReports(projectDir, 'CloudTest').length;
+    const ran = executedTests(projectDir);
+    counts.push(`cloud: ${reported} cloud test report(s), ${ran} executed`);
+    if (reported < 1) return fail('the cloud run reported no cloud test (tagged cloud)');
+    if (ran !== 0) return fail(`the cloud run executed ${ran} tests; without credentials every cloud test must be skipped`);
   }
   if (expect.mobile) {
     clearSurefireReports(projectDir);
@@ -275,6 +298,23 @@ async function runCombo(name) {
     counts.push(`security: ${security.executed} tests`);
     if (RUN_DOCKER && security.executed < 1 && hasTestSource(projectDir, 'SecurityTest')) {
       return fail('the security run executed no test; is the Docker daemon running?');
+    }
+  }
+  if (expect.container) {
+    if (RUN_DOCKER) {
+      const docker = (args) => runLogged('docker', args, { cwd: projectDir }, logPath);
+      const image = `fb-harness-${name}`;
+      const config = await docker(['compose', 'config', '-q']);
+      if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
+      const build = await docker(['build', '-q', '-t', image, '.']);
+      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
+      const run = await docker(['run', '--rm', '--shm-size=2g', image]);
+      await docker(['image', 'rm', '-f', image]);
+      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      counts.push('container: compose valid, image built, smoke passed inside');
+    } else {
+      console.log('  container check skipped (HARNESS_DOCKER not set)');
+      counts.push('container check skipped');
     }
   }
   if (expect.verify) {

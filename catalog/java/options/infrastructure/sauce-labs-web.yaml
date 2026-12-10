@@ -20,7 +20,7 @@ details:
     generated: ui/remote/RemoteBrowser with the Sauce Labs block and the hub https://ondemand.us-west-1.saucelabs.com/wd/hub
     (for the EU data centre set browser.remote.url to https://ondemand.eu-central-1.saucelabs.com/wd/hub), the
     browser.cloud key, tests/infra/RemoteBrowserSmokeTest (smoke: the capabilities are built with fake values, no
-    network) and tests/infra/CloudBrowserTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page
+    network) and tests/infra/BrowserFarmCloudTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page
     must be reachable from the farm: a public base.url or Sauce Connect). Commercial service with a free trial. When
     not: you run the browsers yourself (Selenium Grid), or your company uses another farm.
   uk: >-
@@ -30,7 +30,7 @@ details:
     блоком Sauce Labs і хабом https://ondemand.us-west-1.saucelabs.com/wd/hub (для дата-центру в ЄС задайте
     browser.remote.url=https://ondemand.eu-central-1.saucelabs.com/wd/hub), ключ browser.cloud,
     tests/infra/RemoteBrowserSmokeTest (smoke: capabilities будуються з фіктивними значеннями, без мережі) і
-    tests/infra/CloudBrowserTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
+    tests/infra/BrowserFarmCloudTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
     бути доступна з ферми: публічний base.url або Sauce Connect). Комерційний сервіс із пробним періодом. Коли не
     підходить: ви запускаєте браузери самі (Selenium Grid) або компанія користується іншою фермою.
 status: active

@@ -1,0 +1,57 @@
+{
+  "project": {
+    "name": "Infra TestMu",
+    "artifactId": "infra-selenium-testmu-entra-vault-junit5-java25-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.infratestmu",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Selenium on JUnit 5 and Java 25 with TestMu AI, a Microsoft Entra ID token client and HashiCorp Vault, without container files",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-25"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "testmu-ai-web",
+      "entra-id",
+      "hashicorp-vault"
+    ]
+  },
+  "expect": {
+    "docker": true,
+    "cloud": true
+  }
+}

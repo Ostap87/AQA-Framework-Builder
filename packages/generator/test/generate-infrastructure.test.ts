@@ -224,7 +224,7 @@ describe('Infrastructure step (plan 3k)', () => {
     expect(remote).not.toContain('sauce:options');
     expect(tree.has(`${TEST}/tests/infra/RemoteBrowserSmokeTest.java`)).toBe(true);
     expect(text(tree, `${TEST}/tests/infra/SeleniumGridContainerTest.java`)).toContain('@Tag("docker")');
-    expect(text(tree, `${TEST}/tests/infra/CloudBrowserTest.java`)).toContain('@Tag("cloud")');
+    expect(text(tree, `${TEST}/tests/infra/BrowserFarmCloudTest.java`)).toContain('@Tag("cloud")');
 
     const config = text(tree, 'src/main/resources/config/dev.properties');
     expect(config).toMatch(/^browser\.remote\.url=$/m);

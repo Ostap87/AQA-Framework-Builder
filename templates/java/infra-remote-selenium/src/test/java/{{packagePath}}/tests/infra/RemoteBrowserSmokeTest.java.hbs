@@ -29,7 +29,7 @@ import org.openqa.selenium.MutableCapabilities;
 
 /**
  * Checks the remote browser switch without a network: which hub gets the session and which capabilities are sent. The
- * values are fakes; real sessions run in {{#if has.seleniumGrid}}{@code SeleniumGridContainerTest} (tag docker){{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} and {{/if}}{@code CloudBrowserTest} (tag cloud){{/if}}.
+ * values are fakes; real sessions run in {{#if has.seleniumGrid}}{@code SeleniumGridContainerTest} (tag docker){{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} and {{/if}}{@code BrowserFarmCloudTest} (tag cloud){{/if}}.
  */
 {{#if has.testng}}
 public class RemoteBrowserSmokeTest extends BaseTest {

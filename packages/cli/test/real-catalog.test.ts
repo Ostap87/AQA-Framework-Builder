@@ -18,9 +18,11 @@ const SLICE_IDS = [
   'appium-ios',
   'aspectj',
   'assertj',
+  'auth0',
   'avro',
   'awaitility',
   'aws-sdk',
+  'aws-secrets-manager',
   'axe-playwright',
   'axe-selenium',
   'azure-pipelines',
@@ -31,6 +33,7 @@ const SLICE_IDS = [
   'bitbucket-pipelines',
   'bouncy-castle',
   'browserstack',
+  'browserstack-web',
   'chaintest',
   'checkstyle',
   'chrome',
@@ -51,9 +54,11 @@ const SLICE_IDS = [
   'datafaker',
   'dependabot',
   'dependency-check',
+  'docker',
   'dotenv',
   'easy-random',
   'edge',
+  'entra-id',
   'extentreports',
   'firefox',
   'flyway',
@@ -62,6 +67,7 @@ const SLICE_IDS = [
   'flyway-postgresql',
   'flyway-sqlserver',
   'gatling',
+  'generic-oidc',
   'github',
   'github-actions',
   'gitlab',
@@ -74,6 +80,7 @@ const SLICE_IDS = [
   'guava',
   'guice',
   'h2',
+  'hashicorp-vault',
   'hibernate',
   'hibernate-validator',
   'hikaricp',
@@ -99,6 +106,7 @@ const SLICE_IDS = [
   'junit6',
   'kafka-clients',
   'karate',
+  'keycloak',
   'lettuce',
   'liquibase',
   'log4j2',
@@ -118,6 +126,7 @@ const SLICE_IDS = [
   'nimbus-jose-jwt',
   'object-mother',
   'okhttp',
+  'okta',
   'opcua-milo',
   'oracle',
   'owner',
@@ -127,8 +136,10 @@ const SLICE_IDS = [
   'picocontainer',
   'playwright',
   'playwright-api',
+  'playwright-server',
   'playwright-websocket',
   'pmd',
+  'podman',
   'postgresql',
   'protobuf-java',
   'qase',
@@ -141,10 +152,12 @@ const SLICE_IDS = [
   'rest-assured',
   'retrofit',
   'sauce-labs',
+  'sauce-labs-web',
   'scpi-socket',
   'screenplay',
   'selenide',
   'selenium',
+  'selenium-grid',
   'selenium-jupiter',
   'serenity',
   'serial-jserialcomm',
@@ -168,6 +181,7 @@ const SLICE_IDS = [
   'testcontainers-mysql',
   'testcontainers-oracle',
   'testcontainers-postgresql',
+  'testmu-ai-web',
   'testng',
   'testng-retry',
   'testrail',
@@ -210,7 +224,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 175 slice options', async () => {
+  it('contains exactly the 189 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -249,8 +263,9 @@ describe('real java catalog slice', () => {
       ['vcs', 'single', true],
       ['ci', 'multi', false],
       ['quality', 'multi', false],
+      ['infrastructure', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.18');
+    expect(catalog.catalogVersion).toBe('2026.12.19');
     expect(catalog.language).toBe('java');
   });
 
@@ -307,7 +322,7 @@ describe('real java catalog slice', () => {
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7], ['protocols', 8],
       ['db', 9], ['hardware', 10], ['assertions', 11], ['data', 12], ['config', 13], ['logging', 14], ['reports', 15], ['utilities', 16],
-      ['tms', 17], ['nonfunctional', 18], ['patterns', 19], ['vcs', 20], ['ci', 21], ['quality', 22],
+      ['tms', 17], ['nonfunctional', 18], ['patterns', 19], ['vcs', 20], ['ci', 21], ['quality', 22], ['infrastructure', 23],
     ]);
   });
 
@@ -316,9 +331,10 @@ describe('real java catalog slice', () => {
     const versionOf = (id: string) => catalog.options.find((o) => o.id === id)?.versions[0]?.version;
     expect(versionOf('screenplay')).toBe(versionOf('serenity'));
   });
-  it('only the patterns step lists defaults: the 12 patterns of spec step 16 every project uses (plan 3d4, R-P4)', async () => {
+  it('only the patterns and infrastructure steps list defaults: the 12 patterns of spec step 16 (plan 3d4, R-P4), the local infrastructure (plan 3k)', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
-    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['patterns']);
+    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['patterns', 'infrastructure']);
+    expect(catalog.steps.find((s) => s.id === 'infrastructure')?.defaults?.map((d) => d.id)).toEqual(['local-browsers', 'local-appium', 'wiremock']);
     const defaults = catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [];
     expect(defaults.map((d) => d.id)).toEqual([
       'page-object', 'page-component', 'fluent', 'builder', 'factory', 'thread-local', 'strategy', 'service-object',
@@ -438,8 +454,8 @@ describe('real java catalog slice', () => {
       const generated = new Set(
         (readdirSync(templateDir, { recursive: true }) as string[]).map((f) => basename(f).replace(/\..*$/, '')),
       );
-      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation, Apple's XCUITest, the RabbitMQ client's ConnectionFactory); not generated.
-      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory', 'XCUITest', 'ConnectionFactory']);
+      // Classes and products of the libraries themselves that options name (Typesafe Config and Owner, the JUnit Pioneer annotation, ChainTest, the Xray annotation, Apple's XCUITest, the RabbitMQ client's ConnectionFactory, the former name LambdaTest of TestMu AI); not generated.
+      const libraryClasses = new Set(['ConfigFactory', 'RetryingTest', 'ChainTest', 'XrayTest', 'PageFactory', 'XCUITest', 'ConnectionFactory', 'LambdaTest']);
       const catalog = await loadCatalogFromDir(catalogDir);
       for (const option of catalog.options) {
         for (const text of [option.summary.en, option.summary.uk, option.details.en, option.details.uk]) {
