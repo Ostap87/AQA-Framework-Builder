@@ -1,6 +1,9 @@
 package {{project.basePackage}}.ui.playwright;
 
 import {{project.basePackage}}.core.config.Config;
+{{#if has.playwrightServer}}
+import {{project.basePackage}}.core.config.ConfigLoader;
+{{/if}}
 import {{project.basePackage}}.core.reporting.ArtifactPaths;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
@@ -17,7 +20,8 @@ import java.util.List;
  * Playwright, browser and browser context per thread, so that tests can later run in parallel.
  * The browser comes from {@code browser.name}: {@code chrome} (the bundled Chromium), {@code firefox}, {@code webkit} or
  * {@code edge} (the installed Microsoft Edge, channel {@code msedge}); headless unless {@code browser.headless=false}.
- * Playwright downloads its browsers on the first run.
+ * Playwright downloads its browsers on the first run.{{#if has.playwrightServer}} With {@code browser.remote.url} (environment variable
+ * {@code BROWSER_REMOTE_URL}, a {@code ws://} address) set, it connects to a Playwright server instead.{{/if}}
  *
  * <p>Every context records a trace and a video, but they are kept only for a failed test: the failure hook calls
  * {@link #keepArtifacts(String)} and {@link #closeContext()} then saves {@code target/traces/<test>.zip} and
@@ -149,6 +153,14 @@ public final class PlaywrightFactory {
         if (browser == null) {
             Playwright playwright = Playwright.create();
             PLAYWRIGHT.set(playwright);
+{{#if has.playwrightServer}}
+            String server = ConfigLoader.get("browser.remote.url", "");
+            if (!server.isBlank()) {
+                browser = connect(playwright, server);
+                BROWSER.set(browser);
+                return browser;
+            }
+{{/if}}
             BrowserType.LaunchOptions options = new BrowserType.LaunchOptions().setHeadless(Config.browserHeadless());
             browser = switch (Config.browserName()) {
                 case "chrome" -> playwright.chromium().launch(options);
@@ -162,4 +174,20 @@ public final class PlaywrightFactory {
         }
         return browser;
     }
+{{#if has.playwrightServer}}
+
+    /**
+     * Connects to a Playwright server of the same version as the Java client (the {@code playwright} service of docker-compose.yml, or
+     * {@code npx playwright@<version> run-server}): the browser runs there, headless. Edge runs as Chromium there (no {@code msedge} channel).
+     */
+    private static Browser connect(Playwright playwright, String server) {
+        return switch (Config.browserName()) {
+            case "chrome", "edge" -> playwright.chromium().connect(server);
+            case "firefox" -> playwright.firefox().connect(server);
+            case "webkit" -> playwright.webkit().connect(server);
+            default -> throw new IllegalArgumentException(
+                    "Unsupported browser.name \"" + Config.browserName() + "\": use chrome, firefox, edge or webkit");
+        };
+    }
+{{/if}}
 }

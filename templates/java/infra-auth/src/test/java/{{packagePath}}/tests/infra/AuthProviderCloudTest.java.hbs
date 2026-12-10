@@ -1,0 +1,70 @@
+{{!-- Cloud checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). Keycloak runs in Docker instead. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if primaryTests}}
+{{#unless has.keycloak}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+{{/if}}
+
+import {{project.basePackage}}.core.auth.AuthClient;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Gets a real access token from {{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}the OpenID Connect provider{{/if}} with the {@code auth.*} keys of the environment. Tagged
+ * {@code cloud}: only {@code mvnw test -Pcloud} runs it, and it is skipped until {@code auth.client.id},
+ * {@code auth.issuer} (or {@code auth.token.url}) and {@code AUTH_CLIENT_SECRET} are set.
+ */
+{{#if has.testng}}
+public class AuthProviderCloudTest {
+{{else}}
+@DisplayName("Identity provider (cloud)")
+class AuthProviderCloudTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "cloud", description = "the provider issues a token, and the client reuses it")
+    public void providerIssuesToken() {
+        AuthClient.Settings settings = AuthClient.Settings.fromConfig();
+        if (!settings.configured() || settings.clientSecret().isBlank()) {
+            throw new SkipException("The provider check needs auth.issuer, auth.client.id and AUTH_CLIENT_SECRET");
+        }
+{{else}}
+    @Test
+    @Tag("cloud")
+    @DisplayName("the provider issues a token, and the client reuses it")
+    void providerIssuesToken() {
+        AuthClient.Settings settings = AuthClient.Settings.fromConfig();
+        Assumptions.assumeTrue(settings.configured() && !settings.clientSecret().isBlank(),
+            "The provider check needs auth.issuer, auth.client.id and AUTH_CLIENT_SECRET");
+{{/if}}
+        AuthClient client = new AuthClient(settings);
+
+        String token = client.accessToken();
+
+        assertFalse(token.isBlank());
+{{#if has.testng}}
+        assertEquals(client.accessToken(), token);
+{{else}}
+        assertEquals(token, client.accessToken());
+{{/if}}
+    }
+}
+{{/unless}}
+{{/if}}
+{{/if}}
+{{/unless}}

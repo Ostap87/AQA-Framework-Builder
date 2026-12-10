@@ -1,0 +1,212 @@
+package {{project.basePackage}}.core.auth;
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import {{project.basePackage}}.core.json.SimpleJson;
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * Gets OAuth 2.0 / OpenID Connect access tokens for the tests from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token
+ * until {@value #SKEW_SECONDS} seconds before it expires.
+ *
+ * <p>The token endpoint comes from {@code auth.token.url}, or from the discovery document of {@code auth.issuer}
+ * ({@code <issuer>/.well-known/openid-configuration}). With {@code auth.username} set it uses the password grant
+ * (the password comes from {@code AUTH_PASSWORD}), otherwise client credentials. The client authenticates with HTTP
+ * Basic; the secret comes from the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never from a
+ * committed file. A client without a secret is a public client and sends only its {@code client_id}.
+ *
+ * <pre>{@code
+ * given().header("Authorization", AuthClient.shared().authorizationHeader())...
+ * }</pre>
+ */
+public final class AuthClient {
+
+    /** Seconds before the expiry at which a cached token is renewed. */
+    public static final long SKEW_SECONDS = 30;
+
+    private static AuthClient shared;
+
+    private final Settings settings;
+    private final HttpClient http;
+    private final Clock clock;
+    private String tokenEndpoint;
+    private String token;
+    private Instant expiresAt = Instant.MIN;
+
+    public AuthClient(Settings settings) {
+        this(settings, Clock.systemUTC());
+    }
+
+    public AuthClient(Settings settings, Clock clock) {
+        this.settings = settings;
+        this.clock = clock;
+        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    }
+
+    /** One client for the whole run, configured from the {@code auth.*} keys. */
+    public static synchronized AuthClient shared() {
+        if (shared == null) {
+            shared = new AuthClient(Settings.fromConfig());
+        }
+        return shared;
+    }
+
+    /** A valid access token: the cached one, or a new one when it expires within {@value #SKEW_SECONDS} seconds. */
+    public synchronized String accessToken() {
+        if (token == null || !clock.instant().plusSeconds(SKEW_SECONDS).isBefore(expiresAt)) {
+            requestToken();
+        }
+        return token;
+    }
+
+    /** The value of the {@code Authorization} header: {@code Bearer <access token>}. */
+    public String authorizationHeader() {
+        return "Bearer " + accessToken();
+    }
+
+    /** Forgets the cached token, for example after the API answered 401. */
+    public synchronized void invalidate() {
+        token = null;
+        expiresAt = Instant.MIN;
+    }
+
+    /** The token endpoint: {@code auth.token.url}, or the {@code token_endpoint} of the discovery document. */
+    public synchronized String tokenEndpoint() {
+        if (tokenEndpoint == null) {
+            tokenEndpoint = settings.tokenUrl().isBlank() ? discover() : settings.tokenUrl();
+        }
+        return tokenEndpoint;
+    }
+
+    private String discover() {
+        if (settings.issuer().isBlank()) {
+            throw new IllegalStateException("Set auth.issuer (AUTH_ISSUER) or auth.token.url (AUTH_TOKEN_URL)");
+        }
+        String url = settings.issuer().replaceAll("/+$", "") + "/.well-known/openid-configuration";
+        HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url)).GET());
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("OIDC discovery " + url + " answered " + response.statusCode());
+        }
+        String endpoint = SimpleJson.string(SimpleJson.parse(response.body()), "token_endpoint");
+        if (endpoint == null || endpoint.isBlank()) {
+            throw new IllegalStateException("The discovery document " + url + " has no token_endpoint");
+        }
+        return endpoint;
+    }
+
+    private void requestToken() {
+        Map<String, String> form = new LinkedHashMap<>();
+        if (settings.username().isBlank()) {
+            form.put("grant_type", "client_credentials");
+        } else {
+            form.put("grant_type", "password");
+            form.put("username", settings.username());
+            form.put("password", settings.password());
+        }
+        if (!settings.scope().isBlank()) {
+            form.put("scope", settings.scope());
+        }
+        if (!settings.audience().isBlank()) {
+            form.put("audience", settings.audience());
+        }
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(tokenEndpoint()))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .header("Accept", "application/json");
+        if (settings.clientSecret().isBlank()) {
+            form.put("client_id", settings.clientId());
+        } else {
+            // RFC 6749, 2.3.1: the id and the secret are form-encoded before Base64.
+            String credentials = encode(settings.clientId()) + ":" + encode(settings.clientSecret());
+            request.header("Authorization",
+                "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)));
+        }
+        String body = form.entrySet().stream()
+            .map(e -> encode(e.getKey()) + "=" + encode(e.getValue()))
+            .collect(Collectors.joining("&"));
+        Instant requestedAt = clock.instant();
+        HttpResponse<String> response = send(request.POST(HttpRequest.BodyPublishers.ofString(body)));
+        Object json = response.body().isBlank() ? Map.of() : SimpleJson.parse(response.body());
+        if (response.statusCode() != 200) {
+            String error = SimpleJson.string(json, "error");
+            String description = SimpleJson.string(json, "error_description");
+            throw new IllegalStateException("The token endpoint answered " + response.statusCode()
+                + (error == null ? "" : ": " + error) + (description == null ? "" : " (" + description + ")"));
+        }
+        String accessToken = SimpleJson.string(json, "access_token");
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new IllegalStateException("The token response has no access_token");
+        }
+        token = accessToken;
+        expiresAt = requestedAt.plusSeconds(expiresIn(SimpleJson.at(json, "expires_in")));
+    }
+
+    /** {@code expires_in} in seconds; providers send a number or a string. Without it a token is used for a minute. */
+    private static long expiresIn(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            return Long.parseLong(text.trim());
+        }
+        return 60;
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) {
+        try {
+            return http.send(request.timeout(Duration.ofSeconds(30)).build(), HttpResponse.BodyHandlers.ofString());
+        } catch (IOException e) {
+            throw new IllegalStateException("The identity provider is not reachable: " + e.getMessage(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the identity provider", e);
+        }
+    }
+
+    private static String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * The {@code auth.*} keys. Each one can be overridden by its environment variable ({@code AUTH_ISSUER},
+     * {@code AUTH_CLIENT_ID}...); the secret and the password are read only from the environment or {@code .env}.
+     */
+    public record Settings(
+        String issuer,
+        String tokenUrl,
+        String clientId,
+        String clientSecret,
+        String scope,
+        String audience,
+        String username,
+        String password) {
+
+        public static Settings fromConfig() {
+            return new Settings(
+                ConfigLoader.get("auth.issuer", ""),
+                ConfigLoader.get("auth.token.url", ""),
+                ConfigLoader.get("auth.client.id", ""),
+                ConfigLoader.get("auth.client.secret", ""),
+                ConfigLoader.get("auth.scope", ""),
+                ConfigLoader.get("auth.audience", ""),
+                ConfigLoader.get("auth.username", ""),
+                ConfigLoader.get("auth.password", ""));
+        }
+
+        /** Whether a provider is configured: a client id and an issuer or a token URL. */
+        public boolean configured() {
+            return !clientId.isBlank() && !(issuer.isBlank() && tokenUrl.isBlank());
+        }
+    }
+}

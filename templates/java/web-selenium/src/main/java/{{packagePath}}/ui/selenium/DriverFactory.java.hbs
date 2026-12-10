@@ -3,6 +3,9 @@
 package {{project.basePackage}}.ui.selenium;
 
 import {{project.basePackage}}.core.config.Config;
+{{#if has.remoteSelenium}}
+import {{project.basePackage}}.ui.remote.RemoteBrowser;
+{{/if}}
 {{#if has.webdrivermanager}}
 import io.github.bonigarcia.wdm.WebDriverManager;
 {{/if}}
@@ -24,6 +27,9 @@ import org.openqa.selenium.firefox.FirefoxOptions;
  * WebDriverManager sets up the driver first (it resolves the driver version and caches it); it does not download
  * browsers.
 {{/if}}
+{{#if has.remoteSelenium}}
+ * With {@code browser.remote.url}{{#if has.browserCloud}} or {@code browser.cloud}{{/if}} set, {@link RemoteBrowser} starts the same browser{{#if has.seleniumGrid}} on the grid{{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} or{{/if}} on the farm{{/if}} instead.
+{{/if}}
  */
 public final class DriverFactory {
 
@@ -43,6 +49,11 @@ public final class DriverFactory {
                     options.addArguments("--headless=new");
                 }
                 options.addArguments("--window-size=1280,800");
+{{#if has.remoteSelenium}}
+                if (RemoteBrowser.enabled()) {
+                    yield RemoteBrowser.start(options);
+                }
+{{/if}}
 {{#if has.webdrivermanager}}
                 WebDriverManager.chromedriver().setup();
 {{/if}}
@@ -53,6 +64,11 @@ public final class DriverFactory {
                 if (headless) {
                     options.addArguments("-headless");
                 }
+{{#if has.remoteSelenium}}
+                if (RemoteBrowser.enabled()) {
+                    yield RemoteBrowser.start(options);
+                }
+{{/if}}
 {{#if has.webdrivermanager}}
                 WebDriverManager.firefoxdriver().setup();
 {{/if}}
@@ -64,6 +80,11 @@ public final class DriverFactory {
                     options.addArguments("--headless=new");
                 }
                 options.addArguments("--window-size=1280,800");
+{{#if has.remoteSelenium}}
+                if (RemoteBrowser.enabled()) {
+                    yield RemoteBrowser.start(options);
+                }
+{{/if}}
 {{#if has.webdrivermanager}}
                 WebDriverManager.edgedriver().setup();
 {{/if}}

@@ -249,6 +249,30 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['zap'] || has['dependency-check']) has['securityChecks'] = true;
   if (has['slf4j-logback']) has['slf4jLogback'] = true;
 
+  // Infrastructure step (plan 3k): any option of the step; its groups (container tool, cloud browser farm, auth provider,
+  // secret store); aliases of the hyphenated option ids. Remote Selenium = the grid or a farm (RemoteWebDriver); the shared
+  // JSON reader serves AuthClient and the secret stores; `cloud` checks need a personal or paid account.
+  const infra = resolved.options.filter(({ option }) => option.step === 'infrastructure');
+  const inInfraGroup = (group: string): boolean => infra.some(({ option }) => option.group === group);
+  if (infra.length > 0) has['infrastructure'] = true;
+  if (inInfraGroup('containers')) has['containers'] = true;
+  if (has['selenium-grid']) has['seleniumGrid'] = true;
+  if (has['playwright-server']) has['playwrightServer'] = true;
+  if (inInfraGroup('cloud-browsers')) has['browserCloud'] = true;
+  if (has['browserstack-web']) has['browserstackWeb'] = true;
+  if (has['sauce-labs-web']) has['sauceLabsWeb'] = true;
+  if (has['testmu-ai-web']) has['testmuAiWeb'] = true;
+  if (has['seleniumGrid'] || has['browserCloud']) has['remoteSelenium'] = true;
+  if (inInfraGroup('auth')) has['authClient'] = true;
+  if (has['entra-id']) has['entraId'] = true;
+  if (has['generic-oidc']) has['genericOidc'] = true;
+  if (inInfraGroup('secrets')) has['secretStore'] = true;
+  if (has['hashicorp-vault']) has['hashicorpVault'] = true;
+  if (has['aws-secrets-manager']) has['awsSecretsManager'] = true;
+  if (has['authClient'] || has['secretStore']) has['infraJson'] = true;
+  if (has['browserCloud'] || (has['authClient'] && !has['keycloak']) || has['awsSecretsManager']) has['cloudTests'] = true;
+  if (has['selenium-grid'] || has['playwright-server'] || has['keycloak'] || has['hashicorp-vault']) has['dockerTests'] = true;
+
   // Derived flags of the Test data step: a data generator (any of them), a data source format (any `data-*` option).
   if ((['datafaker', 'instancio', 'easy-random'] as const).some((id) => has[id])) has['testData'] = true;
   if ((['data-json', 'data-yaml', 'data-csv', 'data-excel'] as const).some((id) => has[id])) has['dataSources'] = true;
@@ -329,6 +353,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     has['a11y'] && 'a11y',
     has['visualComparator'] && 'visual',
     has['zap'] && 'security',
+    has['cloudTests'] && 'cloud',
   ]
     .filter((tag): tag is string => typeof tag === 'string')
     .join(',');
@@ -341,8 +366,12 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     nonfunctionalRuns.push({ profile: 'security', goal: 'verify', title: 'security checks', nvd: has['dependency-check'] === true });
   }
 
+  // The module that gets the tests written once per project (plan 3k): the first tests module, else where tests go.
+  const modules = walk(where.root);
+  const primary = resolved.structure === 'single' ? where.root : (modules.find(isTestsModule) ?? modules.find((m) => m.kind === 'core') ?? where.root);
+
   const adrs = adrRecords(resolved);
-  const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr'> = {
+  const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr' | 'primaryTests'> = {
     project,
     javaVersion: resolved.javaVersion,
     runner: resolved.runner,
@@ -368,6 +397,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     ...base,
     here: here(module),
     module,
+    primaryTests: module === primary,
     env,
     adr,
   });

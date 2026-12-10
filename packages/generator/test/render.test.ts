@@ -25,6 +25,7 @@ const ctx: TemplateContext = {
   has: { junit6: true },
   here: { junit6: true },
   module: root,
+  primaryTests: true,
   root,
   versions: { 'junit.version': '6.1.3' },
   packagePath: 'com/example/demo',

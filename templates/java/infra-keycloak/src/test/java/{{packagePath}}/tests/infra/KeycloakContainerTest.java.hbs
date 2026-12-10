@@ -1,0 +1,137 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). Written once: in the first tests module. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if primaryTests}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.auth.AuthClient;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * {@link AuthClient} against a real Keycloak: Testcontainers starts Keycloak in development mode, imports the realm of
+ * {@code src/test/resources/keycloak/aqa-realm.json} (the same file as {@code infra/keycloak/aqa-realm.json} of
+ * docker-compose.yml) and the client gets tokens with both grants. Tagged {@code docker}: only {@code mvnw test -Pdocker}
+ * runs it, and it is skipped without Docker. The client secret and the password of the realm are local fixtures, not
+ * credentials: never import this realm into a shared Keycloak.
+ */
+{{#if has.testng}}
+public class KeycloakContainerTest {
+{{else}}
+@DisplayName("Keycloak (Docker)")
+class KeycloakContainerTest {
+{{/if}}
+
+    private static final String IMAGE = "quay.io/keycloak/keycloak:26.8.2";
+    private static final String CLIENT_ID = "aqa-tests";
+    private static final String CLIENT_SECRET = "aqa-tests-local-only-secret";
+
+    private static GenericContainer<?> keycloak;
+    private static String issuer;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startKeycloak() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The Keycloak check needs a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startKeycloak() {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The Keycloak check needs a Docker daemon");
+{{/if}}
+        keycloak = new GenericContainer<>(IMAGE)
+            .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+            .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin")
+            .withCopyFileToContainer(MountableFile.forClasspathResource("keycloak/aqa-realm.json"),
+                "/opt/keycloak/data/import/aqa-realm.json")
+            .withCommand("start-dev", "--import-realm")
+            .withExposedPorts(8080)
+            .waitingFor(Wait.forHttp("/realms/aqa/.well-known/openid-configuration")
+                .forPort(8080)
+                .withStartupTimeout(Duration.ofMinutes(3)));
+        keycloak.start();
+        issuer = "http://" + keycloak.getHost() + ":" + keycloak.getMappedPort(8080) + "/realms/aqa";
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopKeycloak() {
+{{else}}
+    @AfterAll
+    static void stopKeycloak() {
+{{/if}}
+        if (keycloak != null) {
+            keycloak.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "client credentials: Keycloak issues a JWT and the client caches it")
+    public void clientCredentialsToken() {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("client credentials: Keycloak issues a JWT and the client caches it")
+    void clientCredentialsToken() {
+{{/if}}
+        AuthClient client = new AuthClient(new AuthClient.Settings(issuer, "", CLIENT_ID, CLIENT_SECRET, "", "", "", ""));
+
+        String token = client.accessToken();
+
+{{#if has.testng}}
+        assertEquals(token.split("\\.").length, 3, "a JWT has three parts");
+        assertEquals(client.accessToken(), token);
+{{else}}
+        assertEquals(3, token.split("\\.").length, "a JWT has three parts");
+        assertEquals(token, client.accessToken());
+{{/if}}
+        assertTrue(client.tokenEndpoint().endsWith("/realms/aqa/protocol/openid-connect/token"), client.tokenEndpoint());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "password grant: the test user of the realm gets a token")
+    public void passwordToken() {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("password grant: the test user of the realm gets a token")
+    void passwordToken() {
+{{/if}}
+        AuthClient client = new AuthClient(new AuthClient.Settings(
+            issuer, "", CLIENT_ID, CLIENT_SECRET, "openid", "", "tester", "tester-local-only-password"));
+
+{{#if has.testng}}
+        assertEquals(client.accessToken().split("\\.").length, 3, "a JWT has three parts");
+{{else}}
+        assertEquals(3, client.accessToken().split("\\.").length, "a JWT has three parts");
+{{/if}}
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

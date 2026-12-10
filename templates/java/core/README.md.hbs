@@ -660,6 +660,119 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 
 {{/if}}
 {{/if}}
+{{#if has.infrastructure}}
+## Infrastructure
+
+{{#if has.containers}}
+### {{#if has.podman}}Podman{{else}}Docker{{/if}}
+
+`Dockerfile` builds an image that runs the tests: {{#if (or has.selenium has.selenide has.serenity)}}`selenium/standalone-{{defaultBrowser}}` (the browser with its driver{{#if has.playwright}}; Playwright downloads its browsers into the image on the first run{{/if}}){{else}}{{#if has.playwright}}`mcr.microsoft.com/playwright` (the browsers of Playwright 1.65.2 are already in the image){{else}}`eclipse-temurin`{{/if}}{{/if}} with the Temurin JDK {{javaVersion}}; the dependencies are downloaded while the image is built, and the container runs `./mvnw -B test -Psmoke -Denv={{defaultEnv}}` unless you pass other Maven arguments.
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests                       # build the image and run the smoke tests
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests test -Denv=stage      # any other Maven arguments
+{{#if has.podman}}podman{{else}}docker{{/if}} compose build --no-cache tests               # rebuild after a change of the pom
+```
+
+`docker-compose.yml` has the `tests` service and, behind profiles, the services of this selection{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault has.kafkaClients has.rabbitmq has.sonar)}}:{{else}} (none yet).{{/if}}
+{{#if has.seleniumGrid}}
+- `grid`: Selenium Grid 4 (hub on http://localhost:4444 and one node per browser of the project);
+{{/if}}
+{{#if has.playwrightServer}}
+- `playwright`: the Playwright server on ws://localhost:3000/;
+{{/if}}
+{{#if has.keycloak}}
+- `auth`: Keycloak on http://localhost:8180 with the local realm `aqa` of `infra/keycloak/aqa-realm.json`;
+{{/if}}
+{{#if has.hashicorpVault}}
+- `secrets`: HashiCorp Vault in dev mode on http://localhost:8200;
+{{/if}}
+{{#if has.kafkaClients}}
+- `kafka`: Apache Kafka on localhost:9092;
+{{/if}}
+{{#if has.rabbitmq}}
+- `rabbitmq`: RabbitMQ on localhost:5672 (management UI on http://localhost:15672);
+{{/if}}
+{{#if has.sonar}}
+- `sonar`: SonarQube Community Build on http://localhost:9000;
+{{/if}}
+{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault has.kafkaClients has.rabbitmq has.sonar)}}
+
+Start one with `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> up -d` and stop everything with `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> down`. From the `tests` service the services are reached by their name (for example `http://selenium-hub:4444`), from your machine on `localhost`.
+{{/if}}
+Every image tag is pinned; update the tags together with the versions in the pom. The Selenium images are published for amd64 only (on Apple silicon they run emulated).{{#if (or has.selenium has.selenide has.serenity)}}{{#if has.playwright}} With Selenium and Playwright in one project the image is the Selenium one.{{/if}}{{/if}}{{#if project.includeExamples}} The embedded demo application runs inside the `tests` container, so a browser of a grid or a farm cannot open it: run remote browsers against a deployed `base.url`.{{/if}}
+{{#if has.podman}}
+
+Podman runs the same files: `podman compose` needs `podman-compose` or the Docker Compose plugin. For the Testcontainers checks (`-Pdocker`) enable the rootless socket and point Testcontainers at it:
+
+```bash
+systemctl --user enable --now podman.socket
+export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
+export TESTCONTAINERS_RYUK_DISABLED=true   # Ryuk needs a privileged container; containers are then removed by the tests only
+```
+
+On Windows and macOS use `podman machine` and the socket path it prints. Podman is free (Apache-2.0); Podman Desktop is free too.
+{{else}}
+
+Docker Engine is free (Apache-2.0); Docker Desktop needs a paid subscription in companies with more than 250 employees or more than $10 million in annual revenue.
+{{/if}}
+
+{{/if}}
+{{#if (or has.remoteSelenium has.playwrightServer)}}
+### Remote browsers
+
+The UI tests use the local browser unless `browser.remote.url` (environment variable `BROWSER_REMOTE_URL`){{#if has.browserCloud}} or `browser.cloud`{{/if}} is set, so the default run and `-Psmoke` never need a remote browser.
+{{#if has.seleniumGrid}}
+- **Selenium Grid 4:** `BROWSER_REMOTE_URL=http://localhost:4444 ./mvnw test -Denv={{defaultEnv}}`; `ui.remote.RemoteBrowser` opens a `RemoteWebDriver` with the same options as the local browser{{#if has.selenide}} (Selenide: `Configuration.remote`){{/if}}. {{#if project.includeExamples}}{{#unless has.bdd}}`SeleniumGridContainerTest` (tag `docker`) starts a standalone grid in Docker and opens the demo page through it. {{/unless}}{{/if}}Selenium Grid is free (Apache-2.0).
+{{/if}}
+{{#if has.playwrightServer}}
+- **Playwright server:** `BROWSER_REMOTE_URL=ws://localhost:3000/ ./mvnw test -Denv={{defaultEnv}}`; `PlaywrightFactory` connects with `BrowserType.connect` instead of launching a browser. The server must run the same Playwright version as the tests (1.65.2). {{#if project.includeExamples}}{{#unless has.bdd}}`PlaywrightServerContainerTest` (tag `docker`) starts the server in Docker and opens the demo page through it. {{/unless}}{{/if}}
+{{/if}}
+{{#if has.browserCloud}}
+- **{{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}}:** set `{{#if has.browserstackWeb}}BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME` and `SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME` and `LT_ACCESS_KEY{{/if}}` (environment variables only, never a file in the repository) and run with `BROWSER_CLOUD={{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}`; the hub is `{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}` unless `BROWSER_REMOTE_URL` names another one{{#if has.sauceLabsWeb}} (for example another data center){{/if}}. The farm is a paid service with a free trial. {{#if project.includeExamples}}{{#unless has.bdd}}`CloudBrowserTest` (tag `cloud`) opens a page on the farm and is skipped without the credentials. {{/unless}}{{/if}}The farm cannot reach `localhost`: point `base.url` at a public test environment, or use the vendor's tunnel.
+{{/if}}
+
+{{/if}}
+{{#if has.authClient}}
+### Authentication
+
+`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` come from environment variables only.
+{{#if has.keycloak}}
+The `{{defaultEnv}}` configuration points at the local Keycloak of `docker compose --profile auth up -d` (realm `aqa`, client `aqa-tests`, user `tester`; the secrets of `infra/keycloak/aqa-realm.json` are for that local container only): `AUTH_CLIENT_SECRET=aqa-tests-local-only-secret`. {{#if project.includeExamples}}{{#unless has.bdd}}`KeycloakContainerTest` (tag `docker`) starts Keycloak with the same realm in Docker and gets tokens with both grants. {{/unless}}{{/if}}Keycloak is free (Apache-2.0).
+{{/if}}
+{{#if has.entraId}}
+Microsoft Entra ID: `auth.issuer=https://login.microsoftonline.com/<tenant-id>/v2.0` and `auth.scope=api://<application-id>/.default`; the password grant (ROPC) is not supported for accounts with MFA and is discouraged by Microsoft. Entra ID Free covers app registrations; some features need a paid licence.
+{{/if}}
+{{#if has.okta}}
+Okta: `auth.issuer=https://<your-okta-domain>/oauth2/default` (a custom authorization server; the client-credentials grant needs a custom scope). Okta is a paid service with a free trial.
+{{/if}}
+{{#if has.auth0}}
+Auth0: `auth.issuer=https://<tenant>.auth0.com/` and `auth.audience=<API identifier>` (Auth0 needs the audience for an API token). The Free plan covers a test tenant.
+{{/if}}
+{{#if has.genericOidc}}
+Any OpenID Connect provider with a discovery document (`<issuer>/.well-known/openid-configuration`) works the same way.
+{{/if}}
+{{#if project.includeExamples}}{{#unless has.bdd}}`AuthClientSmokeTest` (smoke) checks the client against an in-process token endpoint, so it needs no provider.{{#unless has.keycloak}} `AuthProviderCloudTest` (tag `cloud`) gets a real token and is skipped while `auth.issuer` or `AUTH_CLIENT_SECRET` is empty.{{/unless}}
+{{/unless}}{{/if}}
+
+{{/if}}
+{{#if has.secretStore}}
+### Secrets
+
+`core.secrets.SecretStore` reads a secret by path and key at run time, so no secret value is stored in the repository.
+{{#if has.hashicorpVault}}
+`VaultSecretStore` reads a KV v2 secret over the Vault HTTP API (`GET /v1/<mount>/data/<path>`): `vault.addr` and `vault.mount` (`secret` by default) and the optional `vault.namespace` (HCP Vault, Vault Enterprise) come from the configuration, the token from the environment variable `VAULT_TOKEN`. Locally: `docker compose --profile secrets up -d`, then `VAULT_ADDR=http://localhost:8200` and `VAULT_TOKEN=aqa-local-only-root-token` (dev mode, in memory). {{#if project.includeExamples}}{{#unless has.bdd}}`VaultSecretStoreSmokeTest` (smoke) checks it against an in-process stub; `VaultContainerTest` (tag `docker`) against Vault in Docker. {{/unless}}{{/if}}Vault is source-available (BUSL-1.1): free to use in your own tests; HCP Vault is paid.
+{{/if}}
+{{#if has.awsSecretsManager}}
+`AwsSecretStore` reads a secret of AWS Secrets Manager with the AWS SDK for Java 2 (`GetSecretValue`); a key reads one field of a JSON secret, an empty key returns the whole value. The region comes from `aws.region` (or `AWS_REGION`), the credentials from the default AWS chain (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role), never from a file of the project; `aws.secrets.endpoint` overrides the endpoint (LocalStack). {{#if project.includeExamples}}{{#unless has.bdd}}`AwsSecretStoreSmokeTest` (smoke) checks it against an in-process stub; `AwsSecretsManagerCloudTest` (tag `cloud`) reads `AWS_SECRET_ID` and is skipped without it. {{/unless}}{{/if}}Secrets Manager is paid per secret and per 10,000 calls.
+{{/if}}
+
+{{/if}}
+{{#if has.cloudTests}}
+Tests tagged `cloud` need an account of a paid or external service: the default run and `-Psmoke` skip them, `./mvnw test -Pcloud -Denv={{defaultEnv}}` runs only them (each is skipped while its credentials are missing).
+
+{{/if}}
+{{/if}}
 ## Test data rules
 
 Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs
@@ -789,6 +902,12 @@ Truth adds `hamcrest-core` 1.3 through JUnit 4, so the test classpath holds two 
 {{/if}}
 {{#if has.securityChecks}}
 | `./mvnw verify -Psecurity` | {{#if has.zap}}Only the ZAP scan (tag `security`){{else}}No tests{{/if}}{{#if has.dependencyCheck}}, then OWASP Dependency-Check{{/if}} |
+{{/if}}
+{{#if (or has.seleniumGrid has.playwrightServer has.keycloak has.hashicorpVault)}}
+| `./mvnw test -Pdocker` | Only the container checks (tag `docker`, Testcontainers); the other runs skip them |
+{{/if}}
+{{#if has.cloudTests}}
+| `./mvnw test -Pcloud` | Only the checks against a cloud service (tag `cloud`); each is skipped without its credentials |
 {{/if}}
 
 Run a single test class with `./mvnw test -Dtest=FrameworkSmokeTest`.

@@ -1,0 +1,127 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.DemoSut;
+import {{project.basePackage}}.core.config.Config;
+import com.microsoft.playwright.Browser;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.Playwright;
+import java.net.URI;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.Testcontainers;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+
+/**
+ * A remote browser on a Playwright server: Testcontainers starts the official Playwright image with
+ * {@code npx playwright run-server} (the same version as the Java client, which the protocol requires), the client connects
+ * over WebSocket and the browser in the container opens the demo login page on the host. Tagged {@code docker}: only
+ * {@code mvnw test -Pdocker} runs it, and it is skipped without Docker. The container downloads the playwright npm package
+ * on start, so it needs access to the npm registry. For your own server set {@code BROWSER_REMOTE_URL}
+ * (the compose profile {@code playwright}: {@code docker compose --profile playwright up -d}, then {@code ws://localhost:3000/}).
+ */
+{{#if has.testng}}
+public class PlaywrightServerContainerTest {
+{{else}}
+@DisplayName("Playwright server (Docker)")
+class PlaywrightServerContainerTest {
+{{/if}}
+
+    private static final String IMAGE = "mcr.microsoft.com/playwright:v1.65.2-noble";
+    private static final String RUN_SERVER = "npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0";
+    private static final int SERVER_PORT = 3000;
+
+    private static GenericContainer<?> server;
+    private static String target;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startServer() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The Playwright server check needs a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startServer() {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The Playwright server check needs a Docker daemon");
+{{/if}}
+        // Host ports are exposed before the container starts, so that the browser in it can reach them.
+        target = targetUrl();
+        server = new GenericContainer<>(IMAGE)
+            .withAccessToHost(true)
+            .withExposedPorts(SERVER_PORT)
+            .withCreateContainerCmdModifier(cmd -> cmd.withUser("pwuser").withWorkingDir("/home/pwuser"))
+            .withCommand("/bin/sh", "-c", RUN_SERVER)
+            .waitingFor(Wait.forLogMessage("(?s).*Listening on.*", 1).withStartupTimeout(Duration.ofMinutes(5)));
+        server.start();
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopServer() {
+{{else}}
+    @AfterAll
+    static void stopServer() {
+{{/if}}
+        if (server != null) {
+            server.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "a browser on the Playwright server opens the demo login page")
+    public void remoteBrowserOpensLoginPage() {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("a browser on the Playwright server opens the demo login page")
+    void remoteBrowserOpensLoginPage() {
+{{/if}}
+        String endpoint = "ws://" + server.getHost() + ":" + server.getMappedPort(SERVER_PORT) + "/";
+        try (Playwright playwright = Playwright.create()) {
+            Browser browser = playwright.chromium().connect(endpoint);
+            Page page = browser.newPage();
+            page.navigate(target.replaceAll("/+$", "") + "/login.html");
+
+            assertTrue(page.locator("#login-form").isVisible(), "the login form is shown");
+            browser.close();
+        }
+    }
+
+    /**
+     * The application as the browser in the container sees it: the demo SUT on the host through
+     * host.testcontainers.internal, or {@code base.url} of the environment.
+     */
+    private static String targetUrl() {
+        if (!Config.demoSutEnabled()) {
+            return Config.baseUrl();
+        }
+        int port = URI.create(DemoSut.shared().baseUrl()).getPort();
+        Testcontainers.exposeHostPorts(port);
+        return "http://host.testcontainers.internal:" + port + "/";
+    }
+}
+{{/if}}
+{{/unless}}

@@ -1,0 +1,83 @@
+{{!-- Cloud checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if has.browserCloud}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.ui.remote.RemoteBrowser;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+
+/**
+ * A real session on the {{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI{{/if}} farm. Tagged {@code cloud}: only
+ * {@code mvnw test -Pcloud} runs it, and it is skipped without the credentials
+ * ({{#if has.browserstackWeb}}{@code BROWSERSTACK_USERNAME}, {@code BROWSERSTACK_ACCESS_KEY}{{/if}}{{#if has.sauceLabsWeb}}{@code SAUCE_USERNAME}, {@code SAUCE_ACCESS_KEY}{{/if}}{{#if has.testmuAiWeb}}{@code LT_USERNAME}, {@code LT_ACCESS_KEY}{{/if}}). The farm cannot reach the demo SUT on your
+ * machine, so with the demo SUT the check opens a public Selenium test page; with a public {@code base.url} it opens
+ * the login page of your application. A session uses the minutes of your plan.
+ */
+{{#if has.testng}}
+public class CloudBrowserTest {
+{{else}}
+@DisplayName("Browser farm (cloud)")
+class CloudBrowserTest {
+{{/if}}
+
+    private static final String PUBLIC_PAGE = "https://www.selenium.dev/selenium/web/web-form.html";
+
+{{#if has.testng}}
+    @Test(groups = "cloud", description = "a farm session opens a page")
+    public void farmSessionOpensPage() {
+        RemoteBrowser.Settings farm = RemoteBrowser.Settings.farm();
+        if (!farm.hasCredentials()) {
+            throw new SkipException("The farm check needs the credentials of the farm");
+        }
+{{else}}
+    @Test
+    @Tag("cloud")
+    @DisplayName("a farm session opens a page")
+    void farmSessionOpensPage() {
+        RemoteBrowser.Settings farm = RemoteBrowser.Settings.farm();
+        Assumptions.assumeTrue(farm.hasCredentials(), "The farm check needs the credentials of the farm");
+{{/if}}
+        WebDriver driver = farm.start(new ChromeOptions());
+        try {
+            if (Config.demoSutEnabled()) {
+                driver.get(PUBLIC_PAGE);
+
+{{#if has.testng}}
+                assertEquals(driver.getTitle(), "Web form");
+{{else}}
+                assertEquals("Web form", driver.getTitle());
+{{/if}}
+            } else {
+                driver.get(Config.baseUrl().replaceAll("/+$", "") + "/login.html");
+
+                assertTrue(driver.findElement(By.id("login-form")).isDisplayed(), "the login form is shown");
+            }
+        } finally {
+            driver.quit();
+        }
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

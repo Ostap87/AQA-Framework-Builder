@@ -1,0 +1,159 @@
+package {{project.basePackage}}.ui.remote;
+
+import {{project.basePackage}}.core.config.ConfigLoader;
+import java.net.MalformedURLException;
+import java.net.URI;
+import java.net.URL;
+{{#if has.browserCloud}}
+import java.util.LinkedHashMap;
+import java.util.Map;
+{{/if}}
+import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.remote.RemoteWebDriver;
+
+/**
+ * The switch between the local browser and a remote one{{#if has.seleniumGrid}} (a Selenium Grid){{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} or{{/if}} on the
+ * {{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}} farm{{/if}}. The driver factories ask {@link #enabled()}: it is off unless
+ * {@code browser.remote.url} (environment variable {@code BROWSER_REMOTE_URL}){{#if has.browserCloud}} or {@code browser.cloud}{{/if}} is set, so the
+ * default run and the smoke profile use the local browser. The browser options (headless, window size) are the same as
+ * locally{{#if has.browserCloud}}; for the farm the vendor block with the credentials is added. The credentials come only from the
+ * environment variables {{#if has.browserstackWeb}}{@code BROWSERSTACK_USERNAME} and {@code BROWSERSTACK_ACCESS_KEY}{{/if}}{{#if has.sauceLabsWeb}}{@code SAUCE_USERNAME} and {@code SAUCE_ACCESS_KEY}{{/if}}{{#if has.testmuAiWeb}}{@code LT_USERNAME} and {@code LT_ACCESS_KEY}{{/if}} (or a {@code -D} for one run){{/if}}.
+ */
+public final class RemoteBrowser {
+{{#if has.browserCloud}}
+
+    /** The {@code browser.cloud} value of the farm; {@code none} is the local browser{{#if has.seleniumGrid}} or the grid{{/if}}. */
+    public static final String CLOUD = "{{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}";
+    /** The hub of the farm, used when {@code browser.remote.url} is blank. */
+    public static final String CLOUD_HUB = "{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}";
+    /** The W3C extension capability that carries the vendor settings. */
+    public static final String VENDOR_OPTIONS = "{{#if has.browserstackWeb}}bstack:options{{/if}}{{#if has.sauceLabsWeb}}sauce:options{{/if}}{{#if has.testmuAiWeb}}LT:Options{{/if}}";
+{{/if}}
+
+    private RemoteBrowser() {
+    }
+
+    /**
+     * Where the browser runs.
+     *
+     * @param url the hub ({@code browser.remote.url}); blank: {{#if has.browserCloud}}the farm hub when {@code cloud} is set, else {{/if}}the local browser
+     * @param cloud {{#if has.browserCloud}}{@code none} or the farm, {@link #CLOUD} ({@code browser.cloud}){{else}}always {@code none}: no cloud farm is generated{{/if}}
+     * @param user the farm user name, from an environment variable only
+     * @param accessKey the farm access key, from an environment variable only
+     */
+    public record Settings(String url, String cloud, String user, String accessKey) {
+
+        /** The settings of the selected environment. */
+        public static Settings fromConfig() {
+{{#if has.browserCloud}}
+            // The credentials: environment variables only (or .env with dotenv-java, or -D for one run), never config files.
+            return new Settings(
+                    ConfigLoader.get("browser.remote.url", ""),
+                    ConfigLoader.get("browser.cloud", "none"),
+                    ConfigLoader.get("{{#if has.browserstackWeb}}browserstack.username{{/if}}{{#if has.sauceLabsWeb}}sauce.username{{/if}}{{#if has.testmuAiWeb}}lt.username{{/if}}", ""),
+                    ConfigLoader.get("{{#if has.browserstackWeb}}browserstack.access.key{{/if}}{{#if has.sauceLabsWeb}}sauce.access.key{{/if}}{{#if has.testmuAiWeb}}lt.access.key{{/if}}", ""));
+{{else}}
+            return new Settings(ConfigLoader.get("browser.remote.url", ""), "none", "", "");
+{{/if}}
+        }
+{{#if has.browserCloud}}
+
+        /** The farm with the credentials of the environment, whatever {@code browser.cloud} says (for the cloud check). */
+        public static Settings farm() {
+            Settings config = fromConfig();
+            return new Settings("", CLOUD, config.user(), config.accessKey());
+        }
+
+        /** Whether both credentials are set. */
+        public boolean hasCredentials() {
+            return !user.isBlank() && !accessKey.isBlank();
+        }
+{{/if}}
+
+        /** Whether the browser runs remotely. */
+        public boolean enabled() {
+            return !url.isBlank() || !"none".equals(cloud);
+        }
+
+        /** The hub that gets the session. */
+        public String hubUrl() {
+            if (!url.isBlank()) {
+                return url;
+            }
+{{#if has.browserCloud}}
+            if (CLOUD.equals(cloud)) {
+                return CLOUD_HUB;
+            }
+{{/if}}
+            throw new IllegalStateException("No remote browser is configured: set browser.remote.url (BROWSER_REMOTE_URL){{#if has.browserCloud}} or browser.cloud=" + CLOUD + "{{/if}}");
+        }
+
+        /** Adds the remote settings to the browser options{{#if has.browserCloud}} (the vendor block for the farm){{/if}} and returns them. */
+        public <T extends MutableCapabilities> T capabilities(T options) {
+{{#if has.browserCloud}}
+            if (CLOUD.equals(cloud)) {
+                options.setCapability(VENDOR_OPTIONS, vendorOptions());
+            } else if (!"none".equals(cloud)) {
+                throw new IllegalArgumentException("Unsupported browser.cloud \"" + cloud + "\" (BROWSER_CLOUD): use none or " + CLOUD);
+            }
+{{/if}}
+            return options;
+        }
+{{#if has.browserCloud}}
+
+        private Map<String, Object> vendorOptions() {
+            if (!hasCredentials()) {
+                throw new IllegalStateException("Set {{#if has.browserstackWeb}}BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME and SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME and LT_ACCESS_KEY{{/if}} for the browser farm " + CLOUD);
+            }
+            Map<String, Object> vendor = new LinkedHashMap<>();
+            vendor.put("{{#if has.browserstackWeb}}userName{{/if}}{{#if has.sauceLabsWeb}}username{{/if}}{{#if has.testmuAiWeb}}user{{/if}}", user);
+            vendor.put("accessKey", accessKey);
+{{#if has.browserstackWeb}}
+            vendor.put("projectName", "{{java project.name}}");
+{{/if}}
+{{#if has.sauceLabsWeb}}
+            vendor.put("build", "{{java project.name}}");
+{{/if}}
+{{#if has.testmuAiWeb}}
+            vendor.put("project", "{{java project.name}}");
+            vendor.put("w3c", true);
+{{/if}}
+            return vendor;
+        }
+{{/if}}
+
+        /** Starts a {@link RemoteWebDriver} on the hub with {@code options} plus the remote settings. */
+        public WebDriver start(MutableCapabilities options) {
+            return new RemoteWebDriver(toUrl(hubUrl()), capabilities(options));
+        }
+    }
+
+    /** Whether the configured browser runs remotely. */
+    public static boolean enabled() {
+        return Settings.fromConfig().enabled();
+    }
+
+    /** The configured hub. */
+    public static String url() {
+        return Settings.fromConfig().hubUrl();
+    }
+
+    /** {@code options} with the configured remote settings. */
+    public static <T extends MutableCapabilities> T capabilities(T options) {
+        return Settings.fromConfig().capabilities(options);
+    }
+
+    /** Starts the configured remote browser with {@code options}. */
+    public static WebDriver start(MutableCapabilities options) {
+        return Settings.fromConfig().start(options);
+    }
+
+    private static URL toUrl(String url) {
+        try {
+            return URI.create(url).toURL();
+        } catch (MalformedURLException | IllegalArgumentException e) {
+            throw new IllegalStateException("browser.remote.url is not a URL: " + url, e);
+        }
+    }
+}

@@ -71,3 +71,59 @@ mobile.platform.version = ""
 mobile.cloud = "none"
 {{/if}}
 {{/if}}
+{{#if (or has.remoteSelenium has.playwrightServer)}}
+# Remote browser: empty runs the browser on this machine.{{#if has.seleniumGrid}} A Selenium Grid hub, for example http://localhost:4444 (docker compose --profile grid up -d).{{/if}}{{#if has.playwrightServer}} A Playwright server, for example ws://localhost:3000/ (docker compose --profile playwright up -d).{{/if}} Override with BROWSER_REMOTE_URL.
+browser.remote.url = ""
+{{/if}}
+{{#if has.browserCloud}}
+# Browser farm: none, or {{#if has.browserstackWeb}}browserstack (BrowserStack Automate){{/if}}{{#if has.sauceLabsWeb}}sauce-labs (Sauce Labs){{/if}}{{#if has.testmuAiWeb}}testmu-ai (TestMu AI){{/if}} to run the browser on the farm. Override with BROWSER_CLOUD. Credentials come only from environment variables.
+browser.cloud = "none"
+{{/if}}
+{{#if has.authClient}}
+{{#if has.keycloak}}
+{{#if (eq env defaultEnv)}}
+# Identity provider: the Keycloak of docker-compose.yml (docker compose --profile auth up -d) with the realm of infra/keycloak.
+# Set AUTH_CLIENT_SECRET (the local realm uses aqa-tests-local-only-secret); never write a secret into this file.
+auth.issuer = "http://localhost:8180/realms/aqa"
+auth.client.id = "aqa-tests"
+{{else}}
+# Identity provider: the issuer of the Keycloak realm, for example https://<host>/realms/<realm>. Set AUTH_CLIENT_SECRET as an environment variable.
+auth.issuer = ""
+auth.client.id = ""
+{{/if}}
+{{else}}
+# Identity provider (OpenID Connect). The client secret comes only from AUTH_CLIENT_SECRET; never write it into this file.
+{{#if has.entraId}}
+# Microsoft Entra ID: auth.issuer=https://login.microsoftonline.com/<tenant-id>/v2.0, auth.scope=api://<application-id>/.default
+{{/if}}
+{{#if has.okta}}
+# Okta: auth.issuer=https://<your-okta-domain>/oauth2/default, auth.scope=<a custom scope of that authorization server>
+{{/if}}
+{{#if has.auth0}}
+# Auth0: auth.issuer=https://<tenant>.auth0.com/ (or your custom domain), auth.audience=<the identifier of your API>
+{{/if}}
+{{#if has.genericOidc}}
+# Any OpenID Connect provider: auth.issuer=<issuer URL> (its /.well-known/openid-configuration is read), or auth.token.url=<token endpoint>
+{{/if}}
+auth.issuer = ""
+auth.client.id = ""
+{{/if}}
+# auth.token.url skips the discovery; with auth.username set the password grant is used (the password comes from AUTH_PASSWORD).
+auth.token.url = ""
+auth.scope = ""
+auth.audience = ""
+auth.username = ""
+{{/if}}
+{{#if has.hashicorpVault}}
+# HashiCorp Vault (KV version 2).{{#if (eq env defaultEnv)}} The dev server of docker-compose.yml: docker compose --profile secrets up -d, VAULT_ADDR=http://localhost:8200.{{/if}} The token comes only from VAULT_TOKEN.
+vault.addr = ""
+vault.mount = "secret"
+vault.namespace = ""
+{{/if}}
+{{#if has.awsSecretsManager}}
+# AWS Secrets Manager: empty aws.region uses the default AWS chain (AWS_REGION, the profile); aws.secrets.endpoint is for LocalStack or a VPC endpoint.
+# The credentials come from the default AWS chain only. aws.secret.id is the secret the cloud check reads (AWS_SECRET_ID).
+aws.region = ""
+aws.secrets.endpoint = ""
+aws.secret.id = ""
+{{/if}}
