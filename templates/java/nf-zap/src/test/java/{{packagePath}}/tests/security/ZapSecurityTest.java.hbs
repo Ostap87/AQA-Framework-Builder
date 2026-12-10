@@ -65,8 +65,10 @@ class ZapSecurityTest {
     private static final String ZAP_IMAGE = "zaproxy/zap-stable:2.17.1";
     private static final int ZAP_PORT = 8090;
     private static final Duration SCAN_TIMEOUT = Duration.ofMinutes(5);
+    private static final int API_TIMEOUT_SECONDS = 60;
 
     private static GenericContainer<?> zap;
+    private static String target;
 
 {{#if has.testng}}
     @BeforeClass(alwaysRun = true)
@@ -79,12 +81,16 @@ class ZapSecurityTest {
     static void startZap() {
         Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The ZAP scan needs a Docker daemon");
 {{/if}}
+        // Host ports are exposed before the container starts, so that it can reach them.
+        target = targetUrl();
         zap = new GenericContainer<>(ZAP_IMAGE)
             .withAccessToHost(true)
             .withExposedPorts(ZAP_PORT)
             .withCommand("zap.sh", "-daemon", "-host", "0.0.0.0", "-port", String.valueOf(ZAP_PORT),
                 "-config", "api.disablekey=true", "-config", "api.addrs.addr.name=.*", "-config", "api.addrs.addr.regex=true")
-            .waitingFor(Wait.forHttp("/").forPort(ZAP_PORT).withStartupTimeout(Duration.ofMinutes(3)));
+            // ZAP answers a request for another host:port as a proxy (502), so an HTTP wait on the mapped port never
+            // succeeds: wait for its log line, then for its API through the client (which addresses ZAP as a proxy).
+            .waitingFor(Wait.forLogMessage("(?s).*ZAP is now listening.*", 1).withStartupTimeout(Duration.ofMinutes(3)));
         zap.start();
     }
 
@@ -109,8 +115,8 @@ class ZapSecurityTest {
     @DisplayName("a passive ZAP scan of the application finds no High-risk alert")
     void passiveScanFindsNoHighRisk() throws ClientApiException, IOException, InterruptedException {
 {{/if}}
-        String target = targetUrl();
         ClientApi api = new ClientApi(zap.getHost(), zap.getMappedPort(ZAP_PORT));
+        api.waitForSuccessfulConnectionToZap(API_TIMEOUT_SECONDS);
         api.core.accessUrl(target, "true");
         String scanId = ((ApiResponseElement) api.spider.scan(target, "20", "true", "", "false")).getValue();
         waitUntil(() -> "100".equals(((ApiResponseElement) api.spider.status(scanId)).getValue()), "the spider");

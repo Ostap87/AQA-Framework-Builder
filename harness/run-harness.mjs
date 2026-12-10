@@ -35,8 +35,8 @@
 //   compares against them, each executing at least one *VisualTest; with `perf`, `verify -Pperf -Dperf.seconds=3 -Denv=dev`
 //   runs the Gatling simulations against the demo app and must leave an HTML report (target/gatling/*/index.html); with
 //   `security`, `verify -Psecurity -Ddependency-check.skip=true -Denv=dev` (Dependency-Check needs the NVD download, hours
-//   without an API key) must pass, and with HARNESS_DOCKER=1 execute at least one *SecurityTest (ZAP in Docker); without
-//   Docker the ZAP test is skipped.
+//   without an API key) must pass, and with HARNESS_DOCKER=1 execute at least one test when the project has a *SecurityTest
+//   (ZAP in Docker; Dependency-Check alone has none); without Docker the ZAP test is skipped.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
@@ -273,7 +273,9 @@ async function runCombo(name) {
     const security = await profileRun(MAVEN_GOALS_SECURITY, 'security run', 'SecurityTest');
     if (security.failed) return security.failed;
     counts.push(`security: ${security.executed} tests`);
-    if (RUN_DOCKER && security.executed < 1) return fail('the security run executed no test; is the Docker daemon running?');
+    if (RUN_DOCKER && security.executed < 1 && hasTestSource(projectDir, 'SecurityTest')) {
+      return fail('the security run executed no test; is the Docker daemon running?');
+    }
   }
   if (expect.verify) {
     const verify = await mvnw(MAVEN_GOALS_VERIFY);
@@ -297,6 +299,19 @@ function expectProblems(expect) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
+}
+
+/** Whether `dir` or a module below it has a test source file named *<suffix>.java (ZAP: *SecurityTest; Dependency-Check alone has none). */
+function hasTestSource(dir, suffix) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name === 'target' || entry.name === 'node_modules') continue;
+    if (entry.isDirectory()) {
+      if (hasTestSource(join(dir, entry.name), suffix)) return true;
+    } else if (entry.name.endsWith(`${suffix}.java`)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** `target/surefire-reports` directories of the project root and of every module below `dir`. */

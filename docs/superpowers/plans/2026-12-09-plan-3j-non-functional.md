@@ -95,7 +95,11 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
   login page has no critical or serious violation; visual: the comparator detects a change and accepts an unchanged
   page). `-Pperf` skips Surefire and runs the Gatling simulations in `integration-test`: `mvnw verify -Pperf -Denv=dev`.
 - **R-P5 — ZAP is tagged `security`, not `docker`.** It runs in `-Psecurity` (with Dependency-Check) and is skipped
-  without Docker; Toxiproxy is tagged `docker` like the other container tests.
+  without Docker; Toxiproxy is tagged `docker` like the other container tests. The CI Docker run found that
+  `Wait.forHttp("/")` got HTTP 502 (ZAP treats a request with a foreign `Host` as a proxy request): the test now waits
+  for the log line "ZAP is now listening" and `ClientApi.waitForSuccessfulConnectionToZap`, and exposes the demo app
+  port to the container before it starts. The harness requires an executed security test only when the project has a
+  `*SecurityTest` (Dependency-Check alone has none).
 - **R-P6 — Netty with Gatling.** The catalog's `netty-bom` 4.2.19.Final pin (Azure SDK, HiveMQ MQTT, Eclipse Milo)
   also manages Gatling's Netty 4.2.20.Final when they are combined (one patch release down, same minor). Accepted
   and checked by the harness combo `nf-api-junit5-java25-multi` (Gatling + HiveMQ MQTT, runs `-Pperf`).
