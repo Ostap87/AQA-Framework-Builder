@@ -321,3 +321,14 @@ A11y, візуальне порівняння й Gatling працюють про
 | `aws-secrets-manager` | `software.amazon.awssdk:bom` + `secretsmanager` 2.59.16 | Maven Central (новіша 2.60.3 — утримано на лінії утиліти `aws-sdk`); httpclient5 5.6.5, httpcore5 / httpcore5-h2 5.4.4, `slf4j-api` 2.0.20 закріплено; конфліктує з `azure-sdk`, `google-cloud`, `mqtt-hivemq`, `opcua-milo` (Netty 4.1 проти 4.2); Apache-2.0 |
 
 Служби compose за профілями: `apache/kafka:4.4.0`, `rabbitmq:4.4.1-management-alpine` (як у плані 3i), `sonarqube:26.12.0.136340-community` (LGPL-3.0). Smoke кожної опції працює проти заглушок у процесі без Docker на JDK 17, 21 і 25 (harness). Перевірки в Docker і збирання образу локально не запускалися (немає Docker) — лише в CI на Linux з `HARNESS_DOCKER=1`. Хмарні перевірки (`cloud`) проти справжніх акаунтів не запускалися — harness перевіряє лише їхній пропуск без облікових даних (НЕ ПЕРЕВІРЕНО). MockServer, Moon, Azure Playwright Workspaces, Azure Key Vault і ReportPortal у compose перевірено лише в дослідженні й відкладено (R-P1 плану 3k).
+
+## План 3l: доменні пресети (перевірка 2026-12-10)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM), файли ліцензій і документація HAPI FHIR, Prowide, jPOS, dcm4che і Synthea; докладно — у розділі «Повторна перевірка (2026-12-10, план 3l …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-10-plan-3l-domain-presets.md`. Десять пресетів галузей (`catalog/java/presets/*.yaml`) і нова група «Галузеві стандарти» кроку «Інші протоколи»; `catalogVersion` — `2026.12.20`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `hapi-fhir` | `ca.uhn.hapi.fhir:hapi-fhir-base`, `hapi-fhir-structures-r4` 9.0.0 (без `hapi-fhir-bom`) | Maven Central (найновіший GA); виключено `okhttp-jvm`, `okio`, `jcl-over-slf4j`; закріплено Jackson 3 3.1.9, commons-io 2.22.0, commons-codec 1.23.0, commons-lang3 3.22.0, commons-text 1.15.0, slf4j-api 2.0.20, error_prone_annotations 2.53.0, анотації OpenTelemetry 2.28.0 (R-P7 плану 3l); Java 17+; Apache-2.0 (транзитивно Saxon-HE — MPL-2.0) |
+| `prowide-swift` | `com.prowidesoftware:pw-swift-core` SRU2025-10.3.20 | Maven Central (найновіший GA, 2026-10-07); закріплено commons-lang3 3.22.0, commons-text 1.15.0, gson 2.15.0; Java 11+; Apache-2.0 |
+
+Smoke обох опцій працює офлайн на JDK 17, 21 і 25 (harness: два комбо `industry-*` і пресети Medical та Finance): розбір і повторне кодування Bundle FHIR R4; побудова MT103, запис тексту FIN і повторний розбір. Клієнт REST і валідатор FHIR, мережа SWIFT і ISO 20022 не перевірялися (НЕ ПЕРЕВІРЕНО). jPOS 3.0.2 / 2.1.10 (AGPL-3.0), dcm4che (немає в Maven Central; MPL-1.1 / GPL-2.0 / LGPL-2.1) і Synthea 4.0.0 перевірено лише в дослідженні й залишено нотатками галузей (R-P6 плану 3l).
