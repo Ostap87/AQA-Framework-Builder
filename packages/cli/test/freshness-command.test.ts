@@ -85,7 +85,8 @@ describe('fb freshness', () => {
     );
     expect(guavaVersions.length).toBeGreaterThan(3);
     expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
-  });
+    // Copies, rewrites and validates the whole catalog: close to the 5 s default under a parallel `npm test`.
+  }, 30_000);
 
   it('rejects bad arguments with the usage exit code', async () => {
     for (const argv of [['--today', '2026/12/06'], ['--min-age-days', '-1'], ['--bogus']]) {

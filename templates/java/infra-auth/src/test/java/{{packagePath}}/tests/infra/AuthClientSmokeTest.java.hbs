@@ -69,6 +69,11 @@ class AuthClientSmokeTest extends BaseTest {
     @BeforeEach
     void startStub() throws IOException {
 {{/if}}
+        // TestNG reuses one instance for every method of the class: start each test from a clean stub.
+        tokenCalls.set(0);
+        authorizations.clear();
+        forms.clear();
+        expiresIn = 300;
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         issuer = "http://127.0.0.1:" + server.getAddress().getPort() + "/realms/stub";
         server.createContext("/realms/stub/.well-known/openid-configuration", exchange ->

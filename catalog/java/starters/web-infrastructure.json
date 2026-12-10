@@ -1,0 +1,59 @@
+{
+  "id": "web-infrastructure",
+  "order": 10,
+  "title": {
+    "en": "Web with containers and infrastructure",
+    "uk": "??? ?? ???????????? ?? ???????????????"
+  },
+  "summary": {
+    "en": "Selenium and REST Assured on JUnit 6 with Allure, plus a Dockerfile and docker-compose.yml, Selenium Grid 4, a Keycloak token client and HashiCorp Vault secrets. The smoke run stays local (local browsers, in-process OIDC and Vault stubs); the grid, Keycloak and Vault are checked in Docker with -Pdocker.",
+    "uk": "Selenium ? REST Assured ?? JUnit 6 ? Allure, ? ????? Dockerfile ? docker-compose.yml, Selenium Grid 4, ?????? ??????? Keycloak ? ??????? HashiCorp Vault. Smoke-?????? ????????? ????????? (???????? ????????, ???????? OIDC ? Vault ? ???? ? ???????); ????, Keycloak ? Vault ????????????? ? Docker ? -Pdocker."
+  },
+  "harnessCombo": "infra-web-grid-keycloak-vault-junit6-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "infrastructure": [
+      "docker",
+      "selenium-grid",
+      "keycloak",
+      "hashicorp-vault"
+    ]
+  }
+}

@@ -65,6 +65,15 @@ versions:
         version: 2.0.20
         scope: compile
         managedOnly: true
+      # docker-java (under Testcontainers) brings jackson-annotations 2.20; in a tests module it is nearer than the 2.21 of
+      # jackson-databind (core module), and Jackson 2.21.9 then fails at run time (NoClassDefFoundError JsonSerializeAs).
+      # Same pin as in webdrivermanager.yaml (identical coordinates are written once).
+      - groupId: com.fasterxml.jackson.core
+        artifactId: jackson-annotations
+        version: "2.21"
+        versionLine: "2.21"
+        scope: compile
+        managedOnly: true
 templates:
   - docker-tests
   - infra-remote-selenium
