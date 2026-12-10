@@ -19,8 +19,9 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
-- **Starters.** The first step offers nine preset selections (Web UI + API, API only, BDD with Cucumber,
-  Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols). A starter replaces the choices and keeps the
+- **Starters.** The first step offers ten preset selections (Web UI + API, API only, BDD with Cucumber,
+  Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
+  non-functional checks). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
@@ -175,7 +176,21 @@ What the generated project can use:
   secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
   the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
   runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
-- **Patterns & architecture** (step 18, multi-select, optional). Architecture decision records (default): one MADR
+- **Non-functional testing** (step 18, multi-select, optional; nothing is preselected). Accessibility with axe-core
+  4.14.1 (Deque) for Selenium / Selenide or Playwright: `AccessibilityChecker` and a text report in `target/a11y/` (and
+  Allure); a smoke check that the login page has no critical or serious violation, a WCAG 2.2 AA scan of every demo page
+  in `-Pa11y`. Visual comparison with a generated `VisualComparator` (JDK `ImageIO`, per-channel tolerance, diff image):
+  a smoke self-check, baselines in `src/test/visual-baselines/` compared in `-Pvisual` (a missing baseline is written and
+  fails once; `-Dvisual.update=true` rewrites them). Load testing with Gatling 3.16.1 (Java DSL simulation of the demo
+  SUT with assertions, `./mvnw verify -Pperf`, `-Dperf.seconds` sets the duration; HTML report in `target/gatling/`).
+  Security: ZAP 2.17.1 (Docker image driven by `zap-clientapi` 1.17.0 through Testcontainers: spider, passive scan, no
+  High alert) and OWASP Dependency-Check 13.0.0 (`aggregate`, fails on CVSS 7 or more, NVD key from `NVD_API_KEY`), both
+  in `-Psecurity`. Resilience: Toxiproxy 2.13.0 through Testcontainers (latency and outage of the demo SUT, `-Pdocker`).
+  Gatling, ZAP and Toxiproxy live in `nonfunctional-tests` (multi-module). The default and smoke runs skip the tags
+  `a11y`, `visual` and `security`; every CI gets a nightly `nonfunctional` job that runs the chosen profiles.
+  Applitools Eyes and Percy (paid), JMeter DSL and `jmeter-maven-plugin` are not offered. ⚠ ZAP and Toxiproxy ran only
+  on Linux CI with Docker; Dependency-Check was not run against the NVD feed.
+- **Patterns & architecture** (step 19, multi-select, optional). Architecture decision records (default): one MADR
   4.0.0 record per step with a choice in `docs/adr/`, written from the catalog texts (the chosen option, the alternatives
   and when each one fits), dated by the catalog verification date, never the clock. Page Factory (`@FindBy` fields in the Selenium page
   objects; Selenium only, not with Serenity; ⚠ legacy in the Selenium documentation), Object Mother (`UserMother` personas
@@ -188,10 +203,10 @@ What the generated project can use:
   engines, Service Object, a steps Facade (`LoginSteps`, classic tests), Template Method base tests, a Singleton
   configuration and listeners as Decorators.
   Nothing else is added to the build.
-- **Version control** (step 19, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
+- **Version control** (step 20, single choice, required; GitHub by default). GitHub, GitLab, Bitbucket Cloud or Azure
   DevOps Repos: the host's pull / merge request template and a commented `CODEOWNERS` placeholder where the host reads one,
   plus a README section. GitHub Actions and Dependabot need GitHub.
-- **CI/CD** (step 20, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
+- **CI/CD** (step 21, multi-select). GitHub Actions and Jenkins (a declarative `Jenkinsfile` for a Linux agent: suite and
   environment parameters, a nightly regression run, JUnit, artifacts and Allure). ⚠ The `Jenkinsfile` was not run on a
   Jenkins server. GitLab CI (`.gitlab-ci.yml`, needs GitLab), Azure Pipelines (`azure-pipelines.yml`; Azure Repos, GitHub
   or Bitbucket), Bitbucket Pipelines (needs Bitbucket), TeamCity (Kotlin DSL `.teamcity/settings.kts`) and CircleCI
@@ -202,7 +217,7 @@ What the generated project can use:
   runs the tests once per browser in its native matrix (GitHub `strategy.matrix`, GitLab `parallel:matrix`, Azure
   `strategy.matrix`, CircleCI matrix jobs, Bitbucket parallel steps, the TeamCity matrix feature, a Jenkins `matrix`);
   each cell sets `BROWSER_NAME`. ⚠ Edge in the `cimg` images (GitLab, Bitbucket, CircleCI) was not tried.
-- **Code quality** (step 21, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
+- **Code quality** (step 22, multi-select, optional; Spotless by default). Spotless (unused imports, whitespace, final
   newline, LF), Checkstyle (14.5.0; 12.3.1 on Java 17), PMD 7.30.0 and SpotBugs run in `./mvnw verify -DskipTests` with
   rulesets generated into `config/`; Dependabot or Renovate keep dependencies up to date. With a check, the GitHub Actions
   workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.

@@ -107,8 +107,19 @@ slf4j-api 2.0.20 (ZAP, Toxiproxy); gson 2.15.0 (Toxiproxy).
   needs the NVD feed, so the harness runs the profile with `-Ddependency-check.skip=true`.
 - **R-P9 — BDD.** With Cucumber or Serenity BDD the helpers, the Gatling simulation and the profiles are generated, but
   the example tests are not (the same rule as the protocol and container tests).
-- **R-P10 — Visual baselines.** A missing baseline is written and the test passes with a warning (first run);
-  baselines depend on browser, OS and fonts, so the README tells to record them on the CI image.
+- **R-P10 — Visual baselines.** A missing baseline is written and the check fails with a warning, like Playwright's
+  `toHaveScreenshot` (review the file and run again; `-Dvisual.update=true` rewrites all baselines). Baselines depend
+  on browser, OS and fonts, so the README tells to record them on the CI image; the harness runs `-Pvisual` twice
+  (`-Dvisual.update=true`, then a normal run that must match).
+- **R-P11 — Conditional exclusions.** Gatling brings Logback (`gatling-commons` → `logback-classic`); with Log4j 2
+  chosen the classpath had two SLF4J providers. An artifact exclusion may now carry `ifSelected: [option ids]` (schema,
+  types, catalog validation of the ids, POM writer): Gatling's `logback-classic` is excluded only when `log4j2` is
+  selected. The quiet Gatling `logback-test.xml` is generated only without a logging choice. Generic catalog data, no
+  option id in engine or generator logic; old selections are unchanged.
+- **R-P12 — Starter.** `web-nonfunctional` ("Web with non-functional checks", order 9) = harness combo
+  `nf-web-junit6-single` (Playwright, JUnit 6, axe-core, visual comparator, Gatling).
+- **R-P13 — Convergence pins.** axe-core Playwright 4.14.1 → commons-compress 1.28.0 → commons-lang3 3.18.0 meets
+  REST Assured's 3.21.0: `commons-lang3` 3.22.0 is pinned (`managedOnly`) by both axe options.
 
 ## Tasks
 
