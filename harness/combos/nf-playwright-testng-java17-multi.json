@@ -1,0 +1,62 @@
+{
+  "project": {
+    "name": "NF Playwright TestNG Java17 Multi",
+    "artifactId": "nf-playwright-testng-java17-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.nfpw",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "axe-core, visual comparison, Gatling, ZAP and Toxiproxy with Playwright on TestNG, Java 17 and Log4j 2 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "log4j2"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "gatling",
+      "zap",
+      "toxiproxy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "docker": true,
+    "a11y": true,
+    "visual": true,
+    "perf": true,
+    "security": true
+  }
+}

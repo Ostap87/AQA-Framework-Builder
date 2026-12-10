@@ -1,0 +1,54 @@
+{
+  "project": {
+    "name": "NF Cucumber Selenium Multi",
+    "artifactId": "nf-cucumber-selenium-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.nfbdd",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "axe-core, visual comparison and Gatling helpers with Cucumber and Selenium on JUnit 6 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "nonfunctional": [
+      "axe-selenium",
+      "visual-comparator",
+      "gatling"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "perf": true
+  }
+}

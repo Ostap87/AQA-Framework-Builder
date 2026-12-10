@@ -12,7 +12,8 @@
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
-//       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n }
+//       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
+//       "security": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -28,6 +29,14 @@
 //   *SimulatorTest classes: each drives a protocol client against its in-process simulator, so no hardware is needed.
 //   With `protocolTests` (other protocols, plan 3i), the smoke run must have run exactly that many distinct *ProtocolTest
 //   classes: GraphQL and SOAP against the local API stubs, gRPC, WebSocket and the brokers' clients in process.
+//   Non-functional checks (plan 3j), each a further run of its Maven profile that must pass:
+//   with `a11y`, `test -Pa11y -Denv=dev` must execute at least one *AccessibilityTest (axe-core against the demo pages);
+//   with `visual`, `test -Pvisual -Dvisual.update=true -Denv=dev` writes the baselines and `test -Pvisual -Denv=dev` then
+//   compares against them, each executing at least one *VisualTest; with `perf`, `verify -Pperf -Dperf.seconds=3 -Denv=dev`
+//   runs the Gatling simulations against the demo app and must leave an HTML report (target/gatling/*/index.html); with
+//   `security`, `verify -Psecurity -Ddependency-check.skip=true -Denv=dev` (Dependency-Check needs the NVD download, hours
+//   without an API key) must pass, and with HARNESS_DOCKER=1 execute at least one *SecurityTest (ZAP in Docker); without
+//   Docker the ZAP test is skipped.
 //   With `verify` (code quality tools chosen), a further run `verify -DskipTests -Denv=dev` must pass: every code check bound to
 //   the verify phase (Spotless, Checkstyle, PMD, SpotBugs) runs on the generated code and fails the combo on a finding.
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
@@ -50,7 +59,13 @@ const MAVEN_GOALS_DOCKER = ['-B', '-q', 'test', '-Pdocker', '-Denv=dev'];
 const MAVEN_GOALS_MOBILE = ['-B', '-q', 'test', '-Pmobile', '-Denv=dev'];
 const MAVEN_GOALS_DEFAULT_ENV = ['-B', '-q', 'test', '-Psmoke'];
 const MAVEN_GOALS_VERIFY = ['-B', '-q', 'verify', '-DskipTests', '-Denv=dev'];
-const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'qatSimulators', 'protocolTests']);
+const MAVEN_GOALS_A11Y = ['-B', '-q', 'test', '-Pa11y', '-Denv=dev'];
+const MAVEN_GOALS_VISUAL_UPDATE = ['-B', '-q', 'test', '-Pvisual', '-Dvisual.update=true', '-Denv=dev'];
+const MAVEN_GOALS_VISUAL = ['-B', '-q', 'test', '-Pvisual', '-Denv=dev'];
+const MAVEN_GOALS_PERF = ['-B', '-q', 'verify', '-Pperf', '-Dperf.seconds=3', '-Denv=dev'];
+const MAVEN_GOALS_SECURITY = ['-B', '-q', 'verify', '-Psecurity', '-Ddependency-check.skip=true', '-Denv=dev'];
+const BOOLEAN_EXPECT_KEYS = ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security'];
+const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 'protocolTests', ...BOOLEAN_EXPECT_KEYS]);
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
@@ -226,6 +241,40 @@ async function runCombo(name) {
       counts.push('docker run skipped');
     }
   }
+  // Non-functional profiles (plan 3j): each must pass and run its own checks.
+  const profileRun = async (goals, run, suffix) => {
+    clearSurefireReports(projectDir);
+    const maven = await mvnw(goals);
+    if (maven.code !== 0) return { failed: mavenFailure(maven, run) };
+    return { classes: testClasses(projectDir, suffix), executed: executedTests(projectDir) };
+  };
+  if (expect.a11y) {
+    const a11y = await profileRun(MAVEN_GOALS_A11Y, 'a11y run', 'AccessibilityTest');
+    if (a11y.failed) return a11y.failed;
+    counts.push(`a11y: ${a11y.executed} tests`);
+    if (a11y.classes.length === 0 || a11y.executed < 1) return fail('the a11y run executed no *AccessibilityTest');
+  }
+  if (expect.visual) {
+    for (const [goals, run] of [[MAVEN_GOALS_VISUAL_UPDATE, 'visual baseline run'], [MAVEN_GOALS_VISUAL, 'visual run']]) {
+      const visual = await profileRun(goals, run, 'VisualTest');
+      if (visual.failed) return visual.failed;
+      counts.push(`${run}: ${visual.executed} tests`);
+      if (visual.classes.length === 0 || visual.executed < 1) return fail(`the ${run} executed no *VisualTest`);
+    }
+  }
+  if (expect.perf) {
+    const perf = await mvnw(MAVEN_GOALS_PERF);
+    if (perf.code !== 0) return mavenFailure(perf, 'perf run');
+    const reports = gatlingReports(projectDir);
+    counts.push(`perf: ${reports} Gatling report(s)`);
+    if (reports < 1) return fail('the perf run left no Gatling report (target/gatling/*/index.html)');
+  }
+  if (expect.security) {
+    const security = await profileRun(MAVEN_GOALS_SECURITY, 'security run', 'SecurityTest');
+    if (security.failed) return security.failed;
+    counts.push(`security: ${security.executed} tests`);
+    if (RUN_DOCKER && security.executed < 1) return fail('the security run executed no test; is the Docker daemon running?');
+  }
   if (expect.verify) {
     const verify = await mvnw(MAVEN_GOALS_VERIFY);
     if (verify.code !== 0) return mavenFailure(verify, 'verify run');
@@ -244,7 +293,7 @@ function expectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  for (const key of ['fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile']) {
+  for (const key of BOOLEAN_EXPECT_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
@@ -289,8 +338,8 @@ function classTestReports(projectDir, suffix) {
  */
 function testClasses(projectDir, suffix) {
   const found = new Set();
-  const byName = new RegExp(`^TEST-(?:.*\\.)?(\\w+${suffix})\\.xml$`);
-  const byClassname = new RegExp(`classname="(?:[\\w.]*\\.)?(\\w+${suffix})"`, 'g');
+  const byName = new RegExp(`^TEST-(?:.*\\.)?(\\w*${suffix})\\.xml$`);
+  const byClassname = new RegExp(`classname="(?:[\\w.]*\\.)?(\\w*${suffix})"`, 'g');
   for (const dir of surefireReportDirs(projectDir)) {
     for (const file of readdirSync(dir).filter((f) => /^TEST-.*\.xml$/.test(f))) {
       const named = byName.exec(file);
@@ -312,6 +361,21 @@ function executedTests(projectDir) {
     }
   }
   return executed;
+}
+
+/** Gatling HTML reports (target/gatling/<run>/index.html) of the project root and of every module below `dir`. */
+function gatlingReports(dir) {
+  let found = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'src') continue;
+    const path = join(dir, entry.name);
+    if (entry.name !== 'target') {
+      found += gatlingReports(path);
+    } else if (existsSync(join(path, 'gatling'))) {
+      found += readdirSync(join(path, 'gatling')).filter((run) => existsSync(join(path, 'gatling', run, 'index.html'))).length;
+    }
+  }
+  return found;
 }
 
 function clearSurefireReports(projectDir) {
