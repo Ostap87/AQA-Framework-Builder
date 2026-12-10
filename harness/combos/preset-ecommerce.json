@@ -1,0 +1,83 @@
+{
+  "project": {
+    "name": "Preset Ecommerce Java25 Multi",
+    "artifactId": "preset-ecommerce",
+    "groupId": "com.example",
+    "basePackage": "com.example.ecommerce",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "The E-commerce / Retail domain preset applied to the default selection on Java 25 in a multi-module project; no external service is needed for the smoke run",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "api": [
+      "rest-assured"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "build": [
+      "java-25"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "data": [
+      "data-json",
+      "datafaker"
+    ],
+    "infrastructure": [
+      "docker"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "quality": [
+      "spotless"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "utilities": [
+      "awaitility",
+      "commons-lang3",
+      "lombok",
+      "greenmail"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "nonfunctional": [
+      "axe-playwright",
+      "gatling",
+      "visual-comparator"
+    ]
+  },
+  "preset": "ecommerce",
+  "expect": {
+    "smokeTestsMin": 1,
+    "a11y": true,
+    "visual": true,
+    "perf": true
+  }
+}

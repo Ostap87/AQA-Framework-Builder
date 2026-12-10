@@ -2,7 +2,7 @@
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
 import type { Selection, SelectionIssue } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
@@ -28,11 +28,13 @@ const EXIT_USAGE = 64;
 const CLI_DIR = import.meta.dirname;
 const REPO_ROOT = join(CLI_DIR, '..', '..', '..');
 
-const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--zip] [--catalog <dir>] [--templates <dir>]
+const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--preset <id>] [--zip] [--catalog <dir>] [--templates <dir>]
 
   --selection  JSON file with the selection: the wizard's export, a bare selection (project, structure, choices)
                or a generated project's framework-builder.json
   --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
+  --preset     domain preset id (e.g. medical, finance; see catalog/java/presets): adds its recommended options to the
+               selection, as choosing the domain in the wizard does; a "preset" key in the file alone only labels the domain
   --zip        write a ZIP archive instead of a directory tree
   --catalog    catalog directory (default: catalog/java in the repository)
   --templates  template directory (default: templates/java in the repository)
@@ -96,6 +98,7 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
       options: {
         selection: { type: 'string' },
         out: { type: 'string' },
+        preset: { type: 'string' },
         zip: { type: 'boolean', default: false },
         catalog: { type: 'string' },
         templates: { type: 'string' },
@@ -113,12 +116,13 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   if (!parsed.ok) throw new Error(`${values.selection}: ${parsed.error.en}`);
   // Known keys only (as the browser's import keeps), so a harness `expect` block or any other extra top-level key of
   // the file does not end up in the generated framework-builder.json and the CLI ZIP equals the browser ZIP.
-  const { project, structure, choices, moduleRenames } = parsed.selection;
+  const { project, structure, choices, moduleRenames, preset } = parsed.selection;
   const selection: Selection = {
     project,
     structure,
     choices,
     ...(moduleRenames === undefined ? {} : { moduleRenames }),
+    ...(preset === undefined ? {} : { preset }),
   };
   if (typeof selection.project !== 'object' || selection.project === null) {
     throw new Error('The selection file has no "project" object.');
@@ -129,8 +133,17 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
 
   let tree: FileTree;
   const artifactId = selection.project.artifactId;
+  let effective = applyRequiredDefaults(catalog, selection);
+  if (values.preset !== undefined) {
+    // The wizard's domain choice (plan 3l): adds the preset's recommendations, never removes a choice of the file.
+    if (!catalog.presets?.some((p) => p.id === values.preset)) {
+      io.stderr(`Unknown domain preset "${values.preset}". Known: ${(catalog.presets ?? []).map((p) => p.id).join(', ')}.\n`);
+      return EXIT_INVALID_SELECTION;
+    }
+    effective = applyPreset(catalog, effective, values.preset).selection;
+  }
   try {
-    tree = generate(resolve(catalog, applyRequiredDefaults(catalog, selection)), templates, { generatorVersion: GENERATOR_VERSION });
+    tree = generate(resolve(catalog, effective), templates, { generatorVersion: GENERATOR_VERSION });
   } catch (error) {
     if (error instanceof ResolveError) {
       for (const issue of error.issues) io.stderr(`${formatIssue(issue)}\n`);

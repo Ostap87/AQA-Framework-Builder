@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateCatalog, validateSelection } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, defaultSelection, validateCatalog, validateSelection } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 
 const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
@@ -217,6 +217,31 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
       expect(validateSelection(catalog, selection), starter.id).toEqual([]);
       // A Ukrainian text saved through a non-UTF-8 shell turns into question marks.
       expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
+    }
+  });
+});
+
+describe('real java catalog domain presets (plan 3l, R-P9)', () => {
+  const combosDir = join(catalogDir, '..', '..', 'harness', 'combos');
+
+  it('each equals its harness combo: the preset applied to the default selection with the combo JDK and structure', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const presets = catalog.presets ?? [];
+    expect(presets).toHaveLength(10);
+    for (const preset of presets) {
+      const combo = JSON.parse(readFileSync(join(combosDir, `${preset.harnessCombo}.json`), 'utf8'));
+      expect(combo.preset, preset.id).toBe(preset.id);
+      const base = defaultSelection(catalog, combo.project);
+      const start = applyRequiredDefaults(catalog, {
+        ...base,
+        structure: combo.structure,
+        choices: { ...base.choices, build: combo.choices.build },
+      });
+      const applied = applyPreset(catalog, start, preset.id).selection;
+      expect(applied.choices, preset.id).toEqual(combo.choices);
+      expect(validateSelection(catalog, { project: combo.project, structure: combo.structure, choices: combo.choices, preset: preset.id }), preset.id).toEqual([]);
+      const uk = [preset.title.uk, preset.summary.uk, ...preset.notes.map((n) => n.uk), ...preset.recommends.map((r) => r.reason.uk)];
+      expect(uk.join(' '), preset.id).not.toMatch(/\?\?/);
     }
   });
 });
