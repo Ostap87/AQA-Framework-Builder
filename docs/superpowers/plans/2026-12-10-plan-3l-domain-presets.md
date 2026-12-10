@@ -1,7 +1,7 @@
 # Plan 3l: Domain Presets (spec step 19) Implementation Plan
 
 > **Resume note (remove when the plan is done):** branch `plan/3l-domain-presets` (stacked on `plan/3k-infrastructure`,
-> PR #23). Done: Task 1 (research, spike), Task 2 (engine), Task 3 (catalog + generator; industry-* combos PASS), Task 4 (CLI, preset-* combos + parity test), Task 5 (app, E2E). Task 6: docs written; next: preset smokeTestsMin, old-selection regeneration diff vs plan/3k, npm test, full harness, PR.
+> PR #23). Done: Task 1 (research, spike), Task 2 (engine), Task 3 (catalog + generator; industry-* combos PASS), Task 4 (CLI, preset-* combos + parity test), Task 5 (app, E2E). Task 6: docs, preset smokeTestsMin, regeneration diff (only version stamp), npm test 1738, e2e 61 done; full harness running (log C:\Dev\harness-3l.log); next: fill FULL_HARNESS_RESULTS in decisions.md, PR.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -118,6 +118,6 @@ commons-text 1.15.0, gson 2.15.0.
 - [x] Domain panel, 💡 badge, `presetAdded`, sanitize/persist/share/import, starters with a preset; E2E.
 
 ### Task 6: Harness, docs, verification
-- [ ] Combos `preset-*` (10) and `industry-*` (2).
+- [x] Combos `preset-*` (10) and `industry-*` (2).
 - [x] Roadmap, decisions (uk), catalog verification, README.
 - [ ] `npm test`, typecheck, app E2E, full harness; PR.
