@@ -1,0 +1,71 @@
+id: zap
+step: nonfunctional
+group: security
+name: ZAP (dynamic security scan)
+summary:
+  en: >-
+    A dynamic security scan with ZAP 2.17.1: Testcontainers starts the zaproxy/zap-stable image, the ZAP Java API client
+    1.17.0 spiders the demo SUT, waits for the passive scan and fails on a High alert, and the HTML report goes to
+    target/zap and Allure. Runs in mvnw verify -Psecurity, skipped without Docker.
+  uk: >-
+    Динамічне сканування безпеки з ZAP 2.17.1: Testcontainers запускає образ zaproxy/zap-stable, Java-клієнт API ZAP
+    1.17.0 обходить демо-SUT, чекає пасивного сканування й падає на алерті High, а HTML-звіт іде в target/zap і в Allure.
+    Запускається в mvnw verify -Psecurity, без Docker пропускається.
+details:
+  en: >-
+    Why chosen: ZAP (now maintained under Checkmarx) is the most used open-source DAST tool; its Docker image and Java
+    API client let a test run a scan with no local install. What is generated: tests/security/ZapSecurityTest (tagged
+    security; skipped when Docker is not available): the ZAP daemon container with the API key disabled for the
+    throwaway container, the demo SUT exposed to it through Testcontainers' host port forwarding, a spider run, a wait
+    for the passive scan, the alerts listed by risk and an assertion that none is High; the HTML report is written to
+    target/zap/ and attached to Allure. Only passive rules run (no active attack), so the scan is safe against shared
+    environments; turn on the active scanner in the test for a dedicated one. The security profile runs it (with
+    OWASP Dependency-Check when chosen). Licence: Apache-2.0. When not: no Docker on the test machines, or security
+    testing is done by a separate team or a commercial DAST service.
+  uk: >-
+    Чому обирають: ZAP (тепер його супроводжують під Checkmarx) — найпоширеніший відкритий DAST-інструмент; його
+    Docker-образ і Java-клієнт API дають тестові запустити сканування без локального встановлення. Що генерується:
+    tests/security/ZapSecurityTest (тег security; пропускається, коли Docker недоступний): контейнер демона ZAP із
+    вимкненим ключем API для одноразового контейнера, демо-SUT, відкритий для нього через перенаправлення портів хоста
+    Testcontainers, обхід павуком, очікування пасивного сканування, список алертів за ризиком і перевірка, що немає
+    жодного High; HTML-звіт записується в target/zap/ і додається в Allure. Працюють лише пасивні правила (без активної
+    атаки), тож сканування безпечне для спільних середовищ; для окремого середовища увімкніть активний сканер у тесті.
+    Його запускає профіль security (разом з OWASP Dependency-Check, якщо його обрано). Ліцензія: Apache-2.0. Коли не
+    підходить: на тестових машинах немає Docker, або тестування безпеки виконує окрема команда чи комерційний DAST-сервіс.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 1.17.0
+    artifacts:
+      - groupId: org.zaproxy
+        artifactId: zap-clientapi
+        scope: test
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - nonfunctional
+  - nf-zap
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/zaproxy/zap-clientapi/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers/maven-metadata.xml
+  - https://hub.docker.com/r/zaproxy/zap-stable/tags
+  - https://www.zaproxy.org/docs/docker/about/
+  - https://github.com/zaproxy/zaproxy/blob/main/LICENSE
+docsUrl: https://www.zaproxy.org/docs/api/
+githubRepo: zaproxy/zaproxy

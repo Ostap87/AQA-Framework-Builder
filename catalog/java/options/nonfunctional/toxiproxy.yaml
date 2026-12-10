@@ -1,0 +1,73 @@
+id: toxiproxy
+step: nonfunctional
+group: resilience
+name: Toxiproxy (Testcontainers)
+summary:
+  en: >-
+    Resilience checks with Toxiproxy 2.13.0 through the Testcontainers module 2.0.5: a proxy in front of the demo SUT
+    adds latency and cuts the connection, and the tests check that timeouts and failures show up as expected. Tagged
+    docker: runs in mvnw test -Pdocker, skipped without Docker.
+  uk: >-
+    Перевірки стійкості з Toxiproxy 2.13.0 через модуль Testcontainers 2.0.5: проксі перед демо-SUT додає затримку й
+    розриває з'єднання, а тести перевіряють, що тайм-аути й збої проявляються як очікується. Тег docker: запускається в
+    mvnw test -Pdocker, без Docker пропускається.
+details:
+  en: >-
+    Why chosen: Toxiproxy (Shopify) is the standard TCP fault-injection proxy for tests, and its Testcontainers module
+    starts it in one line and drives it through the toxiproxy-java client. What is generated:
+    tests/resilience/ToxiproxyResilienceTest (tagged docker; skipped when Docker is not available): the Toxiproxy
+    container, a proxy to the demo SUT through Testcontainers' host port forwarding, a latency toxic that a request with a
+    short timeout must hit, and a disabled proxy that a request must fail on; the same pattern fits a database, a broker
+    or a service the project calls. Licence: MIT (Toxiproxy, Testcontainers), Apache-2.0 (toxiproxy-java). When not: no
+    Docker on the test machines, or fault injection is done at the infrastructure level (a service mesh, chaos
+    tooling).
+  uk: >-
+    Чому обирають: Toxiproxy (Shopify) — стандартний проксі для впровадження збоїв TCP у тестах, а його модуль
+    Testcontainers запускає його одним рядком і керує ним через клієнт toxiproxy-java. Що генерується:
+    tests/resilience/ToxiproxyResilienceTest (тег docker; пропускається, коли Docker недоступний): контейнер Toxiproxy,
+    проксі до демо-SUT через перенаправлення портів хоста Testcontainers, токсин затримки, на який має натрапити запит
+    із коротким тайм-аутом, і вимкнений проксі, на якому запит має впасти; той самий підхід підходить для бази даних,
+    брокера чи сервісу, який викликає проєкт. Ліцензія: MIT (Toxiproxy, Testcontainers), Apache-2.0 (toxiproxy-java).
+    Коли не підходить: на тестових машинах немає Docker, або збої впроваджують на рівні інфраструктури (service mesh,
+    інструменти chaos-тестування).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.0.5
+    artifacts:
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers-toxiproxy
+        version: 2.0.5
+        scope: test
+      # toxiproxy-java brings gson 2.13.1: the catalog's Gson line.
+      - groupId: com.google.code.gson
+        artifactId: gson
+        version: 2.15.0
+        scope: compile
+        managedOnly: true
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - nonfunctional
+  - nf-toxiproxy
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-toxiproxy/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-toxiproxy/2.0.5/testcontainers-toxiproxy-2.0.5.pom
+  - https://github.com/Shopify/toxiproxy/releases
+  - https://java.testcontainers.org/modules/toxiproxy/
+  - https://github.com/Shopify/toxiproxy/blob/main/LICENSE
+docsUrl: https://java.testcontainers.org/modules/toxiproxy/
+githubRepo: Shopify/toxiproxy

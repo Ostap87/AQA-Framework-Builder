@@ -4,7 +4,8 @@ export type StepId = string; // e.g. 'build','runner','web','api','assertions','
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
 export type ModuleKind =
   | 'core' | 'ui' | 'api' | 'db' | 'mobile' | 'hardware' | 'protocols'
-  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-protocols' | 'tests-e2e' | 'root';
+  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-protocols' | 'tests-nonfunctional'
+  | 'tests-e2e' | 'root';
 
 export interface MavenArtifact {
   groupId: string;

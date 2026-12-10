@@ -46,6 +46,16 @@
         "publishedAt": "2026-11-23"
       }
     },
+    "Shopify/toxiproxy": {
+      "url": "https://github.com/Shopify/toxiproxy",
+      "stars": 12583,
+      "archived": false,
+      "pushedAt": "2026-11-24",
+      "latestRelease": {
+        "tag": "v2.13.0",
+        "publishedAt": "2026-10-14"
+      }
+    },
     "SonarSource/sonar-scanner-maven": {
       "url": "https://github.com/SonarSource/sonar-scanner-maven",
       "stars": 168,
@@ -316,6 +326,26 @@
         "publishedAt": "2026-12-07"
       }
     },
+    "dependency-check/DependencyCheck": {
+      "url": "https://github.com/dependency-check/DependencyCheck",
+      "stars": 7821,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v13.0.0",
+        "publishedAt": "2026-08-03"
+      }
+    },
+    "dequelabs/axe-core-maven-html": {
+      "url": "https://github.com/dequelabs/axe-core-maven-html",
+      "stars": 96,
+      "archived": false,
+      "pushedAt": "2026-12-04",
+      "latestRelease": {
+        "tag": "v4.13.0",
+        "publishedAt": "2026-08-11"
+      }
+    },
     "diffplug/spotless": {
       "url": "https://github.com/diffplug/spotless",
       "stars": 5749,
@@ -384,6 +414,16 @@
       "latestRelease": {
         "tag": "flyway-13.13.0",
         "publishedAt": "2026-11-19"
+      }
+    },
+    "gatling/gatling": {
+      "url": "https://github.com/gatling/gatling",
+      "stars": 6974,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "v3.16.1",
+        "publishedAt": "2026-11-16"
       }
     },
     "google/gson": {
@@ -1003,6 +1043,16 @@
       "latestRelease": {
         "tag": "3.54.1.0",
         "publishedAt": "2026-10-29"
+      }
+    },
+    "zaproxy/zaproxy": {
+      "url": "https://github.com/zaproxy/zaproxy",
+      "stars": 16411,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v2.17.1",
+        "publishedAt": "2026-11-29"
       }
     }
   }

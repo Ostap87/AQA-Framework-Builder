@@ -33,7 +33,7 @@ export function validateModuleName(name: string): string | null {
 const DEFAULT_MODULE_NAMES = [
   'framework', 'tests', 'framework-core', 'framework-ui', 'framework-api', 'framework-db', 'framework-mobile',
   'framework-hardware', 'framework-protocols', 'ui-tests', 'api-tests', 'db-tests', 'mobile-tests', 'hardware-tests',
-  'protocols-tests', 'e2e-tests',
+  'protocols-tests', 'nonfunctional-tests', 'e2e-tests',
 ];
 
 interface Spec {
@@ -84,6 +84,7 @@ function multiRootSpec(options: ModuleSource[]): Spec {
   const hasMobile = options.some((o) => o.module === 'mobile');
   const hasHardware = options.some((o) => o.module === 'hardware');
   const hasProtocols = options.some((o) => o.module === 'protocols');
+  const hasNonfunctional = options.some((o) => o.module === 'tests-nonfunctional');
 
   const framework = spec('framework', 'group', 'pom', {
     children: [
@@ -110,6 +111,9 @@ function multiRootSpec(options: ModuleSource[]): Spec {
       ...(hasMobile ? [spec('mobile-tests', 'tests-mobile', 'jar', { dependsOn: ['framework-mobile'] })] : []),
       ...(hasHardware ? [spec('hardware-tests', 'tests-hardware', 'jar', { dependsOn: ['framework-hardware'] })] : []),
       ...(hasProtocols ? [spec('protocols-tests', 'tests-protocols', 'jar', { dependsOn: ['framework-protocols'] })] : []),
+      ...(hasNonfunctional
+        ? [spec('nonfunctional-tests', 'tests-nonfunctional', 'jar', { dependsOn: ['framework-core'] })]
+        : []),
       ...(hasUi && hasApi
         ? [spec('e2e-tests', 'tests-e2e', 'jar', { dependsOn: ['framework-ui', 'framework-api'] })]
         : []),
