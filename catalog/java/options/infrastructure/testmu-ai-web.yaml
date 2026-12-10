@@ -1,0 +1,76 @@
+id: testmu-ai-web
+step: infrastructure
+group: cloud-browsers
+name: TestMu AI (formerly LambdaTest)
+summary:
+  en: >-
+    Selenium and Selenide sessions on TestMu AI, formerly LambdaTest, when browser.cloud=testmu-ai: RemoteBrowser sends
+    the LT:Options block with the user name and access key from LT_USERNAME and LT_ACCESS_KEY to
+    https://hub.lambdatest.com/wd/hub. A cloud check opens the demo login page in the farm and is skipped without the
+    credentials.
+  uk: >-
+    Сесії Selenium і Selenide на TestMu AI (колишній LambdaTest), коли browser.cloud=testmu-ai: RemoteBrowser надсилає
+    блок LT:Options з іменем користувача й ключем доступу з LT_USERNAME і LT_ACCESS_KEY на
+    https://hub.lambdatest.com/wd/hub. Хмарна перевірка відкриває в фермі сторінку входу й без облікових даних
+    пропускається.
+details:
+  en: >-
+    Why chosen: a farm of desktop browsers with a free plan, through the plain W3C WebDriver protocol, so the generated
+    code only adds the vendor block (LT:Options with user and accessKey, as its Selenium 4 capability page lists). The
+    service was renamed from LambdaTest to TestMu AI; its documentation and hub still use the lambdatest.com hosts.
+    What is generated: ui/remote/RemoteBrowser with the TestMu AI block and hub, the browser.cloud key,
+    tests/infra/RemoteBrowserSmokeTest (smoke: the capabilities are built with fake values, no network) and
+    tests/infra/CloudBrowserTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
+    reachable from the farm: a public base.url or the TestMu AI tunnel). Freemium service. When not: you run the
+    browsers yourself (Selenium Grid), or your company uses another farm.
+  uk: >-
+    Чому обирають: ферма десктопних браузерів із безкоштовним тарифом через звичайний протокол W3C WebDriver, тож
+    згенерований код лише додає блок постачальника (LT:Options з user і accessKey, як у переліку capabilities для
+    Selenium 4). Сервіс перейменовано з LambdaTest на TestMu AI; документація й хаб досі використовують домени
+    lambdatest.com. Що генерується: ui/remote/RemoteBrowser із блоком і хабом TestMu AI, ключ browser.cloud,
+    tests/infra/RemoteBrowserSmokeTest (smoke: capabilities будуються з фіктивними значеннями, без мережі) і
+    tests/infra/CloudBrowserTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
+    бути доступна з ферми: публічний base.url або тунель TestMu AI). Freemium-сервіс. Коли не підходить: ви запускаєте
+    браузери самі (Selenium Grid) або компанія користується іншою фермою.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: A free plan with limited minutes; paid plans for parallel sessions.
+    uk: Безкоштовний тариф з обмеженими хвилинами; платні тарифи для паралельних сесій.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [selenium, selenide]
+    reason:
+      en: The farm preset configures a WebDriver session; choose Selenium or Selenide in the Web step.
+      uk: Набір для ферми налаштовує сесію WebDriver; оберіть Selenium або Selenide на кроці Web.
+    fixStep: web
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD configures cloud farms itself (serenity.conf and its LambdaTest integration).
+      uk: Serenity BDD налаштовує хмарні ферми сам (serenity.conf і його інтеграція з LambdaTest).
+    fixStep: approach
+  - type: conflictsWith
+    options: [browserstack-web, sauce-labs-web]
+    reason:
+      en: The project supports one cloud browser farm; choose BrowserStack, Sauce Labs or TestMu AI.
+      uk: Проєкт підтримує одну хмарну ферму браузерів; оберіть BrowserStack, Sauce Labs або TestMu AI.
+    fixStep: infrastructure
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-remote-selenium
+  - infra-cloud-tests
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://www.lambdatest.com/support/docs/selenium-four-capabilities/
+  - https://www.lambdatest.com/support/docs/java-with-selenium-running-java-automation-scripts-on-lambdatest-selenium-grid/
+  - https://www.testmuai.com/pricing
+docsUrl: https://www.lambdatest.com/support/docs/selenium-four-capabilities/

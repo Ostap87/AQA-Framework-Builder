@@ -1,0 +1,78 @@
+id: browserstack-web
+step: infrastructure
+group: cloud-browsers
+name: BrowserStack Automate
+summary:
+  en: >-
+    Selenium and Selenide sessions on BrowserStack Automate when browser.cloud=browserstack: RemoteBrowser sends the
+    bstack:options block with the user name and access key from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY to
+    https://hub.browserstack.com/wd/hub. A cloud check opens the demo login page in the farm and is skipped without
+    the credentials.
+  uk: >-
+    Сесії Selenium і Selenide на BrowserStack Automate, коли browser.cloud=browserstack: RemoteBrowser надсилає блок
+    bstack:options з іменем користувача й ключем доступу з BROWSERSTACK_USERNAME і BROWSERSTACK_ACCESS_KEY на
+    https://hub.browserstack.com/wd/hub. Хмарна перевірка відкриває в фермі сторінку входу й без облікових даних
+    пропускається.
+details:
+  en: >-
+    Why chosen: thousands of real desktop browser and OS versions without a browser lab, through the plain W3C
+    WebDriver protocol, so the generated code only adds the vendor block (W3C extension capability bstack:options with
+    userName and accessKey). The environment variables are the same as for the App Automate preset of the Mobile step.
+    What is generated: ui/remote/RemoteBrowser with the BrowserStack block and hub, the browser.cloud key,
+    tests/infra/RemoteBrowserSmokeTest (smoke: the capabilities are built with fake values, no network) and
+    tests/infra/CloudBrowserTest (tagged cloud; run with mvnw test -Pcloud and real credentials; the page must be
+    reachable from the farm, so set base.url to a public address or use BrowserStack Local). The BrowserStack SDK
+    (browserstack.yml, Java agent) is not generated. Commercial service with a free trial. When not: you run the
+    browsers yourself (Selenium Grid), or your company uses another farm.
+  uk: >-
+    Чому обирають: тисячі реальних версій браузерів і ОС без власної лабораторії через звичайний протокол W3C
+    WebDriver, тож згенерований код лише додає блок постачальника (розширена W3C capability bstack:options з userName і
+    accessKey). Змінні середовища ті самі, що й для набору App Automate кроку Mobile. Що генерується: ui/remote/
+    RemoteBrowser із блоком і хабом BrowserStack, ключ browser.cloud, tests/infra/RemoteBrowserSmokeTest (smoke:
+    capabilities будуються з фіктивними значеннями, без мережі) і tests/infra/CloudBrowserTest (тег cloud; запуск —
+    mvnw test -Pcloud зі справжніми обліковими даними; сторінка має бути доступна з ферми, тож задайте в base.url
+    публічну адресу або скористайтеся BrowserStack Local). BrowserStack SDK (browserstack.yml, Java-агент) не
+    генерується. Комерційний сервіс із пробним періодом. Коли не підходить: ви запускаєте браузери самі (Selenium Grid)
+    або компанія користується іншою фермою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available, and open-source projects can apply for a free plan.
+    uk: Платні тарифи; є пробний період, а проєкти з відкритим кодом можуть подати заявку на безкоштовний тариф.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [selenium, selenide]
+    reason:
+      en: The farm preset configures a WebDriver session; choose Selenium or Selenide in the Web step.
+      uk: Набір для ферми налаштовує сесію WebDriver; оберіть Selenium або Selenide на кроці Web.
+    fixStep: web
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD configures cloud farms itself (serenity.conf and its BrowserStack integration).
+      uk: Serenity BDD налаштовує хмарні ферми сам (serenity.conf і його інтеграція з BrowserStack).
+    fixStep: approach
+  - type: conflictsWith
+    options: [sauce-labs-web, testmu-ai-web]
+    reason:
+      en: The project supports one cloud browser farm; choose BrowserStack, Sauce Labs or TestMu AI.
+      uk: Проєкт підтримує одну хмарну ферму браузерів; оберіть BrowserStack, Sauce Labs або TestMu AI.
+    fixStep: infrastructure
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-remote-selenium
+  - infra-cloud-tests
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://www.browserstack.com/docs/automate/capabilities
+  - https://www.browserstack.com/docs/automate/selenium/getting-started/java
+  - https://www.browserstack.com/pricing
+docsUrl: https://www.browserstack.com/docs/automate/selenium

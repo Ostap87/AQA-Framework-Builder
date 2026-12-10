@@ -1,0 +1,77 @@
+id: keycloak
+step: infrastructure
+group: auth
+name: Keycloak
+summary:
+  en: >-
+    A generated AuthClient gets OIDC access tokens (client credentials or password grant, cached until shortly before
+    they expire) from Keycloak 26.8.2. The project gets a ready realm, a Keycloak service in docker-compose.yml and a
+    Docker check that imports the realm through Testcontainers 2.0.5 and gets a real token.
+  uk: >-
+    Згенерований AuthClient отримує OIDC-токени доступу (client credentials або password grant, кешуються до моменту
+    незадовго перед закінченням строку) від Keycloak 26.8.2. Проєкт отримує готовий realm, сервіс Keycloak у
+    docker-compose.yml і Docker-перевірку, яка імпортує realm через Testcontainers 2.0.5 й отримує справжній токен.
+details:
+  en: >-
+    Why chosen: Keycloak is the most used open-source identity provider and runs locally in one container, so token
+    handling is tested without a cloud tenant; it is the recommended provider of this group (spec step 18). What is
+    generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or auth.token.url, HTTP Basic client
+    authentication, scope and audience, a token cache refreshed 30 seconds before expiry) with core/json/SimpleJson, the
+    auth.* keys (issuer http://localhost:8180/realms/aqa), infra/keycloak/aqa-realm.json (realm aqa, a confidential
+    client and a test user with local-only fixture secrets) mounted by the auth profile of docker-compose.yml,
+    tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and tests/infra/KeycloakContainerTest
+    (tagged docker). The client secret is read from AUTH_CLIENT_SECRET. Apache-2.0. When not: the system under test
+    uses another identity provider (choose its preset) or no OAuth 2.0 at all.
+  uk: >-
+    Чому обирають: Keycloak — найпоширеніший відкритий постачальник ідентичності, і він працює локально в одному
+    контейнері, тож роботу з токенами перевіряють без хмарного тенанта; це рекомендований постачальник цієї групи
+    (крок 18 специфікації). Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC discovery або auth.token.url,
+    автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30 секунд до закінчення
+    строку) разом із core/json/SimpleJson, ключі auth.* (issuer http://localhost:8180/realms/aqa),
+    infra/keycloak/aqa-realm.json (realm aqa, конфіденційний клієнт і тестовий користувач із секретами-фікстурами лише
+    для локального запуску), який монтує профіль auth у docker-compose.yml, tests/infra/AuthClientSmokeTest (smoke:
+    заглушка token endpoint у тому ж процесі) і tests/infra/KeycloakContainerTest (тег docker). Секрет клієнта
+    читається з AUTH_CLIENT_SECRET. Apache-2.0. Коли не підходить: система під тестом використовує іншого постачальника
+    ідентичності (оберіть його набір) або взагалі не використовує OAuth 2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [entra-id, okta, auth0, generic-oidc]
+    reason:
+      en: The AuthClient is configured for one identity provider; choose one.
+      uk: AuthClient налаштовується на одного постачальника ідентичності; оберіть одного.
+    fixStep: infrastructure
+depth: full
+module: core
+versions:
+  - label: current
+    version: 26.8.2
+    artifacts:
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - infra-json
+  - infra-auth
+  - infra-keycloak
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://github.com/keycloak/keycloak/releases
+  - https://quay.io/repository/keycloak/keycloak?tab=tags
+  - https://www.keycloak.org/server/importExport
+  - https://www.keycloak.org/server/containers
+docsUrl: https://www.keycloak.org/documentation
+githubRepo: keycloak/keycloak

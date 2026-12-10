@@ -58,11 +58,11 @@ Playwright on cloud browser farms, new mobile device clouds (TestMu AI mobile, A
 | `eclipse-temurin` | `17.0.21.1_2-jdk-noble`, `21.0.13.1_2-jdk-noble`, `25.0.5.1_2-jdk-noble` | GPL-2.0 with Classpath Exception |
 | `mcr.microsoft.com/playwright` | `v1.65.2-noble` | Apache-2.0 |
 | `selenium/standalone-chrome`, `selenium/node-chrome` | `158.0-chromedriver-158.0-grid-4.54.0-20261124` | Apache-2.0 (Chrome: proprietary freeware) |
-| `selenium/node-firefox` | `161.0-geckodriver-0.37-grid-4.54.0-20261124` | Apache-2.0 / MPL-2.0 |
+| `selenium/node-firefox` | `161.0-geckodriver-0.37.1-grid-4.54.0-20261124` | Apache-2.0 / MPL-2.0 |
 | `selenium/node-edge` | `158.0-edgedriver-158.0-grid-4.54.0-20261124` | Apache-2.0 (Edge: proprietary freeware) |
 | `selenium/hub` | `4.54.0-20261124` | Apache-2.0 |
 | `quay.io/keycloak/keycloak` | `26.8.2` | Apache-2.0 |
-| `hashicorp/vault` | `2.1.2` | BUSL-1.1 (free for internal use and testing; OpenBao is the MPL-2.0 fork) |
+| `hashicorp/vault` | `2.2.2` | BUSL-1.1 (free for internal use and testing; OpenBao is the MPL-2.0 fork) |
 | `sonarqube` | `26.12.0.136340-community` | LGPL-3.0 (Community Build) |
 | `apache/kafka` | `4.4.0` | Apache-2.0 (as plan 3i) |
 | `rabbitmq` | `4.4.1-management-alpine` | MPL-2.0 (as plan 3i) |

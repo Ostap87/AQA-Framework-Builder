@@ -1,0 +1,65 @@
+id: okta
+step: infrastructure
+group: auth
+name: Okta
+summary:
+  en: >-
+    A generated AuthClient gets OIDC access tokens from an Okta authorization server (issuer
+    https://<your-okta-domain>/oauth2/default, client credentials with a custom scope or the password grant), cached
+    until shortly before they expire. The client secret comes from AUTH_CLIENT_SECRET; a cloud check gets a real token
+    and is skipped without it.
+  uk: >-
+    Згенерований AuthClient отримує OIDC-токени доступу від сервера авторизації Okta (issuer
+    https://<your-okta-domain>/oauth2/default, client credentials із власним scope або password grant) і кешує їх до
+    моменту незадовго перед закінченням строку. Секрет клієнта береться з AUTH_CLIENT_SECRET; хмарна перевірка отримує
+    справжній токен і без нього пропускається.
+details:
+  en: >-
+    Why chosen: Okta is a widely used workforce and customer identity service, and tests of APIs behind it need its
+    tokens. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or auth.token.url, HTTP Basic client
+    authentication, scope and audience, a token cache refreshed 30 seconds before expiry) with core/json/SimpleJson, the
+    auth.* keys with an Okta example, tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and
+    tests/infra/AuthProviderCloudTest (tagged cloud; run with mvnw test -Pcloud). The client credentials grant needs a
+    custom scope on a custom authorization server (the org server does not issue it). The Okta SDKs are not used: one
+    token request needs no library. Commercial service with a free trial. When not: the system under test uses another
+    identity provider.
+  uk: >-
+    Чому обирають: Okta — поширений сервіс ідентичності для працівників і клієнтів, і тести API за ним потребують його
+    токенів. Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC discovery або auth.token.url, автентифікація
+    клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30 секунд до закінчення строку) разом із
+    core/json/SimpleJson, ключі auth.* із прикладом для Okta, tests/infra/AuthClientSmokeTest (smoke: заглушка token
+    endpoint у тому ж процесі) і tests/infra/AuthProviderCloudTest (тег cloud; запуск — mvnw test -Pcloud). Grant
+    client credentials потребує власного scope на власному сервері авторизації (сервер org його не видає). SDK Okta не
+    використовуються: для одного запиту токена бібліотека не потрібна. Комерційний сервіс із пробним періодом. Коли не
+    підходить: система під тестом використовує іншого постачальника ідентичності.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid per user; a free trial and a free developer plan are available.
+    uk: Оплата за користувача; є пробний період і безкоштовний тариф для розробників.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: conflictsWith
+    options: [keycloak, entra-id, auth0, generic-oidc]
+    reason:
+      en: The AuthClient is configured for one identity provider; choose one.
+      uk: AuthClient налаштовується на одного постачальника ідентичності; оберіть одного.
+    fixStep: infrastructure
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-json
+  - infra-auth
+  - infra-cloud-tests
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://developer.okta.com/docs/guides/implement-grant-type/clientcreds/main/
+  - https://developer.okta.com/docs/concepts/auth-servers/
+  - https://www.okta.com/pricing/
+docsUrl: https://developer.okta.com/docs/reference/api/oidc/

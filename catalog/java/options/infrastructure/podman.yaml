@@ -1,0 +1,55 @@
+id: podman
+step: infrastructure
+group: containers
+name: Podman
+summary:
+  en: >-
+    The same Dockerfile and compose file as the Docker option, with a README for Podman: podman build, podman compose
+    and the rootless socket that Testcontainers needs. No daemon and no root rights are required.
+  uk: >-
+    Ті самі Dockerfile і compose-файл, що й в опції Docker, із README для Podman: podman build, podman compose і
+    rootless-сокет, потрібний Testcontainers. Не потрібні ні демон, ні права root.
+details:
+  en: >-
+    Why chosen: Podman runs OCI containers without a daemon and without root, and it is free for companies of any size,
+    so it replaces Docker Desktop where its licence is a problem. The Dockerfile is a valid Containerfile and podman
+    compose reads docker-compose.yml. What is generated: the files of the Docker option and a README section that shows
+    podman build / podman compose, how to point Testcontainers at the Podman socket (DOCKER_HOST) and that the Ryuk
+    clean-up container must be turned off in rootless mode (TESTCONTAINERS_RYUK_DISABLED=true). The CI of this builder
+    checks the files with Docker only. Apache-2.0. When not: your machines already run Docker Engine, or a tool in your
+    chain needs the Docker API that Podman emulates only partly.
+  uk: >-
+    Чому обирають: Podman запускає OCI-контейнери без демона й без root і безкоштовний для компаній будь-якого розміру,
+    тож замінює Docker Desktop там, де його ліцензія — проблема. Dockerfile є коректним Containerfile, а podman compose
+    читає docker-compose.yml. Що генерується: файли опції Docker і розділ README, що показує podman build / podman
+    compose, як спрямувати Testcontainers на сокет Podman (DOCKER_HOST) і що в rootless-режимі контейнер очищення Ryuk
+    треба вимкнути (TESTCONTAINERS_RYUK_DISABLED=true). CI цього конструктора перевіряє файли лише з Docker. Apache-2.0.
+    Коли не підходить: на ваших машинах уже є Docker Engine, або інструмент у ланцюжку потребує Docker API, який Podman
+    емулює лише частково.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [docker]
+    reason:
+      en: The container files are the same for Docker and Podman; choose the tool the README describes.
+      uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
+    fixStep: infrastructure
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-containers
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://github.com/containers/podman/releases
+  - https://docs.podman.io/en/latest/markdown/podman-compose.1.html
+  - https://java.testcontainers.org/supported_docker_environment/#podman
+docsUrl: https://docs.podman.io/
+githubRepo: containers/podman

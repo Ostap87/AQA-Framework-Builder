@@ -44,6 +44,12 @@ constraints:
       en: One cloud SDK per project; together they bring both netty 4.1 and 4.2.
       uk: Один хмарний SDK на проєкт; разом вони приносять і netty 4.1, і 4.2.
     fixStep: utilities
+  - type: conflictsWith
+    options: [aws-secrets-manager]
+    reason:
+      en: One cloud SDK per project; AWS Secrets Manager brings the AWS SDK, and together they bring both netty 4.1 and 4.2.
+      uk: Один хмарний SDK на проєкт; AWS Secrets Manager приносить AWS SDK, і разом вони приносять і netty 4.1, і 4.2.
+    fixStep: infrastructure
 depth: dependency
 module: core
 versions:

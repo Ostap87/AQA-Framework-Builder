@@ -1,0 +1,333 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { defaultSelection, resolve, validateSelection } from '@fb/engine';
+import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import type { TemplateSource } from '../src/template-source.ts';
+
+const TEMPLATES = join(import.meta.dirname, '../../../templates/java');
+const META = { generatorVersion: '0.1.0' };
+
+const project: ProjectInfo = {
+  name: 'Demo Tests',
+  artifactId: 'demo-tests',
+  groupId: 'com.example',
+  basePackage: 'com.example.demo',
+  version: '0.1.0-SNAPSHOT',
+  description: 'Automated tests for the demo product',
+  environments: ['dev', 'stage'],
+  includeExamples: true,
+};
+
+function fsSource(root: string): TemplateSource {
+  return {
+    list(folder) {
+      const dir = join(root, folder);
+      if (!existsSync(dir)) return [];
+      return (readdirSync(dir, { recursive: true }) as string[])
+        .filter((name) => statSync(join(dir, name)).isFile())
+        .map((name) => `${folder}/${name.split(sep).join('/')}`)
+        .sort();
+    },
+    read(path) {
+      return readFileSync(join(root, path), 'utf8');
+    },
+  };
+}
+
+let catalog: Catalog;
+let templates: TemplateSource;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(import.meta.dirname, '../../../catalog/java'));
+  templates = fsSource(TEMPLATES);
+});
+
+type Choices = Record<string, string[]>;
+
+/** The catalog defaults without the Infrastructure step, plus `choices`. */
+function selectionOf(structure: 'single' | 'multi', choices: Choices, includeExamples = true): Selection {
+  const base = defaultSelection(catalog, { ...project, includeExamples });
+  return {
+    ...base,
+    structure,
+    choices: { ...base.choices, web: [], api: ['rest-assured'], reports: [], ci: [], infrastructure: [], ...choices },
+  };
+}
+
+function treeOf(structure: 'single' | 'multi', choices: Choices, includeExamples = true): FileTree {
+  return generate(resolve(catalog, selectionOf(structure, choices, includeExamples)), templates, META);
+}
+
+function text(tree: FileTree, path: string): string {
+  const file = tree.get(path);
+  if (!file) throw new Error(`missing ${path}`);
+  return String(file.content);
+}
+
+const MAIN = 'src/main/java/com/example/demo';
+const TEST = 'src/test/java/com/example/demo';
+const CORE_LIB = 'framework/framework-core/src/main/java/com/example/demo';
+const UI_LIB = 'framework/framework-ui/src/main/java/com/example/demo';
+const UI_TEST = 'tests/ui-tests/src/test/java/com/example/demo';
+const API_TEST = 'tests/api-tests/src/test/java/com/example/demo';
+
+const INFRA = [
+  'docker',
+  'podman',
+  'selenium-grid',
+  'playwright-server',
+  'browserstack-web',
+  'sauce-labs-web',
+  'testmu-ai-web',
+  'keycloak',
+  'entra-id',
+  'okta',
+  'auth0',
+  'generic-oidc',
+  'hashicorp-vault',
+  'aws-secrets-manager',
+];
+
+const count = (haystack: string, needle: string): number => haystack.split(needle).length - 1;
+
+interface Compose {
+  services: Record<string, { image?: string; build?: unknown; profiles?: string[]; environment?: unknown; depends_on?: unknown }>;
+}
+const composeOf = (tree: FileTree): Compose => parse(text(tree, 'docker-compose.yml')) as Compose;
+/** Every image reference of the container files: compose `image:` values and Dockerfile `FROM` / `COPY --from=` images. */
+function images(tree: FileTree): string[] {
+  const compose = Object.values(composeOf(tree).services).flatMap((s) => (s.image ? [s.image] : []));
+  const dockerfile = [...text(tree, 'Dockerfile').matchAll(/^(?:FROM\s+(\S+)|COPY\s+--from=(\S+))/gm)].map((m) => (m[1] ?? m[2])!);
+  return [...compose, ...dockerfile];
+}
+
+describe('Infrastructure step (plan 3k)', () => {
+  it('is the last optional multi-select step with fourteen options; Docker is the only default', () => {
+    const steps = [...catalog.steps].sort((a, b) => a.order - b.order);
+    expect(steps.at(-1)).toMatchObject({ id: 'infrastructure', select: 'multi', required: false, order: 23 });
+    expect(catalog.options.filter((o) => o.step === 'infrastructure').map((o) => o.id).sort()).toEqual([...INFRA].sort());
+    expect(defaultSelection(catalog, project).choices['infrastructure']).toEqual(['docker']);
+    const groups = steps.at(-1)!.groups?.map((g) => g.id);
+    expect(groups).toEqual(['containers', 'remote-browsers', 'cloud-browsers', 'auth', 'secrets']);
+  });
+
+  it('remote browsers need their engine; one container tool, cloud farm, auth provider and secret store', () => {
+    const issues = (choices: Choices) => validateSelection(catalog, selectionOf('single', choices));
+    expect(issues({ infrastructure: ['selenium-grid'] })).not.toEqual([]);
+    expect(issues({ web: ['selenide'], infrastructure: ['selenium-grid'] })).toEqual([]);
+    expect(issues({ web: ['playwright'], infrastructure: ['selenium-grid'] })).not.toEqual([]);
+    expect(issues({ web: ['playwright'], infrastructure: ['playwright-server'] })).toEqual([]);
+    expect(issues({ web: ['selenium'], infrastructure: ['playwright-server'] })).not.toEqual([]);
+    expect(issues({ approach: ['serenity'], web: ['selenium'], infrastructure: ['selenium-grid'] })).not.toEqual([]);
+    expect(issues({ web: ['playwright'], infrastructure: ['browserstack-web'] })).not.toEqual([]);
+    expect(issues({ web: ['selenium'], infrastructure: ['browserstack-web', 'sauce-labs-web'] })).not.toEqual([]);
+    expect(issues({ web: ['selenium'], infrastructure: ['selenium-grid', 'testmu-ai-web'] })).toEqual([]);
+    expect(issues({ infrastructure: ['docker', 'podman'] })).not.toEqual([]);
+    expect(issues({ infrastructure: ['keycloak', 'okta'] })).not.toEqual([]);
+    expect(issues({ infrastructure: ['hashicorp-vault', 'aws-secrets-manager'] })).not.toEqual([]);
+    expect(issues({ utilities: ['azure-sdk'], infrastructure: ['aws-secrets-manager'] })).not.toEqual([]);
+    expect(issues({ utilities: ['aws-sdk'], infrastructure: ['aws-secrets-manager'] })).toEqual([]);
+  });
+
+  it('Docker: a Dockerfile that runs the smoke tests on the project JDK, compose with the tests service, pinned images', () => {
+    const tree = treeOf('single', { infrastructure: ['docker'] });
+    const dockerfile = text(tree, 'Dockerfile');
+    expect(dockerfile).toMatch(/^FROM eclipse-temurin:21\.0\.13\.1_2-jdk-noble$/m);
+    expect(dockerfile).toContain('CMD ["test", "-Psmoke", "-Denv=dev"]');
+    expect(dockerfile).toContain('ENTRYPOINT ["./mvnw", "-B"]');
+    expect(text(tree, '.dockerignore')).toMatch(/^target\/?$/m);
+    const compose = composeOf(tree);
+    expect(Object.keys(compose.services)).toEqual(['tests']);
+    expect(compose.services['tests']!.build).toBeDefined();
+    for (const image of images(tree)) expect(image, image).toMatch(/^[\w./-]+:[\w.-]+$/);
+    expect(images(tree).some((i) => i.endsWith(':latest'))).toBe(false);
+    expect(text(tree, 'README.md')).toContain('docker compose run --rm tests');
+
+    const java17 = text(treeOf('single', { build: ['java-17'], infrastructure: ['docker'] }), 'Dockerfile');
+    expect(java17).toContain('FROM eclipse-temurin:17.0.21.1_2-jdk-noble');
+    const java25 = text(treeOf('single', { build: ['java-25'], infrastructure: ['docker'] }), 'Dockerfile');
+    expect(java25).toContain('FROM eclipse-temurin:25.0.5.1_2-jdk-noble');
+  });
+
+  it('the image has the browsers of the UI engine: the Playwright image or Chrome, with the JDK copied in', () => {
+    const playwright = text(treeOf('single', { web: ['playwright'], infrastructure: ['docker'] }), 'Dockerfile');
+    expect(playwright).toMatch(/^FROM mcr\.microsoft\.com\/playwright:v1\.65\.2-noble$/m);
+    expect(playwright).toContain('COPY --from=eclipse-temurin:21.0.13.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk');
+    expect(playwright).toContain('PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1');
+    const selenium = text(treeOf('single', { web: ['selenium'], infrastructure: ['docker'] }), 'Dockerfile');
+    expect(selenium).toMatch(/^FROM selenium\/standalone-chrome:158\.0-chromedriver-158\.0-grid-4\.54\.0-20261124$/m);
+    expect(selenium).toContain('COPY --from=eclipse-temurin:21.0.13.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk');
+  });
+
+  it('compose has the services of the selection behind profiles', () => {
+    const tree = treeOf('single', {
+      web: ['selenium'],
+      browsers: ['chrome', 'firefox'],
+      protocols: ['kafka-clients', 'rabbitmq'],
+      quality: ['sonar'],
+      infrastructure: ['docker', 'selenium-grid', 'keycloak', 'hashicorp-vault'],
+    });
+    const { services } = composeOf(tree);
+    expect(Object.keys(services)).toEqual([
+      'tests',
+      'selenium-hub',
+      'chrome',
+      'firefox',
+      'keycloak',
+      'vault',
+      'kafka',
+      'rabbitmq',
+      'sonarqube',
+    ]);
+    expect(services['selenium-hub']!.profiles).toEqual(['grid']);
+    expect(services['chrome']!.image).toBe('selenium/node-chrome:158.0-chromedriver-158.0-grid-4.54.0-20261124');
+    expect(services['firefox']!.image).toBe('selenium/node-firefox:161.0-geckodriver-0.37.1-grid-4.54.0-20261124');
+    expect(services['keycloak']!.image).toBe('quay.io/keycloak/keycloak:26.8.2');
+    expect(services['vault']!.image).toBe('hashicorp/vault:2.2.2');
+    expect(services['kafka']!.image).toBe('apache/kafka:4.4.0');
+    expect(services['rabbitmq']!.image).toBe('rabbitmq:4.4.1-management-alpine');
+    expect(services['sonarqube']!.image).toBe('sonarqube:26.12.0.136340-community');
+    for (const name of Object.keys(services).filter((n) => n !== 'tests')) expect(services[name]!.profiles, name).toHaveLength(1);
+    for (const image of images(tree)) expect(image, image).not.toMatch(/:latest$|^[^:]+$/);
+
+    const playwright = composeOf(treeOf('single', { web: ['playwright'], infrastructure: ['docker', 'playwright-server'] }));
+    expect(Object.keys(playwright.services)).toEqual(['tests', 'playwright']);
+    expect(playwright.services['playwright']!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
+  });
+
+  it('Podman uses the same container files and documents the rootless socket', () => {
+    const docker = treeOf('single', { infrastructure: ['docker'] });
+    const podman = treeOf('single', { infrastructure: ['podman'] });
+    expect(text(podman, 'Dockerfile')).toBe(text(docker, 'Dockerfile'));
+    expect(text(podman, 'docker-compose.yml')).toBe(text(docker, 'docker-compose.yml'));
+    expect(text(podman, 'README.md')).toContain('podman compose run --rm tests');
+    expect(text(podman, 'README.md')).toContain('TESTCONTAINERS_RYUK_DISABLED');
+  });
+
+  it('remote Selenium: the factories switch to the grid or the farm only when configured', () => {
+    const plain = treeOf('single', { web: ['selenium', 'selenide'] });
+    expect(text(plain, `${MAIN}/ui/selenium/DriverFactory.java`)).not.toContain('RemoteBrowser');
+    expect(text(plain, `${MAIN}/ui/selenide/SelenideFactory.java`)).not.toContain('RemoteBrowser');
+    expect(plain.has(`${MAIN}/ui/remote/RemoteBrowser.java`)).toBe(false);
+
+    const tree = treeOf('single', { web: ['selenium', 'selenide'], infrastructure: ['selenium-grid', 'browserstack-web'] });
+    const driver = text(tree, `${MAIN}/ui/selenium/DriverFactory.java`);
+    expect(count(driver, 'yield RemoteBrowser.start(options);')).toBe(3);
+    expect(text(tree, `${MAIN}/ui/selenide/SelenideFactory.java`)).toContain('Configuration.remote = RemoteBrowser.url();');
+    const remote = text(tree, `${MAIN}/ui/remote/RemoteBrowser.java`);
+    expect(remote).toContain('"bstack:options"');
+    expect(remote).toContain('https://hub.browserstack.com/wd/hub');
+    expect(remote).not.toContain('sauce:options');
+    expect(tree.has(`${TEST}/tests/infra/RemoteBrowserSmokeTest.java`)).toBe(true);
+    expect(text(tree, `${TEST}/tests/infra/SeleniumGridContainerTest.java`)).toContain('@Tag("docker")');
+    expect(text(tree, `${TEST}/tests/infra/CloudBrowserTest.java`)).toContain('@Tag("cloud")');
+
+    const config = text(tree, 'src/main/resources/config/dev.properties');
+    expect(config).toMatch(/^browser\.remote\.url=$/m);
+    expect(config).toMatch(/^browser\.cloud=none$/m);
+  });
+
+  it('the Playwright server: PlaywrightFactory connects when browser.remote.url is set', () => {
+    const plain = text(treeOf('single', { web: ['playwright'] }), `${MAIN}/ui/playwright/PlaywrightFactory.java`);
+    expect(plain).not.toContain('.connect(');
+    const tree = treeOf('single', { web: ['playwright'], infrastructure: ['playwright-server'] });
+    expect(text(tree, `${MAIN}/ui/playwright/PlaywrightFactory.java`)).toContain('.connect(');
+    const check = text(tree, `${TEST}/tests/infra/PlaywrightServerContainerTest.java`);
+    expect(check).toContain('mcr.microsoft.com/playwright:v1.65.2-noble');
+    expect(check).toContain('playwright@1.65.2 run-server');
+  });
+
+  it('a cloud tag: skipped by default and in smoke, run by the cloud profile; old selections unchanged', () => {
+    const farm = text(treeOf('single', { web: ['selenium'], infrastructure: ['sauce-labs-web'] }), 'pom.xml');
+    expect(farm).toContain('<excludedGroups>cloud</excludedGroups>');
+    expect(count(farm, '<id>cloud</id>')).toBe(1);
+    const mixed = text(
+      treeOf('single', { web: ['selenium'], nonfunctional: ['zap'], infrastructure: ['selenium-grid', 'okta', 'hashicorp-vault'] }),
+      'pom.xml',
+    );
+    expect(mixed).toContain('<excludedGroups>docker,security,cloud</excludedGroups>');
+    // Keycloak and Vault run in Docker; their checks need no cloud account.
+    const local = text(treeOf('single', { infrastructure: ['keycloak', 'hashicorp-vault'] }), 'pom.xml');
+    expect(local).toContain('<excludedGroups>docker</excludedGroups>');
+    expect(local).not.toContain('<id>cloud</id>');
+    expect(text(treeOf('single', {}), 'pom.xml')).not.toMatch(/<excludedGroups>|<id>cloud<\/id>/);
+  });
+
+  it('AuthClient: core code, a stub-backed smoke test and the provider check, written once in multi-module', () => {
+    const tree = treeOf('multi', { web: ['selenium'], infrastructure: ['okta'] });
+    expect(tree.has(`${CORE_LIB}/core/auth/AuthClient.java`)).toBe(true);
+    expect(tree.has(`${CORE_LIB}/core/json/SimpleJson.java`)).toBe(true);
+    const smoke = [...tree.keys()].filter((p) => p.endsWith('/AuthClientSmokeTest.java'));
+    expect(smoke).toEqual([`${UI_TEST}/tests/infra/AuthClientSmokeTest.java`]);
+    expect(text(tree, smoke[0]!)).toContain('@Tag("smoke")');
+    expect(tree.has(`${UI_TEST}/tests/infra/AuthProviderCloudTest.java`)).toBe(true);
+    expect(tree.has(`${API_TEST}/tests/infra/AuthProviderCloudTest.java`)).toBe(false);
+    const config = text(tree, 'framework/framework-core/src/main/resources/config/dev.properties');
+    expect(config).toMatch(/^auth\.issuer=$/m);
+    expect(config).toContain('https://<your-okta-domain>/oauth2/default');
+    expect(config).not.toMatch(/^auth\.client\.secret=/m);
+    expect(tree.has(`${UI_LIB}/ui/remote/RemoteBrowser.java`)).toBe(false);
+  });
+
+  it('Keycloak: the realm in infra/ and the test resources is the same file; a Docker check', () => {
+    const tree = treeOf('single', { runner: ['testng'], infrastructure: ['docker', 'keycloak'] });
+    const realm = text(tree, 'infra/keycloak/aqa-realm.json');
+    expect(text(tree, 'src/test/resources/keycloak/aqa-realm.json')).toBe(realm);
+    expect(JSON.parse(realm)).toMatchObject({ realm: 'aqa', enabled: true });
+    const check = text(tree, `${TEST}/tests/infra/KeycloakContainerTest.java`);
+    expect(check).toContain('groups = "docker"');
+    expect(check).toContain('quay.io/keycloak/keycloak:26.8.2');
+    expect(tree.has(`${TEST}/tests/infra/AuthProviderCloudTest.java`)).toBe(false);
+    expect(text(tree, `${TEST}/tests/infra/AuthClientSmokeTest.java`)).toContain('groups = "smoke"');
+  });
+
+  it('secret stores: Vault over HTTP, AWS through the SDK; each with a stub smoke test', () => {
+    const vault = treeOf('single', { infrastructure: ['hashicorp-vault'] });
+    expect(text(vault, `${MAIN}/core/secrets/VaultSecretStore.java`)).toContain('X-Vault-Token');
+    expect(vault.has(`${TEST}/tests/infra/VaultSecretStoreSmokeTest.java`)).toBe(true);
+    expect(text(vault, `${TEST}/tests/infra/VaultContainerTest.java`)).toContain('hashicorp/vault:2.2.2');
+    expect(text(vault, 'pom.xml')).not.toContain('awssdk');
+
+    const aws = treeOf('single', { infrastructure: ['aws-secrets-manager'] });
+    const pom = text(aws, 'pom.xml');
+    expect(pom).toContain('<artifactId>secretsmanager</artifactId>');
+    expect(pom).not.toContain('<artifactId>s3</artifactId>');
+    expect(text(aws, `${MAIN}/core/secrets/AwsSecretStore.java`)).toContain('GetSecretValueRequest');
+    expect(aws.has(`${TEST}/tests/infra/AwsSecretStoreSmokeTest.java`)).toBe(true);
+    expect(aws.has(`${TEST}/tests/infra/AwsSecretsManagerCloudTest.java`)).toBe(true);
+  });
+
+  it('no credential value in any generated file: the keys are blank or read from the environment', () => {
+    const tree = treeOf('single', {
+      web: ['selenium'],
+      infrastructure: ['docker', 'selenium-grid', 'testmu-ai-web', 'auth0', 'aws-secrets-manager'],
+    });
+    const env = text(tree, '.env.example');
+    for (const key of ['LT_USERNAME', 'LT_ACCESS_KEY', 'AUTH_CLIENT_SECRET', 'BROWSER_REMOTE_URL']) {
+      expect(env, key).toMatch(new RegExp(`^${key}=$`, 'm'));
+    }
+    for (const [path, file] of tree) {
+      const content = String(file.content);
+      expect(content, path).not.toMatch(/^\s*(?:lt|auth\.client|aws)[\w.]*(?:secret|access\.key)\s*=\s*\S/im);
+      expect(content, path).not.toMatch(/AKIA[0-9A-Z]{16}/);
+    }
+  });
+
+  it('with Cucumber the infrastructure code is generated, the example checks are not', () => {
+    const tree = treeOf('single', { approach: ['cucumber'], web: ['selenium'], infrastructure: ['docker', 'selenium-grid', 'keycloak', 'hashicorp-vault'] });
+    expect(tree.has(`${MAIN}/ui/remote/RemoteBrowser.java`)).toBe(true);
+    expect(tree.has(`${MAIN}/core/auth/AuthClient.java`)).toBe(true);
+    expect(tree.has(`${MAIN}/core/secrets/VaultSecretStore.java`)).toBe(true);
+    expect([...tree.keys()].filter((p) => p.includes('/tests/infra/'))).toEqual([]);
+    expect(tree.has('docker-compose.yml')).toBe(true);
+  });
+
+  it('an old selection gets no container file and no infrastructure code', () => {
+    const tree = treeOf('multi', { web: ['playwright'] });
+    expect([...tree.keys()].filter((p) => /Dockerfile|docker-compose|\.dockerignore|\/infra\/|RemoteBrowser|AuthClient|SecretStore/.test(p))).toEqual([]);
+  });
+});

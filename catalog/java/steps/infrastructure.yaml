@@ -1,0 +1,53 @@
+id: infrastructure
+# Spec step 18, plan 3k (R-P2): the last step, because the compose file reads the choices of the web, browsers,
+# protocols and quality steps.
+order: 23
+title:
+  en: Infrastructure
+  uk: Інфраструктура
+select: multi
+required: false
+groups:
+  - id: containers
+    title:
+      en: "Containers"
+      uk: "Контейнери"
+  - id: remote-browsers
+    title:
+      en: "Remote browsers"
+      uk: "Віддалені браузери"
+  - id: cloud-browsers
+    title:
+      en: "Cloud browser farms"
+      uk: "Хмарні ферми браузерів"
+  - id: auth
+    title:
+      en: "Authentication (OIDC tokens)"
+      uk: "Автентифікація (токени OIDC)"
+  - id: secrets
+    title:
+      en: "Secret store"
+      uk: "Сховище секретів"
+# Plan 3k (R-P3): what every project already runs locally. They are not options; the wizard lists them read-only.
+defaults:
+  - id: local-browsers
+    title:
+      en: Local browsers
+      uk: Локальні браузери
+    summary:
+      en: Without a grid or a farm the tests start the browsers of the machine; the smoke run always does.
+      uk: Без гріда чи ферми тести запускають браузери машини; smoke-запуск завжди так і робить.
+  - id: local-appium
+    title:
+      en: Local Appium
+      uk: Локальний Appium
+    summary:
+      en: The mobile tests talk to an Appium server and an emulator or simulator you start; the device clouds are presets of the Mobile step.
+      uk: Мобільні тести працюють з Appium-сервером та емулятором чи симулятором, які ви запускаєте; хмари пристроїв — набори кроку Mobile.
+  - id: wiremock
+    title:
+      en: WireMock (HTTP stubs)
+      uk: WireMock (HTTP-заглушки)
+    summary:
+      en: With an API client the example tests call in-process WireMock stubs, so no mock server is needed.
+      uk: З API-клієнтом приклади тестів викликають заглушки WireMock у тому ж процесі, тож окремий мок-сервер не потрібен.

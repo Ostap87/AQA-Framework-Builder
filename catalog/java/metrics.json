@@ -36,6 +36,16 @@
         "publishedAt": "2025-11-04"
       }
     },
+    "SeleniumHQ/docker-selenium": {
+      "url": "https://github.com/SeleniumHQ/docker-selenium",
+      "stars": 8666,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "4.54.0-20261124",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "SeleniumHQ/selenium": {
       "url": "https://github.com/SeleniumHQ/selenium",
       "stars": 34624,
@@ -296,6 +306,16 @@
         "publishedAt": "2026-12-04"
       }
     },
+    "containers/podman": {
+      "url": "https://github.com/containers/podman",
+      "stars": 33493,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "cucumber/cucumber-jvm": {
       "url": "https://github.com/cucumber/cucumber-jvm",
       "stars": 2845,
@@ -516,6 +536,16 @@
         "publishedAt": "2026-09-24"
       }
     },
+    "hashicorp/vault": {
+      "url": "https://github.com/hashicorp/vault",
+      "stars": 36623,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v2.2.2",
+        "publishedAt": "2026-11-12"
+      }
+    },
     "hibernate/hibernate-orm": {
       "url": "https://github.com/hibernate/hibernate-orm",
       "stars": 6492,
@@ -626,6 +656,16 @@
         "publishedAt": "2026-10-22"
       }
     },
+    "keycloak/keycloak": {
+      "url": "https://github.com/keycloak/keycloak",
+      "stars": 38315,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "26.8.2",
+        "publishedAt": "2026-11-05"
+      }
+    },
     "lightbend/config": {
       "url": "https://github.com/lightbend/config",
       "stars": 6324,
@@ -717,6 +757,16 @@
         "publishedAt": "2026-12-01"
       }
     },
+    "microsoft/playwright": {
+      "url": "https://github.com/microsoft/playwright",
+      "stars": 102224,
+      "archived": false,
+      "pushedAt": "2026-12-10",
+      "latestRelease": {
+        "tag": "v1.65.2",
+        "publishedAt": "2026-12-01"
+      }
+    },
     "microsoft/playwright-java": {
       "url": "https://github.com/microsoft/playwright-java",
       "stars": 1576,
@@ -735,6 +785,16 @@
       "latestRelease": {
         "tag": "9.0.4",
         "publishedAt": "2026-10-30"
+      }
+    },
+    "moby/moby": {
+      "url": "https://github.com/moby/moby",
+      "stars": 72381,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "docker-v29.10.1",
+        "publishedAt": "2026-11-24"
       }
     },
     "mockito/mockito": {

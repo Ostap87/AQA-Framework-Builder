@@ -52,7 +52,7 @@
 | `browserstack-web`, `sauce-labs-web`, `testmu-ai-web` | none (W3C vendor capabilities) | proprietary services |
 | `keycloak` | `org.testcontainers:testcontainers` 2.0.5 (test); image `quay.io/keycloak/keycloak:26.8.2` | Apache-2.0 |
 | `entra-id`, `okta`, `auth0`, `generic-oidc` | none (generated `AuthClient`, JDK `HttpClient`) | proprietary services / generated code |
-| `hashicorp-vault` | `org.testcontainers:testcontainers` 2.0.5 (test); image `hashicorp/vault:2.1.2` | BUSL-1.1 (Vault), generated client |
+| `hashicorp-vault` | `org.testcontainers:testcontainers` 2.0.5 (test); image `hashicorp/vault:2.2.2` | BUSL-1.1 (Vault), generated client |
 | `aws-secrets-manager` | `software.amazon.awssdk:bom` + `secretsmanager` **2.59.16** (the `aws-sdk` utility line) | Apache-2.0 |
 
 Pins (`managedOnly`): slf4j-api 2.0.20 (Testcontainers); httpclient5 5.6.5, httpcore5 / httpcore5-h2 5.4.4,
@@ -118,11 +118,11 @@ slf4j-api 2.0.20 (AWS SDK, as the `aws-sdk` utility).
 
 ## Tasks
 
-- [ ] **Task 1 — research and plan docs** (this file, the research doc).
-- [ ] **Task 2 — generator tests first** (`packages/generator/test/generate-infrastructure.test.ts`): compose and
+- [x] **Task 1 — research and plan docs** (this file, the research doc).
+- [x] **Task 2 — generator tests first** (`packages/generator/test/generate-infrastructure.test.ts`): compose and
   Dockerfile parse, pinned images, services per selection, `cloud` tag, `primaryTests`, realm copy, secrets never in
   files, old output unchanged.
-- [ ] **Task 3 — catalog**: step, 14 options, `catalogVersion`.
+- [x] **Task 3 — catalog**: step, 14 options, `catalogVersion`.
 - [ ] **Task 4 — generator flags and context** (`generate.ts`, `render.ts`).
 - [ ] **Task 5 — templates**: containers, remote / cloud browsers, auth, secrets, configuration, README.
 - [ ] **Task 6 — engine / CLI / app tests**, wizard E2E for the new step.

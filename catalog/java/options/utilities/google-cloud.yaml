@@ -49,8 +49,14 @@ constraints:
     options: [grpc-java, protobuf-java]
     reason:
       en: The Google Cloud libraries BOM manages its own gRPC and protobuf versions; the catalog pins gRPC 1.86.0 and protobuf 4.36.2.
-      uk: BOM ????????? Google Cloud ????? ???????? ???????? gRPC ? protobuf; ??????? ?????? gRPC 1.86.0 ? protobuf 4.36.2.
+      uk: BOM бібліотек Google Cloud керує власними версіями gRPC і protobuf; каталог закріплює gRPC 1.86.0 і protobuf 4.36.2.
     fixStep: protocols
+  - type: conflictsWith
+    options: [aws-secrets-manager]
+    reason:
+      en: One cloud SDK per project; AWS Secrets Manager brings the AWS SDK (netty 4.1 next to this SDK's line).
+      uk: Один хмарний SDK на проєкт; AWS Secrets Manager приносить AWS SDK (netty 4.1 поряд із лінією цього SDK).
+    fixStep: infrastructure
 depth: dependency
 module: core
 versions:
