@@ -212,11 +212,11 @@ workflows:
       - tests:
           suite: regression
           env: {{defaultEnv}}
-{{#if nonfunctionalRuns.length}}
-      - nonfunctional
-{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
               browser: [{{#each browsers}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+{{/if}}
+{{#if nonfunctionalRuns.length}}
+      - nonfunctional
 {{/if}}
