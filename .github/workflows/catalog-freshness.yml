@@ -147,6 +147,10 @@ jobs:
             echo "Gates on this branch ([run]($RUN_URL)): typecheck **$TYPECHECK**, unit tests **$UNIT**, harness (Linux, all combos, Docker) **$HARNESS**."
             echo
             echo "GitHub metrics (metrics.json, plan 4b): $metrics_line. Upstream status (plan 4b): $status_line."
+            if ! git diff --quiet -- catalog/java/changelog.yaml; then
+              echo
+              echo "The catalog changelog (catalog/java/CHANGELOG.md, plan 5b) has a generated entry for this release; to refine its texts, edit changelog.yaml on this branch and run \`npm run catalog:changelog\`."
+            fi
             if [ "$failed" = true ]; then
               echo
               echo "A gate failed, so this pull request is a draft: unit tests often name catalog versions; fix them on this branch."

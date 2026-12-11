@@ -1,0 +1,1236 @@
+# Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first.
+# `changes` is computed by `fb changelog add` (or `--amend`) from the catalog: do not edit it by hand.
+# `summary` and `notes` (en, uk) are written by hand; then run `npm run catalog:changelog`, which normalises this
+# file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
+
+entries:
+  - catalogVersion: 2026.12.21
+    date: 2026-12-11
+    source: plan 5a
+    summary:
+      en: "Gitleaks secret scanning: config, pre-commit hook and CI jobs."
+      uk: "Сканування секретів Gitleaks: конфігурація, pre-commit хук і CI-завдання."
+    changes:
+      options:
+        added:
+          - id: gitleaks
+            name: Gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+  - catalogVersion: 2026.12.20
+    date: 2026-12-10
+    source: plan 3l
+    summary:
+      en: Ten domain presets with HAPI FHIR and Prowide SWIFT options.
+      uk: Десять доменних пресетів з опціями HAPI FHIR і Prowide SWIFT.
+    changes:
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, health-fitness, insurance, logistics, medical, sport-betting, telecom ]
+      options:
+        added:
+          - id: hapi-fhir
+            name: HAPI FHIR (FHIR R4)
+            step: protocols
+            status: active
+            versions: [ 9.0.0 ]
+          - id: prowide-swift
+            name: Prowide Core (SWIFT MT)
+            step: protocols
+            status: active
+            versions: [ SRU2025-10.3.20 ]
+  - catalogVersion: 2026.12.19
+    date: 2026-12-10
+    source: plan 3k
+    summary:
+      en: "Infrastructure step: remote browsers, containers, secret stores and identity providers, and its starter."
+      uk: "Крок «Інфраструктура»: віддалені браузери, контейнери, сховища секретів і провайдери ідентичності та його стартер."
+    changes:
+      steps:
+        added: [ infrastructure ]
+      starters:
+        added: [ web-infrastructure ]
+      options:
+        added:
+          - id: auth0
+            name: Auth0
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            step: infrastructure
+            status: active
+            versions: [ 2.59.16 ]
+          - id: browserstack-web
+            name: BrowserStack Automate
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: entra-id
+            name: Microsoft Entra ID
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: generic-oidc
+            name: Generic OIDC provider
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            step: infrastructure
+            status: active
+            versions: [ 2.2.2 ]
+          - id: keycloak
+            name: Keycloak
+            step: infrastructure
+            status: active
+            versions: [ 26.8.2 ]
+          - id: okta
+            name: Okta
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: playwright-server
+            name: Playwright server (Docker)
+            step: infrastructure
+            status: active
+            versions: [ 1.65.2 ]
+          - id: podman
+            name: Podman
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs-web
+            name: Sauce Labs
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: selenium-grid
+            name: Selenium Grid 4
+            step: infrastructure
+            status: active
+            versions: [ 4.54.0 ]
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.18
+    date: 2026-12-10
+    source: plan 3j
+    summary:
+      en: "Non-functional step: accessibility, visual, performance, security scans and fault injection, and its starter."
+      uk: "Крок «Нефункціональне»: доступність, візуальні тести, продуктивність, перевірки безпеки та внесення збоїв і його стартер."
+    changes:
+      steps:
+        added: [ nonfunctional ]
+      starters:
+        added: [ web-nonfunctional ]
+      options:
+        added:
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.1 ]
+          - id: axe-selenium
+            name: axe-core for Selenium / Selenide
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.1 ]
+          - id: dependency-check
+            name: OWASP Dependency-Check
+            step: nonfunctional
+            status: active
+            versions: [ 13.0.0 ]
+          - id: gatling
+            name: Gatling
+            step: nonfunctional
+            status: active
+            versions: [ 3.16.1 ]
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            step: nonfunctional
+            status: active
+            versions: [ 2.0.5 ]
+          - id: visual-comparator
+            name: Own VisualComparator (screenshot comparison)
+            step: nonfunctional
+            status: active
+            versions: [ n/a ]
+          - id: zap
+            name: ZAP (dynamic security scan)
+            step: nonfunctional
+            status: active
+            versions: [ 1.17.0 ]
+  - catalogVersion: 2026.12.17
+    date: 2026-12-09
+    source: plan 3i
+    summary:
+      en: "Protocols step: gRPC, GraphQL, SOAP, WebSocket, Kafka, RabbitMQ, Avro and Protobuf, and its starter."
+      uk: "Крок «Протоколи»: gRPC, GraphQL, SOAP, WebSocket, Kafka, RabbitMQ, Avro і Protobuf та його стартер."
+    changes:
+      steps:
+        added: [ protocols ]
+      starters:
+        added: [ protocols ]
+      options:
+        added:
+          - id: avro
+            name: Apache Avro
+            step: protocols
+            status: active
+            versions: [ 1.12.2 ]
+          - id: graphql-rest-assured
+            name: GraphQL over REST Assured
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: grpc-java
+            name: gRPC (grpc-java)
+            step: protocols
+            status: active
+            versions: [ 1.86.0 ]
+          - id: kafka-clients
+            name: Apache Kafka (kafka-clients)
+            step: protocols
+            status: active
+            versions: [ 4.4.0 ]
+          - id: playwright-websocket
+            name: WebSocket in the browser (Playwright routeWebSocket)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: protobuf-java
+            name: Protocol Buffers (protobuf-java)
+            step: protocols
+            status: active
+            versions: [ 4.36.2 ]
+          - id: rabbitmq
+            name: RabbitMQ (Java client)
+            step: protocols
+            status: active
+            versions: [ 5.38.0 ]
+          - id: soap-rest-assured
+            name: SOAP over REST Assured (XmlPath)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: websocket-okhttp
+            name: WebSocket (OkHttp)
+            step: protocols
+            status: active
+            versions: [ 4.12.0 ]
+          - id: websocket-tyrus
+            name: WebSocket (Jakarta WebSocket, Tyrus)
+            step: protocols
+            status: active
+            versions: [ 2.2.2 ]
+  - catalogVersion: 2026.12.16
+    date: 2026-12-09
+    source: plan 3h
+    summary:
+      en: Hardware / QAT step with Modbus, MQTT, OPC UA, SNMP, SCPI and serial options, and its starter.
+      uk: Крок «Обладнання / QAT» з опціями Modbus, MQTT, OPC UA, SNMP, SCPI і послідовного порту та його стартер.
+    changes:
+      steps:
+        added: [ hardware ]
+      starters:
+        added: [ hardware-qat ]
+      options:
+        added:
+          - id: modbus-j2mod
+            name: Modbus TCP (j2mod)
+            step: hardware
+            status: active
+            versions: [ 3.4.0 ]
+          - id: mqtt-hivemq
+            name: MQTT (HiveMQ MQTT Client)
+            step: hardware
+            status: active
+            versions: [ 1.4.2 ]
+          - id: opcua-milo
+            name: OPC UA (Eclipse Milo)
+            step: hardware
+            status: active
+            versions: [ 1.1.8 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serial-jserialcomm
+            name: Serial ports (jSerialComm)
+            step: hardware
+            status: active
+            versions: [ 2.11.4 ]
+          - id: snmp-snmp4j
+            name: SNMP (SNMP4J)
+            step: hardware
+            status: active
+            versions: [ 3.13.2 ]
+  - catalogVersion: 2026.12.15
+    date: 2026-12-08
+    source: plan 3g
+    summary:
+      en: Mobile step (Appium Android and iOS, BrowserStack, Sauce Labs) and the Mobile + API starter.
+      uk: Крок «Мобільні» (Appium Android та iOS, BrowserStack, Sauce Labs) і стартер «Мобільні + API».
+    changes:
+      steps:
+        added: [ mobile ]
+      starters:
+        added: [ mobile-api ]
+      options:
+        added:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            step: mobile
+            status: active
+            versions: [ 11.1.0 ]
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            step: mobile
+            status: active
+            versions: [ 11.1.0 ]
+          - id: browserstack
+            name: BrowserStack App Automate
+            step: mobile
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs
+            name: Sauce Labs Real Device Cloud
+            step: mobile
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.14
+    date: 2026-12-08
+    source: plan 3e3
+    summary:
+      en: Browsers step and a per-browser CI matrix.
+      uk: Крок «Браузери» та матриця браузерів у CI.
+    changes:
+      steps:
+        added: [ browsers ]
+      options:
+        added:
+          - id: chrome
+            name: Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.13
+    date: 2026-12-07
+    source: plan 3f2
+    summary:
+      en: "Comparison tiers 2 and 3: GitHub metrics, sourced criteria and approximate build time; no option changes."
+      uk: "Рівні порівняння 2 і 3: метрики GitHub, критерії з джерелами та приблизний час збірки; опції не змінено."
+    notes:
+      - en: New metrics.json and build-time.json data files.
+        uk: Нові файли даних metrics.json і build-time.json.
+    changes: {}
+  - catalogVersion: 2026.12.12
+    date: 2026-12-07
+    source: plan 3e2
+    summary:
+      en: More CI systems (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI), Sonar and Azure Test Plans.
+      uk: Більше CI-систем (GitLab CI, Azure Pipelines, Bitbucket Pipelines, TeamCity, CircleCI), Sonar і Azure Test Plans.
+    changes:
+      options:
+        added:
+          - id: azure-pipelines
+            name: Azure Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: circleci
+            name: CircleCI
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            step: quality
+            status: active
+            versions: [ 5.9.0.7382 ]
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            step: ci
+            status: active
+            versions: [ "2026.03" ]
+  - catalogVersion: 2026.12.11
+    date: 2026-12-07
+    source: plan 3d4
+    summary:
+      en: Default patterns and the Screenplay pattern for Serenity.
+      uk: Патерни за замовчуванням і патерн Screenplay для Serenity.
+    changes:
+      options:
+        added:
+          - id: screenplay
+            name: Screenplay (Serenity BDD)
+            step: patterns
+            status: active
+            versions: [ 5.4.2 ]
+  - catalogVersion: 2026.12.10
+    date: 2026-12-06
+    source: plan 3f
+    summary:
+      en: "Wizard features: starters, generated ADRs, option comparison, complexity and staleness data."
+      uk: "Можливості майстра: стартери, згенеровані ADR, порівняння опцій, дані про складність і застарілість."
+    notes:
+      - en: Options gain complexity and verification metadata (not tracked here).
+        uk: Опції отримують метадані складності й перевірки (тут не відстежуються).
+    changes:
+      starters:
+        added: [ api-db, api-only, bdd-cucumber, legacy-testng, minimal, web-api ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.9
+    date: 2026-12-06
+    source: plan 3e
+    summary:
+      en: Version control, Jenkins and Code quality steps.
+      uk: Кроки «Контроль версій», Jenkins і «Якість коду».
+    changes:
+      steps:
+        added: [ quality, vcs ]
+      options:
+        added:
+          - id: azure-repos
+            name: Azure DevOps Repos
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket
+            name: Bitbucket Cloud
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: checkstyle
+            name: Checkstyle
+            step: quality
+            status: active
+            versions: [ 14.5.0, 12.3.1 ]
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: github
+            name: GitHub
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: gitlab
+            name: GitLab
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            step: ci
+            status: active
+            versions: [ 2.580.3 ]
+          - id: pmd
+            name: PMD
+            step: quality
+            status: active
+            versions: [ 7.30.0 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: spotbugs
+            name: SpotBugs
+            step: quality
+            status: active
+            versions: [ 4.10.5.0 ]
+          - id: spotless
+            name: Spotless
+            step: quality
+            status: active
+            versions: [ 3.12.0 ]
+  - catalogVersion: 2026.12.8
+    date: 2026-12-06
+    source: plan 3d3
+    summary:
+      en: Test management and Patterns steps, and AGENTS.md.
+      uk: Кроки «Керування тестами» та «Патерни» й AGENTS.md.
+    changes:
+      steps:
+        added: [ patterns, tms ]
+      options:
+        added:
+          - id: agents-md
+            name: AGENTS.md for coding agents
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: page-factory
+            name: Page Factory
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: qase
+            name: Qase
+            step: tms
+            status: active
+            versions: [ 4.1.67 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ 1.1.0, 0.12.0 ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
+  - catalogVersion: 2026.12.7
+    date: 2026-12-06
+    source: plan 3d2
+    summary:
+      en: "Utilities in groups A-H: processors, cloud SDKs, security and test tools."
+      uk: "Утиліти в групах A-H: процесори, хмарні SDK, безпека та тестові інструменти."
+    changes:
+      options:
+        added:
+          - id: angus-mail
+            name: Angus Mail
+            step: utilities
+            status: active
+            versions: [ 2.0.5 ]
+          - id: awaitility
+            name: Awaitility
+            step: utilities
+            status: active
+            versions: [ 4.4.0 ]
+          - id: aws-sdk
+            name: AWS SDK for Java 2 (S3)
+            step: utilities
+            status: active
+            versions: [ 2.59.16 ]
+          - id: azure-sdk
+            name: Azure SDK for Java (Blob Storage)
+            step: utilities
+            status: active
+            versions: [ 1.3.10 ]
+          - id: bouncy-castle
+            name: Bouncy Castle
+            step: utilities
+            status: active
+            versions: [ "1.87" ]
+          - id: classgraph
+            name: ClassGraph
+            step: utilities
+            status: active
+            versions: [ 6.0.2, 5.0.2 ]
+          - id: commons-io
+            name: Apache Commons IO
+            step: utilities
+            status: active
+            versions: [ 2.22.0 ]
+          - id: commons-lang3
+            name: Apache Commons Lang3
+            step: utilities
+            status: active
+            versions: [ 3.22.0 ]
+          - id: commons-text
+            name: Apache Commons Text
+            step: utilities
+            status: active
+            versions: [ 1.15.0 ]
+          - id: google-cloud
+            name: Google Cloud Storage
+            step: utilities
+            status: active
+            versions: [ 26.94.0 ]
+          - id: greenmail
+            name: GreenMail
+            step: utilities
+            status: active
+            versions: [ 2.1.16 ]
+          - id: guava
+            name: Guava
+            step: utilities
+            status: active
+            versions: [ 33.8.0-jre ]
+          - id: hibernate-validator
+            name: Hibernate Validator
+            step: utilities
+            status: active
+            versions: [ 9.2.0.Final ]
+          - id: jsch
+            name: JSch
+            step: utilities
+            status: active
+            versions: [ 2.28.9 ]
+          - id: jsoup
+            name: jsoup
+            step: utilities
+            status: active
+            versions: [ 1.24.1 ]
+          - id: lombok
+            name: Lombok
+            step: utilities
+            status: active
+            versions: [ 1.18.48 ]
+          - id: manifold
+            name: Manifold
+            step: utilities
+            status: active
+            versions: [ 2026.1.16 ]
+          - id: mapstruct
+            name: MapStruct
+            step: utilities
+            status: active
+            versions: [ 1.6.3 ]
+          - id: minio
+            name: MinIO Java SDK
+            step: utilities
+            status: active
+            versions: [ 9.0.4 ]
+          - id: mockito
+            name: Mockito
+            step: utilities
+            status: active
+            versions: [ 5.25.0 ]
+          - id: mockito-junit
+            name: Mockito extension for JUnit
+            step: utilities
+            status: hidden
+            versions: [ 5.25.0 ]
+          - id: nimbus-jose-jwt
+            name: Nimbus JOSE + JWT
+            step: utilities
+            status: active
+            versions: [ "10.11" ]
+          - id: pdfbox
+            name: Apache PDFBox
+            step: utilities
+            status: active
+            versions: [ 3.0.8 ]
+          - id: reflections
+            name: Reflections
+            step: utilities
+            status: deprecated
+            versions: [ 0.10.2 ]
+            note:
+              en: "⚠ Unmaintained: the last release is 0.10.2 from October 2021 (over 5 years ago). ClassGraph is the maintained alternative."
+              uk: "⚠ Не підтримується: останній реліз 0.10.2 — жовтень 2021 року (понад 5 років тому). Підтримувана альтернатива — ClassGraph."
+  - catalogVersion: 2026.12.6
+    date: 2026-12-06
+    source: plan 3d
+    summary:
+      en: Assertions, logging, reports and retries, and the Utilities step.
+      uk: Перевірки, логування, звіти й повтори та крок «Утиліти».
+    changes:
+      steps:
+        added: [ utilities ]
+      options:
+        added:
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.33.0 ]
+          - id: chaintest
+            name: ChainTest
+            step: reports
+            status: deprecated
+            versions: [ 1.0.12 ]
+            note:
+              en: ⚠ No release or commit since 2025-03-28; no JUnit 6 support.
+              uk: ⚠ Жодного релізу чи коміту від 2025-03-28; JUnit 6 не підтримується.
+          - id: extentreports
+            name: ExtentReports
+            step: reports
+            status: deprecated
+            versions: [ 5.1.2 ]
+            note:
+              en: ⚠ Being sunset by its author; replaced by ChainTest.
+              uk: ⚠ Автор згортає проєкт; його замінює ChainTest.
+          - id: junit-pioneer
+            name: JUnit Pioneer (retrying tests)
+            step: utilities
+            status: active
+            versions: [ 2.3.0 ]
+          - id: log4j2
+            name: SLF4J + Log4j 2
+            step: logging
+            status: active
+            versions: [ 2.26.1, 2.25.6 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 5.6.8, 5.5.8 ]
+          - id: reportportal-log4j
+            name: ReportPortal appender for Log4j 2
+            step: reports
+            status: hidden
+            versions: [ 5.4.0 ]
+          - id: reportportal-logback
+            name: ReportPortal appender for Logback
+            step: reports
+            status: hidden
+            versions: [ 5.4.0 ]
+          - id: surefire-rerun
+            name: Surefire re-run of failed tests
+            step: utilities
+            status: active
+            versions: [ 3.6.1 ]
+          - id: testng-retry
+            name: TestNG retry analyzer
+            step: utilities
+            status: active
+            versions: [ 7.12.0 ]
+          - id: truth
+            name: Google Truth
+            step: assertions
+            status: active
+            versions: [ 1.4.5 ]
+  - catalogVersion: 2026.12.5
+    date: 2026-12-05
+    source: plan 3c2
+    summary:
+      en: Test data, Configuration and DI steps.
+      uk: Кроки «Тестові дані» та «Конфігурація й DI».
+    changes:
+      steps:
+        added: [ config, data ]
+      options:
+        added:
+          - id: cucumber-guice
+            name: cucumber-guice
+            step: config
+            status: hidden
+            versions: [ 8.1.0, 7.34.9 ]
+          - id: cucumber-picocontainer
+            name: cucumber-picocontainer
+            step: config
+            status: hidden
+            versions: [ 8.1.0, 8.0.4, 7.34.9 ]
+          - id: cucumber-spring
+            name: cucumber-spring
+            step: config
+            status: hidden
+            versions: [ 8.1.0 ]
+          - id: data-csv
+            name: CSV test data
+            step: data
+            status: active
+            versions: [ 1.14.1 ]
+          - id: data-excel
+            name: Excel test data
+            step: data
+            status: active
+            versions: [ 6.0.0, 5.5.1 ]
+          - id: data-json
+            name: JSON test data
+            step: data
+            status: active
+            versions: [ 3.1.9, 2.21.9, 2.15.0 ]
+          - id: data-yaml
+            name: YAML test data
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: datafaker
+            name: Datafaker
+            step: data
+            status: active
+            versions: [ 3.0.0, 2.7.0 ]
+          - id: dotenv
+            name: dotenv-java
+            step: config
+            status: active
+            versions: [ 3.2.0 ]
+          - id: easy-random
+            name: EasyRandom
+            step: data
+            status: active
+            versions: [ 6.0.1 ]
+          - id: guice
+            name: Guice
+            step: config
+            status: deprecated
+            versions: [ 7.0.0 ]
+            note:
+              en: ⚠ No release since 2023-05-12 (7.0.0); the repository is still active.
+              uk: ⚠ Немає релізів з 2023-05-12 (7.0.0); репозиторій і далі активний.
+          - id: instancio
+            name: Instancio
+            step: data
+            status: active
+            versions: [ 6.2.2, 5.6.0 ]
+          - id: jackson2-yaml
+            name: Jackson 2 YAML
+            step: data
+            status: hidden
+            versions: [ 2.21.9 ]
+          - id: jackson3-yaml
+            name: Jackson 3 YAML
+            step: data
+            status: hidden
+            versions: [ 3.3.0, 3.1.9 ]
+          - id: owner
+            name: Owner
+            step: config
+            status: deprecated
+            versions: [ 1.0.12 ]
+            note:
+              en: "⚠ Not maintained for a long time: the last release is 1.0.12 (June 2020)."
+              uk: "⚠ Давно не підтримується: останній реліз 1.0.12 (червень 2020)."
+          - id: picocontainer
+            name: PicoContainer (Cucumber / Serenity)
+            step: config
+            status: active
+            versions: [ "2.16", 2.15.2 ]
+          - id: smallrye-config
+            name: SmallRye Config
+            step: config
+            status: active
+            versions: [ 4.3.0, 3.18.3 ]
+          - id: spring-di
+            name: Spring (dependency injection)
+            step: config
+            status: active
+            versions: [ 7.1.0 ]
+          - id: typesafe-config
+            name: Typesafe Config
+            step: config
+            status: active
+            versions: [ 1.4.10 ]
+  - catalogVersion: 2026.12.4
+    date: 2026-12-05
+    source: plan 3c
+    summary:
+      en: "Database step: JDBC drivers, access libraries, migrations, Redis and MongoDB clients and Testcontainers."
+      uk: "Крок «База даних»: JDBC-драйвери, бібліотеки доступу, міграції, клієнти Redis і MongoDB та Testcontainers."
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: flyway
+            name: Flyway
+            step: db
+            status: active
+            versions: [ 13.13.0, 12.11.0 ]
+          - id: flyway-mysql
+            name: Flyway MySQL and MariaDB support
+            step: db
+            status: hidden
+            versions: [ 13.13.0, 12.11.0 ]
+          - id: flyway-oracle
+            name: Flyway Oracle support
+            step: db
+            status: hidden
+            versions: [ 13.13.0, 12.11.0 ]
+          - id: flyway-postgresql
+            name: Flyway PostgreSQL support
+            step: db
+            status: hidden
+            versions: [ 13.13.0, 12.11.0 ]
+          - id: flyway-sqlserver
+            name: Flyway SQL Server support
+            step: db
+            status: hidden
+            versions: [ 13.13.0, 12.11.0 ]
+          - id: h2
+            name: H2 (demo database)
+            step: db
+            status: active
+            versions: [ 2.5.252, 2.4.240 ]
+          - id: hibernate
+            name: Hibernate ORM
+            step: db
+            status: active
+            versions: [ 7.4.17.Final, 6.6.59.Final ]
+          - id: hikaricp
+            name: HikariCP
+            step: db
+            status: hidden
+            versions: [ 7.1.0 ]
+          - id: jdbc
+            name: JDBC
+            step: db
+            status: active
+            versions: [ JDK ]
+          - id: jdbi
+            name: Jdbi
+            step: db
+            status: active
+            versions: [ 3.55.0 ]
+          - id: jedis
+            name: Jedis
+            step: db
+            status: active
+            versions: [ 8.1.0, 7.5.3 ]
+          - id: lettuce
+            name: Lettuce
+            step: db
+            status: active
+            versions: [ 7.9.0.RELEASE, 6.9.0.RELEASE ]
+          - id: liquibase
+            name: Liquibase
+            step: db
+            status: active
+            versions: [ 5.0.4, 4.33.0 ]
+          - id: mariadb
+            name: MariaDB
+            step: db
+            status: active
+            versions: [ 4.0.0, 3.5.11 ]
+          - id: mongodb
+            name: MongoDB
+            step: db
+            status: active
+            versions: [ 5.16.0 ]
+          - id: mssql
+            name: Microsoft SQL Server
+            step: db
+            status: active
+            versions: [ 13.6.3.jre11 ]
+          - id: mybatis
+            name: MyBatis
+            step: db
+            status: active
+            versions: [ 3.6.0 ]
+          - id: mysql
+            name: MySQL
+            step: db
+            status: active
+            versions: [ 26.10.0, 9.7.0 ]
+          - id: oracle
+            name: Oracle Database
+            step: db
+            status: active
+            versions: [ 23.26.4.0.0 ]
+          - id: postgresql
+            name: PostgreSQL
+            step: db
+            status: active
+            versions: [ 42.7.15 ]
+          - id: spring-jdbc
+            name: Spring JdbcTemplate
+            step: db
+            status: active
+            versions: [ 7.1.0 ]
+          - id: sqlite
+            name: SQLite
+            step: db
+            status: active
+            versions: [ 3.54.1.0 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database Free module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 2.0.5, 1.21.4 ]
+  - catalogVersion: 2026.12.3
+    date: 2026-12-05
+    source: plan 3b2
+    summary:
+      en: API clients, JSON libraries and API extras (Karate, Pact, JSON Schema validation and others).
+      uk: API-клієнти, JSON-бібліотеки та API-доповнення (Karate, Pact, перевірка JSON Schema та інші).
+    changes:
+      options:
+        added:
+          - id: gson
+            name: Gson
+            step: api
+            status: deprecated
+            versions: [ 2.15.0 ]
+            note:
+              en: "In maintenance mode: bugs are fixed, large new features are not planned."
+              uk: "У режимі підтримки: помилки виправляють, великих нових можливостей не планують."
+          - id: jackson3
+            name: Jackson 3
+            step: api
+            status: active
+            versions: [ 3.3.0, 3.1.9 ]
+          - id: java-httpclient
+            name: Java HttpClient
+            step: api
+            status: active
+            versions: [ JDK ]
+          - id: json-schema-validator
+            name: JSON Schema Validator (REST Assured)
+            step: api
+            status: active
+            versions: [ 6.3.0 ]
+          - id: jsonunit
+            name: JsonUnit
+            step: api
+            status: active
+            versions: [ 6.4.1 ]
+          - id: karate
+            name: Karate
+            step: api
+            status: active
+            versions: [ 2.1.4 ]
+          - id: okhttp
+            name: OkHttp
+            step: api
+            status: active
+            versions: [ 4.12.0 ]
+          - id: pact
+            name: Pact JVM
+            step: api
+            status: active
+            versions: [ 4.7.7 ]
+          - id: playwright-api
+            name: Playwright API (APIRequestContext)
+            step: api
+            status: active
+            versions: [ 1.65.2 ]
+          - id: retrofit
+            name: Retrofit
+            step: api
+            status: active
+            versions: [ 3.0.0, 2.12.0 ]
+  - catalogVersion: 2026.12.2
+    date: 2026-12-04
+    source: plan 3b
+    summary:
+      en: "Web UI engines: Selenide, Selenium-Jupiter and WebDriverManager; Stagehand is listed as deprecated."
+      uk: "Рушії веб-UI: Selenide, Selenium-Jupiter і WebDriverManager; Stagehand позначено застарілим."
+    changes:
+      options:
+        added:
+          - id: selenide
+            name: Selenide
+            step: web
+            status: active
+            versions: [ 7.19.3 ]
+          - id: selenium-jupiter
+            name: Selenium-Jupiter
+            step: web
+            status: active
+            versions: [ 6.3.2 ]
+          - id: stagehand
+            name: stagehand
+            step: web
+            status: deprecated
+            versions: [ 2.1.0 ]
+            note:
+              en: No release or commit since June 2022.
+              uk: Жодного релізу чи коміту з червня 2022 року.
+          - id: webdrivermanager
+            name: WebDriverManager
+            step: web
+            status: active
+            versions: [ 6.4.1 ]
+  - catalogVersion: 2026.12.1
+    date: 2026-12-04
+    source: plan 3a
+    summary:
+      en: "Runners and BDD approaches: JUnit 5, Cucumber and Serenity, and the new Approach step."
+      uk: "Раннери й BDD-підходи: JUnit 5, Cucumber і Serenity та новий крок «Підхід»."
+    notes:
+      - en: Allure Report gets the 2.35.6 adapter line, used with JUnit 5.
+        uk: Allure Report отримує лінійку адаптерів 2.35.6, яку використовують із JUnit 5.
+    changes:
+      steps:
+        added: [ approach ]
+      options:
+        added:
+          - id: allure-cucumber
+            name: Allure adapter for Cucumber
+            step: reports
+            status: hidden
+            versions: [ 3.1.1, 2.35.6 ]
+          - id: classic
+            name: Classic tests
+            step: approach
+            status: active
+            versions: [ n/a ]
+          - id: cucumber
+            name: Cucumber (BDD)
+            step: approach
+            status: active
+            versions: [ 8.1.0, 7.34.9 ]
+          - id: junit5
+            name: JUnit 5
+            step: runner
+            status: active
+            versions: [ 5.14.5 ]
+          - id: serenity
+            name: Serenity BDD
+            step: approach
+            status: active
+            versions: [ 5.4.2 ]
+        changed:
+          - id: allure
+            name: Allure Report
+            versions: { from: [ 3.1.1 ], to: [ 3.1.1, 2.35.6 ] }
+  - catalogVersion: 2026.12.0
+    date: 2026-12-04
+    source: plans 1-2
+    summary:
+      en: "First Java catalog: build, runner, web, API, assertions, logging, reports and CI steps with one or two options each."
+      uk: "Перший Java-каталог: кроки збірки, раннера, вебу, API, перевірок, логування, звітів і CI з однією-двома опціями в кожному."
+    changes:
+      steps:
+        added: [ api, assertions, build, ci, logging, reports, runner, web ]
+      options:
+        added:
+          - id: allure
+            name: Allure Report
+            step: reports
+            status: active
+            versions: [ 3.1.1 ]
+          - id: aspectj
+            name: AspectJ Weaver
+            step: reports
+            status: active
+            versions: [ 1.9.27 ]
+          - id: assertj
+            name: AssertJ
+            step: assertions
+            status: active
+            versions: [ 3.27.7 ]
+          - id: github-actions
+            name: GitHub Actions
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: jackson2
+            name: Jackson 2
+            step: api
+            status: active
+            versions: [ 2.21.9 ]
+          - id: java-17
+            name: Java 17 LTS
+            step: build
+            status: active
+            versions: [ "17" ]
+          - id: java-21
+            name: Java 21 LTS
+            step: build
+            status: active
+            versions: [ "21" ]
+          - id: java-25
+            name: Java 25 LTS
+            step: build
+            status: active
+            versions: [ "25" ]
+          - id: junit6
+            name: JUnit 6
+            step: runner
+            status: active
+            versions: [ 6.1.3 ]
+          - id: playwright
+            name: Playwright for Java
+            step: web
+            status: active
+            versions: [ 1.65.2 ]
+          - id: rest-assured
+            name: REST Assured
+            step: api
+            status: active
+            versions: [ 7.0.0, 6.3.0, 5.5.7 ]
+          - id: selenium
+            name: Selenium WebDriver 4
+            step: web
+            status: active
+            versions: [ 4.54.0 ]
+          - id: slf4j-logback
+            name: SLF4J + Logback
+            step: logging
+            status: active
+            versions: [ 1.6.8 ]
+          - id: testng
+            name: TestNG
+            step: runner
+            status: active
+            versions: [ 7.12.0 ]

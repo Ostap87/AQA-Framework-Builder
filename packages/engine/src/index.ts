@@ -10,4 +10,5 @@ export * from './complexity.ts';
 export * from './staleness.ts';
 export * from './build-time.ts';
 export * from './preset.ts';
+export * from './changelog.ts';
 export { autoIncludeRefs } from './auto-include.ts';
