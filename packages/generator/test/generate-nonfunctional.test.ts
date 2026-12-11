@@ -94,7 +94,7 @@ describe('Non-functional testing step (plan 3j)', () => {
   it('is an optional multi-select step after Test management with seven options, none by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(steps.slice(steps.indexOf('tms'), steps.indexOf('tms') + 3)).toEqual(['tms', 'nonfunctional', 'patterns']);
-    expect(catalog.steps.find((s) => s.id === 'nonfunctional')).toMatchObject({ select: 'multi', required: false, order: 18 });
+    expect(catalog.steps.find((s) => s.id === 'nonfunctional')).toMatchObject({ select: 'multi', required: false, order: 19 });
     expect(catalog.options.filter((o) => o.step === 'nonfunctional').map((o) => o.id).sort()).toEqual([...NF].sort());
     expect(defaultSelection(catalog, project).choices['nonfunctional'] ?? []).toEqual([]);
     expect(validateSelection(catalog, selectionOf('multi', { web: ['selenium', 'playwright'], nonfunctional: NF }))).toEqual([]);

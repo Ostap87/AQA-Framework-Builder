@@ -224,15 +224,15 @@ test('keyboard only: Tab reaches the checked radio, an arrow key changes it, Ent
   await openApp(page);
   // Start on the Test runner step with TestNG chosen (saved progress). A radio group has one tab stop,
   // the checked radio, so Tab lands on TestNG.
-  await page.evaluate((key) => {
+  await page.evaluate(({ key, index }) => {
     const state = JSON.parse(localStorage.getItem(key) ?? '{}') as {
       stepIndex: number;
       selection: { choices: Record<string, string[]> };
     };
     state.selection.choices['runner'] = ['testng'];
-    state.stepIndex = 1;
+    state.stepIndex = index;
     localStorage.setItem(key, JSON.stringify(state));
-  }, STORAGE_KEY);
+  }, { key: STORAGE_KEY, index: STEP_TITLES.indexOf('Test runner') });
   await page.reload();
   await expect(stepHeading(page)).toHaveText('Test runner');
 
@@ -883,4 +883,44 @@ test('learning mode explains each step and opens the option details, survives a 
 
   await learning.click();
   await expect(page.locator('details.card-details[open]')).toHaveCount(0);
+});
+
+test('the Build tool step: Maven by default; Gradle disables the options it does not support yet and builds a ZIP with the Gradle Wrapper, byte-identical to the CLI', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Build tool').click();
+  await expect(stepHeading(page)).toHaveText('Build tool');
+  await expect(page.locator('main')).toContainText('Maven Wrapper (pom.xml, mvnw)');
+  await expect(page.getByRole('radio', { name: /Gradle \(Kotlin DSL\)/ })).not.toBeChecked();
+
+  // Gatling, ticked with Maven, stays ticked when Gradle is chosen, says why, and blocks the build until it is unticked.
+  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  await navButton(page, 'Non-functional testing').click();
+  await page.locator('label.card-label', { hasText: 'Gatling' }).click();
+  await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeChecked();
+  await navButton(page, 'Build tool').click();
+  await chooseOption(page, 'Gradle');
+  await navButton(page, 'Non-functional testing').click();
+  await expect(card('Gatling')).toContainText('Gatling Gradle plugin is planned for plan 6b');
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('region', { name: /^Fix before building/ })).toContainText('Gatling');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'true');
+  await navButton(page, 'Non-functional testing').click();
+  await page.locator('label.card-label', { hasText: 'Gatling' }).click();
+  await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeDisabled();
+  await navButton(page, 'Code quality').click();
+  await expect(page.getByRole('checkbox', { name: /SonarQube Server/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Spotless/ })).toBeChecked();
+
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('region', { name: /^Fix before building/ })).toHaveCount(0);
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  const names = uiBytes.toString('latin1');
+  for (const path of ['gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'settings.gradle.kts', 'gradle/libs.versions.toml']) {
+    expect(names).toContain(`my-test-framework/${path}`);
+  }
+  expect(names).not.toContain('pom.xml');
+  expect(zipTexts(uiBytes, 'README.md')).toContain('./gradlew test -Psmoke -Denv=dev');
 });

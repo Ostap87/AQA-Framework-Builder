@@ -58,6 +58,41 @@ function keyedLists(node: X, path: string, out: [string, string[]][] = []): [str
   return out;
 }
 
+/**
+ * The Gradle build of a gradle-* combo (plan 6a): no pom.xml; every version catalog key is unique in its table (Gradle
+ * refuses the TOML file otherwise), and no build script declares the same line twice in one block.
+ */
+function expectUniqueGradleKeys(tree: Map<string, { content: string | Uint8Array }>): void {
+  const paths = [...tree.keys()];
+  expect(paths.filter((p) => p.endsWith('pom.xml'))).toEqual([]);
+  const toml = tree.get('gradle/libs.versions.toml')!.content as string;
+  const tables = new Map<string, string[]>();
+  let table = '';
+  for (const line of toml.split('\n')) {
+    const header = /^\[(\w+)\]$/.exec(line);
+    if (header) tables.set((table = header[1]!), []);
+    const key = /^([\w.-]+)\s*=/.exec(line);
+    if (key && table) tables.get(table)!.push(key[1]!);
+  }
+  expect([...tables.keys()]).toEqual(expect.arrayContaining(['versions', 'libraries']));
+  for (const [name, keys] of tables) expect(duplicates(keys), `[${name}]`).toEqual([]);
+
+  const scripts = paths.filter((p) => p.endsWith('.gradle.kts'));
+  expect(scripts).toEqual(expect.arrayContaining(['settings.gradle.kts', 'build.gradle.kts']));
+  for (const path of scripts) {
+    const stack: string[] = [];
+    const lines: string[] = [];
+    for (const raw of (tree.get(path)!.content as string).split('\n')) {
+      const line = raw.trim();
+      if (line.startsWith('}')) stack.pop();
+      else if (line.endsWith('{')) stack.push(line);
+      else if (line && !line.startsWith('//')) lines.push(`${stack.join(' > ')} | ${line}`);
+    }
+    expect(stack, `${path}: balanced braces`).toEqual([]);
+    expect(duplicates(lines), path).toEqual([]);
+  }
+}
+
 const duplicates = (keys: string[]): string[] => keys.filter((k, i) => keys.indexOf(k) !== i);
 
 const comboNames = readdirSync(COMBOS)
@@ -72,7 +107,7 @@ beforeAll(async () => {
   templates = fsSource(TEMPLATES);
 });
 
-describe('generated POMs have unique plugin and dependency keys (Maven warns "must be unique")', () => {
+describe('generated POMs and Gradle builds have unique plugin and dependency keys (Maven warns "must be unique")', () => {
   it('covers every harness combo, including the minimal one', () => {
     expect(comboNames).toEqual(
       expect.arrayContaining([
@@ -90,6 +125,10 @@ describe('generated POMs have unique plugin and dependency keys (Maven warns "mu
     const { selection } = readCombo(join(COMBOS, `${name}.json`));
     expect(validateSelection(catalog, selection)).toEqual([]);
     const tree = generate(resolve(catalog, selection), templates, { generatorVersion: '0.1.0' });
+    if (selection.choices.buildtool?.includes('gradle')) {
+      expectUniqueGradleKeys(tree);
+      return;
+    }
     const poms = [...tree.keys()].filter((p) => p === 'pom.xml' || p.endsWith('/pom.xml'));
     expect(poms.length).toBeGreaterThan(0);
     let lists = 0;

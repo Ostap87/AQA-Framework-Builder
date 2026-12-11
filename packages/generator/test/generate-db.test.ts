@@ -127,9 +127,9 @@ describe('Database step: defaults stay database-free', () => {
     expect(base.choices['db'] ?? []).toEqual([]);
   });
 
-  it('db step is the ninth step (after api and protocols); the Test data and Configuration steps follow assertions', () => {
+  it('db step is the tenth step (after api and protocols); the Test data and Configuration steps follow assertions', () => {
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ protocols: 8, db: 9, hardware: 10, assertions: 11, data: 12, config: 13, logging: 14, reports: 15, utilities: 16, tms: 17, nonfunctional: 18, patterns: 19, vcs: 20, ci: 21, quality: 22 });
+    expect(order).toMatchObject({ protocols: 9, db: 10, hardware: 11, assertions: 12, data: 13, config: 14, logging: 15, reports: 16, utilities: 17, tms: 18, nonfunctional: 19, patterns: 20, vcs: 21, ci: 22, quality: 23 });
   });
 });
 

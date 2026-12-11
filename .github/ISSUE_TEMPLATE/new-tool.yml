@@ -22,6 +22,7 @@ body:
       description: The step that should offer it (catalog/java/steps); choose "other" if unsure.
       options:
         - build
+        - buildtool
         - runner
         - approach
         - web

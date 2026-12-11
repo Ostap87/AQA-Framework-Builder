@@ -68,8 +68,8 @@ const CORE = ['Device', 'DeviceException', 'Limits', 'Measurement', 'Outcome', '
 describe('Hardware / QAT step (plan 3h)', () => {
   it('is an optional multi-select step after Database with the six protocol options, none by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
-    expect(steps.slice(8, 11)).toEqual(['db', 'hardware', 'assertions']);
-    expect(catalog.steps.find((s) => s.id === 'hardware')).toMatchObject({ select: 'multi', required: false, order: 10 });
+    expect(steps.slice(9, 12)).toEqual(['db', 'hardware', 'assertions']);
+    expect(catalog.steps.find((s) => s.id === 'hardware')).toMatchObject({ select: 'multi', required: false, order: 11 });
     expect(catalog.options.filter((o) => o.step === 'hardware').map((o) => o.id).sort()).toEqual([...ALL].sort());
     expect(defaultSelection(catalog, project).choices['hardware'] ?? []).toEqual([]);
     expect(validateSelection(catalog, selectionOf('single', { hardware: ALL }))).toEqual([]);

@@ -65,7 +65,7 @@ describe('Utilities step and catalog version', () => {
   it('the step order ends with reports, utilities, tms, nonfunctional, patterns, vcs, ci, quality, infrastructure, learning', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'protocols', 'db', 'hardware', 'assertions', 'data', 'config', 'logging', 'reports',
+      'build', 'buildtool', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'protocols', 'db', 'hardware', 'assertions', 'data', 'config', 'logging', 'reports',
       'utilities', 'tms', 'nonfunctional', 'patterns', 'vcs', 'ci', 'quality', 'infrastructure', 'learning',
     ]);
   });
@@ -73,18 +73,18 @@ describe('Utilities step and catalog version', () => {
   it('utilities is an optional multi-select step with en and uk titles', () => {
     const utilities = catalog.steps.find((s) => s.id === 'utilities');
     expect(utilities).toMatchObject({
-      order: 16,
+      order: 17,
       select: 'multi',
       required: false,
       title: { en: 'Utilities', uk: 'Утиліти' },
     });
-    expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(21);
+    expect(catalog.steps.find((s) => s.id === 'ci')?.order).toBe(22);
   });
 
-  it('the generated framework-builder.json carries the catalog version 2026.12.22', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.22');
+  it('the generated framework-builder.json carries the catalog version 2026.12.23', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.23');
     const json = JSON.parse(text(treeOf('multi'), 'framework-builder.json')) as { catalogVersion: string };
-    expect(json.catalogVersion).toBe('2026.12.22');
+    expect(json.catalogVersion).toBe('2026.12.23');
   });
 });
 
