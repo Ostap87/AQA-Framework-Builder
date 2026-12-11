@@ -1,3 +1,4 @@
+{{#cmd}}
 # Навчальний посібник: {{project.name}}
 
 Цей посібник проведе вас через **{{project.name}}**, фреймворк автоматизації тестування, який AQA Framework Builder
@@ -7,14 +8,25 @@
 
 ## 1. Що у вас є
 
-Проєкт на Java {{javaVersion}}, який збирає Maven і запускає {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}}; сценарії написані мовою Gherkin і їх виконує Cucumber{{/if}}{{#if has.serenity}}; сценарії написані мовою Gherkin і їх виконує Serenity BDD{{/if}}.
+Проєкт на Java {{javaVersion}}, який збирає {{#if has.gradle}}Gradle (скрипти збирання на Kotlin DSL){{else}}Maven{{/if}} і запускає {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}}; сценарії написані мовою Gherkin і їх виконує Cucumber{{/if}}{{#if has.serenity}}; сценарії написані мовою Gherkin і їх виконує Serenity BDD{{/if}}.
 {{#if root.children.length}}
+{{#if has.gradle}}
+Це **багатомодульний** проєкт: код фреймворку для повторного використання (бібліотеки) і тести лежать в окремих
+проєктах Gradle, тож команда може розвивати кожну частину окремо. `settings.gradle.kts` їх перелічує,
+`gradle/libs.versions.toml` містить версії для всіх них, а кореневий `build.gradle.kts` — їхні спільні налаштування.
+{{else}}
 Це **багатомодульний** проєкт: код фреймворку для повторного використання (бібліотеки) і тести лежать в окремих
 модулях Maven, тож команда може розвивати кожну частину окремо. Кореневий `pom.xml` містить версії, плагіни й профілі
 для всіх них.
+{{/if}}
+{{else}}
+{{#if has.gradle}}
+Це **одномодульний** проєкт: код фреймворку і тести лежать в одному проєкті Gradle, корені проєкту, з одним
+`build.gradle.kts`, який містить плагіни й налаштування тестів; версії лежать у `gradle/libs.versions.toml`.
 {{else}}
 Це **одномодульний** проєкт: код фреймворку і тести лежать в одному модулі Maven, корені проєкту, з одним `pom.xml`,
 який містить версії, плагіни й профілі.
+{{/if}}
 {{/if}}
 Увесь код Java лежить у базовому пакеті `{{project.basePackage}}`.
 
@@ -24,9 +36,15 @@
 
 ## 2. Запустіть тести
 
+{{#if has.gradle}}
+Потрібен **JDK {{javaVersion}}** або новіший (`java -version` покаже ваш). Сам Gradle не потрібен: Gradle Wrapper
+(`gradlew`, `gradlew.bat`) завантажить його під час першого запуску. IDE, наприклад IntelliJ IDEA, відкриває проєкт через
+кореневий `settings.gradle.kts`.
+{{else}}
 Потрібен **JDK {{javaVersion}}** або новіший (`java -version` покаже ваш). Сам Maven не потрібен: Maven Wrapper
 (`mvnw`, `mvnw.cmd`) завантажить його під час першого запуску. IDE, наприклад IntelliJ IDEA, відкриває проєкт через
 кореневий `pom.xml`.
+{{/if}}
 
 Запустіть smoke-тести, швидкі перевірки того, що фреймворк працює. macOS, Linux, Git Bash:
 
@@ -40,8 +58,8 @@ Windows (PowerShell або командний рядок):
 .\mvnw.cmd test -Psmoke -Denv={{defaultEnv}}
 ```
 
-- `test` — це фаза Maven, яка компілює код і запускає тести.
-- `-Psmoke` вмикає профіль Maven `smoke`: запускаються лише тести {{#if has.testng}}з групи TestNG `smoke`{{else}}з тегом `smoke`{{/if}}{{#if has.bdd}} і сценарії з тегом `@smoke`{{/if}}. Без нього запускаються всі тести.
+- {{#if has.gradle}}`test` — це задача Gradle, яка компілює код і запускає тести.{{else}}`test` — це фаза Maven, яка компілює код і запускає тести.{{/if}}
+- {{#if has.gradle}}`-Psmoke` задає властивість проєкту Gradle `smoke`, яку читає збирання:{{else}}`-Psmoke` вмикає профіль Maven `smoke`:{{/if}} запускаються лише тести {{#if has.testng}}з групи TestNG `smoke`{{else}}з тегом `smoke`{{/if}}{{#if has.bdd}} і сценарії з тегом `@smoke`{{/if}}. Без нього запускаються всі тести.
 - `-Denv={{defaultEnv}}` обирає середовище (налаштування системи, яку тестують): {{#each project.environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}.
 
 {{#if project.includeExamples}}
@@ -54,8 +72,13 @@ UI-тести відкривають {{defaultBrowser}} без вікна (headl
 Проєкт згенеровано без прикладів тестів, тому smoke-запуск перевіряє конфігурацію фреймворку
 (`FrameworkSmokeTest`) і не потребує зовнішньої системи.
 {{/if}}
+{{#if has.gradle}}
+Gradle друкує `BUILD SUCCESSFUL` або кожен тест, що впав, з його помилкою і `BUILD FAILED`; подробиці про кожен тестовий
+клас лежать у `target/reports/tests/test/index.html`{{#if root.children.length}} кожного модуля з тестами{{/if}}.
+{{else}}
 Maven друкує підсумок, наприклад `Tests run: 12, Failures: 0`; подробиці про кожен тестовий клас лежать у
 `target/surefire-reports`{{#if root.children.length}} кожного модуля з тестами{{/if}}.
+{{/if}}
 {{#if has.allure}}
 Після запуску відкрийте звіт Allure (він збирає результати {{#if root.children.length}}усіх модулів{{else}}усіх тестів{{/if}}) з кореня проєкту:
 
@@ -107,7 +130,8 @@ Maven друкує підсумок, наприклад `Tests run: 12, Failures
 | Визначення кроків (step definitions) | `{{learn.at.tests.test}}/tests/steps/` |
 {{/if}}
 {{/if}}
-| Версії, плагіни й профілі | `pom.xml` |
+{{#if has.gradle}}| Версії | `gradle/libs.versions.toml` |
+| Плагіни й налаштування тестів | `build.gradle.kts` |{{else}}| Версії, плагіни й профілі | `pom.xml` |{{/if}}
 | Повний довідник | `README.md` |
 {{#if has.adr}}
 | Чому обрано кожен інструмент | `docs/adr/` |
@@ -204,7 +228,7 @@ class MyFirstTest extends BaseTest {
 .\mvnw.cmd test -pl {{learn.at.tests.dir}} -am -Dtest=MyFirstTest "-Dsurefire.failIfNoSpecifiedTests=false" -Denv={{defaultEnv}}
 ```
 
-`-pl` збирає лише модуль з тестами, а `-am` — модулі фреймворку, які йому потрібні; `-Dtest` обирає клас.
+{{#if has.gradle}}Шлях модуля перед `:test` запускає тести лише цього модуля (Gradle спершу збирає потрібні йому модулі фреймворку); `--tests` обирає клас.{{else}}`-pl` збирає лише модуль з тестами, а `-am` — модулі фреймворку, які йому потрібні; `-Dtest` обирає клас.{{/if}}
 {{else}}
 ```bash
 ./mvnw test -Dtest=MyFirstTest -Denv={{defaultEnv}}
@@ -214,10 +238,10 @@ class MyFirstTest extends BaseTest {
 .\mvnw.cmd test -Dtest=MyFirstTest -Denv={{defaultEnv}}
 ```
 
-`-Dtest` обирає клас.
+{{#if has.gradle}}`--tests`{{else}}`-Dtest`{{/if}} обирає клас.
 {{/if}}
 Потім навмисно зробіть так, щоб тест упав (замініть `> 0` на `< 0`), запустіть його знову і прочитайте повідомлення,
-яке надрукує Maven. Поверніть як було.
+яке надрукує {{#if has.gradle}}Gradle{{else}}Maven{{/if}}. Поверніть як було.
 {{#if project.includeExamples}}
 {{#unless has.bdd}}
 {{#if has.playwright}}
@@ -603,3 +627,4 @@ Feature: My first feature
 {{/if}}
 - Спрямуйте фреймворк на власну систему: задайте її адресу в налаштуваннях кожного середовища і напишіть для неї
   {{#if has.webUi}}page objects{{#if has.httpApi}} і {{/if}}{{/if}}{{#if has.httpApi}}сервіси API{{/if}}{{#unless (or has.webUi has.httpApi)}}тести{{/unless}} так само, як у вправах.
+{{/cmd}}

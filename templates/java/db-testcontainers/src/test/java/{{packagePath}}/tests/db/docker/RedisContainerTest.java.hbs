@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the other database tests). --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -136,3 +137,4 @@ class RedisContainerTest extends BaseTest {
 {{/if}}
 {{/if}}
 {{/unless}}
+{{/cmd}}

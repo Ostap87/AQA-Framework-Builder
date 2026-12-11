@@ -4,4 +4,9 @@
 #
 # *                    @your-org/qa-team
 # /.github/            @your-org/qa-leads
+{{#if has.gradle}}
+# *.gradle.kts         @your-org/qa-leads
+# /gradle/             @your-org/qa-leads
+{{else}}
 # pom.xml              @your-org/qa-leads
+{{/if}}

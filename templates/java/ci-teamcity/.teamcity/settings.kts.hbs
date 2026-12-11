@@ -1,3 +1,4 @@
+{{#cmd}}
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
 // Linux agents with JDK {{javaVersion}} (JAVA_HOME or java on the PATH) run the Maven Wrapper.{{#if has.playwright}} Playwright also needs the
@@ -322,3 +323,4 @@ object NonFunctional : BuildType({
     }
 })
 {{/if}}
+{{/cmd}}

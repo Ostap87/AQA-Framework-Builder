@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -129,3 +130,4 @@ class SeleniumGridContainerTest {
 {{/if}}
 {{/if}}
 {{/unless}}
+{{/cmd}}

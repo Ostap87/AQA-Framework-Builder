@@ -1,7 +1,12 @@
+{{#cmd}}
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <!--
+{{#if has.gradle}}
+  Regression suite (every test) for running from the IDE or with TestNG directly. Gradle runs the same tests
+{{else}}
   Regression suite (every test) for running from the IDE or with TestNG directly. Maven runs the same tests
+{{/if}}
   with "mvnw test -Pregression".
   Add parallel="methods" thread-count="4" to the suite element to run in parallel.
 -->
@@ -12,3 +17,4 @@
     </packages>
   </test>
 </suite>
+{{/cmd}}

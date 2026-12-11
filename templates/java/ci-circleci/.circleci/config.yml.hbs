@@ -1,3 +1,4 @@
+{{#cmd}}
 # CircleCI configuration for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel jobs
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
@@ -24,13 +25,13 @@ executors:
 
 commands:
   prepare:
-    description: Restore the Maven repository and make the Maven Wrapper executable
+    description: Restore the {{#if has.gradle}}Gradle caches{{else}}Maven repository{{/if}} and make the Maven Wrapper executable
     steps:
       - checkout
       - restore_cache:
           keys:
-            - maven-v1-\{{ checksum "pom.xml" }}
-            - maven-v1-
+            - {{#if has.gradle}}gradle-v1-\{{ checksum "gradle/libs.versions.toml" }}-\{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}{{else}}maven-v1-\{{ checksum "pom.xml" }}{{/if}}
+            - {{#if has.gradle}}gradle{{else}}maven{{/if}}-v1-
       - run:
           name: Make the Maven Wrapper executable
           command: chmod +x mvnw
@@ -68,9 +69,14 @@ jobs:
           name: Run the tests
           command: ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
       - save_cache:
-          key: maven-v1-\{{ checksum "pom.xml" }}
+          key: {{#if has.gradle}}gradle-v1-\{{ checksum "gradle/libs.versions.toml" }}-\{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}{{else}}maven-v1-\{{ checksum "pom.xml" }}{{/if}}
           paths:
+{{#if has.gradle}}
+            - ~/.gradle/caches
+            - ~/.gradle/wrapper
+{{else}}
             - ~/.m2/repository
+{{/if}}
       - run:
           name: Collect the test results and reports
           when: always
@@ -220,3 +226,4 @@ workflows:
 {{#if nonfunctionalRuns.length}}
       - nonfunctional
 {{/if}}
+{{/cmd}}

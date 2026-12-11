@@ -1,7 +1,8 @@
+{{#cmd}}
 # AGENTS.md
 
 Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on Java {{javaVersion}} and
-Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}} and Cucumber{{/if}}{{#if has.serenity}} and Serenity BDD{{/if}}. People read `README.md`; it explains every part in detail.
+{{#if has.gradle}}Gradle (Kotlin DSL){{else}}Maven{{/if}} with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}} and Cucumber{{/if}}{{#if has.serenity}} and Serenity BDD{{/if}}. People read `README.md`; it explains every part in detail.
 
 ## Commands
 
@@ -15,7 +16,7 @@ Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{
   Fix a finding in the code; change the rulesets in `config/` only when the team agrees.
 {{/if}}
 {{/if}}
-- Use the Maven Wrapper (`mvnw`); do not assume a global Maven or another build tool.
+- Use the Maven Wrapper (`mvnw`); do not assume a global {{#if has.gradle}}Gradle{{else}}Maven{{/if}} or another build tool.
 {{#if project.includeExamples}}
 - The smoke tests need no external system: they run against the embedded demo application (`DemoSut`){{#if has.httpApi}} and
   local API stubs (`ApiStubs`){{/if}}.
@@ -74,9 +75,14 @@ Packages under `{{project.basePackage}}`:
 - Suites: mark fast checks {{#if has.bdd}}with the `@smoke` tag{{else}}{{#if has.testng}}with `groups = "smoke"`{{else}}with `@Tag("smoke")`{{/if}}{{/if}}; everything else runs in the regression suite.
 - Configuration: read values through `Config`; never hard-code URLs or timeouts. Secrets come from environment
   variables (or a git-ignored `.env`), never from files in the repository.
+{{#if has.gradle}}
+- Dependencies: versions live only in the version catalog `gradle/libs.versions.toml`; the `build.gradle.kts` files
+  name libraries through the catalog (`libs.<alias>`) without versions. Fix a version conflict in the catalog.
+{{else}}
 - Dependencies: versions live only in the root `pom.xml` (`<properties>`, `<dependencyManagement>`); module POMs
   declare dependencies without versions. Maven Enforcer checks dependency convergence: fix a conflict by managing
   the version in the root `pom.xml`.
+{{/if}}
 {{#if has.adr}}
 - Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
 {{/if}}
@@ -90,3 +96,4 @@ Packages under `{{project.basePackage}}`:
 - Do not disable, skip or weaken a failing test to make the build pass; find the cause.
 - Do not edit `framework-builder.json`: it records how the project was generated.
 - Do not add a second library for a job the project already does (another assertion, logging or HTTP library).
+{{/cmd}}

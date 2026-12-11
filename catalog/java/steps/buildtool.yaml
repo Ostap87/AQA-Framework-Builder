@@ -8,12 +8,14 @@ title:
 learn:
   en: >-
     The build tool downloads the libraries, compiles the code and runs the tests. Without a choice here the project
-    uses Maven with the Maven Wrapper (mvnw); Gradle with the Kotlin DSL and the Gradle Wrapper (gradlew) is the
-    alternative. Both run the same tests with the same commands for profiles and environments.
+    is built with Maven (pom.xml); Gradle with Kotlin DSL build scripts is the alternative. Either way the project
+    carries the wrapper script of its build tool, so only a JDK is needed. Both run the same tests with the same
+    commands for suites and environments.
   uk: >-
     Інструмент збирання завантажує бібліотеки, компілює код і запускає тести. Без вибору на цьому кроці проєкт
-    використовує Maven з Maven Wrapper (mvnw); альтернатива — Gradle з Kotlin DSL і Gradle Wrapper (gradlew). Обидва
-    запускають ті самі тести тими самими командами для профілів і середовищ.
+    збирає Maven (pom.xml); альтернатива — Gradle зі скриптами збирання на Kotlin DSL. В обох випадках проєкт містить
+    скрипт-обгортку свого інструмента, тож потрібен лише JDK. Обидва запускають ті самі тести тими самими командами
+    для наборів і середовищ.
 select: single
 required: false
 defaults:

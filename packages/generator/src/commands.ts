@@ -60,9 +60,33 @@ export function gradleArgs(mavenArgs: string[]): string[] {
   return translateArgs(mavenArgs).flatMap((arg) => (arg === '-x test' ? ['-x', 'test'] : [arg]));
 }
 
-/** Translates the Maven Wrapper commands in `text` to the Gradle Wrapper. */
+/** The generic Maven wording around the commands → Gradle (longer phrases first); anything more specific is an `{{#if has.gradle}}`. */
+const WORDING: [RegExp, string][] = [
+  [/Maven Wrapper downloads Maven/g, 'Gradle Wrapper downloads Gradle'],
+  [/with Maven and the Maven Wrapper/g, 'with Gradle and the Gradle Wrapper'],
+  [/через Maven і Maven Wrapper/g, 'через Gradle і Gradle Wrapper'],
+  [/JDK version Maven compiles/g, 'JDK version Gradle compiles'],
+  [/downloads the right Maven\b/g, 'downloads the right Gradle'],
+  [/якою Maven їх компілює/g, 'якою Gradle їх компілює'],
+  [/завантажує потрібний Maven/g, 'завантажує потрібний Gradle'],
+  [/Maven Wrapper/g, 'Gradle Wrapper'],
+  [/Maven profiles/g, 'Gradle project properties'],
+  [/Maven profile/g, 'Gradle project property'],
+  [/Maven cache/g, 'Gradle cache'],
+  [/Кеш Maven/g, 'Кеш Gradle'],
+  [/a Surefire -javaagent/g, 'a -javaagent of the test JVM'],
+  [/до Surefire як -javaagent/g, 'до тестової JVM як -javaagent'],
+  [/Java agent in Surefire/g, 'Java agent in the test JVM'],
+  [/the Maven dependencies/g, 'the Gradle dependencies'],
+  [/no Maven dependencies/g, 'no dependencies'],
+  [/Surefire JUnit XML/g, 'JUnit XML'],
+  [/Surefire (reports?|results)\b/g, 'JUnit XML $1'],
+  [/cache: maven$/gm, 'cache: gradle'],
+];
+
+/** Translates the Maven Wrapper commands in `text` (and the wording around them) to the Gradle Wrapper. */
 export function gradleCommands(text: string): string {
-  return text
+  return WORDING.reduce((out, [from, to]) => out.replace(from, to), text)
     .replace(/[ \t]+"-Dsurefire\.failIfNoSpecifiedTests=false"/g, '')
     .replace(CALL, (_call, prefix: string | undefined, cmd: string | undefined, rest: string) => {
       const wrapper = WRAPPER[prefix ?? ''] + (cmd === undefined ? '' : prefix === '.\\' || prefix === undefined ? '.bat' : '');

@@ -512,6 +512,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     has,
     root: resolved.modules,
     versions: versionProperties(resolved),
+    gradlePlugins: Object.fromEntries(
+      resolved.options.flatMap(({ variant }) => (variant.gradlePlugins ?? []).flatMap((p) => (p.version === undefined ? [] : [[p.id, p.version]]))),
+    ),
     packagePath: project.basePackage.replace(/\./g, '/'),
     defaultEnv,
     browsers,

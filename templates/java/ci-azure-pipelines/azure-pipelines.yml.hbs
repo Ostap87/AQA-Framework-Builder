@@ -1,3 +1,4 @@
+{{#cmd}}
 # Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent (the Maven Wrapper downloads Maven).
 # - pull requests: smoke suite (GitHub and Bitbucket Cloud: the pr trigger below; Azure Repos: a build validation
 #   branch policy on the main branch)
@@ -55,9 +56,15 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
+{{#if has.gradle}}
+  # The Gradle user home (dependencies and the Gradle distribution) is cached with the Cache task (key: the version catalog
+  # and the wrapper properties).
+  GRADLE_USER_HOME: $(Pipeline.Workspace)/.gradle
+{{else}}
   # The Maven repository is cached with the Cache task (key: the pom.xml files).
   MAVEN_CACHE_FOLDER: $(Pipeline.Workspace)/.m2/repository
   MAVEN_OPTS: -Dmaven.repo.local=$(MAVEN_CACHE_FOLDER)
+{{/if}}
 
 jobs:
   - job: tests
@@ -84,13 +91,13 @@ jobs:
           jdkSourceOption: PreInstalled
 
       - task: Cache@2
-        displayName: Cache the Maven repository
+        displayName: Cache the {{#if has.gradle}}Gradle user home{{else}}Maven repository{{/if}}
         inputs:
-          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          key: '{{#if has.gradle}}gradle | "$(Agent.OS)" | gradle/libs.versions.toml | gradle/wrapper/gradle-wrapper.properties{{else}}maven | "$(Agent.OS)" | **/pom.xml{{/if}}'
           restoreKeys: |
-            maven | "$(Agent.OS)"
-            maven
-          path: $(MAVEN_CACHE_FOLDER)
+            {{#if has.gradle}}gradle{{else}}maven{{/if}} | "$(Agent.OS)"
+            {{#if has.gradle}}gradle{{else}}maven{{/if}}
+          path: $({{#if has.gradle}}GRADLE_USER_HOME{{else}}MAVEN_CACHE_FOLDER{{/if}})
 
       - script: chmod +x mvnw
         displayName: Make the Maven Wrapper executable
@@ -159,7 +166,7 @@ jobs:
           artifact: test-logs{{#if has.browserMatrix}}-$(BROWSER_NAME){{/if}}
 {{#if has.azureTestPlans}}
 
-  # Runs the automated test cases of the given test plan with Maven and publishes the results to that plan.
+  # Runs the automated test cases of the given test plan with {{#if has.gradle}}Gradle{{else}}Maven{{/if}} and publishes the results to that plan.
   - $\{{ if ne(parameters.testPlan, 'none') }}:
     - job: testPlan
       displayName: Azure Test Plans
@@ -172,13 +179,13 @@ jobs:
             jdkSourceOption: PreInstalled
 
         - task: Cache@2
-          displayName: Cache the Maven repository
+          displayName: Cache the {{#if has.gradle}}Gradle user home{{else}}Maven repository{{/if}}
           inputs:
-            key: 'maven | "$(Agent.OS)" | **/pom.xml'
+            key: '{{#if has.gradle}}gradle | "$(Agent.OS)" | gradle/libs.versions.toml | gradle/wrapper/gradle-wrapper.properties{{else}}maven | "$(Agent.OS)" | **/pom.xml{{/if}}'
             restoreKeys: |
-              maven | "$(Agent.OS)"
-              maven
-            path: $(MAVEN_CACHE_FOLDER)
+              {{#if has.gradle}}gradle{{else}}maven{{/if}} | "$(Agent.OS)"
+              {{#if has.gradle}}gradle{{else}}maven{{/if}}
+            path: $({{#if has.gradle}}GRADLE_USER_HOME{{else}}MAVEN_CACHE_FOLDER{{/if}})
 
         - script: chmod +x mvnw
           displayName: Make the Maven Wrapper executable
@@ -196,8 +203,13 @@ jobs:
             testPlan: $\{{ parameters.testPlan }}
             testSuite: $\{{ parameters.testSuite }}
             testConfiguration: $\{{ parameters.testConfiguration }}
+{{#if has.gradle}}
+            testLanguageInput: JavaGradle
+            gradleFilePath: build.gradle.kts
+{{else}}
             testLanguageInput: JavaMaven
             pomFilePath: pom.xml
+{{/if}}
             publishRunAttachments: true
             failTaskOnFailedTests: true
 {{/if}}
@@ -216,13 +228,13 @@ jobs:
           jdkSourceOption: PreInstalled
 
       - task: Cache@2
-        displayName: Cache the Maven repository
+        displayName: Cache the {{#if has.gradle}}Gradle user home{{else}}Maven repository{{/if}}
         inputs:
-          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          key: '{{#if has.gradle}}gradle | "$(Agent.OS)" | gradle/libs.versions.toml | gradle/wrapper/gradle-wrapper.properties{{else}}maven | "$(Agent.OS)" | **/pom.xml{{/if}}'
           restoreKeys: |
-            maven | "$(Agent.OS)"
-            maven
-          path: $(MAVEN_CACHE_FOLDER)
+            {{#if has.gradle}}gradle{{else}}maven{{/if}} | "$(Agent.OS)"
+            {{#if has.gradle}}gradle{{else}}maven{{/if}}
+          path: $({{#if has.gradle}}GRADLE_USER_HOME{{else}}MAVEN_CACHE_FOLDER{{/if}})
 
       - script: chmod +x mvnw
         displayName: Make the Maven Wrapper executable
@@ -249,13 +261,13 @@ jobs:
           jdkSourceOption: PreInstalled
 
       - task: Cache@2
-        displayName: Cache the Maven repository
+        displayName: Cache the {{#if has.gradle}}Gradle user home{{else}}Maven repository{{/if}}
         inputs:
-          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          key: '{{#if has.gradle}}gradle | "$(Agent.OS)" | gradle/libs.versions.toml | gradle/wrapper/gradle-wrapper.properties{{else}}maven | "$(Agent.OS)" | **/pom.xml{{/if}}'
           restoreKeys: |
-            maven | "$(Agent.OS)"
-            maven
-          path: $(MAVEN_CACHE_FOLDER)
+            {{#if has.gradle}}gradle{{else}}maven{{/if}} | "$(Agent.OS)"
+            {{#if has.gradle}}gradle{{else}}maven{{/if}}
+          path: $({{#if has.gradle}}GRADLE_USER_HOME{{else}}MAVEN_CACHE_FOLDER{{/if}})
 
       - script: chmod +x mvnw
         displayName: Make the Maven Wrapper executable
@@ -314,13 +326,13 @@ jobs:
           jdkSourceOption: PreInstalled
 
       - task: Cache@2
-        displayName: Cache the Maven repository
+        displayName: Cache the {{#if has.gradle}}Gradle user home{{else}}Maven repository{{/if}}
         inputs:
-          key: 'maven | "$(Agent.OS)" | **/pom.xml'
+          key: '{{#if has.gradle}}gradle | "$(Agent.OS)" | gradle/libs.versions.toml | gradle/wrapper/gradle-wrapper.properties{{else}}maven | "$(Agent.OS)" | **/pom.xml{{/if}}'
           restoreKeys: |
-            maven | "$(Agent.OS)"
-            maven
-          path: $(MAVEN_CACHE_FOLDER)
+            {{#if has.gradle}}gradle{{else}}maven{{/if}} | "$(Agent.OS)"
+            {{#if has.gradle}}gradle{{else}}maven{{/if}}
+          path: $({{#if has.gradle}}GRADLE_USER_HOME{{else}}MAVEN_CACHE_FOLDER{{/if}})
 
       - script: chmod +x mvnw
         displayName: Make the Maven Wrapper executable
@@ -371,3 +383,4 @@ jobs:
           targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
           artifact: nonfunctional-reports
 {{/if}}
+{{/cmd}}

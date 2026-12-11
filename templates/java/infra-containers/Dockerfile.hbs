@@ -1,6 +1,7 @@
+{{#cmd}}
 {{!-- The image of the tests (plan 3k): the browsers of the UI engine, the Temurin JDK of the project, the smoke run by default. --}}
 # The tests in a container: docker compose run --rm tests (or docker build -t {{project.artifactId}} . && docker run --rm --shm-size=2g {{project.artifactId}}).
-# Another Maven command: docker compose run --rm tests test -Denv=stage
+# Another {{#if has.gradle}}Gradle{{else}}Maven{{/if}} command: docker compose run --rm tests test -Denv=stage
 {{#if (or has.selenium has.selenide has.serenity)}}
 # Selenium: the standalone image of the default browser ({{defaultBrowser}}) with its driver; the JDK is copied in from Temurin.
 {{#if (eq defaultBrowser 'firefox')}}
@@ -39,8 +40,14 @@ WORKDIR /tests
 COPY . .
 {{/if}}
 {{/if}}
-# The Maven wrapper loses its executable bit in a ZIP; the dependencies are downloaded while the image is built.
+# The {{#if has.gradle}}Gradle{{else}}Maven{{/if}} wrapper loses its executable bit in a ZIP; the dependencies are downloaded while the image is built.
 ENV BROWSER_HEADLESS=true
 RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile
+{{#if has.gradle}}
+# One build per container: no Gradle daemon is left running.
+ENTRYPOINT ["./gradlew", "--no-daemon"]
+{{else}}
 ENTRYPOINT ["./mvnw", "-B"]
+{{/if}}
 CMD ["test", "-Psmoke", "-Denv={{defaultEnv}}"]
+{{/cmd}}

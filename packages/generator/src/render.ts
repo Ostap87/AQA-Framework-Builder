@@ -24,6 +24,8 @@ export interface TemplateContext {
   root: ModuleNode;
   /** Version property name (as in the root POM `<properties>`, see `versionProperties`) â†’ version. */
   versions: Record<string, string>;
+  /** Gradle plugin id → version, for the plugins with a version that the selected options apply (plan 6a). */
+  gradlePlugins: Record<string, string>;
   /** `project.basePackage` with `/` separators. */
   packagePath: string;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */

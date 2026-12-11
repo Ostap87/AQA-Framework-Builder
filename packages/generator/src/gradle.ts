@@ -142,6 +142,8 @@ function buildCatalog(resolved: ResolvedProject): Catalog {
     let versionRef: string | undefined;
     if (versionKey !== undefined && version !== undefined) {
       versionRef = catalogAlias(versionKey, false);
+      // Gradle needs two characters at least: the h2 option's `h.version` becomes `h2`.
+      if (versionRef.length < 2) versionRef = catalogAlias(name, false);
       const existing = versions.get(versionRef);
       if (existing !== undefined && existing !== version) {
         throw new Error(`Version catalog key "${versionRef}" would hold both ${existing} and ${version}.`);

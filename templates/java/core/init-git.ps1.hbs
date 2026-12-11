@@ -23,7 +23,7 @@ if (-not $hooksPath) {
 {{/if}}
 Invoke-Git add -A
 # Windows file systems do not store the executable bit: record it for the Unix scripts.
-Invoke-Git update-index --chmod=+x mvnw init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
+Invoke-Git update-index --chmod=+x {{#if has.gradle}}gradlew{{else}}mvnw{{/if}} init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
 
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 0) {

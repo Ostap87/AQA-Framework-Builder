@@ -1,3 +1,4 @@
+{{#cmd}}
 ---
 status: accepted
 date: {{adr.date}}
@@ -38,7 +39,7 @@ Chosen option{{#if adr.several}}s{{/if}}: {{adr.outcome}}, because the reasons u
 * Bad: {{name}} does not fit when {{whenNot}}
 {{/if}}
 {{/each}}
-* Neutral: the versions are pinned in `pom.xml`, and `framework-builder.json` records the whole selection.
+* Neutral: the versions are pinned in `{{#if has.gradle}}gradle/libs.versions.toml{{else}}pom.xml{{/if}}`, and `framework-builder.json` records the whole selection.
 
 ## Pros and Cons of the Options
 
@@ -70,3 +71,4 @@ Chosen option{{#if adr.several}}s{{/if}}: {{adr.outcome}}, because the reasons u
 {{/each}}
 * Record template: [MADR 4.0.0](https://adr.github.io/madr/). To change this decision, add a record with the next
   number and set `status: superseded by NNNN` here.
+{{/cmd}}
