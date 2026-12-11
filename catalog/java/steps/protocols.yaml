@@ -30,3 +30,7 @@ groups:
     title:
       en: "Message brokers"
       uk: "Брокери повідомлень"
+  - id: industry
+    title:
+      en: "Industry standards"
+      uk: "Галузеві стандарти"

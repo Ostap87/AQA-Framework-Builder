@@ -10,7 +10,14 @@ export type OptionState =
   | { state: 'hidden' };
 
 export interface SelectionIssue {
-  code: 'REQUIRED_STEP_EMPTY' | 'SINGLE_SELECT_MULTIPLE' | 'SELECTED_DISABLED' | 'SELECTED_HIDDEN' | 'UNKNOWN_OPTION' | 'PROJECT_INVALID';
+  code:
+    | 'REQUIRED_STEP_EMPTY'
+    | 'SINGLE_SELECT_MULTIPLE'
+    | 'SELECTED_DISABLED'
+    | 'SELECTED_HIDDEN'
+    | 'UNKNOWN_OPTION'
+    | 'PROJECT_INVALID'
+    | 'UNKNOWN_PRESET';
   stepId: StepId;
   optionId?: OptionId;
   /** Set for `PROJECT_INVALID`: the offending project field. */
@@ -122,6 +129,19 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   }
   const clash = artifactIdModuleClash(byId, selection);
   if (clash !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [clash] });
+  // Plan 3l: a domain preset must exist in the catalog; no preset is Generic.
+  if (selection.preset !== undefined && !(catalog.presets ?? []).some((p) => p.id === selection.preset)) {
+    issues.push({
+      code: 'UNKNOWN_PRESET',
+      stepId: 'preset',
+      reasons: [
+        {
+          en: `Unknown domain preset "${selection.preset}"; choose one of the catalog's domains or Generic.`,
+          uk: `Невідомий доменний пресет "${selection.preset}"; оберіть один із доменів каталогу або Generic.`,
+        },
+      ],
+    });
+  }
   return issues;
 }
 

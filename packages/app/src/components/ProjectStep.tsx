@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
 import { evaluate } from '@fb/engine';
 import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
-import { useT } from '../i18n/useT.ts';
+import { LangContext, useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
 import { hasWebAndApi } from '../model/state.ts';
@@ -40,6 +40,8 @@ export function ProjectStep({
   onGoToStep,
 }: ProjectStepProps) {
   const t = useT();
+  const lang = useContext(LangContext);
+  const domain = catalog.presets?.find((p) => p.id === selection.preset);
   const [build, setBuild] = useState<BuildState>('idle');
   const { resolved, defaultModules, problem } = resolution;
   // A failure belongs to the selection it was built from; any change clears it.
@@ -157,6 +159,7 @@ export function ProjectStep({
 
       <section aria-labelledby="project-summary-title">
         <h3 id="project-summary-title">{t('summary.title')}</h3>
+        {domain !== undefined && <p className="summary-domain">{t('summary.domain', { name: domain.title[lang] })}</p>}
         {resolved !== null ? (
           <Summary options={resolved.options} warnings={warnings} />
         ) : (

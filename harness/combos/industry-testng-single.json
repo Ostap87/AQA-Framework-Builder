@@ -1,0 +1,54 @@
+{
+  "project": {
+    "name": "Industry TestNG Java17 Single",
+    "artifactId": "industry-testng-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.industry",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "The industry-standard protocol options (HAPI FHIR R4 and Prowide SWIFT MT) next to REST Assured on TestNG and Java 17 in a single-module project; no external service is needed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "protocols": [
+      "hapi-fhir",
+      "prowide-swift"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 29,
+    "protocolTests": 2
+  }
+}

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateCatalog, validateSelection } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, defaultSelection, validateCatalog, validateSelection } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 
 const catalogDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
@@ -80,6 +80,7 @@ const SLICE_IDS = [
   'guava',
   'guice',
   'h2',
+  'hapi-fhir',
   'hashicorp-vault',
   'hibernate',
   'hibernate-validator',
@@ -142,6 +143,7 @@ const SLICE_IDS = [
   'podman',
   'postgresql',
   'protobuf-java',
+  'prowide-swift',
   'qase',
   'rabbitmq',
   'reflections',
@@ -219,6 +221,31 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   });
 });
 
+describe('real java catalog domain presets (plan 3l, R-P9)', () => {
+  const combosDir = join(catalogDir, '..', '..', 'harness', 'combos');
+
+  it('each equals its harness combo: the preset applied to the default selection with the combo JDK and structure', async () => {
+    const catalog = await loadCatalogFromDir(catalogDir);
+    const presets = catalog.presets ?? [];
+    expect(presets).toHaveLength(10);
+    for (const preset of presets) {
+      const combo = JSON.parse(readFileSync(join(combosDir, `${preset.harnessCombo}.json`), 'utf8'));
+      expect(combo.preset, preset.id).toBe(preset.id);
+      const base = defaultSelection(catalog, combo.project);
+      const start = applyRequiredDefaults(catalog, {
+        ...base,
+        structure: combo.structure,
+        choices: { ...base.choices, build: combo.choices.build },
+      });
+      const applied = applyPreset(catalog, start, preset.id).selection;
+      expect(applied.choices, preset.id).toEqual(combo.choices);
+      expect(validateSelection(catalog, { project: combo.project, structure: combo.structure, choices: combo.choices, preset: preset.id }), preset.id).toEqual([]);
+      const uk = [preset.title.uk, preset.summary.uk, ...preset.notes.map((n) => n.uk), ...preset.recommends.map((r) => r.reason.uk)];
+      expect(uk.join(' '), preset.id).not.toMatch(/\?\?/);
+    }
+  });
+});
+
 describe('real java catalog slice', () => {
   it('passes validateCatalog with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
@@ -226,7 +253,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 189 slice options', async () => {
+  it('contains exactly the 191 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -267,7 +294,7 @@ describe('real java catalog slice', () => {
       ['quality', 'multi', false],
       ['infrastructure', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.19');
+    expect(catalog.catalogVersion).toBe('2026.12.20');
     expect(catalog.language).toBe('java');
   });
 

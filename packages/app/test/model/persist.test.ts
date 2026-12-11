@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { initialState } from '../../src/model/state.ts';
+import { choosePreset, initialState } from '../../src/model/state.ts';
 import { load, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';
-import { smallCatalog } from './fixtures.ts';
+import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
   const m = new Map(Object.entries(initial));
@@ -88,5 +88,27 @@ describe('persist', () => {
     const loaded = loadState(smallCatalog, storage);
     expect(loaded?.state.selection.choices['build']).toEqual(['maven']);
     expect(loaded?.dropped).toEqual([]);
+  });
+});
+
+describe('persist: domain preset (plan 3l)', () => {
+  it('round-trips the domain and the options it added', () => {
+    const storage = fakeStorage();
+    const state = choosePreset(presetCatalog, initialState(presetCatalog), 'shop').state;
+    save(state, storage);
+    expect(load(presetCatalog, storage)).toEqual(state);
+  });
+
+  it('keeps only preset-added ids that are still selected, and none without a domain', () => {
+    const state = choosePreset(presetCatalog, initialState(presetCatalog), 'shop').state;
+    const tampered = { ...state, presetAdded: ['slf4j', 'log4j', 3] };
+    expect(load(presetCatalog, fakeStorage({ [STORAGE_KEY]: JSON.stringify(tampered) }))?.presetAdded).toEqual(['slf4j']);
+    const generic = { ...tampered, selection: { ...state.selection, preset: undefined } };
+    expect(load(presetCatalog, fakeStorage({ [STORAGE_KEY]: JSON.stringify(generic) }))?.presetAdded).toEqual([]);
+  });
+
+  it('state saved before plan 3l (no presetAdded) loads as Generic', () => {
+    const { presetAdded: _p, ...old } = initialState(presetCatalog);
+    expect(load(presetCatalog, fakeStorage({ [STORAGE_KEY]: JSON.stringify(old) }))?.presetAdded).toEqual([]);
   });
 });

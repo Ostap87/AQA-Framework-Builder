@@ -19,6 +19,14 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
+- **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes
+  nothing) or one of ten domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
+  Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech). A domain pre-selects the
+  options recommended for it, marks each recommendation with a 💡 badge and its reason, and adds "Domain notes" to the
+  generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
+  chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
+  domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
+  preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
@@ -89,8 +97,10 @@ What the generated project can use:
   process: WireMock stubs for GraphQL and SOAP, an in-process gRPC server, a generated WebSocket echo server, Kafka's
   `MockProducer`/`MockConsumer`; the Kafka and RabbitMQ broker tests use Testcontainers (tag/group `docker`, run
   with `-Pdocker`, skipped without Docker). gRPC and Protocol Buffers exclude the Google Cloud option. MQTT is in the
-  Hardware / QAT step. Spring GraphQL/WS/Kafka, Apache CXF, Confluent serializers and the WireMock gRPC extension are
-  not offered.
+  Hardware / QAT step. Industry standards: HAPI FHIR 9.0.0 (FHIR R4 resources: parse and encode, no REST client or
+  validator) and Prowide Core SRU2025-10.3.20 (SWIFT MT messages), each with an offline smoke test. Spring
+  GraphQL/WS/Kafka, Apache CXF, Confluent serializers, the WireMock gRPC extension, jPOS (ISO 8583, AGPL-3.0), dcm4che
+  (DICOM) and ISO 20022 are not offered.
 - **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
   (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
   HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
@@ -321,6 +331,9 @@ Assertions, logging, reports and retries combos include `assertions-truth-junit6
 `chaintest-testng-multi`, `retry-pioneer-playwright-junit5-single`, `retry-testng-playwright-single`,
 `retry-surefire-playwright-junit6-multi`, `retry-surefire-testng-single` and `retry-surefire-cucumber-junit6-single`.
 
+Domain preset combos `preset-<id>` (one per preset, for example `preset-medical`, `preset-finance`, `preset-telecom`)
+equal the preset applied to the default selection with the combo's Java version and structure (a CLI test checks this);
+`industry-testng-single` and `industry-junit5-multi` cover HAPI FHIR and Prowide Core.
 `"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
 must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs
 `test -Pdocker -Denv=dev`, which must execute at least one test. Without the variable it prints

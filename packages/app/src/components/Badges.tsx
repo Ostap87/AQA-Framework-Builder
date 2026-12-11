@@ -7,19 +7,35 @@ interface BadgeSpec {
   kind: string;
   icon: string;
   key: UiKey;
+  vars?: Record<string, string>;
   note?: string;
 }
 
 /**
- * Badges for an option: default, paid / freemium, deprecated (+ note), restrictive license (+ note), stale facts (+ age).
+ * Badges for an option: default, recommended for the domain (💡, plan 3l), paid / freemium, deprecated (+ note),
+ * restrictive license (+ note), stale facts (+ age).
  * Each badge is `role="img"` with a full text name in the active language, and shows its short
  * label next to the icon so meaning never depends on the icon alone.
  */
-export function Badges({ option, warnings = [], stale }: { option: Option; warnings?: I18n[]; stale?: { date: string; days: number } }) {
+export function Badges({
+  option,
+  warnings = [],
+  stale,
+  recommendedFor,
+}: {
+  option: Option;
+  warnings?: I18n[];
+  stale?: { date: string; days: number };
+  /** The title of the chosen domain when it recommends this option. */
+  recommendedFor?: string;
+}) {
   const t = useT();
   const lang = useContext(LangContext);
   const badges: BadgeSpec[] = [];
   if (option.default === true) badges.push({ kind: 'default', icon: '⭐', key: 'badge.default' });
+  if (recommendedFor !== undefined) {
+    badges.push({ kind: 'recommended', icon: '💡', key: 'badge.recommended', vars: { domain: recommendedFor } });
+  }
   if (option.pricing.model === 'paid') badges.push({ kind: 'paid', icon: '💲', key: 'badge.paid' });
   if (option.pricing.model === 'freemium') badges.push({ kind: 'freemium', icon: '🆓💲', key: 'badge.freemium' });
   if (option.status === 'deprecated') {
@@ -48,7 +64,7 @@ export function Badges({ option, warnings = [], stale }: { option: Option; warni
 
 function BadgeView({ spec }: { spec: BadgeSpec }) {
   const t = useT();
-  const label = t(spec.key);
+  const label = t(spec.key, spec.vars);
   const name = spec.note ? `${label}: ${spec.note}` : label;
   return (
     <span className={`badge badge-${spec.kind}`} role="img" aria-label={name}>

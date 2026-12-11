@@ -126,6 +126,45 @@ describe('fb generate (run)', () => {
     expect(c.err()).toContain('[PROJECT_INVALID] project.name: Project name must not be empty.');
   });
 
+  it('keeps the preset key of a file as a label: Domain notes, no extra options (plan 3l)', async () => {
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    const file = join(tmp, 'labelled.json');
+    writeFileSync(file, JSON.stringify({ ...defaultSelection(catalog, project), preset: 'finance' }));
+    const out = join(tmp, 'out-labelled');
+    const c = capture();
+    expect(await run(['generate', '--selection', file, '--out', out], c.io)).toBe(0);
+    expect(readFileSync(join(out, 'demo-tests', 'README.md'), 'utf8')).toContain('## Domain notes: Finance / Banking / FinTech');
+    const stamp = JSON.parse(readFileSync(join(out, 'demo-tests', 'framework-builder.json'), 'utf8'));
+    expect(stamp.selection.preset).toBe('finance');
+    expect(stamp.selection.choices.protocols ?? []).not.toContain('prowide-swift');
+  });
+
+  it('--preset applies the domain recommendations to the selection (plan 3l)', async () => {
+    const out = join(tmp, 'out-preset');
+    const c = capture();
+    expect(await run(['generate', '--selection', selectionFile, '--out', out, '--preset', 'finance'], c.io)).toBe(0);
+    expect(c.err()).toBe('');
+    const stamp = JSON.parse(readFileSync(join(out, 'demo-tests', 'framework-builder.json'), 'utf8'));
+    expect(stamp.selection.preset).toBe('finance');
+    expect(stamp.selection.choices.protocols).toContain('prowide-swift');
+    expect(Object.values<string[]>(stamp.selection.choices).flat()).not.toContain('hashicorp-vault');
+    expect(existsSync(join(out, 'demo-tests', 'src/main/java/com/example/demo/swift/SwiftMessages.java'))).toBe(true);
+  });
+
+  it('exits 2 for an unknown preset, given by flag or in the file (plan 3l)', async () => {
+    const byFlag = capture();
+    expect(await run(['generate', '--selection', selectionFile, '--out', join(tmp, 'out-np1'), '--preset', 'nope'], byFlag.io)).toBe(2);
+    expect(byFlag.err()).toContain('Unknown domain preset "nope".');
+    const catalog = await loadCatalogFromDir(join(REPO, 'catalog', 'java'));
+    const file = join(tmp, 'unknown-preset.json');
+    writeFileSync(file, JSON.stringify({ ...defaultSelection(catalog, project), preset: 'nope' }));
+    const inFile = capture();
+    expect(await run(['generate', '--selection', file, '--out', join(tmp, 'out-np2')], inFile.io)).toBe(2);
+    expect(inFile.err()).toContain('[UNKNOWN_PRESET] preset');
+    expect(existsSync(join(tmp, 'out-np1'))).toBe(false);
+    expect(existsSync(join(tmp, 'out-np2'))).toBe(false);
+  });
+
   it('exits 64 with usage on missing flags or unknown command', async () => {
     const cases = [['generate', '--out', 'x'], ['generate', '--selection', 'x'], ['bogus'], []];
     for (const argv of cases) {

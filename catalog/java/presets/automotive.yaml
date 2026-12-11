@@ -1,0 +1,45 @@
+id: automotive
+order: 5
+title:
+  en: Automotive
+  uk: Автомобільна галузь
+summary:
+  en: >-
+    Connected-car services, in-vehicle infotainment and companion apps: Android Automotive UI, telemetry over MQTT and
+    Kafka, and backend APIs.
+  uk: >-
+    Сервіси підключених автомобілів, бортові інформаційно-розважальні системи й застосунки-компаньйони: UI Android
+    Automotive, телеметрія через MQTT і Kafka та бекенд-API.
+notes:
+  - en: >-
+      ⚠ In-vehicle networks (CAN, LIN, FlexRay, SOME/IP, AUTOSAR) are tested with hardware-in-the-loop rigs and
+      vendor tools (Vector CANoe, dSPACE, Python python-can), not from Java on a CI agent. This framework covers the
+      connected services around the vehicle.
+    uk: >-
+      ⚠ Бортові мережі (CAN, LIN, FlexRay, SOME/IP, AUTOSAR) тестують на стендах hardware-in-the-loop і інструментами
+      виробників (Vector CANoe, dSPACE, Python python-can), а не з Java на CI-агенті. Цей фреймворк покриває
+      підключені сервіси навколо автомобіля.
+  - en: >-
+      Android Automotive OS (AAOS) is automated with Appium UiAutomator2 on an AAOS emulator image. Functional safety (ISO
+      26262) and cybersecurity (ISO/SAE 21434, UN R155) need traceable test evidence.
+    uk: >-
+      Android Automotive OS (AAOS) автоматизується через Appium UiAutomator2 на образі емулятора AAOS. Функційна
+      безпека (ISO 26262) і кібербезпека (ISO/SAE 21434, UN R155) потребують відстежуваних доказів тестування.
+recommends:
+  - option: appium-android
+    reason:
+      en: Android Automotive infotainment and the companion app.
+      uk: Інформаційно-розважальна система Android Automotive і застосунок-компаньйон.
+  - option: mqtt-hivemq
+    reason:
+      en: Vehicles report telemetry and receive commands over MQTT.
+      uk: Автомобілі надсилають телеметрію й отримують команди через MQTT.
+  - option: kafka-clients
+    reason:
+      en: Fleet telemetry is processed in Kafka streams.
+      uk: Телеметрія автопарку обробляється в потоках Kafka.
+  - option: rest-assured
+    reason:
+      en: Remote commands, charging and user accounts are backend APIs.
+      uk: Віддалені команди, зарядка й облікові записи — це бекенд-API.
+harnessCombo: preset-automotive

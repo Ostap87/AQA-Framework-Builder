@@ -16,6 +16,8 @@ export interface CatalogSchemas {
   step: object;
   /** Checks `catalog.starters` when given. */
   starter?: object;
+  /** Checks `catalog.presets` when given (plan 3l). */
+  preset?: object;
   /** Checks `catalog.metrics` when given. */
   metrics?: object;
   /** Checks `catalog.buildTime` when given. */
@@ -75,6 +77,16 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       if (!checkStarter(starter as unknown)) {
         for (const e of checkStarter.errors ?? []) {
           issues.push({ message: `starter ${starter?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+        }
+      }
+    }
+  }
+  if (schemas.preset !== undefined) {
+    const checkPreset = ajv.compile(schemas.preset);
+    for (const preset of catalog.presets ?? []) {
+      if (!checkPreset(preset as unknown)) {
+        for (const e of checkPreset.errors ?? []) {
+          issues.push({ message: `preset ${preset?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
         }
       }
     }
@@ -232,6 +244,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           issues.push({ optionId: id, message: `starter ${starter.id}: option '${id}' belongs to step '${option.step}', not '${stepId}'` });
         }
       }
+    }
+  }
+
+  // 4b. Domain presets (plan 3l): unique ids, every recommendation a catalog option, recommended once.
+  const presetIds = new Set<string>();
+  for (const preset of catalog.presets ?? []) {
+    if (presetIds.has(preset.id)) issues.push({ message: `Duplicate preset id '${preset.id}'` });
+    presetIds.add(preset.id);
+    const recommended = new Set<OptionId>();
+    for (const { option: id } of preset.recommends ?? []) {
+      if (!optionIds.has(id)) issues.push({ message: `preset ${preset.id}: unknown option '${id}'` });
+      else if (recommended.has(id)) issues.push({ optionId: id, message: `preset ${preset.id}: option '${id}' is recommended twice` });
+      recommended.add(id);
     }
   }
 

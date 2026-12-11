@@ -648,12 +648,12 @@ test('the Hardware QAT starter builds a ZIP that is byte-identical to the CLI ou
   expect(zipTexts(uiBytes, 'ModbusSimulatorTest.java')).toContain('@Tag("smoke")');
 });
 
-test('the Other protocols step: ten options in six groups, gRPC brings Protobuf and excludes Google Cloud, the Summary lists Kafka', async ({ page }) => {
+test('the Other protocols step: twelve options in seven groups, gRPC brings Protobuf and excludes Google Cloud, the Summary lists Kafka', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Other protocols').click();
   await expect(stepHeading(page)).toHaveText('Other protocols');
-  await expect(page.locator('main .cards .card')).toHaveCount(10);
-  await expect(page.locator('main h3')).toHaveText(['GraphQL', 'gRPC', 'Message formats', 'SOAP', 'WebSocket', 'Message brokers']);
+  await expect(page.locator('main .cards .card')).toHaveCount(12);
+  await expect(page.locator('main h3')).toHaveText(['GraphQL', 'gRPC', 'Message formats', 'SOAP', 'WebSocket', 'Message brokers', 'Industry standards']);
   await expect(page.getByRole('checkbox', { name: /gRPC \(grpc-java\)/ })).not.toBeChecked();
 
   await page.locator('label.card-label', { hasText: 'gRPC (grpc-java)' }).click();
@@ -767,6 +767,38 @@ test('the Web with containers and infrastructure starter builds a ZIP that is by
   for (const service of ['selenium-hub:', 'keycloak:', 'vault:']) expect(compose).toContain(service);
   expect(zipTexts(uiBytes, 'Dockerfile')).toContain('FROM selenium/standalone-chrome:');
   expect(zipTexts(uiBytes, 'AuthClient.java')).toContain('class AuthClient');
+});
+
+test('a domain pre-selects its recommendations with a 💡 badge, adds Domain notes to the README, and Generic withdraws them', async ({ page }) => {
+  await openApp(page);
+  const domain = page.getByRole('region', { name: 'Domain' });
+  const select = domain.getByRole('combobox', { name: 'Domain of the system under test' });
+  await expect(select).toHaveValue('');
+  await select.selectOption({ label: 'Finance / Banking / FinTech' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Finance / Banking / FinTech');
+  await expect(page.getByRole('status').first()).toContainText('Prowide Core (SWIFT MT)');
+  await expect(domain).toContainText('SWIFT');
+
+  await navButton(page, 'Other protocols').click();
+  await expect(page.getByRole('checkbox', { name: /Prowide Core \(SWIFT MT\)/ })).toBeChecked();
+  await expect(page.getByRole('img', { name: 'Recommended for Finance / Banking / FinTech' })).toHaveCount(1);
+  await navButton(page, 'Project').click();
+  await expect(page.locator('.summary-domain')).toContainText('Finance / Banking / FinTech');
+  await expect(summaryRow(page, 'Prowide Core (SWIFT MT)')).toContainText('com.prowidesoftware:pw-swift-core:SRU2025-10.3.20');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('finance');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'README.md')).toContain('## Domain notes: Finance / Banking / FinTech');
+  expect(zipTexts(uiBytes, 'SwiftProtocolTest.java')).toContain('@Tag("smoke")');
+
+  await navButton(page, STEP_TITLES[0]!).click();
+  await select.selectOption({ value: '' });
+  await expect(page.getByRole('status').first()).toContainText('Generic: no domain.');
+  await navButton(page, 'Other protocols').click();
+  await expect(page.getByRole('checkbox', { name: /Prowide Core \(SWIFT MT\)/ })).not.toBeChecked();
+  await expect(page.getByRole('img', { name: /^Recommended for/ })).toHaveCount(0);
 });
 
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);

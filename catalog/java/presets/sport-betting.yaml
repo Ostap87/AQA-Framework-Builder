@@ -1,0 +1,47 @@
+id: sport-betting
+order: 6
+title:
+  en: Sport / Betting
+  uk: Спорт / ставки
+summary:
+  en: >-
+    Live scores, odds and bet placement: real-time feeds over WebSocket and Kafka, eventual consistency and traffic peaks
+    around big events.
+  uk: >-
+    Live-результати, коефіцієнти й приймання ставок: потоки реального часу через WebSocket і Kafka, кінцева
+    узгодженість і пікове навантаження під час великих подій.
+notes:
+  - en: >-
+      Odds and scores change asynchronously: wait for a condition (Awaitility) instead of sleeping, and freeze feed data
+      with recorded messages so a test does not depend on a live match.
+    uk: >-
+      Коефіцієнти й рахунки змінюються асинхронно: чекайте на умову (Awaitility) замість пауз і фіксуйте дані потоку
+      записаними повідомленнями, щоб тест не залежав від живого матчу.
+  - en: >-
+      Gambling is licensed per market: responsible-gambling limits, age and location checks (KYC, geofencing) need their
+      own test cases with synthetic customers.
+    uk: >-
+      Азартні ігри ліцензуються окремо для кожного ринку: ліміти відповідальної гри, перевірки віку й розташування (KYC,
+      геофенсинг) потребують окремих тестів із синтетичними клієнтами.
+recommends:
+  - option: websocket-okhttp
+    reason:
+      en: Live odds and scores are pushed to clients over WebSocket.
+      uk: Live-коефіцієнти й рахунки надходять клієнтам через WebSocket.
+  - option: kafka-clients
+    reason:
+      en: Feeds, bets and settlements flow through Kafka topics.
+      uk: Потоки даних, ставки й розрахунки проходять через топіки Kafka.
+  - option: gatling
+    reason:
+      en: Traffic spikes at kick-off and at goals must not break bet placement.
+      uk: Піки трафіку на початку матчу й після голів не мають ламати приймання ставок.
+  - option: awaitility
+    reason:
+      en: Assert eventually-consistent odds and settlement without sleeps.
+      uk: Перевірка кінцево узгоджених коефіцієнтів і розрахунків без пауз.
+  - option: rest-assured
+    reason:
+      en: Accounts, wallets and bet history are HTTP APIs.
+      uk: Облікові записи, гаманці й історія ставок — це HTTP API.
+harnessCombo: preset-sport-betting

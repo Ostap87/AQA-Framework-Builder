@@ -1,0 +1,72 @@
+id: prowide-swift
+step: protocols
+group: industry
+name: Prowide Core (SWIFT MT)
+summary:
+  en: >-
+    Recommended for banking and payments. Prowide Core SRU2025-10.3.20 builds and parses SWIFT MT messages: a
+    SwiftMessages helper for MT103 customer transfers and a smoke test that writes an MT103, parses it back and checks
+    its fields.
+  uk: >-
+    Рекомендовано для банківських продуктів і платежів. Prowide Core SRU2025-10.3.20 будує й розбирає повідомлення
+    SWIFT MT: помічник SwiftMessages для клієнтських переказів MT103 і smoke-тест, що пише MT103, розбирає його назад і
+    перевіряє поля.
+details:
+  en: >-
+    Why chosen: Prowide Core is the open-source (Apache-2.0) Java model of the SWIFT MT standard, updated for each yearly
+    standards release (SRU); tests use it to create input messages for a payment system and to check the messages it
+    sends, field by field, instead of comparing FIN text. What is generated: SwiftMessages (an MT103 builder with
+    reference, BICs, value date, currency, amount, ordering customer and beneficiary; FIN text parsing) and
+    SwiftProtocolTest (writes an MT103, parses it back, checks fields 20, 32A and the sender BIC, and that a UETR is
+    added). When not: the product exchanges ISO 20022 (MX) messages only (Prowide ISO 20022 is a separate library, not
+    offered yet), or card payments over ISO 8583 (jPOS is AGPL-3.0, not offered; see the Finance domain notes). Use test
+    BICs and fictitious accounts only.
+  uk: >-
+    Чому обирають: Prowide Core — відкрита (Apache-2.0) Java-модель стандарту SWIFT MT, що оновлюється до кожного
+    щорічного релізу стандартів (SRU); тести створюють нею вхідні повідомлення для платіжної системи й перевіряють
+    повідомлення, які вона надсилає, поле за полем, а не порівнянням тексту FIN. Що генерується: SwiftMessages (побудова
+    MT103 з референсом, BIC, датою валютування, валютою, сумою, платником і отримувачем; розбір тексту FIN) і
+    SwiftProtocolTest (пише MT103, розбирає назад, перевіряє поля 20, 32A, BIC відправника й те, що додано UETR). Коли не
+    підходить: продукт обмінюється лише повідомленнями ISO 20022 (MX) (Prowide ISO 20022 — окрема бібліотека, поки не
+    пропонується) або картковими платежами ISO 8583 (jPOS має ліцензію AGPL-3.0 і не пропонується; див. нотатки домену
+    Finance). Використовуйте лише тестові BIC і вигадані рахунки.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: SRU2025-10.3.20
+    artifacts:
+      - groupId: com.prowidesoftware
+        artifactId: pw-swift-core
+        scope: compile
+      # Prowide asks for older commons-lang3, commons-text and Gson releases; the catalog's pins (written once).
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: org.apache.commons
+        artifactId: commons-text
+        version: 1.15.0
+        scope: compile
+        managedOnly: true
+      - groupId: com.google.code.gson
+        artifactId: gson
+        version: 2.15.0
+        scope: compile
+        managedOnly: true
+templates:
+  - protocols-swift
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/prowidesoftware/pw-swift-core/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/prowidesoftware/pw-swift-core/SRU2025-10.3.20/pw-swift-core-SRU2025-10.3.20.pom
+  - https://github.com/prowide/prowide-core/blob/main/LICENSE
+  - https://dev.prowidesoftware.com/SRU2025/open-source/core/
+docsUrl: https://dev.prowidesoftware.com/SRU2025/open-source/core/
+githubRepo: prowide/prowide-core

@@ -1,6 +1,6 @@
 import { useContext, useId } from 'react';
 import { staleness } from '@fb/engine';
-import type { Option, OptionState, StepId } from '@fb/engine';
+import type { I18n, Option, OptionState, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
@@ -16,6 +16,8 @@ export interface OptionCardProps {
   onGoToStep: (stepId: StepId) => void;
   stepTitle: (stepId: StepId) => string;
   optionName: (optionId: string) => string;
+  /** Set when the chosen domain preset recommends this option (plan 3l): the domain title and the reason. */
+  recommendation?: { domain: string; reason: I18n } | undefined;
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
@@ -27,7 +29,7 @@ const isSafeUrl = (url: string | undefined): url is string => url !== undefined 
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -35,6 +37,7 @@ export function OptionCard(props: OptionCardProps) {
   const id = useId();
   const summaryId = `${id}-summary`;
   const reasonsId = `${id}-reasons`;
+  const recommendationId = `${id}-recommendation`;
   const unavailable = state.state === 'disabled';
   // A selected option that became unavailable stays operable so the user can remove it.
   const locked = unavailable && !selected;
@@ -53,14 +56,27 @@ export function OptionCard(props: OptionCardProps) {
           checked={selected}
           disabled={locked}
           onChange={onToggle}
-          aria-describedby={unavailable ? `${summaryId} ${reasonsId}` : summaryId}
+          aria-describedby={[summaryId, recommendation !== undefined ? recommendationId : '', unavailable ? reasonsId : '']
+            .filter(Boolean)
+            .join(' ')}
         />
         <span className="card-name">{option.name}</span>
-        <Badges option={option} warnings={state.warnings} stale={age.stale ? { date: option.verifiedAt, days: age.ageDays } : undefined} />
+        <Badges
+          option={option}
+          warnings={state.warnings}
+          stale={age.stale ? { date: option.verifiedAt, days: age.ageDays } : undefined}
+          recommendedFor={recommendation?.domain}
+        />
       </label>
       <p className="card-summary" id={summaryId}>
         {option.summary[lang]}
       </p>
+      {recommendation !== undefined && (
+        <p className="card-recommendation" id={recommendationId}>
+          <span aria-hidden="true">💡 </span>
+          {t('option.recommendedFor', { domain: recommendation.domain })} {recommendation.reason[lang]}
+        </p>
+      )}
       {state.state === 'disabled' && (
         <div className="card-reasons" id={reasonsId}>
           <p className="card-reasons-title">{t('option.unavailable')}</p>

@@ -79,11 +79,13 @@ const ALL = [
   'playwright-websocket',
   'kafka-clients',
   'rabbitmq',
+  'hapi-fhir',
+  'prowide-swift',
 ];
 const NO_UI = ALL.filter((id) => id !== 'playwright-websocket');
 
 describe('Other protocols step (plan 3i)', () => {
-  it('is an optional multi-select step between API and Database with ten options, none by default', () => {
+  it('is an optional multi-select step between API and Database with twelve options, none by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(steps.slice(6, 9)).toEqual(['api', 'protocols', 'db']);
     expect(catalog.steps.find((s) => s.id === 'protocols')).toMatchObject({ select: 'multi', required: false, order: 8 });
@@ -114,6 +116,8 @@ describe('Other protocols step (plan 3i)', () => {
       'websocket/TyrusWsClient',
       'messaging/KafkaClients',
       'messaging/RabbitMqClient',
+      'fhir/FhirResources',
+      'swift/SwiftMessages',
     ]) {
       expect(tree.has(`${lib}/${name}.java`), name).toBe(true);
     }
@@ -131,7 +135,7 @@ describe('Other protocols step (plan 3i)', () => {
     expect(protocolTests.sort()).toEqual([
       'api-tests',
       'api-tests',
-      ...Array<string>(7).fill('protocols-tests'),
+      ...Array<string>(9).fill('protocols-tests'),
       'ui-tests',
     ]);
     expect(tree.has(`${tests}/java/com/example/demo/tests/protocols/docker/KafkaContainerTest.java`)).toBe(true);
@@ -207,6 +211,27 @@ describe('Other protocols step (plan 3i)', () => {
     const tree = treeOf('multi', {});
     expect([...tree.keys()].filter((p) => /protocols|grpc|messaging|websocket|\.proto$|\.avsc$/.test(p))).toEqual([]);
     expect(text(tree, 'README.md')).not.toContain('## Other protocols and formats');
+  });
+
+  it('HAPI FHIR and Prowide SWIFT (plan 3l): offline helpers and tests, no HAPI BOM import', () => {
+    const tree = treeOf('single', { protocols: ['hapi-fhir', 'prowide-swift'] });
+    expect(text(tree, `${MAIN}/fhir/FhirResources.java`)).toContain('FhirContext.forR4');
+    expect(text(tree, `${MAIN}/swift/SwiftMessages.java`)).toContain('MT103');
+    expect(tree.has(`${TEST}/tests/protocols/FhirProtocolTest.java`)).toBe(true);
+    expect(tree.has(`${TEST}/tests/protocols/SwiftProtocolTest.java`)).toBe(true);
+    expect(tree.has('src/test/resources/fhir/patient-bundle.json')).toBe(true);
+    const pom = text(tree, 'pom.xml');
+    expect(pom).toContain('<artifactId>hapi-fhir-structures-r4</artifactId>');
+    expect(pom).toContain('<artifactId>pw-swift-core</artifactId>');
+    expect(pom).not.toContain('<artifactId>hapi-fhir-bom</artifactId>');
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('| `fhir` | HL7 FHIR R4 (HAPI FHIR) |');
+    expect(readme).toContain('| `swift` | SWIFT MT (Prowide Core) |');
+    expect(readme).toContain('the FHIR and SWIFT tests only parse and write messages');
+    const bare = treeOf('single', { protocols: ['hapi-fhir', 'prowide-swift'] }, false);
+    expect(bare.has(`${MAIN}/fhir/FhirResources.java`)).toBe(true);
+    expect(bare.has('src/test/resources/fhir/patient-bundle.json')).toBe(true);
+    expect([...bare.keys()].filter((p) => /ProtocolTest/.test(p))).toEqual([]);
   });
 
   it('README describes the chosen protocols and what runs in CI', () => {

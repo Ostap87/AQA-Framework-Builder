@@ -1,0 +1,52 @@
+id: edtech
+order: 10
+title:
+  en: EdTech
+  uk: Освітні технології (EdTech)
+summary:
+  en: >-
+    Learning platforms, LMS and online exams: accessibility for every learner, peaks at deadlines and exam start, and
+    single sign-on with schools.
+  uk: >-
+    Освітні платформи, LMS та онлайн-іспити: доступність для кожного учня, піки навантаження перед дедлайнами й на
+    початку іспитів та єдиний вхід зі шкільними системами.
+notes:
+  - en: >-
+      Education platforms are often legally required to meet WCAG 2.1/2.2 AA (Section 508, the European Accessibility
+      Act); automated axe checks find only part of the issues, so plan manual screen-reader checks too.
+    uk: >-
+      Освітні платформи часто зобов'язані за законом відповідати WCAG 2.1/2.2 AA (Section 508, European Accessibility
+      Act); автоматичні перевірки axe знаходять лише частину проблем, тож плануйте й ручні перевірки зі зчитувачем
+      екрана.
+  - en: >-
+      LMS integrations use LTI 1.3 (OAuth 2.0 with signed JWTs) and learning records use xAPI; children's data falls
+      under COPPA, FERPA and GDPR, so use synthetic learners only.
+    uk: >-
+      Інтеграції з LMS використовують LTI 1.3 (OAuth 2.0 з підписаними JWT), а записи навчання — xAPI; дані дітей
+      підпадають під COPPA, FERPA і GDPR, тож використовуйте лише синтетичних учнів.
+recommends:
+  - option: axe-playwright
+    reason:
+      en: Learning content must be accessible to every learner (WCAG 2.2).
+      uk: Навчальний контент має бути доступним кожному учню (WCAG 2.2).
+  - option: axe-selenium
+    reason:
+      en: Learning content must be accessible to every learner (WCAG 2.2).
+      uk: Навчальний контент має бути доступним кожному учню (WCAG 2.2).
+  - option: gatling
+    reason:
+      en: Exams and deadlines start for everyone at once.
+      uk: Іспити й дедлайни починаються для всіх одночасно.
+  - option: rest-assured
+    reason:
+      en: Courses, grades and LMS integrations are HTTP APIs.
+      uk: Курси, оцінки й інтеграції з LMS — це HTTP API.
+  - option: nimbus-jose-jwt
+    reason:
+      en: LTI 1.3 launches are signed JWTs.
+      uk: Запуски LTI 1.3 — це підписані JWT.
+  - option: visual-comparator
+    reason:
+      en: Course pages and quizzes must render the same in every browser.
+      uk: Сторінки курсів і тести мають однаково відображатися в кожному браузері.
+harnessCombo: preset-edtech

@@ -51,7 +51,11 @@ export function loadState(
   const stepIndex = typeof idx === 'number' && Number.isFinite(idx) ? Math.min(Math.max(Math.trunc(idx), 0), catalog.steps.length) : 0;
   const t = isRecord(parsed['touched']) ? parsed['touched'] : {};
   const touched = { artifactId: t['artifactId'] === true, basePackage: t['basePackage'] === true };
-  return { state: { selection, lang, stepIndex, touched }, dropped };
+  // Only ids still selected under a domain count as preset-added; state saved before plan 3l has none.
+  const chosen = new Set(Object.values(selection.choices).flat());
+  const rawAdded = selection.preset !== undefined && Array.isArray(parsed['presetAdded']) ? parsed['presetAdded'] : [];
+  const presetAdded = rawAdded.filter((id): id is string => typeof id === 'string' && chosen.has(id));
+  return { state: { selection, lang, stepIndex, touched, presetAdded }, dropped };
 }
 
 /** The saved state, or `null` when nothing usable is stored (missing, invalid JSON, wrong shape). */

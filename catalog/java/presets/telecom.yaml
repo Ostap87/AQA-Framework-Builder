@@ -1,0 +1,51 @@
+id: telecom
+order: 8
+title:
+  en: Telecom
+  uk: Телеком
+summary:
+  en: >-
+    Operator and network platforms: OSS/BSS, provisioning and network-management services over gRPC, Kafka event streams
+    and SNMP-managed equipment.
+  uk: >-
+    Платформи операторів і мереж: OSS/BSS, сервіси провізіонінгу й керування мережею через gRPC, потоки подій Kafka й
+    обладнання з керуванням через SNMP.
+notes:
+  - en: >-
+      Signalling protocols (SIP, Diameter, SS7) are not offered: they need dedicated simulators (SIPp, seagull) or the
+      vendor's test tools. TM Forum Open APIs (TMF6xx) are ordinary REST APIs.
+    uk: >-
+      Сигнальні протоколи (SIP, Diameter, SS7) не пропонуються: для них потрібні спеціальні симулятори (SIPp, seagull)
+      або інструменти виробника. TM Forum Open API (TMF6xx) — звичайні REST API.
+  - en: >-
+      Network elements expose SNMP and, increasingly, gNMI/NETCONF; the SNMP4J option includes an in-process agent so
+      tests run without equipment.
+    uk: >-
+      Мережеві елементи надають SNMP і дедалі частіше gNMI/NETCONF; опція SNMP4J містить вбудований агент, тож тести
+      працюють без обладнання.
+recommends:
+  - option: grpc-java
+    reason:
+      en: Network automation and 5G core services use gRPC.
+      uk: Автоматизація мережі й сервіси ядра 5G використовують gRPC.
+  - option: protobuf-java
+    reason:
+      en: Protobuf messages for gRPC and streaming telemetry.
+      uk: Повідомлення Protobuf для gRPC і потокової телеметрії.
+  - option: kafka-clients
+    reason:
+      en: Usage records (CDRs) and network events flow through Kafka.
+      uk: Записи про використання (CDR) і мережеві події проходять через Kafka.
+  - option: snmp-snmp4j
+    reason:
+      en: Network equipment is monitored and configured over SNMP.
+      uk: Мережеве обладнання моніториться й налаштовується через SNMP.
+  - option: gatling
+    reason:
+      en: Provisioning and charging must keep up with subscriber peaks.
+      uk: Провізіонінг і тарифікація мають витримувати піки абонентів.
+  - option: rest-assured
+    reason:
+      en: BSS and TM Forum Open APIs are REST.
+      uk: BSS і TM Forum Open API — це REST.
+harnessCombo: preset-telecom

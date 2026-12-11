@@ -43,3 +43,31 @@ export const smallCatalog: Catalog = {
     option('log4j', 'logging'),
   ],
 };
+
+/** `smallCatalog` with two domain presets (plan 3l): `shop` recommends Playwright and SLF4J, `bank` Log4j. */
+export const presetCatalog: Catalog = {
+  ...smallCatalog,
+  presets: [
+    {
+      id: 'shop',
+      order: 1,
+      title: text('Shop'),
+      summary: text('Shop summary'),
+      notes: [text('Shop note')],
+      recommends: [
+        { option: 'playwright', reason: text('Shop UI') },
+        { option: 'slf4j', reason: text('Shop logs') },
+      ],
+      harnessCombo: 'shop',
+    },
+    {
+      id: 'bank',
+      order: 2,
+      title: text('Bank'),
+      summary: text('Bank summary'),
+      notes: [],
+      recommends: [{ option: 'log4j', reason: text('Bank logs') }],
+      harnessCombo: 'bank',
+    },
+  ],
+};

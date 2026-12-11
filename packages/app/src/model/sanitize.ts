@@ -4,7 +4,10 @@ import { cloneDefaultProject } from './state.ts';
 
 export interface Sanitized {
   selection: Selection;
-  /** What was dropped or replaced: `step/option` for choices, `project/<field>`, `structure`, `moduleRenames/<name>`. */
+  /**
+   * What was dropped or replaced: `step/option` for choices, `project/<field>`, `structure`, `moduleRenames/<name>`,
+   * `preset/<id>` for an unknown domain preset (`preset` when it is not a string).
+   */
   dropped: string[];
 }
 
@@ -87,5 +90,10 @@ export function sanitize(catalog: Catalog, input: Selection): Sanitized {
   } else if (src['moduleRenames'] !== undefined) {
     dropped.push('moduleRenames');
   }
+  // The domain is a label (plan 3l): a known id is kept as is, an unknown one falls back to Generic.
+  const preset = src['preset'];
+  if (typeof preset === 'string' && (catalog.presets ?? []).some((p) => p.id === preset)) selection.preset = preset;
+  else if (typeof preset === 'string') dropped.push(`preset/${preset}`);
+  else if (preset !== undefined) dropped.push('preset');
   return { selection, dropped };
 }

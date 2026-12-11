@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Catalog, Option, Starter, Step } from '../src/types.ts';
+import type { Catalog, Option, Preset, Starter, Step } from '../src/types.ts';
 import { validateCatalog } from '../src/catalog-validate.ts';
 
 const schemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java', 'schema');
@@ -9,6 +9,7 @@ const schemas = {
   option: JSON.parse(readFileSync(join(schemaDir, 'option.schema.json'), 'utf8')) as object,
   step: JSON.parse(readFileSync(join(schemaDir, 'step.schema.json'), 'utf8')) as object,
   starter: JSON.parse(readFileSync(join(schemaDir, 'starter.schema.json'), 'utf8')) as object,
+  preset: JSON.parse(readFileSync(join(schemaDir, 'preset.schema.json'), 'utf8')) as object,
   metrics: JSON.parse(readFileSync(join(schemaDir, 'metrics.schema.json'), 'utf8')) as object,
   buildTime: JSON.parse(readFileSync(join(schemaDir, 'build-time.schema.json'), 'utf8')) as object,
 };
@@ -313,6 +314,47 @@ describe('validateCatalog', () => {
     it('checks the starter schema', () => {
       const bad = { ...starter(), structure: 'flat', extra: true } as unknown as Starter;
       expect(messages(catalog({ starters: [bad] }))).toMatch(/starter lean .*(structure|additional)/);
+    });
+  });
+
+  describe('domain presets (plan 3l)', () => {
+    const preset = (over: Partial<Preset> = {}): Preset => ({
+      id: 'medical',
+      order: 1,
+      title: i18n('Medical'),
+      summary: i18n('Healthcare'),
+      notes: [i18n('Never use real patient data.')],
+      recommends: [{ option: 'java-21', reason: i18n('LTS') }],
+      harnessCombo: 'preset-medical',
+      ...over,
+    });
+
+    it('accepts a preset whose recommendations are catalog options', () => {
+      expect(validateCatalog(catalog({ presets: [preset()] }), schemas)).toEqual([]);
+    });
+
+    it('reports a duplicate id, an unknown option and an option recommended twice', () => {
+      const c = catalog({
+        presets: [
+          preset(),
+          preset({
+            recommends: [
+              { option: 'ghost', reason: i18n('x') },
+              { option: 'java-21', reason: i18n('x') },
+              { option: 'java-21', reason: i18n('y'), preselect: false },
+            ],
+          }),
+        ],
+      });
+      const text = messages(c);
+      expect(text).toContain("Duplicate preset id 'medical'");
+      expect(text).toContain("preset medical: unknown option 'ghost'");
+      expect(text).toContain("preset medical: option 'java-21' is recommended twice");
+    });
+
+    it('checks the preset schema', () => {
+      const bad = { ...preset(), recommends: [{ option: 'java-21' }], extra: true } as unknown as Preset;
+      expect(messages(catalog({ presets: [bad] }))).toMatch(/preset medical .*(reason|additional)/);
     });
   });
 

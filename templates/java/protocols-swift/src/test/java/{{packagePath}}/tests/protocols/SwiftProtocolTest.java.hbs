@@ -1,0 +1,97 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.swift.SwiftMessages;
+import {{project.basePackage}}.swift.SwiftMessages.Transfer;
+import {{project.basePackage}}.tests.BaseTest;
+import com.prowidesoftware.swift.model.mt.mt1xx.MT103;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * SWIFT MT103 customer transfers with Prowide Core: a message built field by field, written as FIN text and parsed
+ * back. Test BICs and fictitious accounts only.
+ */
+{{#if has.testng}}
+public class SwiftProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("SWIFT MT103 messages")
+class SwiftProtocolTest extends BaseTest {
+{{/if}}
+
+    private static final Transfer TRANSFER = new Transfer(
+            "REF-0001",
+            "TESTDEFFXXXX",
+            "TESTUS33XXXX",
+            LocalDate.of(2026, 1, 15),
+            "EUR",
+            new BigDecimal("1234.56"),
+            "/DE00123456780000000000\nTEST ORDERING CUSTOMER",
+            "/US00987654321\nTEST BENEFICIARY");
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "writes an MT103 as FIN text and parses the same fields back")
+    public void roundTripsMt103() {
+{{else}}
+    @Test
+    @DisplayName("writes an MT103 as FIN text and parses the same fields back")
+    void roundTripsMt103() {
+{{/if}}
+        String fin = SwiftMessages.fin(SwiftMessages.mt103(TRANSFER));
+
+        MT103 back = SwiftMessages.parseMt103(fin);
+
+        assertTrue(fin.contains(":32A:260115EUR1234,56"), fin);
+{{#if has.testng}}
+        assertEquals(back.getField20().getValue(), "REF-0001");
+        assertEquals(back.getField32A().getCurrency(), "EUR");
+        assertEquals(back.getField32A().amount().compareTo(new BigDecimal("1234.56")), 0);
+        assertEquals(back.getSender(), "TESTDEFFXXXX");
+        assertEquals(back.getField71A().getValue(), "SHA");
+{{else}}
+        assertEquals("REF-0001", back.getField20().getValue());
+        assertEquals("EUR", back.getField32A().getCurrency());
+        assertEquals(0, new BigDecimal("1234.56").compareTo(back.getField32A().amount()));
+        assertEquals("TESTDEFFXXXX", back.getSender());
+        assertEquals("SHA", back.getField71A().getValue());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "adds the UETR that SWIFT gpi requires for tracking")
+    public void addsUetr() {
+{{else}}
+    @Test
+    @DisplayName("adds the UETR that SWIFT gpi requires for tracking")
+    void addsUetr() {
+{{/if}}
+        MT103 mt = SwiftMessages.parseMt103(SwiftMessages.fin(SwiftMessages.mt103(TRANSFER)));
+
+        String uetr = mt.getSwiftMessage().getUETR();
+
+        assertNotNull(uetr);
+        assertTrue(uetr.matches("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"), uetr);
+    }
+}
+{{/if}}
+{{/unless}}

@@ -1,0 +1,32 @@
+{
+  "resourceType": "Bundle",
+  "id": "example-patient-bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:5a6f2c0e-1d43-4b7e-9c1a-2f0d8e6b7a11",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "patient-1",
+        "identifier": [{ "system": "urn:example:mrn", "value": "MRN-0001" }],
+        "name": [{ "family": "Example", "given": ["Test"] }],
+        "gender": "female",
+        "birthDate": "1990-04-12"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7c1e9b52-6a3d-4f20-8e44-0b9d5c3a2f18",
+      "resource": {
+        "resourceType": "Observation",
+        "id": "heart-rate-1",
+        "status": "final",
+        "code": {
+          "coding": [{ "system": "http://loinc.org", "code": "8867-4", "display": "Heart rate" }]
+        },
+        "subject": { "reference": "urn:uuid:5a6f2c0e-1d43-4b7e-9c1a-2f0d8e6b7a11" },
+        "effectiveDateTime": "2026-01-15T09:30:00Z",
+        "valueQuantity": { "value": 72, "unit": "beats/minute", "system": "http://unitsofmeasure.org", "code": "/min" }
+      }
+    }
+  ]
+}

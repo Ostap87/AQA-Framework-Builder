@@ -1,0 +1,51 @@
+id: insurance
+order: 4
+title:
+  en: Insurance
+  uk: Страхування
+summary:
+  en: >-
+    Policy administration, quoting, claims and billing: large tables of tariff data, generated policy documents and SOAP
+    services next to newer REST APIs.
+  uk: >-
+    Адміністрування полісів, розрахунок вартості, страхові випадки й білінг: великі таблиці тарифних даних, згенеровані
+    документи полісів і SOAP-сервіси поруч із новішими REST API.
+notes:
+  - en: >-
+      Rating rules are best tested data-driven: keep tariff cases in Excel or CSV sheets maintained by business analysts
+      and assert the premium for each row.
+    uk: >-
+      Правила тарифікації найкраще тестувати на даних: тримайте тарифні випадки в Excel- або CSV-таблицях, які ведуть
+      бізнес-аналітики, і перевіряйте премію для кожного рядка.
+  - en: >-
+      Industry exchange formats (ACORD XML and AL3) have no free Java library: treat them as XML or fixed-width text and
+      compare against approved samples.
+    uk: >-
+      Галузеві формати обміну (ACORD XML і AL3) не мають безкоштовної Java-бібліотеки: обробляйте їх як XML або текст
+      фіксованої ширини й порівнюйте з погодженими зразками.
+recommends:
+  - option: data-excel
+    reason:
+      en: Tariff tables and test cases usually live in Excel.
+      uk: Тарифні таблиці й тестові випадки зазвичай живуть в Excel.
+  - option: data-csv
+    reason:
+      en: Bulk rating cases exported from core systems.
+      uk: Масові випадки тарифікації, вивантажені з основних систем.
+  - option: pdfbox
+    reason:
+      en: Policies, certificates and claim letters are generated as PDF.
+      uk: Поліси, сертифікати й листи щодо страхових випадків генеруються в PDF.
+  - option: soap-rest-assured
+    reason:
+      en: Core insurance platforms still expose SOAP services.
+      uk: Основні страхові платформи досі надають SOAP-сервіси.
+  - option: rest-assured
+    reason:
+      en: Quoting and portal APIs are usually REST.
+      uk: API розрахунку вартості й порталів зазвичай REST.
+  - option: datafaker
+    reason:
+      en: Synthetic policyholders, vehicles and addresses.
+      uk: Синтетичні страхувальники, автомобілі й адреси.
+harnessCombo: preset-insurance

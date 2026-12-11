@@ -39,6 +39,7 @@ const ctx: TemplateContext = {
   generatorVersion: '0.1.0',
   catalogVersion: '2026.12.0',
   selection: { project, structure: 'single', choices: { runner: ['junit6'] } },
+  domain: null,
   stack: [],
   structureTree: 'demo/',
   caveats: [],
