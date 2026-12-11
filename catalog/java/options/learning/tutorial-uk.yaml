@@ -36,7 +36,7 @@ versions:
     artifacts: []
 templates:
   - tutorial-uk
-verifiedAt: "2026-12-12"
+verifiedAt: "2026-12-11"
 sourceUrls:
   - https://maven.apache.org/guides/getting-started/
 docsUrl: https://maven.apache.org/guides/getting-started/
