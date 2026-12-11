@@ -4,7 +4,8 @@ export type StepId = string; // e.g. 'build','runner','web','api','assertions','
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
 export type ModuleKind =
   | 'core' | 'ui' | 'api' | 'db' | 'mobile' | 'hardware' | 'protocols'
-  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-protocols' | 'tests-e2e' | 'root';
+  | 'tests-ui' | 'tests-api' | 'tests-db' | 'tests-mobile' | 'tests-hardware' | 'tests-protocols' | 'tests-nonfunctional'
+  | 'tests-e2e' | 'root';
 
 export interface MavenArtifact {
   groupId: string;
@@ -43,9 +44,10 @@ export interface MavenArtifact {
   versionLine?: string;
   /**
    * Transitive dependencies to drop (plan 3h): written as `<exclusions>` of the artifact's `dependencyManagement` entry,
-   * which Maven applies wherever the artifact is declared.
+   * which Maven applies wherever the artifact is declared. With `ifSelected` (plan 3j) an exclusion applies only when
+   * any of those options is selected (e.g. a tool's own logging backend, dropped when the project chose another one).
    */
-  exclusions?: { groupId: string; artifactId: string }[];
+  exclusions?: { groupId: string; artifactId: string; ifSelected?: OptionId[] }[];
 }
 
 export interface VersionVariant {

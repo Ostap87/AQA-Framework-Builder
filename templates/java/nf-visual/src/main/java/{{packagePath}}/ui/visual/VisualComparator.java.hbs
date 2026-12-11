@@ -1,0 +1,133 @@
+package {{project.basePackage}}.ui.visual;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Locale;
+import javax.imageio.ImageIO;
+
+/**
+ * Compares two screenshots pixel by pixel (Playwright for Java has no {@code toHaveScreenshot}, Selenium no visual
+ * assertion at all). Two pixels are equal when no colour channel differs by more than the channel tolerance, which
+ * absorbs anti-aliasing noise; two images match when they have the same size and at most the given share of their
+ * pixels differ. The result carries a difference image: the actual screenshot faded, the different pixels in red.
+ */
+public final class VisualComparator {
+
+    /** The default largest difference of one colour channel (0-255) that still counts as equal. */
+    public static final int DEFAULT_CHANNEL_TOLERANCE = 16;
+    /** The default largest share of different pixels of two matching images: 0.1 %. */
+    public static final double DEFAULT_MAX_DIFF_RATIO = 0.001;
+
+    private static final int RED = 0xFFFF0000;
+    private static final int CHANNEL_MASK = 0xFF;
+
+    private final int channelTolerance;
+    private final double maxDiffRatio;
+
+    /** A comparator with the default tolerances. */
+    public VisualComparator() {
+        this(DEFAULT_CHANNEL_TOLERANCE, DEFAULT_MAX_DIFF_RATIO);
+    }
+
+    public VisualComparator(int channelTolerance, double maxDiffRatio) {
+        if (channelTolerance < 0 || channelTolerance > CHANNEL_MASK) {
+            throw new IllegalArgumentException("channelTolerance must be 0-255: " + channelTolerance);
+        }
+        if (maxDiffRatio < 0 || maxDiffRatio > 1) {
+            throw new IllegalArgumentException("maxDiffRatio must be 0-1: " + maxDiffRatio);
+        }
+        this.channelTolerance = channelTolerance;
+        this.maxDiffRatio = maxDiffRatio;
+    }
+
+    /** A comparator that tolerates no difference at all. */
+    public static VisualComparator exact() {
+        return new VisualComparator(0, 0);
+    }
+
+    /** Compares two PNG (or other ImageIO-readable) images. */
+    public Result compare(byte[] expected, byte[] actual) {
+        return compare(read(expected), read(actual));
+    }
+
+    /** Compares two images; pixels outside the smaller image count as different. */
+    public Result compare(BufferedImage expected, BufferedImage actual) {
+        int width = Math.max(expected.getWidth(), actual.getWidth());
+        int height = Math.max(expected.getHeight(), actual.getHeight());
+        BufferedImage diff = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        long different = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                boolean inExpected = x < expected.getWidth() && y < expected.getHeight();
+                boolean inActual = x < actual.getWidth() && y < actual.getHeight();
+                if (inExpected && inActual && similar(expected.getRGB(x, y), actual.getRGB(x, y))) {
+                    diff.setRGB(x, y, faded(actual.getRGB(x, y)));
+                } else {
+                    diff.setRGB(x, y, RED);
+                    different++;
+                }
+            }
+        }
+        boolean sizeMatches = expected.getWidth() == actual.getWidth() && expected.getHeight() == actual.getHeight();
+        return new Result(different, (long) width * height, sizeMatches, maxDiffRatio, diff);
+    }
+
+    private boolean similar(int expected, int actual) {
+        for (int shift = 0; shift <= 24; shift += 8) {
+            int delta = Math.abs((expected >>> shift & CHANNEL_MASK) - (actual >>> shift & CHANNEL_MASK));
+            if (delta > channelTolerance) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The pixel as a light grey, so that the red differences stand out. */
+    private static int faded(int argb) {
+        int grey = ((argb >>> 16 & CHANNEL_MASK) + (argb >>> 8 & CHANNEL_MASK) + (argb & CHANNEL_MASK)) / 3;
+        int light = 192 + grey / 4;
+        return 0xFF000000 | light << 16 | light << 8 | light;
+    }
+
+    private static BufferedImage read(byte[] image) {
+        try {
+            BufferedImage read = ImageIO.read(new ByteArrayInputStream(image));
+            if (read == null) {
+                throw new IllegalArgumentException("Not an image in a format ImageIO reads (" + image.length + " bytes)");
+            }
+            return read;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read the image", e);
+        }
+    }
+
+    /**
+     * The outcome of a comparison.
+     *
+     * @param differentPixels pixels that differ beyond the channel tolerance, including those outside the smaller image
+     * @param totalPixels pixels of the larger width times the larger height
+     * @param sizeMatches whether both images have the same width and height
+     * @param maxDiffRatio the largest share of different pixels of two matching images
+     * @param diff the difference image: the actual image faded, the different pixels in red
+     */
+    public record Result(long differentPixels, long totalPixels, boolean sizeMatches, double maxDiffRatio, BufferedImage diff) {
+
+        /** The share of different pixels, 0-1. */
+        public double diffRatio() {
+            return totalPixels == 0 ? 0 : (double) differentPixels / totalPixels;
+        }
+
+        /** {@code true} when the sizes match and at most {@link #maxDiffRatio()} of the pixels differ. */
+        public boolean matches() {
+            return sizeMatches && diffRatio() <= maxDiffRatio;
+        }
+
+        /** A one-line description for an assertion message. */
+        public String describe() {
+            return String.format(Locale.ROOT, "%d of %d pixels differ (%.3f %%, allowed %.3f %%)%s", differentPixels, totalPixels,
+                diffRatio() * 100, maxDiffRatio * 100, sizeMatches ? "" : ", and the image sizes differ");
+        }
+    }
+}

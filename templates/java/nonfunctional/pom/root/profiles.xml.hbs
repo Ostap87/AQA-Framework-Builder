@@ -1,0 +1,146 @@
+{{#if has.a11y}}
+<!-- mvnw test -Pa11y -Denv={{defaultEnv}}: runs only the tests tagged "a11y": axe-core scans of the application pages against WCAG 2.2 AA; reports in target/a11y. -->
+<profile>
+  <id>a11y</id>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <groups>a11y</groups>
+            <!-- Empty, and combine.self=override: without it Maven merges an empty element with the inherited excluded tags. -->
+            <excludedGroups combine.self="override"></excludedGroups>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</profile>
+{{/if}}
+{{#if has.visualComparator}}
+<!-- mvnw test -Pvisual -Denv={{defaultEnv}}: runs only the tests tagged "visual": screenshots compared with the baselines in src/test/visual-baselines (-Dvisual.update=true rewrites them); differences in target/visual. -->
+<profile>
+  <id>visual</id>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <groups>visual</groups>
+            <!-- Empty, and combine.self=override: without it Maven merges an empty element with the inherited excluded tags. -->
+            <excludedGroups combine.self="override"></excludedGroups>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</profile>
+{{/if}}
+{{#if has.gatling}}
+<!-- mvnw verify -Pperf -Denv={{defaultEnv}}: runs the Gatling simulations instead of the tests (-Dperf.users=<users per second>, -Dperf.seconds=<duration>); HTML report in target/gatling. -->
+<profile>
+  <id>perf</id>
+  <properties>
+    <!-- Defaults of the simulation's -D settings; -Denv=... -Dperf.users=... on the command line override them. -->
+    <env>{{defaultEnv}}</env>
+    <perf.users>5</perf.users>
+    <perf.seconds>10</perf.seconds>
+  </properties>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <skipTests>true</skipTests>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+{{#unless root.children.length}}
+    <plugins>
+      <plugin>
+        <groupId>io.gatling</groupId>
+        <artifactId>gatling-maven-plugin</artifactId>
+        <version>${gatling-maven-plugin.version}</version>
+        <configuration>
+          <runMultipleSimulations>true</runMultipleSimulations>
+          <jvmArgs>
+            <jvmArg>-Denv=${env}</jvmArg>
+            <jvmArg>-Dperf.users=${perf.users}</jvmArg>
+            <jvmArg>-Dperf.seconds=${perf.seconds}</jvmArg>
+          </jvmArgs>
+        </configuration>
+        <executions>
+          <execution>
+            <id>gatling-test</id>
+            <goals>
+              <goal>test</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+{{/unless}}
+  </build>
+</profile>
+{{/if}}
+{{#if has.securityChecks}}
+<!-- mvnw verify -Psecurity -Denv={{defaultEnv}}: {{#if has.zap}}runs only the tests tagged "security" (the ZAP scan, skipped without Docker){{else}}skips the tests{{/if}}{{#if has.dependencyCheck}} and checks the dependencies against the NVD with OWASP Dependency-Check (set NVD_API_KEY; report in target/dependency-check-report.html; -Ddependency-check.skip=true skips it){{/if}}. -->
+<profile>
+  <id>security</id>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+{{#if has.zap}}
+            <groups>security</groups>
+            <!-- Empty, and combine.self=override: without it Maven merges an empty element with the inherited excluded tags. -->
+            <excludedGroups combine.self="override"></excludedGroups>
+{{else}}
+            <skipTests>true</skipTests>
+{{/if}}
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+{{#if has.dependencyCheck}}
+    <plugins>
+      <plugin>
+        <groupId>org.owasp</groupId>
+        <artifactId>dependency-check-maven</artifactId>
+        <version>${dependency-check.version}</version>
+        <!-- One aggregate report of all modules, from the root only. -->
+        <inherited>false</inherited>
+        <configuration>
+          <!-- An NVD API key makes the first database download take minutes instead of hours: https://nvd.nist.gov/developers/request-an-api-key -->
+          <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+          <!-- Fails the build on a known vulnerability with a CVSS score of 7 (high) or more. -->
+          <failBuildOnCVSS>7</failBuildOnCVSS>
+          <formats>
+            <format>HTML</format>
+            <format>JSON</format>
+          </formats>
+        </configuration>
+        <executions>
+          <execution>
+            <id>dependency-check</id>
+            <goals>
+              <goal>aggregate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+{{/if}}
+  </build>
+</profile>
+{{/if}}

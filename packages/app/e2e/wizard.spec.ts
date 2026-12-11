@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(9);
+  await expect(starters.getByRole('button')).toHaveCount(10);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
@@ -682,6 +682,47 @@ test('the API and protocols starter builds a ZIP that is byte-identical to the C
   expect(zipTexts(uiBytes, 'framework-protocols/pom.xml')).toContain('<artifactId>kafka-clients</artifactId>');
   expect(zipTexts(uiBytes, 'greeter.proto')).toContain('service Greeter');
   expect(zipTexts(uiBytes, 'GrpcProtocolTest.java')).toContain('@Tag("smoke")');
+});
+
+test('the Non-functional testing step: seven options in five groups, off by default, axe-core follows the web engine, the Summary lists Gatling', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Non-functional testing').click();
+  await expect(stepHeading(page)).toHaveText('Non-functional testing');
+  await expect(page.locator('main .cards .card')).toHaveCount(7);
+  await expect(page.locator('main h3')).toHaveText(['Accessibility', 'Visual comparison', 'Performance', 'Security', 'Resilience']);
+  for (const name of ['axe-core for Playwright', 'Own VisualComparator', 'Gatling', 'ZAP', 'OWASP Dependency-Check', 'Toxiproxy']) {
+    await expect(page.getByRole('checkbox', { name: new RegExp(name) })).not.toBeChecked();
+  }
+  // Playwright is the default engine: axe-core for Selenium says why it is unavailable.
+  await expect(page.getByRole('checkbox', { name: /axe-core for Selenium/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /axe-core for Playwright/ })).toBeEnabled();
+
+  await page.locator('label.card-label', { hasText: 'axe-core for Playwright' }).click();
+  await page.locator('label.card-label', { hasText: 'Gatling' }).click();
+  await expect(page.getByRole('checkbox', { name: /axe-core for Playwright/ })).toBeChecked();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Gatling')).toContainText('io.gatling.highcharts:gatling-charts-highcharts:3.16.1');
+  await expect(summaryRow(page, 'axe-core for Playwright')).toBeVisible();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('the Web with non-functional checks starter builds a ZIP that is byte-identical to the CLI output, with the a11y, visual and perf profiles', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use Web with non-functional checks' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Web with non-functional checks');
+  await navButton(page, 'Non-functional testing').click();
+  await expect(page.getByRole('checkbox', { name: /axe-core for Selenium/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  const pom = zipTexts(uiBytes, 'pom.xml');
+  for (const profile of ['a11y', 'visual', 'perf']) expect(pom).toContain(`<id>${profile}</id>`);
+  expect(pom).toContain('<artifactId>gatling-maven-plugin</artifactId>');
+  expect(zipTexts(uiBytes, 'AccessibilityTest.java')).toContain('AccessibilityChecker');
+  expect(zipTexts(uiBytes, 'DemoSutSimulation.java')).toContain('extends Simulation');
 });
 
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);

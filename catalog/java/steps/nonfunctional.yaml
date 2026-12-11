@@ -1,0 +1,28 @@
+id: nonfunctional
+order: 18
+title:
+  en: Non-functional testing
+  uk: Нефункціональне тестування
+select: multi
+required: false
+groups:
+  - id: a11y
+    title:
+      en: "Accessibility"
+      uk: "Доступність (a11y)"
+  - id: visual
+    title:
+      en: "Visual comparison"
+      uk: "Візуальне порівняння"
+  - id: perf
+    title:
+      en: "Performance"
+      uk: "Продуктивність"
+  - id: security
+    title:
+      en: "Security"
+      uk: "Безпека"
+  - id: resilience
+    title:
+      en: "Resilience"
+      uk: "Стійкість до збоїв"

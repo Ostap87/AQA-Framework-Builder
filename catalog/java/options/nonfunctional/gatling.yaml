@@ -1,0 +1,94 @@
+id: gatling
+step: nonfunctional
+group: perf
+name: Gatling
+summary:
+  en: >-
+    Load testing with Gatling 3.16.1 (Java DSL): a short simulation of the demo SUT pages with assertions on errors and
+    the 95th percentile, run by mvnw verify -Pperf -Denv=dev through gatling-maven-plugin 4.22.4, HTML report in
+    target/gatling.
+  uk: >-
+    Навантажувальне тестування з Gatling 3.16.1 (Java DSL): коротка симуляція сторінок демо-SUT з перевірками помилок і
+    95-го перцентиля, запускається mvnw verify -Pperf -Denv=dev через gatling-maven-plugin 4.22.4, HTML-звіт у
+    target/gatling.
+details:
+  en: >-
+    Why chosen: Gatling is the most used JVM load-testing tool with a code-first Java DSL, an efficient non-blocking
+    engine and a self-contained HTML report; simulations live next to the functional tests and run from Maven. What is
+    generated: tests/perf/DemoSutSimulation (constant arrival rate of perf.users users per second for perf.seconds
+    seconds, defaults 5 and 10, against the demo SUT pages or base.url when the demo SUT is off; assertions: under 1 %
+    failed requests and a 95th percentile under 2 s), the perf profile (Surefire skipped, gatling:test in
+    integration-test) and the CI nightly run. In a multi-module project the simulation and Gatling's classpath (Scala,
+    Netty) are in the nonfunctional-tests module only. Gatling logs through the
+    project's Logback or Log4j 2 (its own Logback is excluded then), without a logging choice through its own Logback with a
+    quiet logback-test.xml. Licence: Apache-2.0; the HTML report module
+    (gatling-charts-highcharts) uses the free Gatling Highcharts licence. Gatling Enterprise (paid) can run the same
+    simulations, nothing of it is generated. When not: the load must come from many machines (Gatling Enterprise or a
+    dedicated load platform), or the team already keeps JMeter plans.
+  uk: >-
+    Чому обирають: Gatling — найпоширеніший інструмент навантажувального тестування на JVM з Java DSL у коді, ефективним
+    неблокувальним рушієм і самодостатнім HTML-звітом; симуляції лежать поруч із функціональними тестами й запускаються
+    з Maven. Що генерується: tests/perf/DemoSutSimulation (стала частота perf.users користувачів за секунду протягом
+    perf.seconds секунд, типово 5 і 10, на сторінки демо-SUT або base.url, коли демо-SUT вимкнено; перевірки: менше 1 %
+    невдалих запитів і 95-й перцентиль менше 2 с), профіль perf (Surefire пропускається, gatling:test у
+    integration-test) і нічний запуск у CI. У багатомодульному проєкті симуляція й classpath Gatling (Scala, Netty) є
+    лише в модулі nonfunctional-tests. Gatling логує через Logback чи
+    Log4j 2 проєкту (тоді його власний Logback виключено), без вибору логування — через власний Logback з тихим
+    logback-test.xml. Ліцензія: Apache-2.0; модуль HTML-звіту (gatling-charts-highcharts) має
+    безкоштовну ліцензію Gatling Highcharts. Gatling Enterprise (платний) може запускати ті самі симуляції, з нього
+    нічого не генерується. Коли не підходить: навантаження має йти з багатьох машин (Gatling Enterprise чи окрема
+    платформа навантаження) або команда вже підтримує плани JMeter.
+status: active
+pricing:
+  model: free
+  note:
+    en: Gatling is free; Gatling Enterprise (distributed load generators, dashboards) is a paid product the generated project does not use.
+    uk: Gatling безкоштовний; Gatling Enterprise (розподілені генератори навантаження, дашборди) — платний продукт, який згенерований проєкт не використовує.
+license:
+  spdx: Apache-2.0
+  note:
+    en: The engine and the Java DSL are Apache-2.0; the HTML report module gatling-charts-highcharts uses the Gatling Highcharts licence (free to use, not to modify).
+    uk: Рушій і Java DSL мають ліцензію Apache-2.0; модуль HTML-звіту gatling-charts-highcharts — ліцензію Gatling Highcharts (безкоштовне використання без права змінювати).
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 3.16.1
+    artifacts:
+      - groupId: io.gatling.highcharts
+        artifactId: gatling-charts-highcharts
+        scope: test
+        # Gatling brings Logback; with Log4j 2 chosen it is dropped, so the classpath has one SLF4J provider.
+        exclusions:
+          - groupId: ch.qos.logback
+            artifactId: logback-classic
+            ifSelected: [log4j2]
+      # The Maven plugin that runs the simulations in `mvnw verify -Pperf` (plugin: true is a version property only).
+      - groupId: io.gatling
+        artifactId: gatling-maven-plugin
+        version: 4.22.4
+        plugin: true
+      # Caffeine brings error_prone_annotations 2.50.0 while Guava and others bring newer ones: the catalog's pin.
+      - groupId: com.google.errorprone
+        artifactId: error_prone_annotations
+        version: 2.53.0
+        scope: compile
+        managedOnly: true
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - nonfunctional
+  - nf-gatling
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/gatling/highcharts/gatling-charts-highcharts/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/gatling/gatling-maven-plugin/maven-metadata.xml
+  - https://docs.gatling.io/reference/integrations/build-tools/maven-plugin/
+  - https://github.com/gatling/gatling/blob/main/LICENSE
+  - https://gatling.io/pricing
+docsUrl: https://docs.gatling.io/reference/script/core/simulation/
+githubRepo: gatling/gatling

@@ -1,0 +1,66 @@
+{
+  "project": {
+    "name": "NF Selenide TestNG Java25",
+    "artifactId": "nf-selenide-testng-java25-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.nfsel",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "axe-core, visual comparison, Gatling and Dependency-Check with Selenide on TestNG and Java 25, checked by Checkstyle, PMD, SpotBugs and Spotless",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-25"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenide"
+    ],
+    "api": [],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "nonfunctional": [
+      "axe-selenium",
+      "visual-comparator",
+      "gatling",
+      "dependency-check"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "checkstyle",
+      "pmd",
+      "spotbugs",
+      "spotless"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 24,
+    "a11y": true,
+    "visual": true,
+    "perf": true,
+    "security": true,
+    "verify": true
+  }
+}

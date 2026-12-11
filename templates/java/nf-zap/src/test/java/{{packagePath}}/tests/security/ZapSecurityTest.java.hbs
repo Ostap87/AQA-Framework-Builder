@@ -1,0 +1,173 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.security;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.DemoSut;
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+{{#if has.allure}}
+import io.qameta.allure.Allure;
+{{#unless has.junit5}}
+import io.qameta.allure.AttachmentOptions;
+{{/unless}}
+import java.io.ByteArrayInputStream;
+{{/if}}
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.List;
+import java.util.stream.Collectors;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.Testcontainers;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+import org.zaproxy.clientapi.core.Alert;
+import org.zaproxy.clientapi.core.ApiResponseElement;
+import org.zaproxy.clientapi.core.ClientApi;
+import org.zaproxy.clientapi.core.ClientApiException;
+
+/**
+ * A baseline security scan with ZAP by Checkmarx (OWASP ZAP) in Docker: ZAP spiders the application and scans every
+ * response passively (headers, cookies, information leaks; no attacks), and the test fails on a High-risk alert. The HTML
+ * report is in {@code target/zap/}{{#if has.allure}} and Allure{{/if}}. Tagged {@code security}: only {@code mvnw verify -Psecurity}
+ * runs it, and it is skipped without Docker. An active scan (attacks) belongs to a test environment you own: see
+ * {@code api.ascan} of the client.
+ */
+{{#if has.testng}}
+public class ZapSecurityTest {
+{{else}}
+@DisplayName("Security scan (ZAP)")
+class ZapSecurityTest {
+{{/if}}
+
+    private static final String ZAP_IMAGE = "zaproxy/zap-stable:2.17.1";
+    private static final int ZAP_PORT = 8090;
+    private static final Duration SCAN_TIMEOUT = Duration.ofMinutes(5);
+    private static final int API_TIMEOUT_SECONDS = 60;
+
+    private static GenericContainer<?> zap;
+    private static String target;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startZap() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The ZAP scan needs a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startZap() {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The ZAP scan needs a Docker daemon");
+{{/if}}
+        // Host ports are exposed before the container starts, so that it can reach them.
+        target = targetUrl();
+        zap = new GenericContainer<>(ZAP_IMAGE)
+            .withAccessToHost(true)
+            .withExposedPorts(ZAP_PORT)
+            .withCommand("zap.sh", "-daemon", "-host", "0.0.0.0", "-port", String.valueOf(ZAP_PORT),
+                "-config", "api.disablekey=true", "-config", "api.addrs.addr.name=.*", "-config", "api.addrs.addr.regex=true")
+            // ZAP answers a request for another host:port as a proxy (502), so an HTTP wait on the mapped port never
+            // succeeds: wait for its log line, then for its API through the client (which addresses ZAP as a proxy).
+            .waitingFor(Wait.forLogMessage("(?s).*ZAP is now listening.*", 1).withStartupTimeout(Duration.ofMinutes(3)));
+        zap.start();
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopZap() {
+{{else}}
+    @AfterAll
+    static void stopZap() {
+{{/if}}
+        if (zap != null) {
+            zap.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "security", description = "a passive ZAP scan of the application finds no High-risk alert")
+    public void passiveScanFindsNoHighRisk() throws ClientApiException, IOException, InterruptedException {
+{{else}}
+    @Test
+    @Tag("security")
+    @DisplayName("a passive ZAP scan of the application finds no High-risk alert")
+    void passiveScanFindsNoHighRisk() throws ClientApiException, IOException, InterruptedException {
+{{/if}}
+        ClientApi api = new ClientApi(zap.getHost(), zap.getMappedPort(ZAP_PORT));
+        api.waitForSuccessfulConnectionToZap(API_TIMEOUT_SECONDS);
+        api.core.accessUrl(target, "true");
+        String scanId = ((ApiResponseElement) api.spider.scan(target, "20", "true", "", "false")).getValue();
+        waitUntil(() -> "100".equals(((ApiResponseElement) api.spider.status(scanId)).getValue()), "the spider");
+        waitUntil(() -> "0".equals(((ApiResponseElement) api.pscan.recordsToScan()).getValue()), "the passive scan");
+
+        Path report = ArtifactPaths.next("zap", "zap-report", "html");
+        Files.write(report, api.core.htmlreport());
+{{#if has.allure}}
+{{#if has.junit5}}
+        Allure.addAttachment("ZAP report", "text/html", new ByteArrayInputStream(Files.readAllBytes(report)), "html");
+{{else}}
+        Allure.attachment("ZAP report", "text/html", new ByteArrayInputStream(Files.readAllBytes(report)),
+            AttachmentOptions.withFileExtension("html"));
+{{/if}}
+{{/if}}
+        List<Alert> high = api.getAlerts(target, 0, Integer.MAX_VALUE).stream()
+            .filter(alert -> alert.getRisk() == Alert.Risk.High)
+            .toList();
+        String found = high.stream().map(alert -> alert.getName() + " at " + alert.getUrl()).collect(Collectors.joining("; "));
+
+        assertTrue(high.isEmpty(), "High-risk alerts (report: " + report + "): " + found);
+    }
+
+    /**
+     * The application as ZAP in its container sees it: the demo SUT on the host through host.testcontainers.internal, or
+     * {@code base.url} of the environment.
+     */
+    private static String targetUrl() {
+        if (!Config.demoSutEnabled()) {
+            return Config.baseUrl();
+        }
+        int port = URI.create(DemoSut.shared().baseUrl()).getPort();
+        Testcontainers.exposeHostPorts(port);
+        return "http://host.testcontainers.internal:" + port + "/";
+    }
+
+    private static void waitUntil(Check check, String what) throws ClientApiException, InterruptedException {
+        long deadline = System.nanoTime() + SCAN_TIMEOUT.toNanos();
+        while (!check.done()) {
+            if (System.nanoTime() > deadline) {
+                throw new IllegalStateException(what + " did not finish within " + SCAN_TIMEOUT);
+            }
+            Thread.sleep(500);
+        }
+    }
+
+    /** A ZAP status query. */
+    @FunctionalInterface
+    private interface Check {
+        boolean done() throws ClientApiException;
+    }
+}
+{{/if}}
+{{/unless}}

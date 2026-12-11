@@ -1,0 +1,60 @@
+id: dependency-check
+step: nonfunctional
+group: security
+name: OWASP Dependency-Check
+summary:
+  en: >-
+    Known-vulnerability scan of the project's libraries with dependency-check-maven 13.0.0: the aggregate goal in the
+    security profile fails the build on a CVSS score of 7 or more and writes HTML and JSON reports to target. Needs the
+    NVD data feed (an NVD_API_KEY is advised), so it is not part of the smoke run.
+  uk: >-
+    Сканування бібліотек проєкту на відомі вразливості з dependency-check-maven 13.0.0: ціль aggregate у профілі
+    security зупиняє збірку на оцінці CVSS від 7 і записує звіти HTML і JSON у target. Потребує даних NVD (радимо
+    NVD_API_KEY), тож не входить у smoke-запуск.
+details:
+  en: >-
+    Why chosen: OWASP Dependency-Check is the free, widely used software composition analysis tool for Maven; it
+    matches every dependency (test libraries too) against the NVD and other advisories. What is generated: the plugin in
+    the root POM's security profile (aggregate, not inherited by modules, failBuildOnCVSS 7, HTML and JSON reports, the
+    NVD API key read from the NVD_API_KEY environment variable), the README section and the CI nightly run with the
+    secret. The first run downloads the whole NVD database (tens of minutes without a key, cached in the local Maven
+    repository afterwards); -Ddependency-check.skip=true turns it off for a run. Licence: Apache-2.0. When not: the
+    repository host already scans dependencies (GitHub Dependabot, GitLab dependency scanning, Snyk), or builds must not
+    depend on the NVD feed.
+  uk: >-
+    Чому обирають: OWASP Dependency-Check — безкоштовний і поширений інструмент аналізу складу ПЗ для Maven; він
+    звіряє кожну залежність (і тестові бібліотеки) з NVD та іншими бюлетенями. Що генерується: плагін у профілі
+    security кореневого POM (aggregate, модулі його не успадковують, failBuildOnCVSS 7, звіти HTML і JSON, ключ NVD API
+    читається зі змінної середовища NVD_API_KEY), розділ README і нічний запуск у CI із секретом. Перший запуск
+    завантажує всю базу NVD (десятки хвилин без ключа, потім вона кешується в локальному репозиторії Maven);
+    -Ddependency-check.skip=true вимикає його для запуску. Ліцензія: Apache-2.0. Коли не підходить: хостинг
+    репозиторію вже сканує залежності (GitHub Dependabot, сканування залежностей GitLab, Snyk) або збірки не мають
+    залежати від даних NVD.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free; an NVD API key is free on request at nvd.nist.gov and makes the database download much faster.
+    uk: Безкоштовно; ключ NVD API безкоштовно видають на nvd.nist.gov, з ним база завантажується значно швидше.
+license:
+  spdx: Apache-2.0
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 13.0.0
+    artifacts:
+      # A build plugin only (plugin: true is a version property only); its classpath is separate from the project's.
+      - groupId: org.owasp
+        artifactId: dependency-check-maven
+        plugin: true
+templates:
+  - nonfunctional
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/owasp/dependency-check-maven/maven-metadata.xml
+  - https://dependency-check.github.io/DependencyCheck/dependency-check-maven/aggregate-mojo.html
+  - https://nvd.nist.gov/developers/request-an-api-key
+  - https://github.com/dependency-check/DependencyCheck/blob/main/LICENSE.txt
+docsUrl: https://dependency-check.github.io/DependencyCheck/dependency-check-maven/
+githubRepo: dependency-check/DependencyCheck

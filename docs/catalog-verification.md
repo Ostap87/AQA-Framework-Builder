@@ -287,3 +287,19 @@ java-client 10.x більше не пропонується (R-P3 плану 3g)
 | `rabbitmq` | `com.rabbitmq:amqp-client` 5.38.0; `org.testcontainers:testcontainers-rabbitmq` 2.0.5 (test) | Maven Central; Netty виключено (блокувальний IO); Apache-2.0 OR GPL-2.0 OR MPL-2.0 |
 
 Smoke кожної опції працює в процесі без Docker на JDK 17, 21 і 25. Тести брокерів у Testcontainers (`docker`) локально не запускалися — лише в CI на Linux з `HARNESS_DOCKER=1`; поєднання попереднього варіанта Testcontainers (1.21.4) з модулями 2.0.5 перевірено лише на рівні POM (НЕ ПЕРЕВІРЕНО під час виконання).
+
+## План 3j: нефункціональне тестування (перевірка 2026-12-09)
+
+Джерело: Maven Central (`maven-metadata.xml`, POM і дескриптори плагінів `META-INF/maven/plugin.xml`), списки тегів Docker Hub і GHCR, GitHub REST API, документація axe-core Maven, Gatling, ZAP, Dependency-Check і Testcontainers; докладно — у розділі «Повторна перевірка (2026-12-09, план 3j …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-09-plan-3j-non-functional.md`. Новий крок «Нефункціональне тестування» (`nonfunctional`, порядок 18); `catalogVersion` — `2026.12.18`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `axe-selenium` | `com.deque.html.axe-core:selenium` 4.14.1 | Maven Central; Selenium і WebDriverManager виключено (беруться з кроку Web); jackson-bom 2.21.9, commons-io 2.22.0, commons-lang3 3.22.0 закріплено; потребує `selenium` або `selenide`; MPL-2.0 |
+| `axe-playwright` | `com.deque.html.axe-core:playwright` 4.14.1 | Maven Central; Playwright виключено; ті самі закріплення плюс commons-codec 1.23.0 (commons-lang3 3.22.0 — через commons-compress 1.28.0 → 3.18.0 проти 3.21.0 у REST Assured); потребує `playwright`; MPL-2.0 |
+| `visual-comparator` | n/a | згенерований код на JDK `ImageIO`; потребує веб-рушій |
+| `gatling` | `io.gatling.highcharts:gatling-charts-highcharts` 3.16.1 (test); `io.gatling:gatling-maven-plugin` 4.22.4 | Maven Central; `error_prone_annotations` 2.53.0 і `slf4j-api` 2.0.20 закріплено; Netty 4.2.20 керується `netty-bom` 4.2.19.Final, коли його імпортує інша опція (R-P6); з Log4j 2 Logback Gatling виключено (`exclusions[].ifSelected`, R-P11); Apache-2.0 + ліцензія Gatling Highcharts (безкоштовний модуль звітів) |
+| `zap` | `org.zaproxy:zap-clientapi` 1.17.0, `org.testcontainers:testcontainers` 2.0.5 (test); образ `zaproxy/zap-stable:2.17.1` | Maven Central, Docker Hub (2026-11-29); Apache-2.0 |
+| `dependency-check` | `org.owasp:dependency-check-maven` 13.0.0 | Maven Central (2026-08-03); Java 11+ за дескриптором; Apache-2.0 |
+| `toxiproxy` | `org.testcontainers:testcontainers-toxiproxy` 2.0.5 (test); образ `ghcr.io/shopify/toxiproxy:2.13.0` | Maven Central, GHCR (2026-10-14); Gson 2.15.0 і `slf4j-api` 2.0.20 закріплено; MIT (Toxiproxy, Testcontainers), Apache-2.0 (toxiproxy-java) |
+
+A11y, візуальне порівняння й Gatling працюють проти демо-SUT без Docker на JDK 17, 21 і 25 (harness). ZAP і Toxiproxy локально не запускалися (немає Docker) — лише в CI на Linux з `HARNESS_DOCKER=1` (пройшли на `66fa2f3`). Dependency-Check проти NVD не запускався: harness проходить профіль `security` з `-Ddependency-check.skip=true` (НЕ ПЕРЕВІРЕНО). Applitools Eyes, Percy, JMeter DSL і `jmeter-maven-plugin` перевірено лише в дослідженні й відкладено (R-P1 плану 3j).

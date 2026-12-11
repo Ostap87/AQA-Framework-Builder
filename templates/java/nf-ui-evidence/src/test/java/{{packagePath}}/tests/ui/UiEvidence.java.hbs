@@ -1,0 +1,48 @@
+{{!-- Used by the example accessibility and visual tests only; with Cucumber or Serenity BDD there are none. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if has.allure}}
+package {{project.basePackage}}.tests.ui;
+
+import io.qameta.allure.Allure;
+{{#unless has.junit5}}
+import io.qameta.allure.AttachmentOptions;
+{{/unless}}
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Attaches the evidence of the non-functional UI checks (accessibility reports, screenshots, differences) to Allure. */
+public final class UiEvidence {
+
+    private UiEvidence() {
+    }
+
+    /** Attaches a text report. */
+    public static void attachText(String name, String text) {
+        attach(name, "text/plain", text.getBytes(StandardCharsets.UTF_8), "txt");
+    }
+
+    /** Attaches a PNG image file. */
+    public static void attachPng(String name, Path png) {
+        try {
+            attach(name, "image/png", Files.readAllBytes(png), "png");
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + png, e);
+        }
+    }
+
+    private static void attach(String name, String type, byte[] content, String extension) {
+{{#if has.junit5}}
+        Allure.addAttachment(name, type, new ByteArrayInputStream(content), extension);
+{{else}}
+        Allure.attachment(name, type, new ByteArrayInputStream(content), AttachmentOptions.withFileExtension(extension));
+{{/if}}
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

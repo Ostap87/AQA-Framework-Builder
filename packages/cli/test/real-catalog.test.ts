@@ -21,6 +21,8 @@ const SLICE_IDS = [
   'avro',
   'awaitility',
   'aws-sdk',
+  'axe-playwright',
+  'axe-selenium',
   'azure-pipelines',
   'azure-repos',
   'azure-sdk',
@@ -48,6 +50,7 @@ const SLICE_IDS = [
   'data-yaml',
   'datafaker',
   'dependabot',
+  'dependency-check',
   'dotenv',
   'easy-random',
   'edge',
@@ -58,6 +61,7 @@ const SLICE_IDS = [
   'flyway-oracle',
   'flyway-postgresql',
   'flyway-sqlserver',
+  'gatling',
   'github',
   'github-actions',
   'gitlab',
@@ -167,13 +171,16 @@ const SLICE_IDS = [
   'testng',
   'testng-retry',
   'testrail',
+  'toxiproxy',
   'truth',
   'typesafe-config',
+  'visual-comparator',
   'webdrivermanager',
   'webkit',
   'websocket-okhttp',
   'websocket-tyrus',
   'xray',
+  'zap',
   'zephyr-scale',
 ];
 
@@ -183,7 +190,7 @@ describe('real java catalog starters (plan 3f, R-P6)', () => {
   it('load in their order, each equal to its harness combo and valid with no issues', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const starters = catalog.starters ?? [];
-    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat', 'protocols']);
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'bdd-cucumber', 'minimal', 'legacy-testng', 'api-db', 'mobile-api', 'hardware-qat', 'protocols', 'web-nonfunctional']);
     for (const starter of starters) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${starter.harnessCombo}.json`), 'utf8'));
       expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({
@@ -203,7 +210,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 168 slice options', async () => {
+  it('contains exactly the 175 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -237,12 +244,13 @@ describe('real java catalog slice', () => {
       ['reports', 'multi', false],
       ['utilities', 'multi', false],
       ['tms', 'single', false],
+      ['nonfunctional', 'multi', false],
       ['patterns', 'multi', false],
       ['vcs', 'single', true],
       ['ci', 'multi', false],
       ['quality', 'multi', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.17');
+    expect(catalog.catalogVersion).toBe('2026.12.18');
     expect(catalog.language).toBe('java');
   });
 
@@ -299,7 +307,7 @@ describe('real java catalog slice', () => {
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7], ['protocols', 8],
       ['db', 9], ['hardware', 10], ['assertions', 11], ['data', 12], ['config', 13], ['logging', 14], ['reports', 15], ['utilities', 16],
-      ['tms', 17], ['patterns', 18], ['vcs', 19], ['ci', 20], ['quality', 21],
+      ['tms', 17], ['nonfunctional', 18], ['patterns', 19], ['vcs', 20], ['ci', 21], ['quality', 22],
     ]);
   });
 

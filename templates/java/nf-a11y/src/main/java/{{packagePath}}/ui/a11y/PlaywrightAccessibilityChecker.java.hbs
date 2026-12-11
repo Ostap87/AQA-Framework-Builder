@@ -1,0 +1,26 @@
+{{#if has.axePlaywright}}
+package {{project.basePackage}}.ui.a11y;
+
+import com.deque.html.axecore.playwright.AxeBuilder;
+import com.deque.html.axecore.results.AxeResults;
+import com.microsoft.playwright.Page;
+
+/**
+ * Scans a Playwright page with Deque axe-core against WCAG 2.2 AA. axe-core reports no false positives by design: every
+ * violation it lists is a real barrier.
+ */
+public final class PlaywrightAccessibilityChecker {
+
+    private PlaywrightAccessibilityChecker() {
+    }
+
+    /** Scans the page; {@code name} names the report file ({@code target/a11y/<name>.txt}). */
+    public static AccessibilityReport scan(Page page, String name) {
+        AxeResults results = new AxeBuilder(page).withTags(AccessibilityReport.WCAG_TAGS).analyze();
+        if (results.isErrored()) {
+            throw new IllegalStateException("axe-core could not scan " + page.url() + ": " + results.getErrorMessage());
+        }
+        return new AccessibilityReport(name, results.getUrl(), results.getViolations());
+    }
+}
+{{/if}}

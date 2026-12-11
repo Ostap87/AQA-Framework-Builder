@@ -1,0 +1,94 @@
+id: axe-selenium
+step: nonfunctional
+group: a11y
+name: axe-core for Selenium / Selenide
+summary:
+  en: >-
+    Accessibility checks with Deque axe-core 4.14.1 in the browser Selenium or Selenide drives: an AccessibilityChecker
+    that scans a page against WCAG 2.2 AA, a text report in target/a11y and in Allure, a smoke check of the login page
+    and a full scan of the demo pages in -Pa11y.
+  uk: >-
+    Перевірки доступності через Deque axe-core 4.14.1 у браузері, яким керує Selenium чи Selenide: AccessibilityChecker,
+    що сканує сторінку за WCAG 2.2 AA, текстовий звіт у target/a11y і в Allure, smoke-перевірка сторінки входу й повне
+    сканування демосторінок у -Pa11y.
+details:
+  en: >-
+    Why chosen: axe-core is the de-facto accessibility rules engine (used by Lighthouse and the browser dev tools), and
+    Deque's Java binding runs it inside the page the WebDriver already opened, with no extra service. What is
+    generated: ui/a11y/AccessibilityChecker (runs axe with the WCAG 2.0/2.1/2.2 A and AA tags), ui/a11y/AccessibilityReport
+    (the violations with impact, rule, help link and the failing elements, written to target/a11y/ and attached to
+    Allure), and an AccessibilityTest per engine: the smoke check fails on a critical or serious violation of the login
+    page, the a11y-tagged scan fails on any violation of every demo page (mvnw test -Pa11y -Denv=dev). The default run
+    skips the a11y tag. Selenium and WebDriverManager of the axe jar are excluded, the project's own Selenium is used.
+    Licence: MPL-2.0 (the bundled axe-core script too). When not: the project uses Playwright (choose axe-core for
+    Playwright), or accessibility is audited by hand only; axe finds about half of WCAG issues automatically, keyboard
+    and screen reader checks stay manual.
+  uk: >-
+    Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовують Lighthouse і інструменти
+    розробника браузерів), а Java-обгортка Deque запускає його в сторінці, яку вже відкрив WebDriver, без додаткового
+    сервісу. Що генерується: ui/a11y/AccessibilityChecker (запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA),
+    ui/a11y/AccessibilityReport (порушення з впливом, правилом, посиланням на довідку й елементами, що не пройшли;
+    записується в target/a11y/ і додається в Allure) і AccessibilityTest для кожного рушія: smoke-перевірка падає на
+    критичному чи серйозному порушенні сторінки входу, сканування з тегом a11y падає на будь-якому порушенні кожної
+    демосторінки (mvnw test -Pa11y -Denv=dev). Звичайний запуск пропускає тег a11y. Selenium і WebDriverManager з jar axe
+    виключено, використовується власний Selenium проєкту. Ліцензія: MPL-2.0 (і для вбудованого скрипта axe-core). Коли не
+    підходить: проєкт використовує Playwright (оберіть axe-core для Playwright) або доступність перевіряють лише вручну;
+    axe автоматично знаходить приблизно половину проблем WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium, selenide]
+    reason:
+      en: axe-core for Selenium scans the page a WebDriver opened; choose Selenium or Selenide in the Web UI step.
+      uk: axe-core для Selenium сканує сторінку, яку відкрив WebDriver; оберіть Selenium чи Selenide у кроці Web UI.
+    fixStep: web
+    alternatives: [selenium, selenide]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.14.1
+    artifacts:
+      # The project's Selenium (or Selenide's) is used; WebDriverManager is not needed to scan a page.
+      - groupId: com.deque.html.axe-core
+        artifactId: selenium
+        scope: compile
+        exclusions:
+          - groupId: org.seleniumhq.selenium
+            artifactId: selenium-java
+          - groupId: io.github.bonigarcia
+            artifactId: webdrivermanager
+      # axe brings jackson-databind 2.22.3, commons-lang3 3.20.0 and commons-io 2.22.0; the catalog's Jackson line and pins
+      # keep them converged with the other options (identical coordinates are written once).
+      - groupId: com.fasterxml.jackson
+        artifactId: jackson-bom
+        version: 2.21.9
+        versionLine: "2.21"
+        scope: import
+        type: pom
+      - groupId: org.apache.commons
+        artifactId: commons-lang3
+        version: 3.22.0
+        scope: compile
+        managedOnly: true
+      - groupId: commons-io
+        artifactId: commons-io
+        version: 2.22.0
+        scope: compile
+        managedOnly: true
+templates:
+  - nonfunctional
+  - nf-a11y
+  - nf-ui-evidence
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/deque/html/axe-core/selenium/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/deque/html/axe-core/selenium/4.14.1/selenium-4.14.1.pom
+  - https://github.com/dequelabs/axe-core-maven-html/blob/develop/LICENSE
+  - https://github.com/dequelabs/axe-core-maven-html/tree/develop/selenium
+docsUrl: https://github.com/dequelabs/axe-core-maven-html/tree/develop/selenium
+githubRepo: dequelabs/axe-core-maven-html

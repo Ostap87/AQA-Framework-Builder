@@ -1,0 +1,6 @@
+{{#unless (or has.dockerTests has.mobile)}}
+{{#if excludedGroups}}
+<!-- The default run and the smoke profile skip the full non-functional checks:{{#if has.a11y}} Tests tagged "a11y" (axe-core scans) run only in the a11y profile.{{/if}}{{#if has.visualComparator}} Tests tagged "visual" (baseline screenshot comparisons) run only in the visual profile.{{/if}}{{#if has.zap}} Tests tagged "security" (the ZAP scan, needs Docker) run only in the security profile.{{/if}} -->
+<excludedGroups>{{excludedGroups}}</excludedGroups>
+{{/if}}
+{{/unless}}

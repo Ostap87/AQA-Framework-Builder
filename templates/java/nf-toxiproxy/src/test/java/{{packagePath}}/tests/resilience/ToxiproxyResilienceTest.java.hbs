@@ -1,0 +1,154 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.resilience;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+{{/if}}
+
+import {{project.basePackage}}.core.DemoSut;
+import eu.rekawek.toxiproxy.Proxy;
+import eu.rekawek.toxiproxy.ToxiproxyClient;
+import eu.rekawek.toxiproxy.model.ToxicDirection;
+import eu.rekawek.toxiproxy.model.toxic.Latency;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.Testcontainers;
+import org.testcontainers.toxiproxy.ToxiproxyContainer;
+
+/**
+ * Resilience checks with Toxiproxy (Testcontainers): the client reaches the demo SUT through a proxy that injects network
+ * faults, and the test checks how the client behaves: a healthy request succeeds, added latency hits the client's timeout,
+ * a cut connection fails the request. Put your own client and service behind the proxy the same way (for example to check
+ * retries or circuit breakers). Tagged {@code docker}: only {@code mvnw test -Pdocker} runs it, and it is skipped without Docker.
+ */
+{{#if has.testng}}
+public class ToxiproxyResilienceTest {
+{{else}}
+@DisplayName("Resilience (Toxiproxy)")
+class ToxiproxyResilienceTest {
+{{/if}}
+
+    private static final String TOXIPROXY_IMAGE = "ghcr.io/shopify/toxiproxy:2.13.0";
+    /** Toxiproxy's container exposes the ports from 8666 up for the proxies. */
+    private static final int PROXY_PORT = 8666;
+    private static final Duration CLIENT_TIMEOUT = Duration.ofSeconds(2);
+
+    private static ToxiproxyContainer toxiproxy;
+    private static Proxy proxy;
+    private static HttpClient client;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startToxiproxy() throws IOException {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The resilience checks need a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startToxiproxy() throws IOException {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The resilience checks need a Docker daemon");
+{{/if}}
+        int sutPort = URI.create(DemoSut.shared().baseUrl()).getPort();
+        Testcontainers.exposeHostPorts(sutPort);
+        toxiproxy = new ToxiproxyContainer(TOXIPROXY_IMAGE).withAccessToHost(true);
+        toxiproxy.start();
+        ToxiproxyClient control = new ToxiproxyClient(toxiproxy.getHost(), toxiproxy.getControlPort());
+        proxy = control.createProxy("demo-sut", "0.0.0.0:" + PROXY_PORT, "host.testcontainers.internal:" + sutPort);
+        client = HttpClient.newBuilder().connectTimeout(CLIENT_TIMEOUT).build();
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopToxiproxy() {
+{{else}}
+    @AfterAll
+    static void stopToxiproxy() {
+{{/if}}
+        if (toxiproxy != null) {
+            toxiproxy.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "a request through a healthy connection succeeds")
+    public void healthyConnectionServesThePage() throws IOException, InterruptedException {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("a request through a healthy connection succeeds")
+    void healthyConnectionServesThePage() throws IOException, InterruptedException {
+{{/if}}
+{{#if has.testng}}
+        assertEquals(get().statusCode(), 200);
+{{else}}
+        assertEquals(200, get().statusCode());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "latency above the client timeout fails the request with a timeout")
+    public void slowConnectionHitsTheClientTimeout() throws IOException {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("latency above the client timeout fails the request with a timeout")
+    void slowConnectionHitsTheClientTimeout() throws IOException {
+{{/if}}
+        Latency latency = proxy.toxics().latency("slow-response", ToxicDirection.DOWNSTREAM, CLIENT_TIMEOUT.toMillis() * 2);
+        try {
+            assertThrows(HttpTimeoutException.class, this::get);
+        } finally {
+            latency.remove();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "a cut connection fails the request")
+    public void cutConnectionFailsTheRequest() throws IOException {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("a cut connection fails the request")
+    void cutConnectionFailsTheRequest() throws IOException {
+{{/if}}
+        proxy.disable();
+        try {
+            assertThrows(IOException.class, this::get);
+        } finally {
+            proxy.enable();
+        }
+    }
+
+    private HttpResponse<String> get() throws IOException, InterruptedException {
+        URI uri = URI.create("http://" + toxiproxy.getHost() + ":" + toxiproxy.getMappedPort(PROXY_PORT) + "/");
+        HttpRequest request = HttpRequest.newBuilder(uri).timeout(CLIENT_TIMEOUT).GET().build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+}
+{{/if}}
+{{/unless}}

@@ -1,0 +1,81 @@
+package {{project.basePackage}}.ui.a11y;
+
+import {{project.basePackage}}.core.reporting.ArtifactPaths;
+import com.deque.html.axecore.results.CheckedNode;
+import com.deque.html.axecore.results.Rule;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The violations an axe-core scan found on one page, as a readable text report ({@link #text()}) that
+ * {@link #save()} writes to {@code target/a11y/}.
+ */
+public final class AccessibilityReport {
+
+    /** The axe-core rule tags of WCAG 2.0, 2.1 and 2.2, levels A and AA: the rules every scan runs. */
+    public static final List<String> WCAG_TAGS = List.of("wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa");
+
+    /** The two highest axe-core impacts: a user of assistive technology is blocked or seriously hindered. */
+    private static final Set<String> BLOCKING = Set.of("critical", "serious");
+
+    private final String name;
+    private final String url;
+    private final List<Rule> violations;
+
+    public AccessibilityReport(String name, String url, List<Rule> violations) {
+        this.name = name;
+        this.url = url;
+        this.violations = List.copyOf(violations);
+    }
+
+    /** Every rule the page violates. */
+    public List<Rule> violations() {
+        return violations;
+    }
+
+    /** The violations of impact {@code critical} or {@code serious}. */
+    public List<Rule> blockingViolations() {
+        return violations.stream().filter(rule -> BLOCKING.contains(rule.getImpact())).toList();
+    }
+
+    /** {@code true} when the page violates no rule. */
+    public boolean passed() {
+        return violations.isEmpty();
+    }
+
+    /** One line per violated rule and one per failing element, with the help link of the rule. */
+    public String text() {
+        List<String> lines = new ArrayList<>();
+        lines.add("Accessibility scan of " + name + " (" + url + ") against WCAG 2.2 AA: " + violations.size() + " violated rule(s)");
+        for (Rule rule : violations) {
+            lines.add("[" + rule.getImpact() + "] " + rule.getId() + ": " + rule.getHelp() + " - " + rule.getHelpUrl());
+            for (CheckedNode node : rule.getNodes()) {
+                String summary = node.getFailureSummary() == null ? "" : node.getFailureSummary().replace('\n', ' ');
+                lines.add("    " + node.getTarget() + ": " + summary);
+            }
+        }
+        return String.join(System.lineSeparator(), lines) + System.lineSeparator();
+    }
+
+    /** Writes {@link #text()} to {@code target/a11y/<name>.txt} and returns the file. */
+    public Path save() {
+        Path file = ArtifactPaths.next("a11y", name, "txt");
+        try {
+            Files.writeString(file, text(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write the accessibility report " + file, e);
+        }
+        return file;
+    }
+
+    @Override
+    public String toString() {
+        return text();
+    }
+}

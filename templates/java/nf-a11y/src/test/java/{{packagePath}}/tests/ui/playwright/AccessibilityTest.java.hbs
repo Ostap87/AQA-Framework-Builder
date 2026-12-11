@@ -1,0 +1,96 @@
+{{!-- With Cucumber or Serenity BDD no example tests are generated; the checker is there for your own steps. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if has.axePlaywright}}
+{{#if has.playwright}}
+package {{project.basePackage}}.tests.ui.playwright;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+{{#if has.allure}}
+import {{project.basePackage}}.tests.ui.UiEvidence;
+{{/if}}
+import {{project.basePackage}}.ui.a11y.AccessibilityReport;
+import {{project.basePackage}}.ui.a11y.PlaywrightAccessibilityChecker;
+import {{project.basePackage}}.ui.playwright.pages.BasePage;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Accessibility checks with axe-core ({@code target/a11y/}{{#if has.allure}} and Allure{{/if}}): a smoke check that the login
+ * page has no critical or serious violation, and full WCAG 2.2 AA scans of the demo pages, tagged {@code a11y}: only
+ * {@code mvnw test -Pa11y} runs them.
+ */
+{{#if has.testng}}
+public class AccessibilityTest extends PlaywrightTest {
+{{else}}
+@DisplayName("Accessibility (Playwright, axe-core)")
+class AccessibilityTest extends PlaywrightTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the login page has no critical or serious accessibility violation")
+    public void loginPageHasNoBlockingViolation() {
+{{else}}
+    @Test
+    @Tag("smoke")
+    @DisplayName("the login page has no critical or serious accessibility violation")
+    void loginPageHasNoBlockingViolation() {
+{{/if}}
+        AccessibilityReport report = scan("/login.html", "login-page-blocking");
+
+        assertTrue(report.blockingViolations().isEmpty(), report.text());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "a11y", description = "the home page meets WCAG 2.2 AA")
+    public void homePageMeetsWcag() {
+{{else}}
+    @Test
+    @Tag("a11y")
+    @DisplayName("the home page meets WCAG 2.2 AA")
+    void homePageMeetsWcag() {
+{{/if}}
+        AccessibilityReport report = scan("/", "home-page");
+
+        assertTrue(report.passed(), report.text());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "a11y", description = "the login page meets WCAG 2.2 AA")
+    public void loginPageMeetsWcag() {
+{{else}}
+    @Test
+    @Tag("a11y")
+    @DisplayName("the login page meets WCAG 2.2 AA")
+    void loginPageMeetsWcag() {
+{{/if}}
+        AccessibilityReport report = scan("/login.html", "login-page");
+
+        assertTrue(report.passed(), report.text());
+    }
+
+    /** Opens {@code path} of the application, scans it and keeps the report. */
+    private AccessibilityReport scan(String path, String name) {
+        page.navigate(BasePage.appBaseUrl() + path);
+        AccessibilityReport report = PlaywrightAccessibilityChecker.scan(page, name);
+        report.save();
+{{#if has.allure}}
+        UiEvidence.attachText("Accessibility report: " + name, report.text());
+{{/if}}
+        return report;
+    }
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/unless}}

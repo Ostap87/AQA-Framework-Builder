@@ -263,3 +263,52 @@ jobs:
             ${SONAR_ORGANIZATION:+-Dsonar.organization="$SONAR_ORGANIZATION"} \
             ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+
+  # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run nightly and on manual runs, not on pull requests.
+  nonfunctional:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+{{#if has.dependencyCheck}}
+    env:
+      # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
+      # without it the first NVD download takes hours, so the check is skipped.
+      NVD_API_KEY: $\{{ secrets.NVD_API_KEY }}
+{{/if}}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '{{javaVersion}}'
+          cache: maven
+
+      - name: Make the Maven Wrapper executable
+        run: chmod +x mvnw
+{{#if has.playwright}}
+
+      - name: Install the OS libraries for the Playwright browser
+        run: npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#each nonfunctionalRuns}}
+
+      - name: Run the {{title}}
+        if: '!cancelled()'
+        run: ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}
+{{/each}}
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nonfunctional-reports
+          path: |
+            **/target/a11y/
+            **/target/visual/
+            **/target/gatling/
+            **/target/zap/
+            **/target/surefire-reports/
+            target/dependency-check-report.*
+          if-no-files-found: ignore
+{{/if}}

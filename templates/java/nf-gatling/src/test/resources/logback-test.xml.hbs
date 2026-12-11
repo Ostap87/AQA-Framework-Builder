@@ -1,0 +1,21 @@
+{{#unless has.logging}}
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging of the Gatling simulations (Gatling logs through Logback): warnings and errors on the console; the results are in
+  the HTML report under target/gatling. To see every failed request, set the io.gatling.http.engine.response logger to DEBUG
+  (TRACE: every request).
+-->
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <logger name="io.gatling.http.engine.response" level="WARN"/>
+
+  <root level="WARN">
+    <appender-ref ref="CONSOLE"/>
+  </root>
+</configuration>
+{{/unless}}

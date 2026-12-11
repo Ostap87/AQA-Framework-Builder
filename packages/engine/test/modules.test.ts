@@ -220,6 +220,21 @@ describe('multiModuleNames', () => {
     expect(all(renamed).find((n) => n.name === 'wire-tests')!.dependsOn).toEqual(['wire-lib']);
   });
 
+  it('non-functional test option: nonfunctional-tests after protocols-tests, before e2e-tests, depends on framework-core', () => {
+    const proto = ro('grpc-java', 'protocols');
+    const perf = ro('gatling', 'tests-nonfunctional');
+    const t = buildModuleTree('demo', [root, core, ui, api, proto, perf], 'multi');
+    const names = all(t).map((n) => n.name);
+    expect(names.indexOf('nonfunctional-tests')).toBe(names.indexOf('protocols-tests') + 1);
+    expect(names.indexOf('e2e-tests')).toBe(names.indexOf('nonfunctional-tests') + 1);
+    const by = Object.fromEntries(all(t).map((n) => [n.name, n]));
+    expect(by['nonfunctional-tests']).toMatchObject({ kind: 'tests-nonfunctional', dependsOn: ['framework-core'], optionIds: [] });
+    expect(all(t).some((n) => n.optionIds.includes('gatling'))).toBe(false);
+    const renamed = buildModuleTree('demo', [root, core, perf], 'multi', { 'nonfunctional-tests': 'perf-tests' });
+    expect(all(renamed).find((n) => n.name === 'perf-tests')!.dependsOn).toEqual(['framework-core']);
+    expect(all(buildModuleTree('demo', [root, core, ui], 'multi')).some((n) => n.kind === 'tests-nonfunctional')).toBe(false);
+  });
+
   it('db modules can be renamed', () => {
     const t = buildModuleTree('demo', [root, core, db], 'multi', { 'framework-db': 'data-lib', 'db-tests': 'data-tests' });
     const by = Object.fromEntries(all(t).map((n) => [n.name, n]));

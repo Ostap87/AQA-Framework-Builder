@@ -1,0 +1,130 @@
+{{!-- With Cucumber or Serenity BDD no example tests are generated; the comparator is there for your own steps. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if has.selenium}}
+package {{project.basePackage}}.tests.ui.selenium;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+{{#if has.allure}}
+import {{project.basePackage}}.tests.ui.UiEvidence;
+{{/if}}
+import {{project.basePackage}}.ui.selenium.pages.BasePage;
+import {{project.basePackage}}.ui.visual.VisualBaselines;
+import {{project.basePackage}}.ui.visual.VisualComparator;
+import org.openqa.selenium.By;
+import org.openqa.selenium.OutputType;
+import org.openqa.selenium.TakesScreenshot;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Screenshot comparison with {@code VisualComparator}: smoke checks that an unchanged page matches itself and that a change
+ * is detected, and comparisons of the demo pages with their baselines in {@code src/test/visual-baselines/}, tagged
+ * {@code visual}: only {@code mvnw test -Pvisual} runs them (a missing baseline is written; {@code -Dvisual.update=true}
+ * rewrites all of them).
+ */
+{{#if has.testng}}
+public class VisualTest extends SeleniumTest {
+{{else}}
+@DisplayName("Visual comparison (Selenium)")
+class VisualTest extends SeleniumTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "two screenshots of an unchanged page match")
+    public void unchangedPageMatchesItself() {
+{{else}}
+    @Test
+    @Tag("smoke")
+    @DisplayName("two screenshots of an unchanged page match")
+    void unchangedPageMatchesItself() {
+{{/if}}
+        open("/login.html");
+        byte[] first = screenshot();
+        byte[] second = screenshot();
+
+        VisualComparator.Result result = new VisualComparator().compare(first, second);
+
+        assertTrue(result.matches(), result.describe());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a changed page does not match its earlier screenshot")
+    public void changedPageIsDetected() {
+{{else}}
+    @Test
+    @Tag("smoke")
+    @DisplayName("a changed page does not match its earlier screenshot")
+    void changedPageIsDetected() {
+{{/if}}
+        open("/login.html");
+        byte[] before = screenshot();
+        driver.findElement(By.id("username")).sendKeys("demo-user");
+        byte[] after = screenshot();
+
+        VisualComparator.Result result = VisualComparator.exact().compare(before, after);
+
+        assertFalse(result.matches(), "Typing a user name changed nothing on the screenshot: " + result.describe());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "visual", description = "the home page looks like its baseline")
+    public void homePageMatchesBaseline() {
+{{else}}
+    @Test
+    @Tag("visual")
+    @DisplayName("the home page looks like its baseline")
+    void homePageMatchesBaseline() {
+{{/if}}
+        checkBaseline("/", "home-page");
+    }
+
+{{#if has.testng}}
+    @Test(groups = "visual", description = "the login page looks like its baseline")
+    public void loginPageMatchesBaseline() {
+{{else}}
+    @Test
+    @Tag("visual")
+    @DisplayName("the login page looks like its baseline")
+    void loginPageMatchesBaseline() {
+{{/if}}
+        checkBaseline("/login.html", "login-page");
+    }
+
+    private void open(String path) {
+        driver.get(BasePage.appBaseUrl() + path);
+    }
+
+    private byte[] screenshot() {
+        return ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
+    }
+
+    /** Compares a screenshot of {@code path} with the baseline {@code name}; the differences go to {@code target/visual/}. */
+    private void checkBaseline(String path, String name) {
+        open(path);
+        VisualBaselines.Outcome outcome = VisualBaselines.check(name, screenshot());
+{{#if has.allure}}
+        if (outcome.diff() != null) {
+            UiEvidence.attachPng("Actual: " + name, outcome.actual());
+            UiEvidence.attachPng("Difference: " + name, outcome.diff());
+        }
+{{/if}}
+
+        assertTrue(outcome.matches(), outcome.message());
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

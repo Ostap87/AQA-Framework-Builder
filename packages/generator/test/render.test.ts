@@ -33,6 +33,8 @@ const ctx: TemplateContext = {
   browsers: ['chrome'],
   defaultBrowser: 'chrome',
   playwrightDeps: 'chromium',
+  excludedGroups: '',
+  nonfunctionalRuns: [],
   generatorVersion: '0.1.0',
   catalogVersion: '2026.12.0',
   selection: { project, structure: 'single', choices: { runner: ['junit6'] } },

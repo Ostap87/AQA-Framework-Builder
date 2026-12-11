@@ -79,6 +79,38 @@ definitions:
                 ${SONAR_PROJECT_KEY:+-Dsonar.projectKey="$SONAR_PROJECT_KEY"}
             fi
 {{/if}}
+{{#if nonfunctionalRuns.length}}
+    # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}); each runs even when an earlier one failed.
+{{#if has.dependencyCheck}}
+    # Dependency-Check runs only when the NVD_API_KEY secured variable exists (a free key from
+    # https://nvd.nist.gov/developers/request-an-api-key); without it the first NVD download takes hours.
+{{/if}}
+{{#if (or has.zap has.toxiproxy)}}
+    # The ZAP and Toxiproxy tests need Docker with access to the host ports, which a Bitbucket step does not give: they are skipped.
+{{/if}}
+    - step: &nonfunctional
+        name: Non-functional checks
+        caches:
+          - maven
+        script:
+          - chmod +x mvnw
+{{#if has.playwright}}
+          - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+          - |
+            status=0
+{{#each nonfunctionalRuns}}
+            ./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}} || status=1
+{{/each}}
+            exit $status
+        artifacts:
+          - "**/target/a11y/**"
+          - "**/target/visual/**"
+          - "**/target/gatling/**"
+          - "**/target/zap/**"
+          - "**/target/surefire-reports/**"
+          - target/dependency-check-report.*
+{{/if}}
 
 pipelines:
   pull-requests:
@@ -173,4 +205,9 @@ pipelines:
             - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
 {{/if}}
             - ./mvnw -B test -Pregression -Denv={{defaultEnv}}
+{{/if}}
+{{#if nonfunctionalRuns.length}}
+    # Schedule it in Pipelines > Schedules (for example nightly or weekly).
+    nonfunctional:
+      - step: *nonfunctional
 {{/if}}
