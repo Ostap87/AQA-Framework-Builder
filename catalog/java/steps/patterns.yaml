@@ -3,6 +3,15 @@ order: 19
 title:
   en: Patterns & architecture
   uk: Патерни та архітектура
+learn:
+  en: >-
+    Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
+    uses the patterns listed here (Page Object, Builder and others); the options add alternatives such as Screenplay
+    or PageFactory, and documents such as decision records.
+  uk: >-
+    Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
+    проєкт уже використовує перелічені тут патерни (Page Object, Builder та інші); опції додають альтернативи на
+    кшталт Screenplay чи PageFactory і документи, як-от записи рішень.
 select: multi
 required: false
 # Spec step 16, plan 3d4 (R-P3, R-P4): patterns every generated project uses. They are not options; the wizard lists them

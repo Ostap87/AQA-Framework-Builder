@@ -106,12 +106,12 @@ function images(tree: FileTree): string[] {
 }
 
 describe('Infrastructure step (plan 3k)', () => {
-  it('is the last optional multi-select step with fourteen options; Docker is the only default', () => {
+  it('is the last optional multi-select step before Learning (plan 5d) with fourteen options; Docker is the only default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order);
-    expect(steps.at(-1)).toMatchObject({ id: 'infrastructure', select: 'multi', required: false, order: 23 });
+    expect(steps.at(-2)).toMatchObject({ id: 'infrastructure', select: 'multi', required: false, order: 23 });
     expect(catalog.options.filter((o) => o.step === 'infrastructure').map((o) => o.id).sort()).toEqual([...INFRA].sort());
     expect(defaultSelection(catalog, project).choices['infrastructure']).toEqual(['docker']);
-    const groups = steps.at(-1)!.groups?.map((g) => g.id);
+    const groups = steps.at(-2)!.groups?.map((g) => g.id);
     expect(groups).toEqual(['containers', 'remote-browsers', 'cloud-browsers', 'auth', 'secrets']);
   });
 

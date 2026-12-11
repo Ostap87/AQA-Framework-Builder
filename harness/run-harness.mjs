@@ -80,7 +80,7 @@ const MAVEN_GOALS_SECURITY = ['-B', '-q', 'verify', '-Psecurity', '-Ddependency-
 const MAVEN_GOALS_CLOUD = ['-B', '-q', 'test', '-Pcloud', '-Denv=dev'];
 const BOOLEAN_EXPECT_KEYS = [
   'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security', 'cloud', 'container',
-  'gitHook',
+  'gitHook', 'tutorial',
 ];
 const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 'protocolTests', ...BOOLEAN_EXPECT_KEYS]);
 const LOG_TAIL_LINES = 80;

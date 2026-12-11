@@ -1,0 +1,56 @@
+{
+  "project": {
+    "name": "Tutorial EN Selenium JUnit5 Java17",
+    "artifactId": "tutorial-en-selenium-junit5-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tutorialen",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Learning mode (plan 5d): English TUTORIAL.md with JUnit 5, Selenium and REST Assured on Java 17 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25,
+    "tutorial": true
+  }
+}

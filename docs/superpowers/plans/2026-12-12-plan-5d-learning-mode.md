@@ -1,6 +1,6 @@
 > **Resume note (remove at the end):** branch `plan/5d-learning-mode` (base `plan/5c-contributing`). Baseline of the 159
 > combos before the change: `C:\fbbase5d` (catalogVersion 2026.12.21). Work through the tasks below in order; tick
-> them as they land.
+> them as they land. Tasks 1-4 landed (commit after the uk template); next: Task 5 (harness `tutorial.mjs`).
 
 # Plan 5d: Learning Mode and TUTORIAL.md (improvement A6) Implementation Plan
 
@@ -76,7 +76,9 @@
     `moreFiles` is the rest count.
   - `learn.at.<core|ui|api|tests|uiTests|apiTests>`: `{ dir, main, test, mainResources, testResources }`. These are
     the module paths where the code of that kind goes, following the same placement as the files.
-  - `learn.webEngine`: the first chosen web engine (`playwright` > `selenium` > `selenide`) as a template flag set.
+  - `learn.at.tests` is the primary tests module (the first tests module: `ui-tests` when there is one).
+  - The UI exercise uses the first chosen web engine (`playwright` > `selenium` > `selenide`) through `has.*` in the
+    template, so no extra context key is needed.
 - **R-L6: two rendering rounds.** Template folders of options of the `learning` step render after all other folders,
   so `learn.*.files` is complete when `TUTORIAL.md` renders. Existing selections have no such option, so their order
   and output are unchanged. A deferred folder may not contain POM fragments (they would miss the POM): the generator
@@ -96,25 +98,29 @@
     import and restore are unchanged.
   - When it is on, `StepView` shows the step's `learn` text under the title and `OptionCard` opens its details.
   - It is independent of the tutorial option: no option ids in the app.
+- **R-L10: step membership, not option ids.** The generator recognises learning mode, the deferred round and the
+  ADR exclusion by `option.step === 'learning'` (`LEARNING_STEP` in `adr.ts`). A third tutorial language is a new
+  option and template folder; no code changes. The `learning` step gets no ADR: a tutorial documents the project and
+  does not shape it, so `docs/adr/` stays byte-identical.
 
 ## Tasks
 
-- [ ] **Task 1: engine and schema.** Add `Step.learn?: I18n` and the step schema property `learn` (with a
+- [x] **Task 1: engine and schema.** Add `Step.learn?: I18n` and the step schema property `learn` (with a
   description). Test that `validateCatalog` rejects an empty `uk` and that every Java step has `learn`. Add the
   `learn` paragraph to CONTRIBUTING en/uk.
-- [ ] **Task 2: catalog.**
+- [x] **Task 2: catalog.**
   - Add `steps/learning.yaml` and `learn` texts for all steps.
   - Add `options/learning/tutorial-en.yaml` and `tutorial-uk.yaml`.
   - Bump `catalogVersion` and run `fb changelog add`.
   - `fb validate` must pass; this needs a harness combo per option (Task 5).
-- [ ] **Task 3: generator.** Add the `learn` context, file tracking, the deferred round, `has.learningMode` and the
+- [x] **Task 3: generator.** Add the `learn` context, file tracking, the deferred round, `has.learningMode` and the
   README pointer. Test-first:
   - TUTORIAL is present only when chosen;
   - the README pointer appears only then;
   - a deferred POM fragment throws;
   - the files are complete;
   - existing combos are unchanged (byte diff).
-- [ ] **Task 4: templates.** Add `tutorial-en` and `tutorial-uk` `TUTORIAL.md.hbs`. Test-first: the paths exist,
+- [x] **Task 4: templates.** Add `tutorial-en` and `tutorial-uk` `TUTORIAL.md.hbs`. Test-first: the paths exist,
   the `File:` packages match, en/uk parity, no `???`.
 - [ ] **Task 5: harness.**
   - Add `harness/tutorial.mjs`, the `expect.tutorial` check and its header doc.

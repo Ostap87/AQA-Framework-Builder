@@ -3,5 +3,14 @@ order: 13
 title:
   en: Configuration & DI
   uk: Конфігурація та DI
+learn:
+  en: >-
+    Configuration keeps the values that differ between environments (base URL, timeouts) out of the code, so one test
+    runs against dev or stage. Dependency injection (DI) hands objects such as page objects to the classes that need
+    them instead of creating them by hand.
+  uk: >-
+    Конфігурація тримає значення, які відрізняються між середовищами (базова URL-адреса, тайм-аути), поза кодом, тож
+    один тест запускається і на dev, і на stage. Впровадження залежностей (DI) передає об'єкти, наприклад page object,
+    класам, яким вони потрібні, замість створювати їх вручну.
 select: multi
 required: false

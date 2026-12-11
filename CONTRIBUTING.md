@@ -67,6 +67,10 @@ the tool is and what the generated project gets; `details` follows "Why chosen: 
 pricing. If you do not write Ukrainian, give your best attempt (a machine translation is fine), say so in the pull
 request, and a reviewer will correct it. Mark anything you could not check as NOT VERIFIED instead of guessing.
 
+A new step also needs `learn` (en and uk): one or two sentences that explain the step to someone who has never used
+such a tool. The wizard shows it in learning mode, and the generated `TUTORIAL.md` uses it to explain the chosen stack.
+Options need no tutorial text of their own, because their `summary` is reused.
+
 ### 4. Versions, verifiedAt and sources
 
 - `versions`: exactly one variant labelled `current`; `previous` and `newer` are optional alternatives. Each variant

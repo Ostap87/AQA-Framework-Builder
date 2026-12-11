@@ -3,6 +3,15 @@ order: 18
 title:
   en: Non-functional testing
   uk: Нефункціональне тестування
+learn:
+  en: >-
+    Non-functional tests check how the system works rather than what it does: speed under load (performance),
+    accessibility, visual changes and security. They run in their own Maven profiles, so the everyday smoke run stays
+    fast.
+  uk: >-
+    Нефункціональні тести перевіряють не що робить система, а як вона працює: швидкість під навантаженням
+    (продуктивність), доступність, візуальні зміни й безпеку. Вони запускаються у власних профілях Maven, тож щоденний
+    smoke-запуск лишається швидким.
 select: multi
 required: false
 groups:

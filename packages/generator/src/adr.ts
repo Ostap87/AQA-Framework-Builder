@@ -62,12 +62,22 @@ function adrOption(option: Option, chosen: boolean): AdrOption {
   };
 }
 
-/** The ADRs of a resolved project: one per step (catalog order) with at least one explicitly chosen option. */
+/**
+ * The step whose options (the tutorials, plan 5d) render after all others (see `learnContext` in generate.ts). A
+ * tutorial documents the project instead of shaping it, so this step gets no ADR.
+ */
+export const LEARNING_STEP = 'learning';
+
+/**
+ * The ADRs of a resolved project: one per step (catalog order) with at least one explicitly chosen option, except the
+ * learning step.
+ */
 export function adrRecords(resolved: ResolvedProject): AdrRecord[] {
   const records: AdrRecord[] = [];
   const auto = resolved.options.filter((o) => o.auto);
   const steps = [...resolved.catalog.steps].sort((a, b) => a.order - b.order);
   for (const step of steps) {
+    if (step.id === LEARNING_STEP) continue;
     const chosen: ResolvedOption[] = resolved.options.filter((o) => !o.auto && o.option.step === step.id);
     if (chosen.length === 0) continue;
     const chosenIds = new Set(chosen.map((o) => o.option.id));

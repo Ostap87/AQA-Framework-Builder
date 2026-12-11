@@ -45,6 +45,7 @@ const ctx: TemplateContext = {
   caveats: [],
   adrs: [],
   adr: null,
+  learn: null,
 };
 
 describe('renderTemplate', () => {

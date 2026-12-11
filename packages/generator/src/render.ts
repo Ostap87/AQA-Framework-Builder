@@ -1,5 +1,5 @@
 import Handlebars from 'handlebars';
-import type { ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
+import type { I18n, ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
 import type { AdrRecord } from './adr.ts';
 
 export interface TemplateContext {
@@ -58,6 +58,50 @@ export interface TemplateContext {
   adrs: AdrRecord[];
   /** The record a `{{adr}}` file is rendered for; `null` elsewhere. */
   adr: AdrRecord | null;
+  /**
+   * The project explained for the tutorial (plan 5d, `has.learningMode`): set only while the options of the Learning step
+   * render, after every other file exists; `null` otherwise.
+   */
+  learn: LearnContext | null;
+}
+
+/** What TUTORIAL.md describes (plan 5d): the chosen steps with their options and files, and where each kind of code lives. */
+export interface LearnContext {
+  /** The steps with at least one resolved option, in catalog order, without the Learning step itself. */
+  steps: LearnStep[];
+  /** The modules (or the project root) of each kind of code: the same placement rules as for the template files. */
+  at: Record<'core' | 'ui' | 'api' | 'tests' | 'uiTests' | 'apiTests', LearnLocation>;
+}
+
+export interface LearnStep {
+  id: string;
+  title: I18n;
+  /** The step's beginner explanation (`learn` in the catalog), whitespace collapsed; empty when the step has none. */
+  learn: I18n;
+  options: LearnOption[];
+}
+
+export interface LearnOption {
+  id: OptionId;
+  name: string;
+  version: string;
+  /** Added automatically by another option, not chosen. */
+  auto: boolean;
+  summary: I18n;
+  /** The first files the option's templates produced (project-relative, generation order); empty for dependency-only options. */
+  files: string[];
+  /** How many more files it produced. */
+  moreFiles: number;
+}
+
+export interface LearnLocation {
+  /** The module directory, `.` for the project root. */
+  dir: string;
+  /** `src/main/java/<package>` and `src/test/java/<package>` of the module, project-relative. */
+  main: string;
+  test: string;
+  mainResources: string;
+  testResources: string;
 }
 
 /** One Maven call of the CI `nonfunctional` job: `mvnw <goal> -P<profile>`. */

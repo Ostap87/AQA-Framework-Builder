@@ -176,6 +176,8 @@ export interface Step {
   id: StepId;
   order: number;
   title: I18n;
+  /** Plan 5d (A6): what the step is about, for a beginner (wizard learning mode, generated TUTORIAL.md). */
+  learn?: I18n;
   select: 'single' | 'multi';
   required: boolean;
   /** Optional headings that split a long step into sections, in display order. */

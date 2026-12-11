@@ -3,5 +3,12 @@ order: 5
 title:
   en: Browsers
   uk: Браузери
+learn:
+  en: >-
+    This step decides which browsers the UI tests run in and how the browsers and their drivers get onto the machine.
+    More browsers find browser-specific bugs, but every extra browser makes the run longer.
+  uk: >-
+    Цей крок визначає, у яких браузерах ідуть UI-тести і як браузери та їхні драйвери потрапляють на машину. Більше
+    браузерів знаходить помилки конкретного браузера, але кожен додатковий браузер подовжує запуск.
 select: multi
 required: false

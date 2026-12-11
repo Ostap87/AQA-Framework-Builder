@@ -3,5 +3,12 @@ order: 17
 title:
   en: Test management
   uk: Управління тестами
+learn:
+  en: >-
+    A test management system (TMS) keeps the test cases and the history of their results in one place for the whole
+    team. The integration links each automated test to its test case and sends the results after a run.
+  uk: >-
+    Система управління тестами (TMS) зберігає тест-кейси та історію їхніх результатів в одному місці для всієї
+    команди. Інтеграція пов'язує кожен автотест із його тест-кейсом і надсилає результати після запуску.
 select: single
 required: false

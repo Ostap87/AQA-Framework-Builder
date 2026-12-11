@@ -3,5 +3,14 @@ order: 3
 title:
   en: Test approach
   uk: Підхід до тестів
+learn:
+  en: >-
+    Classic tests are plain Java methods. BDD (behaviour-driven development) describes scenarios in Given/When/Then
+    sentences that Java step definitions execute, so people who do not program can read them. Karate writes API
+    scenarios in its own small language.
+  uk: >-
+    Класичні тести — це звичайні Java-методи. BDD (розробка через поведінку) описує сценарії реченнями
+    Given/When/Then, які виконують Java-визначення кроків, тож їх можуть читати й ті, хто не програмує. Karate описує
+    API-сценарії власною невеликою мовою.
 select: single
 required: true

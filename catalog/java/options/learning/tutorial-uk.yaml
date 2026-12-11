@@ -1,0 +1,42 @@
+id: tutorial-uk
+step: learning
+name: Tutorial in Ukrainian
+summary:
+  en: >-
+    TUTORIAL.md in Ukrainian walks a beginner through this project: running the tests, where the code lives, what each
+    chosen tool does, and exercises with collapsed solutions. The rest of the project stays in English.
+  uk: >-
+    TUTORIAL.md українською веде новачка цим проєктом: запуск тестів, де лежить код, що робить кожен обраний
+    інструмент, і вправи зі згорнутими розв'язками. Решта проєкту лишається англійською.
+details:
+  en: >-
+    Why chosen: the same guided start as the English tutorial for a team that learns in Ukrainian. Only TUTORIAL.md is
+    Ukrainian; code, paths and commands in it are identical to the English version, and the rest of the project (code,
+    comments, README) stays in English. When not: the team reads English comfortably, or other team members would not
+    read a Ukrainian file. Free, no paid plan.
+  uk: >-
+    Чому обирають: той самий покроковий старт, що й в англійському посібнику, для команди, яка навчається українською.
+    Українською є лише TUTORIAL.md; код, шляхи й команди в ньому такі самі, як в англійській версії, а решта проєкту
+    (код, коментарі, README) лишається англійською. Коли не підходить: команда вільно читає англійською або інші
+    учасники команди не читатимуть український файл. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the Markdown file is generated into your project.
+    uk: Жодна бібліотека не додається; Markdown-файл генерується у ваш проєкт.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - tutorial-uk
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://maven.apache.org/guides/getting-started/
+docsUrl: https://maven.apache.org/guides/getting-started/

@@ -1,0 +1,56 @@
+{
+  "project": {
+    "name": "Tutorial UK Cucumber Selenide TestNG",
+    "artifactId": "tutorial-uk-cucumber-selenide-testng-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tutorialcucumber",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Learning mode (plan 5d): Ukrainian TUTORIAL.md with Cucumber on TestNG, Selenide and REST Assured in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "selenide"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 23,
+    "smokeTestsMax": 23,
+    "tutorial": true
+  }
+}

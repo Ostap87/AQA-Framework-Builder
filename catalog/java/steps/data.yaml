@@ -3,5 +3,13 @@ order: 12
 title:
   en: Test data
   uk: Тестові дані
+learn:
+  en: >-
+    Test data is the input a test uses: users, orders, form values. This step adds readers for data files (JSON, YAML,
+    CSV, Excel) and generators of random but realistic values, so tests do not collide when they run in parallel.
+  uk: >-
+    Тестові дані — це вхідні значення тесту: користувачі, замовлення, значення полів форм. Цей крок додає читачі файлів
+    із даними (JSON, YAML, CSV, Excel) і генератори випадкових, але правдоподібних значень, щоб тести не заважали
+    один одному під час паралельного запуску.
 select: multi
 required: false

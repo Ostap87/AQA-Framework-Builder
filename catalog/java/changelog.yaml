@@ -4,6 +4,27 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.22
+    date: 2026-12-11
+    source: plan 5d
+    summary:
+      en: Learning step with English and Ukrainian TUTORIAL.md options; beginner explanations for every step.
+      uk: Крок «Навчальний посібник» з опціями TUTORIAL.md англійською та українською; пояснення для новачків на кожному кроці.
+    changes:
+      steps:
+        added: [ learning ]
+      options:
+        added:
+          - id: tutorial-en
+            name: Tutorial in English
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            step: learning
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.21
     date: 2026-12-11
     source: plan 5a

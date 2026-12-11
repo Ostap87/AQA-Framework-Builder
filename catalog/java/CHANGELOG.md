@@ -12,6 +12,16 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.22 - 2026-12-11
+
+Learning step with English and Ukrainian TUTORIAL.md options; beginner explanations for every step. _(plan 5d)_
+
+### Added
+
+- Wizard step `learning`.
+- **Tutorial in English** (`tutorial-en`), step `learning`: n/a.
+- **Tutorial in Ukrainian** (`tutorial-uk`), step `learning`: n/a.
+
 ## 2026.12.21 - 2026-12-11
 
 Gitleaks secret scanning: config, pre-commit hook and CI jobs. _(plan 5a)_
