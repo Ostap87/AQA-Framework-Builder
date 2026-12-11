@@ -49,6 +49,12 @@ constraints:
     reason:
       en: Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified; no retry example is generated, and a re-run may not behave as it does for plain tests.
       uk: Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через Surefire не перевірено; приклад повтору не генерується, а повтор може поводитися інакше, ніж для звичайних тестів.
+  - type: conflictsWith
+    options: [gradle]
+    reason:
+      en: "A Surefire feature: Gradle re-runs failed tests with the test-retry plugin, planned for plan 6b."
+      uk: "Це можливість Surefire: на Gradle тести, що впали, повторює плагін test-retry, його заплановано в плані 6b."
+    fixStep: buildtool
 depth: full
 module: root
 versions:

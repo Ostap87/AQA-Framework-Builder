@@ -38,6 +38,13 @@ license:
   note:
     en: The SonarScanner for Maven is LGPL-3.0 and runs only inside the build; SonarQube Cloud is a hosted service.
     uk: SonarScanner for Maven — LGPL-3.0 і працює лише під час збірки; SonarQube Cloud — хмарний сервіс.
+constraints:
+  - type: conflictsWith
+    options: [gradle]
+    reason:
+      en: "The analysis runs through the SonarScanner for Maven; the SonarScanner for Gradle is planned for plan 6b."
+      uk: "Аналіз запускає SonarScanner for Maven; SonarScanner for Gradle заплановано в плані 6b."
+    fixStep: buildtool
 depth: wired
 module: root
 versions:

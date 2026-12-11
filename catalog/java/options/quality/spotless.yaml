@@ -38,6 +38,9 @@ module: root
 versions:
   - label: current
     version: 3.12.0
+    gradlePlugins:
+      - id: com.diffplug.spotless
+        version: 8.12.0
     artifacts:
       - groupId: com.diffplug.spotless
         artifactId: spotless-maven-plugin

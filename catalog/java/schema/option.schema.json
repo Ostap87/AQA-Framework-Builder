@@ -212,6 +212,19 @@
             "type": "string",
             "pattern": "^[0-9]+(\\.[0-9]+)*$"
           },
+          "gradlePlugins": {
+            "description": "Gradle plugins the variant applies when the project is built with Gradle (plan 6a); ignored for Maven. A plugin with a version goes to the [plugins] of gradle/libs.versions.toml; a core plugin (checkstyle, pmd) has none.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id"],
+              "properties": {
+                "id": { "description": "Plugin id, e.g. com.diffplug.spotless or checkstyle.", "type": "string", "pattern": "^[a-z][a-z0-9.-]*$" },
+                "version": { "description": "Plugin version from the Gradle Plugin Portal; omitted for a core plugin.", "type": "string", "minLength": 1 }
+              }
+            }
+          },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",
             "type": "array",
