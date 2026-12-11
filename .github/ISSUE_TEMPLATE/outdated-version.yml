@@ -1,0 +1,41 @@
+name: Outdated version
+description: A catalog tool has a newer stable release, a changed licence or pricing, or a wrong fact.
+title: "Outdated: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The weekly freshness bot proposes patch and minor updates on the same version line by itself; use this form for
+        what it cannot see: new major lines, licence or pricing changes, deprecated or abandoned tools, wrong texts.
+  - type: input
+    id: option
+    attributes:
+      label: Option id
+      description: The file name in catalog/java/options/<step>/, for example rest-assured.
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Version or fact in the catalog
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What it should be
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: The URL that shows it (Maven Central maven-metadata.xml, release notes, licence or pricing page).
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Breaking changes, compatibility with other catalog tools, anything else.

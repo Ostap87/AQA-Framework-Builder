@@ -2,33 +2,46 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/schemas/java/starter.schema.json",
   "title": "Catalog starter (a preset selection)",
+  "description": "A starter (ready-made selection offered on the wizard's first screen): catalog/java/starters/<id>.json.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "order", "title", "summary", "harnessCombo", "structure", "choices"],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "order": { "type": "integer", "minimum": 0 },
-    "title": { "$ref": "#/$defs/i18n" },
-    "summary": { "$ref": "#/$defs/i18n" },
-    "harnessCombo": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "structure": { "enum": ["single", "multi"] },
+    "id": {
+      "description": "Unique starter id in kebab case; equals the file name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "order": { "description": "Position on the starters screen (ascending).", "type": "integer", "minimum": 0 },
+    "title": {
+      "description": "Starter title. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "summary": {
+      "description": "What the starter sets up. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "harnessCombo": {
+      "description": "Name of the harness combo (harness/combos/<name>.json) that builds and tests exactly this selection.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "structure": { "description": "single-module or multi-module project.", "enum": ["single", "multi"] },
     "choices": {
+      "description": "Selected option ids per step id; every option must belong to that step.",
       "type": "object",
-      "additionalProperties": {
-        "type": "array",
-        "items": { "type": "string", "minLength": 1 },
-        "uniqueItems": true
-      }
+      "additionalProperties": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true }
     }
   },
   "$defs": {
     "i18n": {
+      "description": "Text in English (en) and Ukrainian (uk); both are required and non-empty.",
       "type": "object",
       "additionalProperties": false,
       "required": ["en", "uk"],
       "properties": {
-        "en": { "type": "string", "minLength": 1 },
-        "uk": { "type": "string", "minLength": 1 }
+        "en": { "description": "English text.", "type": "string", "minLength": 1 },
+        "uk": { "description": "Ukrainian text (UTF-8).", "type": "string", "minLength": 1 }
       }
     }
   }

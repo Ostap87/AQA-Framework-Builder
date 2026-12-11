@@ -3,9 +3,10 @@ import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promis
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import { applyPreset, applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
-import type { Selection, SelectionIssue } from '@fb/engine';
+import type { Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
+import { formatIssue } from './format-issue.ts';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
 import { changelogCommand, CHANGELOG_USAGE } from './changelog/command.ts';
@@ -15,6 +16,7 @@ import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
 import { statusCommand, STATUS_USAGE } from './status/command.ts';
 import { UsageError } from './usage-error.ts';
+import { validateCommand, VALIDATE_USAGE } from './validate/command.ts';
 
 export interface Io {
   stdout: (text: string) => void;
@@ -43,19 +45,10 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--preset 
 ${FRESHNESS_USAGE}
 ${METRICS_USAGE}
 ${STATUS_USAGE}
-${CHANGELOG_USAGE}`;
+${CHANGELOG_USAGE}
+${VALIDATE_USAGE}`;
 
-export function formatIssue(issue: SelectionIssue): string {
-  const target =
-    issue.code === 'PROJECT_INVALID'
-      ? `project.${issue.field}`
-      : issue.optionId
-        ? `${issue.stepId}/${issue.optionId}`
-        : issue.stepId;
-  const reasons = issue.reasons?.map((r) => r.en).join('; ');
-  const fix = issue.fixStep ? ` (fix: ${issue.fixStep})` : '';
-  return `[${issue.code}] ${target}${reasons ? `: ${reasons}` : ''}${fix}`;
-}
+export { formatIssue };
 
 /** Resolves `path` below `root`; throws if it would land outside. */
 function safeJoin(root: string, path: string): string {
@@ -181,6 +174,8 @@ export interface RunDeps {
   githubClient?: GithubClient;
   env?: Record<string, string | undefined>;
   now?: () => Date;
+  /** Paths in `fb validate` output are relative to it (default: the process's working directory). */
+  cwd?: string;
 }
 
 /** Runs the CLI and returns the process exit code (0 ok, 1 error, 2 invalid selection, 64 usage). */
@@ -226,6 +221,16 @@ export async function run(
         ...(deps.now === undefined ? {} : { now: deps.now }),
         stdout: io.stdout,
         stderr: io.stderr,
+      });
+    }
+    if (command === 'validate') {
+      return await validateCommand(rest, {
+        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
+        defaultTemplatesDir: join(REPO_ROOT, 'templates', 'java'),
+        defaultCombosDir: join(REPO_ROOT, 'harness', 'combos'),
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        ...(deps.cwd === undefined ? {} : { cwd: deps.cwd }),
+        stdout: io.stdout,
       });
     }
     throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');

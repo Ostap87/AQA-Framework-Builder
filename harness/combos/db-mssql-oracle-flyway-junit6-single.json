@@ -1,0 +1,51 @@
+{
+  "project": {
+    "name": "DB SQL Server Oracle JUnit6",
+    "artifactId": "db-mssql-oracle-flyway-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.dbmssqloracle",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Plain JDBC with Flyway migrations, the SQL Server and Oracle drivers and the H2 demo database on JUnit 6 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "db": [
+      "jdbc",
+      "flyway",
+      "mssql",
+      "oracle"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 23,
+    "smokeTestsMax": 23,
+    "fullRunExceedsSmoke": false
+  }
+}

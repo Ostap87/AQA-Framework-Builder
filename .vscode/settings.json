@@ -1,0 +1,14 @@
+{
+  "yaml.schemas": {
+    "./catalog/java/schema/option.schema.json": ["**/catalog/java/options/*/*.yaml"],
+    "./catalog/java/schema/step.schema.json": ["**/catalog/java/steps/*.yaml"],
+    "./catalog/java/schema/preset.schema.json": ["**/catalog/java/presets/*.yaml"],
+    "./catalog/java/schema/changelog.schema.json": ["**/catalog/java/changelog.yaml"]
+  },
+  "json.schemas": [
+    { "fileMatch": ["**/catalog/java/starters/*.json"], "url": "./catalog/java/schema/starter.schema.json" },
+    { "fileMatch": ["**/catalog/java/catalog.json"], "url": "./catalog/java/schema/catalog.schema.json" },
+    { "fileMatch": ["**/catalog/java/metrics.json"], "url": "./catalog/java/schema/metrics.schema.json" },
+    { "fileMatch": ["**/catalog/java/build-time.json"], "url": "./catalog/java/schema/build-time.schema.json" }
+  ]
+}

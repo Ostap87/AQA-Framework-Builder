@@ -114,7 +114,8 @@ const byVersionDesc = (a: string, b: string) => naturalCompare(b, a);
 
 /** The distinct headline versions of an option (its variants' `version`), newest first. */
 export function headlineVersions(option: Pick<Option, 'versions'>): string[] {
-  return [...new Set(option.versions.map((v) => v.version))].sort(byVersionDesc);
+  // `?? []`: validateCatalog replays the changelog on data that may have failed the schema (a file without versions).
+  return [...new Set((option.versions ?? []).map((v) => v.version))].sort(byVersionDesc);
 }
 
 export function emptySnapshot(): CatalogSnapshot {

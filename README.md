@@ -1,6 +1,9 @@
 # AQA-Framework-Builder
 Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven project with expert-curated, compatibility-checked libraries.
 
+Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
+(українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and
@@ -388,6 +391,24 @@ from `bot/catalog-freshness`. A failed check makes the pull request a draft. The
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
+
+### Catalog validation
+
+`fb validate` (`npm run catalog:validate`) runs every catalog check a contributor needs: YAML and JSON syntax, the
+file layout (a misplaced or misnamed file is reported, not silently skipped), the JSON Schemas and cross-references,
+the template folders, the changelog files, the harness combos and that every selectable option is in one of them.
+Problems are printed as `path:line:column: message`.
+
+```sh
+npm run catalog:validate
+npm run catalog:validate -- --base old/catalog/java --format github --summary summary.md
+```
+
+`--base` compares with another catalog folder: an added option, or one whose versions changed, needs a `verifiedAt`
+at most `--max-age-days` (default 30) old, and the summary lists the added, changed and removed entries.
+`--format github` prints workflow-command annotations. `.github/workflows/catalog-pr.yml` runs it on pull requests
+against the target branch's catalog. The JSON Schemas in `catalog/java/schema/` are mapped to the catalog files in
+`.vscode/settings.json`, so VS Code with the Red Hat YAML extension validates while you edit.
 
 ### Catalog changelog
 

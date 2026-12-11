@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p packages/app/tsconfig.json",
     "fb": "node packages/cli/src/main.ts",
     "catalog:changelog": "node packages/cli/src/main.ts changelog render",
+    "catalog:validate": "node packages/cli/src/main.ts validate",
     "harness": "node harness/run-harness.mjs",
     "app:dev": "npm run dev -w @fb/app",
     "app:build": "npm run build -w @fb/app",

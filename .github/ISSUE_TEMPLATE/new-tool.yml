@@ -1,0 +1,83 @@
+name: New tool
+description: Ask for a tool (library, framework, CI system, service) to be added to the catalog.
+title: "New tool: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The catalog lists tools the wizard can add to a generated Java test framework.
+        Want to add it yourself? See [CONTRIBUTING.md](https://github.com/Ostap87/AQA-Framework-Builder/blob/main/CONTRIBUTING.md).
+  - type: input
+    id: tool
+    attributes:
+      label: Tool name
+      placeholder: My Tool
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Wizard step
+      description: The step that should offer it (catalog/java/steps); choose "other" if unsure.
+      options:
+        - build
+        - runner
+        - approach
+        - web
+        - browsers
+        - mobile
+        - api
+        - protocols
+        - db
+        - hardware
+        - assertions
+        - data
+        - config
+        - logging
+        - reports
+        - utilities
+        - tms
+        - nonfunctional
+        - patterns
+        - vcs
+        - ci
+        - quality
+        - infrastructure
+        - other
+    validations:
+      required: true
+  - type: input
+    id: links
+    attributes:
+      label: Links
+      description: Home page or documentation, Maven Central coordinates (groupId:artifactId) or the GitHub repository.
+    validations:
+      required: true
+  - type: dropdown
+    id: pricing
+    attributes:
+      label: Pricing
+      options:
+        - free
+        - freemium
+        - paid
+        - not sure
+  - type: input
+    id: license
+    attributes:
+      label: Licence
+      placeholder: Apache-2.0
+  - type: textarea
+    id: why
+    attributes:
+      label: Why should the wizard offer it?
+      description: What it does better than the tools the step already has, and when it is not the right choice.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to open the pull request myself.

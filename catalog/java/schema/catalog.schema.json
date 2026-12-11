@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/catalog.schema.json",
+  "title": "Catalog metadata (catalog.json)",
+  "description": "The language catalog's release and language. Bump catalogVersion and run `fb changelog add` with every data change.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["catalogVersion", "language"],
+  "properties": {
+    "catalogVersion": {
+      "description": "Calendar version YYYY.MM.N of the catalog release; N grows by one per release (see changelog.yaml).",
+      "type": "string",
+      "pattern": "^[0-9]{4}\\.[0-9]{1,2}\\.[0-9]+$"
+    },
+    "language": {
+      "description": "The programming language of the generated frameworks.",
+      "type": "string",
+      "pattern": "^[a-z]+$"
+    }
+  }
+}
