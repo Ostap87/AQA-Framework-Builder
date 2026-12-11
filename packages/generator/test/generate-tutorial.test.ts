@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { defaultSelection, resolve } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { tutorialSolutions } from '../../../harness/tutorial.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import type { TemplateSource } from '../src/template-source.ts';
@@ -88,10 +89,8 @@ const tutorialOf = (setup: Setup, lang: 'en' | 'uk'): { tree: FileTree; tutorial
   return { tree, tutorial: text(tree, 'TUTORIAL.md') };
 };
 
-/** The solutions of the exercises: fenced blocks whose first line is `// File: <path>` or `# File: <path>`. */
-function solutions(tutorial: string): { path: string; body: string }[] {
-  return [...tutorial.matchAll(/```\w*\n((?:\/\/|#) File: (\S+)\n[\s\S]*?)```/g)].map((m) => ({ path: m[2]!, body: m[1]! }));
-}
+/** The solutions of the exercises, read as the harness reads them (`expect.tutorial`). */
+const solutions = (tutorial: string): { path: string; body: string }[] => tutorialSolutions(tutorial);
 const fences = (md: string): string[] => [...md.matchAll(/```[\s\S]*?```/g)].map((m) => m[0]);
 const inlineCode = (md: string): string[] => [...md.replace(/```[\s\S]*?```/g, '').matchAll(/`([^`\n]+)`/g)].map((m) => m[1]!);
 

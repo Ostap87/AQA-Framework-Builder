@@ -1,6 +1,6 @@
 > **Resume note (remove at the end):** branch `plan/5d-learning-mode` (base `plan/5c-contributing`). Baseline of the 159
 > combos before the change: `C:\fbbase5d` (catalogVersion 2026.12.21). Work through the tasks below in order; tick
-> them as they land. Tasks 1-4 landed (commit after the uk template); next: Task 5 (harness `tutorial.mjs`).
+> them as they land. Tasks 1-6 landed (the 6 tutorial combos PASS); next: Task 7 (byte diff, full harness).
 
 # Plan 5d: Learning Mode and TUTORIAL.md (improvement A6) Implementation Plan
 
@@ -122,11 +122,11 @@
   - existing combos are unchanged (byte diff).
 - [x] **Task 4: templates.** Add `tutorial-en` and `tutorial-uk` `TUTORIAL.md.hbs`. Test-first: the paths exist,
   the `File:` packages match, en/uk parity, no `???`.
-- [ ] **Task 5: harness.**
+- [x] **Task 5: harness.**
   - Add `harness/tutorial.mjs`, the `expect.tutorial` check and its header doc.
   - Add tutorial combos (en/uk, single/multi, JDK 17/21/25, JUnit 5/6 and TestNG, Playwright, Selenium, Selenide,
     REST Assured, Cucumber, no examples).
-- [ ] **Task 6: wizard.** Add the toggle, persistence, the `StepView` `learn` text and open details. Include unit
+- [x] **Task 6: wizard.** Add the toggle, persistence, the `StepView` `learn` text and open details. Include unit
   tests and an e2e test.
 - [ ] **Task 7: verification.**
   - Byte diff of all old combos.

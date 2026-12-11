@@ -3,7 +3,7 @@ import { evaluate, validateSelection } from '@fb/engine';
 import type { Catalog, I18n, Lang, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
-import { loadState, save } from './model/persist.ts';
+import { loadLearning, loadState, save, saveLearning } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
 import { openShareLink } from './model/share-open.ts';
@@ -13,6 +13,7 @@ import type { AppState } from './model/state.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
+import { LearningToggle } from './components/LearningToggle.tsx';
 import { Notice } from './components/Notice.tsx';
 import { ProjectStep } from './components/ProjectStep.tsx';
 import { applyStarterWithDomain, StartersPanel } from './components/StartersPanel.tsx';
@@ -111,6 +112,12 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
   const [previous, setPrevious] = useState(initial.previous);
   // Bumped on every new notice, so the live region announces a repeated, identical message again.
   const [noticeRevision, setNoticeRevision] = useState(0);
+  // Learning mode (plan 5d): a UI preference of its own, not part of AppState (share links and export stay as they are).
+  const [learning, setLearningState] = useState(() => loadLearning());
+  const setLearning = (on: boolean) => {
+    setLearningState(on);
+    saveLearning(on);
+  };
   /** Shows `next`; `restorable` is the state its restore button brings back (any other notice drops it). */
   const setNotice = (next: NoticeData | null, restorable: AppState | null = null) => {
     setNoticeData(next);
@@ -248,6 +255,7 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
                 onReplace={(next) => dispatch({ type: 'replaceSelection', selection: next })}
                 onNotice={setNotice}
               />
+              <LearningToggle on={learning} onChange={setLearning} />
               <LangSwitch lang={lang} onChange={(next) => dispatch({ type: 'setLang', lang: next })} />
             </>
           }
@@ -296,6 +304,7 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
               onGoToStep={goToStepId}
               stepTitle={stepTitle}
               recommendation={recommendation}
+              learning={learning}
             />
           ) : (
             <ProjectStep

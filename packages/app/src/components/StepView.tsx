@@ -16,11 +16,13 @@ export interface StepViewProps {
   stepTitle: (stepId: StepId) => string;
   /** The 💡 recommendation of the chosen domain preset for an option, if any (plan 3l). */
   recommendation?: (optionId: OptionId) => { domain: string; reason: I18n } | undefined;
+  /** Learning mode (plan 5d): show the step's `learn` text and open the details of every option. */
+  learning?: boolean;
 }
 
 /** A catalog step: heading, selection hint, the comparison disclosure, then one card per visible option. */
 export function StepView(props: StepViewProps) {
-  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation } = props;
+  const { catalog, step, chosen, states, headingRef, onToggle, onGoToStep, stepTitle, recommendation, learning = false } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const id = useId();
@@ -50,6 +52,7 @@ export function StepView(props: StepViewProps) {
         stepTitle={stepTitle}
         optionName={optionName}
         recommendation={recommendation?.(option.id)}
+        detailsOpen={learning}
       />
     );
   };
@@ -97,6 +100,12 @@ export function StepView(props: StepViewProps) {
       <h2 id={headingId} ref={headingRef} tabIndex={-1}>
         {step.title[lang]}
       </h2>
+      {learning && step.learn !== undefined && (
+        <p className="step-learn">
+          <span aria-hidden="true">?? </span>
+          <strong>{t('learning.label')}:</strong> {step.learn[lang]}
+        </p>
+      )}
       <p className="step-hint" id={hintId}>
         {hint}
       </p>

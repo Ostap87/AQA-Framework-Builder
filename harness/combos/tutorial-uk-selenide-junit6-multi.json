@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tutorialselenide",
     "version": "0.1.0-SNAPSHOT",
-    "description": "Learning mode (plan 5d): Ukrainian TUTORIAL.md with JUnit 6, Selenide and REST Assured on Java 21 in a multi-module project",
+    "description": "Learning mode (plan 5d): Ukrainian TUTORIAL.md with JUnit 6, Selenide and REST Assured on Java 21 in a multi-module project; Spotless, Checkstyle and PMD also check the exercise solutions",
     "environments": [
       "dev",
       "stage"
@@ -44,12 +44,19 @@
     "ci": [
       "github-actions"
     ],
+    "quality": [
+      "spotless",
+      "checkstyle",
+      "pmd"
+    ],
     "learning": [
       "tutorial-uk"
     ]
   },
   "expect": {
-    "smokeTestsMin": 1,
+    "smokeTestsMin": 65,
+    "smokeTestsMax": 65,
+    "verify": true,
     "tutorial": true
   }
 }
