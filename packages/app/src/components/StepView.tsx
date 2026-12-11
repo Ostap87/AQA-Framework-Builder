@@ -102,7 +102,7 @@ export function StepView(props: StepViewProps) {
       </h2>
       {learning && step.learn !== undefined && (
         <p className="step-learn">
-          <span aria-hidden="true">?? </span>
+          <span aria-hidden="true">🎓 </span>
           <strong>{t('learning.label')}:</strong> {step.learn[lang]}
         </p>
       )}

@@ -53,7 +53,11 @@ What the app offers:
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
-- **Languages.** English and Ukrainian; the generated project is always in English.
+- **Languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
+  follows the language you pick for it).
+- **Learning mode.** The "Learning mode" button in the header (kept in the browser, separate from the selection, so
+  share links and exports do not carry it) explains for beginners what each step is for and opens the details of every
+  option.
 
 What the generated project can use:
 
@@ -254,6 +258,13 @@ What the generated project can use:
   over the JDK HTTP client) or AWS Secrets Manager (SDK 2.59.16). Smoke tests use in-process stubs; Keycloak, Vault, the
   grid and the Playwright server are checked in Docker (`-Pdocker`). Not offered yet: MockServer, Moon, Azure Playwright
   Workspaces, Playwright on cloud farms, Azure Key Vault, ReportPortal in compose, cloud device farms beyond plan 3g.
+- **Tutorial** (step 24, single choice, optional; none by default). "Tutorial in English" or "Tutorial in Ukrainian"
+  adds `TUTORIAL.md`, a guided tour of exactly this project: how to run the tests, where the configuration, page objects,
+  API clients, tests and reports live, what each chosen tool does and which files it added (CI files included), and
+  exercises with collapsed solutions (your first test; a page object and UI test for the first web engine; an API
+  test with REST Assured; a first scenario with Cucumber or Serenity). The README points to it; nothing else in the
+  project changes, so an unfinished exercise cannot break the build. The harness writes the solutions into the project
+  and runs them (`expect.tutorial`).
 - **Cloud profile.** Checks against paid or personal accounts (browser farms, SaaS identity providers, AWS) are tagged
   `cloud`, run only with `-Pcloud` and are skipped without credentials; CI never runs them.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
