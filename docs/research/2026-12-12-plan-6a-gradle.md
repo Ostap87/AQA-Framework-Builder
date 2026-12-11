@@ -12,7 +12,7 @@ Verified on 2026-12-12. Every version below was read from the official source in
 | Java to run Gradle / toolchain | JVM 17–27 run Gradle 9.9; Java 25 is supported since 9.1 | https://docs.gradle.org/current/userguide/compatibility.html |
 | `com.diffplug.spotless` | 8.12.0 | https://plugins.gradle.org/plugin/com.diffplug.spotless |
 | `com.github.spotbugs` | 6.5.15 (SpotBugs 4.10.5, the same engine as spotbugs-maven-plugin 4.10.5.0) | https://plugins.gradle.org/plugin/com.github.spotbugs |
-| `checkstyle`, `pmd`, `jacoco` | built into Gradle; tool versions from the catalog (Checkstyle 14.5.0 / 12.3.1, PMD 7.30.0) | https://docs.gradle.org/current/userguide/checkstyle_plugin.html, https://docs.gradle.org/current/userguide/pmd_plugin.html |
+| `checkstyle`, `pmd` | built into Gradle (no JaCoCo option in the catalog); tool versions from the catalog (Checkstyle 14.5.0 / 12.3.1, PMD 7.30.0) | https://docs.gradle.org/current/userguide/checkstyle_plugin.html, https://docs.gradle.org/current/userguide/pmd_plugin.html |
 | `io.qameta.allure` / `io.qameta.allure-report` | 4.3.1 (not used, see R-G8) | https://plugins.gradle.org/plugin/io.qameta.allure |
 | `org.gradle.test-retry` | 1.6.6 (6b: the `surefire-rerun` equivalent) | https://plugins.gradle.org/plugin/org.gradle.test-retry |
 | `org.sonarqube` | 7.6.0.18749 (6b) | https://plugins.gradle.org/plugin/org.sonarqube |
@@ -86,6 +86,23 @@ Plugin versions come from `https://plugins.gradle.org/m2/<id as path>/<id>.gradl
 - **R-G8** Allure: the results directory is the same; the report is opened with the Allure CLI. The allure-gradle plugin
   is not applied (it adds its own adapters and downloads the Allure commandline).
 - **R-G9** TestNG runs on Gradle's native TestNG support (`useTestNG`), not through the JUnit Platform TestNG engine.
+- **R-G10** Profiles are Gradle project properties with the same names: `-Psmoke` keeps only the smoke tag/group, the
+  opt-in suites (`-Pdocker`, `-Pmobile`, `-Pa11y`, `-Pvisual`, `-Pperf`, `-Psecurity`, `-Pcloud`) run only their tag
+  and exclude it otherwise, as the Maven profiles do; every `-D` system property given to Gradle is forwarded to the test JVM (`-Denv=dev`,
+  `-Dvisual.update=true`). No extra `smokeTest` tasks, so every README, CI and tutorial command is the Maven one with
+  `./gradlew` and the Gradle task names (`verify` → `check`, `-Dtest=` → `--tests`).
+- **R-G11** One translation table (`WORDING` in `commands.ts`) turns the generic Maven wording around the commands
+  ("the Maven Wrapper", "Maven profile", "Surefire reports") into the Gradle one; texts that differ more get an
+  `{{#if has.gradle}}` in the template. Maven texts pass through untouched (byte identity).
+- **R-G12** Caches in the generated CI: GitHub Actions `setup-java` `cache: gradle`, GitLab and Azure Pipelines a
+  `GRADLE_USER_HOME` inside the workspace with their cache, CircleCI `~/.gradle/caches` + `~/.gradle/wrapper`, Jenkins,
+  Bitbucket and TeamCity as for Maven (agent-local cache, `gradle` cache definition in Bitbucket). The repository CI caches
+  `~/.gradle/caches` and `~/.gradle/wrapper` with `actions/cache` next to `setup-java`'s Maven cache (`setup-java`
+  caches only one tool per step).
+- **R-G13** The harness runs Gradle combos online, like Maven ones (`-o` is not used for Maven either), through the
+  generated wrapper. The Windows workaround `MAVEN_ARGS=-DargLine=-Djdk.net.unixdomain.tmpdir=…` of this host (Surefire's
+  forked JVM fails to open the JDK's Unix-domain-socket pipe here) is not needed for Gradle: Gradle ignores `MAVEN_ARGS`,
+  and all Gradle combos pass without an equivalent.
 
 ## Deferred to plan 6b
 

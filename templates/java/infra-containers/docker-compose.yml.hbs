@@ -2,7 +2,7 @@
 {{!-- Compose file of the tests (plan 3k): the tests service, the other services behind profiles. --}}
 # The tests: docker compose run --rm tests (smoke on the {{defaultEnv}} environment; append {{#if has.gradle}}Gradle{{else}}Maven{{/if}} arguments to override,
 # e.g. docker compose run --rm tests test -Denv=stage). The services below start only with their profile, e.g.
-# docker compose --profile {{#if has.seleniumGrid}}grid{{else}}{{#if has.playwrightServer}}playwright{{else}}{{#if has.keycloak}}auth{{else}}<profile>{{/if}}{{/if}}{{/if}} up -d. Every image tag is pinned; update them together with the versions in the pom.
+# docker compose --profile {{#if has.seleniumGrid}}grid{{else}}{{#if has.playwrightServer}}playwright{{else}}{{#if has.keycloak}}auth{{else}}<profile>{{/if}}{{/if}}{{/if}} up -d. Every image tag is pinned; update them together with the versions in the {{#if has.gradle}}version catalog{{else}}pom{{/if}}.
 # Podman: podman compose reads this file unchanged.
 services:
   tests:

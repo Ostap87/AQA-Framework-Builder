@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// Generates a project for each combo in harness/combos and runs its smoke suite with the Maven Wrapper.
+// Generates a project for each combo in harness/combos and runs its smoke suite with the Maven Wrapper, or with the
+// Gradle Wrapper when the combo chooses `buildtool: gradle` (plan 6a): the same goals, translated by `gradleArgs` as in
+// the generated README (`test -Psmoke -Denv=dev` stays, `verify -DskipTests` becomes `check -x test`). Neither tool runs
+// offline: the first run downloads the dependencies (Maven to ~/.m2, Gradle to ~/.gradle, both cached by the CI).
 //
 // Usage: node harness/run-harness.mjs [comboName...]   (no names: every combo)
 //
@@ -8,7 +11,8 @@
 //   exceed the 260-character limit for a process working directory (Surefire fails to fork).
 // - The JDK must match the combo's build option (java-17 -> 17). The current JDK (JAVA_HOME, else `java`
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
-// - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
+// - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
+//   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,

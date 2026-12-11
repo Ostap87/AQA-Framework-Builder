@@ -1,10 +1,10 @@
 # Plan 6a: Gradle (Kotlin DSL) build tool Implementation Plan
 
-> **RESUME NOTE (work in progress, remove at the end).** Branch `plan/6a-gradle` (base `plan/5d-learning-mode` `33a44f1`).
-> Done: catalog step `buildtool` (order 2, others +1), option `gradle`, `gradlePlugins` field (schema + types).
-> Next: deferred options `conflictsWith gradle`; catalog version + changelog; generator (`gradle.ts`, `gradle-build/`
-> fragments, `_maven`/`_gradle` templates, wrapper jar as `.base64`); templates (README, CI, tutorial, ConfigLoader);
-> harness Gradle runner + combos; Maven byte-identity diff (`C:\Dev\gen6a-before` holds the baseline); docs; PR.
+> **RESUME NOTE (work in progress, remove at the end).** Branch `plan/6a-gradle` (PR base: `main` b52049c, tree =
+> 33a44f1). Tasks 1-6 and the docs are done and pushed; unit 2031/2031, e2e 67/67, Maven identity 0 diffs (before the
+> Dockerfile edit, redo). Running: the full harness (`C:\Dev\harness-6a.log`). Next: run the new
+> `gradle-infra-docker-...` combo and set its smoke min/max; redo the Maven identity diff; add the verification numbers
+> to decisions.md; remove this note; merge origin/main; open the PR (base main); wait for CI; verification comment.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
@@ -56,10 +56,10 @@ See the "Rulings" section of the research doc; they are copied to `docs/decision
 ## Tasks
 
 - [x] Task 1: research (Gradle and plugin versions, wrapper, Maven → Gradle mapping).
-- [ ] Task 2: catalog (step, option, `gradlePlugins`, deferred options, catalog version, changelog, metrics).
-- [ ] Task 3: generator (`gradle.ts`, fragments, `_maven`/`_gradle`, `.base64`, `cmd` helper) with unit tests.
-- [ ] Task 4: templates (wrapper, Gradle fragments, README, CI, tutorial, AGENTS.md, ConfigLoader, `.gitignore`).
-- [ ] Task 5: harness (Gradle runner, combos) and CI workflow caching.
-- [ ] Task 6: app e2e (build-tool step, disabled options).
+- [x] Task 2: catalog (step, option, `gradlePlugins`, deferred options, catalog version, changelog, metrics).
+- [x] Task 3: generator (`gradle.ts`, fragments, `_maven`/`_gradle`, `.base64`, `cmd` helper) with unit tests.
+- [x] Task 4: templates (wrapper, Gradle fragments, README, CI, tutorial, AGENTS.md, ConfigLoader, `.gitignore`).
+- [x] Task 5: harness (Gradle runner, combos) and CI workflow caching.
+- [x] Task 6: app e2e (build-tool step, disabled options).
 - [ ] Task 7: verification (Maven byte-identity, ZIP parity, full harness, `npm test`, typecheck, e2e).
-- [ ] Task 8: docs and PR.
+- [x] Task 8: docs and PR.

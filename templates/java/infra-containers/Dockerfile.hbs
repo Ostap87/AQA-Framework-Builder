@@ -42,7 +42,11 @@ COPY . .
 {{/if}}
 # The {{#if has.gradle}}Gradle{{else}}Maven{{/if}} wrapper loses its executable bit in a ZIP; the dependencies are downloaded while the image is built.
 ENV BROWSER_HEADLESS=true
+{{#if has.gradle}}
+RUN chmod +x gradlew && ./gradlew --no-daemon -q testClasses
+{{else}}
 RUN chmod +x mvnw && ./mvnw -B -q -DskipTests test-compile
+{{/if}}
 {{#if has.gradle}}
 # One build per container: no Gradle daemon is left running.
 ENTRYPOINT ["./gradlew", "--no-daemon"]
