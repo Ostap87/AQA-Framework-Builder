@@ -123,6 +123,25 @@ export interface DomainNotes {
   recommendations: { name: string; reason: string; selected: boolean }[];
 }
 
+/** One Maven call of the CI `nonfunctional` job: `mvnw <goal> -P<profile>`. */
+export interface NonfunctionalRun {
+  profile: 'a11y' | 'visual' | 'perf' | 'security';
+  goal: 'test' | 'verify';
+  /** Lower-case step name, e.g. "load test". */
+  title: string;
+  /** The run includes OWASP Dependency-Check, which reads the NVD_API_KEY secret (skipped without it). */
+  nvd: boolean;
+}
+
+/** The README "Domain notes" of a domain preset (plan 3l): English texts, whitespace collapsed. */
+export interface DomainNotes {
+  title: string;
+  summary: string;
+  notes: string[];
+  /** The preset's recommendations in catalog order; `selected` is false for the ones the project does not use. */
+  recommendations: { name: string; reason: string; selected: boolean }[];
+}
+
 /** A `warnWith` warning of a selected option (English), for the README "Known caveats" section. */
 export interface Caveat {
   name: string;
