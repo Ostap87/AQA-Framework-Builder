@@ -1,0 +1,88 @@
+id: selenium-grid
+step: infrastructure
+group: remote-browsers
+name: Selenium Grid 4
+summary:
+  en: >-
+    Selenium and Selenide run on a Selenium Grid 4.54 when browser.remote.url (env BROWSER_REMOTE_URL) is set, and on
+    the local browser when it is empty, so the smoke run needs no grid. The compose file gets a hub and one node per
+    chosen browser; a Docker check starts a standalone Chrome through Testcontainers 2.0.5.
+  uk: >-
+    Selenium і Selenide працюють на Selenium Grid 4.54, коли задано browser.remote.url (змінна BROWSER_REMOTE_URL), і на
+    локальному браузері, коли значення порожнє, тож smoke-запуску грід не потрібен. Compose-файл отримує хаб і по
+    вузлу на кожен обраний браузер; Docker-перевірка запускає standalone Chrome через Testcontainers 2.0.5.
+details:
+  en: >-
+    Why chosen: the grid runs many browsers in parallel on other machines, and the official docker-selenium images make
+    it one compose profile. What is generated: ui/remote/RemoteBrowser (the switch: RemoteWebDriver for Selenium,
+    Configuration.remote for Selenide, with the same browser options as locally), the browser.remote.url key, the grid
+    profile of docker-compose.yml (selenium/hub and selenium/node-chrome, node-firefox, node-edge 4.54.0-20261124 for the
+    browsers you chose), tests/infra/RemoteBrowserSmokeTest (smoke: the switch is off by default) and
+    tests/infra/SeleniumGridContainerTest (tagged docker; opens the demo SUT in selenium/standalone-chrome). Serenity BDD
+    configures its remote driver in serenity.conf, so it is not combined with this option. The images are amd64 only.
+    Apache-2.0. When not: the tests run on one machine, or a cloud farm runs your browsers.
+  uk: >-
+    Чому обирають: грід паралельно запускає багато браузерів на інших машинах, а офіційні образи docker-selenium
+    роблять його одним профілем compose. Що генерується: ui/remote/RemoteBrowser (перемикач: RemoteWebDriver для
+    Selenium, Configuration.remote для Selenide, з тими самими опціями браузера, що й локально), ключ browser.remote.url,
+    профіль grid у docker-compose.yml (selenium/hub і selenium/node-chrome, node-firefox, node-edge 4.54.0-20261124 для
+    обраних браузерів), tests/infra/RemoteBrowserSmokeTest (smoke: за замовчуванням перемикач вимкнено) і
+    tests/infra/SeleniumGridContainerTest (тег docker; відкриває демо-SUT у selenium/standalone-chrome). Serenity BDD
+    налаштовує віддалений драйвер у serenity.conf, тож із цією опцією не поєднується. Образи лише для amd64.
+    Apache-2.0. Коли не підходить: тести йдуть на одній машині або браузери запускає хмарна ферма.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [selenium, selenide]
+    reason:
+      en: Selenium Grid runs WebDriver sessions; choose Selenium or Selenide in the Web step (Playwright has its own server).
+      uk: Selenium Grid запускає сесії WebDriver; оберіть Selenium або Selenide на кроці Web (у Playwright свій сервер).
+    fixStep: web
+  - type: conflictsWith
+    options: [serenity]
+    reason:
+      en: Serenity BDD starts its remote driver itself (webdriver.remote.url in serenity.conf).
+      uk: Serenity BDD сам запускає віддалений драйвер (webdriver.remote.url у serenity.conf).
+    fixStep: approach
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.54.0
+    artifacts:
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+      # docker-java (under Testcontainers) brings jackson-annotations 2.20; in a tests module it is nearer than the 2.21 of
+      # jackson-databind (core module), and Jackson 2.21.9 then fails at run time (NoClassDefFoundError JsonSerializeAs).
+      # Same pin as in webdrivermanager.yaml (identical coordinates are written once).
+      - groupId: com.fasterxml.jackson.core
+        artifactId: jackson-annotations
+        version: "2.21"
+        versionLine: "2.21"
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - infra-remote-selenium
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://github.com/SeleniumHQ/docker-selenium/releases
+  - https://hub.docker.com/r/selenium/hub/tags
+  - https://hub.docker.com/r/selenium/standalone-chrome/tags
+  - https://www.selenium.dev/documentation/grid/
+  - https://selenide.org/javadoc/current/com/codeborne/selenide/Configuration.html#remote
+docsUrl: https://www.selenium.dev/documentation/grid/
+githubRepo: SeleniumHQ/docker-selenium

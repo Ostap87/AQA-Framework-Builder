@@ -1,0 +1,131 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if has.seleniumGrid}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.DemoSut;
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.ui.remote.RemoteBrowser;
+import java.net.URI;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.Testcontainers;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+
+/**
+ * A remote session on a real Selenium Grid: Testcontainers starts {@code selenium/standalone-chrome} (a one-node grid),
+ * {@link RemoteBrowser} sends the session to it and the browser in the container opens the demo login page on the host.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker} runs it, and it is skipped without Docker. For your own grid set
+ * {@code BROWSER_REMOTE_URL} (the compose profile {@code grid} starts one: {@code docker compose --profile grid up -d}).
+ */
+{{#if has.testng}}
+public class SeleniumGridContainerTest {
+{{else}}
+@DisplayName("Selenium Grid (Docker)")
+class SeleniumGridContainerTest {
+{{/if}}
+
+    private static final String IMAGE = "selenium/standalone-chrome:158.0-chromedriver-158.0-grid-4.54.0-20261124";
+    private static final int GRID_PORT = 4444;
+    private static final long SHM_SIZE = 2L * 1024 * 1024 * 1024;
+
+    private static GenericContainer<?> grid;
+    private static String target;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startGrid() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The Selenium Grid check needs a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startGrid() {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The Selenium Grid check needs a Docker daemon");
+{{/if}}
+        // Host ports are exposed before the container starts, so that the browser in it can reach them.
+        target = targetUrl();
+        grid = new GenericContainer<>(IMAGE)
+            .withAccessToHost(true)
+            .withExposedPorts(GRID_PORT)
+            .withSharedMemorySize(SHM_SIZE)
+            .waitingFor(Wait.forHttp("/status").forPort(GRID_PORT)
+                .forResponsePredicate(body -> body.matches("(?s).*\"ready\"\\s*:\\s*true.*"))
+                .withStartupTimeout(Duration.ofMinutes(3)));
+        grid.start();
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopGrid() {
+{{else}}
+    @AfterAll
+    static void stopGrid() {
+{{/if}}
+        if (grid != null) {
+            grid.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "a grid session opens the demo login page")
+    public void gridSessionOpensLoginPage() {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("a grid session opens the demo login page")
+    void gridSessionOpensLoginPage() {
+{{/if}}
+        String hub = "http://" + grid.getHost() + ":" + grid.getMappedPort(GRID_PORT) + "/wd/hub";
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--headless=new", "--window-size=1280,800");
+        WebDriver driver = new RemoteBrowser.Settings(hub, "none", "", "").start(options);
+        try {
+            driver.get(target.replaceAll("/+$", "") + "/login.html");
+
+            assertTrue(driver.findElement(By.id("login-form")).isDisplayed(), "the login form is shown");
+        } finally {
+            driver.quit();
+        }
+    }
+
+    /**
+     * The application as the browser in the container sees it: the demo SUT on the host through
+     * host.testcontainers.internal, or {@code base.url} of the environment.
+     */
+    private static String targetUrl() {
+        if (!Config.demoSutEnabled()) {
+            return Config.baseUrl();
+        }
+        int port = URI.create(DemoSut.shared().baseUrl()).getPort();
+        Testcontainers.exposeHostPorts(port);
+        return "http://host.testcontainers.internal:" + port + "/";
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

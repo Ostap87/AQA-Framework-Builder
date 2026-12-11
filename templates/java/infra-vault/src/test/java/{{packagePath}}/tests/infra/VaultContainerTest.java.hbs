@@ -1,0 +1,116 @@
+{{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). Written once: in the first tests module. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if primaryTests}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.core.secrets.VaultSecretStore;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
+
+/**
+ * {@link VaultSecretStore} against a real Vault: Testcontainers starts a Vault dev server (in memory, KV v2 at
+ * {@code secret/}), the check writes a secret through the API and reads it back. Tagged {@code docker}: only
+ * {@code mvnw test -Pdocker} runs it, and it is skipped without Docker. The root token is a local fixture of the dev
+ * server, not a credential.
+ */
+{{#if has.testng}}
+public class VaultContainerTest {
+{{else}}
+@DisplayName("Vault (Docker)")
+class VaultContainerTest {
+{{/if}}
+
+    private static final String IMAGE = "hashicorp/vault:2.2.2";
+    private static final String DEV_TOKEN = "aqa-local-only-root-token";
+
+    private static GenericContainer<?> vault;
+    private static String address;
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startVault() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("The Vault check needs a Docker daemon");
+        }
+{{else}}
+    @BeforeAll
+    static void startVault() {
+        Assumptions.assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "The Vault check needs a Docker daemon");
+{{/if}}
+        vault = new GenericContainer<>(IMAGE)
+            .withEnv("VAULT_DEV_ROOT_TOKEN_ID", DEV_TOKEN)
+            .withEnv("VAULT_DEV_LISTEN_ADDRESS", "0.0.0.0:8200")
+            .withExposedPorts(8200)
+            .waitingFor(Wait.forHttp("/v1/sys/health").forPort(8200).withStartupTimeout(Duration.ofMinutes(2)));
+        vault.start();
+        address = "http://" + vault.getHost() + ":" + vault.getMappedPort(8200);
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopVault() {
+{{else}}
+    @AfterAll
+    static void stopVault() {
+{{/if}}
+        if (vault != null) {
+            vault.stop();
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "docker", description = "a secret written to Vault is read back by the store")
+    public void readsWrittenSecret() throws Exception {
+{{else}}
+    @Test
+    @Tag("docker")
+    @DisplayName("a secret written to Vault is read back by the store")
+    void readsWrittenSecret() throws Exception {
+{{/if}}
+        HttpResponse<String> written = HttpClient.newHttpClient().send(
+            HttpRequest.newBuilder(URI.create(address + "/v1/secret/data/aqa/users/admin"))
+                .header("X-Vault-Token", DEV_TOKEN)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"data\":{\"password\":\"from-vault\"}}"))
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+{{#if has.testng}}
+        assertEquals(written.statusCode(), 200, written.body());
+
+        assertEquals(new VaultSecretStore(address, DEV_TOKEN, "secret", "").get("aqa/users/admin", "password"), "from-vault");
+{{else}}
+        assertEquals(200, written.statusCode(), written.body());
+
+        assertEquals("from-vault", new VaultSecretStore(address, DEV_TOKEN, "secret", "").get("aqa/users/admin", "password"));
+{{/if}}
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

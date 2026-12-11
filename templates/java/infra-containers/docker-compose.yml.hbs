@@ -1,0 +1,150 @@
+{{!-- Compose file of the tests (plan 3k): the tests service, the other services behind profiles. --}}
+# The tests: docker compose run --rm tests (smoke on the {{defaultEnv}} environment; append Maven arguments to override,
+# e.g. docker compose run --rm tests test -Denv=stage). The services below start only with their profile, e.g.
+# docker compose --profile {{#if has.seleniumGrid}}grid{{else}}{{#if has.playwrightServer}}playwright{{else}}{{#if has.keycloak}}auth{{else}}<profile>{{/if}}{{/if}}{{/if}} up -d. Every image tag is pinned; update them together with the versions in the pom.
+# Podman: podman compose reads this file unchanged.
+services:
+  tests:
+    build: .
+    shm_size: 2g
+    environment:
+      - BROWSER_HEADLESS=true
+      # Passed through from your shell when set (see .env.example); never write secrets into this file.
+      - BROWSER_REMOTE_URL
+      - BASE_URL
+{{#if has.browserCloud}}
+      - BROWSER_CLOUD
+{{/if}}
+{{#if has.authClient}}
+      - AUTH_ISSUER
+      - AUTH_CLIENT_ID
+      - AUTH_CLIENT_SECRET
+{{/if}}
+{{#if has.hashicorpVault}}
+      - VAULT_ADDR
+      - VAULT_TOKEN
+{{/if}}
+{{#if has.seleniumGrid}}
+
+  # Selenium Grid 4: docker compose --profile grid up -d, then run the tests with
+  # BROWSER_REMOTE_URL=http://localhost:4444 (from the host) or http://selenium-hub:4444 (from the tests service).
+  selenium-hub:
+    image: selenium/hub:4.54.0-20261124
+    profiles: [grid]
+    ports:
+      - "4442:4442"
+      - "4443:4443"
+      - "4444:4444"
+{{#each browsers}}
+{{#if (eq this 'chrome')}}
+
+  chrome:
+    image: selenium/node-chrome:158.0-chromedriver-158.0-grid-4.54.0-20261124
+    profiles: [grid]
+    shm_size: 2g
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+{{/if}}
+{{#if (eq this 'firefox')}}
+
+  firefox:
+    image: selenium/node-firefox:161.0-geckodriver-0.37.1-grid-4.54.0-20261124
+    profiles: [grid]
+    shm_size: 2g
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+{{/if}}
+{{#if (eq this 'edge')}}
+
+  edge:
+    image: selenium/node-edge:158.0-edgedriver-158.0-grid-4.54.0-20261124
+    profiles: [grid]
+    shm_size: 2g
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+{{/if}}
+{{/each}}
+{{/if}}
+{{#if has.playwrightServer}}
+
+  # Playwright server: docker compose --profile playwright up -d, then run the tests with
+  # BROWSER_REMOTE_URL=ws://localhost:3000/ (from the host) or ws://playwright:3000/ (from the tests service).
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    profiles: [playwright]
+    init: true
+    ipc: host
+    user: pwuser
+    working_dir: /home/pwuser
+    command: ["/bin/sh", "-c", "npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0"]
+    ports:
+      - "3000:3000"
+{{/if}}
+{{#if has.keycloak}}
+
+  # Keycloak with the local test realm (infra/keycloak/aqa-realm.json): docker compose --profile auth up -d.
+  # The issuer is http://localhost:8180/realms/aqa; the admin console login below is for this local container only.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    profiles: [auth]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+{{/if}}
+{{#if has.hashicorpVault}}
+
+  # HashiCorp Vault in dev mode (in memory, unsealed, KV v2 at secret/): docker compose --profile secrets up -d,
+  # then VAULT_ADDR=http://localhost:8200 and VAULT_TOKEN=aqa-local-only-root-token. Never use dev mode outside a laptop.
+  vault:
+    image: hashicorp/vault:2.2.2
+    profiles: [secrets]
+    cap_add: [IPC_LOCK]
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=aqa-local-only-root-token
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
+    ports:
+      - "8200:8200"
+{{/if}}
+{{#if has.kafkaClients}}
+
+  # Kafka (KRaft, one node): docker compose --profile kafka up -d; bootstrap servers localhost:9092.
+  kafka:
+    image: apache/kafka:4.4.0
+    profiles: [kafka]
+    ports:
+      - "9092:9092"
+{{/if}}
+{{#if has.rabbitmq}}
+
+  # RabbitMQ: docker compose --profile rabbitmq up -d; AMQP on localhost:5672, management UI on http://localhost:15672.
+  rabbitmq:
+    image: rabbitmq:4.4.1-management-alpine
+    profiles: [rabbitmq]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+{{/if}}
+{{#if has.sonar}}
+
+  # SonarQube Community Build: docker compose --profile sonar up -d, then http://localhost:9000 (first login admin/admin,
+  # you are asked to change it) and ./mvnw verify sonar:sonar -Dsonar.host.url=http://localhost:9000 -Dsonar.token=...
+  sonarqube:
+    image: sonarqube:26.12.0.136340-community
+    profiles: [sonar]
+    ports:
+      - "9000:9000"
+{{/if}}

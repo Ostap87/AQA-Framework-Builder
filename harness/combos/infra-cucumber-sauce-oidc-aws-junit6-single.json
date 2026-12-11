@@ -1,0 +1,66 @@
+{
+  "project": {
+    "name": "Infra Cucumber",
+    "artifactId": "infra-cucumber-sauce-oidc-aws-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.infracucumber",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Cucumber and Selenium on JUnit 6 with Docker files (Kafka, RabbitMQ, SonarQube services), Sauce Labs, a generic OIDC token client and AWS Secrets Manager",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "cucumber"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "protocols": [
+      "kafka-clients",
+      "rabbitmq"
+    ],
+    "quality": [
+      "sonar"
+    ],
+    "infrastructure": [
+      "docker",
+      "sauce-labs-web",
+      "generic-oidc",
+      "aws-secrets-manager"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 23,
+    "smokeTestsMax": 23,
+    "container": true
+  }
+}

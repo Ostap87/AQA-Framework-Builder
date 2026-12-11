@@ -1,0 +1,19 @@
+<!-- mvnw test -Pcloud -Denv=dev: runs only the tests tagged "cloud" (a cloud browser farm, identity provider or secret store); each is skipped while its credentials are not set. -->
+<profile>
+  <id>cloud</id>
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <groups>cloud</groups>
+            <!-- Empty, and combine.self=override: without it Maven merges an empty element with the inherited value. -->
+            <excludedGroups combine.self="override"></excludedGroups>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</profile>

@@ -1,0 +1,94 @@
+id: hashicorp-vault
+step: infrastructure
+group: secrets
+name: HashiCorp Vault
+summary:
+  en: >-
+    Tests read secrets from HashiCorp Vault through a generated SecretStore (KV version 2 over the JDK HTTP client, no
+    library), with the address and token from VAULT_ADDR and VAULT_TOKEN. The compose file gets a Vault 2.2.2 dev
+    server; a smoke test reads from an in-process API stub and a Docker check from a real dev server.
+  uk: >-
+    Тести читають секрети з HashiCorp Vault через згенерований SecretStore (KV версії 2 поверх HTTP-клієнта JDK, без
+    бібліотеки), з адресою й токеном з VAULT_ADDR і VAULT_TOKEN. Compose-файл отримує dev-сервер Vault 2.2.2; smoke-тест
+    читає із заглушки API в тому ж процесі, а Docker-перевірка — зі справжнього dev-сервера.
+details:
+  en: >-
+    Why chosen: Vault is the most used self-hosted secret store, and tests that read their passwords and keys from it
+    keep them out of the repository and the CI configuration. What is generated: core/secrets/SecretStore
+    (get(path, key)) and VaultSecretStore (GET {vault.addr}/v1/{vault.mount}/data/{path} with the X-Vault-Token header,
+    the value from data.data.{key}; optional vault.namespace for Vault Enterprise / HCP) with core/json/SimpleJson, the
+    vault.* keys, the secrets profile of docker-compose.yml (hashicorp/vault:2.2.2 in dev mode with a local-only root
+    token), tests/infra/VaultSecretStoreSmokeTest (smoke) and tests/infra/VaultContainerTest (tagged docker: writes a
+    secret and reads it back). The token is read only from VAULT_TOKEN. The vault-java-driver library is not used: one
+    GET needs no library. Vault is BUSL-1.1 (free to self-host for internal use and testing; OpenBao is the MPL-2.0
+    fork with the same API); HCP Vault is paid. When not: your secrets live in a cloud secret manager or in the CI
+    system's own secret store.
+  uk: >-
+    Чому обирають: Vault — найпоширеніше самостійно розгорнуте сховище секретів, і тести, що читають свої паролі й
+    ключі з нього, не тримають їх у репозиторії та конфігурації CI. Що генерується: core/secrets/SecretStore
+    (get(path, key)) і VaultSecretStore (GET {vault.addr}/v1/{vault.mount}/data/{path} із заголовком X-Vault-Token,
+    значення з data.data.{key}; необов'язковий vault.namespace для Vault Enterprise / HCP) разом із
+    core/json/SimpleJson, ключі vault.*, профіль secrets у docker-compose.yml (hashicorp/vault:2.2.2 у dev-режимі з
+    root-токеном лише для локального запуску), tests/infra/VaultSecretStoreSmokeTest (smoke) і
+    tests/infra/VaultContainerTest (тег docker: записує секрет і читає його назад). Токен читається лише з VAULT_TOKEN.
+    Бібліотека vault-java-driver не використовується: для одного GET бібліотека не потрібна. Vault має ліцензію
+    BUSL-1.1 (безкоштовний для самостійного розгортання для внутрішнього використання й тестування; OpenBao — форк під
+    MPL-2.0 з тим самим API); HCP Vault платний. Коли не підходить: ваші секрети зберігаються в хмарному менеджері
+    секретів або у сховищі секретів самої CI-системи.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free to self-host; HCP Vault (managed) is paid.
+    uk: Безкоштовний для самостійного розгортання; HCP Vault (керований) платний.
+license:
+  spdx: BUSL-1.1
+  restrictive: true
+  note:
+    en: Business Source License 1.1; using it to test your own systems is allowed, offering Vault as a competing service is not.
+    uk: Business Source License 1.1; використовувати його для тестування власних систем можна, пропонувати Vault як конкурентний сервіс — ні.
+constraints:
+  - type: conflictsWith
+    options: [aws-secrets-manager]
+    reason:
+      en: The project reads secrets from one store; choose Vault or AWS Secrets Manager.
+      uk: Проєкт читає секрети з одного сховища; оберіть Vault або AWS Secrets Manager.
+    fixStep: infrastructure
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.2.2
+    artifacts:
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+      # docker-java (under Testcontainers) brings jackson-annotations 2.20; in a tests module it is nearer than the 2.21 of
+      # jackson-databind (core module), and Jackson 2.21.9 then fails at run time (NoClassDefFoundError JsonSerializeAs).
+      # Same pin as in webdrivermanager.yaml (identical coordinates are written once).
+      - groupId: com.fasterxml.jackson.core
+        artifactId: jackson-annotations
+        version: "2.21"
+        versionLine: "2.21"
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - infra-json
+  - infra-vault
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://hub.docker.com/r/hashicorp/vault/tags
+  - https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2
+  - https://github.com/hashicorp/vault/blob/main/LICENSE
+  - https://www.hashicorp.com/en/license-faq
+docsUrl: https://developer.hashicorp.com/vault/docs
+githubRepo: hashicorp/vault

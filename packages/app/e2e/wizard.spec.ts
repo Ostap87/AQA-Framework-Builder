@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(10);
+  await expect(starters.getByRole('button')).toHaveCount(11);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
@@ -723,6 +723,50 @@ test('the Web with non-functional checks starter builds a ZIP that is byte-ident
   expect(pom).toContain('<artifactId>gatling-maven-plugin</artifactId>');
   expect(zipTexts(uiBytes, 'AccessibilityTest.java')).toContain('AccessibilityChecker');
   expect(zipTexts(uiBytes, 'DemoSutSimulation.java')).toContain('extends Simulation');
+});
+
+test('the Infrastructure step: fourteen options in five groups, Docker preselected, the grid and the farms need Selenium, one auth provider', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Infrastructure').click();
+  await expect(stepHeading(page)).toHaveText('Infrastructure');
+  await expect(page.locator('main .cards .card')).toHaveCount(14);
+  await expect(page.locator('main h3')).toContainText([
+    'Containers', 'Remote browsers', 'Cloud browser farms', 'Authentication (OIDC tokens)', 'Secret store',
+  ]);
+  const defaults = page.locator('.step-defaults');
+  for (const name of ['Local browsers', 'Local Appium', 'WireMock']) await expect(defaults).toContainText(name);
+  await expect(page.getByRole('checkbox', { name: /Docker \(Dockerfile/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Podman/ })).toBeDisabled();
+  // Playwright is the default engine: the Selenium Grid and the browser farms say why they are unavailable.
+  await expect(page.getByRole('checkbox', { name: /Selenium Grid/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /BrowserStack Automate/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Playwright server/ })).toBeEnabled();
+
+  await page.locator('label.card-label', { hasText: 'Playwright server' }).click();
+  await page.locator('label.card-label', { hasText: 'Keycloak' }).click();
+  await expect(page.getByRole('checkbox', { name: /Keycloak/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Okta/ })).toBeDisabled();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Playwright server (Docker)')).toContainText('org.testcontainers:testcontainers:2.0.5');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('the Web with containers and infrastructure starter builds a ZIP that is byte-identical to the CLI output, with Docker files, the grid, Keycloak and Vault', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use Web with containers and infrastructure' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Web with containers and infrastructure');
+  await navButton(page, 'Infrastructure').click();
+  await expect(page.getByRole('checkbox', { name: /Selenium Grid/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  const compose = zipTexts(uiBytes, 'docker-compose.yml');
+  for (const service of ['selenium-hub:', 'keycloak:', 'vault:']) expect(compose).toContain(service);
+  expect(zipTexts(uiBytes, 'Dockerfile')).toContain('FROM selenium/standalone-chrome:');
+  expect(zipTexts(uiBytes, 'AuthClient.java')).toContain('class AuthClient');
 });
 
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);

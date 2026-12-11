@@ -54,7 +54,7 @@ describe('fb freshness', () => {
     expect(out.stdout).toContain('Dry run: nothing was written.');
     expect(out.stdout).toMatch(/\| `com\.google\.guava:guava` \| 33\.8\.0-jre \| 33\.8\.1-jre \| 2026-11-01 \|/);
     const report = JSON.parse(readFileSync(json, 'utf8'));
-    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.18', nextCatalogVersion: '2026.12.19' });
+    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.19', nextCatalogVersion: '2026.12.20' });
     expect(report.changedFiles[0]).toBe('catalog.json');
   });
 
@@ -75,17 +75,18 @@ describe('fb freshness', () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-06|"catalogVersion": "2026\.12\.19"/);
+      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-06|"catalogVersion": "2026\.12\.20"/);
     }
     const catalog = await loadCatalogFromDir(dir);
-    expect(catalog.catalogVersion).toBe('2026.12.19');
+    expect(catalog.catalogVersion).toBe('2026.12.20');
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const guavaVersions = catalog.options.flatMap((o) =>
       o.versions.flatMap((v) => v.artifacts.filter((a) => `${a.groupId}:${a.artifactId}` === GUAVA).map((a) => a.version ?? v.version)),
     );
     expect(guavaVersions.length).toBeGreaterThan(3);
     expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
-  });
+    // Copies, rewrites and validates the whole catalog: close to the 5 s default under a parallel `npm test`.
+  }, 30_000);
 
   it('rejects bad arguments with the usage exit code', async () => {
     for (const argv of [['--today', '2026/12/06'], ['--min-age-days', '-1'], ['--bogus']]) {

@@ -1,0 +1,66 @@
+id: docker
+step: infrastructure
+group: containers
+name: Docker (Dockerfile + Compose)
+summary:
+  en: >-
+    A Dockerfile whose image runs the smoke tests (mvnw test -Psmoke) on the project's JDK, with the browsers the UI
+    engine needs, and a docker-compose.yml with the tests service and, behind profiles, the services of your selection
+    (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Every image tag is pinned.
+  uk: >-
+    Dockerfile, образ якого запускає smoke-тести (mvnw test -Psmoke) на JDK проєкту з браузерами, потрібними UI-рушію,
+    і docker-compose.yml із сервісом tests та, за профілями, сервісами вашого вибору (Selenium Grid, Playwright-сервер,
+    Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Кожен тег образу зафіксовано.
+details:
+  en: >-
+    Why chosen: the same image runs the tests on a laptop and in any CI, and Compose starts the services the tests need
+    with one command. What is generated: Dockerfile (Playwright projects build on mcr.microsoft.com/playwright with the
+    browsers preinstalled, Selenium and Selenide projects on selenium/standalone-chrome, others on eclipse-temurin; the
+    Temurin JDK of the project's Java version is copied in; the dependencies are downloaded while the image is built),
+    .dockerignore, docker-compose.yml (docker compose run --rm tests; docker compose --profile grid up -d and so on),
+    and a README section. The services of the Kafka, RabbitMQ and SonarQube options go into this one file. The
+    Selenium images are published for amd64 only. Docker Engine is Apache-2.0; Docker Desktop needs a paid subscription
+    in larger companies. When not: the tests run only on build agents that already have the JDK and browsers, or
+    containers are not allowed.
+  uk: >-
+    Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI, а Compose однією командою піднімає
+    сервіси, потрібні тестам. Що генерується: Dockerfile (Playwright-проєкти будуються на mcr.microsoft.com/playwright із
+    попередньо встановленими браузерами, Selenium і Selenide — на selenium/standalone-chrome, решта — на eclipse-temurin;
+    у образ копіюється Temurin JDK версії Java проєкту; залежності завантажуються під час збирання образу), .dockerignore,
+    docker-compose.yml (docker compose run --rm tests; docker compose --profile grid up -d тощо) і розділ README. Сервіси
+    опцій Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium публікуються лише для amd64. Docker
+    Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
+    запускаються лише на агентах збирання, де вже є JDK і браузери, або контейнери заборонені.
+status: active
+default: true
+pricing:
+  model: free
+  note:
+    en: Docker Engine is free; Docker Desktop is paid for companies with more than 250 employees or $10M revenue.
+    uk: Docker Engine безкоштовний; Docker Desktop платний для компаній з понад 250 працівниками або $10 млн доходу.
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [podman]
+    reason:
+      en: The container files are the same for Docker and Podman; choose the tool the README describes.
+      uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
+    fixStep: infrastructure
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-containers
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://hub.docker.com/_/eclipse-temurin/tags
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
+  - https://hub.docker.com/r/selenium/standalone-chrome/tags
+  - https://docs.docker.com/reference/compose-file/
+  - https://www.docker.com/pricing/
+docsUrl: https://docs.docker.com/compose/
+githubRepo: moby/moby

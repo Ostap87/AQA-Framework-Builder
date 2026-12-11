@@ -1,0 +1,8 @@
+# Kept out of the image: build output, IDE files, local secrets.
+.git/
+target/
+**/target/
+.idea/
+.vscode/
+*.iml
+.env

@@ -1,0 +1,80 @@
+id: playwright-server
+step: infrastructure
+group: remote-browsers
+name: Playwright server (Docker)
+summary:
+  en: >-
+    Playwright connects to a Playwright 1.65.2 server in Docker (BrowserType.connect) when browser.remote.url (env
+    BROWSER_REMOTE_URL) is set, and launches the local browser when it is empty, so the smoke run needs no server. The
+    compose file gets the server; a Docker check starts it through Testcontainers 2.0.5.
+  uk: >-
+    Playwright під'єднується до сервера Playwright 1.65.2 у Docker (BrowserType.connect), коли задано browser.remote.url
+    (змінна BROWSER_REMOTE_URL), і запускає локальний браузер, коли значення порожнє, тож smoke-запуску сервер не
+    потрібен. Compose-файл отримує сервер; Docker-перевірка запускає його через Testcontainers 2.0.5.
+details:
+  en: >-
+    Why chosen: the browsers run in the official Playwright image, so the test machine needs no browser install and
+    every run uses the same browser builds. What is generated: the connect branch of PlaywrightFactory (chrome and edge
+    connect to Chromium, firefox and webkit to their engines; the client and server versions must match), the
+    browser.remote.url key, the playwright profile of docker-compose.yml (mcr.microsoft.com/playwright:v1.65.2-noble
+    running npx playwright run-server on port 3000; set BROWSER_REMOTE_URL=ws://localhost:3000/) and
+    tests/infra/PlaywrightServerContainerTest (tagged docker; opens the demo SUT through the server). The server needs
+    network access to npm on the first start. Apache-2.0. When not: the browsers on the test machine are enough, or you
+    use a cloud service for Playwright (not offered: no documented Java client).
+  uk: >-
+    Чому обирають: браузери працюють в офіційному образі Playwright, тож тестовій машині не потрібно встановлювати
+    браузери, а кожен запуск використовує ті самі збірки. Що генерується: гілка connect у PlaywrightFactory (chrome і
+    edge під'єднуються до Chromium, firefox і webkit — до своїх рушіїв; версії клієнта й сервера мають збігатися), ключ
+    browser.remote.url, профіль playwright у docker-compose.yml (mcr.microsoft.com/playwright:v1.65.2-noble, що запускає
+    npx playwright run-server на порту 3000; задайте BROWSER_REMOTE_URL=ws://localhost:3000/) і
+    tests/infra/PlaywrightServerContainerTest (тег docker; відкриває демо-SUT через сервер). Під час першого запуску
+    серверу потрібен доступ до npm. Apache-2.0. Коли не підходить: достатньо браузерів тестової машини, або ви
+    користуєтеся хмарним сервісом для Playwright (не пропонується: немає задокументованого Java-клієнта).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright]
+    reason:
+      en: The Playwright server serves the Playwright client; choose Playwright in the Web step (Selenium uses the grid).
+      uk: Сервер Playwright обслуговує клієнт Playwright; оберіть Playwright на кроці Web (Selenium використовує грід).
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts:
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+      # docker-java (under Testcontainers) brings jackson-annotations 2.20; in a tests module it is nearer than the 2.21 of
+      # jackson-databind (core module), and Jackson 2.21.9 then fails at run time (NoClassDefFoundError JsonSerializeAs).
+      # Same pin as in webdrivermanager.yaml (identical coordinates are written once).
+      - groupId: com.fasterxml.jackson.core
+        artifactId: jackson-annotations
+        version: "2.21"
+        versionLine: "2.21"
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - infra-remote-playwright
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
+  - https://playwright.dev/docs/docker#remote-connection
+  - https://playwright.dev/java/docs/api/class-browsertype#browser-type-connect
+docsUrl: https://playwright.dev/docs/docker
+githubRepo: microsoft/playwright

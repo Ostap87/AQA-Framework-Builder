@@ -67,7 +67,7 @@ const TESTS = 'src/test/java/com/example/demo/tests';
 describe('Patterns step', () => {
   it('is an optional multi-select step between Non-functional testing and Version control; AGENTS.md and the ADRs are its defaults', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
-    expect(steps.slice(-6)).toEqual(['tms', 'nonfunctional', 'patterns', 'vcs', 'ci', 'quality']);
+    expect(steps.slice(-7)).toEqual(['tms', 'nonfunctional', 'patterns', 'vcs', 'ci', 'quality', 'infrastructure']);
     expect(catalog.steps.find((s) => s.id === 'patterns')).toMatchObject({ select: 'multi', required: false, order: 19 });
     expect(defaultSelection(catalog, project).choices['patterns']).toEqual(['adr', 'agents-md']);
     expect(catalog.options.filter((o) => o.step === 'patterns').map((o) => o.id).sort()).toEqual(['adr', 'agents-md', 'object-mother', 'page-factory', 'screenplay']);

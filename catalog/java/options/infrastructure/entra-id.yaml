@@ -1,0 +1,65 @@
+id: entra-id
+step: infrastructure
+group: auth
+name: Microsoft Entra ID
+summary:
+  en: >-
+    A generated AuthClient gets OIDC access tokens from Microsoft Entra ID (client credentials with the scope
+    api://<app>/.default), cached until shortly before they expire. The client secret comes from AUTH_CLIENT_SECRET; a
+    cloud check gets a real token and is skipped without it.
+  uk: >-
+    Згенерований AuthClient отримує OIDC-токени доступу від Microsoft Entra ID (client credentials зі scope
+    api://<app>/.default) і кешує їх до моменту незадовго перед закінченням строку. Секрет клієнта береться з
+    AUTH_CLIENT_SECRET; хмарна перевірка отримує справжній токен і без нього пропускається.
+details:
+  en: >-
+    Why chosen: Entra ID (formerly Azure AD) is the identity provider of most Microsoft-based companies, and tests of
+    their APIs need its tokens. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or
+    auth.token.url, HTTP Basic client authentication, scope and audience, a token cache refreshed 30 seconds before
+    expiry) with core/json/SimpleJson, the auth.* keys with an Entra ID example (issuer
+    https://login.microsoftonline.com/<tenant-id>/v2.0, scope api://<app-id>/.default),
+    tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and tests/infra/AuthProviderCloudTest
+    (tagged cloud; run with mvnw test -Pcloud). Microsoft discourages the password grant (ROPC); use client
+    credentials. MSAL4J is not used: one token request needs no library. Entra ID Free is included with an Azure
+    subscription. When not: the system under test uses another identity provider.
+  uk: >-
+    Чому обирають: Entra ID (колишній Azure AD) — постачальник ідентичності більшості компаній на технологіях
+    Microsoft, і тести їхніх API потребують його токенів. Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC
+    discovery або auth.token.url, автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється
+    за 30 секунд до закінчення строку) разом із core/json/SimpleJson, ключі auth.* із прикладом для Entra ID (issuer
+    https://login.microsoftonline.com/<tenant-id>/v2.0, scope api://<app-id>/.default),
+    tests/infra/AuthClientSmokeTest (smoke: заглушка token endpoint у тому ж процесі) і tests/infra/AuthProviderCloudTest
+    (тег cloud; запуск — mvnw test -Pcloud). Microsoft не радить password grant (ROPC); використовуйте client
+    credentials. MSAL4J не використовується: для одного запиту токена бібліотека не потрібна. Entra ID Free входить у
+    підписку Azure. Коли не підходить: система під тестом використовує іншого постачальника ідентичності.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Entra ID Free comes with Azure; P1 and P2 are paid per user.
+    uk: Entra ID Free входить в Azure; P1 і P2 оплачуються за користувача.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: conflictsWith
+    options: [keycloak, okta, auth0, generic-oidc]
+    reason:
+      en: The AuthClient is configured for one identity provider; choose one.
+      uk: AuthClient налаштовується на одного постачальника ідентичності; оберіть одного.
+    fixStep: infrastructure
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - infra-json
+  - infra-auth
+  - infra-cloud-tests
+verifiedAt: "2026-12-10"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow
+  - https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc
+  - https://www.microsoft.com/en-us/security/business/microsoft-entra-pricing
+docsUrl: https://learn.microsoft.com/en-us/entra/identity-platform/

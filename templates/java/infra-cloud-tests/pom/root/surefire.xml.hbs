@@ -1,0 +1,4 @@
+{{#unless (or has.dockerTests has.mobile has.nonfunctional)}}
+<!-- Tests tagged "cloud" (JUnit tag, TestNG group) need a cloud account (its credentials in the environment): the default run and the smoke profile skip them; the cloud profile runs only them. -->
+<excludedGroups>{{excludedGroups}}</excludedGroups>
+{{/unless}}

@@ -19,9 +19,9 @@ What the app offers:
 
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
-- **Starters.** The first step offers ten preset selections (Web UI + API, API only, BDD with Cucumber,
+- **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
-  non-functional checks). A starter replaces the choices and keeps the
+  non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
   project details; the notice offers your previous selection back. Each starter is a harness combo.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
@@ -223,6 +223,21 @@ What the generated project can use:
   workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.
   SonarQube Server / SonarQube Cloud (`sonar-maven-plugin` 5.9.0.7382, no executions): every chosen CI gets a Sonar job
   that runs `verify sonar:sonar -DskipTests` only when `SONAR_TOKEN` is set and never on the nightly run.
+- **Infrastructure** (step 23, multi-select, optional; Docker is preselected in a fresh wizard). Containers: Docker or
+  Podman get a `Dockerfile` whose image runs the smoke tests (the Playwright image or the Selenium standalone image of the
+  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
+  `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
+  selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
+  Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.65.2 server, switched on by `browser.remote.url`
+  (`BROWSER_REMOTE_URL`; empty = local browsers). Cloud browser farms for Selenium / Selenide: BrowserStack, Sauce Labs or
+  TestMu AI (`browser.cloud`, credentials from environment variables). Auth: a generated OIDC `AuthClient` (discovery,
+  client credentials or password grant, token cache) with Keycloak 26.8.2 (recommended; realm file, compose service,
+  Docker check), Entra ID, Okta, Auth0 or generic OIDC presets. Secrets: a `SecretStore` for HashiCorp Vault 2.2.2 (KV v2
+  over the JDK HTTP client) or AWS Secrets Manager (SDK 2.59.16). Smoke tests use in-process stubs; Keycloak, Vault, the
+  grid and the Playwright server are checked in Docker (`-Pdocker`). Not offered yet: MockServer, Moon, Azure Playwright
+  Workspaces, Playwright on cloud farms, Azure Key Vault, ReportPortal in compose, cloud device farms beyond plan 3g.
+- **Cloud profile.** Checks against paid or personal accounts (browser farms, SaaS identity providers, AWS) are tagged
+  `cloud`, run only with `-Pcloud` and are skipped without credentials; CI never runs them.
 - **Docker profile.** Container tests are tagged `docker`, run only with `-Pdocker` and are skipped when Docker is not
   available; smoke and default runs never start containers.
 
@@ -310,6 +325,12 @@ Assertions, logging, reports and retries combos include `assertions-truth-junit6
 must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs
 `test -Pdocker -Denv=dev`, which must execute at least one test. Without the variable it prints
 `docker run skipped (HARNESS_DOCKER not set)`. Locally without Docker, `-Pdocker` reports the container tests as skipped.
+
+`"cloud": true` marks a combo with tests tagged `cloud`: the smoke run and the run without profile must not run any
+`*CloudTest`, and `test -Pcloud -Denv=dev` must report at least one and execute none (no credentials, all skipped).
+`"container": true` marks a combo with Docker or Podman files: with `HARNESS_DOCKER=1` the harness runs
+`docker compose config -q`, builds the image and runs it (the smoke tests inside the container), then removes the image;
+without the variable it prints `container check skipped (HARNESS_DOCKER not set)`.
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example

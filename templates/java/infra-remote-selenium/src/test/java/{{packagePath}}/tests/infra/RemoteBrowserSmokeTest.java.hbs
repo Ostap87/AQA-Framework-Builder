@@ -1,0 +1,119 @@
+{{!-- Example checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertThrows;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.ui.remote.RemoteBrowser;
+import java.util.Map;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.openqa.selenium.MutableCapabilities;
+
+/**
+ * Checks the remote browser switch without a network: which hub gets the session and which capabilities are sent. The
+ * values are fakes; real sessions run in {{#if has.seleniumGrid}}{@code SeleniumGridContainerTest} (tag docker){{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} and {{/if}}{@code BrowserFarmCloudTest} (tag cloud){{/if}}.
+ */
+{{#if has.testng}}
+public class RemoteBrowserSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Remote browser switch (no network)")
+class RemoteBrowserSmokeTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "without a hub the browser runs locally")
+    public void localWithoutHub() {
+{{else}}
+    @Test
+    @DisplayName("without a hub the browser runs locally")
+    void localWithoutHub() {
+{{/if}}
+        RemoteBrowser.Settings settings = new RemoteBrowser.Settings("", "none", "", "");
+
+        assertFalse(settings.enabled());
+        assertThrows(IllegalStateException.class, settings::hubUrl);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "browser.remote.url sends the session to that hub with the local options")
+    public void hubFromConfiguration() {
+{{else}}
+    @Test
+    @DisplayName("browser.remote.url sends the session to that hub with the local options")
+    void hubFromConfiguration() {
+{{/if}}
+        RemoteBrowser.Settings settings = new RemoteBrowser.Settings("http://localhost:4444/wd/hub", "none", "", "");
+        MutableCapabilities options = new MutableCapabilities();
+        options.setCapability("browserName", "chrome");
+
+        assertTrue(settings.enabled());
+{{#if has.testng}}
+        assertEquals(settings.hubUrl(), "http://localhost:4444/wd/hub");
+        assertEquals(settings.capabilities(options).asMap(), Map.of("browserName", "chrome"));
+{{else}}
+        assertEquals("http://localhost:4444/wd/hub", settings.hubUrl());
+        assertEquals(Map.of("browserName", "chrome"), settings.capabilities(options).asMap());
+{{/if}}
+    }
+{{#if has.browserCloud}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the farm gets its hub and the vendor block with the credentials")
+    public void farmCapabilities() {
+{{else}}
+    @Test
+    @DisplayName("the farm gets its hub and the vendor block with the credentials")
+    void farmCapabilities() {
+{{/if}}
+        RemoteBrowser.Settings settings = new RemoteBrowser.Settings("", RemoteBrowser.CLOUD, "fake-user", "fake-key");
+
+        MutableCapabilities options = settings.capabilities(new MutableCapabilities());
+        Map<?, ?> vendor = (Map<?, ?>) options.getCapability(RemoteBrowser.VENDOR_OPTIONS);
+
+        assertTrue(settings.enabled());
+{{#if has.testng}}
+        assertEquals(settings.hubUrl(), RemoteBrowser.CLOUD_HUB);
+        assertEquals(vendor.get("{{#if has.browserstackWeb}}userName{{/if}}{{#if has.sauceLabsWeb}}username{{/if}}{{#if has.testmuAiWeb}}user{{/if}}"), "fake-user");
+        assertEquals(vendor.get("accessKey"), "fake-key");
+{{else}}
+        assertEquals(RemoteBrowser.CLOUD_HUB, settings.hubUrl());
+        assertEquals("fake-user", vendor.get("{{#if has.browserstackWeb}}userName{{/if}}{{#if has.sauceLabsWeb}}username{{/if}}{{#if has.testmuAiWeb}}user{{/if}}"));
+        assertEquals("fake-key", vendor.get("accessKey"));
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the farm without credentials fails with a clear message")
+    public void farmNeedsCredentials() {
+{{else}}
+    @Test
+    @DisplayName("the farm without credentials fails with a clear message")
+    void farmNeedsCredentials() {
+{{/if}}
+        RemoteBrowser.Settings settings = new RemoteBrowser.Settings("", RemoteBrowser.CLOUD, "", "");
+
+        assertThrows(IllegalStateException.class, () -> settings.capabilities(new MutableCapabilities()));
+    }
+{{/if}}
+}
+{{/if}}
+{{/unless}}

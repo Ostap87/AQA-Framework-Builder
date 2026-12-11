@@ -47,6 +47,13 @@ constraints:
       uk: Клієнт HiveMQ працює на лінії Netty 4.2 (netty-bom 4.2.19.Final); AWS і Google Cloud SDK приносять Netty 4.1.
     fixStep: utilities
     alternatives: [azure-sdk, minio]
+  - type: conflictsWith
+    options: [aws-secrets-manager]
+    reason:
+      en: The HiveMQ client runs on the Netty 4.2 line (netty-bom 4.2.19.Final); AWS Secrets Manager brings the AWS SDK on Netty 4.1.
+      uk: Клієнт HiveMQ працює на лінії Netty 4.2 (netty-bom 4.2.19.Final); AWS Secrets Manager приносить AWS SDK на Netty 4.1.
+    fixStep: infrastructure
+    alternatives: [hashicorp-vault]
 depth: full
 module: hardware
 versions:

@@ -2,6 +2,7 @@
 
 exports[`includeExamples: true > keeps the file list of API only, multi 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -12,6 +13,7 @@ exports[`includeExamples: true > keeps the file list of API only, multi 1`] = `
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
   "api-tests/pom.xml",
   "api-tests/src/test/java/com/example/demo/tests/BaseTest.java",
@@ -35,6 +37,7 @@ exports[`includeExamples: true > keeps the file list of API only, multi 1`] = `
   "api-tests/src/test/resources/logback-test.xml",
   "api-tests/src/test/resources/testdata/dev/users.json",
   "api-tests/src/test/resources/testdata/stage/users.json",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -49,6 +52,7 @@ exports[`includeExamples: true > keeps the file list of API only, multi 1`] = `
   "docs/adr/0012-vcs.md",
   "docs/adr/0013-ci.md",
   "docs/adr/0014-quality.md",
+  "docs/adr/0015-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "framework/framework-api/pom.xml",
@@ -85,6 +89,7 @@ exports[`includeExamples: true > keeps the file list of API only, multi 1`] = `
 
 exports[`includeExamples: true > keeps the file list of TestNG + Selenium, Java 17, single 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -95,7 +100,9 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, Java 
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -111,6 +118,7 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, Java 
   "docs/adr/0013-vcs.md",
   "docs/adr/0014-ci.md",
   "docs/adr/0015-quality.md",
+  "docs/adr/0016-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "init-git.ps1",
@@ -173,6 +181,7 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, Java 
 
 exports[`includeExamples: true > keeps the file list of TestNG + Selenium, multi 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -183,7 +192,9 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, multi
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -199,6 +210,7 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, multi
   "docs/adr/0013-vcs.md",
   "docs/adr/0014-ci.md",
   "docs/adr/0015-quality.md",
+  "docs/adr/0016-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "framework/framework-api/pom.xml",
@@ -307,6 +319,7 @@ exports[`includeExamples: true > keeps the file list of TestNG + Selenium, multi
 
 exports[`includeExamples: true > keeps the file list of core only, multi 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -316,7 +329,9 @@ exports[`includeExamples: true > keeps the file list of core only, multi 1`] = `
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -328,6 +343,7 @@ exports[`includeExamples: true > keeps the file list of core only, multi 1`] = `
   "docs/adr/0009-patterns.md",
   "docs/adr/0010-vcs.md",
   "docs/adr/0011-quality.md",
+  "docs/adr/0012-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "framework-core/pom.xml",
@@ -374,6 +390,7 @@ exports[`includeExamples: true > keeps the file list of core only, multi 1`] = `
 
 exports[`includeExamples: true > keeps the file list of core only, single 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -383,7 +400,9 @@ exports[`includeExamples: true > keeps the file list of core only, single 1`] = 
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -395,6 +414,7 @@ exports[`includeExamples: true > keeps the file list of core only, single 1`] = 
   "docs/adr/0009-patterns.md",
   "docs/adr/0010-vcs.md",
   "docs/adr/0011-quality.md",
+  "docs/adr/0012-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "init-git.ps1",
@@ -440,6 +460,7 @@ exports[`includeExamples: true > keeps the file list of core only, single 1`] = 
 
 exports[`includeExamples: true > keeps the file list of defaults, multi 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -450,7 +471,9 @@ exports[`includeExamples: true > keeps the file list of defaults, multi 1`] = `
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -466,6 +489,7 @@ exports[`includeExamples: true > keeps the file list of defaults, multi 1`] = `
   "docs/adr/0013-vcs.md",
   "docs/adr/0014-ci.md",
   "docs/adr/0015-quality.md",
+  "docs/adr/0016-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "framework/framework-api/pom.xml",
@@ -575,6 +599,7 @@ exports[`includeExamples: true > keeps the file list of defaults, multi 1`] = `
 
 exports[`includeExamples: true > keeps the file list of defaults, single 1`] = `
 [
+  ".dockerignore",
   ".editorconfig",
   ".env.example",
   ".gitattributes",
@@ -585,7 +610,9 @@ exports[`includeExamples: true > keeps the file list of defaults, single 1`] = `
   ".mvn/wrapper/maven-wrapper.properties",
   "AGENTS.md",
   "CLAUDE.md",
+  "Dockerfile",
   "README.md",
+  "docker-compose.yml",
   "docs/adr/0001-build.md",
   "docs/adr/0002-runner.md",
   "docs/adr/0003-approach.md",
@@ -601,6 +628,7 @@ exports[`includeExamples: true > keeps the file list of defaults, single 1`] = `
   "docs/adr/0013-vcs.md",
   "docs/adr/0014-ci.md",
   "docs/adr/0015-quality.md",
+  "docs/adr/0016-infrastructure.md",
   "docs/adr/README.md",
   "framework-builder.json",
   "init-git.ps1",

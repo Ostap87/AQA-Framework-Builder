@@ -1,11 +1,17 @@
 package {{project.basePackage}}.ui.selenide;
 
 import {{project.basePackage}}.core.config.Config;
+{{#if has.remoteSelenium}}
+import {{project.basePackage}}.ui.remote.RemoteBrowser;
+{{/if}}
 import com.codeborne.selenide.Configuration;
 import com.codeborne.selenide.Selenide;
 import com.codeborne.selenide.WebDriverRunner;
 {{#if has.webdrivermanager}}
 import io.github.bonigarcia.wdm.WebDriverManager;
+{{/if}}
+{{#if has.remoteSelenium}}
+import org.openqa.selenium.MutableCapabilities;
 {{/if}}
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.TakesScreenshot;
@@ -20,6 +26,9 @@ import org.openqa.selenium.WebDriver;
 {{#if has.webdrivermanager}}
  * WebDriverManager sets up the driver first (it resolves the driver version and caches it); it does not download
  * browsers.
+{{/if}}
+{{#if has.remoteSelenium}}
+ * With {@code browser.remote.url}{{#if has.browserCloud}} or {@code browser.cloud}{{/if}} set, Selenide opens the same browser through {@link RemoteBrowser}{{#if has.seleniumGrid}} on the grid{{/if}}{{#if has.browserCloud}}{{#if has.seleniumGrid}} or{{/if}} on the farm{{/if}}.
 {{/if}}
  */
 public final class SelenideFactory {
@@ -39,6 +48,14 @@ public final class SelenideFactory {
         Configuration.browserSize = "1280x800";
         Configuration.timeout = Config.timeoutSeconds() * 1000L;
         Configuration.reportsFolder = "target/selenide";
+{{#if has.remoteSelenium}}
+        if (RemoteBrowser.enabled()) {
+            Configuration.remote = RemoteBrowser.url();
+            Configuration.browserCapabilities = RemoteBrowser.capabilities(new MutableCapabilities());
+            return;
+        }
+        Configuration.remote = null;
+{{/if}}
 {{#if has.webdrivermanager}}
         switch (browser) {
             case "firefox" -> WebDriverManager.firefoxdriver().setup();

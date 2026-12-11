@@ -15,6 +15,11 @@ export interface TemplateContext {
    */
   here: Record<OptionId, boolean>;
   module: ModuleNode;
+  /**
+   * The module is the one tests module that gets the checks written once per project (plan 3k): the project root in
+   * single-module, else the first tests module (`framework-core` when there is none).
+   */
+  primaryTests: boolean;
   root: ModuleNode;
   /** Version property name (as in the root POM `<properties>`, see `versionProperties`) â†’ version. */
   versions: Record<string, string>;
@@ -32,7 +37,7 @@ export interface TemplateContext {
   playwrightDeps: string;
   /**
    * The tags (JUnit) / groups (TestNG) that the default run and the smoke profile exclude, comma-separated in a fixed order
-   * (docker, mobile, a11y, visual, security); empty when none is excluded.
+   * (docker, mobile, a11y, visual, security, cloud); empty when none is excluded.
    */
   excludedGroups: string;
   /** The runs of the CI `nonfunctional` job (plan 3j), one per chosen profile; empty without the Non-functional step. */

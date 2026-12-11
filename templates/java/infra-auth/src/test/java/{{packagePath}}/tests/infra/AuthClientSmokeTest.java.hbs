@@ -1,0 +1,230 @@
+{{!-- Example checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). Written once: in the first tests module. --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+{{#if primaryTests}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.expectThrows;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.core.auth.AuthClient;
+import {{project.basePackage}}.tests.BaseTest;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+{{#if has.testng}}
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Checks {@link AuthClient} against an OpenID Connect stub in the same JVM (discovery document and token endpoint), so
+ * that it runs without the identity provider: discovery, client authentication, the grant and the token cache. The
+ * real provider is checked by {{#if has.keycloak}}{@code KeycloakContainerTest} (tag docker){{else}}{@code AuthProviderCloudTest} (tag cloud){{/if}}.
+ */
+{{#if has.testng}}
+public class AuthClientSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("AuthClient (OIDC stub)")
+class AuthClientSmokeTest extends BaseTest {
+{{/if}}
+
+    private HttpServer server;
+    private String issuer;
+    private final AtomicInteger tokenCalls = new AtomicInteger();
+    private final List<String> authorizations = new CopyOnWriteArrayList<>();
+    private final List<String> forms = new CopyOnWriteArrayList<>();
+    private volatile int expiresIn = 300;
+
+{{#if has.testng}}
+    @BeforeMethod(alwaysRun = true)
+    public void startStub() throws IOException {
+{{else}}
+    @BeforeEach
+    void startStub() throws IOException {
+{{/if}}
+        // TestNG reuses one instance for every method of the class: start each test from a clean stub.
+        tokenCalls.set(0);
+        authorizations.clear();
+        forms.clear();
+        expiresIn = 300;
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        issuer = "http://127.0.0.1:" + server.getAddress().getPort() + "/realms/stub";
+        server.createContext("/realms/stub/.well-known/openid-configuration", exchange ->
+            respond(exchange, 200, "{\"issuer\":\"" + issuer + "\",\"token_endpoint\":\"" + issuer + "/token\"}"));
+        server.createContext("/realms/stub/token", exchange -> {
+            authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
+            forms.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            int call = tokenCalls.incrementAndGet();
+            respond(exchange, 200,
+                "{\"access_token\":\"stub-token-" + call + "\",\"token_type\":\"Bearer\",\"expires_in\":" + expiresIn + "}");
+        });
+        server.start();
+    }
+
+{{#if has.testng}}
+    @AfterMethod(alwaysRun = true)
+    public void stopStub() {
+{{else}}
+    @AfterEach
+    void stopStub() {
+{{/if}}
+        server.stop(0);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "client credentials: discovery, HTTP Basic and a cached token")
+    public void clientCredentialsTokenIsCached() {
+{{else}}
+    @Test
+    @DisplayName("client credentials: discovery, HTTP Basic and a cached token")
+    void clientCredentialsTokenIsCached() {
+{{/if}}
+        AuthClient client = new AuthClient(settings("", ""));
+
+{{#if has.testng}}
+        assertEquals(client.authorizationHeader(), "Bearer stub-token-1");
+        assertEquals(client.accessToken(), "stub-token-1");
+        assertEquals(client.tokenEndpoint(), issuer + "/token");
+        assertEquals(tokenCalls.get(), 1);
+        // Base64 of "aqa-tests:fake-secret"
+        assertEquals(authorizations.get(0), "Basic YXFhLXRlc3RzOmZha2Utc2VjcmV0");
+        assertEquals(forms.get(0), "grant_type=client_credentials&scope=openid+api");
+{{else}}
+        assertEquals("Bearer stub-token-1", client.authorizationHeader());
+        assertEquals("stub-token-1", client.accessToken());
+        assertEquals(issuer + "/token", client.tokenEndpoint());
+        assertEquals(1, tokenCalls.get());
+        // Base64 of "aqa-tests:fake-secret"
+        assertEquals("Basic YXFhLXRlc3RzOmZha2Utc2VjcmV0", authorizations.get(0));
+        assertEquals("grant_type=client_credentials&scope=openid+api", forms.get(0));
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a token is renewed 30 seconds before it expires and after invalidate()")
+    public void tokenIsRenewed() {
+{{else}}
+    @Test
+    @DisplayName("a token is renewed 30 seconds before it expires and after invalidate()")
+    void tokenIsRenewed() {
+{{/if}}
+        MutableClock clock = new MutableClock();
+        AuthClient client = new AuthClient(settings("", ""), clock);
+        expiresIn = 60;
+
+        client.accessToken();
+        clock.now = clock.now.plusSeconds(29);
+        String beforeSkew = client.accessToken();
+        clock.now = clock.now.plusSeconds(2);
+        String afterSkew = client.accessToken();
+        client.invalidate();
+        String afterInvalidate = client.accessToken();
+
+{{#if has.testng}}
+        assertEquals(beforeSkew, "stub-token-1");
+        assertEquals(afterSkew, "stub-token-2");
+        assertEquals(afterInvalidate, "stub-token-3");
+{{else}}
+        assertEquals("stub-token-1", beforeSkew);
+        assertEquals("stub-token-2", afterSkew);
+        assertEquals("stub-token-3", afterInvalidate);
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "with a username the password grant is used")
+    public void passwordGrant() {
+{{else}}
+    @Test
+    @DisplayName("with a username the password grant is used")
+    void passwordGrant() {
+{{/if}}
+        new AuthClient(settings("tester", "fake-password")).accessToken();
+
+        assertTrue(forms.get(0).startsWith("grant_type=password&username=tester&password=fake-password"), forms.get(0));
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "an error of the token endpoint fails with its status")
+    public void tokenEndpointError() {
+{{else}}
+    @Test
+    @DisplayName("an error of the token endpoint fails with its status")
+    void tokenEndpointError() {
+{{/if}}
+        server.createContext("/realms/stub/denied", exchange ->
+            respond(exchange, 401, "{\"error\":\"invalid_client\",\"error_description\":\"bad secret\"}"));
+        AuthClient client = new AuthClient(new AuthClient.Settings(
+            "", issuer + "/denied", "aqa-tests", "fake-secret", "", "", "", ""));
+
+{{#if has.testng}}
+        IllegalStateException error = expectThrows(IllegalStateException.class, client::accessToken);
+{{else}}
+        IllegalStateException error = assertThrows(IllegalStateException.class, client::accessToken);
+{{/if}}
+        assertTrue(error.getMessage().contains("401") && error.getMessage().contains("invalid_client"), error.getMessage());
+    }
+
+    private AuthClient.Settings settings(String username, String password) {
+        return new AuthClient.Settings(issuer, "", "aqa-tests", "fake-secret", "openid api", "", username, password);
+    }
+
+    private static void respond(HttpExchange exchange, int status, String json) throws IOException {
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "application/json");
+        exchange.sendResponseHeaders(status, body.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    /** A clock the test moves forward. */
+    private static final class MutableClock extends Clock {
+        private Instant now = Instant.parse("2026-01-01T00:00:00Z");
+
+        @Override
+        public ZoneOffset getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+}
+{{/if}}
+{{/if}}
+{{/unless}}

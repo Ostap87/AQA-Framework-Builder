@@ -1,0 +1,67 @@
+{
+  "project": {
+    "name": "Infra Web",
+    "artifactId": "infra-web-grid-keycloak-vault-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.infraweb",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Selenium and REST Assured on JUnit 6 with Docker files, Selenium Grid, a Keycloak token client and HashiCorp Vault",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [
+      "chrome",
+      "firefox"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "infrastructure": [
+      "docker",
+      "selenium-grid",
+      "keycloak",
+      "hashicorp-vault"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 33,
+    "smokeTestsMax": 33,
+    "docker": true,
+    "container": true
+  }
+}
