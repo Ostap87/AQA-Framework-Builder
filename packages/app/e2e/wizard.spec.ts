@@ -854,3 +854,33 @@ test("the Catalog panel tells what's new, and importing an older export says how
     /The file was made with catalog 2026\.12\.19; this is catalog \d+(\.\d+)+, \d+ release\(s\) later\./,
   );
 });
+
+test('learning mode explains each step and opens the option details, survives a reload, and the Tutorial step adds TUTORIAL.md byte-identical to the CLI', async ({ page }) => {
+  await openApp(page);
+  const learning = page.getByRole('button', { name: 'Learning mode' });
+  await expect(learning).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.step-learn')).toHaveCount(0);
+  await learning.click();
+  await expect(learning).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.step-learn')).toContainText('What is this step for: The tests are Java code');
+  const details = page.locator('details.card-details');
+  expect(await details.count()).toBeGreaterThan(0);
+  for (const d of await details.all()) await expect(d).toHaveAttribute('open', '');
+
+  await page.reload();
+  await expect(learning).toHaveAttribute('aria-pressed', 'true');
+  await navButton(page, 'Tutorial').click();
+  await expect(stepHeading(page)).toHaveText('Tutorial');
+  await expect(page.locator('.step-learn')).toContainText('A tutorial adds TUTORIAL.md to the project');
+  await chooseOption(page, 'Tutorial in English');
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'TUTORIAL.md')).toContain('./mvnw');
+  expect(zipTexts(uiBytes, 'README.md')).toContain('TUTORIAL.md');
+
+  await learning.click();
+  await expect(page.locator('details.card-details[open]')).toHaveCount(0);
+});

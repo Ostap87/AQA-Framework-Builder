@@ -1,0 +1,605 @@
+# Навчальний посібник: {{project.name}}
+
+Цей посібник проведе вас через **{{project.name}}**, фреймворк автоматизації тестування, який AQA Framework Builder
+згенерував саме для обраних вами інструментів. Читайте його згори донизу: ви запустите тести, зорієнтуєтеся в коді,
+дізнаєтеся, що тут робить кожен інструмент, і напишете свої перші тести. Усі шляхи й команди нижче належать цьому
+проєкту. `README.md` є довідником, а цей файл є екскурсією.
+
+## 1. Що у вас є
+
+Проєкт на Java {{javaVersion}}, який збирає Maven і запускає {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}{{#if has.cucumber}}; сценарії написані мовою Gherkin і їх виконує Cucumber{{/if}}{{#if has.serenity}}; сценарії написані мовою Gherkin і їх виконує Serenity BDD{{/if}}.
+{{#if root.children.length}}
+Це **багатомодульний** проєкт: код фреймворку для повторного використання (бібліотеки) і тести лежать в окремих
+модулях Maven, тож команда може розвивати кожну частину окремо. Кореневий `pom.xml` містить версії, плагіни й профілі
+для всіх них.
+{{else}}
+Це **одномодульний** проєкт: код фреймворку і тести лежать в одному модулі Maven, корені проєкту, з одним `pom.xml`,
+який містить версії, плагіни й профілі.
+{{/if}}
+Увесь код Java лежить у базовому пакеті `{{project.basePackage}}`.
+
+```text
+{{structureTree}}
+```
+
+## 2. Запустіть тести
+
+Потрібен **JDK {{javaVersion}}** або новіший (`java -version` покаже ваш). Сам Maven не потрібен: Maven Wrapper
+(`mvnw`, `mvnw.cmd`) завантажить його під час першого запуску. IDE, наприклад IntelliJ IDEA, відкриває проєкт через
+кореневий `pom.xml`.
+
+Запустіть smoke-тести, швидкі перевірки того, що фреймворк працює. macOS, Linux, Git Bash:
+
+```bash
+./mvnw test -Psmoke -Denv={{defaultEnv}}
+```
+
+Windows (PowerShell або командний рядок):
+
+```bat
+.\mvnw.cmd test -Psmoke -Denv={{defaultEnv}}
+```
+
+- `test` — це фаза Maven, яка компілює код і запускає тести.
+- `-Psmoke` вмикає профіль Maven `smoke`: запускаються лише тести {{#if has.testng}}з групи TestNG `smoke`{{else}}з тегом `smoke`{{/if}}{{#if has.bdd}} і сценарії з тегом `@smoke`{{/if}}. Без нього запускаються всі тести.
+- `-Denv={{defaultEnv}}` обирає середовище (налаштування системи, яку тестують): {{#each project.environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}.
+
+{{#if project.includeExamples}}
+Тестам не потрібна зовнішня система: вони працюють з невеликим демозастосунком, який фреймворк запускає на вашому
+комп'ютері (`DemoSut`){{#if has.httpApi}}, і з локальними заглушками API{{/if}}.
+{{#if has.webUi}}
+UI-тести відкривають {{defaultBrowser}} без вікна (headless); під час першого запуску браузер може завантажуватися.
+{{/if}}
+{{else}}
+Проєкт згенеровано без прикладів тестів, тому smoke-запуск перевіряє конфігурацію фреймворку
+(`FrameworkSmokeTest`) і не потребує зовнішньої системи.
+{{/if}}
+Maven друкує підсумок, наприклад `Tests run: 12, Failures: 0`; подробиці про кожен тестовий клас лежать у
+`target/surefire-reports`{{#if root.children.length}} кожного модуля з тестами{{/if}}.
+{{#if has.allure}}
+Після запуску відкрийте звіт Allure (він збирає результати {{#if root.children.length}}усіх модулів{{else}}усіх тестів{{/if}}) з кореня проєкту:
+
+```bash
+./mvnw -N allure:serve
+```
+{{/if}}
+
+## 3. Де що лежить
+
+| Що | Де |
+| --- | --- |
+| Налаштування кожного середовища | `{{learn.at.core.mainResources}}/config/{{defaultEnv}}.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}}` (один файл на середовище) |
+| Читання налаштувань у коді | `{{learn.at.core.main}}/core/config/Config.java` |
+{{#if project.includeExamples}}
+| Демозастосунок | `{{learn.at.core.main}}/core/DemoSut.java` |
+{{/if}}
+| Базовий клас кожного тесту | `{{learn.at.tests.test}}/tests/BaseTest.java` |
+| Власні перевірки фреймворку | `{{learn.at.tests.test}}/tests/FrameworkSmokeTest.java` |
+{{#if project.includeExamples}}
+{{#if has.playwright}}
+| Page objects для Playwright | `{{learn.at.ui.main}}/ui/playwright/pages/` |
+{{/if}}
+{{#if has.selenium}}
+| Page objects для Selenium | `{{learn.at.ui.main}}/ui/selenium/pages/` |
+{{/if}}
+{{#if has.selenide}}
+| Page objects для Selenide | `{{learn.at.ui.main}}/ui/selenide/pages/` |
+{{/if}}
+{{#unless has.bdd}}
+{{#if has.playwright}}
+| Тести на Playwright | `{{learn.at.uiTests.test}}/tests/ui/playwright/` |
+{{/if}}
+{{#if has.selenium}}
+| Тести на Selenium | `{{learn.at.uiTests.test}}/tests/ui/selenium/` |
+{{/if}}
+{{#if has.selenide}}
+| Тести на Selenide | `{{learn.at.uiTests.test}}/tests/ui/selenide/` |
+{{/if}}
+{{/unless}}
+{{#if has.rest-assured}}
+| Клієнт API, сервіси й моделі | `{{learn.at.api.main}}/api/` |
+{{#unless has.bdd}}
+| Тести API | `{{learn.at.apiTests.test}}/tests/api/` |
+{{/unless}}
+{{/if}}
+{{#if has.bdd}}
+| Сценарії (feature-файли Gherkin) | `{{learn.at.tests.testResources}}/features/` |
+| Визначення кроків (step definitions) | `{{learn.at.tests.test}}/tests/steps/` |
+{{/if}}
+{{/if}}
+| Версії, плагіни й профілі | `pom.xml` |
+| Повний довідник | `README.md` |
+{{#if has.adr}}
+| Чому обрано кожен інструмент | `docs/adr/` |
+{{/if}}
+
+Теки з вихідним кодом `main` містять код фреймворку, яким користуються тести (конфігурацію, {{#if has.webUi}}page objects, {{/if}}{{#if has.httpApi}}клієнти API, {{/if}}допоміжні класи);
+теки з вихідним кодом `test` містять тести. Звіти й інші результати запусків потрапляють у `target/`, який Git ігнорує.
+
+## 4. Ваш стек крок за кроком
+
+Кожна частина проєкту походить з одного кроку конструктора. Для кожного кроку: навіщо він, а потім обрані в ньому
+інструменти, кожен з першими файлами, які він додав.
+{{#each learn.steps}}
+
+### {{title.uk}}
+
+{{learn.uk}}
+
+{{#each options}}
+- **{{name}}**{{#unless (or (eq version "n/a") (eq version "JDK"))}} {{version}}{{/unless}}{{#if auto}} (додано автоматично){{/if}}: {{summary.uk}}{{#if files.length}}
+  Файли: {{#each files}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}{{#if moreFiles}} і ще {{moreFiles}}{{/if}}.{{/if}}
+{{/each}}
+{{/each}}
+
+## 5. Вправи
+
+Спершу спробуйте виконати кожну вправу самостійно; розв'язок лежить у згорнутому блоці під нею. Перший рядок кожного
+розв'язку — коментар з файлом, який треба створити. Вправи лише додають файли, тож згодом їх можна видалити.
+
+### Вправа: ваш перший тест
+
+Створіть `MyFirstTest` поруч із `FrameworkSmokeTest` (пакет `{{project.basePackage}}.tests`). Як і кожен тест тут,
+він розширює `BaseTest`. Напишіть один тест {{#if has.testng}}у групі `smoke`{{else}}з тегом `smoke`{{/if}}, який перевіряє, що налаштування
+середовища `timeout.seconds` додатне: його читає `Config.timeoutSeconds()`.
+
+<details>
+<summary>Розв'язок</summary>
+
+{{#if has.testng}}
+```java
+// File: {{learn.at.tests.test}}/tests/MyFirstTest.java
+package {{project.basePackage}}.tests;
+
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.core.config.Config;
+import org.testng.annotations.Test;
+
+/** My first test: reads a setting of the selected environment. */
+public class MyFirstTest extends BaseTest {
+
+    @Test(groups = "smoke", description = "the timeout of the environment is positive")
+    public void timeoutIsPositive() {
+        assertTrue(Config.timeoutSeconds() > 0, "timeout.seconds must be positive");
+    }
+}
+```
+{{else}}
+```java
+// File: {{learn.at.tests.test}}/tests/MyFirstTest.java
+package {{project.basePackage}}.tests;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.core.config.Config;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** My first test: reads a setting of the selected environment. */
+@Tag("smoke")
+@DisplayName("My first test")
+class MyFirstTest extends BaseTest {
+
+    @Test
+    @DisplayName("the timeout of the environment is positive")
+    void timeoutIsPositive() {
+        assertTrue(Config.timeoutSeconds() > 0, "timeout.seconds must be positive");
+    }
+}
+```
+{{/if}}
+
+</details>
+
+Запустіть лише цей тестовий клас:
+
+{{#if root.children.length}}
+```bash
+./mvnw test -pl {{learn.at.tests.dir}} -am -Dtest=MyFirstTest -Dsurefire.failIfNoSpecifiedTests=false -Denv={{defaultEnv}}
+```
+
+```bat
+.\mvnw.cmd test -pl {{learn.at.tests.dir}} -am -Dtest=MyFirstTest "-Dsurefire.failIfNoSpecifiedTests=false" -Denv={{defaultEnv}}
+```
+
+`-pl` збирає лише модуль з тестами, а `-am` — модулі фреймворку, які йому потрібні; `-Dtest` обирає клас.
+{{else}}
+```bash
+./mvnw test -Dtest=MyFirstTest -Denv={{defaultEnv}}
+```
+
+```bat
+.\mvnw.cmd test -Dtest=MyFirstTest -Denv={{defaultEnv}}
+```
+
+`-Dtest` обирає клас.
+{{/if}}
+Потім навмисно зробіть так, щоб тест упав (замініть `> 0` на `< 0`), запустіть його знову і прочитайте повідомлення,
+яке надрукує Maven. Поверніть як було.
+{{#if project.includeExamples}}
+{{#unless has.bdd}}
+{{#if has.playwright}}
+
+### Вправа: page object і UI-тест (Playwright)
+
+Page object ховає будову сторінки (її локатори) за методами, названими за тим, що користувач робить або бачить.
+Створіть `HomePage` поруч з іншими page objects для Playwright: він розширює `BasePage`, відкриває стартову сторінку
+демозастосунку (`navigate("/")`) і повертає її заголовок, елемент з id `title`. Потім напишіть `MyFirstUiTest` поруч з
+іншими тестами на Playwright: він розширює `PlaywrightTest` і перевіряє, що заголовок дорівнює `Demo SUT`.
+
+<details>
+<summary>Розв'язок</summary>
+
+```java
+// File: {{learn.at.ui.main}}/ui/playwright/pages/HomePage.java
+package {{project.basePackage}}.ui.playwright.pages;
+
+import com.microsoft.playwright.Page;
+
+/** The start page of the demo application ({@code /}). */
+public final class HomePage extends BasePage {
+
+    public HomePage(Page page) {
+        super(page);
+    }
+
+    public HomePage open() {
+        navigate("/");
+        return this;
+    }
+
+    /** The main heading. */
+    public String title() {
+        return page.locator("#title").innerText();
+    }
+}
+```
+
+{{#if has.testng}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/playwright/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.playwright;
+
+import static org.testng.Assert.assertEquals;
+
+import {{project.basePackage}}.ui.playwright.pages.HomePage;
+import org.testng.annotations.Test;
+
+/** My first UI test: opens the start page with Playwright. */
+public class MyFirstUiTest extends PlaywrightTest {
+
+    @Test(groups = "smoke", description = "the start page shows its title")
+    public void startPageShowsTitle() {
+        HomePage home = new HomePage(page).open();
+
+        assertEquals(home.title(), "Demo SUT");
+    }
+}
+```
+{{else}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/playwright/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.playwright;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import {{project.basePackage}}.ui.playwright.pages.HomePage;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** My first UI test: opens the start page with Playwright. */
+@Tag("smoke")
+@DisplayName("My first UI test (Playwright)")
+class MyFirstUiTest extends PlaywrightTest {
+
+    @Test
+    @DisplayName("the start page shows its title")
+    void startPageShowsTitle() {
+        HomePage home = new HomePage(page).open();
+
+        assertEquals("Demo SUT", home.title());
+    }
+}
+```
+{{/if}}
+
+</details>
+{{else if has.selenium}}
+
+### Вправа: page object і UI-тест (Selenium)
+
+Page object ховає будову сторінки (її локатори) за методами, названими за тим, що користувач робить або бачить.
+Створіть `HomePage` поруч з іншими page objects для Selenium: він розширює `BasePage`, відкриває стартову сторінку
+демозастосунку (`navigate("/")`) і повертає її заголовок, елемент з id `title` (`visible(By.id("title"))` чекає на
+нього). Потім напишіть `MyFirstUiTest` поруч з іншими тестами на Selenium: він розширює `SeleniumTest` і перевіряє, що
+заголовок дорівнює `Demo SUT`.
+
+<details>
+<summary>Розв'язок</summary>
+
+```java
+// File: {{learn.at.ui.main}}/ui/selenium/pages/HomePage.java
+package {{project.basePackage}}.ui.selenium.pages;
+
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
+
+/** The start page of the demo application ({@code /}). */
+public final class HomePage extends BasePage {
+
+    public HomePage(WebDriver driver) {
+        super(driver);
+    }
+
+    public HomePage open() {
+        navigate("/");
+        return this;
+    }
+
+    /** The main heading. */
+    public String title() {
+        return visible(By.id("title")).getText();
+    }
+}
+```
+
+{{#if has.testng}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/selenium/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.selenium;
+
+import static org.testng.Assert.assertEquals;
+
+import {{project.basePackage}}.ui.selenium.pages.HomePage;
+import org.testng.annotations.Test;
+
+/** My first UI test: opens the start page with Selenium WebDriver. */
+public class MyFirstUiTest extends SeleniumTest {
+
+    @Test(groups = "smoke", description = "the start page shows its title")
+    public void startPageShowsTitle() {
+        HomePage home = new HomePage(driver).open();
+
+        assertEquals(home.title(), "Demo SUT");
+    }
+}
+```
+{{else}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/selenium/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.selenium;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import {{project.basePackage}}.ui.selenium.pages.HomePage;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** My first UI test: opens the start page with Selenium WebDriver. */
+@Tag("smoke")
+@DisplayName("My first UI test (Selenium)")
+class MyFirstUiTest extends SeleniumTest {
+
+    @Test
+    @DisplayName("the start page shows its title")
+    void startPageShowsTitle() {
+        HomePage home = new HomePage(driver).open();
+
+        assertEquals("Demo SUT", home.title());
+    }
+}
+```
+{{/if}}
+
+</details>
+{{else if has.selenide}}
+
+### Вправа: page object і UI-тест (Selenide)
+
+Page object ховає будову сторінки (її локатори) за методами, названими за тим, що користувач робить або бачить.
+Створіть `HomePage` поруч з іншими page objects для Selenide: він розширює `BasePage`, відкриває стартову сторінку
+демозастосунку (`navigate("/")`) і повертає її заголовок, елемент з id `title` (`visible(By.id("title"))` чекає на
+нього). Потім напишіть `MyFirstUiTest` поруч з іншими тестами на Selenide: він розширює `SelenideTest` і перевіряє, що
+заголовок дорівнює `Demo SUT`.
+
+<details>
+<summary>Розв'язок</summary>
+
+```java
+// File: {{learn.at.ui.main}}/ui/selenide/pages/HomePage.java
+package {{project.basePackage}}.ui.selenide.pages;
+
+import org.openqa.selenium.By;
+
+/** The start page of the demo application ({@code /}). */
+public final class HomePage extends BasePage {
+
+    public HomePage open() {
+        navigate("/");
+        return this;
+    }
+
+    /** The main heading. */
+    public String title() {
+        return visible(By.id("title")).getText();
+    }
+}
+```
+
+{{#if has.testng}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/selenide/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.selenide;
+
+import static org.testng.Assert.assertEquals;
+
+import {{project.basePackage}}.ui.selenide.pages.HomePage;
+import org.testng.annotations.Test;
+
+/** My first UI test: opens the start page with Selenide. */
+public class MyFirstUiTest extends SelenideTest {
+
+    @Test(groups = "smoke", description = "the start page shows its title")
+    public void startPageShowsTitle() {
+        HomePage home = new HomePage().open();
+
+        assertEquals(home.title(), "Demo SUT");
+    }
+}
+```
+{{else}}
+```java
+// File: {{learn.at.uiTests.test}}/tests/ui/selenide/MyFirstUiTest.java
+package {{project.basePackage}}.tests.ui.selenide;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import {{project.basePackage}}.ui.selenide.pages.HomePage;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** My first UI test: opens the start page with Selenide. */
+@Tag("smoke")
+@DisplayName("My first UI test (Selenide)")
+class MyFirstUiTest extends SelenideTest {
+
+    @Test
+    @DisplayName("the start page shows its title")
+    void startPageShowsTitle() {
+        HomePage home = new HomePage().open();
+
+        assertEquals("Demo SUT", home.title());
+    }
+}
+```
+{{/if}}
+
+</details>
+{{/if}}
+{{#if has.rest-assured}}
+
+### Вправа: API-тест (REST Assured)
+
+`UserService` обгортає API користувачів системи, яку тестують (тут це локальні заглушки), тож тест читається як
+документація API. Напишіть `MyFirstApiTest` поруч з іншими API-тестами: він розширює `BaseTest`, читає користувача з
+id 1 (`getUser(1)`) і перевіряє, що ім'я користувача дорівнює `demo-user` і що користувач активний.
+
+<details>
+<summary>Розв'язок</summary>
+
+{{#if has.testng}}
+```java
+// File: {{learn.at.apiTests.test}}/tests/api/MyFirstApiTest.java
+package {{project.basePackage}}.tests.api;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.services.UserService;
+import {{project.basePackage}}.tests.BaseTest;
+import org.testng.annotations.Test;
+
+/** My first API test: reads a user through the users API. */
+public class MyFirstApiTest extends BaseTest {
+
+    @Test(groups = "smoke", description = "the demo user is active")
+    public void demoUserIsActive() {
+        User user = new UserService(ApiClient.create()).getUser(1);
+
+        assertEquals(user.username(), "demo-user");
+        assertTrue(user.active());
+    }
+}
+```
+{{else}}
+```java
+// File: {{learn.at.apiTests.test}}/tests/api/MyFirstApiTest.java
+package {{project.basePackage}}.tests.api;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.models.User;
+import {{project.basePackage}}.api.services.UserService;
+import {{project.basePackage}}.tests.BaseTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+/** My first API test: reads a user through the users API. */
+@Tag("smoke")
+@DisplayName("My first API test")
+class MyFirstApiTest extends BaseTest {
+
+    @Test
+    @DisplayName("the demo user is active")
+    void demoUserIsActive() {
+        User user = new UserService(ApiClient.create()).getUser(1);
+
+        assertEquals("demo-user", user.username());
+        assertTrue(user.active());
+    }
+}
+```
+{{/if}}
+
+</details>
+{{/if}}
+{{/unless}}
+{{#if has.bdd}}
+
+### Вправа: ваш перший сценарій
+
+Сценарій описує поведінку звичайною мовою (Gherkin); кожен рядок є кроком, який виконує метод у визначеннях кроків.
+Кроки можна використовувати повторно: напишіть сценарій з тегом `@smoke` лише з кроків, які вже є у
+`{{learn.at.tests.testResources}}/features/config/config.feature`: він завантажує конфігурацію і перевіряє, що
+`base.url` не порожнє, а `timeout.seconds` є додатним числом. Покладіть його в нову теку поруч із `config`.
+
+<details>
+<summary>Розв'язок</summary>
+
+```gherkin
+# File: {{learn.at.tests.testResources}}/features/learning/my-first.feature
+Feature: My first feature
+  Reuses the steps of the configuration feature.
+
+  @smoke
+  Scenario: My first scenario reads the configuration
+    When the configuration of the selected environment is loaded
+    Then the setting "base.url" is not empty
+    And the setting "timeout.seconds" is a positive number
+```
+
+</details>
+{{/if}}
+{{/if}}
+
+### Запустіть усе, що ви додали
+
+```bash
+./mvnw test -Psmoke -Denv={{defaultEnv}}
+```
+
+Тепер підсумок враховує й те, що ви додали. Власні тести конструктора перевіряють, що розв'язки вище компілюються й
+проходять.
+
+## 6. Що далі
+
+- Прочитайте `README.md` від початку: у кожного інструмента там є розділ з подробицями, які цей посібник пропускає.
+- Змініть налаштування в `{{learn.at.core.mainResources}}/config/` або перевизначте його для одного запуску через `-D<key>=<value>` і подивіться, як тести його використовують.
+{{#if has.anyCi}}
+- Надішліть проєкт на свій Git-сервер: файли CI з кроку 4 запускатимуть тести після кожної зміни.
+{{/if}}
+{{#if has.adr}}
+- Прочитайте `docs/adr/`, щоб дізнатися, чому обрано кожен інструмент і які альтернативи розглядали.
+{{/if}}
+- Спрямуйте фреймворк на власну систему: задайте її адресу в налаштуваннях кожного середовища і напишіть для неї
+  {{#if has.webUi}}page objects{{#if has.httpApi}} і {{/if}}{{/if}}{{#if has.httpApi}}сервіси API{{/if}}{{#unless (or has.webUi has.httpApi)}}тести{{/unless}} так само, як у вправах.

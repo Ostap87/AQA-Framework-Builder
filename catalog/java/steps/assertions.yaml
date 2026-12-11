@@ -3,6 +3,13 @@ order: 11
 title:
   en: Assertions
   uk: Assertions
+learn:
+  en: >-
+    An assertion is the check that makes a test pass or fail. The runner has simple ones (assertEquals); an assertion
+    library reads like a sentence and prints clearer messages when a check fails.
+  uk: >-
+    Assertion (твердження) — це перевірка, через яку тест проходить або падає. У раннера є прості перевірки
+    (assertEquals); бібліотека assertions читається як речення й пише зрозуміліші повідомлення, коли перевірка падає.
 select: multi
 required: false
 overloadAt: 2

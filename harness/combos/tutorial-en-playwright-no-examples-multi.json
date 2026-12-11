@@ -1,0 +1,56 @@
+{
+  "project": {
+    "name": "Tutorial EN Playwright No Examples",
+    "artifactId": "tutorial-en-playwright-no-examples-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tutorialnoexamples",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Learning mode (plan 5d): English TUTORIAL.md without example tests, JUnit 6, Playwright and REST Assured in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 51,
+    "smokeTestsMax": 51,
+    "tutorial": true
+  }
+}

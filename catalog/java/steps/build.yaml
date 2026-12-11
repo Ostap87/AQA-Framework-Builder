@@ -3,5 +3,12 @@ order: 1
 title:
   en: Java version
   uk: Версія Java
+learn:
+  en: >-
+    The tests are Java code, and this step picks the JDK version Maven compiles them with. The Maven Wrapper (mvnw)
+    in the project downloads the right Maven, but every machine and the CI still need this JDK installed.
+  uk: >-
+    Тести — це Java-код, і цей крок обирає версію JDK, якою Maven їх компілює. Maven Wrapper (mvnw) у проєкті сам
+    завантажує потрібний Maven, але на кожній машині та в CI має бути встановлений саме цей JDK.
 select: single
 required: true

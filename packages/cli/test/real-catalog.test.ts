@@ -190,6 +190,8 @@ const SLICE_IDS = [
   'testrail',
   'toxiproxy',
   'truth',
+  'tutorial-en',
+  'tutorial-uk',
   'typesafe-config',
   'visual-comparator',
   'webdrivermanager',
@@ -254,7 +256,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 192 slice options', async () => {
+  it('contains exactly the 194 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -294,8 +296,9 @@ describe('real java catalog slice', () => {
       ['ci', 'multi', false],
       ['quality', 'multi', false],
       ['infrastructure', 'multi', false],
+      ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.21');
+    expect(catalog.catalogVersion).toBe('2026.12.22');
     expect(catalog.language).toBe('java');
   });
 
@@ -353,6 +356,7 @@ describe('real java catalog slice', () => {
       ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7], ['protocols', 8],
       ['db', 9], ['hardware', 10], ['assertions', 11], ['data', 12], ['config', 13], ['logging', 14], ['reports', 15], ['utilities', 16],
       ['tms', 17], ['nonfunctional', 18], ['patterns', 19], ['vcs', 20], ['ci', 21], ['quality', 22], ['infrastructure', 23],
+      ['learning', 24],
     ]);
   });
 

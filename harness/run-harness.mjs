@@ -13,7 +13,7 @@
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
 //       "verify": true, "mobile": true, "qatSimulators": n, "protocolTests": n, "a11y": true, "visual": true, "perf": true,
-//       "security": true, "cloud": true, "container": true, "gitHook": true }
+//       "security": true, "cloud": true, "container": true, "gitHook": true, "tutorial": true }
 //   The smoke run of every combo must execute at least one test (Surefire XML reports of every module; skipped
 //   tests do not count); with `expect`, at least `smokeTestsMin` and at most `smokeTestsMax`. With `fullRunExceedsSmoke`, a second run without a
 //   profile (`test -Denv=dev`) must pass and execute more tests than the smoke run.
@@ -49,6 +49,11 @@
 //   elsewhere) must create the first commit with core.hooksPath set to .githooks and .githooks/pre-commit recorded as
 //   executable; with HARNESS_GITLEAKS set, the hook scans that first commit and must then stop a commit of a fake AWS key.
 //   Git runs without the user's global and system configuration for this check.
+//   With `tutorial` (learning mode, plan 5d), after the other runs: the tutorial's own "run only this test class" command
+//   (`-Dtest=MyFirstTest`, with `-pl ... -am` in a multi-module project) must pass and execute exactly one test; then every
+//   exercise solution of TUTORIAL.md (`// File:` / `# File:` blocks, see harness/tutorial.mjs) is written into the
+//   project, never over an existing file, and a further smoke run must pass and execute exactly one test more per
+//   solution test class or feature file. With `verify`, the verify run then covers the solutions as well.
 // - Secret scan (plan 5a): with HARNESS_GITLEAKS set to a gitleaks binary (named gitleaks / gitleaks.exe; CI downloads the
 //   pinned release), `gitleaks dir` scans every generated project before Maven runs, with the project's .gitleaks.toml when
 //   it has one, and a finding fails the combo. Without HARNESS_GITLEAKS it prints once that the scan was skipped (no SKIP).
@@ -59,6 +64,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
+import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -80,7 +86,7 @@ const MAVEN_GOALS_SECURITY = ['-B', '-q', 'verify', '-Psecurity', '-Ddependency-
 const MAVEN_GOALS_CLOUD = ['-B', '-q', 'test', '-Pcloud', '-Denv=dev'];
 const BOOLEAN_EXPECT_KEYS = [
   'fullRunExceedsSmoke', 'docker', 'defaultEnvSmoke', 'verify', 'mobile', 'a11y', 'visual', 'perf', 'security', 'cloud', 'container',
-  'gitHook',
+  'gitHook', 'tutorial',
 ];
 const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 'protocolTests', ...BOOLEAN_EXPECT_KEYS]);
 const LOG_TAIL_LINES = 80;
@@ -335,6 +341,11 @@ async function runCombo(name) {
       counts.push('container check skipped');
     }
   }
+  if (expect.tutorial) {
+    const tutorial = await checkTutorial(projectDir, mvnw, smoke);
+    if (tutorial.failed) return tutorial.failed.maven ? mavenFailure(tutorial.failed.maven, tutorial.failed.run) : fail(tutorial.failed);
+    counts.push(tutorial.note);
+  }
   if (expect.verify) {
     const verify = await mvnw(MAVEN_GOALS_VERIFY);
     if (verify.code !== 0) return mavenFailure(verify, 'verify run');
@@ -346,6 +357,41 @@ async function runCombo(name) {
     counts.push(hook.note);
   }
   return { result: 'PASS', note: counts.join(', '), smokeSeconds };
+}
+
+/**
+ * The learning-mode check (`expect.tutorial`): runs the tutorial's single-test command, then adds every exercise
+ * solution of TUTORIAL.md and reruns the smoke suite. Resolves to `{ note }`, or `{ failed }` with a message or
+ * `{ maven, run }` of a failed Maven run.
+ */
+async function checkTutorial(projectDir, mvnw, smoke) {
+  const path = join(projectDir, 'TUTORIAL.md');
+  if (!existsSync(path)) return { failed: 'no TUTORIAL.md' };
+  const tutorial = readFileSync(path, 'utf8');
+  const solutions = tutorialSolutions(tutorial);
+  if (solutions.length === 0) return { failed: 'TUTORIAL.md has no exercise solutions' };
+  for (const { path: file, body } of solutions) {
+    const target = join(projectDir, file);
+    if (existsSync(target)) return { failed: `the tutorial solution ${file} would overwrite a generated file` };
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, body);
+  }
+  const single = singleTestCommand(tutorial);
+  if (!single) return { failed: 'TUTORIAL.md has no "./mvnw ... -Dtest=" command' };
+  clearSurefireReports(projectDir);
+  const one = await mvnw(['-B', '-q', ...single]);
+  if (one.code !== 0) return { failed: { maven: one, run: `tutorial command ./mvnw ${single.join(' ')}` } };
+  const ranOne = executedTests(projectDir);
+  if (ranOne !== 1) return { failed: `the tutorial command ./mvnw ${single.join(' ')} executed ${ranOne} tests, expected 1` };
+  clearSurefireReports(projectDir);
+  const rerun = await mvnw(MAVEN_GOALS);
+  if (rerun.code !== 0) return { failed: { maven: rerun, run: 'smoke run with the tutorial solutions' } };
+  const ran = executedTests(projectDir);
+  const expected = smoke + addedTests(solutions);
+  if (ran !== expected) {
+    return { failed: `the smoke run with the ${solutions.length} tutorial solutions executed ${ran} tests, expected ${expected}` };
+  }
+  return { note: `tutorial: ${solutions.length} solutions, ${ran} smoke tests with them` };
 }
 
 /**

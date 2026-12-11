@@ -4,6 +4,11 @@
 
 Test automation framework on Java {{javaVersion}} and Maven with {{#if has.testng}}TestNG{{else if has.junit5}}JUnit 5{{else}}JUnit 6{{/if}}.
 Group `{{project.groupId}}`, artifact `{{project.artifactId}}`, version `{{project.version}}`, base package `{{project.basePackage}}`.
+{{#if has.learningMode}}
+
+New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
+run it, where everything is, what each chosen tool does, and exercises to write your first tests.
+{{/if}}
 
 ## Prerequisites
 

@@ -3,6 +3,15 @@ order: 16
 title:
   en: Utilities
   uk: Утиліти
+learn:
+  en: >-
+    Utilities are helper libraries for everyday jobs in tests: waiting for something to happen, working with files,
+    e-mail, cloud storage, JSON Web Tokens or PDFs, and rerunning flaky tests. Add one when a test needs it, not in
+    advance.
+  uk: >-
+    Утиліти — допоміжні бібліотеки для щоденних задач у тестах: дочекатися події, працювати з файлами, поштою, хмарним
+    сховищем, JSON Web Token чи PDF, перезапускати нестабільні тести. Додавайте утиліту, коли вона потрібна тесту, а не
+    наперед.
 select: multi
 required: false
 groups:

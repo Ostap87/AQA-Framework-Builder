@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { choosePreset, initialState } from '../../src/model/state.ts';
-import { load, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';
+import { LEARNING_KEY, load, loadLearning, loadState, save, saveLearning, STORAGE_KEY } from '../../src/model/persist.ts';
 import { presetCatalog, smallCatalog } from './fixtures.ts';
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
@@ -110,5 +110,32 @@ describe('persist: domain preset (plan 3l)', () => {
   it('state saved before plan 3l (no presetAdded) loads as Generic', () => {
     const { presetAdded: _p, ...old } = initialState(presetCatalog);
     expect(load(presetCatalog, fakeStorage({ [STORAGE_KEY]: JSON.stringify(old) }))?.presetAdded).toEqual([]);
+  });
+});
+
+describe('persist: learning mode (plan 5d)', () => {
+  it('round-trips on and off under its own key', () => {
+    const storage = fakeStorage();
+    expect(loadLearning(storage)).toBe(false);
+    saveLearning(true, storage);
+    expect(storage.getItem(LEARNING_KEY)).toBe('on');
+    expect(loadLearning(storage)).toBe(true);
+    saveLearning(false, storage);
+    expect(loadLearning(storage)).toBe(false);
+    expect(storage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('is off for anything unexpected and survives blocked storage', () => {
+    expect(loadLearning(fakeStorage({ [LEARNING_KEY]: 'true' }))).toBe(false);
+    const blocked = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(loadLearning(blocked)).toBe(false);
+    expect(() => saveLearning(true, blocked)).not.toThrow();
   });
 });

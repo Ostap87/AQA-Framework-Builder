@@ -3,6 +3,14 @@ order: 4
 title:
   en: Web UI
   uk: Web UI
+learn:
+  en: >-
+    A web UI library drives a real browser: it opens pages, clicks, types and reads what the user sees. The generated
+    page objects wrap it, so a test describes what the user does instead of which element it clicks.
+  uk: >-
+    Бібліотека Web UI керує справжнім браузером: відкриває сторінки, клікає, вводить текст і читає те, що бачить
+    користувач. Згенеровані page object обгортають її, тож тест описує дії користувача, а не те, на який елемент
+    клікнути.
 select: multi
 required: false
 overloadAt: 3

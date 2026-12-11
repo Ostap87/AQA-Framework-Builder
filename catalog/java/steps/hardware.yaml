@@ -3,6 +3,14 @@ order: 10
 title:
   en: Hardware / QAT
   uk: Обладнання / QAT
+learn:
+  en: >-
+    Hardware and qualification (QAT) tests talk to devices over industrial protocols such as Modbus, OPC UA, MQTT,
+    SNMP, SCPI or a serial port. The generated examples run against local simulators, so no device is needed to start.
+  uk: >-
+    Тести обладнання й кваліфікаційні тести (QAT) спілкуються з пристроями промисловими протоколами: Modbus, OPC UA,
+    MQTT, SNMP, SCPI або послідовний порт. Згенеровані приклади працюють із локальними симуляторами, тож для початку
+    пристрій не потрібен.
 select: multi
 required: false
 groups:

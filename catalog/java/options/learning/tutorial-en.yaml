@@ -1,0 +1,43 @@
+id: tutorial-en
+step: learning
+name: Tutorial in English
+summary:
+  en: >-
+    TUTORIAL.md in English walks a beginner through this project: running the tests, where the code lives, what each
+    chosen tool does, and exercises (your first test, page object, API test or scenario) with collapsed solutions.
+  uk: >-
+    TUTORIAL.md англійською веде новачка цим проєктом: запуск тестів, де лежить код, що робить кожен обраний
+    інструмент, і вправи (перший тест, page object, API-тест чи сценарій) зі згорнутими розв'язками.
+details:
+  en: >-
+    Why chosen: a junior engineer or a new team member gets a guided start that matches the generated project exactly
+    (its modules, packages, commands and tools), not a generic guide. The exercises only describe code to add, so the
+    project builds and runs the same with or without them; their solutions are checked to compile and pass. When not:
+    the team already knows the stack, or you will delete the file after onboarding anyway. Free, no paid plan.
+  uk: >-
+    Чому обирають: молодший інженер чи новий учасник команди отримує покроковий старт, що точно відповідає
+    згенерованому проєкту (його модулям, пакетам, командам та інструментам), а не загальний посібник. Вправи лише
+    описують код, який треба додати, тож проєкт збирається й запускається однаково з ними і без них; їхні розв'язки
+    перевірено на компіляцію та проходження. Коли не підходить: команда вже знає стек або ви однаково видалите файл
+    після онбордингу. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the Markdown file is generated into your project.
+    uk: Жодна бібліотека не додається; Markdown-файл генерується у ваш проєкт.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - tutorial-en
+verifiedAt: "2026-12-11"
+sourceUrls:
+  - https://maven.apache.org/guides/getting-started/
+docsUrl: https://maven.apache.org/guides/getting-started/

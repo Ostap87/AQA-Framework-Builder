@@ -29,12 +29,21 @@
  */
 import { optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject, Selection } from '@fb/engine';
-import { adrRecords } from './adr.ts';
+import { adrRecords, LEARNING_STEP } from './adr.ts';
 import type { AdrRecord } from './adr.ts';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
-import type { Caveat, DomainNotes, NonfunctionalRun, StackEntry, TemplateContext } from './render.ts';
+import type {
+  Caveat,
+  DomainNotes,
+  LearnContext,
+  LearnLocation,
+  LearnStep,
+  NonfunctionalRun,
+  StackEntry,
+  TemplateContext,
+} from './render.ts';
 import type { TemplateSource } from './template-source.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
@@ -83,6 +92,66 @@ function placement(resolved: ResolvedProject): Placement {
           : undefined;
       const own = tests.filter((m) => m.kind === domain);
       return own.length ? own : everyTests;
+    },
+  };
+}
+
+// ---------------------------------------------------------------- Tutorial (plan 5d)
+
+const LEARN_FILES = 5;
+const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/** What TUTORIAL.md describes: the chosen steps, their options with the files they produced, and where code lives. */
+function learnContext(
+  resolved: ResolvedProject,
+  producedBy: Map<string, string[]>,
+  where: Placement,
+  primary: ModuleNode,
+): LearnContext {
+  const steps: LearnStep[] = [];
+  for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
+    if (step.id === LEARNING_STEP) continue;
+    const options = resolved.options
+      .filter(({ option }) => option.step === step.id)
+      .map(({ option, variant, auto }) => {
+        const files = producedBy.get(option.id) ?? [];
+        return {
+          id: option.id,
+          name: option.name,
+          version: variant.version,
+          auto,
+          summary: { en: collapse(option.summary.en), uk: collapse(option.summary.uk) },
+          files: files.slice(0, LEARN_FILES),
+          moreFiles: Math.max(0, files.length - LEARN_FILES),
+        };
+      });
+    if (options.length === 0) continue;
+    steps.push({
+      id: step.id,
+      title: step.title,
+      learn: { en: collapse(step.learn?.en ?? ''), uk: collapse(step.learn?.uk ?? '') },
+      options,
+    });
+  }
+  const packagePath = resolved.project.basePackage.replace(/\./g, '/');
+  const location = (module: ModuleNode): LearnLocation => ({
+    dir: module.dir === '' ? '.' : module.dir,
+    main: join(module.dir, `src/main/java/${packagePath}`),
+    test: join(module.dir, `src/test/java/${packagePath}`),
+    mainResources: join(module.dir, 'src/main/resources'),
+    testResources: join(module.dir, 'src/test/resources'),
+  });
+  // Placement reads only the option's module kind.
+  const ofKind = (module: Option['module']): Option => ({ module }) as Option;
+  return {
+    steps,
+    at: {
+      core: location(where.library(ofKind('core'))),
+      ui: location(where.library(ofKind('ui'))),
+      api: location(where.library(ofKind('api'))),
+      tests: location(primary),
+      uiTests: location(where.tests(ofKind('ui'))[0]!),
+      apiTests: location(where.tests(ofKind('api'))[0]!),
     },
   };
 }
@@ -360,6 +429,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   // Derived flags by step membership: any CI is chosen (the README's "Continuous integration" section); a web UI engine
   // is chosen, or Serenity BDD (it drives a browser itself); the Docker-based CIs then use the image with a browser.
   if (resolved.options.some(({ option }) => option.step === 'ci')) has['anyCi'] = true;
+  // Learning mode (plan 5d): an option of the Learning step (a tutorial) is chosen.
+  if (resolved.options.some(({ option }) => option.step === LEARNING_STEP)) has['learningMode'] = true;
   if (has['serenity'] || resolved.options.some(({ option }) => option.step === 'web')) has['webUi'] = true;
   // Browsers step (plan 3e3): the chosen browsers in a fixed order, Chrome when none is chosen; the first is the default of
   // the `browser` key, and two or more make every CI run the tests once per browser (`has.browserMatrix`).
@@ -409,7 +480,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const primary = resolved.structure === 'single' ? where.root : (modules.find(isTestsModule) ?? modules.find((m) => m.kind === 'core') ?? where.root);
 
   const adrs = adrRecords(resolved);
-  const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr' | 'primaryTests'> = {
+  const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr' | 'primaryTests' | 'learn'> = {
     project,
     javaVersion: resolved.javaVersion,
     runner: resolved.runner,
@@ -439,7 +510,10 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     primaryTests: module === primary,
     env,
     adr,
+    learn,
   });
+  // Set once every other file exists, for the options of the Learning step (they render last, see below).
+  let learn: LearnContext | null = null;
 
   const files: FileTree = new Map();
   const fragments = new Map<ModuleNode, Required<PomFragments>>();
@@ -449,16 +523,23 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     return f;
   };
 
+  // The files each option's templates produced, in generation order (for the tutorial); `current` is the option rendering.
+  const producedBy = new Map<string, string[]>();
+  let current = '';
   const emit = (path: string, content: string, source: string): void => {
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
     const name = path.slice(path.lastIndexOf('/') + 1);
     // Scripts run directly (the Maven Wrapper, shell scripts, Git hooks) keep their executable bit in the ZIP.
     const mode = name === 'mvnw' || name.endsWith('.sh') || path.startsWith('.githooks/') ? EXECUTABLE : undefined;
     files.set(path, mode === undefined ? { content } : { content, mode });
+    const produced = producedBy.get(current);
+    if (produced) produced.push(path);
+    else producedBy.set(current, [path]);
   };
 
   const seen = new Set<string>();
-  for (const { option } of resolved.options) {
+  const renderOption = (option: Option, deferred: boolean): void => {
+    current = option.id;
     for (const folder of option.templates ?? []) {
       if (seen.has(folder)) continue;
       seen.add(folder);
@@ -481,6 +562,9 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
         };
 
         if (rel.startsWith('pom/')) {
+          if (deferred) {
+            throw new Error(`POM fragment "${source}": the options of the ${LEARNING_STEP} step render after the POMs' content is collected and cannot add to them.`);
+          }
           const match = FRAGMENT.exec(rel);
           if (!match) {
             throw new Error(
@@ -524,6 +608,13 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
         }
       }
     }
+  };
+  // The options of the Learning step (the tutorial, plan 5d) describe the generated project, so they render last.
+  const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
+  for (const { option } of resolved.options) if (!deferred(option)) renderOption(option, false);
+  if (has['learningMode']) {
+    learn = learnContext(resolved, producedBy, where, primary);
+    for (const { option } of resolved.options) if (deferred(option)) renderOption(option, true);
   }
 
   const poms: FileTree = new Map();

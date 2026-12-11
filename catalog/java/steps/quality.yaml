@@ -3,6 +3,13 @@ order: 22
 title:
   en: Code quality
   uk: Якість коду
+learn:
+  en: >-
+    Test code is code too. Formatters and static analysis find style problems and likely bugs before a review, secret
+    scanning stops passwords from being committed, and dependency bots keep the library versions up to date.
+  uk: >-
+    Тестовий код — теж код. Форматери й статичний аналіз знаходять проблеми стилю та ймовірні помилки ще до рев'ю,
+    сканування секретів не дає закомітити паролі, а боти залежностей підтримують версії бібліотек актуальними.
 select: multi
 required: false
 groups:

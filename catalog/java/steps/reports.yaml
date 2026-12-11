@@ -3,6 +3,13 @@ order: 15
 title:
   en: Reports
   uk: Звіти
+learn:
+  en: >-
+    A report turns a test run into pages people can read: which tests passed, which failed, with steps, screenshots
+    and logs. Without a report there are only the runner's plain XML files in target/.
+  uk: >-
+    Звіт перетворює запуск тестів на сторінки, які зручно читати: які тести пройшли, які впали, з кроками, знімками
+    екрана й логами. Без звіту є лише прості XML-файли раннера в target/.
 select: multi
 required: false
 overloadAt: 3

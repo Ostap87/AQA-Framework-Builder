@@ -42,7 +42,8 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-describe('fb freshness', () => {
+// Each test copies, loads and validates the whole catalog, which is slow under a parallel `npm test`.
+describe('fb freshness', { timeout: 30_000 }, () => {
   it('dry run prints the Markdown report, writes the JSON report and leaves the catalog untouched', async () => {
     const dir = copyCatalog();
     const before = snapshot(dir);
@@ -54,7 +55,7 @@ describe('fb freshness', () => {
     expect(out.stdout).toContain('Dry run: nothing was written.');
     expect(out.stdout).toMatch(/\| `com\.google\.guava:guava` \| 33\.8\.0-jre \| 33\.8\.1-jre \| 2026-11-01 \|/);
     const report = JSON.parse(readFileSync(json, 'utf8'));
-    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.21', nextCatalogVersion: '2026.12.22' });
+    expect(report).toMatchObject({ applied: false, catalogVersion: '2026.12.22', nextCatalogVersion: '2026.12.23' });
     expect(report.changedFiles[0]).toBe('catalog.json');
     expect(report.changedFiles.slice(-2)).toEqual(['changelog.yaml', 'CHANGELOG.md']);
   });
@@ -78,10 +79,10 @@ describe('fb freshness', () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-12|"catalogVersion": "2026\.12\.22"/);
+      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-12|"catalogVersion": "2026\.12\.23"/);
     }
     const catalog = await loadCatalogFromDir(dir);
-    expect(catalog.catalogVersion).toBe('2026.12.22');
+    expect(catalog.catalogVersion).toBe('2026.12.23');
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const guavaVersions = catalog.options.flatMap((o) =>
       o.versions.flatMap((v) => v.artifacts.filter((a) => `${a.groupId}:${a.artifactId}` === GUAVA).map((a) => a.version ?? v.version)),
@@ -90,11 +91,11 @@ describe('fb freshness', () => {
     expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
     // R-C6 (plan 5b): the release is recorded in the changelog, with the bump as a note and the version change computed.
     const entry = catalog.changelog!.entries[0]!;
-    expect(entry).toMatchObject({ catalogVersion: '2026.12.22', date: '2026-12-12', source: 'freshness bot' });
+    expect(entry).toMatchObject({ catalogVersion: '2026.12.23', date: '2026-12-12', source: 'freshness bot' });
     expect(entry.summary.en).toBe('Freshness bot: 1 version bump(s) from Maven Central.');
     expect(entry.notes?.map((n) => n.en)).toEqual([expect.stringMatching(/^`com\.google\.guava:guava` 33\.8\.0-jre → 33\.8\.1-jre \(options: .*guava.*\)\.$/)]);
     expect(entry.changes.options?.changed?.map((c) => c.id)).toContain('guava');
-    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('## 2026.12.22 - 2026-12-12');
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('## 2026.12.23 - 2026-12-12');
     // Copies, rewrites and validates the whole catalog: close to the 5 s default under a parallel `npm test`.
   }, 30_000);
 

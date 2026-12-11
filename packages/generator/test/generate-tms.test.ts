@@ -71,7 +71,7 @@ describe('Test management step', () => {
   it('is an optional single-select step after Utilities, with nothing chosen by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(steps.indexOf('tms')).toBe(steps.indexOf('utilities') + 1);
-    expect(steps.at(-1)).toBe('infrastructure');
+    expect(steps.at(-1)).toBe('learning');
     const tms = catalog.steps.find((s) => s.id === 'tms');
     expect(tms?.select).toBe('single');
     expect(tms?.required).toBe(false);

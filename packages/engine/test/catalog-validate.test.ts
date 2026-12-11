@@ -93,6 +93,12 @@ describe('validateCatalog', () => {
     expect(issues.some((i) => i.stepId === 'build')).toBe(true);
   });
 
+  it('accepts a step learn text and reports one with an empty language (plan 5d)', () => {
+    expect(validateCatalog(catalog({ steps: [step({ learn: i18n('What a build is') })] }), schemas)).toEqual([]);
+    const issues = validateCatalog(catalog({ steps: [step({ learn: { en: 'What a build is', uk: '' } })] }), schemas);
+    expect(issues.some((i) => i.stepId === 'build' && i.pointer?.startsWith('/learn'))).toBe(true);
+  });
+
   it('reports unknown ids in constraints.options', () => {
     const o = option({
       constraints: [

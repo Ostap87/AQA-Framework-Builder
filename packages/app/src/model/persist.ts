@@ -62,3 +62,27 @@ export function loadState(
 export function load(catalog: Catalog, storage?: StorageLike): AppState | null {
   return (storage === undefined ? loadState(catalog) : loadState(catalog, storage))?.state ?? null;
 }
+
+/**
+ * The learning-mode preference (plan 5d) is stored on its own, outside `AppState`: it changes how the wizard explains
+ * the steps, not the selection, so share links, export and restore never carry it.
+ */
+export const LEARNING_KEY = 'fb.learning.v1';
+
+/** Whether learning mode was switched on; off when nothing (or anything else) is stored. */
+export function loadLearning(storage: StorageLike | undefined = defaultStorage()): boolean {
+  try {
+    return storage?.getItem(LEARNING_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** Best effort, like `save`. */
+export function saveLearning(on: boolean, storage: StorageLike | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(LEARNING_KEY, on ? 'on' : 'off');
+  } catch {
+    // ignore
+  }
+}

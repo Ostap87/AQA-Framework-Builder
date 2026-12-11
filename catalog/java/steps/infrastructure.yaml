@@ -5,6 +5,13 @@ order: 23
 title:
   en: Infrastructure
   uk: Інфраструктура
+learn:
+  en: >-
+    Infrastructure is what the tests need around them: containers that run the tests the same way everywhere, remote
+    browser grids or clouds, a secrets store and a login provider for test users.
+  uk: >-
+    Інфраструктура — це все, що потрібно тестам довкола: контейнери, у яких тести йдуть однаково всюди, віддалені
+    сітки чи хмари браузерів, сховище секретів і постачальник входу для тестових користувачів.
 select: multi
 required: false
 groups:

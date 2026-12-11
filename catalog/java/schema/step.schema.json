@@ -17,6 +17,10 @@
       "description": "Step title in the wizard. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
       "$ref": "#/$defs/i18n"
     },
+    "learn": {
+      "description": "Plan 5d (A6): what this step is about, for a beginner; the wizard shows it in learning mode and TUTORIAL.md explains the chosen stack with it. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
     "select": { "description": "single: at most one option; multi: any number of options.", "enum": ["single", "multi"] },
     "required": {
       "description": "The project needs an option of this step; requires a non-hidden default option.",

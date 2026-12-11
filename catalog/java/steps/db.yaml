@@ -3,5 +3,12 @@ order: 9
 title:
   en: Database
   uk: База даних
+learn:
+  en: >-
+    Tests often prepare data in the database or check what the application saved there. This step adds a driver for
+    your database, an optional library that makes SQL easier, and optionally a throwaway database in a container.
+  uk: >-
+    Тести часто готують дані в базі або перевіряють, що застосунок туди зберіг. Цей крок додає драйвер вашої бази,
+    за бажання бібліотеку, що спрощує роботу з SQL, і тимчасову базу в контейнері.
 select: multi
 required: false

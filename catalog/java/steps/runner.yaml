@@ -3,6 +3,13 @@ order: 2
 title:
   en: Test runner
   uk: Тест-раннер
+learn:
+  en: >-
+    A test runner finds the test classes, runs them and reports what passed and what failed. It provides the @Test
+    annotation, the tags or groups that pick a suite such as smoke, and the hooks that run before and after each test.
+  uk: >-
+    Тест-раннер знаходить тестові класи, запускає їх і повідомляє, що пройшло, а що впало. Він дає анотацію @Test,
+    теги чи групи, якими вибирають набір на кшталт smoke, і хуки, що виконуються до та після кожного тесту.
 select: single
 required: true
 criteria:
