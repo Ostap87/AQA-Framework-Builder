@@ -1,0 +1,202 @@
+# Contributing to AQA-Framework-Builder
+
+Українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
+
+Thank you for helping! Most contributions add a tool to the catalog or update one. The catalog is data: every tool
+the wizard offers is one YAML file under `catalog/java/`, and the engine, the generator and the web app read it
+without knowing any tool by name. This guide shows how to change that data safely; the pull-request check
+(`fb validate`) tells you, file and line, what is still missing.
+
+## Ways to contribute
+
+- **Report an outdated version or a wrong fact**: open an issue with the "Outdated version" form.
+- **Ask for a new tool**: open an issue with the "New tool" form.
+- **Add or update a tool yourself**: follow [Adding or updating a tool](#adding-or-updating-a-tool) and open a pull
+  request.
+- **Change the engine, the generator, the templates or the web app**: read the spec
+  (`docs/superpowers/specs/2026-12-03-framework-builder-design.md`) and the Global Constraints of the newest plan in
+  `docs/superpowers/plans/`; open an issue first for anything large.
+
+## Before you start
+
+- Node.js 24 and `npm ci` in the repository root. That is all the unit tests, the validation and the web app need.
+- For the harness (it generates projects and runs their smoke tests with Maven): JDK 21 (combos on Java 17 or 25
+  look for `JAVA_HOME_17_X64` / `JAVA_HOME_25_X64`) and Chrome or Edge for the web combos. Maven itself comes with
+  every generated project (Maven Wrapper).
+
+## Editor setup
+
+The JSON Schemas in `catalog/java/schema/` describe every catalog file. They are the same files the tests and the
+pull-request check use, so the editor shows exactly the errors CI would report, plus a description of every field on
+hover and completion of the allowed values.
+
+- **VS Code**: install the recommended extension "YAML" by Red Hat (`redhat.vscode-yaml`); the committed
+  `.vscode/settings.json` maps every catalog file to its schema.
+- **IntelliJ IDEA**: *Settings → Languages & Frameworks → Schemas and DTDs → JSON Schema Mappings*, add one mapping
+  per schema with the same file patterns as `.vscode/settings.json` (for example `option.schema.json` for
+  `catalog/java/options/*/*.yaml`).
+
+## Adding or updating a tool
+
+### 1. Create the option file
+
+An option lives in `catalog/java/options/<step>/<id>.yaml`. The folder is the wizard step (`catalog/java/steps/` lists
+them), the file name is the option id: lower-case kebab case, for example `rest-assured`. Never rename a published
+id: saved selections and share links refer to it. Copy a similar option of the same step and change it; the
+[example option](#example-option) shows the minimum.
+
+### 2. Fill in the fields
+
+Required: `id`, `step`, `name`, `summary`, `details`, `status`, `pricing`, `license`, `depth`, `module`, `versions`,
+`verifiedAt`, `sourceUrls`. The schema describes every field; the important ones:
+
+| Field | What to write |
+|---|---|
+| `status` | `active`; `deprecated` with a `deprecatedNote`; `hidden` only for helper options other options include |
+| `depth` | `full` (working classes and examples that pass the smoke run), `wired` (dependency, configuration, a helper and a README section) or `dependency` (only the dependency) |
+| `module` | the Maven module of a multi-module project that receives it (`core`, `ui`, `api`, `db`, …, `root`) |
+| `default` | only when it should be pre-selected; never for a paid or restrictive tool |
+| `group` | a group declared by the step, when the step has groups |
+| `docsUrl`, `githubRepo` | official documentation; `owner/name` of the GitHub repository (then run `npm run fb -- metrics --write`) |
+| `criteria` | values of the step's comparison criteria, when the step declares them |
+
+### 3. Write the texts in English and Ukrainian
+
+Every text (`summary`, `details`, notes, constraint reasons) has `en` and `uk`, both non-empty. `summary` says what
+the tool is and what the generated project gets; `details` follows "Why chosen: … When not: …" and mentions the
+pricing. If you do not write Ukrainian, give your best attempt (a machine translation is fine), say so in the pull
+request, and a reviewer will correct it. Mark anything you could not check as NOT VERIFIED instead of guessing.
+
+### 4. Versions, verifiedAt and sources
+
+- `versions`: exactly one variant labelled `current`; `previous` and `newer` are optional alternatives. Each variant
+  lists the Maven `artifacts` (`groupId`, `artifactId`, `version`, `scope`; `bomManaged` when an imported BOM sets the
+  version).
+- Take versions from Maven Central's `maven-metadata.xml` of each artifact, the newest stable release (no alpha, beta,
+  RC or milestone), and check that it works with the other catalog versions it meets.
+- `sourceUrls`: the https URLs you read the versions and facts from (normally those `maven-metadata.xml` files).
+- `verifiedAt`: the date you checked them (`YYYY-MM-DD`, quoted). The pull-request check requires a date at most 30
+  days old on a new option and whenever `versions` change.
+
+### 5. Licence and pricing
+
+- `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
+  `LicenseRef-Proprietary-Service` for a SaaS). Set `restrictive: true` for licences that restrict use or
+  redistribution (BUSL, FSL, …).
+- `pricing.model`: `free`, `freemium` or `paid`, with a `note` for limits and plans. Paid and restrictive tools are
+  never defaults and never part of a domain preset.
+
+### 6. Constraints and automatic options
+
+- `constraints`: `requiresAnyOf` (needs one of `options`) and `conflictsWith` (cannot be combined with `options`) need
+  a `fixStep`, the step the wizard opens to fix the selection; `warnWith` only warns. Every rule has an en/uk
+  `reason`.
+- `autoInclude`: options added automatically (often `hidden` helpers), optionally only `ifSelected` or
+  `unlessSelected` another option.
+- The id references are checked: an unknown option or step is an error.
+
+### 7. Templates
+
+`templates` lists folders of `templates/java/` that the generator renders for the option: Handlebars files
+(`.hbs`) whose paths can use `{{packagePath}}`. Start from the folder of a similar option. A `full` option needs
+examples that pass the smoke run; generated projects must compile on every supported Java version and runner the
+option allows. A `dependency` option usually has no templates.
+
+### 8. A harness combo
+
+Every selectable option must be selected by at least one combo in `harness/combos/` (the pull-request check enforces
+it). Add the option to a combo that fits, or copy a combo, change `project.artifactId` and `project.basePackage`, and
+choose the options. Run it and set `expect` to the observed number of smoke tests:
+
+```sh
+npm run harness -- <combo-name>
+```
+
+### 9. Catalog version and changelog
+
+Every catalog data change is a catalog release. Bump `catalogVersion` in `catalog/java/catalog.json`
+(`2026.12.21` → `2026.12.22`), then record the change:
+
+```sh
+npm run fb -- changelog draft
+npm run fb -- changelog add --source "PR: add my-tool" --summary-en "Adds My Tool." --summary-uk "Додає My Tool."
+```
+
+`add` writes the entry into `catalog/java/changelog.yaml` and regenerates `catalog/java/CHANGELOG.md`; commit both. If
+the target branch got a new catalog release meanwhile, merge it, keep its entries, bump `catalogVersion` past it and
+run `changelog add` again.
+
+### 10. Validate
+
+```sh
+npm run catalog:validate
+```
+
+It checks the YAML and JSON syntax, the file layout (a misplaced or misnamed file is reported instead of being
+silently ignored), the schemas and cross-references, the template folders, the changelog, the harness combos and the
+combo coverage, and prints `path:line:column: message` for every problem. Fix them until it prints `Catalog OK`.
+
+## Example option
+
+A minimal `dependency` option, `catalog/java/options/utilities/my-tool.yaml`:
+
+```yaml
+id: my-tool
+step: utilities
+name: My Tool
+summary:
+  en: Adds My Tool 1.2.3 as a test dependency.
+  uk: Додає My Tool 1.2.3 як тестову залежність.
+details:
+  en: "Why chosen: small and maintained. When not: you already use a library that does the same. Free (Apache-2.0)."
+  uk: "Чому обирають: невелика бібліотека, що підтримується. Коли не підходить: ви вже маєте бібліотеку з тією ж метою. Безкоштовна (Apache-2.0)."
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: 1.2.3
+    artifacts:
+      - groupId: org.example
+        artifactId: my-tool
+        version: 1.2.3
+        scope: test
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/example/my-tool/maven-metadata.xml
+docsUrl: https://example.org/my-tool/docs
+```
+
+## Running the checks
+
+```sh
+npm run catalog:validate                 # the pull-request check
+npm test                                 # unit tests (they also validate the catalog and the changelog)
+npm run typecheck
+npm run harness -- <combo-name>          # generate and build one combo; without a name, all of them
+npm run app:e2e                          # the web app in a browser
+```
+
+`npm run app:e2e` uses Playwright; without its browsers, use an installed one: `PW_CHANNEL=msedge` (PowerShell:
+`$env:PW_CHANNEL='msedge'; npm run app:e2e`). See the README for the harness options.
+
+## Commits and pull requests
+
+- One tool, or one coherent change, per pull request; use the pull-request template's checklist.
+- Commit messages in English, imperative mood, with a short subject (for example "Add My Tool to utilities").
+- Name the sources you checked, and anything you could not verify, in the pull-request description.
+- Do not change generated output that your change is not about: other combos must generate the same files.
+- No secrets, tokens or personal data anywhere, including the combos and the examples.
+
+## What the pull-request check reports
+
+The workflow "Catalog PR check" (`.github/workflows/catalog-pr.yml`) runs `fb validate` on every pull request that
+touches the catalog, the harness combos, the engine or the CLI. It compares the catalog with the target branch, so
+it also checks the `verifiedAt` of new and re-versioned options. Every problem appears as an annotation on the
+file and line in the "Files changed" tab, and the job summary lists the problems and the added, changed and removed
+options, steps, starters and presets. The regular CI (`ci.yml`) runs the unit tests, the web app tests and the full
+harness on Linux and Windows.

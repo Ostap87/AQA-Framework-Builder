@@ -116,7 +116,7 @@ points at the file and line of every problem.
   every catalog file exactly once and every schema.
 
 ### Task 7: Contributor guide and templates
-- [ ] `CONTRIBUTING.md`, `CONTRIBUTING.uk.md`, PR template, issue forms; tests (structure parity, example option valid).
+- [x] `CONTRIBUTING.md`, `CONTRIBUTING.uk.md`, PR template, issue forms; tests (structure parity, example option valid).
 
 ### Task 8: PR workflow
 - [ ] `catalog-pr.yml`; tests in `packages/app/test/workflows.test.ts`.
