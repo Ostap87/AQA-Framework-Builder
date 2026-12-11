@@ -1,6 +1,26 @@
 > **Resume note (remove at the end):** branch `plan/5d-learning-mode` (base `plan/5c-contributing`). Baseline of the 159
 > combos before the change: `C:\fbbase5d` (catalogVersion 2026.12.21). Work through the tasks below in order; tick
-> them as they land. Tasks 1-6 landed (the 6 tutorial combos PASS); next: Task 7 (byte diff, full harness).
+> them as they land. Tasks 1-6 landed (the 6 tutorial combos PASS).
+> **State at the interruption (2026-12-11, PC reboot):**
+> - Done in Task 7:
+>   - byte diff: 159 old combos, 12010 files, 0 added or removed; 636 changed, all only the catalogVersion string;
+>   - `npm test`: 87 files, 1963 tests;
+>   - typecheck clean;
+>   - `catalog:validate` OK, including `--base` against the 5c catalog;
+>   - e2e msedge 64/64, plus the new axe learning-mode test passed on its own;
+>   - uk TUTORIAL has no `???`.
+> - Full harness (`C:\Dev\harness-5d.log`) was stopped at 111/165 with 0 FAIL / 0 SKIP. The last combo,
+>   `protocols-quality-java25-single`, was interrupted.
+> - Task 8 docs are done (decisions, improvements, roadmap, README). `docs/decisions.md` still holds the line
+>   `VERIFICATION_PLACEHOLDER`, which needs the final counts.
+> - PR #28 is open (base `plan/5c-contributing`). The Catalog PR check is green after the `verifiedAt` fix. CI unit and
+>   app passed; the CI harness jobs were still running.
+> - Next:
+>   1. Rerun the remaining combos of the full harness (from `protocols-quality-java25-single` on), or all of it.
+>   2. Rerun the full e2e (expect 65).
+>   3. Replace `VERIFICATION_PLACEHOLDER`, tick Tasks 7-8 and remove this note.
+>   4. Update the PR #28 body's verification section ("in progress" line).
+>   5. Check CI is green and post the verification comment (session file `pr-5d-body.md` / the 5c comment template).
 
 # Plan 5d: Learning Mode and TUTORIAL.md (improvement A6) Implementation Plan
 
