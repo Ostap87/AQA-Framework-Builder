@@ -1,8 +1,5 @@
 # Plan 5c: Contributing Guide, Catalog Schemas and PR Validation (improvement C3) Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/5c-contributing` stacked on `plan/5b-catalog-changelog` (#26).
-> Tasks are ticked as they are done; the PR is opened after Task 9.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Improvement C3 of `docs/improvements.md` — an outside contributor can add or update a catalog tool safely:
@@ -122,6 +119,6 @@ points at the file and line of every problem.
 - [x] `catalog-pr.yml`; tests in `packages/app/test/workflows.test.ts`.
 
 ### Task 9: Verification and docs
-- [ ] Byte-identical generation of every existing combo (before/after diff); harness subset plus the new combos;
+- [x] Byte-identical generation of every existing combo (before/after diff); harness subset plus the new combos;
   `npm test`, `npm run typecheck`, `npm run app:e2e` (msedge).
-- [ ] Roadmap, improvements (C3 done), decisions (rulings, known limits), README.
+- [x] Roadmap, improvements (C3 done), decisions (rulings, known limits), README.
