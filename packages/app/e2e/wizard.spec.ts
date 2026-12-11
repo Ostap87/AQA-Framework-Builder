@@ -833,3 +833,24 @@ test('the Project step shows the complexity and the catalog freshness; old facts
   await navButton(page, STEP_TITLES[0]!).click();
   await expect(page.getByRole('img', { name: /^Check freshness: verified on \d{4}-\d{2}-\d{2}, \d+ days ago$/ }).first()).toBeVisible();
 });
+
+test("the Catalog panel tells what's new, and importing an older export says how many catalog releases came since", async ({ page }) => {
+  await openApp(page);
+  const exported = await exportSelection(page);
+  await navButton(page, 'Project').click();
+  const catalog = page.getByRole('region', { name: 'Catalog' });
+  const whatsNew = catalog.getByText(/^What's new in catalog \d+(\.\d+)+ \(\d{4}-\d{2}-\d{2}\)$/);
+  await whatsNew.click();
+  await expect(catalog.locator('details')).toHaveAttribute('open', '');
+  await expect(catalog.locator('details dt').first()).toBeVisible();
+
+  const older = { ...(JSON.parse(exported.bytes.toString('utf8')) as object), catalogVersion: '2026.12.19' };
+  await page.locator('input[type="file"]').setInputFiles({
+    name: 'older.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(older)),
+  });
+  await expect(page.getByRole('status').filter({ hasText: 'The selection was imported.' })).toContainText(
+    /The file was made with catalog 2026\.12\.19; this is catalog \d+(\.\d+)+, \d+ release\(s\) later\./,
+  );
+});

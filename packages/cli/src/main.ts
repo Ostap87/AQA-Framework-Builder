@@ -8,6 +8,7 @@ import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { loadCatalogFromDir } from './fs-catalog.ts';
 import { fsTemplateSource } from './fs-templates.ts';
+import { changelogCommand, CHANGELOG_USAGE } from './changelog/command.ts';
 import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
 import type { MavenClient, PomClient } from './freshness/maven.ts';
 import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
@@ -41,7 +42,8 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--preset 
 
 ${FRESHNESS_USAGE}
 ${METRICS_USAGE}
-${STATUS_USAGE}`;
+${STATUS_USAGE}
+${CHANGELOG_USAGE}`;
 
 export function formatIssue(issue: SelectionIssue): string {
   const target =
@@ -216,6 +218,14 @@ export async function run(
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
+      });
+    }
+    if (command === 'changelog') {
+      return await changelogCommand(rest, {
+        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
+        ...(deps.now === undefined ? {} : { now: deps.now }),
+        stdout: io.stdout,
+        stderr: io.stderr,
       });
     }
     throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');

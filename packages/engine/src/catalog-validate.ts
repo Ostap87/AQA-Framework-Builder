@@ -1,6 +1,7 @@
 import Ajv2020Module from 'ajv/dist/2020.js';
 import type { Catalog, Criterion, Option, OptionId, StepId } from './types.ts';
 import { autoIncludeRefs } from './auto-include.ts';
+import { validateChangelog } from './changelog.ts';
 
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
 const Ajv2020 = Ajv2020Module.default;
@@ -22,6 +23,8 @@ export interface CatalogSchemas {
   metrics?: object;
   /** Checks `catalog.buildTime` when given. */
   buildTime?: object;
+  /** Checks `catalog.changelog` when given (plan 5b). */
+  changelog?: object;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -100,6 +103,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   };
   checkData('metrics', schemas.metrics, catalog.metrics);
   checkData('build-time', schemas.buildTime, catalog.buildTime);
+  checkData('changelog', schemas.changelog, catalog.changelog);
 
   // 2. Cross-reference and consistency rules.
   const stepIds = new Set<StepId>(catalog.steps.map((s) => s.id));
@@ -299,6 +303,9 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       if (!repos.has(repo)) issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option` });
     }
   }
+
+  // 7. Changelog (plan 5b, C4): when the catalog has one, it records every release up to catalogVersion.
+  for (const message of validateChangelog(catalog)) issues.push({ message: `changelog: ${message}` });
 
   return issues;
 }

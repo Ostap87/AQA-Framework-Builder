@@ -2,10 +2,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { validateCatalog } from '@fb/engine';
+import type { Catalog } from '@fb/engine';
+import { addEntry, CHANGELOG_MD, CHANGELOG_YAML, writeChangelogFiles } from '../changelog/files.ts';
+import type { EntryInput } from '../changelog/files.ts';
 import { loadCatalogFromDir, loadOptionFiles, loadSchemas } from '../fs-catalog.ts';
 import { UsageError } from '../usage-error.ts';
 import { applyReport, nextCatalogVersion, plannedEdits, reviewNotes, setCatalogVersion } from './apply.ts';
 import { checkFreshness } from './check.ts';
+import type { FreshnessReport } from './check.ts';
 import { generatorPins } from './generator-pins.ts';
 import { httpMavenClient } from './maven.ts';
 import type { MavenClient } from './maven.ts';
@@ -15,13 +19,32 @@ import type { FullReport } from './report.ts';
 export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] [--today YYYY-MM-DD] [--min-age-days <n>] [--json <file>] [--markdown <file>]
 
   Checks every catalog version against Maven Central (plan 4, C2) and reports newer releases on the same line.
-  --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion)
+  --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion, changelog entry)
   --catalog       catalog directory (default: catalog/java in the repository)
   --today         the run date (default: today, UTC)
   --min-age-days  hold back releases younger than this many days (default: 3, G11)
   --json          write the JSON report to <file>
   --markdown      write the Markdown report to <file> (default: print it)
 `;
+
+/** The changelog entry of a freshness release (R-C6): one note per applied bump. */
+export function freshnessEntry(checked: FreshnessReport, today: string): EntryInput {
+  const bumps = checked.groups.filter((g) => g.status === 'bump' && g.proposed !== undefined);
+  const notes = bumps.map((g) => {
+    const options = [...new Set(g.targets.map((t) => t.optionId))].sort().join(', ');
+    const what = g.coordinates.length > 0 ? g.coordinates.map((c) => `\`${c}\``).join(', ') : options;
+    return { en: `${what} ${g.version} → ${g.proposed} (options: ${options}).`, uk: `${what} ${g.version} → ${g.proposed} (опції: ${options}).` };
+  });
+  return {
+    date: today,
+    source: 'freshness bot',
+    summary: {
+      en: `Freshness bot: ${bumps.length} version bump(s) from Maven Central.`,
+      uk: `Бот свіжості: оновлено версій із Maven Central: ${bumps.length}.`,
+    },
+    notes,
+  };
+}
 
 export interface FreshnessDeps {
   defaultCatalogDir: string;
@@ -62,26 +85,30 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
 
   const checked = await checkFreshness(files, deps.client ?? httpMavenClient(), { today, minAgeDays, generatorPins: generatorPins() });
   const changedOptions = [...plannedEdits(checked).keys()].sort();
+  const catalog = await loadCatalogFromDir(dir);
+  const changelogFiles = catalog.changelog === undefined ? [] : [CHANGELOG_YAML, CHANGELOG_MD];
   const report: FullReport = {
     ...checked,
     catalogVersion,
     ...(changedOptions.length === 0 ? {} : { nextCatalogVersion: nextCatalogVersion(catalogVersion) }),
     applied: false,
-    changedFiles: changedOptions.length === 0 ? [] : ['catalog.json', ...changedOptions],
+    changedFiles: changedOptions.length === 0 ? [] : ['catalog.json', ...changedOptions, ...changelogFiles],
     reviewNotes: reviewNotes(files, checked),
   };
 
   if (values.apply && report.nextCatalogVersion !== undefined) {
     const applied = applyReport(files, checked);
-    const catalog = await loadCatalogFromDir(dir);
     const byId = new Map(applied.map((f) => [f.option.id, f.option]));
-    const edited = { ...catalog, catalogVersion: report.nextCatalogVersion, options: catalog.options.map((o) => byId.get(o.id) ?? o) };
+    const edited: Catalog = { ...catalog, catalogVersion: report.nextCatalogVersion, options: catalog.options.map((o) => byId.get(o.id) ?? o) };
+    // R-C6 (plan 5b): the bot records its release in the catalog changelog.
+    if (catalog.changelog !== undefined) edited.changelog = addEntry(edited, freshnessEntry(checked, today));
     const issues = validateCatalog(edited, await loadSchemas(dir));
     if (issues.length > 0) {
       throw new Error(`The bumped catalog does not validate; nothing was written:\n${issues.map((i) => `  ${i.optionId ?? ''}: ${i.message}`).join('\n')}`);
     }
     for (const file of applied) await writeFile(join(dir, ...file.path.split('/')), file.text);
     await writeFile(catalogJsonPath, setCatalogVersion(catalogJson, report.nextCatalogVersion));
+    if (edited.changelog !== undefined) await writeChangelogFiles(dir, edited.changelog, edited.language);
     report.applied = true;
   }
 

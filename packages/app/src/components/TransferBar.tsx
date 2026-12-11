@@ -3,6 +3,7 @@ import type { Catalog, I18n, Selection } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
 import { downloadBytes } from '../model/download.ts';
+import type { CatalogUpdate } from '../model/catalog-update.ts';
 import { toShareHash } from '../model/share.ts';
 import { exportJson, importJson } from '../model/transfer.ts';
 
@@ -13,6 +14,8 @@ export interface NoticeData {
   detail?: I18n;
   error?: I18n;
   dropped?: string[];
+  /** An imported file was made with an older catalog: what changed since (plan 5b). */
+  catalogUpdate?: CatalogUpdate;
   link?: string;
 }
 
@@ -50,7 +53,11 @@ export function TransferBar({ catalog, selection, onReplace, onNotice }: Transfe
     const result = importJson(text, catalog);
     if (result.ok) {
       onReplace(result.selection);
-      onNotice({ lead: 'transfer.imported', dropped: result.dropped });
+      onNotice({
+        lead: 'transfer.imported',
+        dropped: result.dropped,
+        ...(result.catalogUpdate === undefined ? {} : { catalogUpdate: result.catalogUpdate }),
+      });
     } else {
       onNotice({ lead: 'transfer.importFailed', error: result.error });
     }

@@ -34,6 +34,9 @@ test('the Project step (uk) has no axe violations', async ({ page }) => {
   await expect(stepHeading(page)).toHaveText('Проєкт');
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await expect(page.locator('.file-tree')).toBeVisible();
+  // The catalog's "What's new" section is checked open (plan 5b).
+  await page.locator('.whats-new summary').click();
+  await expect(page.locator('.whats-new')).toHaveAttribute('open', '');
   expect(await violations(page)).toEqual([]);
 });
 

@@ -1,3 +1,5 @@
+import type { CatalogChangelog } from './changelog.ts';
+
 export type Lang = 'en' | 'uk';
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
@@ -240,6 +242,8 @@ export interface Catalog {
   metrics?: CatalogMetrics;
   /** Approximate build time per complexity level (`build-time.json`). Absent when the catalog has none. */
   buildTime?: CatalogBuildTime;
+  /** The catalog's release history (`changelog.yaml`, plan 5b). Absent when the catalog has none. */
+  changelog?: CatalogChangelog;
 }
 
 export interface ProjectInfo {

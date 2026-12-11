@@ -389,6 +389,28 @@ versions" part of the G9 check; compatibility and "most used today" are still ch
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
 
+### Catalog changelog
+
+`catalog/java/changelog.yaml` records every catalog release (`catalogVersion`), newest first: date, source, an
+en/uk summary and notes, and the changes computed from the catalog (steps, starters and domain presets added or
+removed; options added, removed, deprecated or changed in their headline versions, status or step).
+`catalog/java/CHANGELOG.md` is generated from it. Tests fail when the catalog changes, or `catalogVersion` is
+bumped, without a matching entry, or when `CHANGELOG.md` is out of date.
+
+```sh
+node packages/cli/src/main.ts changelog draft                 # what changed since the newest entry
+node packages/cli/src/main.ts changelog add --source "plan N" \
+  --summary-en "..." --summary-uk "..."                       # new entry for a bumped catalogVersion
+node packages/cli/src/main.ts changelog add --amend ...       # recompute the newest entry instead
+npm run catalog:changelog                                     # normalise changelog.yaml, regenerate CHANGELOG.md
+node packages/cli/src/main.ts changelog render --check        # exit 1 when a file is out of date
+node packages/cli/src/main.ts changelog diff --from old/catalog/java --to catalog/java   # compare two catalog folders
+```
+
+`fb freshness --apply` adds its own entry (one note per version bump). The web app shows the newest entry
+under "What's new in catalog …" on the Project step, and importing an export or `framework-builder.json` made
+with an older catalog says how many releases came since and which of its options changed or were removed.
+
 ### GitHub metrics
 
 `fb metrics` reads the `githubRepo` of every option and asks the GitHub REST API for its stars, archived

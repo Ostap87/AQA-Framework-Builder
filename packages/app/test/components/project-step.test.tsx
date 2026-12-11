@@ -349,6 +349,45 @@ describe('Transfer bar', () => {
     expect(stored().selection.choices['runner']).toEqual(['testng']);
   });
 
+  it('tells how many catalog releases came after the catalog of an imported file (plan 5b)', async () => {
+    const before = seed(undefined, 0);
+    const older = bundledCatalog.changelog!.entries[2]!.catalogVersion;
+    const { user } = renderApp();
+    await user.upload(fileInput(), new File([exportJson(before.selection, older)], 'old.json', { type: 'application/json' }));
+    await waitFor(() => expect(notice().textContent).toContain('The selection was imported.'));
+    expect(notice().textContent).toContain(
+      `The file was made with catalog ${older}; this is catalog ${bundledCatalog.catalogVersion}, 2 release(s) later.`,
+    );
+  });
+
+  it("names the imported file's chosen options that later releases changed or removed (plan 5b)", async () => {
+    const latest = bundledCatalog.changelog!.entries[0]!;
+    const catalog = {
+      ...bundledCatalog,
+      changelog: {
+        entries: [
+          {
+            ...latest,
+            changes: {
+              options: {
+                changed: [{ id: 'testng', name: 'TestNG', versions: { from: ['7.0.0'], to: ['7.1.0'] } }],
+                removed: [{ id: 'ghost', name: 'Ghost Reports', step: 'reports' }],
+              },
+            },
+          },
+        ],
+      },
+    };
+    const before = seed(undefined, 0);
+    const imported: Selection = { ...before.selection, choices: { ...before.selection.choices, runner: ['testng'], reports: ['ghost'] } };
+    const user = userEvent.setup();
+    render(<App catalog={catalog} />);
+    await user.upload(fileInput(), new File([exportJson(imported, '2026.1.0')], 'old.json', { type: 'application/json' }));
+    await waitFor(() => expect(notice().textContent).toContain('The selection was imported.'));
+    expect(notice().textContent).toContain('Since then, these chosen options changed: TestNG.');
+    expect(notice().textContent).toContain('These chosen options were removed: Ghost Reports.');
+  });
+
   it('copies the share link and reports it', async () => {
     seed(undefined, 0);
     const { user } = renderApp();

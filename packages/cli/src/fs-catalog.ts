@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { parse } from 'yaml';
-import type { Catalog, CatalogBuildTime, CatalogMetrics, CatalogSchemas, Option, Preset, Starter, Step } from '@fb/engine';
+import type { Catalog, CatalogBuildTime, CatalogChangelog, CatalogMetrics, CatalogSchemas, Option, Preset, Starter, Step } from '@fb/engine';
 
 /** Lists `*.yaml` files under `dir` (recursively if asked), sorted by relative path for stable output. */
 async function listYaml(dir: string, recursive: boolean): Promise<string[]> {
@@ -45,6 +45,16 @@ async function listPresetYaml(dir: string): Promise<string[]> {
   }
 }
 
+/** Reads a YAML file, or returns `undefined` when it does not exist. */
+async function readOptionalYaml<T>(file: string): Promise<T | undefined> {
+  try {
+    return await readYaml<T>(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+}
+
 /** Reads a JSON file, or returns `undefined` when it does not exist. */
 async function readOptionalJson<T>(file: string): Promise<T | undefined> {
   try {
@@ -55,17 +65,18 @@ async function readOptionalJson<T>(file: string): Promise<T | undefined> {
   }
 }
 
-/** Reads the option, step, starter, preset, metrics and build-time JSON Schemas from `<dir>/schema/`. */
+/** Reads the option, step, starter, preset, metrics, build-time and changelog JSON Schemas from `<dir>/schema/`. */
 export async function loadSchemas(dir: string): Promise<CatalogSchemas> {
-  const [option, step, starter, preset, metrics, buildTime] = await Promise.all([
+  const [option, step, starter, preset, metrics, buildTime, changelog] = await Promise.all([
     readJson<object>(join(dir, 'schema', 'option.schema.json')),
     readJson<object>(join(dir, 'schema', 'step.schema.json')),
     readJson<object>(join(dir, 'schema', 'starter.schema.json')),
     readJson<object>(join(dir, 'schema', 'preset.schema.json')),
     readJson<object>(join(dir, 'schema', 'metrics.schema.json')),
     readJson<object>(join(dir, 'schema', 'build-time.schema.json')),
+    readJson<object>(join(dir, 'schema', 'changelog.schema.json')),
   ]);
-  return { option, step, starter, preset, metrics, buildTime };
+  return { option, step, starter, preset, metrics, buildTime, changelog };
 }
 
 /**
@@ -84,7 +95,7 @@ export async function loadOptionFiles(dir: string): Promise<{ path: string; text
 
 /**
  * Loads a language catalog from disk: `catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`,
- * `presets/*.yaml` (plan 3l) and the optional `metrics.json` and `build-time.json`. Steps, starters and presets are
+ * `presets/*.yaml` (plan 3l) and the optional `metrics.json`, `build-time.json` and `changelog.yaml` (plan 5b). Steps, starters and presets are
  * returned in `order`; no validation happens here
  * (use `validateCatalog`).
  */
@@ -104,5 +115,7 @@ export async function loadCatalogFromDir(dir: string): Promise<Catalog> {
   const buildTime = await readOptionalJson<CatalogBuildTime>(join(dir, 'build-time.json'));
   if (metrics !== undefined) catalog.metrics = metrics;
   if (buildTime !== undefined) catalog.buildTime = buildTime;
+  const changelog = await readOptionalYaml<CatalogChangelog>(join(dir, 'changelog.yaml'));
+  if (changelog !== undefined) catalog.changelog = changelog;
   return catalog;
 }
