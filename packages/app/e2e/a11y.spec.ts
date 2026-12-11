@@ -74,3 +74,15 @@ test('freshness badges and the stale catalog note have no axe violations', async
   await expect(page.locator('.file-tree')).toBeVisible();
   expect(await violations(page)).toEqual([]);
 });
+
+test('learning mode (en and uk): the step explanation and the open option details have no axe violations', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('button', { name: 'Learning mode' }).click();
+  await expect(page.locator('.step-learn')).toBeVisible();
+  await expect(page.locator('details.card-details').first()).toHaveAttribute('open', '');
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page.getByRole('button', { name: 'Режим навчання' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await violations(page)).toEqual([]);
+});
