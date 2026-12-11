@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateCatalog } from '@fb/engine';
 import type { Catalog, Option } from '@fb/engine';
@@ -39,5 +39,36 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     delete catalog.changelog;
     const issues = validateCatalog(catalog, schemas).filter((i) => i.entityId === 'Bad_Id');
     expect(issues.map((i) => i.pointer).sort()).toEqual(['/docsUrl', '/id', '/sourceUrls/0']);
+  });
+});
+
+describe('editor schema mapping (plan 5c, .vscode/settings.json)', () => {
+  const repoRoot = join(catalogDir, '..', '..');
+  const settings = JSON.parse(readFileSync(join(repoRoot, '.vscode', 'settings.json'), 'utf8')) as {
+    'yaml.schemas': Record<string, string | string[]>;
+    'json.schemas': { fileMatch: string[]; url: string }[];
+  };
+  const mappings = [
+    ...Object.entries(settings['yaml.schemas']).map(([url, globs]) => ({ url, globs: [globs].flat() })),
+    ...settings['json.schemas'].map((s) => ({ url: s.url, globs: s.fileMatch })),
+  ];
+  const dataFiles = readdirSync(catalogDir, { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => /\.(ya?ml|json)$/.test(f) && !f.startsWith('schema/'))
+    .map((f) => `catalog/java/${f}`);
+
+  it('maps every catalog data file to exactly one schema', () => {
+    expect(dataFiles.length).toBeGreaterThan(200);
+    for (const file of dataFiles) {
+      const hits = mappings.filter((m) => m.globs.some((g) => posix.matchesGlob(file, g)));
+      expect(hits.map((m) => m.url), file).toHaveLength(1);
+    }
+  });
+
+  it('maps every schema, by a path that exists', () => {
+    const urls = mappings.map((m) => m.url.replace(/^\.\//, '')).sort();
+    expect(urls).toEqual(schemaFiles.map((f) => `catalog/java/schema/${f}`));
+    const extensions = JSON.parse(readFileSync(join(repoRoot, '.vscode', 'extensions.json'), 'utf8')) as { recommendations: string[] };
+    expect(extensions.recommendations).toContain('redhat.vscode-yaml');
   });
 });

@@ -112,7 +112,7 @@ points at the file and line of every problem.
 - [x] Add the three combos; run them in the harness; set their `expect` counts.
 
 ### Task 6: Editor mapping
-- [ ] `.vscode/settings.json`, `.vscode/extensions.json`, `.gitignore` exceptions; test that the mapping covers
+- [x] `.vscode/settings.json`, `.vscode/extensions.json`, `.gitignore` exceptions; test that the mapping covers
   every catalog file exactly once and every schema.
 
 ### Task 7: Contributor guide and templates
