@@ -2,14 +2,25 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/schemas/java/preset.schema.json",
   "title": "Catalog domain preset (plan 3l)",
+  "description": "A domain preset (plan 3l): catalog/java/presets/<id>.yaml - recommended options and notes for a business domain.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "order", "title", "summary", "notes", "recommends", "harnessCombo"],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "order": { "type": "integer", "minimum": 0 },
-    "title": { "$ref": "#/$defs/i18n" },
-    "summary": { "$ref": "#/$defs/i18n" },
+    "id": {
+      "description": "Unique preset id in kebab case; equals the file name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "order": { "description": "Position in the presets list (ascending).", "type": "integer", "minimum": 0 },
+    "title": {
+      "description": "Domain name. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "summary": {
+      "description": "What the preset is for. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
     "notes": {
       "description": "Domain notes for the generated README and the wizard: standards, tools that are not options, caveats.",
       "type": "array",
@@ -24,8 +35,11 @@
         "additionalProperties": false,
         "required": ["option", "reason"],
         "properties": {
-          "option": { "type": "string", "minLength": 1 },
-          "reason": { "$ref": "#/$defs/i18n" },
+          "option": { "description": "Id of a catalog option.", "type": "string", "minLength": 1 },
+          "reason": {
+            "description": "Why the domain needs it (shown on the badge). Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          },
           "preselect": {
             "description": "false: recommended but never pre-selected (paid and restrictive options never are anyway).",
             "type": "boolean"
@@ -33,16 +47,21 @@
         }
       }
     },
-    "harnessCombo": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+    "harnessCombo": {
+      "description": "Name of the harness combo (harness/combos/<name>.json) that builds the preset's selection.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
   },
   "$defs": {
     "i18n": {
+      "description": "Text in English (en) and Ukrainian (uk); both are required and non-empty.",
       "type": "object",
       "additionalProperties": false,
       "required": ["en", "uk"],
       "properties": {
-        "en": { "type": "string", "minLength": 1 },
-        "uk": { "type": "string", "minLength": 1 }
+        "en": { "description": "English text.", "type": "string", "minLength": 1 },
+        "uk": { "description": "Ukrainian text (UTF-8).", "type": "string", "minLength": 1 }
       }
     }
   }

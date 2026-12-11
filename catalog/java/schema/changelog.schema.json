@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.com/schemas/java/changelog.schema.json",
   "title": "Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first; `changes` is written by fb changelog add",
+  "description": "Entries are added by `fb changelog add` (or the freshness bot); write only summary and notes by hand. CHANGELOG.md is generated from this file.",
   "type": "object",
   "additionalProperties": false,
   "required": ["entries"],

@@ -65,9 +65,12 @@ async function readOptionalJson<T>(file: string): Promise<T | undefined> {
   }
 }
 
-/** Reads the option, step, starter, preset, metrics, build-time and changelog JSON Schemas from `<dir>/schema/`. */
+/**
+ * Reads the option, step, starter, preset, metrics, build-time and changelog JSON Schemas from `<dir>/schema/`, and
+ * `catalog.schema.json` when present (plan 5c).
+ */
 export async function loadSchemas(dir: string): Promise<CatalogSchemas> {
-  const [option, step, starter, preset, metrics, buildTime, changelog] = await Promise.all([
+  const [option, step, starter, preset, metrics, buildTime, changelog, catalog] = await Promise.all([
     readJson<object>(join(dir, 'schema', 'option.schema.json')),
     readJson<object>(join(dir, 'schema', 'step.schema.json')),
     readJson<object>(join(dir, 'schema', 'starter.schema.json')),
@@ -75,8 +78,11 @@ export async function loadSchemas(dir: string): Promise<CatalogSchemas> {
     readJson<object>(join(dir, 'schema', 'metrics.schema.json')),
     readJson<object>(join(dir, 'schema', 'build-time.schema.json')),
     readJson<object>(join(dir, 'schema', 'changelog.schema.json')),
+    readOptionalJson<object>(join(dir, 'schema', 'catalog.schema.json')),
   ]);
-  return { option, step, starter, preset, metrics, buildTime, changelog };
+  const schemas: CatalogSchemas = { option, step, starter, preset, metrics, buildTime, changelog };
+  if (catalog !== undefined) schemas.catalog = catalog;
+  return schemas;
 }
 
 /**

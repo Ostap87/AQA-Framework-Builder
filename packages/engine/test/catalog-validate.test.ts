@@ -439,4 +439,52 @@ describe('validateCatalog', () => {
       expect(messages(catalog({ buildTime: buildTime({ huge: level }) }))).toMatch(/build-time \/levels/);
     });
   });
+
+  describe('issue locations (plan 5c)', () => {
+    const where = (c: Catalog, s: object = schemas) =>
+      validateCatalog(c, s as typeof schemas).map(({ entity, entityId, pointer }) => ({ entity, entityId, pointer }));
+
+    it('points a schema error at the field and an unknown property at the property itself', () => {
+      const o = { ...option(), verifiedAt: 'soon', extra: 1 } as unknown as Option;
+      expect(where(catalog({ options: [o] }))).toEqual(
+        expect.arrayContaining([
+          { entity: 'option', entityId: 'java-21', pointer: '/verifiedAt' },
+          { entity: 'option', entityId: 'java-21', pointer: '/extra' },
+        ]),
+      );
+    });
+
+    it('points cross-reference issues at the referring field', () => {
+      const o = option({
+        constraints: [{ type: 'warnWith', options: ['java-21', 'ghost'], reason: i18n('r') }],
+        autoInclude: ['java-21', { option: 'ghost', ifSelected: ['java-21'] }],
+      });
+      expect(where(catalog({ options: [o] }))).toEqual([
+        { entity: 'option', entityId: 'java-21', pointer: '/constraints/0/options/1' },
+        { entity: 'option', entityId: 'java-21', pointer: '/autoInclude/1' },
+      ]);
+    });
+
+    it('locates step, starter, preset, metrics and changelog issues', () => {
+      const c = catalog({
+        steps: [step({ required: true })],
+        options: [option({ default: false })],
+        starters: [{ id: 's', order: 1, title: i18n('S'), summary: i18n('S'), harnessCombo: 's', structure: 'single', choices: { build: ['x'] } }],
+        presets: [{ id: 'p', order: 1, title: i18n('P'), summary: i18n('P'), notes: [], recommends: [{ option: 'x', reason: i18n('r') }], harnessCombo: 'p' }],
+      });
+      expect(where(c)).toEqual([
+        { entity: 'step', entityId: 'build', pointer: '/required' },
+        { entity: 'starter', entityId: 's', pointer: '/choices/build/0' },
+        { entity: 'preset', entityId: 'p', pointer: '/recommends/0/option' },
+      ]);
+    });
+
+    it('checks catalog.json with the catalog schema when given', () => {
+      const catalogSchema = JSON.parse(readFileSync(join(schemaDir, 'catalog.schema.json'), 'utf8')) as object;
+      expect(validateCatalog(catalog({ catalogVersion: '2026.12.21' }), { ...schemas, catalog: catalogSchema })).toEqual([]);
+      expect(validateCatalog(catalog({ catalogVersion: 'v1' }), { ...schemas, catalog: catalogSchema })).toEqual([
+        { message: 'catalog /catalogVersion must match pattern "^[0-9]{4}\\.[0-9]{1,2}\\.[0-9]+$"', entity: 'catalog', pointer: '/catalogVersion' },
+      ]);
+    });
+  });
 });

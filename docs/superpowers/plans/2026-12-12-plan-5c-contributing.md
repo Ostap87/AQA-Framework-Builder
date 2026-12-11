@@ -48,7 +48,8 @@ points at the file and line of every problem.
   JSON Schema files the editors use, so they cannot disagree. The schemas gain `description`s (editor hover) and the
   patterns the TS rules or the catalog already follow: option and step ids kebab case, `sourceUrls` https,
   `docsUrl` http(s), `catalog.json` (`catalogVersion` `YYYY.MM.N`, `language`) by a new `catalog.schema.json` that
-  `validateCatalog` checks when given. A test asserts every schema property has a description and that the editor
+  `validateCatalog` checks when given. A test asserts every property of the hand-edited schemas has a description
+  (the generated-file schemas get a top-level one) and that the editor
   mapping covers every schema and every catalog file.
 - **R-K2 — issue locations, same messages.** `CatalogIssue` gains `entity`, `entityId` and `pointer`; existing
   `message`, `optionId` and `stepId` are unchanged (the CLI, the app and the tests read them). Rules without a natural
@@ -91,14 +92,15 @@ points at the file and line of every problem.
 - [x] Research doc; plan doc.
 
 ### Task 2: Engine — issue locations and catalog schema
-- [ ] Test first (`packages/engine/test/catalog-validate.test.ts`): schema errors carry entity, id and pointer;
+- [x] Test first (`packages/engine/test/catalog-validate.test.ts`): schema errors carry entity, id and pointer;
   cross-reference issues carry entity, id and the pointer of the field; `catalog.json` shape checked when its schema
   is given.
-- [ ] Implement in `catalog-validate.ts`; `CatalogSchemas.catalog?`; CLI `loadSchemas` reads `catalog.schema.json`.
+- [x] Implement in `catalog-validate.ts`; `CatalogSchemas.catalog?`; CLI `loadSchemas` reads `catalog.schema.json`.
 
 ### Task 3: Schemas — descriptions and patterns
-- [ ] Test: every property in every schema has a `description`; patterns reject bad ids and http source URLs.
-- [ ] Edit the schema files; the real catalog stays valid.
+- [x] Test (`packages/cli/test/schemas.test.ts`): every schema has a `description`, and so has every property of the
+  hand-edited ones (catalog, option, step, starter, preset); patterns reject bad ids and http source URLs.
+- [x] Edit the schema files; the real catalog stays valid.
 
 ### Task 4: CLI `fb validate`
 - [ ] Tests (`packages/cli/test/validate.test.ts`) on fixture catalogs: parse error with line; schema error with line of

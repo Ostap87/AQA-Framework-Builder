@@ -6,13 +6,24 @@ import { validateChangelog } from './changelog.ts';
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
 const Ajv2020 = Ajv2020Module.default;
 
+/** The kind of catalog entity (and so the file) an issue is about. */
+export type CatalogEntity = 'catalog' | 'step' | 'option' | 'starter' | 'preset' | 'metrics' | 'build-time' | 'changelog';
+
 export interface CatalogIssue {
   optionId?: string;
   stepId?: string;
   message: string;
+  /** Plan 5c: the entity the issue is about; with `entityId` it names the file (`options/<step>/<id>.yaml`, ...). */
+  entity?: CatalogEntity;
+  /** The id of the step, option, starter or preset (absent for single-file entities). */
+  entityId?: string;
+  /** JSON pointer (RFC 6901) into the entity's data; `''` is the entity itself. */
+  pointer?: string;
 }
 
 export interface CatalogSchemas {
+  /** Checks `catalogVersion` and `language` (`catalog.json`) when given (plan 5c). */
+  catalog?: object;
   option: object;
   step: object;
   /** Checks `catalog.starters` when given. */
@@ -28,6 +39,24 @@ export interface CatalogSchemas {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A JSON pointer from path segments (RFC 6901 escaping). */
+export function jsonPointer(...segments: (string | number)[]): string {
+  return segments.map((s) => `/${String(s).replace(/~/g, '~0').replace(/\//g, '~1')}`).join('');
+}
+
+interface SchemaError {
+  instancePath: string;
+  keyword: string;
+  params: Record<string, unknown>;
+  message?: string;
+}
+
+/** The pointer of a schema error; an unknown property points at the property itself, not at its parent. */
+function errorPointer(e: SchemaError): string {
+  const extra = e.keyword === 'additionalProperties' ? e.params['additionalProperty'] : undefined;
+  return typeof extra === 'string' ? `${e.instancePath}${jsonPointer(extra)}` : e.instancePath;
+}
 
 function isI18n(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
@@ -55,11 +84,14 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   const checkOption = ajv.compile(schemas.option);
   const checkStep = ajv.compile(schemas.step);
 
+  const at = (entity: CatalogEntity, entityId: string | undefined, pointer = '') =>
+    entityId === undefined ? { entity, pointer } : { entity, entityId, pointer };
+
   // 1. JSON Schema shape checks.
   for (const step of catalog.steps) {
     if (!checkStep(step as unknown)) {
       for (const e of checkStep.errors ?? []) {
-        issues.push({ stepId: step?.id, message: `step ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+        issues.push({ stepId: step?.id, message: `step ${e.instancePath || '/'} ${e.message ?? 'invalid'}`, ...at('step', step?.id, errorPointer(e)) });
       }
     }
   }
@@ -69,6 +101,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         issues.push({
           optionId: option?.id,
           message: `option ${e.instancePath || '/'} ${e.message ?? 'invalid'}`,
+          ...at('option', option?.id, errorPointer(e)),
         });
       }
     }
@@ -79,7 +112,10 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const starter of catalog.starters ?? []) {
       if (!checkStarter(starter as unknown)) {
         for (const e of checkStarter.errors ?? []) {
-          issues.push({ message: `starter ${starter?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+          issues.push({
+            message: `starter ${starter?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}`,
+            ...at('starter', starter?.id, errorPointer(e)),
+          });
         }
       }
     }
@@ -89,48 +125,55 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     for (const preset of catalog.presets ?? []) {
       if (!checkPreset(preset as unknown)) {
         for (const e of checkPreset.errors ?? []) {
-          issues.push({ message: `preset ${preset?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+          issues.push({
+            message: `preset ${preset?.id ?? '?'} ${e.instancePath || '/'} ${e.message ?? 'invalid'}`,
+            ...at('preset', preset?.id, errorPointer(e)),
+          });
         }
       }
     }
   }
-  const checkData = (name: string, schema: object | undefined, data: unknown) => {
+  const checkData = (name: string, entity: CatalogEntity, schema: object | undefined, data: unknown) => {
     if (schema === undefined || data === undefined) return;
     const check = ajv.compile(schema);
     if (!check(data)) {
-      for (const e of check.errors ?? []) issues.push({ message: `${name} ${e.instancePath || '/'} ${e.message ?? 'invalid'}` });
+      for (const e of check.errors ?? []) {
+        issues.push({ message: `${name} ${e.instancePath || '/'} ${e.message ?? 'invalid'}`, ...at(entity, undefined, errorPointer(e)) });
+      }
     }
   };
-  checkData('metrics', schemas.metrics, catalog.metrics);
-  checkData('build-time', schemas.buildTime, catalog.buildTime);
-  checkData('changelog', schemas.changelog, catalog.changelog);
+  checkData('catalog', 'catalog', schemas.catalog, { catalogVersion: catalog.catalogVersion, language: catalog.language });
+  checkData('metrics', 'metrics', schemas.metrics, catalog.metrics);
+  checkData('build-time', 'build-time', schemas.buildTime, catalog.buildTime);
+  checkData('changelog', 'changelog', schemas.changelog, catalog.changelog);
 
   // 2. Cross-reference and consistency rules.
   const stepIds = new Set<StepId>(catalog.steps.map((s) => s.id));
   const optionIds = new Set<OptionId>();
   for (const option of catalog.options) {
     if (optionIds.has(option.id)) {
-      issues.push({ optionId: option.id, message: `Duplicate option id '${option.id}'` });
+      issues.push({ optionId: option.id, message: `Duplicate option id '${option.id}'`, ...at('option', option.id, '/id') });
     }
     optionIds.add(option.id);
   }
   const seenSteps = new Set<StepId>();
   for (const step of catalog.steps) {
     if (seenSteps.has(step.id)) {
-      issues.push({ stepId: step.id, message: `Duplicate step id '${step.id}'` });
+      issues.push({ stepId: step.id, message: `Duplicate step id '${step.id}'`, ...at('step', step.id, '/id') });
     }
     seenSteps.add(step.id);
   }
 
-  const unknownOption = (option: Option, where: string, id: OptionId) => {
+  const unknownOption = (option: Option, where: string, id: OptionId, pointer: string) => {
     if (!optionIds.has(id)) {
-      issues.push({ optionId: option.id, message: `${where} references unknown option '${id}'` });
+      issues.push({ optionId: option.id, message: `${where} references unknown option '${id}'`, ...at('option', option.id, pointer) });
     }
   };
 
   for (const option of catalog.options) {
+    const optionAt = (...path: (string | number)[]) => at('option', option.id, jsonPointer(...path));
     if (!stepIds.has(option.step)) {
-      issues.push({ optionId: option.id, message: `step '${option.step}' is not defined in steps` });
+      issues.push({ optionId: option.id, message: `step '${option.step}' is not defined in steps`, ...optionAt('step') });
     }
     if (option.group !== undefined) {
       const declared = catalog.steps.find((s) => s.id === option.step)?.groups ?? [];
@@ -138,36 +181,51 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         issues.push({
           optionId: option.id,
           message: `option ${option.id}: group ${option.group} is not declared by step ${option.step}`,
+          ...optionAt('group'),
         });
       }
     }
-    for (const c of option.constraints ?? []) {
-      for (const id of c.options ?? []) unknownOption(option, 'constraints[].options', id);
-      for (const id of c.alternatives ?? []) unknownOption(option, 'constraints[].alternatives', id);
+    (option.constraints ?? []).forEach((c, ci) => {
+      (c.options ?? []).forEach((id, k) => unknownOption(option, 'constraints[].options', id, jsonPointer('constraints', ci, 'options', k)));
+      (c.alternatives ?? []).forEach((id, k) =>
+        unknownOption(option, 'constraints[].alternatives', id, jsonPointer('constraints', ci, 'alternatives', k)),
+      );
       if (c.fixStep !== undefined && !stepIds.has(c.fixStep)) {
         issues.push({
           optionId: option.id,
           message: `constraints[].fixStep references unknown step '${c.fixStep}'`,
+          ...optionAt('constraints', ci, 'fixStep'),
         });
       }
-    }
-    for (const id of autoIncludeRefs(option)) unknownOption(option, 'autoInclude', id);
-    for (const v of option.versions ?? []) {
-      for (const id of v.requiresAnyOf ?? []) unknownOption(option, 'versions[].requiresAnyOf', id);
-      for (const a of v.artifacts ?? []) {
-        for (const x of a.exclusions ?? []) {
-          for (const id of x.ifSelected ?? []) unknownOption(option, 'versions[].artifacts[].exclusions[].ifSelected', id);
-        }
-      }
-    }
+    });
+    (option.autoInclude ?? []).forEach((entry, k) => {
+      for (const id of autoIncludeRefs({ ...option, autoInclude: [entry] })) unknownOption(option, 'autoInclude', id, jsonPointer('autoInclude', k));
+    });
+    (option.versions ?? []).forEach((v, vi) => {
+      (v.requiresAnyOf ?? []).forEach((id, k) =>
+        unknownOption(option, 'versions[].requiresAnyOf', id, jsonPointer('versions', vi, 'requiresAnyOf', k)),
+      );
+      (v.artifacts ?? []).forEach((a, ai) => {
+        (a.exclusions ?? []).forEach((x, xi) => {
+          (x.ifSelected ?? []).forEach((id, k) =>
+            unknownOption(
+              option,
+              'versions[].artifacts[].exclusions[].ifSelected',
+              id,
+              jsonPointer('versions', vi, 'artifacts', ai, 'exclusions', xi, 'ifSelected', k),
+            ),
+          );
+        });
+      });
+    });
     if (!(option.versions ?? []).some((v) => v.label === 'current')) {
-      issues.push({ optionId: option.id, message: `no version labelled 'current'` });
+      issues.push({ optionId: option.id, message: `no version labelled 'current'`, ...optionAt('versions') });
     }
     if (!Array.isArray(option.sourceUrls) || option.sourceUrls.length === 0) {
-      issues.push({ optionId: option.id, message: 'sourceUrls must contain at least one URL' });
+      issues.push({ optionId: option.id, message: 'sourceUrls must contain at least one URL', ...optionAt('sourceUrls') });
     }
     if (typeof option.verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(option.verifiedAt)) {
-      issues.push({ optionId: option.id, message: 'verifiedAt must be formatted YYYY-MM-DD' });
+      issues.push({ optionId: option.id, message: 'verifiedAt must be formatted YYYY-MM-DD', ...optionAt('verifiedAt') });
     }
   }
 
@@ -180,19 +238,20 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     version: string | undefined;
     scope: string;
     pin: boolean;
+    pointer: string;
   }
   const requests = new Map<string, Request[]>();
   for (const option of catalog.options) {
-    for (const variant of option.versions ?? []) {
-      for (const a of variant.artifacts ?? []) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      (variant.artifacts ?? []).forEach((a, ai) => {
         const pin = a.managedOnly === true;
-        if (a.bomManaged === true || (!pin && variant.label !== 'current')) continue;
+        if (a.bomManaged === true || (!pin && variant.label !== 'current')) return;
         const key = `${a.groupId}:${a.artifactId}:${a.type ?? 'jar'}`;
         const list = requests.get(key) ?? [];
-        list.push({ optionId: option.id, version: a.version, scope: a.scope ?? 'compile', pin });
+        list.push({ optionId: option.id, version: a.version, scope: a.scope ?? 'compile', pin, pointer: jsonPointer('versions', vi, 'artifacts', ai) });
         requests.set(key, list);
-      }
-    }
+      });
+    });
   }
   for (const [key, list] of requests) {
     const first = list[0];
@@ -204,11 +263,13 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         issues.push({
           optionId: other.optionId,
           message: `${key} is requested in version ${first.version} by '${first.optionId}' and ${other.version} by '${other.optionId}'; every option must use one version`,
+          ...at('option', other.optionId, `${other.pointer}/version`),
         });
       } else if (first.scope !== other.scope) {
         issues.push({
           optionId: other.optionId,
           message: `${key} is requested with scope ${first.scope} by '${first.optionId}' and ${other.scope} by '${other.optionId}'; every option must use one scope`,
+          ...at('option', other.optionId, other.pointer),
         });
       }
     }
@@ -221,12 +282,14 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       issues.push({
         stepId: step.id,
         message: `single-select step has ${defaults.length} default options (${defaults.map((o) => o.id).join(', ')})`,
+        ...at('step', step.id, '/select'),
       });
     }
     if (step.required && !inStep.some((o) => o.status !== 'hidden' && o.default === true)) {
       issues.push({
         stepId: step.id,
         message: 'required step has no default among non-hidden options',
+        ...at('step', step.id, '/required'),
       });
     }
   }
@@ -234,34 +297,36 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   // 4. Starters: unique ids, every choice an option of its step.
   const starterIds = new Set<string>();
   for (const starter of catalog.starters ?? []) {
-    if (starterIds.has(starter.id)) issues.push({ message: `Duplicate starter id '${starter.id}'` });
+    if (starterIds.has(starter.id)) issues.push({ message: `Duplicate starter id '${starter.id}'`, ...at('starter', starter.id, '/id') });
     starterIds.add(starter.id);
     for (const [stepId, ids] of Object.entries(starter.choices ?? {})) {
       if (!stepIds.has(stepId)) {
-        issues.push({ stepId, message: `starter ${starter.id}: unknown step '${stepId}'` });
+        issues.push({ stepId, message: `starter ${starter.id}: unknown step '${stepId}'`, ...at('starter', starter.id, jsonPointer('choices', stepId)) });
         continue;
       }
-      for (const id of ids) {
+      ids.forEach((id, k) => {
         const option = catalog.options.find((o) => o.id === id);
-        if (option === undefined) issues.push({ message: `starter ${starter.id}: unknown option '${id}'` });
+        const where = at('starter', starter.id, jsonPointer('choices', stepId, k));
+        if (option === undefined) issues.push({ message: `starter ${starter.id}: unknown option '${id}'`, ...where });
         else if (option.step !== stepId) {
-          issues.push({ optionId: id, message: `starter ${starter.id}: option '${id}' belongs to step '${option.step}', not '${stepId}'` });
+          issues.push({ optionId: id, message: `starter ${starter.id}: option '${id}' belongs to step '${option.step}', not '${stepId}'`, ...where });
         }
-      }
+      });
     }
   }
 
   // 4b. Domain presets (plan 3l): unique ids, every recommendation a catalog option, recommended once.
   const presetIds = new Set<string>();
   for (const preset of catalog.presets ?? []) {
-    if (presetIds.has(preset.id)) issues.push({ message: `Duplicate preset id '${preset.id}'` });
+    if (presetIds.has(preset.id)) issues.push({ message: `Duplicate preset id '${preset.id}'`, ...at('preset', preset.id, '/id') });
     presetIds.add(preset.id);
     const recommended = new Set<OptionId>();
-    for (const { option: id } of preset.recommends ?? []) {
-      if (!optionIds.has(id)) issues.push({ message: `preset ${preset.id}: unknown option '${id}'` });
-      else if (recommended.has(id)) issues.push({ optionId: id, message: `preset ${preset.id}: option '${id}' is recommended twice` });
+    (preset.recommends ?? []).forEach(({ option: id }, k) => {
+      const where = at('preset', preset.id, jsonPointer('recommends', k, 'option'));
+      if (!optionIds.has(id)) issues.push({ message: `preset ${preset.id}: unknown option '${id}'`, ...where });
+      else if (recommended.has(id)) issues.push({ optionId: id, message: `preset ${preset.id}: option '${id}' is recommended twice`, ...where });
       recommended.add(id);
-    }
+    });
   }
 
   // 5. Comparison criteria (plan 3f2, A3 tier 3): every value fills a criterion its step declares, with the declared type.
@@ -270,26 +335,33 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     const declared = catalog.steps.find((s) => s.id === option.step)?.criteria ?? [];
     for (const [id, entry] of Object.entries(option.criteria)) {
       const criterion = declared.find((c) => c.id === id);
+      const where = (...path: string[]) => at('option', option.id, jsonPointer('criteria', id, ...path));
       if (criterion === undefined) {
-        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} is not declared by step ${option.step}` });
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} is not declared by step ${option.step}`, ...where() });
         continue;
       }
       if (!criterionValueMatches(criterion.kind, entry?.value)) {
-        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} must be a ${criterion.kind} value` });
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} must be a ${criterion.kind} value`, ...where('value') });
       }
       if (typeof entry?.source !== 'string' || !entry.source.startsWith('https://')) {
-        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} needs an https source` });
+        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} needs an https source`, ...where('source') });
       }
       if (typeof entry?.verifiedAt !== 'string' || !DATE.test(entry.verifiedAt)) {
-        issues.push({ optionId: option.id, message: `option ${option.id}: criterion ${id} verifiedAt must be formatted YYYY-MM-DD` });
+        issues.push({
+          optionId: option.id,
+          message: `option ${option.id}: criterion ${id} verifiedAt must be formatted YYYY-MM-DD`,
+          ...where('verifiedAt'),
+        });
       }
     }
   }
   for (const step of catalog.steps) {
     const ids = (step.criteria ?? []).map((c) => c.id);
-    for (const id of ids.filter((id, i) => ids.indexOf(id) !== i)) {
-      issues.push({ stepId: step.id, message: `step ${step.id}: duplicate criterion id '${id}'` });
-    }
+    ids.forEach((id, i) => {
+      if (ids.indexOf(id) !== i) {
+        issues.push({ stepId: step.id, message: `step ${step.id}: duplicate criterion id '${id}'`, ...at('step', step.id, jsonPointer('criteria', i, 'id')) });
+      }
+    });
   }
 
   // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories.
@@ -297,15 +369,17 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     const repos = new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])));
     const collected = new Set(Object.keys(catalog.metrics.repositories ?? {}));
     for (const repo of [...repos].sort()) {
-      if (!collected.has(repo)) issues.push({ message: `metrics: no entry for githubRepo '${repo}' (run fb metrics --write)` });
+      if (!collected.has(repo)) issues.push({ message: `metrics: no entry for githubRepo '${repo}' (run fb metrics --write)`, ...at('metrics', undefined, '/repositories') });
     }
     for (const repo of [...collected].sort()) {
-      if (!repos.has(repo)) issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option` });
+      if (!repos.has(repo)) {
+        issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option`, ...at('metrics', undefined, jsonPointer('repositories', repo)) });
+      }
     }
   }
 
   // 7. Changelog (plan 5b, C4): when the catalog has one, it records every release up to catalogVersion.
-  for (const message of validateChangelog(catalog)) issues.push({ message: `changelog: ${message}` });
+  for (const message of validateChangelog(catalog)) issues.push({ message: `changelog: ${message}`, ...at('changelog', undefined) });
 
   return issues;
 }
