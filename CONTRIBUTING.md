@@ -106,6 +106,17 @@ Options need no tutorial text of their own, because their `summary` is reused.
 examples that pass the smoke run; generated projects must compile on every supported Java version and runner the
 option allows. A `dependency` option usually has no templates.
 
+**Gradle (plan 6a).** One option serves both build tools: the generator renders the same `artifacts` (coordinates
+and scopes) as a Maven POM or as Gradle `build.gradle.kts` files with the version catalog `gradle/libs.versions.toml`.
+Maven plugins come from `pom/<root|library|tests>/<plugins|profiles|dependencies|smoke|surefire>.xml[.hbs]`
+fragments; for Gradle, a variant lists its plugins in `gradlePlugins` (`id`, plus `version` from the Gradle Plugin
+Portal unless it is a core plugin such as `checkstyle` or `pmd`), and the template folder may add Kotlin snippets in
+`gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs]`. Write the commands in templates as
+Maven Wrapper commands inside `{{#cmd}}…{{/cmd}}`: a Gradle project gets them translated (`./mvnw test -Psmoke` →
+`./gradlew test -Psmoke`); put Maven-only prose in `{{#if has.gradle}}…{{else}}…{{/if}}`. An option that does not
+work with Gradle yet declares `conflictsWith: [gradle]` with `fixStep: buildtool`, and the wizard disables it while
+Gradle is selected. Check a Gradle build with a `gradle-*` harness combo.
+
 ### 8. A harness combo
 
 Every selectable option must be selected by at least one combo in `harness/combos/` (the pull-request check enforces

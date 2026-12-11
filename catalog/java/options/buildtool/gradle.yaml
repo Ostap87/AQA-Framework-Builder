@@ -5,11 +5,11 @@ summary:
   en: >-
     Gradle 9.9.4 with the Kotlin DSL and the Gradle Wrapper (gradlew) instead of Maven: settings.gradle.kts, a
     build.gradle.kts per module and the versions in gradle/libs.versions.toml. ./gradlew test -Psmoke -Denv=dev runs
-    the same smoke suite as the Maven profile.
+    the smoke suite; the other suites and the environments keep their names.
   uk: >-
     Gradle 9.9.4 з Kotlin DSL і Gradle Wrapper (gradlew) замість Maven: settings.gradle.kts, build.gradle.kts у
-    кожному модулі та версії в gradle/libs.versions.toml. ./gradlew test -Psmoke -Denv=dev запускає той самий
-    smoke-набір, що й профіль Maven.
+    кожному модулі та версії в gradle/libs.versions.toml. ./gradlew test -Psmoke -Denv=dev запускає smoke-набір;
+    інші набори й середовища зберігають свої назви.
 details:
   en: >-
     Why chosen: Gradle builds incrementally and in parallel, keeps the build logic in typed Kotlin, and the version
