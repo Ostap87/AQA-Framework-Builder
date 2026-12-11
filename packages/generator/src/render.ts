@@ -1,6 +1,7 @@
 import Handlebars from 'handlebars';
 import type { I18n, ModuleNode, OptionId, ProjectInfo, Selection } from '@fb/engine';
 import type { AdrRecord } from './adr.ts';
+import { gradleCommands } from './commands.ts';
 
 export interface TemplateContext {
   project: ProjectInfo;
@@ -166,6 +167,12 @@ hbs.registerHelper('majorVersion', (value: unknown) => String(value).split('.')[
 hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
   const level = typeof rest[0] === 'number' ? rest[0] : 0;
   return JSON.stringify(value, null, 2).replace(/\n/g, `\n${'  '.repeat(level)}`);
+});
+// `{{#cmd}}./mvnw test -Psmoke{{/cmd}}` (plan 6a): the Maven Wrapper commands inside, translated to Gradle in a Gradle build.
+hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOptions) {
+  const text = options.fn(this);
+  const root = options.data?.root as { has?: Record<string, boolean> } | undefined;
+  return root?.has?.['gradle'] ? gradleCommands(text) : text;
 });
 
 /**

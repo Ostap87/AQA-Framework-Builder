@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "Gradle Quality Java25 TestNG",
+    "artifactId": "gradle-quality-java25-testng-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.qualityjava25",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "TestNG with Playwright, every Maven quality tool and both CI systems on Java 25 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-25"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions",
+      "jenkins"
+    ],
+    "quality": [
+      "spotless",
+      "checkstyle",
+      "pmd",
+      "spotbugs",
+      "renovate"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 67,
+    "smokeTestsMax": 67,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

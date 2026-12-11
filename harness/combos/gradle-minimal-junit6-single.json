@@ -1,0 +1,46 @@
+{
+  "project": {
+    "name": "Gradle Minimal JUnit6",
+    "artifactId": "gradle-minimal-junit6-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.minimal",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "JUnit 6 on Java 21 with no optional options in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": []
+  },
+  "expect": {
+    "smokeTestsMin": 17,
+    "smokeTestsMax": 17
+  }
+}

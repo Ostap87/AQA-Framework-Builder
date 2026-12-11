@@ -2,7 +2,7 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.bat text eol=crlf
-mvnw text eol=lf
+{{#if has.gradle}}gradlew{{else}}mvnw{{/if}} text eol=lf
 
 # Binary files: never convert.
 *.jar -text

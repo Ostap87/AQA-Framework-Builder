@@ -1,0 +1,4 @@
+{{#if has.allure}}
+// The AllureRestAssured filter used by ApiClient; the version comes from allure-bom.
+{{#if root.children.length}}api{{else}}implementation{{/if}}("io.qameta.allure:allure-rest-assured")
+{{/if}}

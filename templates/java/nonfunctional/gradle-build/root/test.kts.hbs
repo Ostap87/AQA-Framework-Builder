@@ -1,0 +1,11 @@
+{{#if has.a11y}}
+// -Pa11y runs only the tests tagged "a11y": axe-core scans of the application pages against WCAG 2.2 AA; reports in
+// target/a11y.
+{{/if}}
+{{#if has.visualComparator}}
+// -Pvisual runs only the tests tagged "visual": screenshots compared with the baselines in src/test/visual-baselines
+// (-Dvisual.update=true rewrites them); differences in target/visual.
+{{/if}}
+{{#if has.zap}}
+// -Psecurity runs only the tests tagged "security" (the ZAP scan, skipped without Docker).
+{{/if}}

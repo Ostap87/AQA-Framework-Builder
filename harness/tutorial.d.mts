@@ -4,5 +4,5 @@ export function tutorialSolutions(tutorial: string): { path: string; body: strin
 /** The solution files that add a test to the smoke run (test classes and feature files). */
 export function addedTests(solutions: { path: string }[]): number;
 
-/** The Maven arguments of the tutorial's "run only this test class" command, if any. */
-export function singleTestCommand(tutorial: string): string[] | undefined;
+/** The tutorial's "run only this test class" command (`./mvnw ... -Dtest=` or `./gradlew ... --tests`), if any. */
+export function singleTestCommand(tutorial: string): { tool: 'mvnw' | 'gradlew'; args: string[] } | undefined;

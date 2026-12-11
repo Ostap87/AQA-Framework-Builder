@@ -1,0 +1,8 @@
+// PMD: ./gradlew check checks the main and test sources against config/pmd/ruleset.xml and fails on any violation
+// (pmdMain, pmdTest).
+configure<PmdExtension> {
+    toolVersion = "{{lookup versions "pmd.version"}}"
+    ruleSetFiles = rootProject.files("config/pmd/ruleset.xml")
+    ruleSets = listOf()
+    isConsoleOutput = true
+}

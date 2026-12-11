@@ -31,6 +31,8 @@ import { optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject, Selection } from '@fb/engine';
 import { adrRecords, LEARNING_STEP } from './adr.ts';
 import type { AdrRecord } from './adr.ts';
+import { buildGradle, emptyGradleFragments } from './gradle.ts';
+import type { GradleFragments } from './gradle.ts';
 import { buildPom, versionProperties } from './pom.ts';
 import type { PomFragments } from './pom.ts';
 import { renderTemplate } from './render.ts';
@@ -55,6 +57,18 @@ export interface GeneratorMeta {
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['packagePath', 'env', 'adr']);
 const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke|surefire)\.xml(?:\.hbs)?$/;
+const GRADLE_FRAGMENT = /^gradle-build\/(root|library|tests)\/(build|dependencies|test|smoke)\.kts(?:\.hbs)?$/;
+/** Template subtrees emitted only for one build tool, without the prefix (plan 6a: the wrappers). */
+const BUILD_TOOL_DIRS = { maven: '_maven/', gradle: '_gradle/' } as const;
+/** A binary file kept as base64 text in the template tree (the browser bundle imports templates as text). */
+const BASE64 = '.base64';
+
+function decodeBase64(text: string): Uint8Array {
+  const binary = atob(text.replace(/\s+/g, ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
 
 function walk(node: ModuleNode): ModuleNode[] {
   return [node, ...node.children.flatMap(walk)];
@@ -184,12 +198,23 @@ const NO_EXAMPLES_NOTES: Partial<Record<ModuleNode['kind'], string>> = {
   api: 'API library: client',
 };
 
+/** The notes of the root and of the aggregator folders in a Gradle build (plan 6a). */
+const GRADLE_NOTES: Partial<Record<ModuleNode['kind'], string>> = {
+  root: 'root build: settings, version catalog (gradle/), shared build logic',
+  group: 'folder of modules',
+};
+
+const usesGradle = (resolved: ResolvedProject): boolean => resolved.options.some(({ option }) => option.id === 'gradle');
+
 function structureTree(resolved: ResolvedProject): string {
   const root = resolved.modules;
   const single = resolved.structure === 'single';
   const examples = resolved.project.includeExamples;
-  const note = (kind: ModuleNode['kind']): string => (examples ? undefined : NO_EXAMPLES_NOTES[kind]) ?? MODULE_NOTES[kind];
-  const rows: [string, string][] = [[`${root.name}/`, single ? 'pom.xml, Maven Wrapper' : MODULE_NOTES.root]];
+  const gradle = usesGradle(resolved);
+  const note = (kind: ModuleNode['kind']): string =>
+    (gradle ? GRADLE_NOTES[kind] : undefined) ?? (examples ? undefined : NO_EXAMPLES_NOTES[kind]) ?? MODULE_NOTES[kind];
+  const rootNote = single ? (gradle ? 'build.gradle.kts, Gradle Wrapper' : 'pom.xml, Maven Wrapper') : note('root');
+  const rows: [string, string][] = [[`${root.name}/`, rootNote]];
   if (single) {
     const entries: [string, string][] = [
       ['src/main/java/', examples ? 'framework code: configuration, demo SUT' : 'framework code: configuration'],
@@ -522,15 +547,24 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     if (!f) fragments.set(m, (f = { plugins: [], profiles: [], dependencies: [], smoke: [], surefire: [] }));
     return f;
   };
+  // Plan 6a: the build tool. Gradle builds come from `buildGradle` with the `gradle-build/` fragments; Maven from the POMs.
+  const gradle = has['gradle'] === true;
+  const buildTool = gradle ? 'gradle' : 'maven';
+  const gradleFragments = new Map<ModuleNode, GradleFragments>();
+  const gradleFragmentsOf = (m: ModuleNode): GradleFragments => {
+    let f = gradleFragments.get(m);
+    if (!f) gradleFragments.set(m, (f = emptyGradleFragments()));
+    return f;
+  };
 
   // The files each option's templates produced, in generation order (for the tutorial); `current` is the option rendering.
   const producedBy = new Map<string, string[]>();
   let current = '';
-  const emit = (path: string, content: string, source: string): void => {
+  const emit = (path: string, content: string | Uint8Array, source: string): void => {
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
     const name = path.slice(path.lastIndexOf('/') + 1);
-    // Scripts run directly (the Maven Wrapper, shell scripts, Git hooks) keep their executable bit in the ZIP.
-    const mode = name === 'mvnw' || name.endsWith('.sh') || path.startsWith('.githooks/') ? EXECUTABLE : undefined;
+    // Scripts run directly (the Maven and Gradle Wrappers, shell scripts, Git hooks) keep their executable bit in the ZIP.
+    const mode = name === 'mvnw' || name === 'gradlew' || name.endsWith('.sh') || path.startsWith('.githooks/') ? EXECUTABLE : undefined;
     files.set(path, mode === undefined ? { content } : { content, mode });
     const produced = producedBy.get(current);
     if (produced) produced.push(path);
@@ -553,13 +587,50 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
         throw new Error(`Template folder "${folder}" required by option "${option.id}" does not exist or is empty.`);
       }
 
-      for (const source of [...paths].sort()) {
-        const rel = source.slice(folder.length + 1);
+      if (gradle && paths.some((p) => p.startsWith(`${folder}/pom/`)) && !paths.some((p) => p.startsWith(`${folder}/gradle-build/`))) {
+        throw new Error(
+          `Template folder "${folder}" (option "${option.id}") has POM fragments but no gradle-build/ fragment: add its Gradle build, or make the option conflict with gradle.`,
+        );
+      }
+
+      // In output-path order (a build-tool subtree sorts as if its files were at the folder's top).
+      const sortKey = (p: string): string => p.replace(/\/_(?:maven|gradle)\//, '/');
+      for (const source of [...paths].sort((a, b) => (sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0))) {
+        let rel = source.slice(folder.length + 1);
+        const toolDir = Object.entries(BUILD_TOOL_DIRS).find(([, dir]) => rel.startsWith(dir));
+        if (toolDir) {
+          if (toolDir[0] !== buildTool) continue;
+          rel = rel.slice(toolDir[1].length);
+        }
+        if ((rel.startsWith('pom/') && gradle) || (rel.startsWith('gradle-build/') && !gradle)) continue;
         const isTemplate = rel.endsWith('.hbs');
         const render = (module: ModuleNode, env?: string, adr?: AdrRecord | null): string => {
           const raw = templates.read(source);
           return isTemplate ? renderTemplate(raw, context(module, env, adr)) : raw;
         };
+
+        if (rel.startsWith('gradle-build/')) {
+          if (deferred) {
+            throw new Error(`Gradle fragment "${source}": the options of the ${LEARNING_STEP} step render after the build's content is collected and cannot add to it.`);
+          }
+          const match = GRADLE_FRAGMENT.exec(rel);
+          if (!match) {
+            throw new Error(
+              `Unknown Gradle fragment "${source}": expected gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs].`,
+            );
+          }
+          const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof GradleFragments];
+          if ((section === 'test' || section === 'smoke') && target !== 'root') {
+            throw new Error(`Gradle fragment "${source}": the test settings are in the root build, use gradle-build/root/${section}.kts.`);
+          }
+          const modules =
+            target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);
+          for (const module of modules) {
+            const kotlin = render(module);
+            if (kotlin.trim() !== '') gradleFragmentsOf(module)[section].push(kotlin);
+          }
+          continue;
+        }
 
         if (rel.startsWith('pom/')) {
           if (deferred) {
@@ -587,7 +658,8 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
           continue;
         }
 
-        const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
+        const binary = !isTemplate && rel.endsWith(BASE64);
+        const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : binary ? rel.slice(0, -BASE64.length) : rel;
         const expand = expandPath(outRel, source);
         const modules = rel.startsWith('src/main/')
           ? [where.library(option)]
@@ -602,7 +674,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
               const content = render(module, env, adr);
               if (isTemplate && content.trim() === '') continue;
               const path = join(module.dir, expand({ packagePath: base.packagePath, env, adr: adr?.file ?? '' }));
-              emit(path, normalizeLineEndings(path, content), source);
+              emit(path, binary ? decodeBase64(content) : normalizeLineEndings(path, content), source);
             }
           }
         }
@@ -617,13 +689,19 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     for (const { option } of resolved.options) if (deferred(option)) renderOption(option, true);
   }
 
-  const poms: FileTree = new Map();
-  for (const module of walk(resolved.modules)) {
-    const xml = buildPom(resolved, module, fragments.get(module) ?? { plugins: [], profiles: [], dependencies: [] });
-    poms.set(join(module.dir, 'pom.xml'), { content: xml });
+  const builds: FileTree = new Map();
+  if (gradle) {
+    for (const [path, content] of buildGradle(resolved, gradleFragments, excludedGroups ? excludedGroups.split(',') : [])) {
+      builds.set(path, { content });
+    }
+  } else {
+    for (const module of walk(resolved.modules)) {
+      const xml = buildPom(resolved, module, fragments.get(module) ?? { plugins: [], profiles: [], dependencies: [] });
+      builds.set(join(module.dir, 'pom.xml'), { content: xml });
+    }
   }
   for (const path of files.keys()) {
-    if (poms.has(path)) throw new Error(`A template produces "${path}", which is generated from the module tree.`);
+    if (builds.has(path)) throw new Error(`A template produces "${path}", which is generated from the module tree.`);
   }
-  return new Map([...poms, ...files]);
+  return new Map([...builds, ...files]);
 }

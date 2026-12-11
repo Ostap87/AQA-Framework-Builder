@@ -1,0 +1,67 @@
+{
+  "project": {
+    "name": "Gradle Browsers Selenium Selenide Matrix",
+    "artifactId": "gradle-browsers-selenium-selenide-firefox-edge-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.browsers",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Selenium and Selenide in Firefox and Edge with a browser matrix in GitLab CI, CircleCI and TeamCity on GitLab in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium",
+      "selenide"
+    ],
+    "browsers": [
+      "firefox",
+      "edge"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci",
+      "circleci",
+      "teamcity"
+    ],
+    "quality": [
+      "spotless"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 26,
+    "smokeTestsMax": 26,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

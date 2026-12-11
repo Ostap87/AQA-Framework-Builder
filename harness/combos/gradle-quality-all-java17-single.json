@@ -1,0 +1,63 @@
+{
+  "project": {
+    "name": "Gradle Quality All Java17",
+    "artifactId": "gradle-quality-all-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.qualityjava17",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Every Maven quality tool (Checkstyle 12.3.1) and Dependabot on Java 17 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "spotless",
+      "checkstyle",
+      "pmd",
+      "spotbugs",
+      "dependabot"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25,
+    "verify": true
+  }
+}
