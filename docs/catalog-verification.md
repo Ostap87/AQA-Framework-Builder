@@ -332,3 +332,13 @@ A11y, візуальне порівняння й Gatling працюють про
 | `prowide-swift` | `com.prowidesoftware:pw-swift-core` SRU2025-10.3.20 | Maven Central (найновіший GA, 2026-10-07); закріплено commons-lang3 3.22.0, commons-text 1.15.0, gson 2.15.0; Java 11+; Apache-2.0 |
 
 Smoke обох опцій працює офлайн на JDK 17, 21 і 25 (harness: два комбо `industry-*` і пресети Medical та Finance): розбір і повторне кодування Bundle FHIR R4; побудова MT103, запис тексту FIN і повторний розбір. Клієнт REST і валідатор FHIR, мережа SWIFT і ISO 20022 не перевірялися (НЕ ПЕРЕВІРЕНО). jPOS 3.0.2 / 2.1.10 (AGPL-3.0), dcm4che (немає в Maven Central; MPL-1.1 / GPL-2.0 / LGPL-2.1) і Synthea 4.0.0 перевірено лише в дослідженні й залишено нотатками галузей (R-P6 плану 3l).
+
+## План 5a: захист від секретів, покращення B4 (перевірка 2026-12-11)
+
+Джерело: релізи gitleaks на GitHub (файл `gitleaks_8.30.1_checksums.txt`), Docker Hub `zricethezav/gitleaks`, README gitleaks і gitleaks-action; докладно — у розділі «Повторна перевірка (2026-12-11, план 5a …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-11-plan-5a-secrets-protection.md`. Нова група «Secret scanning» кроку «Якість коду»; `catalogVersion` — `2026.12.21`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `gitleaks` | gitleaks 8.30.1 (бінарний файл релізу, без артефактів Maven) | GitHub Releases (найновіший стабільний, 2026-03-21; без RC); SHA-256 архіву Linux x64 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` закріплено в шаблонах CI (тест перевіряє збіг версії й контрольної суми з каталогом); MIT; лише виправлення безпеки (наступник — Betterleaks) |
+
+Справжній gitleaks 8.30.1 перевірено локально у Windows (сканування згенерованих проєктів, hook спрацював) і в harness CI на Linux і Windows (`HARNESS_GITLEAKS`). Завдання `secrets` семи CI перевірено схемами й компіляцією TeamCity DSL, але на самих платформах не запускалися (НЕ ПЕРЕВІРЕНО).

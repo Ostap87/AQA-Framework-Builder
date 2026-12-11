@@ -233,6 +233,11 @@ What the generated project can use:
   workflow gets a `quality` job and the `Jenkinsfile` a `Quality` stage. Build plugins only add a version property.
   SonarQube Server / SonarQube Cloud (`sonar-maven-plugin` 5.9.0.7382, no executions): every chosen CI gets a Sonar job
   that runs `verify sonar:sonar -DskipTests` only when `SONAR_TOKEN` is set and never on the nightly run.
+  Secret scanning (group "Secret scanning", off by default): Gitleaks 8.30.1 (MIT) adds `.gitleaks.toml` (default rules,
+  allowlist for build output only; `.env.example` stays scanned), a POSIX `sh` pre-commit hook in `.githooks/` that
+  `init-git` switches on (`core.hooksPath`; without gitleaks installed it only warns) and a `secrets` job in every chosen
+  CI that downloads the pinned gitleaks release, checks its SHA-256 and scans the full git history on pull requests and
+  pushes (not on the nightly run).
 - **Infrastructure** (step 23, multi-select, optional; Docker is preselected in a fresh wizard). Containers: Docker or
   Podman get a `Dockerfile` whose image runs the smoke tests (the Playwright image or the Selenium standalone image of the
   default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
@@ -344,6 +349,16 @@ must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets i
 `"container": true` marks a combo with Docker or Podman files: with `HARNESS_DOCKER=1` the harness runs
 `docker compose config -q`, builds the image and runs it (the smoke tests inside the container), then removes the image;
 without the variable it prints `container check skipped (HARNESS_DOCKER not set)`.
+
+Secret scanning: with `HARNESS_GITLEAKS` set to a gitleaks binary (named `gitleaks` or `gitleaks.exe`; CI downloads the
+catalog's version and checks it against the release checksums), the harness runs `gitleaks dir` on every generated
+project before Maven and fails the combo on a finding; without it, it prints `Secret scan skipped` once (not a SKIP).
+`"gitHook": true` marks a combo with the Gitleaks option: the harness runs the generated `init-git.ps1` (Windows) or
+`init-git.sh`, which must create the first commit with `core.hooksPath` set to `.githooks` and the hook recorded as
+executable; with `HARNESS_GITLEAKS` the hook must then stop a commit of a fake AWS key. The combos are
+`secrets-gitleaks-spotless-java17-single`, `secrets-gitleaks-testng-java25-multi` and
+`secrets-gitleaks-api-bitbucket-azure-single` (together all seven CI systems).
+For example: `$env:HARNESS_GITLEAKS='C:\tools\gitleaks\gitleaks.exe'; npm run harness`.
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example

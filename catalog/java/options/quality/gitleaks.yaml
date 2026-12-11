@@ -1,0 +1,47 @@
+id: gitleaks
+step: quality
+group: secrets
+name: Gitleaks
+summary:
+  en: >-
+    Gitleaks looks for passwords, tokens and keys before they reach the repository: a pre-commit hook scans the staged
+    changes, and a CI job scans the whole git history. .gitleaks.toml keeps the built-in rules.
+  uk: >-
+    Gitleaks шукає паролі, токени й ключі до того, як вони потраплять у репозиторій: pre-commit hook перевіряє зміни,
+    додані до коміту, а завдання CI — усю історію git. .gitleaks.toml залишає вбудовані правила.
+details:
+  en: >-
+    Why chosen: committed credentials are a common test-automation mistake, and a leaked secret stays in the git history.
+    Gitleaks is a single free binary with no runtime, so the hook works with Git for Windows, Linux and macOS; init-git
+    turns it on, and without gitleaks installed it only warns, while the CI job (pinned binary, checksum checked) is the
+    gate. When not: your platform already blocks pushes with secrets (GitHub push protection, GitLab secret push
+    protection) and that is enough, or the team uses another scanner (TruffleHog, detect-secrets, Betterleaks - the
+    successor by the gitleaks author). Gitleaks 8.x now gets security fixes only.
+  uk: >-
+    Чому обирають: закомічені облікові дані — поширена помилка в автоматизації тестування, а секрет, що потрапив у
+    репозиторій, залишається в історії git. Gitleaks — один безкоштовний файл без середовища виконання, тому hook працює
+    з Git for Windows, Linux і macOS; init-git його вмикає, а без встановленого gitleaks він лише попереджає, тоді як
+    завдання CI (закріплена версія, перевірена контрольна сума) — обов'язкова перевірка. Коли не підходить: ваша
+    платформа вже блокує push із секретами (GitHub push protection, GitLab secret push protection) і цього досить, або
+    команда використовує інший сканер (TruffleHog, detect-secrets, Betterleaks — наступник від автора gitleaks).
+    Gitleaks 8.x тепер отримує лише виправлення безпеки.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+versions:
+  - label: current
+    version: 8.30.1
+    artifacts: []
+templates:
+  - quality-gitleaks
+verifiedAt: "2026-12-11"
+sourceUrls:
+  - https://github.com/gitleaks/gitleaks
+  - https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1
+  - https://github.com/gitleaks/gitleaks-action
+docsUrl: https://github.com/gitleaks/gitleaks#readme
+githubRepo: gitleaks/gitleaks

@@ -18,6 +18,9 @@
 {{#if has.sonar}}
 // - Sonar: every commit, when the env.SONAR_TOKEN password parameter is set in the project
 {{/if}}
+{{#if has.gitleaks}}
+// - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -38,6 +41,9 @@ project {
 {{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
+{{/if}}
+{{#if has.gitleaks}}
+    buildType(SecretScan)
 {{/if}}
 {{#if (or has.sonar has.dependencyCheck)}}
 
@@ -219,6 +225,41 @@ object Sonar : BuildType({
                 ./mvnw -B verify sonar:sonar -DskipTests -Denv={{defaultEnv}} \
                   ${'$'}{SONAR_ORGANIZATION:+-Dsonar.organization="${'$'}SONAR_ORGANIZATION"} \
                   ${'$'}{SONAR_PROJECT_KEY:+-Dsonar.projectKey="${'$'}SONAR_PROJECT_KEY"}
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+})
+{{/if}}
+{{#if has.gitleaks}}
+
+object SecretScan : BuildType({
+    name = "Secret scan"
+    description = "gitleaks over the whole git history (.gitleaks.toml holds the rules)"
+
+    vcs {
+        root(DslContext.settingsRoot)
+        // gitleaks reads the history from the .git directory, which only an agent-side checkout has.
+        checkoutMode = CheckoutMode.ON_AGENT
+    }
+
+    steps {
+        script {
+            name = "Scan the git history for secrets (gitleaks 8.30.1)"
+            // The pinned release binary, checksum checked. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
+            // literal one to the shell.
+            scriptContent = """
+                set -eu
+                dir="$(mktemp -d)"
+                trap 'rm -rf "${'$'}dir"' EXIT
+                curl -sSfL -o "${'$'}dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+                echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${'$'}dir/gitleaks.tar.gz" | sha256sum -c -
+                tar -xzf "${'$'}dir/gitleaks.tar.gz" -C "${'$'}dir" gitleaks
+                "${'$'}dir/gitleaks" git --redact --verbose --no-banner .
             """.trimIndent()
         }
     }

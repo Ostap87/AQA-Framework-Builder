@@ -252,6 +252,9 @@ describe('Non-functional testing step (plan 3j)', () => {
       if (file.endsWith('.kts')) expect(config.replaceAll("${'$'}", ''), ci).not.toMatch(/\$[A-Za-z_{]/);
       const plain = text(treeOf('single', vcs), file);
       expect(plain, ci).not.toMatch(/-Pa11y|-Pperf|NVD_API_KEY/);
+      // The nightly job list must stay valid YAML next to a browser matrix (CircleCI lists both in one workflow).
+      const matrix = text(treeOf('single', { ...choices, ...vcs, browsers: ['chrome', 'firefox'] }), file);
+      if (file.endsWith('.yml')) expect(() => parse(matrix, { merge: true }), `${ci} with a browser matrix`).not.toThrow();
     }
     const perfOnly = text(treeOf('single', { nonfunctional: ['gatling'], ci: ['github-actions'] }), CI_FILES['github-actions']!);
     expect(perfOnly).toContain('-B verify -Pperf -Denv=dev');

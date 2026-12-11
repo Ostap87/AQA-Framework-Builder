@@ -11,9 +11,19 @@ if (-not (Test-Path -Path '.git')) {
     Invoke-Git init -q
     Invoke-Git symbolic-ref HEAD refs/heads/main
 }
+{{#if has.gitleaks}}
+# The pre-commit hook in .githooks scans every commit for secrets (with gitleaks installed, see the README).
+$hooksPath = git config --get core.hooksPath
+if (-not $hooksPath) {
+    Invoke-Git config core.hooksPath .githooks
+    Write-Output 'Git hooks: core.hooksPath is .githooks (the gitleaks pre-commit hook).'
+} elseif ($hooksPath -ne '.githooks') {
+    Write-Warning "Git hooks: core.hooksPath is already $hooksPath, so .githooks/pre-commit is not used; add it to your hooks yourself."
+}
+{{/if}}
 Invoke-Git add -A
 # Windows file systems do not store the executable bit: record it for the Unix scripts.
-Invoke-Git update-index --chmod=+x mvnw init-git.sh
+Invoke-Git update-index --chmod=+x mvnw init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
 
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 0) {

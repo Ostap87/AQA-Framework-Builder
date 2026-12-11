@@ -1,0 +1,15 @@
+# Gitleaks configuration (https://github.com/gitleaks/gitleaks#configuration): the pre-commit hook
+# (.githooks/pre-commit), the CI secret scan and a manual `gitleaks git -v` / `gitleaks dir -v` read it.
+# A false positive: add `gitleaks:allow` as a comment on its line, or its fingerprint to .gitleaksignore.
+# Never allowlist .env.example: it holds variable names only, so a finding there is a real secret.
+
+[extend]
+# The built-in rules of gitleaks (cloud keys, tokens, private keys, passwords in URLs and more).
+useDefault = true
+
+[[allowlists]]
+description = "Build output: generated and git-ignored (reached only by 'gitleaks dir' after a build)"
+paths = [
+  '''(^|[/\\])target[/\\]''',
+  '''(^|[/\\])\.allure[/\\]''',
+]

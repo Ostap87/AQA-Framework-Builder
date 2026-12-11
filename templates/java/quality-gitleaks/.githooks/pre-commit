@@ -1,0 +1,13 @@
+#!/bin/sh
+# Scans the staged changes for secrets with gitleaks (https://github.com/gitleaks/gitleaks) before every commit;
+# .gitleaks.toml holds the rules. init-git.sh / init-git.ps1 switch the hook on (git config core.hooksPath .githooks).
+# Skip it once: git commit --no-verify. Git for Windows runs it with its own sh.
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so the staged changes were not scanned for secrets (the CI secret scan still runs). Install it: see the README, Secret scanning." >&2
+  exit 0
+fi
+
+gitleaks git --pre-commit --staged --redact --verbose --no-banner && exit 0
+status=$?
+echo "pre-commit: gitleaks stopped the commit (exit code $status). Remove the secret from the staged files (and rotate it if it is real); for a false positive see the README, Secret scanning." >&2
+exit "$status"

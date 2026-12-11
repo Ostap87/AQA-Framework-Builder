@@ -59,7 +59,8 @@ With Playwright, `chrome` is the Chromium that Playwright downloads and `edge` i
 {{/if}}
 {{/if}}
 
-To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).{{#if has.gitleaks}} It also
+enables the secret-scanning pre-commit hook (see "Secret scanning").{{/if}}
 
 ## Project structure
 
@@ -1896,6 +1897,58 @@ manual runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_
 optional variables), and skips the analysis without it. {{/if}}Branch and pull request analysis needs SonarQube Cloud or a
 commercial edition of SonarQube Server; the free Community Build analyses one branch.
 {{/if}}
+{{/if}}{{#if has.gitleaks}}
+
+## Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) looks for passwords, tokens and keys before they reach the repository.
+`.gitleaks.toml` holds the configuration: the default gitleaks rules plus an allowlist for the build output (`target/`,
+`.allure/`). `init-git.sh` / `init-git.ps1` point Git at `.githooks` (`core.hooksPath`, only when no other hooks path is
+set), so `.githooks/pre-commit` scans the staged changes of every commit and stops a commit with a finding. In a clone
+made later, enable the hook once with `git config core.hooksPath .githooks`.
+
+The hook needs the `gitleaks` command on `PATH`; without it the hook prints a warning and lets the commit through.
+Install gitleaks 8.30.1 or later:
+
+- Windows: `winget install Gitleaks.Gitleaks` or `scoop install gitleaks`;
+- macOS / Linux: `brew install gitleaks`;
+- anywhere: the release binary from https://github.com/gitleaks/gitleaks/releases, or the Docker image
+  `zricethezav/gitleaks:v8.30.1`.
+
+`git commit --no-verify` skips the hook for one commit (the CI scan still sees the result). Manual scans:
+
+```bash
+gitleaks git -v     # the whole git history
+gitleaks dir -v     # the working tree, including files Git does not track yet
+```
+
+A false positive: add `gitleaks:allow` in a comment on the line, put the finding fingerprint into `.gitleaksignore`, or
+extend the allowlist in `.gitleaks.toml`. A real finding: rotate (revoke) the secret first; deleting it from the files or
+even rewriting the history does not make a pushed secret safe again. Keep the real values in `.env` (ignored by Git) or in
+the secret store of the CI system; `.env.example` lists the variable names only and is scanned like every other file.
+{{#if has.anyCi}}
+
+The CI configuration runs the same scan over the whole git history on pull requests and manual runs (not on the nightly
+run): the `secrets` job{{#if has.jenkins}} (Jenkins: the `Secret scan` stage, before the tests){{/if}}{{#if has.bitbucketPipelines}} (Bitbucket: the `Secret scan` step){{/if}}{{#if has.teamcity}} (TeamCity: the `Secret scan` build, on every commit){{/if}}. It downloads the
+gitleaks 8.30.1 release binary and checks its SHA-256 checksum; update the version, the URL and the checksum together. A
+large history can be limited with `--log-opts` (for example `--log-opts="origin/main..HEAD"`) or a baseline report
+(`--baseline-path`).
+{{/if}}
+
+The [pre-commit](https://pre-commit.com/) framework can run the same check instead of `.githooks` (it does not install
+while `core.hooksPath` is set: run `git config --unset core.hooksPath` first):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system   # uses the installed gitleaks; "gitleaks" builds it with Go instead
+```
+
+The hosting platform may offer its own server-side check as well (GitHub secret scanning and push protection, GitLab
+secret push protection).
 {{/if}}{{#if has.dependabot}}
 
 ## Dependency updates
@@ -1930,6 +1983,9 @@ The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
 {{#if has.sonar}}
 The `sonar` job runs the Sonar analysis on pull requests and manual runs (see "Sonar").
+{{/if}}
+{{#if has.gitleaks}}
+The `secrets` job scans the git history for secrets on pull requests and manual runs (see "Secret scanning").
 {{/if}}
 {{/if}}
 {{#if has.jenkins}}
@@ -2053,7 +2109,7 @@ The upload of the results to the test management system is not part of the CI co
 {{#if has.github}}
 The repository is meant for GitHub. `.github/pull_request_template.md` fills every new pull request with a checklist, and
 `.github/CODEOWNERS` assigns reviewers by path once you replace its placeholders. Protect the main branch (Settings >
-Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if has.qualityChecks}} and `quality`{{/if}} checks{{/if}} before merging.
+Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if has.qualityChecks}}{{#if has.gitleaks}}, `quality`{{else}} and `quality`{{/if}}{{/if}}{{#if has.gitleaks}} and `secrets`{{/if}} checks{{/if}} before merging.
 {{/if}}
 {{#if has.gitlab}}
 The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
@@ -2071,7 +2127,8 @@ checklist. Reviewers by path are set as branch policies (Project settings > Repo
 included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
-`init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit; then add the remote and push:
+`init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit{{#if has.gitleaks}} and enables the secret-scanning
+pre-commit hook{{/if}}; then add the remote and push:
 `git remote add origin <url>` and `git push -u origin main`.
 {{#if caveats.length}}
 
