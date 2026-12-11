@@ -15,7 +15,7 @@ export type SelectionDocumentKind = 'envelope' | 'bare' | 'stamp';
  * is not validated here. Callers validate it (`resolve`) or repair it (the app's `sanitize`).
  */
 export type SelectionDocumentResult =
-  | { ok: true; kind: SelectionDocumentKind; selection: Selection }
+  | { ok: true; kind: SelectionDocumentKind; selection: Selection; catalogVersion?: string }
   | { ok: false; code: SelectionDocumentError; error: I18n };
 
 /** Bilingual message for each error code. */
@@ -64,7 +64,9 @@ export function parseSelectionValue(value: unknown): SelectionDocumentResult {
     kind = 'bare';
   }
   if (!isBareSelection(candidate)) return fail('NOT_SELECTION');
-  return { ok: true, kind, selection: candidate as unknown as Selection };
+  // The catalog the envelope or stamp was made with (plan 5b): the app tells what changed since.
+  const catalogVersion = kind !== 'bare' && typeof value['catalogVersion'] === 'string' ? value['catalogVersion'] : undefined;
+  return { ok: true, kind, selection: candidate as unknown as Selection, ...(catalogVersion === undefined ? {} : { catalogVersion }) };
 }
 
 /** Parses the text of a selection document (see `parseSelectionValue`); a leading UTF-8 BOM is ignored. Never throws. */

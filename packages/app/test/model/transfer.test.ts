@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSelection, parseSelectionDocument, resolve } from '@fb/engine';
+import type { Catalog } from '@fb/engine';
 import { generate, GENERATOR_VERSION } from '@fb/generator';
 import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
 import { bundledTemplates } from '../../src/data/template-bundle.ts';
@@ -116,4 +117,63 @@ describe('importJson: missing required step', () => {
     }
   });
 });
+});
+
+describe('importJson: catalog update notice (plan 5b)', () => {
+  const entry = (catalogVersion: string, changes: object) => ({
+    catalogVersion,
+    date: '2026-01-01',
+    source: 'test',
+    summary: { en: catalogVersion, uk: catalogVersion },
+    changes,
+  });
+  const catalog: Catalog = {
+    ...smallCatalog,
+    catalogVersion: '2026.1.3',
+    changelog: {
+      entries: [
+        entry('2026.1.3', { options: { removed: [{ id: 'ant', name: 'Apache Ant', step: 'build' }] } }),
+        entry('2026.1.2', { options: { changed: [{ id: 'slf4j', name: 'SLF4J', versions: { from: ['1'], to: ['2'] } }] } }),
+        entry('2026.1.1', { options: { changed: [{ id: 'log4j', name: 'Log4j', versions: { from: ['1'], to: ['2'] } }] } }),
+      ],
+    },
+  };
+  const file = { ...selection, choices: { build: ['ant'], logging: ['slf4j', 'log4j'] } };
+
+  it('counts the releases since the file and lists its chosen options they changed or removed', () => {
+    const r = importJson(exportJson(file, '2026.1.1'), catalog);
+    expect(r).toMatchObject({
+      ok: true,
+      dropped: ['build/ant'],
+      catalogUpdate: {
+        from: '2026.1.1',
+        to: '2026.1.3',
+        releases: 2,
+        options: [
+          { id: 'ant', name: 'Apache Ant', removed: true },
+          { id: 'slf4j', name: 'SLF4J', removed: false },
+        ],
+      },
+    });
+  });
+
+  it('reads the version of a framework-builder.json stamp too', () => {
+    const stamp = JSON.stringify({ generatorVersion: '0.1.0', catalogVersion: '2026.1.2', selection: file });
+    const r = importJson(stamp, catalog);
+    expect(r.ok && r.catalogUpdate?.releases).toBe(1);
+  });
+
+  it('says nothing for the same or a newer catalog, a bare selection, a non-version or a catalog without changelog', () => {
+    for (const text of [
+      exportJson(file, '2026.1.3'),
+      exportJson(file, '2026.2.0'),
+      exportJson(file, 'test-1'),
+      JSON.stringify(file),
+    ]) {
+      const r = importJson(text, catalog);
+      expect(r.ok && 'catalogUpdate' in r, text).toBe(false);
+    }
+    const r = importJson(exportJson(file, '2026.1.1'), { ...catalog, changelog: undefined });
+    expect(r.ok && 'catalogUpdate' in r).toBe(false);
+  });
 });

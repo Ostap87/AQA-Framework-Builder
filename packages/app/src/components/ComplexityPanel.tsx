@@ -3,6 +3,7 @@ import { buildTimeFor, complexity, staleness, STALE_AFTER_DAYS, verifiedRange } 
 import type { OptionId, ResolvedProject, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { TodayContext } from '../model/today.ts';
+import { WhatsNew } from './WhatsNew.tsx';
 
 export interface ComplexityPanelProps {
   resolved: ResolvedProject;
@@ -80,6 +81,7 @@ export function ComplexityPanel({ resolved, stepTitle }: ComplexityPanelProps) {
             ? t('catalog.stale', { count: stale, days: STALE_AFTER_DAYS })
             : t('catalog.fresh', { days: STALE_AFTER_DAYS })}
         </p>
+        <WhatsNew catalog={resolved.catalog} />
       </section>
     </>
   );

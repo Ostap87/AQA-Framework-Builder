@@ -6,13 +6,15 @@ import {
   SELECTION_FORMAT_VERSION,
 } from '@fb/engine';
 import type { Catalog, I18n, Selection, SelectionDocumentResult } from '@fb/engine';
+import { catalogUpdate } from './catalog-update.ts';
+import type { CatalogUpdate } from './catalog-update.ts';
 import { sanitize } from './sanitize.ts';
 
 export const EXPORT_FORMAT = SELECTION_FORMAT;
 export const EXPORT_FORMAT_VERSION = SELECTION_FORMAT_VERSION;
 
 export type ImportResult =
-  | { ok: true; selection: Selection; dropped: string[] }
+  | { ok: true; selection: Selection; dropped: string[]; catalogUpdate?: CatalogUpdate }
   | { ok: false; error: I18n };
 
 export function exportJson(selection: Selection, catalogVersion: string): string {
@@ -28,7 +30,9 @@ function sanitized(parsed: SelectionDocumentResult, catalog: Catalog): ImportRes
   if (!parsed.ok) return { ok: false, error: parsed.error };
   try {
     const { selection, dropped } = sanitize(catalog, parsed.selection);
-    return { ok: true, selection, dropped };
+    // An older file's catalog version tells what changed since (plan 5b R-C7); share links ignore it.
+    const update = catalogUpdate(catalog, parsed.catalogVersion, parsed.selection);
+    return { ok: true, selection, dropped, ...(update === undefined ? {} : { catalogUpdate: update }) };
   } catch {
     return { ok: false, error: SELECTION_FILE_ERRORS.NOT_SELECTION };
   }

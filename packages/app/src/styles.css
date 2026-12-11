@@ -899,6 +899,21 @@ input[aria-invalid='true'] {
   font-weight: 600;
 }
 
+.whats-new summary {
+  cursor: pointer;
+  color: var(--accent);
+  width: fit-content;
+}
+
+.whats-new-changes dt {
+  font-weight: 600;
+  margin-top: 0.5rem;
+}
+
+.whats-new-changes dd {
+  margin: 0;
+}
+
 .card-verified {
   color: var(--muted);
 }

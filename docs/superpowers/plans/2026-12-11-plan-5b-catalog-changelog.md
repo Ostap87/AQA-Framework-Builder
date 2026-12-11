@@ -57,9 +57,11 @@ removed, deprecated or changed (tool versions) in each `catalogVersion`, and why
   diffed against the previous one) and dated by the earliest commit carrying the version; summaries from the plan docs.
 - **R-C6 — freshness bot.** `--apply` prepends an entry (source "freshness bot", date = run date, computed changes,
   one note per applied bump) and regenerates `CHANGELOG.md`; dates may not go backwards, so a run dated before the newest entry fails validation (never the case for a real weekly run); the PR's `add-paths: catalog/java` already covers both.
-- **R-C7 — app.** The Catalog panel shows the latest entry ("What's new in catalog X"). An imported file whose
-  `catalogVersion` is older than the app's says how many releases passed and lists the chosen options changed or
-  removed since. Share links carry no catalog version: no such notice.
+- **R-C7 — app.** The Catalog panel shows the latest entry ("What's new in catalog X", a collapsed `<details>` with
+  the summary, notes and the grouped changes). An imported file (export envelope or `framework-builder.json`) whose
+  numeric `catalogVersion` is older than the app's says how many releases passed and lists its chosen options
+  changed or removed since (removed ones are also in the "skipped" list). Bare selections and share links carry no
+  catalog version: no such notice.
 - **R-C8 — CLI diff of directories only.** `fb changelog diff --from <dir|none> --to <dir>` compares two catalog
   folders; git refs are exported with `git archive` by the caller (no git in the CLI).
 
@@ -81,7 +83,7 @@ removed, deprecated or changed (tool versions) in each `catalogVersion`, and why
 - [x] **Task 5: history** — reconstruct entries 2026.12.0 … 2026.12.21, write `changelog.yaml`, generate
   `CHANGELOG.md`; real-catalog test (valid, Markdown up to date).
 - [x] **Task 6: freshness bot** writes its entry; tests updated.
-- [ ] **Task 7: app** — "What's new" panel, import notice, i18n, unit + E2E tests.
+- [x] **Task 7: app** — "What's new" panel, import notice, i18n, unit + E2E tests.
 - [ ] **Task 8: verification** — generated output byte-identical (all combos), harness subset, `npm test`,
   typecheck, E2E.
 - [ ] **Task 9: docs** — roadmap, improvements (C4 done), decisions (rulings + known limits), README, catalog

@@ -125,3 +125,79 @@ describe('complexity', () => {
     expect(catalog.textContent).toContain(`${count} of the chosen options were verified more than 90 days ago`);
   });
 });
+
+describe("what's new in the catalog (plan 5b)", () => {
+  setupCleanWizard();
+  const onProjectStep = (catalog: Catalog) => {
+    const state = initialState(catalog);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, lang: 'en', stepIndex: catalog.steps.length }));
+  };
+
+  it('shows the newest release in a collapsed section of the Catalog panel', async () => {
+    onProjectStep(bundledCatalog);
+    const { user } = renderWizard({ catalog: bundledCatalog, today: '2026-12-10' });
+    const latest = bundledCatalog.changelog!.entries[0]!;
+    const catalog = screen.getByRole('region', { name: 'Catalog' });
+    const summary = within(catalog).getByText(`What's new in catalog ${bundledCatalog.catalogVersion} (${latest.date})`);
+    const details = summary.closest('details')!;
+    expect(details.open).toBe(false);
+    await user.click(summary);
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain(latest.summary.en);
+    expect(details.textContent).toContain('New options');
+  });
+
+  it('groups changes, skips "n/a" versions and says when a release changed nothing tracked', async () => {
+    const entry = (changes: object) => ({
+      catalogVersion: bundledCatalog.catalogVersion,
+      date: '2026-12-01',
+      source: 'test',
+      summary: { en: 'Summary.', uk: 'Підсумок.' },
+      notes: [{ en: 'A note.', uk: 'Примітка.' }],
+      changes,
+    });
+    const changed: Catalog = {
+      ...bundledCatalog,
+      changelog: {
+        entries: [
+          entry({
+            presets: { added: ['retail'] },
+            options: {
+              added: [{ id: 'x', name: 'X Tool', step: 'web', status: 'active', versions: ['n/a'] }],
+              changed: [
+                { id: 'allure', name: 'Allure', versions: { from: ['1.0'], to: ['2.0'] } },
+                { id: 'extent', name: 'Extent', status: { from: 'active', to: 'deprecated' } },
+              ],
+              removed: [{ id: 'old', name: 'Old Tool', step: 'web' }],
+            },
+          }),
+        ],
+      },
+    };
+    onProjectStep(changed);
+    const { unmount } = renderWizard({ catalog: changed });
+    const details = screen.getByRole('region', { name: 'Catalog' }).querySelector('details')!;
+    const row = (label: string) => within(details).getByText(label).nextElementSibling?.textContent;
+    expect(row('New options')).toBe('X Tool');
+    expect(row('New domain presets')).toBe('retail');
+    expect(row('New versions')).toBe('Allure 1.0 → 2.0');
+    expect(row('Deprecated')).toBe('Extent');
+    expect(row('Removed options')).toBe('Old Tool');
+    expect(details.textContent).toContain('A note.');
+    unmount();
+
+    const quiet: Catalog = { ...bundledCatalog, changelog: { entries: [entry({})] } };
+    onProjectStep(quiet);
+    renderWizard({ catalog: quiet });
+    expect(screen.getByRole('region', { name: 'Catalog' }).textContent).toContain(
+      'No options, steps or presets changed in this release.',
+    );
+  });
+
+  it('is absent without a changelog entry for the current catalog version', () => {
+    const none: Catalog = { ...bundledCatalog, changelog: { entries: [] } };
+    onProjectStep(none);
+    renderWizard({ catalog: none });
+    expect(screen.getByRole('region', { name: 'Catalog' }).querySelector('details')).toBeNull();
+  });
+});

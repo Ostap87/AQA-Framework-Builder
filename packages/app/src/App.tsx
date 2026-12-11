@@ -5,6 +5,7 @@ import { bundledCatalog } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
 import { loadState, save } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
+import type { CatalogUpdate } from './model/catalog-update.ts';
 import { openShareLink } from './model/share-open.ts';
 import { choosePreset, createReducer, initialState } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
@@ -74,13 +75,24 @@ function droppedMessage(lang: Lang, dropped: string[]): string {
   return translate(lang, 'notice.dropped', { count: dropped.length, items });
 }
 
-/** The notice text in `lang`: lead, then the error, then the dropped ids. */
+/** The catalog-update message: releases since the file's catalog, then its chosen options they changed or removed. */
+function catalogUpdateMessage(lang: Lang, update: CatalogUpdate): string {
+  const parts = [translate(lang, 'notice.catalogUpdate', { from: update.from, to: update.to, count: update.releases })];
+  const changed = update.options.filter((o) => !o.removed).map((o) => o.name);
+  const removed = update.options.filter((o) => o.removed).map((o) => o.name);
+  if (changed.length > 0) parts.push(translate(lang, 'notice.catalogChanged', { items: changed.join(', ') }));
+  if (removed.length > 0) parts.push(translate(lang, 'notice.catalogRemoved', { items: removed.join(', ') }));
+  return parts.join(' ');
+}
+
+/** The notice text in `lang`: lead, then the error, then the dropped ids, then what changed in the catalog. */
 function noticeMessage(lang: Lang, notice: NoticeData): string {
   const parts = [
     notice.lead !== undefined ? translate(lang, notice.lead) : '',
     notice.detail?.[lang] ?? '',
     notice.error?.[lang] ?? '',
     notice.dropped !== undefined && notice.dropped.length > 0 ? droppedMessage(lang, notice.dropped) : '',
+    notice.catalogUpdate !== undefined ? catalogUpdateMessage(lang, notice.catalogUpdate) : '',
   ];
   return parts.filter((p) => p !== '').join(' ');
 }

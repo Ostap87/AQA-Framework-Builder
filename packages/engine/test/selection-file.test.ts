@@ -27,16 +27,18 @@ describe('parseSelectionDocument', () => {
     expect(SELECTION_FORMAT_VERSION).toBe(1);
   });
 
-  it('accepts the export envelope', () => {
-    expect(parseSelectionDocument(JSON.stringify(envelope, null, 2))).toEqual({ ok: true, kind: 'envelope', selection });
+  it('accepts the export envelope and reports its catalog version', () => {
+    expect(parseSelectionDocument(JSON.stringify(envelope, null, 2))).toEqual({ ok: true, kind: 'envelope', selection, catalogVersion: 'c1' });
   });
 
   it('accepts a bare selection', () => {
     expect(parseSelectionDocument(JSON.stringify(selection))).toEqual({ ok: true, kind: 'bare', selection });
+    expect(parseSelectionDocument(JSON.stringify({ ...selection, catalogVersion: 'c1' }))).not.toHaveProperty('catalogVersion');
   });
 
-  it('accepts a framework-builder.json stamp', () => {
-    expect(parseSelectionDocument(JSON.stringify(stamp))).toEqual({ ok: true, kind: 'stamp', selection });
+  it('accepts a framework-builder.json stamp and reports its catalog version', () => {
+    expect(parseSelectionDocument(JSON.stringify(stamp))).toEqual({ ok: true, kind: 'stamp', selection, catalogVersion: 'c1' });
+    expect(parseSelectionDocument(JSON.stringify({ ...stamp, catalogVersion: 7 }))).toEqual({ ok: true, kind: 'stamp', selection });
   });
 
   it('ignores a leading UTF-8 BOM', () => {
