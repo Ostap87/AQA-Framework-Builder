@@ -71,6 +71,16 @@ describe('catalog versions', () => {
     });
     expect(headlineVersions(o)).toEqual(['1.10.0', '1.9.0']);
   });
+
+  it('tolerates a malformed option without versions so validation can report it', () => {
+    const broken = { ...option('x'), versions: undefined } as unknown as Option;
+    expect(headlineVersions(broken)).toEqual([]);
+    const schemaDir = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java', 'schema');
+    const read = (name: string) => JSON.parse(readFileSync(join(schemaDir, name), 'utf8')) as object;
+    const schemas = { option: read('option.schema.json'), step: read('step.schema.json'), changelog: read('changelog.schema.json') };
+    const messages = validateCatalog(catalog({ options: [broken] }), schemas).map((i) => i.message);
+    expect(messages).toEqual(expect.arrayContaining([expect.stringMatching(/must have required property 'versions'/)]));
+  });
 });
 
 describe('diffSnapshots', () => {

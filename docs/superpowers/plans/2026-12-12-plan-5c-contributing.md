@@ -103,13 +103,13 @@ points at the file and line of every problem.
 - [x] Edit the schema files; the real catalog stays valid.
 
 ### Task 4: CLI `fb validate`
-- [ ] Tests (`packages/cli/test/validate.test.ts`) on fixture catalogs: parse error with line; schema error with line of
+- [x] Tests (`packages/cli/test/validate.test.ts`) on fixture catalogs: parse error with line; schema error with line of
   the field and of an unknown property; misplaced and unknown files; id ≠ file name; combos and coverage; base diff and
   summary; GitHub format escaping; the real catalog passes.
-- [ ] Implement `packages/cli/src/validate/` and register the command; npm script `catalog:validate`.
+- [x] Implement `packages/cli/src/validate/` and register the command; npm script `catalog:validate`.
 
 ### Task 5: Harness combos for the uncovered options
-- [ ] Add the three combos; run them in the harness; set their `expect` counts.
+- [x] Add the three combos; run them in the harness; set their `expect` counts.
 
 ### Task 6: Editor mapping
 - [ ] `.vscode/settings.json`, `.vscode/extensions.json`, `.gitignore` exceptions; test that the mapping covers
