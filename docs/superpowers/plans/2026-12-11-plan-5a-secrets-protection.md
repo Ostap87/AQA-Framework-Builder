@@ -1,8 +1,5 @@
 # Plan 5a: Secrets Protection (improvement B4) Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/5a-secrets-protection` (stacked on `plan/3l-domain-presets`). Status
-> is tracked by the task checkboxes below; local gitleaks binary for checks: `C:\Dev\tools\gitleaks-8.30.1\gitleaks.exe`.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Improvement B4 of `docs/improvements.md` — protection against committed secrets. A new optional **Gitleaks**
@@ -112,4 +109,4 @@ only, `.env` git-ignored.
 ### Task 4: Docs and verification
 - [x] CI schema validation and TeamCity DSL compile of the generated files.
 - [x] Roadmap, improvements (B4 done), decisions (uk), README.
-- [ ] `npm test`, typecheck, app E2E, full harness; PR.
+- [x] `npm test`, typecheck, app E2E, full harness; PR.
