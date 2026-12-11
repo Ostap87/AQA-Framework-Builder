@@ -38,3 +38,36 @@ describe('ci workflow', () => {
     expect(paths).toEqual(['packages/app/playwright-report', 'packages/app/test-results']);
   });
 });
+
+describe('catalog pull-request workflow (plan 5c)', () => {
+  const pr = workflow('catalog-pr.yml') as Workflow & { on: { pull_request: { paths: string[] } } };
+  const steps = pr.jobs['validate']!.steps as { uses?: string; with?: Record<string, unknown>; run?: string; env?: Record<string, string> }[];
+
+  it('runs on pull requests touching the catalog, the combos, the engine, the CLI or itself, read-only', () => {
+    expect(Object.keys(pr.on)).toEqual(['pull_request']);
+    expect(pr.on.pull_request.paths).toEqual(
+      expect.arrayContaining(['catalog/**', 'harness/combos/**', 'packages/engine/**', 'packages/cli/**', '.github/workflows/catalog-pr.yml']),
+    );
+    expect(pr.permissions).toEqual({ contents: 'read' });
+    expect(Object.keys(pr.jobs)).toEqual(['validate']);
+    expect(pr.jobs['validate']!.permissions).toBeUndefined();
+  });
+
+  it('uses the same pinned actions as ci.yml, with full history for the base catalog', () => {
+    const ciActions = new Set(Object.values(workflow('ci.yml').jobs).flatMap((j) => j.steps.map((s) => s.uses).filter(Boolean)));
+    for (const s of steps.filter((s) => s.uses)) expect(ciActions, s.uses).toContain(s.uses);
+    expect(steps.find((s) => s.uses?.startsWith('actions/checkout'))?.with).toEqual({ 'fetch-depth': 0 });
+  });
+
+  it('extracts the base branch catalog without interpolating the ref into the script, then validates against it', () => {
+    const extract = steps.find((s) => s.run?.includes('git archive'))!;
+    expect(extract.env).toEqual({ BASE_REF: '${{ github.base_ref }}' });
+    expect(extract.run).not.toContain('${{');
+    const validate = steps.at(-1)!.run!;
+    expect(validate).toMatch(/^npm run catalog:validate -- /);
+    expect(validate).toContain('--format github');
+    expect(validate).toContain('--base "$RUNNER_TEMP/base/catalog/java"');
+    expect(validate).toContain('--summary "$GITHUB_STEP_SUMMARY"');
+    expect(steps.findIndex((s) => s.run === 'npm ci')).toBeLessThan(steps.length - 1);
+  });
+});

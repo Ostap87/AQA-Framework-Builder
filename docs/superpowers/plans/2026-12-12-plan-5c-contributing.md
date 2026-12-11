@@ -119,7 +119,7 @@ points at the file and line of every problem.
 - [x] `CONTRIBUTING.md`, `CONTRIBUTING.uk.md`, PR template, issue forms; tests (structure parity, example option valid).
 
 ### Task 8: PR workflow
-- [ ] `catalog-pr.yml`; tests in `packages/app/test/workflows.test.ts`.
+- [x] `catalog-pr.yml`; tests in `packages/app/test/workflows.test.ts`.
 
 ### Task 9: Verification and docs
 - [ ] Byte-identical generation of every existing combo (before/after diff); harness subset plus the new combos;

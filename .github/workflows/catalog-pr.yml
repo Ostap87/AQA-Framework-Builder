@@ -1,0 +1,40 @@
+name: Catalog PR check
+
+# Plan 5c (C3): validates the catalog of a pull request with file and line annotations, compares it with the target
+# branch (freshness of new and re-versioned options) and writes a summary for the reviewer. No secrets: forks work.
+on:
+  pull_request:
+    paths:
+      - catalog/**
+      - harness/combos/**
+      - packages/engine/**
+      - packages/cli/**
+      - .github/workflows/catalog-pr.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Extract the target branch's catalog
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base"
+          git archive "origin/$BASE_REF" catalog/java | tar -x -C "$RUNNER_TEMP/base"
+
+      - name: Validate the catalog
+        run: npm run catalog:validate -- --format github --base "$RUNNER_TEMP/base/catalog/java" --summary "$GITHUB_STEP_SUMMARY"
