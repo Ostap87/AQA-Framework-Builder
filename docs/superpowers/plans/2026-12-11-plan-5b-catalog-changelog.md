@@ -1,8 +1,5 @@
 # Plan 5b: Catalog Changelog (improvement C4) Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/5b-catalog-changelog` (stacked on `plan/5a-secrets-protection`,
-> PR #25). Tick the tasks below as they land; WIP is pushed after each task.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Improvement C4 of `docs/improvements.md` — versioned catalog releases with a changelog: what was added,
@@ -84,7 +81,7 @@ removed, deprecated or changed (tool versions) in each `catalogVersion`, and why
   `CHANGELOG.md`; real-catalog test (valid, Markdown up to date).
 - [x] **Task 6: freshness bot** writes its entry; tests updated.
 - [x] **Task 7: app** — "What's new" panel, import notice, i18n, unit + E2E tests.
-- [ ] **Task 8: verification** — generated output byte-identical (all combos), harness subset, `npm test`,
+- [x] **Task 8: verification** — generated output byte-identical (all combos), harness subset, `npm test`,
   typecheck, E2E.
-- [ ] **Task 9: docs** — roadmap, improvements (C4 done), decisions (rulings + known limits), README, catalog
+- [x] **Task 9: docs** — roadmap, improvements (C4 done), decisions (rulings + known limits), README, catalog
   verification note; PR.
