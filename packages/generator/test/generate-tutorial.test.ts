@@ -98,7 +98,8 @@ const PATH_LIKE = /^[\w.\-/]+$/;
 const FILE_EXTENSION = /\.(java|xml|properties|md|ya?ml|feature|json|sh|ps1|cmd|toml|conf|env)$/;
 const isRuntimeOutput = (path: string): boolean => path.startsWith('target/') || path.includes('/target/') || path.startsWith('.allure');
 
-describe('Learning step (plan 5d)', () => {
+// Each test generates whole projects (several per test here); under the parallel full suite that can pass 5 s.
+describe('Learning step (plan 5d)', { timeout: 60_000 }, () => {
   it('is the last optional single-select step with an English and a Ukrainian tutorial, none chosen by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order);
     expect(steps.at(-1)).toMatchObject({ id: 'learning', select: 'single', required: false });
@@ -135,7 +136,7 @@ describe('Learning step (plan 5d)', () => {
   });
 });
 
-describe.each(Object.entries(SETUPS))('TUTORIAL.md: %s', (_, setup) => {
+describe.each(Object.entries(SETUPS))('TUTORIAL.md: %s', { timeout: 60_000 }, (_, setup) => {
   it.each(LANGS)('%s: is fully rendered, names every chosen tool and has no broken text', (lang) => {
     const { tree, tutorial } = tutorialOf(setup, lang);
     expect(tutorial).not.toMatch(/\{\{|\}\}|\?\?\?|\uFFFD/);
@@ -227,7 +228,7 @@ describe.each(Object.entries(SETUPS))('TUTORIAL.md: %s', (_, setup) => {
   });
 });
 
-describe('TUTORIAL.md exercises', () => {
+describe('TUTORIAL.md exercises', { timeout: 60_000 }, () => {
   const files = (setup: Setup): string[] => solutions(tutorialOf(setup, 'en').tutorial).map((s) => s.path);
   const T = 'src/test/java/com/example/demo/tests';
   const M = 'src/main/java/com/example/demo';
