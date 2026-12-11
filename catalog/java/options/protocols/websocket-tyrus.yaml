@@ -1,0 +1,50 @@
+id: websocket-tyrus
+step: protocols
+group: websocket
+name: WebSocket (Jakarta WebSocket, Tyrus)
+summary:
+  en: >-
+    The Jakarta WebSocket client API through Eclipse Tyrus 2.2.2 (standalone client bundle), wrapped in a WsClient that
+    queues incoming messages, plus a generated in-process echo server for the smoke test.
+  uk: >-
+    Клієнтський Jakarta WebSocket API через Eclipse Tyrus 2.2.2 (бандл standalone-клієнта), обгорнутий у WsClient, що
+    складає вхідні повідомлення в чергу, і згенерований in-process echo-сервер для smoke-тесту.
+details:
+  en: >-
+    Why chosen: Tyrus is the reference implementation of the Jakarta WebSocket standard, so the annotated or programmatic
+    endpoint code in tests matches what Jakarta EE applications use; the standalone client bundle needs no other
+    dependency. What is generated: TyrusWsClient (a programmatic endpoint: connect, send text, await the next message
+    with a timeout, close), the same WebSocketEchoServer as the OkHttp option and TyrusWebSocketProtocolTest. When not:
+    you want the smaller OkHttp client (the recommended choice), or a page opens the socket under Playwright. Licence:
+    EPL-2.0 or GPL-2.0 with the Classpath Exception.
+  uk: >-
+    Чому обирають: Tyrus — еталонна реалізація стандарту Jakarta WebSocket, тож код анотованих чи програмних endpoint-ів
+    у тестах збігається з тим, що використовують застосунки Jakarta EE; бандл standalone-клієнта не потребує інших
+    залежностей. Що генерується: TyrusWsClient (програмний endpoint: підключення, надсилання тексту, очікування
+    наступного повідомлення з тайм-аутом, закриття), той самий WebSocketEchoServer, що й в опції OkHttp, і
+    TyrusWebSocketProtocolTest. Коли не підходить: вам потрібен менший клієнт OkHttp (рекомендований вибір), або сокет
+    відкриває сторінка під Playwright. Ліцензія: EPL-2.0 або GPL-2.0 з Classpath Exception.
+status: active
+pricing:
+  model: free
+license:
+  spdx: EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 2.2.2
+    artifacts:
+      - groupId: org.glassfish.tyrus.bundles
+        artifactId: tyrus-standalone-client
+        scope: compile
+templates:
+  - ws-echo
+  - protocols-ws-tyrus
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/org/glassfish/tyrus/bundles/tyrus-standalone-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/org/glassfish/tyrus/bundles/tyrus-standalone-client/2.2.2/tyrus-standalone-client-2.2.2.pom
+  - https://eclipse-ee4j.github.io/tyrus/
+docsUrl: https://eclipse-ee4j.github.io/tyrus/
+githubRepo: eclipse-ee4j/tyrus

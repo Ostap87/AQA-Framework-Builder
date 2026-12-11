@@ -1,0 +1,117 @@
+{{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the database container tests). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols.docker;
+
+import static org.awaitility.Awaitility.await;
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.messaging.KafkaClients;
+import {{project.basePackage}}.tests.BaseTest;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.kafka.clients.consumer.Consumer;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.producer.Producer;
+{{#if has.testng}}
+import org.testng.SkipException;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.kafka.KafkaContainer;
+
+/**
+ * Produces and consumes through a throwaway Kafka broker that the class set-up starts and the class tear-down stops.
+ * Tagged {@code docker}: only {@code mvnw test -Pdocker -Denv=dev} runs it, and it is skipped when Docker is not available.
+ */
+{{#if has.testng}}
+public class KafkaContainerTest extends BaseTest {
+{{else}}
+@Tag("docker")
+@DisplayName("Kafka (broker container)")
+class KafkaContainerTest extends BaseTest {
+{{/if}}
+
+    private static final String IMAGE = "apache/kafka:4.4.0";
+    private static final String TOPIC = "orders";
+    private static final Duration TIMEOUT = Duration.ofSeconds(30);
+
+{{#if has.testng}}
+    private KafkaContainer kafka;
+
+    @BeforeClass(alwaysRun = true)
+    public void startBroker() {
+        if (!DockerClientFactory.instance().isDockerAvailable()) {
+            throw new SkipException("Docker is not available");
+        }
+        kafka = new KafkaContainer(IMAGE);
+        kafka.start();
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void stopBroker() {
+        if (kafka != null) {
+            kafka.stop();
+        }
+    }
+
+    @Test(groups = "docker", description = "a consumer receives the record that was produced")
+    public void consumerReceivesProducedRecord() throws Exception {
+{{else}}
+    private static KafkaContainer kafka;
+
+    @BeforeAll
+    static void startBroker() {
+        boolean available = DockerClientFactory.instance().isDockerAvailable();
+        Assumptions.assumeTrue(available, "Docker is not available");
+        kafka = new KafkaContainer(IMAGE);
+        kafka.start();
+    }
+
+    @AfterAll
+    static void stopBroker() {
+        if (kafka != null) {
+            kafka.stop();
+        }
+    }
+
+    @Test
+    @DisplayName("a consumer receives the record that was produced")
+    void consumerReceivesProducedRecord() throws Exception {
+{{/if}}
+        try (Producer<String, String> producer = KafkaClients.producer(kafka.getBootstrapServers());
+                Consumer<String, String> consumer = KafkaClients.consumer(kafka.getBootstrapServers(), "tests")) {
+            KafkaClients.send(producer, TOPIC, "order-1", "placed", TIMEOUT);
+            consumer.subscribe(List.of(TOPIC));
+
+            // A Kafka consumer is not thread-safe: Awaitility polls it on the test thread.
+            List<ConsumerRecord<String, String>> received = new ArrayList<>();
+            await().pollInSameThread().atMost(TIMEOUT).until(() -> {
+                received.addAll(KafkaClients.pollOnce(consumer, Duration.ofMillis(500)));
+                return !received.isEmpty();
+            });
+
+{{#if has.testng}}
+            assertEquals(received.get(0).value(), "placed");
+{{else}}
+            assertEquals("placed", received.get(0).value());
+{{/if}}
+        }
+    }
+}
+{{/if}}
+{{/unless}}

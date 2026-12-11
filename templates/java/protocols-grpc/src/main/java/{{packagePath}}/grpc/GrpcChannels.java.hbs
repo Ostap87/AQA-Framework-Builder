@@ -1,0 +1,63 @@
+package {{project.basePackage}}.grpc;
+
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import io.grpc.Server;
+import io.grpc.inprocess.InProcessChannelBuilder;
+import io.grpc.stub.AbstractStub;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * gRPC channels for tests: a plaintext channel to a service under test, an in-process channel to a server started in
+ * the test JVM, deadlines for stubs and an orderly shutdown. Stubs are generated from the .proto files at build time.
+ */
+public final class GrpcChannels {
+
+    /** The deadline of a call when the test sets none: a hanging service fails the test instead of blocking it. */
+    public static final Duration DEFAULT_DEADLINE = Duration.ofSeconds(10);
+
+    private GrpcChannels() {
+    }
+
+    /** A plaintext (no TLS) channel to {@code host:port}, for example a service in a local or test environment. */
+    public static ManagedChannel plaintext(String host, int port) {
+        return ManagedChannelBuilder.forAddress(host, port).usePlaintext().build();
+    }
+
+    /** A channel to the in-process server registered under {@code name} (no sockets: the call stays in the JVM). */
+    public static ManagedChannel inProcess(String name) {
+        return InProcessChannelBuilder.forName(name).directExecutor().build();
+    }
+
+    /** The stub with a deadline of {@link #DEFAULT_DEADLINE} from now; call it per request, deadlines are absolute. */
+    public static <S extends AbstractStub<S>> S withDeadline(S stub) {
+        return stub.withDeadlineAfter(DEFAULT_DEADLINE.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    /** Shuts the channel down and waits up to five seconds for calls in flight. */
+    public static void close(ManagedChannel channel) {
+        channel.shutdown();
+        try {
+            if (!channel.awaitTermination(5, TimeUnit.SECONDS)) {
+                channel.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            channel.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Stops the server and waits up to five seconds for calls in flight. */
+    public static void close(Server server) {
+        server.shutdown();
+        try {
+            if (!server.awaitTermination(5, TimeUnit.SECONDS)) {
+                server.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            server.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
+    }
+}

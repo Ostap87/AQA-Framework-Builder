@@ -1,0 +1,77 @@
+id: rabbitmq
+step: protocols
+group: messaging
+name: RabbitMQ (Java client)
+summary:
+  en: >-
+    The RabbitMQ Java client 5.38.0 with a RabbitMqClient helper (connect, declare a queue, publish, wait for a
+    delivery), a smoke test of the client settings and a real-broker test through Testcontainers in the docker group.
+  uk: >-
+    Java-клієнт RabbitMQ 5.38.0 з помічником RabbitMqClient (підключення, оголошення черги, публікація, очікування
+    доставки), smoke-тест налаштувань клієнта і тест зі справжнім брокером через Testcontainers у групі docker.
+details:
+  en: >-
+    Why chosen: amqp-client is the official AMQP 0-9-1 client maintained by the RabbitMQ team. What is generated:
+    messaging/RabbitMqClient (a ConnectionFactory from a URI, a temporary queue, publish with a content type, a
+    blocking wait for the next delivery with a timeout), RabbitMqProtocolTest (smoke: URI parsing, timeouts and a clear
+    error when no broker listens) and RabbitMqContainerTest (docker group: starts rabbitmq:4.4.1-management-alpine with
+    testcontainers-rabbitmq 2.0.5, publishes and receives a message; skipped without Docker and run by -Pdocker). The
+    optional Netty transport of the client is excluded, so the classic blocking socket IO is used and no Netty version
+    clashes with the cloud SDK or hardware options. Licence: Apache-2.0, GPL-2.0 or MPL-2.0 at your choice. When not:
+    the product uses Kafka or MQTT (MQTT is in the Hardware step), or AMQP 1.0 only.
+  uk: >-
+    Чому обирають: amqp-client — офіційний клієнт AMQP 0-9-1, який підтримує команда RabbitMQ. Що генерується:
+    messaging/RabbitMqClient (ConnectionFactory з URI, тимчасова черга, публікація з content type, блокувальне
+    очікування наступної доставки з тайм-аутом), RabbitMqProtocolTest (smoke: розбір URI, тайм-аути й зрозуміла помилка,
+    коли брокер не слухає) і RabbitMqContainerTest (група docker: запускає rabbitmq:4.4.1-management-alpine через
+    testcontainers-rabbitmq 2.0.5, публікує й отримує повідомлення; пропускається без Docker і запускається через
+    -Pdocker). Необов'язковий Netty-транспорт клієнта виключено, тож використовується класичний блокувальний сокетний IO
+    і жодна версія Netty не конфліктує з опціями хмарних SDK чи обладнання. Ліцензія: Apache-2.0, GPL-2.0 або MPL-2.0 на
+    ваш вибір. Коли не підходить: продукт використовує Kafka чи MQTT (MQTT — у кроці Hardware), або лише AMQP 1.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0 OR GPL-2.0-only OR MPL-2.0
+depth: full
+module: protocols
+autoInclude:
+  - awaitility
+versions:
+  - label: current
+    version: 5.38.0
+    artifacts:
+      # The client's optional Netty IO layer is excluded (ruling R-P7): the default blocking socket IO needs no Netty.
+      - groupId: com.rabbitmq
+        artifactId: amqp-client
+        scope: compile
+        exclusions:
+          - groupId: io.netty
+            artifactId: netty-transport
+          - groupId: io.netty
+            artifactId: netty-codec
+          - groupId: io.netty
+            artifactId: netty-handler
+      # Declared with its own version, not through testcontainers-bom: the Testcontainers DB option is not required.
+      - groupId: org.testcontainers
+        artifactId: testcontainers-rabbitmq
+        version: 2.0.5
+        scope: test
+      # The catalog-wide slf4j-api pin (written once).
+      - groupId: org.slf4j
+        artifactId: slf4j-api
+        version: 2.0.20
+        scope: compile
+        managedOnly: true
+templates:
+  - docker-tests
+  - protocols-rabbitmq
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/maven-metadata.xml
+  - https://repo1.maven.org/maven2/com/rabbitmq/amqp-client/5.38.0/amqp-client-5.38.0.pom
+  - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-rabbitmq/maven-metadata.xml
+  - https://hub.docker.com/_/rabbitmq/tags
+  - https://www.rabbitmq.com/client-libraries/java-api-guide
+docsUrl: https://www.rabbitmq.com/client-libraries/java-api-guide
+githubRepo: rabbitmq/rabbitmq-java-client

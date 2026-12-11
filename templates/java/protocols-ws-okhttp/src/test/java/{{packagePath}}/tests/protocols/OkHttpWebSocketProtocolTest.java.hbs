@@ -1,0 +1,64 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.websocket.OkHttpWsClient;
+import {{project.basePackage}}.websocket.WebSocketEchoServer;
+import java.time.Duration;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * A WebSocket conversation over OkHttp with the in-process echo server; connect {@link OkHttpWsClient} to the URL of
+ * your service to test it instead.
+ */
+{{#if has.testng}}
+public class OkHttpWebSocketProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("WebSocket over OkHttp")
+class OkHttpWebSocketProtocolTest extends BaseTest {
+{{/if}}
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(5);
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "receives the echo of every message in order")
+    public void receivesEchoInOrder() throws Exception {
+{{else}}
+    @Test
+    @DisplayName("receives the echo of every message in order")
+    void receivesEchoInOrder() throws Exception {
+{{/if}}
+        try (WebSocketEchoServer server = WebSocketEchoServer.start();
+                OkHttpWsClient client = OkHttpWsClient.connect(server.uri().toString(), TIMEOUT)) {
+            assertTrue(client.send("first"));
+            assertTrue(client.send("second"));
+
+{{#if has.testng}}
+            assertEquals(client.nextMessage(TIMEOUT), "first");
+            assertEquals(client.nextMessage(TIMEOUT), "second");
+{{else}}
+            assertEquals("first", client.nextMessage(TIMEOUT));
+            assertEquals("second", client.nextMessage(TIMEOUT));
+{{/if}}
+        }
+    }
+}
+{{/if}}
+{{/unless}}

@@ -1,0 +1,88 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.generated.protobuf.Order;
+import {{project.basePackage}}.generated.protobuf.OrderLine;
+import {{project.basePackage}}.protobuf.ProtoJson;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * The Protocol Buffers contract of src/test/proto/order.proto: the classes protoc generated at build time, the binary
+ * wire format and the proto3 JSON mapping.
+ */
+{{#if has.testng}}
+public class ProtobufProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Protocol Buffers messages")
+class ProtobufProtocolTest extends BaseTest {
+{{/if}}
+
+    private static Order order() {
+        return Order.newBuilder()
+                .setId("order-1")
+                .addLines(OrderLine.newBuilder().setSku("SKU-1").setQuantity(2))
+                .setStatus(Order.Status.PLACED)
+                .build();
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "round-trips an order through the binary wire format")
+    public void roundTripsBinary() throws Exception {
+{{else}}
+    @Test
+    @DisplayName("round-trips an order through the binary wire format")
+    void roundTripsBinary() throws Exception {
+{{/if}}
+        byte[] wire = order().toByteArray();
+
+        Order back = Order.parseFrom(wire);
+
+{{#if has.testng}}
+        assertEquals(back, order());
+        assertEquals(back.getLines(0).getQuantity(), 2);
+{{else}}
+        assertEquals(order(), back);
+        assertEquals(2, back.getLines(0).getQuantity());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "maps an order to JSON and back")
+    public void mapsJson() {
+{{else}}
+    @Test
+    @DisplayName("maps an order to JSON and back")
+    void mapsJson() {
+{{/if}}
+        String json = ProtoJson.toJson(order());
+
+        Order back = ProtoJson.fromJson(json, Order.newBuilder());
+
+        assertTrue(json.contains("\"status\":\"PLACED\""), json);
+{{#if has.testng}}
+        assertEquals(back, order());
+{{else}}
+        assertEquals(order(), back);
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

@@ -44,4 +44,10 @@
   <Match>
     <Bug pattern="NM_SAME_SIMPLE_NAME_AS_INTERFACE"/>
   </Match>
+{{#if has.generatedCode}}
+  <!-- Code generated from .proto and .avsc files under the generated package is not hand-written; its patterns are the generator's. -->
+  <Match>
+    <Class name="~.*\.generated\..*"/>
+  </Match>
+{{/if}}
 </FindBugsFilter>

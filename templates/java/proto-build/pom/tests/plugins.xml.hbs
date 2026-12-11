@@ -1,0 +1,31 @@
+<!-- Protocol Buffers: every build compiles the .proto files of src/test/proto with protoc into
+     target/generated-test-sources{{#if has.grpcJava}}, and the gRPC service stubs with protoc-gen-grpc-java{{/if}}. Both binaries come from Maven Central. -->
+<plugin>
+  <groupId>io.github.ascopes</groupId>
+  <artifactId>protobuf-maven-plugin</artifactId>
+  <version>${protobuf-maven-plugin.version}</version>
+  <configuration>
+    <protoc kind="binary-maven">
+      <version>${protobuf-java.version}</version>
+    </protoc>
+    <sourceDirectories>
+      <sourceDirectory>${project.basedir}/src/test/proto</sourceDirectory>
+    </sourceDirectories>
+{{#if has.grpcJava}}
+    <plugins>
+      <plugin kind="binary-maven">
+        <groupId>io.grpc</groupId>
+        <artifactId>protoc-gen-grpc-java</artifactId>
+        <version>${grpc-java.version}</version>
+      </plugin>
+    </plugins>
+{{/if}}
+  </configuration>
+  <executions>
+    <execution>
+      <goals>
+        <goal>generate-test</goal>
+      </goals>
+    </execution>
+  </executions>
+</plugin>

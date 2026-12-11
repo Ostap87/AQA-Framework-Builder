@@ -1,0 +1,81 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+{{/if}}
+
+import {{project.basePackage}}.messaging.RabbitMqClient;
+import {{project.basePackage}}.tests.BaseTest;
+import com.rabbitmq.client.ConnectionFactory;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * RabbitMQ without a broker: how the client reads its AMQP URI and that it fails fast when nothing listens.
+ * RabbitMqContainerTest (tagged {@code docker}) publishes and reads through a real broker.
+ */
+{{#if has.testng}}
+public class RabbitMqProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("RabbitMQ (client configuration)")
+class RabbitMqProtocolTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the connection settings come from the AMQP URI")
+    public void settingsComeFromUri() {
+{{else}}
+    @Test
+    @DisplayName("the connection settings come from the AMQP URI")
+    void settingsComeFromUri() {
+{{/if}}
+        ConnectionFactory factory = RabbitMqClient.factory("amqp://tester:secret@broker.example.test:5673/orders");
+
+{{#if has.testng}}
+        assertEquals(factory.getHost(), "broker.example.test");
+        assertEquals(factory.getPort(), 5673);
+        assertEquals(factory.getVirtualHost(), "orders");
+        assertEquals(factory.getUsername(), "tester");
+{{else}}
+        assertEquals("broker.example.test", factory.getHost());
+        assertEquals(5673, factory.getPort());
+        assertEquals("orders", factory.getVirtualHost());
+        assertEquals("tester", factory.getUsername());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "connecting fails fast when no broker listens")
+    public void failsFastWithoutBroker() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("connecting fails fast when no broker listens")
+    void failsFastWithoutBroker() throws IOException {
+{{/if}}
+        int freePort;
+        try (ServerSocket probe = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            freePort = probe.getLocalPort();
+        }
+        String uri = "amqp://guest:guest@127.0.0.1:" + freePort;
+
+        assertThrows(IOException.class, () -> RabbitMqClient.connect(uri));
+    }
+}
+{{/if}}
+{{/unless}}

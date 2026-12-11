@@ -556,6 +556,55 @@ endpoint, the serial port such as `COM3` or `/dev/ttyUSB0`, the instrument addre
 {{/if}}
 
 {{/if}}
+{{#if has.protocols}}
+## Other protocols and formats
+
+Clients for the protocols of the product beyond REST{{#if root.children.length}} (the gRPC, format, WebSocket and messaging clients are in the framework protocols module){{/if}}:
+
+| Package | Protocol | What it gives you |
+| --- | --- | --- |
+{{#if has.graphqlRestAssured}}
+| `api.graphql` | GraphQL over HTTP (REST Assured) | `GraphQlClient`: runs the documents of `src/main/resources/graphql/*.graphql` with variables; fails when the response has `errors` |
+{{/if}}
+{{#if has.soapRestAssured}}
+| `api.soap` | SOAP 1.1 (REST Assured and XmlPath) | `SoapClient`: wraps the body in an envelope, sends the `SOAPAction` and reads the response with XmlPath; the contract lives in `src/main/resources/wsdl/` |
+{{/if}}
+{{#if has.grpcJava}}
+| `grpc` | gRPC (grpc-java) | `GrpcChannels`: plaintext and in-process channels, deadlines, shutdown. Stubs are generated from `src/test/proto/*.proto` at build time |
+{{/if}}
+{{#if has.protobufJava}}
+| `protobuf` | Protocol Buffers (protobuf-java) | `ProtoJson`: messages to and from JSON. Message classes are generated from `src/test/proto/*.proto` at build time |
+{{/if}}
+{{#if has.avro}}
+| `avro` | Apache Avro | `AvroCodec`: binary encoding and decoding of generated records. Classes are generated from `src/test/avro/*.avsc` at build time |
+{{/if}}
+{{#if has.websocketOkhttp}}
+| `websocket` | WebSocket (OkHttp) | `OkHttpWsClient`: connect, send, take the received messages in order |
+{{/if}}
+{{#if has.websocketTyrus}}
+| `websocket` | WebSocket (Jakarta WebSocket, Tyrus) | `TyrusWsClient`: connect, send, take the received messages in order |
+{{/if}}
+{{#if (or has.websocketOkhttp has.websocketTyrus)}}
+| `websocket` | (test helper) | `WebSocketEchoServer`: an echo server on a free loopback port for the examples |
+{{/if}}
+{{#if has.playwrightWebsocket}}
+| `tests.ui.playwright` | WebSocket in the browser (Playwright) | `PlaywrightWebSocketProtocolTest`: `page.routeWebSocket` answers the socket the page opens |
+{{/if}}
+{{#if has.kafkaClients}}
+| `messaging` | Apache Kafka (kafka-clients) | `KafkaClients`: producer and consumer settings, send and wait for the acknowledgement, poll |
+{{/if}}
+{{#if has.rabbitmq}}
+| `messaging` | RabbitMQ (RabbitMQ Java client) | `RabbitMqClient`: connection from an AMQP URI, publish, read one message |
+{{/if}}
+
+Generated code (protoc, avro-maven-plugin) goes to `target/generated-test-sources/` during `generate-test-sources`; run
+`./mvnw test-compile` once after changing a `.proto` or `.avsc` file so the IDE sees the new classes.
+
+**What runs in CI.** {{#if project.includeExamples}}{{#if has.bdd}}No protocol tests are generated with BDD: write steps that use the clients.{{else}}The smoke tests `*ProtocolTest` need no external service: GraphQL and SOAP go to the local API stubs, gRPC to an in-process server,
+WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}}, Kafka to the MockProducer and MockConsumer of kafka-clients, RabbitMQ only checks the client settings{{/if}}.{{#if has.dockerTests}}
+{{#if (or has.kafkaClients has.rabbitmq)}}The broker tests in `tests.protocols.docker` start Kafka or RabbitMQ in Docker (Testcontainers) and run only with `./mvnw test -Pdocker -Denv=dev`.{{/if}}{{/if}}{{/if}}{{else}}Nothing protocol-specific: add your tests.{{/if}}
+
+{{/if}}
 ## Test data rules
 
 Every test creates the data it needs and removes it afterwards, so tests can run in parallel and in several runs

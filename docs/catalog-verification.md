@@ -268,3 +268,22 @@ java-client 10.x більше не пропонується (R-P3 плану 3g)
 | `scpi-socket` | n/a | згенерований код на `java.net.Socket`; порт 5025 — налаштовуване значення за замовчуванням (LXI — НЕ ПЕРЕВІРЕНО) |
 
 Кожен протокол перевірено лише проти згенерованого симулятора в процесі (smoke на JDK 17, 21 і 25); справжнє залізо не підключалося. HiveMQ MQTT Client і Milo зібрано під Netty 4.1, у каталозі вони працюють на 4.2.19 — офіційна підтримка НЕ ПЕРЕВІРЕНО.
+
+## План 3i: інші протоколи та формати (перевірка 2026-12-09)
+
+Джерело: Maven Central (`maven-metadata.xml` і POM кожного артефакту), репозиторії та документація grpc-java, protobuf, `protobuf-maven-plugin` (ascopes), Apache Avro, Tyrus, Apache Kafka, RabbitMQ Java Client і Testcontainers; докладно — у розділі «Повторна перевірка (2026-12-09, план 3i …)» у [decisions.md](decisions.md) і в `docs/research/2026-12-09-plan-3i-protocols.md`. Новий крок «Інші протоколи» (`protocols`, порядок 8); `catalogVersion` — `2026.12.17`.
+
+| Опція | Версія в каталозі | Перевірено |
+|---|---|---|
+| `graphql-rest-assured` | n/a | згенерований код на REST Assured і WireMock кроку API; потребує `rest-assured` |
+| `soap-rest-assured` | n/a | згенерований код (REST Assured `XmlPath`, WireMock); потребує `rest-assured` |
+| `grpc-java` | `io.grpc:grpc-bom` 1.86.0; `protoc-gen-grpc-java` 1.86.0 | Maven Central; додає `protobuf-java`; Guava 33.8.0-jre, `error_prone_annotations` 2.53.0, Gson 2.15.0 закріплено; конфліктує з `google-cloud` (з обох боків); Apache-2.0 |
+| `protobuf-java` | `com.google.protobuf:protobuf-java`, `protobuf-java-util` 4.36.2; `io.github.ascopes:protobuf-maven-plugin` 5.1.13 | Maven Central; 4.37.x — лише RC (G11); `protoc` тієї ж версії, що й runtime; конфліктує з `google-cloud`; BSD-3-Clause |
+| `avro` | `org.apache.avro:avro`, `avro-maven-plugin` 1.12.2 | Maven Central; commons-io 2.22.0, commons-codec 1.23.0, commons-lang3 3.22.0 закріплено; Apache-2.0 |
+| `websocket-okhttp` | `com.squareup.okhttp3:okhttp` 4.12.0 | те саме закріплення, що в опції API `okhttp`; Apache-2.0 |
+| `websocket-tyrus` | `org.glassfish.tyrus.bundles:tyrus-standalone-client` 2.2.2 | Maven Central; 2.3.0 — лише milestone (G11); EPL-2.0 OR GPL-2.0-with-classpath-exception |
+| `playwright-websocket` | n/a | Playwright 1.65.2 кроку Web (`routeWebSocket` з 1.48); потребує `playwright` |
+| `kafka-clients` | `org.apache.kafka:kafka-clients` 4.4.0; `org.testcontainers:testcontainers-kafka` 2.0.5 (test) | Maven Central; Apache-2.0 (Testcontainers — MIT) |
+| `rabbitmq` | `com.rabbitmq:amqp-client` 5.38.0; `org.testcontainers:testcontainers-rabbitmq` 2.0.5 (test) | Maven Central; Netty виключено (блокувальний IO); Apache-2.0 OR GPL-2.0 OR MPL-2.0 |
+
+Smoke кожної опції працює в процесі без Docker на JDK 17, 21 і 25. Тести брокерів у Testcontainers (`docker`) локально не запускалися — лише в CI на Linux з `HARNESS_DOCKER=1`; поєднання попереднього варіанта Testcontainers (1.21.4) з модулями 2.0.5 перевірено лише на рівні POM (НЕ ПЕРЕВІРЕНО під час виконання).

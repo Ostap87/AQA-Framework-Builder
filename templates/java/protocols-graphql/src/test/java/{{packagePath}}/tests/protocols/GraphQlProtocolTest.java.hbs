@@ -1,0 +1,55 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+{{/if}}
+
+import {{project.basePackage}}.api.ApiClient;
+import {{project.basePackage}}.api.graphql.GraphQlClient;
+import {{project.basePackage}}.tests.BaseTest;
+import io.restassured.path.json.JsonPath;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Runs the query of {@code graphql/user.graphql} against the GraphQL endpoint (local stubs unless {@code demo.sut.enabled=false}). */
+{{#if has.testng}}
+public class GraphQlProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("GraphQL (REST Assured)")
+class GraphQlProtocolTest extends BaseTest {
+{{/if}}
+
+    private final GraphQlClient graphql = new GraphQlClient(ApiClient.create());
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the user query returns the user by id")
+    public void userQueryReturnsUser() {
+{{else}}
+    @Test
+    @DisplayName("the user query returns the user by id")
+    void userQueryReturnsUser() {
+{{/if}}
+        JsonPath response = graphql.execute(GraphQlClient.document("user"), "{\"id\": \"1\"}");
+
+{{#if has.testng}}
+        assertEquals(response.getString("data.user.id"), "1");
+        assertEquals(response.getString("data.user.username"), "demo-user");
+{{else}}
+        assertEquals("1", response.getString("data.user.id"));
+        assertEquals("demo-user", response.getString("data.user.username"));
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

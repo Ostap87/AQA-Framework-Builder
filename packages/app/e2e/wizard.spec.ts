@@ -555,7 +555,7 @@ test('every compatible utility can be ticked together; the Summary lists them an
 test('a starter fills every step with a restorable notice, and its ZIP (with ADRs) is byte-identical to the CLI output', async ({ page }) => {
   await openApp(page);
   const starters = page.getByRole('region', { name: 'Start from a preset' });
-  await expect(starters.getByRole('button')).toHaveCount(8);
+  await expect(starters.getByRole('button')).toHaveCount(9);
   await starters.getByRole('button', { name: 'Use API only' }).click();
   await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
   await expect(starters.locator('.starter.is-current')).toContainText('API only');
@@ -646,6 +646,42 @@ test('the Hardware QAT starter builds a ZIP that is byte-identical to the CLI ou
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
   expect(zipTexts(uiBytes, 'framework-hardware/pom.xml')).toContain('<artifactId>j2mod</artifactId>');
   expect(zipTexts(uiBytes, 'ModbusSimulatorTest.java')).toContain('@Tag("smoke")');
+});
+
+test('the Other protocols step: ten options in six groups, gRPC brings Protobuf and excludes Google Cloud, the Summary lists Kafka', async ({ page }) => {
+  await openApp(page);
+  await navButton(page, 'Other protocols').click();
+  await expect(stepHeading(page)).toHaveText('Other protocols');
+  await expect(page.locator('main .cards .card')).toHaveCount(10);
+  await expect(page.locator('main h3')).toHaveText(['GraphQL', 'gRPC', 'Message formats', 'SOAP', 'WebSocket', 'Message brokers']);
+  await expect(page.getByRole('checkbox', { name: /gRPC \(grpc-java\)/ })).not.toBeChecked();
+
+  await page.locator('label.card-label', { hasText: 'gRPC (grpc-java)' }).click();
+  await page.locator('label.card-label', { hasText: 'Apache Kafka (kafka-clients)' }).click();
+  await expect(page.getByRole('checkbox', { name: /gRPC \(grpc-java\)/ })).toBeChecked();
+  await navButton(page, 'Utilities').click();
+  await expect(page.getByRole('checkbox', { name: /Google Cloud Storage/ })).toBeDisabled();
+
+  await navButton(page, 'Project').click();
+  await expect(summaryRow(page, 'Apache Kafka (kafka-clients)')).toContainText('org.apache.kafka:kafka-clients:4.4.0');
+  await expect(summaryRow(page, 'Protocol Buffers (protobuf-java)')).toBeVisible();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('the API and protocols starter builds a ZIP that is byte-identical to the CLI output, with the protocols module and .proto files', async ({ page }) => {
+  await openApp(page);
+  await page.getByRole('region', { name: 'Start from a preset' }).getByRole('button', { name: 'Use API and protocols' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: API and protocols');
+  await navButton(page, 'Other protocols').click();
+  await expect(page.getByRole('checkbox', { name: /SOAP over REST Assured/ })).toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'framework-protocols/pom.xml')).toContain('<artifactId>kafka-clients</artifactId>');
+  expect(zipTexts(uiBytes, 'greeter.proto')).toContain('service Greeter');
+  expect(zipTexts(uiBytes, 'GrpcProtocolTest.java')).toContain('@Tag("smoke")');
 });
 
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);

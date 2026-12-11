@@ -1,0 +1,54 @@
+id: graphql-rest-assured
+step: protocols
+group: graphql
+name: GraphQL over REST Assured
+summary:
+  en: >-
+    Recommended for GraphQL. Queries live in .graphql files under resources/graphql/ and a generated GraphQlClient sends
+    them with variables through the project's REST Assured ApiClient. The smoke test runs against a local WireMock stub.
+  uk: >-
+    Рекомендовано для GraphQL. Запити лежать у файлах .graphql у resources/graphql/, а згенерований GraphQlClient
+    надсилає їх зі змінними через ApiClient проєкту на REST Assured. Smoke-тест працює з локальною заглушкою WireMock.
+details:
+  en: >-
+    Why chosen: GraphQL is JSON over HTTP POST, so the REST Assured client the API step already configures (base URI,
+    JSON mapper, Allure filter) is enough, and no second HTTP stack or schema tooling is needed. What is generated:
+    resources/graphql/user.graphql, GraphQlClient (loads a query file from the classpath, posts {query, variables},
+    returns the JSON response with helpers for data and errors) and GraphQlProtocolTest, which checks a query and a
+    GraphQL error against its own WireMock server on 127.0.0.1 and a free port. No library is added. When not: the
+    service is a Spring for GraphQL application and you want HttpGraphQlTester (deferred: it needs a Spring Boot test
+    context), or you need typed client code generated from the schema.
+  uk: >-
+    Чому обирають: GraphQL — це JSON через HTTP POST, тож REST Assured-клієнта, якого вже налаштовує крок API (базовий
+    URI, JSON-маппер, фільтр Allure), достатньо — другий HTTP-стек чи інструменти схеми не потрібні. Що генерується:
+    resources/graphql/user.graphql, GraphQlClient (завантажує файл запиту з classpath, надсилає {query, variables},
+    повертає JSON-відповідь із помічниками для data та errors) і GraphQlProtocolTest, що перевіряє запит і помилку
+    GraphQL на власному сервері WireMock на 127.0.0.1 і вільному порту. Бібліотека не додається. Коли не підходить:
+    сервіс — застосунок Spring for GraphQL і вам потрібен HttpGraphQlTester (відкладено: потребує тестового контексту
+    Spring Boot), або потрібен типізований клієнтський код, згенерований зі схеми.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+constraints:
+  - type: requiresAnyOf
+    options: [rest-assured]
+    reason:
+      en: The GraphQL client sends its requests through the REST Assured ApiClient of the API step.
+      uk: Клієнт GraphQL надсилає запити через REST Assured ApiClient кроку API.
+    fixStep: api
+    alternatives: [rest-assured]
+depth: full
+module: api
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates:
+  - protocols-graphql
+verifiedAt: "2026-12-09"
+sourceUrls:
+  - https://graphql.org/learn/serving-over-http/
+  - https://github.com/rest-assured/rest-assured/wiki/Usage
+docsUrl: https://graphql.org/learn/serving-over-http/

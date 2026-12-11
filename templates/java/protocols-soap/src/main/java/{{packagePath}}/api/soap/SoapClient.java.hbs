@@ -1,0 +1,45 @@
+package {{project.basePackage}}.api.soap;
+
+import {{project.basePackage}}.api.ApiClient;
+import io.restassured.path.xml.XmlPath;
+
+/**
+ * SOAP 1.1 over HTTP with REST Assured: the body is wrapped in an envelope, posted as {@code text/xml} with the
+ * {@code SOAPAction} header, and the response is read with XmlPath, for example
+ * {@code call(...).getInt("Envelope.Body.AddResponse.AddResult")}. The service contract is in
+ * {@code src/main/resources/wsdl/}.
+ */
+public final class SoapClient {
+
+    private static final String ENVELOPE_START =
+            "<soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body>";
+    private static final String ENVELOPE_END = "</soap:Body></soap:Envelope>";
+
+    private final ApiClient client;
+    private final String path;
+
+    public SoapClient(ApiClient client, String path) {
+        this.client = client;
+        this.path = path;
+    }
+
+    /** The SOAP 1.1 envelope around {@code bodyXml}. */
+    public static String envelope(String bodyXml) {
+        return ENVELOPE_START + bodyXml + ENVELOPE_END;
+    }
+
+    /** Calls the operation {@code soapAction}; fails unless the status is 200 (a SOAP fault comes with 500). */
+    public XmlPath call(String soapAction, String bodyXml) {
+        return client.request()
+                .contentType("text/xml; charset=UTF-8")
+                .accept("text/xml")
+                .header("SOAPAction", "\"" + soapAction + "\"")
+                .body(envelope(bodyXml))
+                .when()
+                .post(path)
+                .then()
+                .statusCode(200)
+                .extract()
+                .xmlPath();
+    }
+}

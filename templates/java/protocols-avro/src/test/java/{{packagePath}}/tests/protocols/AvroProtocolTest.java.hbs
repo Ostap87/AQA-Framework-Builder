@@ -1,0 +1,69 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNull;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+{{/if}}
+
+import {{project.basePackage}}.avro.AvroCodec;
+import {{project.basePackage}}.generated.avro.OrderEvent;
+import {{project.basePackage}}.tests.BaseTest;
+{{#if has.testng}}
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** The Avro schema of src/test/avro/order-event.avsc: the generated class and the binary encoding. */
+{{#if has.testng}}
+public class AvroProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Avro records")
+class AvroProtocolTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void trustGeneratedClasses() {
+{{else}}
+    @BeforeAll
+    static void trustGeneratedClasses() {
+{{/if}}
+        AvroCodec.trust(OrderEvent.class.getPackageName());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "round-trips an event through the binary encoding")
+    public void roundTripsBinary() {
+{{else}}
+    @Test
+    @DisplayName("round-trips an event through the binary encoding")
+    void roundTripsBinary() {
+{{/if}}
+        OrderEvent event = OrderEvent.newBuilder().setOrderId("order-1").setQuantity(3).build();
+
+        OrderEvent back = AvroCodec.decode(AvroCodec.encode(event), OrderEvent.class);
+
+{{#if has.testng}}
+        assertEquals(back, event);
+        assertEquals(back.getQuantity(), 3);
+{{else}}
+        assertEquals(event, back);
+        assertEquals(3, back.getQuantity());
+{{/if}}
+        assertNull(back.getNote());
+    }
+}
+{{/if}}
+{{/unless}}

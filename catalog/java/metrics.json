@@ -116,6 +116,16 @@
         "publishedAt": "2025-03-28"
       }
     },
+    "apache/avro": {
+      "url": "https://github.com/apache/avro",
+      "stars": 3317,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "release-1.12.2",
+        "publishedAt": "2026-08-23"
+      }
+    },
     "apache/commons-csv": {
       "url": "https://github.com/apache/commons-csv",
       "stars": 420,
@@ -142,6 +152,13 @@
       "stars": 381,
       "archived": false,
       "pushedAt": "2026-11-30",
+      "latestRelease": null
+    },
+    "apache/kafka": {
+      "url": "https://github.com/apache/kafka",
+      "stars": 34470,
+      "archived": false,
+      "pushedAt": "2026-12-09",
       "latestRelease": null
     },
     "apache/logging-log4j2": {
@@ -329,6 +346,16 @@
         "publishedAt": "2026-02-27"
       }
     },
+    "eclipse-ee4j/tyrus": {
+      "url": "https://github.com/eclipse-ee4j/tyrus",
+      "stars": 131,
+      "archived": false,
+      "pushedAt": "2026-12-07",
+      "latestRelease": {
+        "tag": "2.2.2-RELEASE",
+        "publishedAt": "2026-01-24"
+      }
+    },
     "eclipse-milo/milo": {
       "url": "https://github.com/eclipse-milo/milo",
       "stars": 1396,
@@ -417,6 +444,16 @@
       "latestRelease": {
         "tag": "release-2.1.17",
         "publishedAt": "2026-12-06"
+      }
+    },
+    "grpc/grpc-java": {
+      "url": "https://github.com/grpc/grpc-java",
+      "stars": 12082,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v1.86.0",
+        "publishedAt": "2026-11-24"
       }
     },
     "gurock/trcli": {
@@ -751,6 +788,16 @@
       "pushedAt": "2026-10-22",
       "latestRelease": null
     },
+    "protocolbuffers/protobuf": {
+      "url": "https://github.com/protocolbuffers/protobuf",
+      "stars": 72226,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v36.2",
+        "publishedAt": "2026-09-17"
+      }
+    },
     "qase-tms/qase-java": {
       "url": "https://github.com/qase-tms/qase-java",
       "stars": 26,
@@ -769,6 +816,16 @@
       "latestRelease": {
         "tag": "v_1.6.8",
         "publishedAt": "2026-11-19"
+      }
+    },
+    "rabbitmq/rabbitmq-java-client": {
+      "url": "https://github.com/rabbitmq/rabbitmq-java-client",
+      "stars": 1316,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v5.38.0",
+        "publishedAt": "2026-11-17"
       }
     },
     "redis/jedis": {

@@ -77,6 +77,7 @@ versions:
         managedOnly: true
 templates:
   - db-testcontainers
+  - docker-tests
 verifiedAt: "2026-12-05"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/testcontainers/testcontainers-bom/maven-metadata.xml

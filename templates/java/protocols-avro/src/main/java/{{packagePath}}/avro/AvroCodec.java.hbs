@@ -1,0 +1,58 @@
+package {{project.basePackage}}.avro;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import org.apache.avro.io.BinaryDecoder;
+import org.apache.avro.io.BinaryEncoder;
+import org.apache.avro.io.DecoderFactory;
+import org.apache.avro.io.EncoderFactory;
+import org.apache.avro.specific.SpecificDatumReader;
+import org.apache.avro.specific.SpecificDatumWriter;
+import org.apache.avro.specific.SpecificRecord;
+import org.apache.avro.util.ClassSecurityValidator;
+
+/**
+ * Avro binary encoding of the classes generated from .avsc schemas (no container file header: the form a Kafka value
+ * takes without a schema registry). Reading uses the writer schema of the class unless another one is given, which is
+ * how schema evolution is checked.
+ */
+public final class AvroCodec {
+
+    private AvroCodec() {
+    }
+
+    /**
+     * Lets Avro create the classes of {@code packageName}: since 1.12 Avro only instantiates classes of trusted packages
+     * (java.*, its own, and the ones listed in {@code org.apache.avro.SERIALIZABLE_PACKAGES}).
+     */
+    public static synchronized void trust(String packageName) {
+        ClassSecurityValidator.setGlobal(ClassSecurityValidator.composite(
+                ClassSecurityValidator.getGlobal(), type -> type.getPackageName().equals(packageName)));
+    }
+
+    /** The record in Avro binary encoding. */
+    public static <T extends SpecificRecord> byte[] encode(T record) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BinaryEncoder encoder = EncoderFactory.get().binaryEncoder(out, null);
+        try {
+            @SuppressWarnings("unchecked")
+            SpecificDatumWriter<T> writer = new SpecificDatumWriter<>((Class<T>) record.getClass());
+            writer.write(record, encoder);
+            encoder.flush();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot encode " + record.getSchema().getFullName(), e);
+        }
+        return out.toByteArray();
+    }
+
+    /** Reads bytes that were written with the schema of {@code type}. */
+    public static <T extends SpecificRecord> T decode(byte[] bytes, Class<T> type) {
+        BinaryDecoder decoder = DecoderFactory.get().binaryDecoder(bytes, null);
+        try {
+            return new SpecificDatumReader<>(type).read(null, decoder);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot decode " + type.getName(), e);
+        }
+    }
+}

@@ -1,0 +1,38 @@
+package {{project.basePackage}}.protobuf;
+
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.google.protobuf.Message;
+import com.google.protobuf.util.JsonFormat;
+
+/**
+ * Protocol Buffers messages as JSON (the proto3 JSON mapping of protobuf-java-util): for logs, report attachments and
+ * test data files. The binary form is {@code message.toByteArray()} and {@code Type.parseFrom(bytes)}.
+ */
+public final class ProtoJson {
+
+    private static final JsonFormat.Printer PRINTER = JsonFormat.printer().omittingInsignificantWhitespace();
+    private static final JsonFormat.Parser PARSER = JsonFormat.parser().ignoringUnknownFields();
+
+    private ProtoJson() {
+    }
+
+    /** The message as compact JSON; fields with default values are omitted, as the proto3 JSON mapping does. */
+    public static String toJson(Message message) {
+        try {
+            return PRINTER.print(message);
+        } catch (InvalidProtocolBufferException e) {
+            throw new IllegalArgumentException("Cannot print " + message.getDescriptorForType().getFullName() + " as JSON", e);
+        }
+    }
+
+    /** Reads JSON into a builder of the expected type, for example {@code fromJson(json, Order.newBuilder())}. */
+    @SuppressWarnings("unchecked")
+    public static <T extends Message> T fromJson(String json, Message.Builder builder) {
+        try {
+            PARSER.merge(json, builder);
+            return (T) builder.build();
+        } catch (InvalidProtocolBufferException e) {
+            throw new IllegalArgumentException("Not a valid " + builder.getDescriptorForType().getFullName() + " JSON: " + json, e);
+        }
+    }
+}

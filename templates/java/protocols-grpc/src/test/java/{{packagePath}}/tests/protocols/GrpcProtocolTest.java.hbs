@@ -1,0 +1,140 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.expectThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+{{/if}}
+
+import {{project.basePackage}}.generated.grpc.GreeterGrpc;
+import {{project.basePackage}}.generated.grpc.HelloReply;
+import {{project.basePackage}}.generated.grpc.HelloRequest;
+import {{project.basePackage}}.grpc.GrpcChannels;
+import {{project.basePackage}}.tests.BaseTest;
+import io.grpc.ManagedChannel;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
+import io.grpc.inprocess.InProcessServerBuilder;
+import io.grpc.stub.StreamObserver;
+import java.io.IOException;
+{{#if has.testng}}
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/**
+ * Calls the Greeter service of src/test/proto/greeter.proto through the generated blocking stub. The service runs on an
+ * in-process gRPC server; point {@link GrpcChannels#plaintext(String, int)} at a real service to call it instead.
+ */
+{{#if has.testng}}
+public class GrpcProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("gRPC calls through generated stubs")
+class GrpcProtocolTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    private Server server;
+    private ManagedChannel channel;
+{{else}}
+    private static Server server;
+    private static ManagedChannel channel;
+{{/if}}
+
+    /** The example service: greets by name and answers NOT_FOUND for an empty name. */
+    private static final class Greeter extends GreeterGrpc.GreeterImplBase {
+        @Override
+        public void sayHello(HelloRequest request, StreamObserver<HelloReply> reply) {
+            if (request.getName().isEmpty()) {
+                reply.onError(Status.NOT_FOUND.withDescription("no name").asRuntimeException());
+                return;
+            }
+            reply.onNext(HelloReply.newBuilder().setMessage("Hello, " + request.getName()).build());
+            reply.onCompleted();
+        }
+    }
+
+{{#if has.testng}}
+    @BeforeClass(alwaysRun = true)
+    public void startServer() throws IOException {
+{{else}}
+    @BeforeAll
+    static void startServer() throws IOException {
+{{/if}}
+        String name = InProcessServerBuilder.generateName();
+        server = InProcessServerBuilder.forName(name).directExecutor().addService(new Greeter()).build().start();
+        channel = GrpcChannels.inProcess(name);
+    }
+
+{{#if has.testng}}
+    @AfterClass(alwaysRun = true)
+    public void stopServer() {
+{{else}}
+    @AfterAll
+    static void stopServer() {
+{{/if}}
+        if (channel != null) {
+            GrpcChannels.close(channel);
+        }
+        if (server != null) {
+            GrpcChannels.close(server);
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "answers a unary call")
+    public void answersUnaryCall() {
+{{else}}
+    @Test
+    @DisplayName("answers a unary call")
+    void answersUnaryCall() {
+{{/if}}
+        GreeterGrpc.GreeterBlockingStub greeter = GrpcChannels.withDeadline(GreeterGrpc.newBlockingStub(channel));
+
+        HelloReply reply = greeter.sayHello(HelloRequest.newBuilder().setName("QA").build());
+
+{{#if has.testng}}
+        assertEquals(reply.getMessage(), "Hello, QA");
+{{else}}
+        assertEquals("Hello, QA", reply.getMessage());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "reports an error status")
+    public void reportsErrorStatus() {
+{{else}}
+    @Test
+    @DisplayName("reports an error status")
+    void reportsErrorStatus() {
+{{/if}}
+        GreeterGrpc.GreeterBlockingStub greeter = GrpcChannels.withDeadline(GreeterGrpc.newBlockingStub(channel));
+        HelloRequest empty = HelloRequest.getDefaultInstance();
+
+{{#if has.testng}}
+        StatusRuntimeException error = expectThrows(StatusRuntimeException.class, () -> greeter.sayHello(empty));
+
+        assertEquals(error.getStatus().getCode(), Status.Code.NOT_FOUND);
+{{else}}
+        StatusRuntimeException error = assertThrows(StatusRuntimeException.class, () -> greeter.sayHello(empty));
+
+        assertEquals(Status.Code.NOT_FOUND, error.getStatus().getCode());
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

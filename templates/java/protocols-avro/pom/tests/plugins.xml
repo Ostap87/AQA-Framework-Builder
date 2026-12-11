@@ -1,0 +1,17 @@
+<!-- Apache Avro: every build generates Java classes from the .avsc schemas of src/test/avro into target/generated-test-sources. -->
+<plugin>
+  <groupId>org.apache.avro</groupId>
+  <artifactId>avro-maven-plugin</artifactId>
+  <version>${avro.version}</version>
+  <executions>
+    <execution>
+      <goals>
+        <goal>schema</goal>
+      </goals>
+      <configuration>
+        <testSourceDirectory>${project.basedir}/src/test/avro</testSourceDirectory>
+        <stringType>String</stringType>
+      </configuration>
+    </execution>
+  </executions>
+</plugin>
