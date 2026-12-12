@@ -1,4 +1,4 @@
-import { compressToEncodedURIComponent } from 'lz-string';
+import lzString from 'lz-string';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
@@ -15,6 +15,9 @@ import {
   TS_STEP_TITLES,
   zipTexts,
 } from './helpers.ts';
+
+// lz-string is CommonJS: Node (the test runner) gives it as the default export only.
+const { compressToEncodedURIComponent } = lzString;
 
 /** The programming-language picker in the header (plan 7a). */
 const picker = (page: Page) => page.getByRole('group', { name: 'Programming language' });
@@ -89,7 +92,7 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   expect(Object.keys(pkg.scripts)).toEqual(expect.arrayContaining(['lint', 'test:smoke']));
   const stamp = JSON.parse(zipTexts(uiBytes, '/framework-builder.json')) as { selection: { language?: string } };
   expect(stamp.selection.language).toBe('typescript');
-  expect(zipTexts(uiBytes, '/.github/workflows/ci.yml')).toContain('npm run test:smoke');
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('npm run test:smoke');
 
   // The exported selection carries the language; the CLI builds the same bytes from it.
   const exported = await exportSelection(page);

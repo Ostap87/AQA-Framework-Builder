@@ -16,7 +16,13 @@
 > and full runs counted from Playwright's JSON report, a last `npm test` with the configured reporters; per-combo
 > DEMO_SUT_PORT from 4311; `expect` keys smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; 10 ts-* combos incl.
 > `ts-no-examples-single` 0 / 0, all PASS with `PW_CHANNEL=msedge`; TS combos not in timings.json, build-times.mjs
-> skips non-Java). Next: Task 7 (wizard language choice). `pom-keys` and `zip-parity` tests skip non-Java combos.
+> skips non-Java), Task 7 (wizard: `bundledCatalogs` / `bundledTemplatesFor` / `bundledLanguages` over
+> `catalog/*` and `templates/*`, Java bundle objects unchanged; header language picker with an inline confirmation when
+> the selection differs from its defaults; a switch restores the language's last saved state, else its defaults with
+> the project fields kept; `fb.state.v1` = current state, `fb.languages.v1` = last state per language; share links and
+> exports carry `selection.language` only for non-Java; structure choice hidden for single-structure catalogs;
+> zip-parity covers every Java and ts-* combo; e2e `language.spec.ts` + TypeScript a11y scans; Vite `fs.deny` lets
+> `.env.{{env}}.hbs` through). Next: Task 8. `pom-keys` test skips non-Java combos.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -214,7 +220,7 @@ some combo (`fb validate` coverage rule).
 `packages/app`: bundles of every catalog/template tree; language picker; per-language persisted selection;
 share/transfer/import carry `language`; preset/starter UI hidden without data; zip-parity test covers `ts-*`
 combos; e2e: pick TypeScript, step through, download ZIP, check `package.json`; old Java share link still opens Java.
-- [ ] Unit + e2e green. [ ] Commit `Plan 7a: wizard language choice`.
+- [x] Unit + e2e green. [x] Commit `Plan 7a: wizard language choice`.
 
 ### Task 8: CI workflows, docs, catalog versions, final verification
 
