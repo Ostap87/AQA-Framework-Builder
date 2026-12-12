@@ -192,6 +192,15 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [o] }))).toContain('ghost-req');
   });
 
+  it('reports a followsVariant Gradle plugin whose version is not the variant version (plan 6b)', () => {
+    const o = (version: string) =>
+      option({
+        versions: [{ label: 'current', version: '5.0.0', gradlePlugins: [{ id: 'org.bdd.gradle', version, followsVariant: true }], artifacts: [] }],
+      });
+    expect(messages(catalog({ options: [o('5.0.0')] }))).toBe('');
+    expect(messages(catalog({ options: [o('4.9.0')] }))).toContain('org.bdd.gradle follows the variant version 5.0.0 but has version 4.9.0');
+  });
+
   it('reports unknown ids in a conditional exclusion (ifSelected) and accepts known ones', () => {
     const artifact = (ifSelected: string[]) => ({
       groupId: 'g',

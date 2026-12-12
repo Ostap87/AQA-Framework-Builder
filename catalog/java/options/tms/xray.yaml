@@ -60,12 +60,6 @@ constraints:
       uk: Згенероване налаштування Xray пов'язує класичні тести JUnit; сценарії Cucumber і Serenity BDD імпортуються в Xray як результати Cucumber, чого ця опція не налаштовує. Оберіть Zephyr Scale або TestRail, які читають JUnit XML будь-якого запуску.
     fixStep: approach
     alternatives: [zephyr-scale, testrail]
-  - type: conflictsWith
-    options: [gradle]
-    reason:
-      en: "The results are imported with xray-maven-plugin; the Gradle import is planned for plan 6b."
-      uk: "Результати імпортує xray-maven-plugin; імпорт на Gradle заплановано в плані 6b."
-    fixStep: buildtool
 depth: wired
 module: core
 versions:
@@ -87,6 +81,7 @@ templates:
   - tms-xray
 verifiedAt: "2026-12-06"
 sourceUrls:
+  - https://docs.getxray.app/display/XRAYCLOUD/Import+Execution+Results+-+REST+v2
   - https://repo1.maven.org/maven2/app/getxray/xray-junit-extensions/maven-metadata.xml
   - https://repo1.maven.org/maven2/app/getxray/xray-maven-plugin/maven-metadata.xml
   - https://github.com/Xray-App/xray-junit-extensions

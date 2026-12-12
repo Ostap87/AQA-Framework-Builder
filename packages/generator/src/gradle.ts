@@ -39,9 +39,16 @@ export interface GradleFragments {
   test: string[];
   /** Lines applied to the `Test` tasks when `-Psmoke` is given; root target only. */
   smoke: string[];
+  /** Code of the root project itself, not of every module (plan 6b: an analysis or report of the whole build); root target only. */
+  project: string[];
+  /**
+   * Lines inside `buildscript { dependencies {} }` of the root build: a library the build logic calls (plan 6b: the Avro
+   * compiler), visible to every module's build script; root target only.
+   */
+  classpath: string[];
 }
 
-export const emptyGradleFragments = (): GradleFragments => ({ build: [], dependencies: [], test: [], smoke: [] });
+export const emptyGradleFragments = (): GradleFragments => ({ build: [], dependencies: [], test: [], smoke: [], project: [], classpath: [] });
 
 interface Library {
   alias: string;
@@ -56,6 +63,8 @@ interface PluginEntry {
   /** Absent for a plugin built into Gradle (checkstyle, pmd). */
   version?: string;
   alias?: string;
+  /** Where it is applied (`GradlePlugin.applyTo`). */
+  applyTo: 'modules' | 'root' | 'tests';
 }
 
 const KOTLIN_KEYWORDS = new Set([
@@ -191,7 +200,8 @@ function buildCatalog(resolved: ResolvedProject): Catalog {
   for (const { variant } of resolved.options) {
     for (const p of variant.gradlePlugins ?? []) {
       if (plugins.some((q) => q.id === p.id)) continue;
-      plugins.push(p.version === undefined ? { id: p.id } : { id: p.id, version: p.version });
+      const applyTo = p.applyTo ?? 'modules';
+      plugins.push(p.version === undefined ? { id: p.id, applyTo } : { id: p.id, version: p.version, applyTo });
     }
   }
   const external = plugins.filter((p) => p.version !== undefined);
@@ -339,7 +349,7 @@ function sharedBlock(ctx: Context): string[] {
   const weaver = placed.find((p) => isAgent(p.artifact));
   if (has('aspectj') && weaver) agents.push(weaver.artifact);
   if (has('mockito')) agents.push(MOCKITO_CORE);
-  const root = ctx.fragments.get(resolved.modules) ?? { build: [], dependencies: [], test: [], smoke: [] };
+  const root = ctx.fragments.get(resolved.modules) ?? emptyGradleFragments();
 
   const compile: string[] = [
     'tasks.withType<JavaCompile>().configureEach {',
@@ -434,17 +444,13 @@ function javaCheck(resolved: ResolvedProject): string[] {
   ];
 }
 
-function pluginsBlock(ctx: Context, own: string[], applyFalse: boolean): string[] {
-  const lines = [...own];
-  for (const p of ctx.catalog.plugins) {
-    if (p.version === undefined) {
-      if (!applyFalse) lines.push(/^[a-z]+$/.test(p.id) ? p.id : `id(${kotlinString(p.id)})`);
-    } else {
-      lines.push(`alias(${ctx.catalog.plugin(p.id)})${applyFalse ? ' apply false' : ''}`);
-    }
-  }
-  return lines.length ? ['plugins {', ...indentAll(lines, '    '), '}'] : [];
+/** A `plugins {}` line: a core plugin by its id, a Plugin Portal one by its catalog alias. */
+function pluginLine(ctx: Context, p: PluginEntry, applyFalse = false): string {
+  if (p.version === undefined) return /^[a-z]+$/.test(p.id) ? p.id : `id(${kotlinString(p.id)})`;
+  return `alias(${ctx.catalog.plugin(p.id)})${applyFalse ? ' apply false' : ''}`;
 }
+
+const pluginsBlock = (lines: string[]): string[] => (lines.length ? ['plugins {', ...indentAll(lines, '    '), '}'] : []);
 
 function settings(resolved: ResolvedProject, jarModules: ModuleNode[]): string {
   const lines = [
@@ -468,12 +474,14 @@ function settings(resolved: ResolvedProject, jarModules: ModuleNode[]): string {
 
 /**
  * The Gradle build of `resolved`: path → content. `fragments` are the rendered `gradle-build/` fragments per module
- * (`root` for the project root), `tags` the tags the default run skips (see `excludedGroups`).
+ * (`root` for the project root), `tags` the tags the default run skips (see `excludedGroups`), `pluginModules` the
+ * modules of each plugin applied to the tests modules of its option (`applyTo: tests`).
  */
 export function buildGradle(
   resolved: ResolvedProject,
   fragments: Map<ModuleNode, GradleFragments>,
   tags: string[],
+  pluginModules: Map<string, ModuleNode[]> = new Map(),
 ): Map<string, string> {
   const { project } = resolved;
   const root = resolved.modules;
@@ -491,25 +499,47 @@ export function buildGradle(
     `description = ${kotlinString(project.description)}`,
   ];
   const buildDir = ['// Reports and build output in target/, as with Maven.', 'layout.buildDirectory = layout.projectDirectory.dir("target")'];
+  const projectCode = rootFragments.project.map((f) => reindent(f, ''));
+  const buildscript = rootFragments.classpath.length
+    ? [
+        'buildscript {',
+        '    repositories {',
+        '        mavenCentral()',
+        '    }',
+        '    dependencies {',
+        ...rootFragments.classpath.flatMap((f) => reindent(f, '        ')),
+        '    }',
+        '}',
+      ]
+    : [];
 
   if (!multi) {
     const script = blocks(
-      pluginsBlock(ctx, ['java'], false),
+      buildscript,
+      pluginsBlock(['java', ...catalog.plugins.map((p) => pluginLine(ctx, p))]),
       header,
       javaCheck(resolved),
       buildDir,
       sharedBlock(ctx),
       moduleDependencies(ctx, root, rootFragments.dependencies),
+      ...projectCode,
     );
     files.set('build.gradle.kts', `${script.join('\n')}\n`);
     return files;
   }
 
   if (rootFragments.dependencies.length) throw new Error('Gradle fragments: the root project has no dependencies in a multi-module build.');
-  const external = catalog.plugins.filter((p) => p.version !== undefined);
-  const applied = ['java-library', ...catalog.plugins.map((p) => p.id)].map((id) => `apply(plugin = ${kotlinString(id)})`);
+  // Every Plugin Portal plugin is on the root build classpath (one class loader for all modules); the root project
+  // applies only its own ones, every module the shared ones, a tests module those of the options whose tests it gets.
+  const rootPlugins = catalog.plugins
+    .filter((p) => p.version !== undefined || p.applyTo === 'root')
+    .map((p) => pluginLine(ctx, p, p.applyTo !== 'root'));
+  const applied = ['java-library', ...catalog.plugins.filter((p) => p.applyTo === 'modules').map((p) => p.id)].map(
+    (id) => `apply(plugin = ${kotlinString(id)})`,
+  );
   const rootScript = blocks(
-    pluginsBlock({ ...ctx, catalog: { ...catalog, plugins: external } }, [], true),
+    buildscript,
+    pluginsBlock(rootPlugins),
     [`description = ${kotlinString(project.description)}`],
     javaCheck(resolved),
     [
@@ -529,14 +559,18 @@ export function buildGradle(
       ...indentAll(sharedBlock(ctx), '    '),
       '}',
     ],
+    ...projectCode,
   );
   files.set('build.gradle.kts', `${rootScript.join('\n')}\n`);
 
   for (const module of jarModules) {
     const own = fragments.get(module) ?? emptyGradleFragments();
-    if (own.test.length || own.smoke.length) throw new Error(`Gradle fragments: test settings belong to the root project, not to "${module.name}".`);
+    if (own.test.length || own.smoke.length || own.project.length || own.classpath.length) {
+      throw new Error(`Gradle fragments: test settings and root project code belong to the root project, not to "${module.name}".`);
+    }
+    const ownPlugins = catalog.plugins.filter((p) => p.applyTo === 'tests' && (pluginModules.get(p.id) ?? []).includes(module));
     const script = blocks(
-      ['plugins {', '    `java-library`', '}'],
+      pluginsBlock(['`java-library`', ...ownPlugins.map((p) => pluginLine(ctx, p))]),
       moduleDependencies({ ...ctx, multi: false }, module, own.dependencies),
       ...own.build.map((f) => reindent(f, '')),
     );

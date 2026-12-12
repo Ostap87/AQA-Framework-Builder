@@ -58,7 +58,7 @@ export interface GeneratorMeta {
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['packagePath', 'env', 'adr']);
 const FRAGMENT = /^pom\/(root|library|tests)\/(plugins|profiles|dependencies|smoke|surefire)\.xml(?:\.hbs)?$/;
-const GRADLE_FRAGMENT = /^gradle-build\/(root|library|tests)\/(build|dependencies|test|smoke)\.kts(?:\.hbs)?$/;
+const GRADLE_FRAGMENT = /^gradle-build\/(root|library|tests)\/(build|dependencies|test|smoke|project|classpath)\.kts(?:\.hbs)?$/;
 /** Template subtrees emitted only for one build tool, without the prefix (plan 6a: the wrappers). */
 const BUILD_TOOL_DIRS = { maven: '_maven/', gradle: '_gradle/' } as const;
 /** A binary file kept as base64 text in the template tree (the browser bundle imports templates as text). */
@@ -637,12 +637,12 @@ function generateJava(resolved: ResolvedProject, templates: TemplateSource, meta
           const match = GRADLE_FRAGMENT.exec(rel);
           if (!match) {
             throw new Error(
-              `Unknown Gradle fragment "${source}": expected gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs].`,
+              `Unknown Gradle fragment "${source}": expected gradle-build/<root|library|tests>/<build|dependencies|test|smoke|project|classpath>.kts[.hbs].`,
             );
           }
           const [, target, section] = match as unknown as [string, 'root' | 'library' | 'tests', keyof GradleFragments];
-          if ((section === 'test' || section === 'smoke') && target !== 'root') {
-            throw new Error(`Gradle fragment "${source}": the test settings are in the root build, use gradle-build/root/${section}.kts.`);
+          if ((section === 'test' || section === 'smoke' || section === 'project' || section === 'classpath') && target !== 'root') {
+            throw new Error(`Gradle fragment "${source}": the test settings, the root project's code and the build script classpath are in the root build, use gradle-build/root/${section}.kts.`);
           }
           const modules =
             target === 'root' ? [where.root] : target === 'library' ? [where.library(option)] : where.tests(option);
@@ -712,7 +712,15 @@ function generateJava(resolved: ResolvedProject, templates: TemplateSource, meta
 
   const builds: FileTree = new Map();
   if (gradle) {
-    for (const [path, content] of buildGradle(resolved, gradleFragments, excludedGroups ? excludedGroups.split(',') : [])) {
+    // The modules of each plugin applied where its option's tests are (`applyTo: tests`).
+    const pluginModules = new Map<string, ModuleNode[]>();
+    for (const { option, variant } of resolved.options) {
+      for (const p of variant.gradlePlugins ?? []) {
+        if (p.applyTo !== 'tests') continue;
+        pluginModules.set(p.id, [...new Set([...(pluginModules.get(p.id) ?? []), ...where.tests(option)])]);
+      }
+    }
+    for (const [path, content] of buildGradle(resolved, gradleFragments, excludedGroups ? excludedGroups.split(',') : [], pluginModules)) {
       builds.set(path, { content });
     }
   } else {

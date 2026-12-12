@@ -57,6 +57,17 @@ describe('httpMavenClient', () => {
     expect(calls).toEqual([{ url: 'https://repo.test/m2/io/rest-assured/rest-assured/maven-metadata.xml', method: 'GET' }]);
   });
 
+  it('reads a Gradle plugin marker from the Gradle Plugin Portal', async () => {
+    const { fetch, calls } = fakeFetch([() => new Response(METADATA), () => new Response(null, { headers: { 'last-modified': 'Mon, 7 Sep 2026 05:23:22 GMT' } })]);
+    const client = httpMavenClient({ fetch, baseUrl: 'https://repo.test/m2/', retryDelayMs: 0 });
+    await client.versions('org.gradle.test-retry', 'org.gradle.test-retry.gradle.plugin');
+    expect(await client.releasedAt('org.gradle.test-retry', 'org.gradle.test-retry.gradle.plugin', '1.6.6')).toBe('2026-09-07');
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://plugins.gradle.org/m2/org/gradle/test-retry/org.gradle.test-retry.gradle.plugin/maven-metadata.xml',
+      'https://plugins.gradle.org/m2/org/gradle/test-retry/org.gradle.test-retry.gradle.plugin/1.6.6/org.gradle.test-retry.gradle.plugin-1.6.6.pom',
+    ]);
+  });
+
   it('reads the release date with HEAD on the POM', async () => {
     const { fetch, calls } = fakeFetch([
       () => new Response(null, { headers: { 'last-modified': 'Fri, 23 Oct 2026 10:00:00 GMT' } }),

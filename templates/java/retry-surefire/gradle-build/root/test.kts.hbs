@@ -1,0 +1,18 @@
+// Test retry (the Gradle test-retry plugin, as the Surefire re-run): a failed test is run again, up to twice, in a new
+// test JVM; one that passes on a retry does not fail the build.
+extensions.configure<org.gradle.testretry.TestRetryTaskExtension> {
+    maxRetries = 2
+    failOnPassedAfterRetry = false
+}
+// As with Surefire, the XML report has one entry per test; a failed attempt before the pass is a flakyFailure in it, so
+// the CI test reports count the test as passed.
+reports.junitXml.mergeReruns = true
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+// RetryExampleTest counts its attempts in this file; every test run starts from the first attempt.
+val retryExampleState = layout.buildDirectory.file("retry-example.properties")
+doFirst {
+    retryExampleState.get().asFile.delete()
+}
+{{/if}}
+{{/unless}}

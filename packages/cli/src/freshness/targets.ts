@@ -9,7 +9,8 @@ export interface CatalogFile {
 
 /**
  * One version scalar of the catalog:
- * - `artifact`: an artifact's own `version`;
+ * - `artifact`: an artifact's own `version`, or a Gradle plugin's `version` (plan 6b; its coordinate is the plugin
+ *   marker `<id>:<id>.gradle.plugin` of the Gradle Plugin Portal);
  * - `variant`: a variant's `version` that its artifacts without an own version inherit (`coordinates` lists them);
  * - `display`: a variant's `version` that no artifact inherits (every artifact `bomManaged` or explicit): it only
  *   mirrors another version and follows the group it is linked to.
@@ -34,6 +35,8 @@ export interface Target {
   sameVariantArtifactId?: string;
   /** Display target: `groupId`s of the variant's `bomManaged` artifacts. */
   bomGroupIds: string[];
+  /** A Gradle plugin with `followsVariant`: the id of its variant's target, which keeps one version with it. */
+  follows?: string;
   /** YAML path of the scalar. */
   path: (string | number)[];
 }
@@ -61,6 +64,11 @@ export function coordinateOf(groupId: string, artifactId: string): string {
   return `${groupId}:${artifactId}`;
 }
 
+/** The plugin marker artifact of a Gradle plugin id (https://docs.gradle.org/current/userguide/plugins.html). */
+export function pluginMarkerOf(pluginId: string): string {
+  return coordinateOf(pluginId, `${pluginId}.gradle.plugin`);
+}
+
 export function collectTargets(files: CatalogFile[]): { targets: Target[]; unchecked: UncheckedVersion[] } {
   const targets: Target[] = [];
   const unchecked: UncheckedVersion[] = [];
@@ -85,6 +93,20 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
           ...(a.versionLine === undefined ? {} : { line: a.versionLine }),
           bomGroupIds: [],
           path: ['versions', vi, 'artifacts', ai, 'version'],
+        });
+      });
+      (variant.gradlePlugins ?? []).forEach((p, pi) => {
+        if (p.version === undefined) return;
+        targets.push({
+          ...base,
+          id: `${variantId}.plugin${pi}`,
+          kind: 'artifact',
+          version: p.version,
+          coordinates: [pluginMarkerOf(p.id)],
+          pin: false,
+          bomGroupIds: [],
+          ...(p.followsVariant === true ? { follows: variantId } : {}),
+          path: ['versions', vi, 'gradlePlugins', pi, 'version'],
         });
       });
       const hold = {
@@ -129,7 +151,8 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
 /**
  * Joins targets that must keep one version: one coordinate in one version anywhere in the catalog, and a display
  * version with the artifact of its own variant that has that version or, failing that, with every target of the same
- * version whose coordinates share a `groupId` with the variant's `bomManaged` artifacts. Display targets that link to
+ * version whose coordinates share a `groupId` with the variant's `bomManaged` artifacts, and a Gradle plugin with
+ * `followsVariant` with its variant's target. Display targets that link to
  * nothing are returned as `unchecked`.
  */
 export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: UncheckedVersion[] } {
@@ -158,6 +181,12 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
 
   const unchecked: UncheckedVersion[] = [];
   const linked = new Set<string>();
+  const ids = new Set(targets.map((t) => t.id));
+  for (const t of targets) {
+    if (t.follows === undefined || !ids.has(t.follows)) continue;
+    union(t.follows, t.id);
+    linked.add(t.follows);
+  }
   for (const t of targets) {
     if (t.kind !== 'display') continue;
     if (t.sameVariantArtifactId !== undefined) {

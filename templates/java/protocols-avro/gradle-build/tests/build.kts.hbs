@@ -1,0 +1,21 @@
+// Apache Avro: every build generates Java classes from the .avsc schemas of src/test/avro into
+// target/generated-test-sources/avro with the Avro compiler (as the schema goal of avro-maven-plugin).
+val generateAvroJava = tasks.register("generateAvroJava") {
+    description = "Generates Java classes from the Avro schemas of src/test/avro."
+    val schemas = layout.projectDirectory.dir("src/test/avro")
+    val output = layout.buildDirectory.dir("generated-test-sources/avro")
+    inputs.dir(schemas)
+    inputs.property("avroVersion", "{{lookup versions "avro.version"}}")
+    outputs.dir(output)
+    doLast {
+        val destination = output.get().asFile
+        destination.deleteRecursively()
+        val parser = org.apache.avro.Schema.Parser()
+        schemas.asFileTree.matching { include("**/*.avsc") }.files.sorted().forEach { schema ->
+            val compiler = org.apache.avro.compiler.specific.SpecificCompiler(parser.parse(schema))
+            compiler.setStringType(org.apache.avro.generic.GenericData.StringType.String)
+            compiler.compileToDestination(schema, destination)
+        }
+    }
+}
+sourceSets["test"].java.srcDir(generateAvroJava)

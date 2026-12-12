@@ -6,3 +6,9 @@ configure<PmdExtension> {
     ruleSets = listOf()
     isConsoleOutput = true
 }
+{{#if has.generatedCode}}
+// The classes generated from the Protobuf and Avro schemas (in target/) are not checked either.
+tasks.withType<Pmd>().configureEach {
+    exclude { it.file.startsWith(layout.buildDirectory.get().asFile) }
+}
+{{/if}}

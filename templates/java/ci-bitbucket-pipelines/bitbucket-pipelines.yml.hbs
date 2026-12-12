@@ -130,7 +130,7 @@ definitions:
           - "**/target/gatling/**"
           - "**/target/zap/**"
           - "**/target/surefire-reports/**"
-          - target/dependency-check-report.*
+          - target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.*
 {{/if}}
 
 pipelines:

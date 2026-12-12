@@ -55,12 +55,6 @@ constraints:
       uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому він не пропонується разом зі Spring чи Guice; використовуйте PicoContainer або Cucumber зі Spring чи Guice.
     fixStep: config
     alternatives: [cucumber]
-  - type: conflictsWith
-    options: [gradle]
-    reason:
-      en: "The Serenity BDD report is built by serenity-maven-plugin; the Gradle build of Serenity is planned for plan 6b."
-      uk: "Звіт Serenity BDD будує serenity-maven-plugin; збірку Serenity на Gradle заплановано в плані 6b."
-    fixStep: buildtool
 autoInclude:
   - option: picocontainer
     unlessSelected: [spring-di, guice]
@@ -69,6 +63,12 @@ module: root
 versions:
   - label: current
     version: 5.4.2
+    gradlePlugins:
+      - id: net.serenity-bdd.serenity-gradle-plugin
+        version: 5.4.2
+        applyTo: tests
+        # The plugin brings serenity-core onto the build classpath for the report: it keeps the Serenity version.
+        followsVariant: true
     requiresAnyOf: [junit6]
     artifacts:
       # The Cucumber line Serenity 5.4.2 is built on (its serenity-cucumber brings cucumber-core 8.0.4): the BOM
@@ -111,6 +111,8 @@ templates:
   - bdd-serenity
 verifiedAt: "2026-12-05"
 sourceUrls:
+  - https://plugins.gradle.org/m2/net/serenity-bdd/serenity-gradle-plugin/net.serenity-bdd.serenity-gradle-plugin.gradle.plugin/maven-metadata.xml
+  - https://github.com/serenity-bdd/serenity-gradle-plugin
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-junit5/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-cucumber/maven-metadata.xml

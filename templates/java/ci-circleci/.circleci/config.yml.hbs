@@ -184,7 +184,7 @@ jobs:
             for dir in $(find . -type d -path '*/target/*' \( -name a11y -o -name visual -o -name gatling -o -name zap \) -prune); do
               mkdir -p ~/nonfunctional-reports/"$dir" && cp -r "$dir"/. ~/nonfunctional-reports/"$dir"/
             done
-            cp target/dependency-check-report.* ~/nonfunctional-reports/ 2>/dev/null || true
+            cp target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.* ~/nonfunctional-reports/ 2>/dev/null || true
       - store_artifacts:
           path: ~/nonfunctional-reports
           destination: nonfunctional-reports

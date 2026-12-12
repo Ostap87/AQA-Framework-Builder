@@ -793,7 +793,7 @@ test("the Catalog panel tells what's new, and importing an older export says how
   const whatsNew = catalog.getByText(/^What's new in catalog \d+(\.\d+)+ \(\d{4}-\d{2}-\d{2}\)$/);
   await whatsNew.click();
   await expect(catalog.locator('details')).toHaveAttribute('open', '');
-  await expect(catalog.locator('details dt').first()).toBeVisible();
+  await expect(catalog.locator('details')).toContainText(/New options|Changed options|No options, steps or presets changed in this release\./);
 
   const older = { ...(JSON.parse(exported.bytes.toString('utf8')) as object), catalogVersion: '2026.12.19' };
   await page.locator('input[type="file"]').setInputFiles({
@@ -836,30 +836,24 @@ test('learning mode explains each step and opens the option details, survives a 
   await expect(page.locator('details.card-details[open]')).toHaveCount(0);
 });
 
-test('the Build tool step: Maven by default; Gradle disables the options it does not support yet and builds a ZIP with the Gradle Wrapper, byte-identical to the CLI', async ({ page }) => {
+test('the Build tool step: Maven by default; Gradle keeps every option (plan 6b) and builds a ZIP with the Gradle Wrapper, byte-identical to the CLI', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Build tool').click();
   await expect(stepHeading(page)).toHaveText('Build tool');
   await expect(page.locator('main')).toContainText('Maven Wrapper (pom.xml, mvnw)');
   await expect(page.getByRole('radio', { name: /Gradle \(Kotlin DSL\)/ })).not.toBeChecked();
 
-  // Gatling, ticked with Maven, stays ticked when Gradle is chosen, says why, and blocks the build until it is unticked.
-  const card = (name: string) => page.locator('main .cards .card', { has: page.locator('.card-name', { hasText: name }) });
+  // Gatling, ticked with Maven, stays ticked and enabled when Gradle is chosen; the Gradle build applies its plugin.
   await navButton(page, 'Non-functional testing').click();
   await page.locator('label.card-label', { hasText: 'Gatling' }).click();
   await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeChecked();
   await navButton(page, 'Build tool').click();
   await chooseOption(page, 'Gradle');
   await navButton(page, 'Non-functional testing').click();
-  await expect(card('Gatling')).toContainText('Gatling Gradle plugin is planned for plan 6b');
-  await navButton(page, 'Project').click();
-  await expect(page.getByRole('region', { name: /^Fix before building/ })).toContainText('Gatling');
-  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'true');
-  await navButton(page, 'Non-functional testing').click();
-  await page.locator('label.card-label', { hasText: 'Gatling' }).click();
-  await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /Gatling/ })).toBeEnabled();
   await navButton(page, 'Code quality').click();
-  await expect(page.getByRole('checkbox', { name: /SonarQube Server/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /SonarQube Server/ })).toBeEnabled();
   await expect(page.getByRole('checkbox', { name: /Spotless/ })).toBeChecked();
 
   await navButton(page, 'Project').click();
@@ -874,4 +868,5 @@ test('the Build tool step: Maven by default; Gradle disables the options it does
   }
   expect(names).not.toContain('pom.xml');
   expect(zipTexts(uiBytes, 'README.md')).toContain('./gradlew test -Psmoke -Denv=dev');
+  expect(zipTexts(uiBytes, 'gradle/libs.versions.toml')).toContain('io.gatling.gradle');
 });

@@ -1,0 +1,70 @@
+{
+  "project": {
+    "name": "Gradle Patterns Screenplay Serenity Quality Java17",
+    "artifactId": "gradle-patterns-screenplay-serenity-quality-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.screenplayquality",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Serenity BDD Screenplay with Object Mother, AGENTS.md and the full quality gate on Java 17 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "serenity"
+    ],
+    "web": [
+      "selenium",
+      "webdrivermanager"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "quality": [
+      "spotless",
+      "checkstyle",
+      "pmd",
+      "spotbugs",
+      "renovate"
+    ],
+    "patterns": [
+      "screenplay",
+      "object-mother",
+      "agents-md"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25,
+    "fullRunExceedsSmoke": true,
+    "verify": true
+  }
+}

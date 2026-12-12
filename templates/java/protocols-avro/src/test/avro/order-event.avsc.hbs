@@ -2,7 +2,7 @@
   "type": "record",
   "name": "OrderEvent",
   "namespace": "{{project.basePackage}}.generated.avro",
-  "doc": "An example event schema: avro-maven-plugin generates the OrderEvent class from it at build time.",
+  "doc": "An example event schema: {{#if has.gradle}}the Avro compiler of the Gradle build{{else}}avro-maven-plugin{{/if}} generates the OrderEvent class from it at build time.",
   "fields": [
     {"name": "orderId", "type": "string"},
     {"name": "quantity", "type": "int"},

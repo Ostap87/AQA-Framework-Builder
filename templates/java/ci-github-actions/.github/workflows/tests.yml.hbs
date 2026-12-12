@@ -125,7 +125,11 @@ jobs:
 {{#if has.xray}}
 
       # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
+{{#if has.gradle}}
+      # and imported one by one through the Xray Cloud REST API (one test execution per report).
+{{else}}
       # and imported with the Xray Maven plugin (run by its coordinates, so it is not part of the project's build).
+{{/if}}
       - name: Import the results into Xray
         if: always() && env.XRAY_CLIENT_ID != ''
         run: |
@@ -133,9 +137,19 @@ jobs:
           find . -path '*/target/xray-reports/*.xml' -not -path './target/xray-upload/*' | while read -r report; do
             cp "$report" "target/xray-upload/$(echo "${report#./}" | tr '/' '_')"
           done
+{{#if has.gradle}}
+          token=$(jq -n --arg id "$XRAY_CLIENT_ID" --arg secret "$XRAY_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate | tr -d '"')
+          for report in target/xray-upload/*.xml; do
+            curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary "@$report" \
+              "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+            echo
+          done
+{{else}}
           ./mvnw -B -N app.getxray:xray-maven-plugin:0.11.3:import-results -Dxray.cloud=true \
             -Dxray.clientId="$XRAY_CLIENT_ID" -Dxray.clientSecret="$XRAY_CLIENT_SECRET" \
             -Dxray.projectKey="$XRAY_PROJECT_KEY" -Dxray.reportFormat=junit -Dxray.reportFile=target/xray-upload
+{{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
 
@@ -332,7 +346,7 @@ jobs:
             **/target/gatling/
             **/target/zap/
             **/target/surefire-reports/
-            target/dependency-check-report.*
+            target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.*
           if-no-files-found: ignore
 {{/if}}
 {{/cmd}}

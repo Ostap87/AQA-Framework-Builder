@@ -240,7 +240,7 @@ pipeline {
       }
       post {
         always {
-          archiveArtifacts artifacts: '**/target/a11y/**, **/target/visual/**, **/target/gatling/**, **/target/zap/**, target/dependency-check-report.*', allowEmptyArchive: true
+          archiveArtifacts artifacts: '**/target/a11y/**, **/target/visual/**, **/target/gatling/**, **/target/zap/**, target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.*', allowEmptyArchive: true
 {{#if has.browserMatrix}}
           cleanWs()
 {{/if}}

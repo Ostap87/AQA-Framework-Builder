@@ -49,18 +49,15 @@ license:
   note:
     en: The engine and the Java DSL are Apache-2.0; the HTML report module gatling-charts-highcharts uses the Gatling Highcharts licence (free to use, not to modify).
     uk: Рушій і Java DSL мають ліцензію Apache-2.0; модуль HTML-звіту gatling-charts-highcharts — ліцензію Gatling Highcharts (безкоштовне використання без права змінювати).
-constraints:
-  - type: conflictsWith
-    options: [gradle]
-    reason:
-      en: "The load tests run through gatling-maven-plugin; the Gatling Gradle plugin is planned for plan 6b."
-      uk: "Навантажувальні тести запускає gatling-maven-plugin; плагін Gatling для Gradle заплановано в плані 6b."
-    fixStep: buildtool
 depth: full
 module: tests-nonfunctional
 versions:
   - label: current
     version: 3.16.1
+    gradlePlugins:
+      - id: io.gatling.gradle
+        version: 3.16.1
+        applyTo: tests
     artifacts:
       - groupId: io.gatling.highcharts
         artifactId: gatling-charts-highcharts
@@ -92,6 +89,8 @@ templates:
   - nf-gatling
 verifiedAt: "2026-12-09"
 sourceUrls:
+  - https://plugins.gradle.org/m2/io/gatling/gradle/io.gatling.gradle.gradle.plugin/maven-metadata.xml
+  - https://docs.gatling.io/reference/integrations/build-tools/gradle-plugin/
   - https://repo1.maven.org/maven2/io/gatling/highcharts/gatling-charts-highcharts/maven-metadata.xml
   - https://repo1.maven.org/maven2/io/gatling/gatling-maven-plugin/maven-metadata.xml
   - https://docs.gatling.io/reference/integrations/build-tools/maven-plugin/
