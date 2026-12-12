@@ -1,0 +1,257 @@
+import { decompressFromEncodedURIComponent } from 'lz-string';
+import { describe, expect, it } from 'vitest';
+import { validateSelection } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { bundledCatalogFor, bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { uiMessage } from '../../src/i18n/ui.ts';
+import { catalogForSelection, withCatalogLanguage } from '../../src/model/languages.ts';
+import { LANGUAGES_KEY, loadLanguageState, loadState, save, STORAGE_KEY } from '../../src/model/persist.ts';
+import { sanitize } from '../../src/model/sanitize.ts';
+import { openShareLink } from '../../src/model/share-open.ts';
+import { fromShareHash, toShareHash } from '../../src/model/share.ts';
+import {
+  createReducer,
+  differsFromDefaults,
+  initialState,
+  supportedStructures,
+  switchLanguage,
+} from '../../src/model/state.ts';
+import type { AppState } from '../../src/model/state.ts';
+import { exportJson, importJson } from '../../src/model/transfer.ts';
+
+const java = bundledCatalogFor('java')!;
+const ts = bundledCatalogFor('typescript')!;
+
+function fakeStorage(initial: Record<string, string> = {}): Storage {
+  const m = new Map(Object.entries(initial));
+  return {
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+
+/** Every chosen id is an option of `catalog` under the step it is chosen in. */
+function onlyIdsOf(catalog: Catalog, selection: Selection): void {
+  for (const [stepId, ids] of Object.entries(selection.choices)) {
+    expect(catalog.steps.some((s) => s.id === stepId), `${catalog.language} step ${stepId}`).toBe(true);
+    for (const id of ids) {
+      expect(
+        catalog.options.some((o) => o.id === id && o.step === stepId),
+        `${catalog.language} option ${stepId}/${id}`,
+      ).toBe(true);
+    }
+  }
+}
+
+/** A Java state the user has changed: another runner, extra options, a renamed module. */
+function changedJavaState(): AppState {
+  const reduce = createReducer(java);
+  let state: AppState = { ...initialState(java), lang: 'en', stepIndex: 5 };
+  state = reduce(state, { type: 'toggleOption', stepId: 'logging', optionId: java.options.find((o) => o.step === 'logging')!.id });
+  state = reduce(state, { type: 'setProjectField', field: 'name', value: 'Shop Checks' });
+  state = reduce(state, { type: 'setStructure', structure: 'multi' });
+  return state;
+}
+
+describe('bundled languages', () => {
+  it('offers Java first, then TypeScript, and the two catalogs share no step-option pair by accident', () => {
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript']);
+    expect(ts.structures).toEqual(['single']);
+    expect(supportedStructures(java)).toEqual(['single', 'multi']);
+    expect(supportedStructures(ts)).toEqual(['single']);
+  });
+});
+
+describe('initial state per language', () => {
+  it('Java defaults carry no `language` key (the shape every older selection has)', () => {
+    const state = initialState(java);
+    expect('language' in state.selection).toBe(false);
+    onlyIdsOf(java, state.selection);
+    expect(validateSelection(java, state.selection)).toEqual([]);
+  });
+
+  it('TypeScript defaults carry `language: typescript`, are single-module and valid', () => {
+    const state = initialState(ts);
+    expect(state.selection.language).toBe('typescript');
+    // web and API tools are both defaults, yet TypeScript supports no multi-module project (R-T5).
+    expect(state.selection.structure).toBe('single');
+    onlyIdsOf(ts, state.selection);
+    expect(validateSelection(ts, state.selection)).toEqual([]);
+  });
+
+  it('the reducer never sets a structure the language does not support', () => {
+    const state = initialState(ts);
+    expect(createReducer(ts)(state, { type: 'setStructure', structure: 'multi' })).toBe(state);
+  });
+});
+
+describe('switching the language (Review Focus 3: never mixed ids)', () => {
+  it('a changed Java selection differs from the Java defaults; the defaults do not', () => {
+    expect(differsFromDefaults(java, initialState(java).selection)).toBe(false);
+    expect(differsFromDefaults(ts, initialState(ts).selection)).toBe(false);
+    expect(differsFromDefaults(java, changedJavaState().selection)).toBe(true);
+    // Project fields alone do not count: a switch keeps them.
+    const renamed = createReducer(java)(initialState(java), { type: 'setProjectField', field: 'name', value: 'X' });
+    expect(differsFromDefaults(java, renamed.selection)).toBe(false);
+  });
+
+  it('Java to TypeScript (nothing saved): TypeScript defaults, the project fields kept, only TypeScript ids', () => {
+    const from = changedJavaState();
+    const to = switchLanguage(ts, from, null);
+    expect(to.selection.language).toBe('typescript');
+    expect(to.selection.structure).toBe('single');
+    expect(to.selection.moduleRenames).toBeUndefined();
+    expect(to.selection.project).toEqual(from.selection.project);
+    expect(to.selection.project).not.toBe(from.selection.project);
+    expect(to.selection.choices).toEqual(initialState(ts).selection.choices);
+    expect(to.lang).toBe('en');
+    expect(to.stepIndex).toBe(0);
+    onlyIdsOf(ts, to.selection);
+    expect(validateSelection(ts, to.selection)).toEqual([]);
+  });
+
+  it('TypeScript back to Java restores the saved Java state, with only Java ids and no `language`', () => {
+    const javaState = changedJavaState();
+    const tsState = switchLanguage(ts, javaState, null);
+    const back = switchLanguage(java, tsState, javaState);
+    expect(back.selection).toEqual(javaState.selection);
+    expect('language' in back.selection).toBe(false);
+    expect(back.stepIndex).toBe(0);
+    onlyIdsOf(java, back.selection);
+  });
+
+  it('a selection with ids of both catalogs keeps only the ids of the catalog it is read against', () => {
+    const javaIds = initialState(java).selection.choices;
+    const tsIds = initialState(ts).selection.choices;
+    const mixed: Selection = {
+      language: 'typescript',
+      project: initialState(ts).selection.project,
+      structure: 'single',
+      choices: { ...javaIds, ...Object.fromEntries(Object.entries(tsIds).map(([s, ids]) => [s, [...ids, ...(javaIds[s] ?? [])]])) },
+    };
+    const forTs = sanitize(ts, mixed);
+    onlyIdsOf(ts, forTs.selection);
+    expect(forTs.selection.language).toBe('typescript');
+    expect(forTs.dropped.length).toBeGreaterThan(0);
+    const forJava = sanitize(java, { ...mixed, language: undefined } as Selection);
+    onlyIdsOf(java, forJava.selection);
+    expect('language' in forJava.selection).toBe(false);
+  });
+
+  it('a TypeScript selection with structure multi (hand-edited) is read as single, reported as dropped', () => {
+    const result = sanitize(ts, { ...initialState(ts).selection, structure: 'multi' });
+    expect(result.selection.structure).toBe('single');
+    expect(result.dropped).toEqual(['structure']);
+  });
+});
+
+describe('catalogForSelection', () => {
+  it('absent language is Java; typescript is TypeScript; anything else is an error', () => {
+    const pick = (raw: unknown) => {
+      const r = catalogForSelection(bundledCatalogs, raw);
+      return r.ok ? r.catalog.language : r.error;
+    };
+    expect(pick({ project: {}, choices: {} })).toBe('java');
+    expect(pick({ language: 'typescript' })).toBe('typescript');
+    expect(pick({ language: 'python' })).toEqual(uiMessage('error.language.unsupported'));
+    expect(pick({ language: 7 })).toEqual(uiMessage('error.language.unsupported'));
+    // A one-language app (tests, a single catalog) has no TypeScript.
+    expect(catalogForSelection(java, { language: 'typescript' }).ok).toBe(false);
+  });
+
+  it('withCatalogLanguage sets the key only for a non-Java catalog', () => {
+    const s = initialState(java).selection;
+    expect(withCatalogLanguage(ts, s).language).toBe('typescript');
+    expect('language' in withCatalogLanguage(java, { ...s, language: 'typescript' })).toBe(false);
+  });
+});
+
+describe('persistence per language (Review Focus 1)', () => {
+  it('state saved before plan 7a (no language, no per-language map) loads as Java with nothing dropped', () => {
+    const old = { ...initialState(java), lang: 'en', stepIndex: 3 };
+    const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(old) });
+    const loaded = loadState(bundledCatalogs, storage, 'uk');
+    expect(loaded?.dropped).toEqual([]);
+    expect(loaded?.state).toEqual(old);
+    expect('language' in loaded!.state.selection).toBe(false);
+  });
+
+  it('keeps one state per language plus the current one', () => {
+    const storage = fakeStorage();
+    const javaState = changedJavaState();
+    save(javaState, storage);
+    const tsState = switchLanguage(ts, javaState, loadLanguageState(ts, storage));
+    save(tsState, storage);
+
+    const current = loadState(bundledCatalogs, storage);
+    expect(current?.state.selection.language).toBe('typescript');
+    expect(current?.state).toEqual(tsState);
+    const map = JSON.parse(storage.getItem(LANGUAGES_KEY)!) as Record<string, AppState>;
+    expect(Object.keys(map).sort()).toEqual(['java', 'typescript']);
+    expect(loadLanguageState(java, storage)).toEqual(javaState);
+    expect(loadLanguageState(ts, storage)).toEqual(tsState);
+  });
+
+  it('a stored state of a language the app does not offer counts as nothing stored', () => {
+    const state = { ...initialState(ts), selection: { ...initialState(ts).selection, language: 'python' } };
+    const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(state) });
+    expect(loadState(bundledCatalogs, storage)).toBeNull();
+    // A one-language (Java) app does not read a TypeScript state as Java.
+    const tsStorage = fakeStorage({ [STORAGE_KEY]: JSON.stringify(initialState(ts)) });
+    expect(loadState(java, tsStorage)).toBeNull();
+  });
+
+  it('a per-language entry holding another language is ignored', () => {
+    const storage = fakeStorage({ [LANGUAGES_KEY]: JSON.stringify({ typescript: initialState(java) }) });
+    expect(loadLanguageState(ts, storage)).toBeNull();
+    expect(loadLanguageState(java, fakeStorage({ [LANGUAGES_KEY]: '{oops' }))).toBeNull();
+  });
+});
+
+describe('share links and export/import carry the language only for non-Java (R-T2)', () => {
+  it('a Java link has no language and opens Java, exactly as before plan 7a', () => {
+    const selection = changedJavaState().selection;
+    const hash = toShareHash(selection);
+    expect(decompressFromEncodedURIComponent(hash.slice('#cfg='.length))).not.toContain('language');
+    expect(fromShareHash(hash, bundledCatalogs)).toEqual({ ok: true, selection, dropped: [] });
+  });
+
+  it('a TypeScript link round-trips with its language', () => {
+    const selection = initialState(ts).selection;
+    const hash = toShareHash(selection);
+    expect(decompressFromEncodedURIComponent(hash.slice('#cfg='.length))).toContain('"language":"typescript"');
+    expect(fromShareHash(hash, bundledCatalogs)).toEqual({ ok: true, selection, dropped: [] });
+    // A Java-only app cannot open it (and does not read it as Java).
+    expect(fromShareHash(hash, java)).toEqual({ ok: false, error: uiMessage('error.language.unsupported') });
+  });
+
+  it('opening a TypeScript link in a Java wizard switches to TypeScript on the Project step; the Java state can come back', () => {
+    const javaState = changedJavaState();
+    const opened = openShareLink(bundledCatalogs, javaState, toShareHash(initialState(ts).selection), true);
+    expect(opened.ok).toBe(true);
+    if (!opened.ok) return;
+    expect(opened.state.selection.language).toBe('typescript');
+    expect(opened.state.stepIndex).toBe(ts.steps.length);
+    onlyIdsOf(ts, opened.state.selection);
+    expect(opened.previous).toEqual(javaState);
+  });
+
+  it('the export envelope carries `language` only for TypeScript; import round-trips both', () => {
+    const javaSelection = changedJavaState().selection;
+    const javaText = exportJson(javaSelection, java.catalogVersion);
+    expect(javaText).not.toContain('"language"');
+    expect(importJson(javaText, bundledCatalogs)).toEqual({ ok: true, selection: javaSelection, dropped: [] });
+
+    const tsSelection = initialState(ts).selection;
+    const tsText = exportJson(tsSelection, ts.catalogVersion);
+    expect((JSON.parse(tsText) as { selection: Selection }).selection.language).toBe('typescript');
+    expect(importJson(tsText, bundledCatalogs)).toEqual({ ok: true, selection: tsSelection, dropped: [] });
+    expect(importJson(tsText, java)).toEqual({ ok: false, error: uiMessage('error.language.unsupported') });
+  });
+});

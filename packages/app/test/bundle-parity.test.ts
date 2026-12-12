@@ -1,15 +1,31 @@
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import type { Language } from '@fb/engine';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
-import { bundledCatalog } from '../src/data/catalog-bundle.ts';
-import { bundledTemplates } from '../src/data/template-bundle.ts';
+import { bundledCatalog, bundledCatalogFor, bundledCatalogs } from '../src/data/catalog-bundle.ts';
+import { bundledLanguages, bundledTemplates, bundledTemplatesFor } from '../src/data/template-bundle.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
+/** Every language folder under catalog/ (plan 7a: java, typescript). */
+const LANGUAGES = readdirSync(join(ROOT, 'catalog'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name as Language)
+  .sort();
 
 describe('bundled catalog', () => {
   it('deep-equals the catalog loaded from disk', async () => {
     const fromDisk = await loadCatalogFromDir(join(ROOT, 'catalog', 'java'));
     expect(bundledCatalog).toEqual(fromDisk);
+  });
+
+  it('bundles every language catalog, each deep-equal to the disk one, Java first then by catalog order', async () => {
+    expect(LANGUAGES).toEqual(['java', 'typescript']);
+    for (const language of LANGUAGES) {
+      expect(bundledCatalogFor(language), language).toEqual(await loadCatalogFromDir(join(ROOT, 'catalog', language)));
+    }
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript']);
+    expect(bundledCatalogFor('java')).toBe(bundledCatalog);
   });
 });
 
@@ -36,5 +52,24 @@ describe('bundled templates', () => {
   it('includes dotfiles', () => {
     expect(bundledTemplates.list('core')).toContain('core/.editorconfig');
     expect(bundledTemplates.list('core')).toContain('core/.gitignore.hbs');
+  });
+
+  it('bundles the templates of every language with the same paths and contents as the disk source', () => {
+    for (const language of LANGUAGES) {
+      const disk = fsTemplateSource(join(ROOT, 'templates', language));
+      const bundled = bundledTemplatesFor(language);
+      expect(bundled.list(''), language).toEqual(disk.list(''));
+      for (const path of disk.list('')) expect(bundled.read(path), `${language}: ${path}`).toBe(disk.read(path));
+    }
+    expect(bundledTemplatesFor('java')).toBe(bundledTemplates);
+    expect(bundledTemplatesFor('typescript').list('core')).toContain('core/.env.{{env}}.hbs');
+  });
+
+  it('pairs each bundled catalog with its templates, in the catalog order', () => {
+    expect([...bundledLanguages.keys()]).toEqual(['java', 'typescript']);
+    for (const [language, bundle] of bundledLanguages) {
+      expect(bundle.catalog).toBe(bundledCatalogFor(language));
+      expect(bundle.templates).toBe(bundledTemplatesFor(language));
+    }
   });
 });

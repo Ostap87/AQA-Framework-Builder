@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { evaluate, validateSelection } from '@fb/engine';
-import type { Catalog, I18n, Lang, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
-import { bundledCatalog } from './data/catalog-bundle.ts';
+import { evaluate, selectionLanguage, validateSelection } from '@fb/engine';
+import type { Catalog, I18n, Lang, Language, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
+import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
-import { loadLearning, loadState, save, saveLearning } from './model/persist.ts';
+import { catalogOf } from './model/languages.ts';
+import { loadLanguageState, loadLearning, loadState, save, saveLearning } from './model/persist.ts';
 import { resolution } from './model/resolution.ts';
 import type { CatalogUpdate } from './model/catalog-update.ts';
 import { openShareLink } from './model/share-open.ts';
-import { choosePreset, createReducer, initialState } from './model/state.ts';
+import { choosePreset, createReducer, differsFromDefaults, initialState, switchLanguage } from './model/state.ts';
 import { isoDay, TodayContext } from './model/today.ts';
 import type { AppState } from './model/state.ts';
 import { DomainPanel } from './components/DomainPanel.tsx';
+import { LanguageConfirm, LanguagePicker } from './components/LanguagePicker.tsx';
 import { Layout } from './components/Layout.tsx';
 import { LangSwitch } from './components/LangSwitch.tsx';
 import { LearningToggle } from './components/LearningToggle.tsx';
@@ -34,19 +36,20 @@ function browserLang(): Lang {
 const SHARE_PREFIX = '#cfg=';
 
 /**
- * Saved progress if there is any, otherwise defaults. The saved language wins; the browser language
- * is used when nothing (or no valid language) is saved. A `#cfg=` share link takes precedence over the
- * saved selection and opens on the Project step; the saved state it replaced is returned as `previous`
- * (so it can be restored), and the hash itself is removed after mount.
+ * Saved progress if there is any, otherwise defaults (of the first catalog: Java). The saved language wins; the browser
+ * language is used when nothing (or no valid language) is saved. The saved selection's programming language picks the
+ * catalog (absent: Java). A `#cfg=` share link takes precedence over the saved selection and opens on the Project step,
+ * in the link's programming language; the saved state it replaced is returned as `previous` (so it can be restored),
+ * and the hash itself is removed after mount.
  */
-function boot(catalog: Catalog): { state: AppState; notice: NoticeData | null; previous: AppState | null } {
+function boot(catalogs: readonly Catalog[]): { state: AppState; notice: NoticeData | null; previous: AppState | null } {
   const lang = browserLang();
-  const loaded = loadState(catalog, undefined, lang);
-  const base = loaded?.state ?? { ...initialState(catalog), lang };
+  const loaded = loadState(catalogs, undefined, lang);
+  const base = loaded?.state ?? { ...initialState(catalogs[0]!), lang };
   const storedDropped = loaded?.dropped ?? [];
   const hash = globalThis.location?.hash ?? '';
   if (hash.startsWith(SHARE_PREFIX)) {
-    const opened = openShareLink(catalog, base, hash, loaded !== null);
+    const opened = openShareLink(catalogs, base, hash, loaded !== null);
     if (opened.ok) {
       return {
         state: opened.state,
@@ -98,15 +101,40 @@ function noticeMessage(lang: Lang, notice: NoticeData): string {
   return parts.filter((p) => p !== '').join(' ');
 }
 
+export interface AppProps {
+  /** A single catalog (tests): the wizard offers only its language and shows no language picker. */
+  catalog?: Catalog;
+  /** Every catalog the wizard offers, in the picker's order (default: every bundled catalog, Java first). */
+  catalogs?: readonly Catalog[];
+  today?: string;
+}
+
 /**
  * `today` (`YYYY-MM-DD`) dates the freshness badges; it defaults to the browser's local date and is a prop so tests
- * can fix it.
+ * can fix it. The catalog follows the selection's programming language (plan 7a): `selection.language`, absent = Java.
  */
-export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; today?: string }) {
+export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const [day] = useState(() => today ?? isoDay(new Date()));
-  const reducer = useMemo(() => createReducer(catalog), [catalog]);
-  const [initial] = useState(() => boot(catalog));
+  const [catalogs] = useState<readonly Catalog[]>(() => given ?? (single !== undefined ? [single] : bundledCatalogs));
+  // Each action runs against the catalog of the state's language; a state of another language (a switch, an import, a
+  // share link) brings its own catalog along, and the step index is kept inside that catalog's steps.
+  const reducer = useMemo(
+    () => (current: AppState, action: Parameters<ReturnType<typeof createReducer>>[1]): AppState => {
+      const next = createReducer(catalogOf(catalogs, current.selection))(current, action);
+      if (selectionLanguage(next.selection) === selectionLanguage(current.selection)) return next;
+      const target = catalogOf(catalogs, next.selection);
+      return next.stepIndex > target.steps.length ? { ...next, stepIndex: 0 } : next;
+    },
+    [catalogs],
+  );
+  const [initial] = useState(() => boot(catalogs));
   const [state, dispatch] = useReducer(reducer, initial.state);
+  const catalog = catalogOf(catalogs, state.selection);
+  const language = catalog.language;
+  // A language chosen in the picker while the selection differs from its defaults: the switch waits for confirmation.
+  const [pendingLanguage, setPendingLanguage] = useState<Language | null>(null);
+  // After a confirmed switch the dialog is gone: focus goes to the heading of the new language's first step.
+  const focusAfterSwitch = useRef(false);
   const [notice, setNoticeData] = useState(initial.notice);
   // The state a share link replaced; the share notice offers to restore it. Kept in memory only.
   const [previous, setPrevious] = useState(initial.previous);
@@ -149,7 +177,7 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
   useEffect(() => {
     const onHashChange = () => {
       if (!location.hash.startsWith(SHARE_PREFIX)) return;
-      const opened = openShareLink(catalog, latestState.current, location.hash, true);
+      const opened = openShareLink(catalogs, latestState.current, location.hash, true);
       if (opened.ok) {
         dispatch({ type: 'replaceState', state: opened.state });
         setNotice({ lead: 'transfer.sharedLoaded', dropped: opened.dropped }, opened.previous);
@@ -160,10 +188,15 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [catalog]);
+  }, [catalogs]);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+  useEffect(() => {
+    if (!focusAfterSwitch.current) return;
+    focusAfterSwitch.current = false;
+    headingRef.current?.focus();
+  }, [language]);
   // Move focus to the new step's heading on every step change (not on first render).
   useEffect(() => {
     if (shownStep.current === stepIndex) return;
@@ -238,6 +271,22 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
       return preset !== undefined && reason !== undefined ? { domain: preset.title[lang], reason } : undefined;
     };
   }, [catalog, selection.preset, lang]);
+  /** Switches to `next`'s language: its last saved state, else its defaults with the current project fields. */
+  const applyLanguage = (next: Language) => {
+    setPendingLanguage(null);
+    const target = catalogs.find((c) => c.language === next);
+    if (target === undefined || next === language) return;
+    focusAfterSwitch.current = pendingLanguage !== null;
+    dispatch({ type: 'replaceState', state: switchLanguage(target, state, loadLanguageState(target, undefined, lang)) });
+    setNotice({ lead: 'language.switched', detail: target.title ?? { en: target.language, uk: target.language } });
+  };
+  /** The picker's choice: asks first when the current selection differs from its language's defaults. */
+  const chooseLanguage = (next: Language) => {
+    if (next === language) return;
+    if (differsFromDefaults(catalog, selection)) setPendingLanguage(next);
+    else applyLanguage(next);
+  };
+  const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
   const navItems = [
     ...catalog.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
     { id: 'project', title: t('step.project') },
@@ -249,10 +298,15 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
         <Layout
           headerEnd={
             <>
+              <LanguagePicker catalogs={catalogs} language={language} onChoose={chooseLanguage} />
               <TransferBar
+                catalogs={catalogs}
                 catalog={catalog}
                 selection={selection}
-                onReplace={(next) => dispatch({ type: 'replaceSelection', selection: next })}
+                onReplace={(next) => {
+                  setPendingLanguage(null);
+                  dispatch({ type: 'replaceSelection', selection: next });
+                }}
                 onNotice={setNotice}
               />
               <LearningToggle on={learning} onChange={setLearning} />
@@ -261,6 +315,18 @@ export function App({ catalog = bundledCatalog, today }: { catalog?: Catalog; to
           }
           nav={<StepNav items={navItems} current={stepIndex} issues={navIssues} onGo={goTo} />}
         >
+          {pendingCatalog !== undefined && (
+            <LanguageConfirm
+              current={catalog}
+              target={pendingCatalog}
+              onConfirm={() => applyLanguage(pendingCatalog.language)}
+              onCancel={() => {
+                setPendingLanguage(null);
+                // Back to the picker's checked radio, where the choice started.
+                document.querySelector<HTMLInputElement>('.language-picker input:checked')?.focus();
+              }}
+            />
+          )}
           <Notice
             message={notice !== null ? noticeMessage(lang, notice) : null}
             revision={noticeRevision}

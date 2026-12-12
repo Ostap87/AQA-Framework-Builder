@@ -1,6 +1,6 @@
 import { resolve } from '@fb/engine';
 import type { Catalog, ModuleNode, ResolvedProject, Selection, SelectionIssue } from '@fb/engine';
-import { cloneDefaultProject } from './state.ts';
+import { cloneDefaultProject, supportedStructures } from './state.ts';
 
 /** A reason Build is blocked although `validateSelection` reported no issue. */
 export type ResolveProblem =
@@ -37,7 +37,10 @@ export function resolution(catalog: Catalog, selection: Selection, issues: Selec
   const { moduleRenames: _renames, ...withoutRenames } = selection;
   const optionsValid = issues.every((issue) => issue.code === 'PROJECT_INVALID');
   // A known-valid project stands in for the user's, which may be mid-edit.
-  const tree = optionsValid ? attempt(catalog, { ...withoutRenames, structure: 'multi', project: cloneDefaultProject() }) : null;
+  // Only a language with multi-module projects has a module tree to edit (plan 7a: TypeScript is single-module).
+  const multi = supportedStructures(catalog).includes('multi');
+  const tree =
+    optionsValid && multi ? attempt(catalog, { ...withoutRenames, structure: 'multi', project: cloneDefaultProject() }) : null;
   const defaultModules = tree?.ok === true ? tree.value.modules : null;
   if (issues.length > 0) return { resolved: null, defaultModules, problem: null };
 

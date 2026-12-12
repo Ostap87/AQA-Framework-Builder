@@ -1,6 +1,8 @@
-import type { Catalog, I18n } from '@fb/engine';
+import type { I18n } from '@fb/engine';
+import { catalogList, catalogOf } from './languages.ts';
+import type { Catalogs } from './languages.ts';
 import { fromShareHash } from './share.ts';
-import { createReducer } from './state.ts';
+import { canonicalJson, createReducer } from './state.ts';
 import type { AppState } from './state.ts';
 
 export type ShareOpenResult =
@@ -14,24 +16,17 @@ export type ShareOpenResult =
     }
   | { ok: false; error: I18n };
 
-/** JSON with object keys sorted, so two selections compare equal regardless of key order. */
-function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, v: unknown) =>
-    typeof v === 'object' && v !== null && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v,
-  );
-}
-
 /**
  * Applies a `#cfg=` share link to `current`. `current` counts as a previous state only when
- * `hasPrevious` is set (saved progress or an open session, not fresh defaults). Never throws.
+ * `hasPrevious` is set (saved progress or an open session, not fresh defaults). The link's language (absent: Java)
+ * picks the catalog, so a TypeScript link switches a Java wizard to TypeScript (plan 7a). Never throws.
  */
-export function openShareLink(catalog: Catalog, current: AppState, hash: string, hasPrevious: boolean): ShareOpenResult {
-  const shared = fromShareHash(hash, catalog);
+export function openShareLink(catalogs: Catalogs, current: AppState, hash: string, hasPrevious: boolean): ShareOpenResult {
+  const shared = fromShareHash(hash, catalogs);
   if (!shared.ok) return { ok: false, error: shared.error };
+  const catalog = catalogOf(catalogList(catalogs), shared.selection);
   const replaced = createReducer(catalog)(current, { type: 'replaceSelection', selection: shared.selection });
   const state = { ...replaced, stepIndex: catalog.steps.length };
-  const differs = canonical(current.selection) !== canonical(state.selection);
+  const differs = canonicalJson(current.selection) !== canonicalJson(state.selection);
   return { ok: true, state, dropped: shared.dropped, previous: hasPrevious && differs ? current : null };
 }

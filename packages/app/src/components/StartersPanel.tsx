@@ -25,7 +25,9 @@ function choicesKey(structure: Selection['structure'], choices: Selection['choic
 /** The selection a starter produces: its structure and choices, the user's project, no module renames. */
 export function applyStarter(selection: Selection, starter: Starter): Selection {
   const choices = Object.fromEntries(Object.entries(starter.choices).map(([step, ids]) => [step, [...ids]]));
-  return { project: selection.project, structure: starter.structure, choices };
+  const applied: Selection = { project: selection.project, structure: starter.structure, choices };
+  // A starter belongs to the selection's catalog, so its language stays (only non-Java selections carry one).
+  return selection.language === undefined ? applied : { language: selection.language, ...applied };
 }
 
 /** `applyStarter`, then the current domain preset re-applied (plan 3l, R-P4); Generic stays Generic. */

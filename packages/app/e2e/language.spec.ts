@@ -1,0 +1,170 @@
+import { compressToEncodedURIComponent } from 'lz-string';
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import {
+  buildButton,
+  cliZip,
+  download,
+  downloadBytes,
+  exportSelection,
+  nextButton,
+  openApp,
+  STEP_TITLES,
+  stepHeading,
+  stepNav,
+  TS_STEP_TITLES,
+  zipTexts,
+} from './helpers.ts';
+
+/** The programming-language picker in the header (plan 7a). */
+const picker = (page: Page) => page.getByRole('group', { name: 'Programming language' });
+
+/** A Java selection as every version before plan 7a wrote it: no `language` key. */
+const OLD_JAVA_SELECTION = {
+  project: {
+    name: 'Old Java Link',
+    artifactId: 'old-java-link',
+    groupId: 'com.example',
+    basePackage: 'com.example.oldjavalink',
+    version: '0.1.0-SNAPSHOT',
+    description: 'Shared before plan 7a',
+    environments: ['dev', 'stage'],
+    includeExamples: true,
+  },
+  structure: 'single',
+  choices: { build: ['java-21'], runner: ['junit6'] },
+};
+
+async function expectSteps(page: Page, titles: readonly string[]): Promise<void> {
+  await expect(stepNav(page).locator('ol > li .step-title')).toHaveText([...titles, 'Project']);
+}
+
+test('TypeScript: pick the language, step through, choose Allure + ESLint + GitHub Actions, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  // The defaults are unchanged, so the switch needs no confirmation.
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expectSteps(page, TS_STEP_TITLES);
+  await expect(stepHeading(page)).toHaveText(TS_STEP_TITLES[0]!);
+  // No starters or domain presets in the TypeScript catalog: those panels are not shown.
+  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+
+  const choose: Record<string, RegExp> = {
+    Reports: /^Allure Report \(allure-playwright\)/,
+    'Code quality': /^ESLint \+ typescript-eslint/,
+  };
+  for (const title of TS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    const option = choose[title];
+    if (option !== undefined) {
+      await page.locator('label.card-label', { hasText: option }).click();
+      await expect(page.getByRole('checkbox', { name: option })).toBeChecked();
+    }
+    // GitHub Actions is the CI default; it stays chosen.
+    if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  // Single-module only: no structure choice.
+  await expect(page.getByRole('group', { name: 'Project structure' })).toHaveCount(0);
+  await expect(page.locator('.file-tree')).toContainText('package.json');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const zip = await download(page, buildButton(page));
+  expect(zip.suggestedFilename()).toBe('my-test-framework.zip');
+  const uiBytes = await downloadBytes(zip);
+
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as {
+    name: string;
+    scripts: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  expect(pkg.name).toBe('my-test-framework');
+  expect(pkg.devDependencies['@playwright/test']).toBe('1.65.2');
+  expect(pkg.devDependencies['allure-playwright']).toBeDefined();
+  expect(pkg.devDependencies['eslint']).toBeDefined();
+  expect(Object.keys(pkg.scripts)).toEqual(expect.arrayContaining(['lint', 'test:smoke']));
+  const stamp = JSON.parse(zipTexts(uiBytes, '/framework-builder.json')) as { selection: { language?: string } };
+  expect(stamp.selection.language).toBe('typescript');
+  expect(zipTexts(uiBytes, '/.github/workflows/ci.yml')).toContain('npm run test:smoke');
+
+  // The exported selection carries the language; the CLI builds the same bytes from it.
+  const exported = await exportSelection(page);
+  expect((exported.selection as { language?: string }).language).toBe('typescript');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('switching a changed selection asks first; Stay keeps Java, Switch opens TypeScript, Java comes back unchanged', async ({ page }) => {
+  await openApp(page);
+  await stepNav(page).getByRole('button', { name: /^API client/ }).click();
+  await page.locator('label.card-label', { hasText: /^Gson/ }).click();
+  await expect(page.getByRole('checkbox', { name: /^Gson/ })).toBeChecked();
+
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  const dialog = page.getByRole('alertdialog', { name: 'Switch to TypeScript?' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Switch to TypeScript' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Stay with Java' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expectSteps(page, STEP_TITLES);
+
+  // Keyboard: the arrow key moves to TypeScript, Enter confirms.
+  await picker(page).getByRole('radio', { name: 'Java' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expectSteps(page, TS_STEP_TITLES);
+  await expect(stepHeading(page)).toBeFocused();
+
+  // Back to Java (TypeScript is at its defaults: no question); Gson is still chosen; a reload keeps Java.
+  await picker(page).getByText('Java', { exact: true }).click();
+  await expectSteps(page, STEP_TITLES);
+  await stepNav(page).getByRole('button', { name: /^API client/ }).click();
+  await expect(page.getByRole('checkbox', { name: /^Gson/ })).toBeChecked();
+  await page.reload();
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^Gson/ })).toBeChecked();
+});
+
+test('an old Java share link (no language) still opens Java, on the Project step', async ({ page }) => {
+  await page.goto(`./#cfg=${compressToEncodedURIComponent(JSON.stringify(OLD_JAVA_SELECTION))}`);
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expectSteps(page, STEP_TITLES);
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  await expect(page.getByLabel('Project name')).toHaveValue('Old Java Link');
+  const notice = page.locator('.notice-region');
+  await expect(notice).toContainText('The selection from the link was opened.');
+  // Nothing was dropped: the old link is a valid Java selection.
+  await expect(notice).not.toContainText('Skipped');
+});
+
+test('a TypeScript share link opens TypeScript; old stored Java progress (no language) opens Java with no notice', async ({ page }) => {
+  // Progress saved by a version before plan 7a: the state key only, a selection without `language`.
+  await page.addInitScript((selection) => {
+    if (sessionStorage.getItem('seeded') === null) {
+      localStorage.setItem('fb.state.v1', JSON.stringify({ selection, lang: 'en', stepIndex: 2, touched: {}, presetAdded: [] }));
+      sessionStorage.setItem('seeded', '1');
+    }
+  }, OLD_JAVA_SELECTION);
+  await page.goto('./');
+  await expectSteps(page, STEP_TITLES);
+  await expect(stepHeading(page)).toHaveText(STEP_TITLES[2]!);
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+  // No notice: nothing was dropped from the old state.
+  await expect(page.locator('.notice-region')).toHaveText('');
+
+  const tsSelection = { ...OLD_JAVA_SELECTION, language: 'typescript', choices: { build: ['node-22'] } };
+  await page.goto(`./#cfg=${compressToEncodedURIComponent(JSON.stringify(tsSelection))}`);
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expectSteps(page, TS_STEP_TITLES);
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  // The Java state it replaced can be restored.
+  await page.getByRole('button', { name: 'Restore my previous selection' }).click();
+  await expectSteps(page, STEP_TITLES);
+  await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+});

@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolve } from '@fb/engine';
+import { resolve, selectionLanguage } from '@fb/engine';
+import type { Catalog, Language } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
 import { buildZip } from '../src/model/build.ts';
@@ -9,21 +10,33 @@ import { readCombo } from '../../../harness/combo.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const COMBOS = join(ROOT, 'harness', 'combos');
-// Java combos only until the wizard bundles the TypeScript catalog (plan 7a Task 7 adds the ts-*.json combos here).
+// Every harness combo: the Java ones and, since plan 7a, the TypeScript ones (`ts-*.json`, `"language": "typescript"`).
 const combos = readdirSync(COMBOS)
-  .filter((name) => name.endsWith('.json') && readCombo(join(COMBOS, name)).selection.language === undefined)
+  .filter((name) => name.endsWith('.json'))
   .sort();
 
+/** The disk catalog of each language, read once. */
+const diskCatalogs = new Map<Language, Promise<Catalog>>();
+function diskCatalog(language: Language): Promise<Catalog> {
+  let catalog = diskCatalogs.get(language);
+  if (catalog === undefined) diskCatalogs.set(language, (catalog = loadCatalogFromDir(join(ROOT, 'catalog', language))));
+  return catalog;
+}
+
 describe('buildZip', () => {
-  it('has harness combos to compare', () => {
-    expect(combos.length).toBeGreaterThan(0);
+  it('has harness combos to compare, Java and TypeScript', () => {
+    const languages = combos.map((name) => selectionLanguage(readCombo(join(COMBOS, name)).selection));
+    expect(languages.filter((l) => l === 'java').length).toBeGreaterThan(0);
+    expect(languages.filter((l) => l === 'typescript').length).toBeGreaterThan(0);
   });
 
   it.each(combos)('produces the same bytes as the disk sources for %s', async (name) => {
     // Without the harness-only `expect` block: the selection the harness generates from.
     const { selection } = readCombo(join(COMBOS, name));
-    const catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'java'));
-    const templates = fsTemplateSource(join(ROOT, 'templates', 'java'));
+    // The CLI's sources for the selection's language (absent: Java); `buildZip` picks the bundled ones the same way.
+    const language = selectionLanguage(selection);
+    const catalog = await diskCatalog(language);
+    const templates = fsTemplateSource(join(ROOT, 'templates', language));
     const tree = generate(resolve(catalog, selection), templates, { generatorVersion: GENERATOR_VERSION });
     // The recorded selection is the user's, never the harness expectations.
     expect(String(tree.get('framework-builder.json')?.content)).not.toContain('"expect"');

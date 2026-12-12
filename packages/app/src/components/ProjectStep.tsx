@@ -5,7 +5,7 @@ import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, S
 import { LangContext, useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
 import type { Resolution } from '../model/resolution.ts';
-import { hasWebAndApi } from '../model/state.ts';
+import { hasWebAndApi, supportedStructures } from '../model/state.ts';
 import type { Action } from '../model/state.ts';
 import { ComplexityPanel } from './ComplexityPanel.tsx';
 import { FileTreePreview } from './FileTreePreview.tsx';
@@ -66,6 +66,7 @@ export function ProjectStep({
   const blocked = resolved === null;
   const zipName = `${selection.project.artifactId}.zip`;
   const renames = selection.moduleRenames ?? {};
+  const structures = supportedStructures(catalog);
 
   const onBuild = async () => {
     if (blocked || build === 'working') return;
@@ -104,32 +105,35 @@ export function ProjectStep({
         />
       </section>
 
-      <fieldset className="structure">
-        <legend>{t('structure.legend')}</legend>
-        {(['single', 'multi'] as const).map((structure) => (
-          <div className="field-check" key={structure}>
-            <input
-              id={`structure-${structure}`}
-              type="radio"
-              name="structure"
-              value={structure}
-              checked={selection.structure === structure}
-              aria-describedby={`structure-${structure}-hint`}
-              onChange={() => dispatch({ type: 'setStructure', structure })}
-            />
-            <label htmlFor={`structure-${structure}`}>{t(`structure.${structure}`)}</label>
-            <p className="field-hint" id={`structure-${structure}-hint`}>
-              {t(`structure.${structure}Hint`)}
+      {/* A language with one structure (plan 7a: TypeScript is single-module) has nothing to choose here. */}
+      {structures.length > 1 && (
+        <fieldset className="structure">
+          <legend>{t('structure.legend')}</legend>
+          {structures.map((structure) => (
+            <div className="field-check" key={structure}>
+              <input
+                id={`structure-${structure}`}
+                type="radio"
+                name="structure"
+                value={structure}
+                checked={selection.structure === structure}
+                aria-describedby={`structure-${structure}-hint`}
+                onChange={() => dispatch({ type: 'setStructure', structure })}
+              />
+              <label htmlFor={`structure-${structure}`}>{t(`structure.${structure}`)}</label>
+              <p className="field-hint" id={`structure-${structure}-hint`}>
+                {t(`structure.${structure}Hint`)}
+              </p>
+            </div>
+          ))}
+          {hasWebAndApi(selection) && structures.includes('multi') && (
+            <p className="tip">
+              <span aria-hidden="true">💡 </span>
+              {t('structure.recommendMulti')}
             </p>
-          </div>
-        ))}
-        {hasWebAndApi(selection) && (
-          <p className="tip">
-            <span aria-hidden="true">💡 </span>
-            {t('structure.recommendMulti')}
-          </p>
-        )}
-      </fieldset>
+          )}
+        </fieldset>
+      )}
 
       {selection.structure === 'multi' && (
         <section aria-labelledby={MODULES_ID}>

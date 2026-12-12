@@ -1,5 +1,6 @@
 import { applyPreset, defaultSelection, deriveArtifactId, derivePackage } from '@fb/engine';
 import type { Catalog, Lang, OptionId, PresetApplication, ProjectInfo, Selection } from '@fb/engine';
+import { withCatalogLanguage } from './languages.ts';
 
 /**
  * `stepIndex` covers every catalog step (0..steps.length-1) plus a final `'project'` step at
@@ -40,15 +41,69 @@ export function hasWebAndApi(selection: Pick<Selection, 'choices'>): boolean {
   return (selection.choices['web'] ?? []).length > 0 && (selection.choices['api'] ?? []).length > 0;
 }
 
+/** The project structures `catalog` supports (plan 7a `catalog.json` `structures`; absent: both). */
+export function supportedStructures(catalog: Catalog): readonly Selection['structure'][] {
+  return catalog.structures !== undefined && catalog.structures.length > 0 ? catalog.structures : ['single', 'multi'];
+}
+
+/** `wanted` when `catalog` supports it, else the first structure it does support. */
+export function supportedStructure(catalog: Catalog, wanted: Selection['structure']): Selection['structure'] {
+  const structures = supportedStructures(catalog);
+  return structures.includes(wanted) ? wanted : structures[0]!;
+}
+
+/**
+ * The defaults of `catalog`: every default option, multi-module when both a web and an API tool are chosen (if the
+ * language supports it), `language` set for a non-Java catalog.
+ */
 export function initialState(catalog: Catalog): AppState {
   const base = defaultSelection(catalog, cloneDefaultProject());
   return {
-    selection: { ...base, structure: hasWebAndApi(base) ? 'multi' : 'single' },
+    selection: withCatalogLanguage(catalog, {
+      ...base,
+      structure: supportedStructure(catalog, hasWebAndApi(base) ? 'multi' : 'single'),
+    }),
     lang: DEFAULT_LANG,
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },
     presetAdded: [],
   };
+}
+
+/** JSON with object keys sorted, so two values compare equal regardless of key order. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    typeof v === 'object' && v !== null && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/**
+ * Whether `selection` differs from `catalog`'s defaults in what a language switch would leave behind: structure,
+ * choices, module renames and domain preset. Project fields do not count (a switch keeps them).
+ */
+export function differsFromDefaults(catalog: Catalog, selection: Selection): boolean {
+  const pick = (s: Selection) => ({
+    structure: s.structure,
+    choices: Object.fromEntries(Object.entries(s.choices).filter(([, ids]) => ids.length > 0)),
+    moduleRenames: s.moduleRenames ?? {},
+    preset: s.preset ?? null,
+  });
+  return canonicalJson(pick(selection)) !== canonicalJson(pick(initialState(catalog).selection));
+}
+
+/**
+ * The state after switching the wizard to `target`'s language (plan 7a R-T12): the state last used for that language
+ * (`saved`, already sanitized against `target`) when there is one, else `target`'s defaults with the current project
+ * fields. Either way the selection holds only `target` option ids, the UI language stays and the wizard opens on the
+ * first step.
+ */
+export function switchLanguage(target: Catalog, state: AppState, saved: AppState | null): AppState {
+  if (saved !== null) return { ...saved, lang: state.lang, stepIndex: 0 };
+  const fresh = initialState(target);
+  const project: ProjectInfo = { ...state.selection.project, environments: [...state.selection.project.environments] };
+  return { ...fresh, lang: state.lang, touched: { ...state.touched }, selection: { ...fresh.selection, project } };
 }
 
 /** `{ field, value }` pairs that keep each value typed to its field. */
@@ -138,6 +193,8 @@ export function createReducer(catalog: Catalog): (state: AppState, action: Actio
       case 'setProjectField':
         return setProjectField(state, action);
       case 'setStructure':
+        // A structure the language does not support (plan 7a) is never set.
+        if (!supportedStructures(catalog).includes(action.structure)) return state;
         return { ...state, selection: { ...state.selection, structure: action.structure } };
       case 'renameModule':
         return renameModule(state, action.from, action.to);

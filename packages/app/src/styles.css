@@ -228,6 +228,90 @@ a {
   font-weight: 600;
 }
 
+/* Programming-language picker (plan 7a): a radio group shown as a segmented control. */
+.language-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.language-picker legend {
+  float: left;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.language-picker .segmented {
+  display: inline-flex;
+}
+
+.language-picker label {
+  position: relative;
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.language-picker label + label {
+  margin-left: -1px;
+}
+
+.language-picker label:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.language-picker label:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* The radio stays in the accessibility tree and takes the keyboard focus; its label shows the state. */
+.language-picker input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.language-picker label.is-current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.language-picker label:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.language-confirm {
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+  padding: 0.75rem 1rem;
+  margin-bottom: var(--gap);
+}
+
+.language-confirm h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.language-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* Learning mode (plan 5d) */
 .learning-toggle[aria-pressed='true'] {
   background: var(--accent);
