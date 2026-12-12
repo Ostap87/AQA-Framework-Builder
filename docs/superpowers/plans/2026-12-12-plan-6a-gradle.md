@@ -1,11 +1,5 @@
 # Plan 6a: Gradle (Kotlin DSL) build tool Implementation Plan
 
-> **RESUME NOTE (work in progress, remove at the end).** Branch `plan/6a-gradle` (PR base: `main` b52049c, tree =
-> 33a44f1). Tasks 1-6 and the docs are done and pushed; unit 2031/2031, e2e 67/67, Maven identity 0 diffs (before the
-> Dockerfile edit, redo). Running: the full harness (`C:\Dev\harness-6a.log`). Next: run the new
-> `gradle-infra-docker-...` combo and set its smoke min/max; redo the Maven identity diff; add the verification numbers
-> to decisions.md; remove this note; merge origin/main; open the PR (base main); wait for CI; verification comment.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** the Gradle item of `docs/improvements.md`: a build-tool choice, so that the generator can emit a Gradle
@@ -61,5 +55,15 @@ See the "Rulings" section of the research doc; they are copied to `docs/decision
 - [x] Task 4: templates (wrapper, Gradle fragments, README, CI, tutorial, AGENTS.md, ConfigLoader, `.gitignore`).
 - [x] Task 5: harness (Gradle runner, combos) and CI workflow caching.
 - [x] Task 6: app e2e (build-tool step, disabled options).
-- [ ] Task 7: verification (Maven byte-identity, ZIP parity, full harness, `npm test`, typecheck, e2e).
+- [x] Task 7: verification (Maven byte-identity, ZIP parity, full harness, `npm test`, typecheck, e2e).
 - [x] Task 8: docs and PR.
+
+## Verification
+
+- Maven byte-identity: the 165 existing combos generated at `33a44f1` and on this branch: 12469 project files and 165
+  selection files, 0 added, 0 removed, no difference apart from `catalogVersion` 2026.12.22 ? 2026.12.23.
+- Full harness (Windows, JDK 17/21/25, `HARNESS_REQUIRE_ALL=1`, gitleaks): 191 PASS, 0 FAIL, 0 SKIP, no retries;
+  the 192nd combo (`gradle-infra-docker-playwright-server-keycloak-junit6-multi`) run on its own: PASS (the Docker
+  image build runs only on the ubuntu CI job).
+- `npm test`: 88 files, 2033 tests; `npm run typecheck` clean; `npm run catalog:validate` OK (195 options,
+  25 steps, 192 combos); app e2e (msedge) 67/67, including the Gradle ZIP byte-identical to the CLI ZIP.
