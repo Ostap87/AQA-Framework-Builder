@@ -191,6 +191,16 @@ describe('generate with Gradle', () => {
     }
   });
 
+  it('keeps the classes generated from Protobuf and Avro out of the Spotless check, as Maven does (plan 3m)', () => {
+    const exclude = 'targetExclude(fileTree(layout.buildDirectory))';
+    for (const protocols of [['grpc-java', 'protobuf-java'], ['avro']]) {
+      const root = text(treeOf({ protocols, quality: ['spotless'] }, 'multi'), 'build.gradle.kts');
+      expect(root, protocols.join()).toContain(exclude);
+      expect(root.indexOf(exclude), protocols.join()).toBeGreaterThan(root.indexOf('endWithNewline()'));
+    }
+    expect(text(treeOf({ quality: ['spotless'] }), 'build.gradle.kts')).not.toContain('targetExclude');
+  });
+
   it('puts root project code after the plugins and build tools on the build script classpath', () => {
     const build = text(treeOf({ protocols: ['avro'] }), 'build.gradle.kts');
     expect(build).toMatch(/^buildscript \{\n {4}repositories \{\n {8}mavenCentral\(\)\n {4}\}\n {4}dependencies \{\n(?: {8}\/\/.*\n)* {8}classpath\("org\.apache\.avro:avro-compiler:[^"]+"\)\n {4}\}\n\}\n\nplugins \{/);

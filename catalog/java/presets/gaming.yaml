@@ -1,0 +1,82 @@
+id: gaming
+order: 13
+title:
+  en: Gaming
+  uk: Ігри
+summary:
+  en: >-
+    Online games and their backends: real-time sessions over WebSocket and gRPC, launch-day and matchmaking load, game
+    events and telemetry, player accounts and tokens.
+  uk: >-
+    Онлайн-ігри та їхні бекенди: сесії реального часу через WebSocket і gRPC, навантаження в день запуску й під час
+    підбору гравців, ігрові події й телеметрія, акаунти й токени гравців.
+notes:
+  - en: >-
+      This preset tests the game backend and services. The game client UI needs engine-specific tools that are not
+      offered: AltTester for Unity (its Java driver ships under the AltTester SDK licence agreement with old dependencies
+      in compile scope), GameDriver (commercial) or the Unreal Engine automation tools (C++). Run them as a separate
+      suite.
+    uk: >-
+      Цей пресет тестує бекенд і сервіси гри. Інтерфейс ігрового клієнта потребує інструментів для конкретного рушія, які
+      не пропонуються: AltTester для Unity (його Java-драйвер постачається за ліцензійною угодою AltTester SDK зі
+      старими залежностями в compile-scope), GameDriver (комерційний) або інструменти автоматизації Unreal Engine (C++).
+      Запускайте їх окремим набором.
+  - en: >-
+      Fast-paced games often use custom UDP netcode: test latency, packet loss and reconnection with a network emulator
+      (for example tc netem, or the Toxiproxy option for TCP), not only over a perfect local network.
+    uk: >-
+      Динамічні ігри часто використовують власний UDP-мережевий код: тестуйте затримку, втрату пакетів і перепідключення
+      з емулятором мережі (наприклад, tc netem або опція Toxiproxy для TCP), а не лише в ідеальній локальній мережі.
+  - en: >-
+      Games of chance and loot boxes may need certified random number generators and game rules (GLI-11, GLI-19 or the
+      regulator's own standard): certification is done by an accredited lab. In-app purchases are tested in the Google
+      Play and App Store sandboxes with test accounts, never with real payments.
+    uk: >-
+      Азартні ігри й лутбокси можуть потребувати сертифікованих генераторів випадкових чисел і правил гри (GLI-11, GLI-19
+      або власний стандарт регулятора): сертифікацію виконує акредитована лабораторія. Внутрішньоігрові покупки
+      тестуються в пісочницях Google Play і App Store з тестовими акаунтами, ніколи з реальними платежами.
+recommends:
+  - option: websocket-okhttp
+    reason:
+      en: Lobbies, chat and real-time game state over WebSocket.
+      uk: Лобі, чат і стан гри в реальному часі через WebSocket.
+  - option: grpc-java
+    reason:
+      en: Game backends often talk gRPC between services and to clients.
+      uk: Ігрові бекенди часто спілкуються через gRPC між сервісами й із клієнтами.
+  - option: protobuf-java
+    reason:
+      en: Compact binary messages for game state and events.
+      uk: Компактні бінарні повідомлення для стану гри й подій.
+  - option: gatling
+    reason:
+      en: Launch days, events and matchmaking bring sudden load.
+      uk: Дні запуску, івенти й підбір гравців дають раптове навантаження.
+  - option: kafka-clients
+    reason:
+      en: Game events, telemetry and leaderboards flow through Kafka.
+      uk: Ігрові події, телеметрія й таблиці лідерів проходять через Kafka.
+  - option: nimbus-jose-jwt
+    reason:
+      en: Player sessions and platform logins use signed JWTs.
+      uk: Сесії гравців і входи через платформи використовують підписані JWT.
+  - option: datafaker
+    reason:
+      en: Many synthetic players with names, nicknames and locales.
+      uk: Багато синтетичних гравців з іменами, нікнеймами й локалями.
+  - option: awaitility
+    reason:
+      en: Matchmaking and game state are asynchronous; wait for them without sleeps.
+      uk: Підбір гравців і стан гри асинхронні; чекайте на них без sleep.
+  - option: rest-assured
+    reason:
+      en: Accounts, inventory and store are HTTP APIs.
+      uk: Акаунти, інвентар і магазин — це HTTP API.
+harnessCombo: preset-gaming
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://alttester.com/
+  - https://github.com/alttester/AltTester-Unity-SDK
+  - https://gaminglabs.com/gli-standards/
+  - https://grpc.io/docs/languages/java/
+  - https://docs.gatling.io/

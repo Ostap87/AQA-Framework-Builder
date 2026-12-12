@@ -81,11 +81,12 @@ const ALL = [
   'rabbitmq',
   'hapi-fhir',
   'prowide-swift',
+  'streaming-manifests',
 ];
 const NO_UI = ALL.filter((id) => id !== 'playwright-websocket');
 
 describe('Other protocols step (plan 3i)', () => {
-  it('is an optional multi-select step between API and Database with twelve options, none by default', () => {
+  it('is an optional multi-select step between API and Database with thirteen options, none by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(steps.slice(7, 10)).toEqual(['api', 'protocols', 'db']);
     expect(catalog.steps.find((s) => s.id === 'protocols')).toMatchObject({ select: 'multi', required: false, order: 9 });
@@ -118,6 +119,7 @@ describe('Other protocols step (plan 3i)', () => {
       'messaging/RabbitMqClient',
       'fhir/FhirResources',
       'swift/SwiftMessages',
+      'streaming/StreamingManifests',
     ]) {
       expect(tree.has(`${lib}/${name}.java`), name).toBe(true);
     }
@@ -135,7 +137,7 @@ describe('Other protocols step (plan 3i)', () => {
     expect(protocolTests.sort()).toEqual([
       'api-tests',
       'api-tests',
-      ...Array<string>(9).fill('protocols-tests'),
+      ...Array<string>(10).fill('protocols-tests'),
       'ui-tests',
     ]);
     expect(tree.has(`${tests}/java/com/example/demo/tests/protocols/docker/KafkaContainerTest.java`)).toBe(true);
@@ -231,6 +233,35 @@ describe('Other protocols step (plan 3i)', () => {
     const bare = treeOf('single', { protocols: ['hapi-fhir', 'prowide-swift'] }, false);
     expect(bare.has(`${MAIN}/fhir/FhirResources.java`)).toBe(true);
     expect(bare.has('src/test/resources/fhir/patient-bundle.json')).toBe(true);
+    expect([...bare.keys()].filter((p) => /ProtocolTest/.test(p))).toEqual([]);
+  });
+
+  it('Streaming manifests (plan 3m): m3u8-parser and the JDK XML parser, offline tests on sample HLS and DASH files', () => {
+    const tree = treeOf('single', { protocols: ['streaming-manifests'] });
+    const helper = text(tree, `${MAIN}/streaming/StreamingManifests.java`);
+    expect(helper).toContain('new MultivariantPlaylistParser(ParsingMode.STRICT)');
+    expect(helper).toContain('disallow-doctype-decl');
+    expect(text(tree, `${TEST}/tests/protocols/StreamingProtocolTest.java`)).toContain('@Tag("smoke")');
+    for (const file of ['multivariant.m3u8', 'media-720p.m3u8', 'manifest.mpd']) {
+      expect(tree.has(`src/test/resources/streaming/${file}`), file).toBe(true);
+    }
+    expect(text(tree, 'src/test/resources/streaming/multivariant.m3u8')).toMatch(/^#EXTM3U\n/);
+    const pom = text(tree, 'pom.xml');
+    expect(pom).toContain('<streaming-manifests.version>0.30</streaming-manifests.version>');
+    expect(pom).toMatch(/<groupId>io\.lindstrom<\/groupId>\s*<artifactId>m3u8-parser<\/artifactId>\s*<version>\$\{streaming-manifests\.version\}<\/version>/);
+    expect(pom).not.toContain('<id>docker</id>');
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('| `streaming` | HLS and DASH manifests (m3u8-parser, JDK XML) |');
+    expect(readme).toContain('the streaming tests read the sample HLS and DASH manifests');
+    expect(readme).not.toContain('the FHIR and SWIFT tests');
+
+    const testng = text(treeOf('single', { runner: ['testng'], protocols: ['streaming-manifests'] }), `${TEST}/tests/protocols/StreamingProtocolTest.java`);
+    expect(testng).toContain('@Test(groups = "smoke"');
+    expect(testng).toContain('import static org.testng.Assert.assertThrows;');
+    const gradle = treeOf('single', { buildtool: ['gradle'], protocols: ['streaming-manifests'] });
+    expect(text(gradle, 'gradle/libs.versions.toml')).toMatch(/module = "io\.lindstrom:m3u8-parser", version(\.ref)? = "(0\.30|streaming-manifests)"/);
+    const bare = treeOf('single', { protocols: ['streaming-manifests'] }, false);
+    expect(bare.has(`${MAIN}/streaming/StreamingManifests.java`)).toBe(true);
     expect([...bare.keys()].filter((p) => /ProtocolTest/.test(p))).toEqual([]);
   });
 

@@ -1,0 +1,9 @@
+{{#if has.generatedCode}}
+// The classes generated from the Protobuf and Avro schemas (in target/) are not checked either, as with Maven, whose
+// Spotless checks only src/.
+configure<com.diffplug.gradle.spotless.SpotlessExtension> {
+    java {
+        targetExclude(fileTree(layout.buildDirectory))
+    }
+}
+{{/if}}

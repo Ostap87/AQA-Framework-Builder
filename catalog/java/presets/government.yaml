@@ -1,0 +1,96 @@
+id: government
+order: 11
+title:
+  en: Government / Public sector
+  uk: Державний сектор
+summary:
+  en: >-
+    Public services, e-government portals and agency systems: accessibility required by law, security scans, forms and
+    certificates as PDF, SOAP exchange between agencies, eID and signed documents.
+  uk: >-
+    Публічні послуги, портали е-урядування й системи відомств: доступність, якої вимагає закон, сканування безпеки,
+    форми й довідки у PDF, обмін SOAP між відомствами, eID і підписані документи.
+notes:
+  - en: >-
+      Accessibility is a legal requirement: WCAG 2.1 AA through EN 301 549 for public-sector sites and apps in the EU
+      (Directive 2016/2102; WCAG 2.2 is the current W3C recommendation) and Section 508 in the US (it incorporates WCAG
+      2.0 AA). axe-core finds only part of the failures automatically: plan manual audits with screen readers and
+      keyboard-only checks, and publish the accessibility statement the directive requires.
+    uk: >-
+      Доступність — вимога закону: WCAG 2.1 AA через EN 301 549 для сайтів і застосунків публічного сектору в ЄС
+      (директива 2016/2102; WCAG 2.2 — чинна рекомендація W3C) і Section 508 у США (вона включає WCAG 2.0 AA). axe-core
+      автоматично знаходить лише частину порушень: плануйте ручні аудити зі зчитувачами екрана й перевірки лише з
+      клавіатури та публікуйте заяву про доступність, якої вимагає директива.
+  - en: >-
+      Accessible PDF (PDF/UA, ISO 14289) is checked with veraPDF, which is not offered as an option (GPL-3.0 / MPL-2.0
+      dual licence); qualified electronic signatures under eIDAS (XAdES, PAdES, CAdES) are validated with the EU DSS
+      library (LGPL-2.1, large). Add them yourself after a licence review; the Bouncy Castle option covers certificates
+      and CMS.
+    uk: >-
+      Доступні PDF (PDF/UA, ISO 14289) перевіряють veraPDF, який не пропонується як опція (подвійна ліцензія GPL-3.0 /
+      MPL-2.0); кваліфіковані електронні підписи за eIDAS (XAdES, PAdES, CAdES) перевіряє бібліотека EU DSS (LGPL-2.1,
+      велика). Додайте їх самі після перевірки ліцензії; опція Bouncy Castle покриває сертифікати й CMS.
+  - en: >-
+      Data exchange between agencies often goes through X-Road or an enterprise service bus with SOAP services and signed
+      messages: test against the provider's test environment, not production registers.
+    uk: >-
+      Обмін даними між відомствами часто йде через X-Road або корпоративну шину з SOAP-сервісами й підписаними
+      повідомленнями: тестуйте проти тестового середовища постачальника, а не продуктивних реєстрів.
+  - en: >-
+      Test data must be synthetic (GDPR and national data protection laws): never copy citizen records from production
+      registers. Check every official language of the service and the date, name and address formats of each.
+    uk: >-
+      Тестові дані мають бути синтетичними (GDPR і національні закони про захист даних): ніколи не копіюйте записи
+      громадян із продуктивних реєстрів. Перевіряйте кожну офіційну мову сервісу та формати дат, імен і адрес для кожної.
+recommends:
+  - option: axe-playwright
+    reason:
+      en: Public-sector sites and apps must meet WCAG 2.1 AA (EN 301 549, Section 508).
+      uk: Сайти й застосунки публічного сектору мають відповідати WCAG 2.1 AA (EN 301 549, Section 508).
+  - option: axe-selenium
+    reason:
+      en: Public-sector sites and apps must meet WCAG 2.1 AA (EN 301 549, Section 508).
+      uk: Сайти й застосунки публічного сектору мають відповідати WCAG 2.1 AA (EN 301 549, Section 508).
+  - option: zap
+    reason:
+      en: Public services are frequent attack targets; scan them for common web vulnerabilities.
+      uk: Публічні сервіси — часта мішень атак; скануйте їх на поширені вебвразливості.
+  - option: dependency-check
+    reason:
+      en: Procurement and security audits ask for known-vulnerability checks of dependencies.
+      uk: Закупівлі й аудити безпеки вимагають перевірки залежностей на відомі вразливості.
+  - option: pdfbox
+    reason:
+      en: Forms, notices and certificates are issued as PDF; check their text and fields.
+      uk: Форми, повідомлення й довідки видаються у PDF; перевіряйте їхній текст і поля.
+  - option: soap-rest-assured
+    reason:
+      en: Exchange between agencies (X-Road, service buses) is often SOAP.
+      uk: Обмін між відомствами (X-Road, сервісні шини) часто йде через SOAP.
+  - option: bouncy-castle
+    reason:
+      en: eID, qualified certificates and signed documents (X.509, CMS).
+      uk: eID, кваліфіковані сертифікати й підписані документи (X.509, CMS).
+  - option: nimbus-jose-jwt
+    reason:
+      en: National login services issue OpenID Connect tokens (signed JWTs).
+      uk: Національні сервіси входу видають токени OpenID Connect (підписані JWT).
+  - option: datafaker
+    reason:
+      en: Synthetic citizens instead of real personal data.
+      uk: Синтетичні громадяни замість реальних персональних даних.
+  - option: rest-assured
+    reason:
+      en: Registers and e-services expose HTTP APIs.
+      uk: Реєстри й е-сервіси доступні як HTTP API.
+harnessCombo: preset-government
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.w3.org/TR/WCAG22/
+  - https://eur-lex.europa.eu/eli/dir/2016/2102/oj
+  - https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf
+  - https://www.section508.gov/develop/applicability-conformance/
+  - https://eur-lex.europa.eu/eli/reg/2014/910/oj
+  - https://x-road.global/
+  - https://verapdf.org/
+  - https://github.com/esig/dss

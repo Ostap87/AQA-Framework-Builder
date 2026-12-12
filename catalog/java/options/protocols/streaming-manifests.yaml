@@ -1,0 +1,58 @@
+id: streaming-manifests
+step: protocols
+group: industry
+name: Streaming manifests (HLS, DASH)
+summary:
+  en: >-
+    Recommended for video and audio streaming. m3u8-parser 0.30 reads HLS playlists strictly and the JDK XML parser reads
+    DASH MPD manifests: a StreamingManifests helper and a smoke test that checks the bitrate ladder, codecs, segment
+    durations and the DASH representations of sample manifests.
+  uk: >-
+    Рекомендовано для потокового відео й аудіо. m3u8-parser 0.30 суворо читає плейлисти HLS, а XML-парсер JDK — маніфести
+    DASH MPD: помічник StreamingManifests і smoke-тест, що перевіряє драбину бітрейтів, кодеки, тривалість сегментів і
+    представлення DASH у зразкових маніфестах.
+details:
+  en: >-
+    Why chosen: the HLS playlists (RFC 8216) and DASH manifests (ISO/IEC 23009-1) are the contract between the packager,
+    the CDN and the players; tests that read them catch a missing rendition, a wrong codec string or a segment longer
+    than the target duration before a viewer does. m3u8-parser is a small MIT library without dependencies; DASH needs
+    no library (the JDK parser, with DOCTYPEs refused). What is generated: StreamingManifests (strict HLS multivariant
+    and media playlist parsing, the ladder sorted by bandwidth, segments over the target duration, playlist length;
+    XXE-safe MPD reading, presentation duration, representations with the codecs inherited from the adaptation set),
+    StreamingProtocolTest and sample manifests in src/test/resources/streaming/. Point the helper at your CDN URLs to
+    check real streams. When not: the product does not publish HLS or DASH, or you need playback checks (start-up time,
+    rebuffering, DRM) — those need a real player or device; see the Media domain notes.
+  uk: >-
+    Чому обирають: плейлисти HLS (RFC 8216) і маніфести DASH (ISO/IEC 23009-1) — це контракт між пакувальником, CDN і
+    плеєрами; тести, що їх читають, ловлять відсутнє представлення, хибний рядок кодека чи сегмент, довший за цільову
+    тривалість, раніше за глядача. m3u8-parser — невелика бібліотека під MIT без залежностей; для DASH бібліотека не
+    потрібна (парсер JDK із забороненими DOCTYPE). Що генерується: StreamingManifests (суворий розбір multivariant- і
+    media-плейлистів HLS, драбина за бітрейтом, сегменти понад цільову тривалість, тривалість плейлиста; безпечне від XXE
+    читання MPD, тривалість презентації, представлення з кодеками, успадкованими від adaptation set), StreamingProtocolTest
+    і зразкові маніфести в src/test/resources/streaming/. Спрямуйте помічник на URL вашого CDN, щоб перевіряти справжні
+    потоки. Коли не підходить: продукт не публікує HLS чи DASH, або потрібні перевірки відтворення (час старту,
+    буферизація, DRM) — для них потрібен справжній плеєр чи пристрій; див. нотатки домену Media.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: "0.30"
+    artifacts:
+      - groupId: io.lindstrom
+        artifactId: m3u8-parser
+        scope: compile
+templates:
+  - protocols-streaming
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://repo1.maven.org/maven2/io/lindstrom/m3u8-parser/maven-metadata.xml
+  - https://repo1.maven.org/maven2/io/lindstrom/m3u8-parser/0.30/m3u8-parser-0.30.pom
+  - https://github.com/carlanton/m3u8-parser/blob/master/LICENSE
+  - https://www.rfc-editor.org/rfc/rfc8216
+docsUrl: https://github.com/carlanton/m3u8-parser
+githubRepo: carlanton/m3u8-parser

@@ -1,0 +1,131 @@
+{{!-- With Cucumber or Serenity BDD protocol checks would be scenarios; none are generated for protocols yet (plan 3i). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.protocols;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertThrows;
+import static org.testng.Assert.assertTrue;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+{{/if}}
+
+import {{project.basePackage}}.streaming.StreamingManifests;
+import {{project.basePackage}}.streaming.StreamingManifests.Representation;
+import {{project.basePackage}}.tests.BaseTest;
+import io.lindstrom.m3u8.model.MediaPlaylist;
+import io.lindstrom.m3u8.model.PlaylistType;
+import io.lindstrom.m3u8.model.Variant;
+import java.time.Duration;
+import java.util.List;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+import org.w3c.dom.Document;
+
+/**
+ * HLS and DASH manifests as the packager publishes them: the bitrate ladder, codecs, segment durations and the DASH
+ * representations, read from the sample files in {@code src/test/resources/streaming/}. Point the helpers at your CDN
+ * URLs (fetched with your HTTP client) to check real streams.
+ */
+{{#if has.testng}}
+public class StreamingProtocolTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Streaming manifests (HLS and DASH)")
+class StreamingProtocolTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the HLS bitrate ladder rises in bandwidth and resolution, every variant with video and audio codecs")
+    public void readsTheBitrateLadder() {
+{{else}}
+    @Test
+    @DisplayName("the HLS bitrate ladder rises in bandwidth and resolution, every variant with video and audio codecs")
+    void readsTheBitrateLadder() {
+{{/if}}
+        List<Variant> ladder = StreamingManifests.ladder(
+                StreamingManifests.multivariant(StreamingManifests.classpathText("streaming/multivariant.m3u8")));
+
+        List<Long> bandwidths = ladder.stream().map(Variant::bandwidth).toList();
+        List<Integer> heights = ladder.stream().map(v -> v.resolution().orElseThrow().height()).toList();
+{{#if has.testng}}
+        assertEquals(bandwidths, List.of(800_000L, 2_500_000L, 5_000_000L));
+        assertEquals(heights, List.of(360, 720, 1080));
+{{else}}
+        assertEquals(List.of(800_000L, 2_500_000L, 5_000_000L), bandwidths);
+        assertEquals(List.of(360, 720, 1080), heights);
+{{/if}}
+        for (Variant variant : ladder) {
+            assertTrue(variant.codecs().stream().anyMatch(c -> c.startsWith("avc1.")), variant.uri());
+            assertTrue(variant.codecs().contains("mp4a.40.2"), variant.uri());
+        }
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "no HLS segment is longer than the target duration and the VOD playlist is 30 seconds long")
+    public void keepsSegmentsWithinTheTargetDuration() {
+{{else}}
+    @Test
+    @DisplayName("no HLS segment is longer than the target duration and the VOD playlist is 30 seconds long")
+    void keepsSegmentsWithinTheTargetDuration() {
+{{/if}}
+        MediaPlaylist playlist = StreamingManifests.media(StreamingManifests.classpathText("streaming/media-720p.m3u8"));
+
+        assertTrue(StreamingManifests.segmentsOverTarget(playlist).isEmpty());
+{{#if has.testng}}
+        assertEquals(playlist.playlistType().orElseThrow(), PlaylistType.VOD);
+        assertEquals(StreamingManifests.length(playlist), Duration.ofSeconds(30));
+{{else}}
+        assertEquals(PlaylistType.VOD, playlist.playlistType().orElseThrow());
+        assertEquals(Duration.ofSeconds(30), StreamingManifests.length(playlist));
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the DASH manifest has the same ladder and length, codecs inherited from the adaptation set")
+    public void readsDashRepresentations() {
+{{else}}
+    @Test
+    @DisplayName("the DASH manifest has the same ladder and length, codecs inherited from the adaptation set")
+    void readsDashRepresentations() {
+{{/if}}
+        Document mpd = StreamingManifests.mpd(StreamingManifests.classpathText("streaming/manifest.mpd"));
+
+        List<Representation> video = StreamingManifests.representations(mpd).stream()
+                .filter(r -> r.mimeType().equals("video/mp4"))
+                .toList();
+{{#if has.testng}}
+        assertEquals(video.stream().map(Representation::height).toList(), List.of(360, 720, 1080));
+        assertEquals(video.get(2).codecs(), "avc1.640028");
+        assertEquals(StreamingManifests.presentationDuration(mpd), Duration.ofSeconds(30));
+{{else}}
+        assertEquals(List.of(360, 720, 1080), video.stream().map(Representation::height).toList());
+        assertEquals("avc1.640028", video.get(2).codecs());
+        assertEquals(Duration.ofSeconds(30), StreamingManifests.presentationDuration(mpd));
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "rejects a playlist without #EXTM3U and an MPD with a DOCTYPE")
+    public void rejectsBrokenManifests() {
+{{else}}
+    @Test
+    @DisplayName("rejects a playlist without #EXTM3U and an MPD with a DOCTYPE")
+    void rejectsBrokenManifests() {
+{{/if}}
+        assertThrows(IllegalArgumentException.class,
+                () -> StreamingManifests.multivariant("#EXT-X-STREAM-INF:BANDWIDTH=800000\nvideo/360p/index.m3u8\n"));
+        assertThrows(IllegalArgumentException.class,
+                () -> StreamingManifests.mpd("<!DOCTYPE MPD [<!ENTITY x \"y\">]><MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\"/>"));
+    }
+}
+{{/if}}
+{{/unless}}

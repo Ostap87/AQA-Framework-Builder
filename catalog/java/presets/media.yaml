@@ -1,0 +1,88 @@
+id: media
+order: 12
+title:
+  en: Media / Streaming
+  uk: Медіа / стримінг
+summary:
+  en: >-
+    Video and audio streaming, broadcasters and publishers: HLS and DASH manifests, traffic peaks of live events, players
+    in every browser and on mobile and TV devices, accessible players and captions.
+  uk: >-
+    Потокове відео й аудіо, мовники й видавці: маніфести HLS і DASH, пікове навантаження прямих трансляцій, плеєри в усіх
+    браузерах і на мобільних та ТВ-пристроях, доступні плеєри й субтитри.
+notes:
+  - en: >-
+      DRM (Widevine, PlayReady, FairPlay) does not play in Playwright's bundled Chromium, which has no Widevine CDM: run
+      DRM checks in a branded Chrome or Edge channel or on real devices, against the DRM vendor's test licence server.
+      Measure start-up time and rebuffering with the player's events or a real-device service, not with unit tests.
+    uk: >-
+      DRM (Widevine, PlayReady, FairPlay) не відтворюється у вбудованому Chromium Playwright, у якому немає Widevine CDM:
+      запускайте перевірки DRM у брендованому каналі Chrome чи Edge або на справжніх пристроях, проти тестового
+      ліцензійного сервера постачальника DRM. Час старту й буферизацію вимірюйте подіями плеєра або сервісом справжніх
+      пристроїв, а не модульними тестами.
+  - en: >-
+      Smart TVs and set-top boxes (Tizen, webOS, Roku, tvOS) need the vendors' SDKs and tools and are not covered here;
+      Android TV and Fire TV apps can be driven with the Appium Android option.
+    uk: >-
+      Смарт-ТВ і приставки (Tizen, webOS, Roku, tvOS) потребують SDK та інструментів виробників і тут не покриваються;
+      застосунками Android TV і Fire TV можна керувати опцією Appium Android.
+  - en: >-
+      The streaming manifests option reads DASH with the JDK XML parser; the richer io.lindstrom:mpd-parser model needs
+      Java 21 and Jackson XML, so it is not offered. Check media files themselves (codecs, loudness to EBU R 128,
+      keyframe interval) with ffprobe in a separate pipeline step.
+    uk: >-
+      Опція маніфестів стримінгу читає DASH XML-парсером JDK; багатша модель io.lindstrom:mpd-parser потребує Java 21 і
+      Jackson XML, тож не пропонується. Самі медіафайли (кодеки, гучність за EBU R 128, інтервал ключових кадрів)
+      перевіряйте ffprobe в окремому кроці конвеєра.
+  - en: >-
+      The European Accessibility Act (Directive 2019/882) covers services giving access to audiovisual media from June
+      2025: check captions (WebVTT, TTML), audio description and keyboard control of the player.
+    uk: >-
+      Європейський акт про доступність (директива 2019/882) з червня 2025 року охоплює сервіси доступу до аудіовізуальних
+      медіа: перевіряйте субтитри (WebVTT, TTML), аудіоопис і керування плеєром із клавіатури.
+recommends:
+  - option: streaming-manifests
+    reason:
+      en: HLS and DASH manifests are the contract between the packager, the CDN and the players.
+      uk: Маніфести HLS і DASH — контракт між пакувальником, CDN і плеєрами.
+  - option: gatling
+    reason:
+      en: Live events and premieres bring sudden traffic peaks.
+      uk: Прямі трансляції й прем'єри дають раптові піки навантаження.
+  - option: visual-comparator
+    reason:
+      en: Catch broken player controls, artwork and layouts.
+      uk: Ловіть зламані елементи плеєра, обкладинки й розкладку.
+  - option: firefox
+    reason:
+      en: Players behave differently per browser (Media Source Extensions, codecs).
+      uk: Плеєри поводяться по-різному в різних браузерах (Media Source Extensions, кодеки).
+  - option: webkit
+    reason:
+      en: Safari plays HLS natively; test the WebKit path too.
+      uk: Safari відтворює HLS нативно; перевіряйте й шлях WebKit.
+  - option: axe-playwright
+    reason:
+      en: The European Accessibility Act covers audiovisual media services.
+      uk: Європейський акт про доступність охоплює аудіовізуальні медіасервіси.
+  - option: axe-selenium
+    reason:
+      en: The European Accessibility Act covers audiovisual media services.
+      uk: Європейський акт про доступність охоплює аудіовізуальні медіасервіси.
+  - option: appium-android
+    reason:
+      en: Mobile, Android TV and Fire TV apps.
+      uk: Мобільні застосунки, Android TV і Fire TV.
+  - option: rest-assured
+    reason:
+      en: Catalogue, entitlement and playback APIs are HTTP APIs.
+      uk: API каталогу, прав доступу й відтворення — це HTTP API.
+harnessCombo: preset-media
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.rfc-editor.org/rfc/rfc8216
+  - https://dashif.org/guidelines/
+  - https://developer.apple.com/documentation/http-live-streaming/hls-authoring-specification-for-apple-devices
+  - https://eur-lex.europa.eu/eli/dir/2019/882/oj
+  - https://github.com/carlanton/m3u8-parser
+  - https://github.com/carlanton/mpd-tools
