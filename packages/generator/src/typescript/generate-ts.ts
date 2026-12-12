@@ -15,7 +15,7 @@
  * with a resolved option (`has.web`, `has.api`, ...).
  */
 import { optionWarnings } from '@fb/engine';
-import type { I18n, Language, Option, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
+import type { I18n, Language, Option, OptionId, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
@@ -67,6 +67,8 @@ export interface TsTemplateContext {
   environments: string[];
   /** Resolved options in resolution order. */
   options: TsOptionEntry[];
+  /** The names of the resolved options of each step, joined with ", " (`{{stepOptions.ci}}` → "GitHub Actions"). */
+  stepOptions: Record<string, string>;
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
   /** Resolved options for the README stack table; `summary` is safe inside a Markdown table cell. */
@@ -76,7 +78,41 @@ export interface TsTemplateContext {
   generatorVersion: string;
   catalogVersion: string;
   stamp: TsStamp;
+  /**
+   * The project explained for TUTORIAL.md: set only while the options of the Learning step render, after every other
+   * file exists; `null` otherwise.
+   */
+  learn: TsLearnContext | null;
 }
+
+/** What TUTORIAL.md describes: the steps with a resolved option, in catalog order, without the Learning step. */
+export interface TsLearnContext {
+  steps: TsLearnStep[];
+}
+
+export interface TsLearnStep {
+  id: string;
+  title: I18n;
+  /** The step's beginner explanation (`learn` in the catalog), whitespace collapsed; empty when the step has none. */
+  learn: I18n;
+  options: TsLearnOption[];
+}
+
+export interface TsLearnOption {
+  id: OptionId;
+  name: string;
+  version: string;
+  /** Added automatically by another option, not chosen. */
+  auto: boolean;
+  summary: I18n;
+  /** The first files the option's template folders produced (generation order); empty for options without a folder. */
+  files: string[];
+  /** How many more files it produced. */
+  moreFiles: number;
+}
+
+/** At most this many files per option are listed in TUTORIAL.md. */
+const LEARN_FILES = 5;
 
 const camelCase = (id: string): string => id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
 
@@ -125,6 +161,42 @@ function normalizeLineEndings(path: string, content: string): string {
   return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
 }
 
+function stepOptionNames(resolved: ResolvedProject): Record<string, string> {
+  const names: Record<string, string[]> = {};
+  for (const { option } of resolved.options) (names[option.step] ??= []).push(option.name);
+  return Object.fromEntries(Object.entries(names).map(([step, list]) => [step, list.join(', ')]));
+}
+
+/** The steps and options TUTORIAL.md walks through (the same shape as the Java tutorial's `learn.steps`). */
+function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[]>): TsLearnContext {
+  const steps: TsLearnStep[] = [];
+  for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
+    if (step.id === LEARNING_STEP) continue;
+    const options = resolved.options
+      .filter(({ option }) => option.step === step.id)
+      .map(({ option, variant, auto }) => {
+        const files = producedBy.get(option.id) ?? [];
+        return {
+          id: option.id,
+          name: option.name,
+          version: variant.version,
+          auto,
+          summary: { en: flat(option.summary.en), uk: flat(option.summary.uk) },
+          files: files.slice(0, LEARN_FILES),
+          moreFiles: Math.max(0, files.length - LEARN_FILES),
+        };
+      });
+    if (options.length === 0) continue;
+    steps.push({
+      id: step.id,
+      title: step.title,
+      learn: { en: flat(step.learn?.en ?? ''), uk: flat(step.learn?.uk ?? '') },
+      options,
+    });
+  }
+  return { steps };
+}
+
 const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export function generateTypeScript(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
@@ -132,7 +204,8 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
 
-  const base: Omit<TsTemplateContext, 'env'> = {
+  let learn: TsLearnContext | null = null;
+  const base: Omit<TsTemplateContext, 'env' | 'learn'> = {
     project,
     language: resolved.language,
     lang: 'en',
@@ -148,6 +221,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       auto,
       packages: (variant.packages ?? []).map((p) => `${p.name}@${p.version}`).join(' '),
     })),
+    stepOptions: stepOptionNames(resolved),
     scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
@@ -181,7 +255,9 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   };
 
   const seen = new Set<string>();
-  const renderFolder = (folder: string, owner: string): void => {
+  /** The files each option's template folders produced, in generation order (core counts for the `build` option). */
+  const producedBy = new Map<string, string[]>();
+  const renderFolder = (folder: string, owner: string, ownerId: string): void => {
     if (seen.has(folder)) return;
     seen.add(folder);
     let paths: string[];
@@ -199,23 +275,28 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
       for (const env of envs) {
         const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env }) : raw;
+        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, learn }) : raw;
         if (isTemplate && content.trim() === '') continue;
         const path = expand(env);
         emit(path, normalizeLineEndings(path, content), source);
+        const produced = producedBy.get(ownerId) ?? [];
+        produced.push(path);
+        producedBy.set(ownerId, produced);
       }
     }
   };
 
   const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
-  renderFolder(TS_CORE_FOLDER, 'every TypeScript project');
+  const coreOwner = resolved.options.find(({ option }) => option.templates?.includes(TS_CORE_FOLDER))?.option.id ?? '';
+  renderFolder(TS_CORE_FOLDER, 'every TypeScript project', coreOwner);
   for (const { option } of resolved.options) {
     if (deferred(option)) continue;
-    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`);
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
+  if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;
-    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`);
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
   return files;
 }

@@ -1,5 +1,9 @@
 {{#if has.playwrightWeb}}
 import type { Page } from '@playwright/test';
+{{#if has.pino}}
+import type { Logger } from 'pino';
+import { componentLogger } from '../logging/logger.ts';
+{{/if}}
 
 /**
  * Base class of the page objects: keeps the page and opens the page's path (relative to `baseURL`). Page objects expose
@@ -7,15 +11,25 @@ import type { Page } from '@playwright/test';
  */
 export abstract class BasePage {
   protected readonly page: Page;
+{{#if has.pino}}
+  /** Logger whose lines carry the page object's class name. */
+  protected readonly log: Logger;
+{{/if}}
   private readonly path: string;
 
   protected constructor(page: Page, path: string) {
     this.page = page;
     this.path = path;
+{{#if has.pino}}
+    this.log = componentLogger(this.constructor.name);
+{{/if}}
   }
 
   /** Opens the page and waits until it is loaded. */
   async open(): Promise<void> {
+{{#if has.pino}}
+    this.log.info({ path: this.path }, 'open page');
+{{/if}}
     await this.page.goto(this.path);
   }
 }

@@ -1,16 +1,56 @@
-{{#if has.playwrightRequest}}
+{{#if (or has.playwrightRequest has.pino)}}
 import { test as base } from '@playwright/test';
+{{#if has.playwrightRequest}}
 import type { APIRequestContext } from '@playwright/test';
+{{/if}}
+{{#if has.pino}}
+import type { Logger } from 'pino';
+{{/if}}
+{{#if has.playwrightRequest}}
 import { env } from './config/env.ts';
+{{/if}}
+{{#if has.pino}}
+import { logger } from './logging/logger.ts';
+{{/if}}
 
+{{#if has.pino}}
+interface Fixtures {
+{{#if has.playwrightRequest}}
+  apiRequest: APIRequestContext;
+{{/if}}
+  log: Logger;
+}
+
+/** The test function with the project's fixtures; import `test` and `expect` from here in every spec. */
+export const test = base.extend<Fixtures>({
+{{else}}
 /** The test function with the project's fixtures; import `test` and `expect` from here in API tests. */
 export const test = base.extend<{ apiRequest: APIRequestContext }>({
+{{/if}}
+{{#if has.playwrightRequest}}
   /** A request context whose base URL is the API base URL of the selected environment. */
   apiRequest: async ({ playwright }, use) => {
     const request = await playwright.request.newContext({ baseURL: `${env.apiBaseUrl.replace(/\/+$/, '')}/` });
     await use(request);
     await request.dispose();
   },
+{{/if}}
+{{#if has.pino}}
+  /** A child logger per test (every line carries the test title); logs the start and the result of every test. */
+  log: [
+{{#if has.eslint}}
+    // Playwright needs the object pattern even when the fixture uses no other fixture.
+    // eslint-disable-next-line no-empty-pattern
+{{/if}}
+    async ({}, use, testInfo) => {
+      const log = logger.child({ test: testInfo.titlePath.slice(1).join(' > ') });
+      log.info('test started');
+      await use(log);
+      log.info({ status: testInfo.status }, 'test finished');
+    },
+    { auto: true },
+  ],
+{{/if}}
 });
 
 export { expect } from '@playwright/test';

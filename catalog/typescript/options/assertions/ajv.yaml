@@ -31,8 +31,7 @@ versions:
     packages:
       - name: ajv
         version: 8.20.0
-# templates: [ajv] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
-# that does not exist.
+templates: [ajv]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.npmjs.com/package/ajv

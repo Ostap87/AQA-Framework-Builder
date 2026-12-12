@@ -1,0 +1,14 @@
+# Generated output and reports (Prettier also skips the files listed in .gitignore)
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+monocart-report/
+package-lock.json
+
+# Written by the generator as it is: the selection record and the Markdown documentation (wrapped by hand; Prettier
+# would pad every table)
+framework-builder.json
+*.md

@@ -1,18 +1,51 @@
 {{#if has.playwrightRequest}}
 import type { APIRequestContext, APIResponse } from '@playwright/test';
+{{#if has.pino}}
+import type { Logger } from 'pino';
+import { componentLogger } from '../logging/logger.ts';
+{{/if}}
 
 /**
  * Thin base of the API clients on Playwright's request context (the `apiRequest` fixture of src/fixtures.ts, whose base
  * URL is the API base URL of the selected environment). Paths are relative, without a leading slash: `users/1`.
  * Clients return the raw response; the tests make the assertions.
+{{#if has.pino}}
+ * Every call is logged (debug level) with its method, path, status and duration.
+{{/if}}
  */
 export class ApiClient {
   protected readonly request: APIRequestContext;
+{{#if has.pino}}
+  protected readonly log: Logger;
+{{/if}}
 
   constructor(request: APIRequestContext) {
     this.request = request;
+{{#if has.pino}}
+    this.log = componentLogger(this.constructor.name);
+{{/if}}
   }
 
+{{#if has.pino}}
+  protected get(path: string): Promise<APIResponse> {
+    return this.logged('GET', path, () => this.request.get(path));
+  }
+
+  protected post(path: string, data: unknown): Promise<APIResponse> {
+    return this.logged('POST', path, () => this.request.post(path, { data }));
+  }
+
+  protected delete(path: string): Promise<APIResponse> {
+    return this.logged('DELETE', path, () => this.request.delete(path));
+  }
+
+  private async logged(method: string, path: string, call: () => Promise<APIResponse>): Promise<APIResponse> {
+    const started = Date.now();
+    const response = await call();
+    this.log.debug({ method, path, status: response.status(), durationMs: Date.now() - started }, 'API call');
+    return response;
+  }
+{{else}}
   protected get(path: string): Promise<APIResponse> {
     return this.request.get(path);
   }
@@ -24,5 +57,6 @@ export class ApiClient {
   protected delete(path: string): Promise<APIResponse> {
     return this.request.delete(path);
   }
+{{/if}}
 }
 {{/if}}

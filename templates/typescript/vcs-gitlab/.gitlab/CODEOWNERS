@@ -1,0 +1,8 @@
+# Code owners: GitLab shows the owners of the paths a merge request changes; making their approval required needs
+# GitLab Premium. Replace the placeholders with your users or groups, then remove the "#" in front of the rules.
+# The last matching line wins. https://docs.gitlab.com/user/project/codeowners/
+#
+# *                      @your-group/qa-team
+# /.gitlab/              @your-group/qa-leads
+# package.json           @your-group/qa-leads
+# playwright.config.ts   @your-group/qa-leads

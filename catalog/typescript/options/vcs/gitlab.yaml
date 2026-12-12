@@ -36,8 +36,7 @@ versions:
   - label: current
     version: n/a
     artifacts: []
-# templates: [vcs-gitlab] - added together with the template folder (plan 7a Task 4/5); fb validate rejects a
-# template folder that does not exist.
+templates: [vcs-gitlab]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://docs.gitlab.com/user/project/description_templates/

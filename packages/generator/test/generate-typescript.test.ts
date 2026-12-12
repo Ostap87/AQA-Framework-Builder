@@ -185,10 +185,12 @@ describe('generateTypeScript (plan 7a)', () => {
       'tests/config.spec.ts',
       'tests/web/login.spec.ts',
       'tsconfig.json',
+      '.github/CODEOWNERS',
+      '.github/pull_request_template.md',
     ]);
     expect(tree.get('init-git.sh')?.mode).toBe(0o755);
     expect(tree.get('README.md')?.mode).toBeUndefined();
-    for (const [path, file] of tree) expect(String(file.content), path).not.toMatch(/\r|\{\{|\?\?\?/);
+    for (const [path, file] of tree) expect(String(file.content), path).not.toMatch(/\r|(?<!\$)\{\{|\?\?\?/);
   });
 
   it('without example tests writes no demo app, page examples or specs', () => {
@@ -217,7 +219,7 @@ describe('generateTypeScript (plan 7a)', () => {
       'playwright.config.ts',
     );
     expect(config).toContain("['allure-playwright', { resultsDir: 'allure-results' }]");
-    expect(config).toContain("['monocart-reporter', { name: \"TS Defaults Node24 Single\", outputFile: 'monocart-report/index.html' }]");
+    expect(config).toContain("['monocart-reporter', { name: 'TS Defaults Node24 Single', outputFile: 'monocart-report/index.html' }]");
   });
 
   it('writes one .env file per environment only with dotenv, and .nvmrc with the Node.js major', () => {

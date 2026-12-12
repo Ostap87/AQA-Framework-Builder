@@ -1,23 +1,56 @@
 {{#if has.playwrightRequest}}
 {{#if project.includeExamples}}
 import { UsersApi } from '../../src/api/UsersApi.ts';
+{{#if has.faker}}
+import { newUser } from '../../src/data/users.ts';
+{{/if}}
 import { expect, test } from '../../src/fixtures.ts';
+{{#if has.ajv}}
+import { expectJsonSchema } from '../../src/schemas/jsonSchema.ts';
+{{/if}}
+{{#if has.zod}}
+import { UserSchema, parseWith } from '../../src/schemas/user.ts';
+{{/if}}
 
 test.describe('users API', () => {
   test('GET users/1 returns the demo user', { tag: '@smoke' }, async ({ apiRequest }) => {
     const response = await new UsersApi(apiRequest).getUser(1);
 
     expect(response.status()).toBe(200);
+{{#if (or has.zod has.ajv)}}
+    const body: unknown = await response.json();
+{{#if has.ajv}}
+    expectJsonSchema('user.schema.json', body);
+{{/if}}
+{{#if has.zod}}
+    // The schema checks the shape; the parsed value is typed (User), so the checks below are type-safe.
+    const user = parseWith(UserSchema, body);
+    expect(user).toMatchObject({ id: 1, username: 'demo-user', active: true });
+{{else}}
+    expect(body).toMatchObject({ id: 1, username: 'demo-user', active: true });
+{{/if}}
+{{else}}
     expect(await response.json()).toMatchObject({ id: 1, username: 'demo-user', active: true });
+{{/if}}
   });
 
   test('a created user can be deleted', async ({ apiRequest }) => {
     const users = new UsersApi(apiRequest);
+{{#if has.faker}}
+    // A new user per test run: the id starts with the run id, so parallel tests and runs never share a user.
+    const user = newUser();
+    const created = await users.createUser(user);
+    expect(created.status()).toBe(201);
+    expect(await created.json()).toMatchObject(user);
+
+    const deleted = await users.deleteUser(user.id);
+{{else}}
     const created = await users.createUser({ id: 'user-42', username: 'new-user' });
     expect(created.status()).toBe(201);
     expect(await created.json()).toMatchObject({ id: 'user-42', username: 'new-user' });
 
     const deleted = await users.deleteUser('user-42');
+{{/if}}
     expect(deleted.status()).toBe(204);
   });
 

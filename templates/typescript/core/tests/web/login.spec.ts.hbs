@@ -1,6 +1,11 @@
 {{#if has.playwrightWeb}}
 {{#if project.includeExamples}}
+{{#unless has.pino}}
 import { expect, test } from '@playwright/test';
+{{/unless}}
+{{#if has.pino}}
+import { expect, test } from '../../src/fixtures.ts';
+{{/if}}
 import { HomePage } from '../../src/pages/HomePage.ts';
 import { LoginPage } from '../../src/pages/LoginPage.ts';
 

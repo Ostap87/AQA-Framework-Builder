@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tstutorialukgitlabsingle",
     "version": "0.1.0",
-    "description": "Ukrainian tutorial on GitLab with GitLab CI/CD",
+    "description": "Ukrainian tutorial on GitLab with GitLab CI/CD (with Prettier, so format:check covers the pipeline file)",
     "environments": [
       "dev",
       "stage"
@@ -34,7 +34,9 @@
     ],
     "logging": [],
     "reports": [],
-    "quality": [],
+    "quality": [
+      "prettier"
+    ],
     "vcs": [
       "gitlab"
     ],

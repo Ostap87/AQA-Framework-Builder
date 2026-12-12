@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tstutorialenbitbucketpipelinessingle",
     "version": "0.1.0",
-    "description": "English tutorial on Bitbucket Cloud with Bitbucket Pipelines",
+    "description": "English tutorial on Bitbucket Cloud with Bitbucket Pipelines (with Prettier, so format:check covers the pipeline file)",
     "environments": [
       "dev",
       "stage"
@@ -34,7 +34,9 @@
     ],
     "logging": [],
     "reports": [],
-    "quality": [],
+    "quality": [
+      "prettier"
+    ],
     "vcs": [
       "bitbucket"
     ],

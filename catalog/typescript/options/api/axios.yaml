@@ -32,8 +32,7 @@ versions:
     packages:
       - name: axios
         version: 1.22.0
-# templates: [axios] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
-# that does not exist.
+templates: [axios]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.npmjs.com/package/axios

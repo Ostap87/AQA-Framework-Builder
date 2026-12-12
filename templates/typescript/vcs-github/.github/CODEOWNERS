@@ -1,0 +1,8 @@
+# Code owners: GitHub requests a review from the owners of the paths a pull request changes.
+# Replace the placeholders with your team's GitHub handles or teams, then remove the "#" in front of the rules.
+# The last matching line wins. https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# *                      @your-org/qa-team
+# /.github/              @your-org/qa-leads
+# package.json           @your-org/qa-leads
+# playwright.config.ts   @your-org/qa-leads

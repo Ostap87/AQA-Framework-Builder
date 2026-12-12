@@ -38,8 +38,7 @@ versions:
         dev: true
     scripts:
       "report:allure": npx --yes allure@3.34.1 generate allure-results --output allure-report
-# templates: [allure-playwright] - added together with the template folder (plan 7a Task 4); fb validate rejects a
-# template folder that does not exist.
+templates: [allure-playwright]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.npmjs.com/package/allure-playwright

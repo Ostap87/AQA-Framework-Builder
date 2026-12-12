@@ -30,8 +30,7 @@ versions:
     packages:
       - name: "@faker-js/faker"
         version: 10.6.0
-# templates: [faker] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
-# that does not exist.
+templates: [faker]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.npmjs.com/package/@faker-js/faker

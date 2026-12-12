@@ -32,8 +32,8 @@ versions:
       - name: monocart-reporter
         version: 2.15.1
         dev: true
-# templates: [monocart-reporter] - added together with the template folder (plan 7a Task 4); fb validate rejects a
-# template folder that does not exist.
+# No template folder of its own: the reporter is wired in templates/typescript/core/playwright.config.ts.hbs
+# (has.monocartReporter).
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.npmjs.com/package/monocart-reporter

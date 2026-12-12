@@ -20,6 +20,9 @@ export class LoginPage extends BasePage {
   }
 
   async logIn(username: string, password: string): Promise<void> {
+{{#if has.pino}}
+    this.log.info({ username }, 'log in');
+{{/if}}
     await this.username.fill(username);
     await this.password.fill(password);
     await this.submit.click();

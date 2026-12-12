@@ -32,8 +32,7 @@ versions:
   - label: current
     version: n/a
     artifacts: []
-# templates: [tutorial-uk] - added together with the template folder (plan 7a Task 4); fb validate rejects a template
-# folder that does not exist.
+templates: [tutorial-uk]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://playwright.dev/docs/intro

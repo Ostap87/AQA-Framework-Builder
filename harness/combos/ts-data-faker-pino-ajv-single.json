@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsdatafakerpinoajvsingle",
     "version": "0.1.0",
-    "description": "Faker test data, pino logging and Ajv schema checks",
+    "description": "Faker test data, pino logging and Ajv schema checks (with ESLint, which checks the pino fixture)",
     "environments": [
       "dev",
       "stage"
@@ -40,7 +40,9 @@
       "pino"
     ],
     "reports": [],
-    "quality": [],
+    "quality": [
+      "eslint"
+    ],
     "vcs": [
       "github"
     ],

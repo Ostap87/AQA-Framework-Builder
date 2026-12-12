@@ -6,10 +6,11 @@
 > `harness/combos/ts-*.json` with placeholder `expect` counts), Task 3 (TypeScript generator `generate-ts.ts` +
 > `package-json.ts`, `templates/typescript/core`; option npm scripts are data: `VersionVariant.scripts`; Java
 > byte-identity re-proven on 192 combos; ts-defaults-node24-single passes 4 smoke / 7 full tests and `tsc --noEmit`
-> with `PW_CHANNEL=msedge`). Next: Task 4 (TypeScript option templates).
-> State: TS options other than node-22/24 still carry their planned template folder as a `# templates: [...]`
-> comment (fb validate rejects a missing folder): uncomment it when the folder exists. `playwright.config.ts.hbs`
-> already wires the allure-playwright / monocart-reporter reporters through `has.*`. Until Task 6 the harness would
+> with `PW_CHANNEL=msedge`), Task 4 (option templates: axios, zod, ajv, faker, pino, allure-playwright, eslint,
+> prettier, vcs-*, tutorial-en/uk; monocart-reporter has no folder, it is wired in core; TUTORIAL.md gets a `learn`
+> context; `{{js}}` helper for Prettier-style string literals). Next: Task 5 (seven CI templates).
+> State: the CI options still carry their planned template folder as a `# templates: [...]` comment (fb validate
+> rejects a missing folder): uncomment it when the folder exists. Until Task 6 the harness would
 > run `ts-*` combos as Java (`generate-all.mjs` already generates them); `pom-keys` and `zip-parity` tests skip non-Java
 > combos.
 
@@ -188,7 +189,7 @@ Folders `templates/typescript/<option>` for axios, zod, ajv, faker, dotenv (part
 allure-playwright, monocart-reporter, eslint, prettier, vcs-* (CODEOWNERS / PR template as in Java), tutorial-en/uk.
 Each option changes only files it owns (or adds a reporter / script through `package.json` data and the config
 template's `has.*` blocks).
-- [ ] Tests per option (file present, config wired). [ ] Commit `Plan 7a: TypeScript options`.
+- [x] Tests per option (file present, config wired). [x] Commit `Plan 7a: TypeScript options`.
 
 ### Task 5: Seven CI templates
 

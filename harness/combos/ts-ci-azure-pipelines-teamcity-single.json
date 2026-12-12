@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsciazurepipelinesteamcitysingle",
     "version": "0.1.0",
-    "description": "Azure Repos with Azure Pipelines and TeamCity",
+    "description": "Azure Repos with Azure Pipelines and TeamCity (with ESLint and Prettier, so the CI files run lint and format checks)",
     "environments": [
       "dev",
       "stage"
@@ -34,7 +34,10 @@
     ],
     "logging": [],
     "reports": [],
-    "quality": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
     "vcs": [
       "azure-repos"
     ],

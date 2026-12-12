@@ -13,8 +13,12 @@ export default defineConfig({
 {{#if has.allurePlaywright}}
     ['allure-playwright', { resultsDir: 'allure-results' }],
 {{/if}}
+{{#if has.ci}}
+    // JUnit XML for the test results view of the CI server (the files under .github, .gitlab-ci.yml, Jenkinsfile, ...).
+    ['junit', { outputFile: 'test-results/junit.xml' }],
+{{/if}}
 {{#if has.monocartReporter}}
-    ['monocart-reporter', { name: {{json project.name}}, outputFile: 'monocart-report/index.html' }],
+    ['monocart-reporter', { name: {{js project.name}}, outputFile: 'monocart-report/index.html' }],
 {{/if}}
   ],
   use: {

@@ -84,6 +84,23 @@ Debug: `npx playwright test --headed`, `npx playwright test --ui`, `npx playwrig
 └── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
 ```
 
+{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+Added by the chosen options (see "Framework modules"):
+
+{{#if has.axios}}
+- `src/api/axios/`: the Axios client{{#if project.includeExamples}}, with `tests/api/users-axios.spec.ts`{{/if}}
+{{/if}}
+{{#if (or has.zod has.ajv)}}
+- `src/schemas/`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
+{{/if}}
+{{#if has.faker}}
+- `src/data/`: the test data factory
+{{/if}}
+{{#if has.pino}}
+- `src/logging/`: the logger
+{{/if}}
+
+{{/if}}
 Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `npm run test:smoke` runs only those.
 
@@ -129,6 +146,58 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `npm run repo
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
+{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+## Framework modules
+
+{{#if has.axios}}
+- **Axios** (`src/api/axios/axiosClient.ts`): `createApiClient()` returns an Axios instance whose base URL is the API base
+  URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
+  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `tests/api/users-axios.spec.ts`.{{/if}}
+{{/if}}
+{{#if has.zod}}
+- **Zod** (`src/schemas/user.ts`): one schema per response, the TypeScript type derived from it, and
+  `parseWith(schema, body)`, which returns the body typed or fails the test with every field that does not match.
+{{/if}}
+{{#if has.ajv}}
+- **Ajv** (`src/schemas/jsonSchema.ts`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
+  Schema file of `src/schemas/` and fails the test with Ajv's list of errors. Put schema files from the API team there.
+{{/if}}
+{{#if has.faker}}
+- **Faker** (`src/data/users.ts`): `newUser()` creates a user with realistic random data; every id starts with the run
+  id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
+{{/if}}
+{{#if has.pino}}
+- **pino** (`src/logging/logger.ts`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
+  sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
+  `componentLogger`; the `log` fixture of `src/fixtures.ts` is a child logger per test that also logs its start and result.
+{{/if}}
+
+{{/if}}
+{{#if (or has.eslint has.prettier)}}
+## Code quality
+
+{{#if has.eslint}}
+- **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
+  Playwright rules for `tests/` (for example a missing `await` before an assertion, or a forgotten `test.only`).
+  `npm run lint` checks the project; `npx eslint --fix .` fixes what it can.
+{{/if}}
+{{#if has.prettier}}
+- **Prettier** (`.prettierrc.json`, `.prettierignore`): `npm run format` formats the code, `npm run format:check` fails
+  when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
+{{/if}}
+
+{{/if}}
+{{#if has.ci}}
+## Continuous integration
+
+The CI configuration installs Node.js {{runtimeVersion}}, runs `npm ci` when `package-lock.json` is committed (`npm install`
+otherwise), installs Playwright's Chromium, runs `npm run typecheck`{{#if has.eslint}}, `npm run lint`{{/if}}{{#if has.prettier}},
+`npm run format:check`{{/if}} and `npm run test:smoke` on every change, and the full suite (`npm test`) every night. The JUnit
+results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
+`monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
+Chosen CI: {{stepOptions.ci}}.
+
+{{/if}}
 ## Technology stack
 
 | Component | What it does | Version |
