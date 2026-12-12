@@ -16,7 +16,7 @@ edit this file by hand.
 
 Multi-language catalogs: catalog.json gets a title and a wizard order, and the option schema gets the npm fields packages and scripts (used by the new TypeScript catalog); no Java option changed. _(plan 7a)_
 
-- Java projects are generated as before; only the catalogVersion in framework-builder.json changes. The catalog schema also allows structures (the project structures a language supports).
+- Java projects are generated as before; only the catalogVersion string changes (framework-builder.json, README.md, ADRs). The catalog schema also allows structures (the project structures a language supports).
 
 ## 2026.12.24 - 2026-12-12
 

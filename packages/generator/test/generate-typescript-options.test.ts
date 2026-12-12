@@ -189,6 +189,15 @@ describe('TypeScript option templates (plan 7a Task 4)', () => {
     expect(axiosOnly).toContain('createApiClient().get<unknown>');
   });
 
+  it('tutorials of a project without examples have no exercises that need the demo SUT or UsersApi', () => {
+    for (const id of ['tutorial-en', 'tutorial-uk']) {
+      const md = text(gen(withChoices({ ...ALL, learning: [id] }, { includeExamples: false })), 'TUTORIAL.md');
+      expect(md, id).not.toContain('UsersApi');
+      expect(md, id).not.toContain('Demo SUT');
+      expect(md, id).not.toMatch(/\?\?\?|\uFFFD/);
+    }
+  });
+
   it('every file of an all-options project is LF-only and fully rendered', () => {
     for (const [path, file] of gen(withChoices(ALL))) {
       expect(String(file.content), path).not.toMatch(/\r|(?<!\$)\{\{|\?\?\?/);

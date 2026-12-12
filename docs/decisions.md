@@ -1150,3 +1150,5 @@
 - **НЕ ПЕРЕВІРЕНО:** ключ кешу `setup-node` (`cache: npm` з `cache-dependency-path: package.json` до появи lock-файла), шлях результатів тестів CircleCI і вхідні параметри `NodeTool@0` в Azure Pipelines.
 - **Node.js 22 НЕ ПЕРЕВІРЕНО локально:** комбінації `node-22` локально запускає Node 24 хоста (R-T13); Node 22 запрацює лише в CI згенерованого проєкту (`node-version: 22`), а harness і в CI репозиторію працює на Node 24.
 - **Шлюз harness бота свіжості запускає й комбінації TypeScript:** щотижневий бот свіжості Java проганяє весь harness, тож комбінації `ts-*` теж ідуть у ньому (браузер Google Chrome на ubuntu, R-T8).
+- **Поля Java у кроці «Проєкт» для TypeScript:** майстер і далі показує й перевіряє groupId і basePackage, хоча проєкт TypeScript їх не використовує (у framework-builder.json вони лишаються).
+- **Розв'язки вправ TUTORIAL.md TypeScript harness не перевіряє** (для Java це робить expect.tutorial); перевірено лише генераторними тестами й прочитанням.
