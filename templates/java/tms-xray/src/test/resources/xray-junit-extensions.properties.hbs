@@ -1,5 +1,5 @@
 # Xray JUnit extensions: the listener in META-INF/services writes an Xray-enhanced JUnit XML report of every run.
-# The report is read by the xray-maven-plugin goal import-results (see the README section "Test management").
+# The report is read by {{#if has.gradle}}the Xray Cloud REST API import{{else}}the xray-maven-plugin goal import-results{{/if}} (see the README section "Test management").
 report_filename=TEST-xray
 report_directory=target/xray-reports
 add_timestamp_to_report_filename=false

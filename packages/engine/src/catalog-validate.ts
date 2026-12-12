@@ -205,6 +205,15 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       (v.requiresAnyOf ?? []).forEach((id, k) =>
         unknownOption(option, 'versions[].requiresAnyOf', id, jsonPointer('versions', vi, 'requiresAnyOf', k)),
       );
+      (v.gradlePlugins ?? []).forEach((p, pi) => {
+        if (p.followsVariant === true && p.version !== v.version) {
+          issues.push({
+            optionId: option.id,
+            message: `Gradle plugin ${p.id} follows the variant version ${v.version} but has version ${p.version ?? '(none)'}`,
+            ...optionAt('versions', vi, 'gradlePlugins', pi, 'version'),
+          });
+        }
+      });
       (v.artifacts ?? []).forEach((a, ai) => {
         (a.exclusions ?? []).forEach((x, xi) => {
           (x.ifSelected ?? []).forEach((id, k) =>

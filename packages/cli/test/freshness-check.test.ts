@@ -45,6 +45,32 @@ describe('checkFreshness groups', () => {
     expect(report.unchecked).toEqual([{ optionId: 'other', variantLabel: 'current', version: '9', reason: 'unlinked-display' }]);
   });
 
+  it('checks a Gradle plugin through its plugin marker and moves a followsVariant plugin with its variant', async () => {
+    const files = [
+      option(
+        'bdd',
+        `  - label: current\n    version: 5.0.0\n    gradlePlugins:\n      - { id: org.bdd.gradle, version: 5.0.0, followsVariant: true }\n` +
+          `      - { id: org.tool, version: 1.0.0 }\n      - { id: checkstyle }\n    artifacts:\n      - { groupId: org.bdd, artifactId: bdd-core }\n`,
+      ),
+    ];
+    const report = await check(
+      files,
+      fakeClient({
+        'org.bdd:bdd-core': { '5.0.0': OLD, '5.1.0': OLD, '5.2.0': OLD },
+        'org.bdd.gradle:org.bdd.gradle.gradle.plugin': { '5.0.0': OLD, '5.1.0': OLD },
+        'org.tool:org.tool.gradle.plugin': { '1.0.0': OLD, '1.0.1': OLD },
+      }),
+    );
+    const bdd = groupOf(report.groups, 'org.bdd:bdd-core');
+    expect(bdd).toMatchObject({ status: 'bump', proposed: '5.1.0', coordinates: ['org.bdd.gradle:org.bdd.gradle.gradle.plugin', 'org.bdd:bdd-core'] });
+    expect(bdd.targets.map((t) => t.path)).toEqual([
+      ['versions', 0, 'version'],
+      ['versions', 0, 'gradlePlugins', 0, 'version'],
+    ]);
+    expect(groupOf(report.groups, 'org.tool:org.tool.gradle.plugin')).toMatchObject({ status: 'bump', proposed: '1.0.1' });
+    expect(report.groups).toHaveLength(2);
+  });
+
   it('needs the candidate for every coordinate of a variant', async () => {
     const files = [
       option('pair', `  - label: current\n    version: 2.0.0\n    artifacts:\n      - { groupId: org.p, artifactId: a }\n      - { groupId: org.p, artifactId: b }\n`),

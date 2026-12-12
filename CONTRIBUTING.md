@@ -106,16 +106,21 @@ Options need no tutorial text of their own, because their `summary` is reused.
 examples that pass the smoke run; generated projects must compile on every supported Java version and runner the
 option allows. A `dependency` option usually has no templates.
 
-**Gradle (plan 6a).** One option serves both build tools: the generator renders the same `artifacts` (coordinates
+**Gradle (plans 6a, 6b).** One option serves both build tools: the generator renders the same `artifacts` (coordinates
 and scopes) as a Maven POM or as Gradle `build.gradle.kts` files with the version catalog `gradle/libs.versions.toml`.
 Maven plugins come from `pom/<root|library|tests>/<plugins|profiles|dependencies|smoke|surefire>.xml[.hbs]`
 fragments; for Gradle, a variant lists its plugins in `gradlePlugins` (`id`, plus `version` from the Gradle Plugin
 Portal unless it is a core plugin such as `checkstyle` or `pmd`), and the template folder may add Kotlin snippets in
-`gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs]`. Write the commands in templates as
-Maven Wrapper commands inside `{{#cmd}}…{{/cmd}}`: a Gradle project gets them translated (`./mvnw test -Psmoke` →
-`./gradlew test -Psmoke`); put Maven-only prose in `{{#if has.gradle}}…{{else}}…{{/if}}`. An option that does not
-work with Gradle yet declares `conflictsWith: [gradle]` with `fixStep: buildtool`, and the wizard disables it while
-Gradle is selected. Check a Gradle build with a `gradle-*` harness combo.
+`gradle-build/<root|library|tests>/<build|dependencies|test|smoke|project|classpath>.kts[.hbs]` (`project`: code of
+the root project after its plugins; `classpath`: `buildscript` dependencies of the root build; both root only). A
+plugin is applied to every jar module by default; `applyTo: root` applies it to the root project only (an analysis of
+the whole build, such as Sonar) and `applyTo: tests` to the test modules that get the option's tests. A plugin
+released together with the library (Serenity) sets `followsVariant: true`: its version must equal the variant
+version, and the freshness bot, which checks plugin versions on the Gradle Plugin Portal, bumps both together. Write
+the commands in templates as Maven Wrapper commands inside `{{#cmd}}…{{/cmd}}`: a Gradle project gets them translated
+(`./mvnw test -Psmoke` → `./gradlew test -Psmoke`); put Maven-only prose in `{{#if has.gradle}}…{{else}}…{{/if}}`. An
+option that does not work with Gradle declares `conflictsWith: [gradle]` with `fixStep: buildtool`, and the wizard
+disables it while Gradle is selected (no option needs that today). Check a Gradle build with a `gradle-*` harness combo.
 
 ### 8. A harness combo
 

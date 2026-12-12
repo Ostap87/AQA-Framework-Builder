@@ -72,6 +72,17 @@ export interface VersionVariant {
 export interface GradlePlugin {
   id: string;
   version?: string;
+  /**
+   * Where the plugin is applied (plan 6b): `modules` (default) every jar module, as the Maven root POM's plugins;
+   * `root` the root project only (one analysis or report of the whole build); `tests` only the modules that get the
+   * option's test sources.
+   */
+  applyTo?: 'modules' | 'root' | 'tests';
+  /**
+   * The plugin is released with the variant's libraries and keeps the variant's `version` (plan 6b): validation
+   * requires both to be equal and the freshness bot moves them together.
+   */
+  followsVariant?: boolean;
 }
 
 /**

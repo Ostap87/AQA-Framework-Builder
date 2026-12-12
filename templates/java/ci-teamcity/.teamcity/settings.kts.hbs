@@ -281,7 +281,7 @@ object NonFunctional : BuildType({
         +:**/target/visual/** => nonfunctional-reports.zip
         +:**/target/gatling/** => nonfunctional-reports.zip
         +:**/target/zap/** => nonfunctional-reports.zip
-        +:target/dependency-check-report.* => nonfunctional-reports.zip
+        +:target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.* => nonfunctional-reports.zip
     """.trimIndent()
 
     vcs {

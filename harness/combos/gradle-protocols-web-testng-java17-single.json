@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "Gradle Protocols Web TestNG Java17 Single",
+    "artifactId": "gradle-protocols-web-testng-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.protocolsweb",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "GraphQL, SOAP, Avro, WebSocket over Tyrus and in the browser (Playwright) and RabbitMQ next to Playwright and REST Assured with Jackson 3 on TestNG and Java 17",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured",
+      "jackson3"
+    ],
+    "protocols": [
+      "graphql-rest-assured",
+      "soap-rest-assured",
+      "avro",
+      "websocket-tyrus",
+      "playwright-websocket",
+      "rabbitmq"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 34,
+    "docker": true,
+    "protocolTests": 6
+  }
+}

@@ -18,6 +18,8 @@ const TOKENS: Record<string, string | null> = {
   '-DskipTests': '-x test',
   'spotless:apply': 'spotlessApply',
   'spotless:check': 'spotlessCheck',
+  'sonar:sonar': 'sonar',
+  'serenity:aggregate': 'aggregate',
 };
 
 function translateArgs(args: string[]): string[] {

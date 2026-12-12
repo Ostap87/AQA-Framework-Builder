@@ -647,11 +647,17 @@ Clients for the protocols of the product beyond REST{{#if root.children.length}}
 | `swift` | SWIFT MT (Prowide Core) | `SwiftMessages`: MT103 customer transfers built field by field, FIN text parsed back into the model |
 {{/if}}
 
-{{#unless has.gradle}}
+{{#if has.gradle}}
+{{#if has.generatedCode}}
+Generated code ({{#if has.protobufJava}}protoc through the `com.google.protobuf` Gradle plugin into `target/generated/sources/proto/test/`{{/if}}{{#if has.avro}}{{#if has.protobufJava}}, {{/if}}the Avro compiler into `target/generated-test-sources/avro/`{{/if}}) is written before the test sources compile; run
+`./mvnw test-compile` once after changing a `.proto` or `.avsc` file so the IDE sees the new classes.
+
+{{/if}}
+{{else}}
 Generated code (protoc, avro-maven-plugin) goes to `target/generated-test-sources/` during `generate-test-sources`; run
 `./mvnw test-compile` once after changing a `.proto` or `.avsc` file so the IDE sees the new classes.
 
-{{/unless}}
+{{/if}}
 **What runs in CI.** {{#if project.includeExamples}}{{#if has.bdd}}No protocol tests are generated with BDD: write steps that use the clients.{{else}}The smoke tests `*ProtocolTest` need no external service: GraphQL and SOAP go to the local API stubs, gRPC to an in-process server,
 WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}}, Kafka to the MockProducer and MockConsumer of kafka-clients, RabbitMQ only checks the client settings{{/if}}{{#if (or has.hapiFhir has.prowideSwift)}}; the FHIR and SWIFT tests only parse and write messages{{/if}}.{{#if has.dockerTests}}
 {{#if (or has.kafkaClients has.rabbitmq)}}The broker tests in `tests.protocols.docker` start Kafka or RabbitMQ in Docker (Testcontainers) and run only with `./mvnw test -Pdocker -Denv=dev`.{{/if}}{{/if}}{{/if}}{{else}}Nothing protocol-specific: add your tests.{{/if}}
@@ -675,7 +681,7 @@ fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the p
 | `./mvnw verify -Pperf -Denv={{defaultEnv}}` | Load: the Gatling simulations of the test sources (`-Dperf.users=<new users per second>`, `-Dperf.seconds=<duration>`; 5 and 10 by default) | `target/gatling/` |
 {{/if}}
 {{#if has.securityChecks}}
-| `./mvnw verify -Psecurity -Denv={{defaultEnv}}` | Security:{{#if has.zap}} a passive ZAP scan of the application (tests tagged `security`, Docker){{/if}}{{#if has.dependencyCheck}}{{#if has.zap}} and{{/if}} known vulnerabilities (CVE) of the dependencies, OWASP Dependency-Check{{/if}} | {{#if has.zap}}`target/zap/`{{/if}}{{#if has.dependencyCheck}}{{#if has.zap}}, {{/if}}`target/dependency-check-report.html`{{/if}} |
+| `./mvnw verify -Psecurity -Denv={{defaultEnv}}` | Security:{{#if has.zap}} a passive ZAP scan of the application (tests tagged `security`, Docker){{/if}}{{#if has.dependencyCheck}}{{#if has.zap}} and{{/if}} known vulnerabilities (CVE) of the dependencies, OWASP Dependency-Check{{/if}} | {{#if has.zap}}`target/zap/`{{/if}}{{#if has.dependencyCheck}}{{#if has.zap}}, {{/if}}`target/{{#if has.gradle}}dependency-check/{{/if}}dependency-check-report.html`{{/if}} |
 {{/if}}
 {{#if has.toxiproxy}}
 | `./mvnw test -Pdocker -Denv={{defaultEnv}}` | Resilience: network faults injected with Toxiproxy (tests tagged `docker`) | Test report |
@@ -704,7 +710,7 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 
 {{/if}}
 {{#if has.dependencyCheck}}
-**Dependency vulnerabilities.** OWASP Dependency-Check compares every dependency with the National Vulnerability Database and fails the build at CVSS 7 or more. It downloads the database first: request a free NVD API key (https://nvd.nist.gov/developers/request-an-api-key) and put it into the environment variable `NVD_API_KEY`, or the first download takes hours. The database is cached in the local Maven repository; `-Ddependency-check.skip=true` skips the check. Suppress a false positive in a suppression file (`<suppressionFiles>` of the plugin).
+**Dependency vulnerabilities.** OWASP Dependency-Check compares every dependency with the National Vulnerability Database and fails the build at CVSS 7 or more. It downloads the database first: request a free NVD API key (https://nvd.nist.gov/developers/request-an-api-key) and put it into the environment variable `NVD_API_KEY`, or the first download takes hours. The database is cached in the {{#if has.gradle}}Gradle user home (`~/.gradle/dependency-check-data/`){{else}}local Maven repository{{/if}}; `-Ddependency-check.skip=true` skips the check. Suppress a false positive in a suppression file ({{#if has.gradle}}`suppressionFiles` of the `dependencyCheck` block in `build.gradle.kts`{{else}}`<suppressionFiles>` of the plugin{{/if}}).
 
 {{/if}}
 {{#if has.toxiproxy}}
@@ -1209,9 +1215,15 @@ extends `RetryAnalyzerCount` and runs a failed test again up to `MAX_RETRIES = 2
 test that needed a retry stays visible in the Surefire report{{#if has.allure}} and in Allure{{/if}}.
 {{/if}}
 {{#if has.surefireRerun}}
+{{#if has.gradle}}
+Every failed test is run again by the Gradle test-retry plugin {{lookup gradlePlugins "org.gradle.test-retry"}}: `maxRetries` is `2` in `build.gradle.kts`, so a test runs up to three times; the
+retry runs in a new test JVM. A test that passes on a retry is a flake: the build is green, the console shows the failed attempt and the XML report
+has a `flakyFailure` for it (`mergeReruns`), which also counts the failed attempt in the `tests` total of its suite. No test code changes; a test that fails every time still fails the build.
+{{else}}
 Every failed test is run again by Maven Surefire: `rerunFailingTestsCount` is `2` in the root `pom.xml`, so a test runs up to three times. A
 test that passes on a re-run is a flake: the build is green, Surefire prints `Flakes` in its summary and the XML report has a `flakyFailure`
 for it. No test code changes; a test that fails every time still fails the build.
+{{/if}}
 {{/if}}
 
 {{#if (or has.junitPioneer has.testngRetry)}}Only the tests with the annotation are retried. {{/if}}Use one mechanism per project: two of them together would multiply the attempts of a failing test.
@@ -1224,7 +1236,7 @@ passing attempt then checks that the failed one left its own screenshot, page so
 {{#if has.surefireRerun}}
 {{#if has.bdd}}
 
-Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified, so no retry example is generated; check a flaky scenario by hand before you rely on it.
+Re-running Cucumber scenarios or Serenity BDD tests with {{#if has.gradle}}the test-retry plugin{{else}}Surefire{{/if}} is not verified, so no retry example is generated; check a flaky scenario by hand before you rely on it.
 {{/if}}
 {{/if}}
 {{#if has.playwright}}
@@ -1808,7 +1820,15 @@ the workflow keeps Qase off.
 The Xray JUnit extensions write an enriched JUnit XML report, `target/xray-reports/TEST-xray.xml` (settings in
 `src/test/resources/xray-junit-extensions.properties`). Link a test to Jira with `@XrayTest(key = "PROJ-1")` and
 `@Requirement("PROJ-2")` (`app.getxray.xray.junit.customjunitxml.annotations`){{#if project.includeExamples}}, as in
-`tests.reporting.XrayLinkedTest`{{/if}}. Import the report into Xray Cloud with the Xray Maven plugin, run by its
+`tests.reporting.XrayLinkedTest`{{/if}}. {{#if has.gradle}}Import the report into Xray Cloud through its REST API (nothing is added to the build):
+
+```bash
+token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
+  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
+curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @<path to TEST-xray.xml> \
+  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+```
+{{else}}Import the report into Xray Cloud with the Xray Maven plugin, run by its
 coordinates (it is not part of the build):
 
 ```bash
@@ -1816,6 +1836,7 @@ coordinates (it is not part of the build):
   -Dxray.clientId=<client id> -Dxray.clientSecret=<client secret> -Dxray.projectKey=<PROJ> \
   -Dxray.reportFormat=junit -Dxray.reportFile=<path to TEST-xray.xml>
 ```
+{{/if}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
@@ -1948,6 +1969,17 @@ after the tests. Any finding fails the build.
 
 ### Sonar
 
+{{#if has.gradle}}
+The root `build.gradle.kts` applies the SonarScanner for Gradle {{lookup gradlePlugins "org.sonarqube"}}; it runs only when called and analyses every module:
+
+```bash
+export SONAR_TOKEN=<token>
+# SonarQube Cloud: add -Dsonar.organization=<organization>; SonarQube Server: export SONAR_HOST_URL=https://<server>
+./gradlew check sonar -x test -Denv={{defaultEnv}}
+```
+
+The project key defaults to `group:rootProject.name` (`{{project.groupId}}:{{project.artifactId}}`; `-Dsonar.projectKey=<key>` overrides it; SonarQube Cloud usually
+{{else}}
 The root `pom.xml` declares the SonarScanner for Maven {{lookup versions "sonar-maven-plugin.version"}}; it runs only when called:
 
 ```bash
@@ -1957,6 +1989,7 @@ export SONAR_TOKEN=<token>
 ```
 
 The project key defaults to `groupId:artifactId` (`-Dsonar.projectKey=<key>` overrides it; SonarQube Cloud usually
+{{/if}}
 expects `<organization>_<repository>`). {{#if has.anyCi}}The `sonar` job of the CI configuration runs the same on pull requests and
 manual runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as
 optional variables), and skips the analysis without it. {{/if}}Branch and pull request analysis needs SonarQube Cloud or a

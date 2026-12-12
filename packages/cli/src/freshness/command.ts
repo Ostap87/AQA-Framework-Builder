@@ -18,7 +18,8 @@ import type { FullReport } from './report.ts';
 
 export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] [--today YYYY-MM-DD] [--min-age-days <n>] [--json <file>] [--markdown <file>]
 
-  Checks every catalog version against Maven Central (plan 4, C2) and reports newer releases on the same line.
+  Checks every catalog version against Maven Central (plan 4, C2), and the Gradle plugin versions against the Gradle
+  Plugin Portal (plan 6b), and reports newer releases on the same line.
   --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion, changelog entry)
   --catalog       catalog directory (default: catalog/java in the repository)
   --today         the run date (default: today, UTC)

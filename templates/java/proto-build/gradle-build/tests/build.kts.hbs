@@ -1,0 +1,21 @@
+// Protocol Buffers: every build compiles the .proto files of src/test/proto with protoc into
+// target/generated/sources/proto/test{{#if has.grpcJava}}, and the gRPC service stubs with protoc-gen-grpc-java{{/if}}. Both binaries come from Maven Central.
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:{{lookup versions "protobuf-java.version"}}"
+    }
+{{#if has.grpcJava}}
+    plugins {
+        create("grpc") {
+            artifact = "io.grpc:protoc-gen-grpc-java:{{lookup versions "grpc-java.version"}}"
+        }
+    }
+    generateProtoTasks {
+        ofSourceSet("test").configureEach {
+            plugins {
+                create("grpc")
+            }
+        }
+    }
+{{/if}}
+}

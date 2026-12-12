@@ -1,0 +1,13 @@
+// Serenity BDD report: the scenarios write their results to target/site/serenity during the test run, and the
+// aggregate task turns them into the HTML report target/site/serenity/index.html. `./gradlew check` builds the report
+// and `./gradlew test` does not depend on it; after a test run, `./gradlew aggregate` builds it on demand.
+tasks.withType<Test>().configureEach {
+    // The results are an output of the tests, so Gradle does not take them for stale files of the aggregate task.
+    outputs.dir(layout.buildDirectory.dir("site/serenity"))
+}
+tasks.named("aggregate") {
+    mustRunAfter(tasks.withType<Test>())
+}
+tasks.named("check") {
+    dependsOn("aggregate")
+}

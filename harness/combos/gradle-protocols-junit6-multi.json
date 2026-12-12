@@ -1,0 +1,65 @@
+{
+  "project": {
+    "name": "Gradle Protocols JUnit6 Multi",
+    "artifactId": "gradle-protocols-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.protocols",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "The Protocols starter: GraphQL, SOAP, gRPC, Protocol Buffers, WebSocket (OkHttp) and Kafka next to REST Assured on JUnit 6 with Allure in a multi-module project; no external service is needed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "protocols": [
+      "graphql-rest-assured",
+      "soap-rest-assured",
+      "grpc-java",
+      "protobuf-java",
+      "websocket-okhttp",
+      "kafka-clients"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 53,
+    "docker": true,
+    "protocolTests": 6
+  }
+}

@@ -221,7 +221,15 @@
               "required": ["id"],
               "properties": {
                 "id": { "description": "Plugin id, e.g. com.diffplug.spotless or checkstyle.", "type": "string", "pattern": "^[a-z][a-z0-9.-]*$" },
-                "version": { "description": "Plugin version from the Gradle Plugin Portal; omitted for a core plugin.", "type": "string", "minLength": 1 }
+                "version": { "description": "Plugin version from the Gradle Plugin Portal; omitted for a core plugin.", "type": "string", "minLength": 1 },
+                "applyTo": {
+                  "description": "Where the plugin is applied (plan 6b): modules (default) every jar module; root the root project only (an analysis or report of the whole build); tests only the modules that get the option's test sources.",
+                  "enum": ["modules", "root", "tests"]
+                },
+                "followsVariant": {
+                  "description": "The plugin is released with the variant's libraries and keeps the variant's version (plan 6b): validation requires both to be equal and the freshness bot moves them together.",
+                  "type": "boolean"
+                }
               }
             }
           },

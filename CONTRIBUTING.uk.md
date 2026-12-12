@@ -106,16 +106,21 @@ pull request, і рецензент виправить. Позначайте в�
 smoke-запуск; згенеровані проєкти мають компілюватися на кожній підтримуваній версії Java і з кожним раннером, які
 дозволяє опція. Опція `dependency` зазвичай не має шаблонів.
 
-**Gradle (план 6a).** Одна опція обслуговує обидва інструменти збирання: генератор рендерить ті самі `artifacts`
+**Gradle (плани 6a, 6b).** Одна опція обслуговує обидва інструменти збирання: генератор рендерить ті самі `artifacts`
 (координати й scope) як Maven POM або як файли Gradle `build.gradle.kts` з каталогом версій `gradle/libs.versions.toml`.
 Плагіни Maven беруться з фрагментів `pom/<root|library|tests>/<plugins|profiles|dependencies|smoke|surefire>.xml[.hbs]`;
 для Gradle варіант перелічує свої плагіни в `gradlePlugins` (`id`, а також `version` з Gradle Plugin Portal, якщо це не
 вбудований плагін на кшталт `checkstyle` чи `pmd`), а тека шаблонів може додати фрагменти Kotlin у
-`gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs]`. Команди в шаблонах пишіть як команди
-Maven Wrapper усередині `{{#cmd}}…{{/cmd}}`: у проєкті Gradle їх буде перекладено (`./mvnw test -Psmoke` →
-`./gradlew test -Psmoke`); текст лише про Maven кладіть у `{{#if has.gradle}}…{{else}}…{{/if}}`. Опція, яка ще не
-працює з Gradle, оголошує `conflictsWith: [gradle]` з `fixStep: buildtool`, і майстер вимикає її, поки вибрано Gradle.
-Перевіряйте збирання Gradle комбінацією harness `gradle-*`.
+`gradle-build/<root|library|tests>/<build|dependencies|test|smoke|project|classpath>.kts[.hbs]` (`project` — код
+кореневого проєкту після його плагінів, `classpath` — залежності `buildscript` кореневого збирання; обидва лише для
+`root`). Типово плагін застосовано до кожного jar-модуля; `applyTo: root` застосовує його лише до кореневого проєкту
+(аналіз усього збирання, як Sonar), а `applyTo: tests` — до модулів тестів, що отримують тести опції. Плагін, який
+виходить разом із бібліотекою (Serenity), має `followsVariant: true`: його версія мусить дорівнювати версії варіанта, а
+бот свіжості, що перевіряє версії плагінів на Gradle Plugin Portal, оновлює обидві разом. Команди в шаблонах пишіть як
+команди Maven Wrapper усередині `{{#cmd}}…{{/cmd}}`: у проєкті Gradle їх буде перекладено (`./mvnw test -Psmoke` →
+`./gradlew test -Psmoke`); текст лише про Maven кладіть у `{{#if has.gradle}}…{{else}}…{{/if}}`. Опція, яка не
+працює з Gradle, оголошує `conflictsWith: [gradle]` з `fixStep: buildtool`, і майстер вимикає її, поки вибрано Gradle
+(зараз такої опції немає). Перевіряйте збирання Gradle комбінацією harness `gradle-*`.
 
 ### 8. Комбінація harness
 

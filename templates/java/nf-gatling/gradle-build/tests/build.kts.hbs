@@ -1,0 +1,16 @@
+// ./gradlew check -Pperf -Denv={{defaultEnv}}: runs the Gatling simulations of src/test/java instead of the tests
+// (-Dperf.users=<users per second>, -Dperf.seconds=<duration>); HTML report in target/gatling.
+tasks.named<io.gatling.gradle.GatlingRunTask>("gatlingRun") {
+    gatlingRuntimeClasspath = sourceSets["test"].runtimeClasspath
+    gatlingReportDir = layout.buildDirectory.dir("gatling").get().asFile
+    runAllSimulations = true
+    nonInteractive = true
+    // Defaults of the simulation's -D settings; -Denv=... -Dperf.users=... on the command line override them.
+    systemProperties = mapOf<String, Any>("env" to "{{defaultEnv}}", "perf.users" to "5", "perf.seconds" to "10") +
+        gradle.startParameter.systemPropertiesArgs
+}
+if (project.hasProperty("perf")) {
+    tasks.named("check") {
+        dependsOn("gatlingRun")
+    }
+}
