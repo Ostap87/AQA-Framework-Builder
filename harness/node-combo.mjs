@@ -1,0 +1,91 @@
+// Pure helpers of the harness for combos of a Node.js language (plan 7a: TypeScript + Playwright Test), used by
+// run-harness.mjs (`runNodeCombo`) and tested in packages/cli/test/node-combo.test.ts. No file system, no processes.
+
+/** `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13). */
+export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+
+/** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
+export function nodeExpectProblems(expect) {
+  if (expect === undefined) return [];
+  if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
+  const problems = Object.keys(expect)
+    .filter((k) => !NODE_EXPECT_KEYS.includes(k))
+    .map((k) => `"expect" key "${k}" is not supported for TypeScript combos (allowed: ${NODE_EXPECT_KEYS.join(', ')})`);
+  for (const key of COUNT_KEYS) {
+    if (key in expect && !(Number.isInteger(expect[key]) && expect[key] >= 0)) {
+      problems.push(`"expect.${key}" must be a non-negative integer`);
+    }
+  }
+  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
+    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  }
+  return problems;
+}
+
+/**
+ * Tests a Playwright run executed according to its JSON report (`--reporter=json`): passed, failed and flaky tests;
+ * skipped tests do not count. Throws when `report` has no `stats` block of counts.
+ */
+export function playwrightExecutedTests(report) {
+  const stats = report?.stats;
+  const keys = ['expected', 'unexpected', 'flaky'];
+  if (!stats || !keys.every((k) => Number.isInteger(stats[k]))) {
+    throw new Error('the Playwright JSON report has no stats.expected/unexpected/flaky counts');
+  }
+  return keys.reduce((sum, k) => sum + stats[k], 0);
+}
+
+/**
+ * The first problem of the counts of a TypeScript combo, or undefined. Without `expect` (or with a smoke maximum
+ * above 0) the smoke run must execute at least one test, as for Java; `smokeTestsMax: 0` allows an empty run (a
+ * project without examples). `full` is the count of the full run (`npm test`).
+ */
+export function nodeCountProblem(expect, smoke, full) {
+  if (smoke === 0 && expect?.smokeTestsMax !== 0) return 'the smoke run executed no tests';
+  if (expect === undefined) return undefined;
+  if (expect.smokeTestsMin !== undefined && smoke < expect.smokeTestsMin) {
+    return `the smoke run executed ${smoke} tests, expected at least ${expect.smokeTestsMin}`;
+  }
+  if (expect.smokeTestsMax !== undefined && smoke > expect.smokeTestsMax) {
+    return `the smoke run executed ${smoke} tests, expected at most ${expect.smokeTestsMax}`;
+  }
+  if (expect.fullTestsMin !== undefined && full < expect.fullTestsMin) {
+    return `the full run executed ${full} tests, expected at least ${expect.fullTestsMin}`;
+  }
+  if (expect.fullTestsMax !== undefined && full > expect.fullTestsMax) {
+    return `the full run executed ${full} tests, expected at most ${expect.fullTestsMax}`;
+  }
+  if (expect.fullRunExceedsSmoke && full <= smoke) {
+    return `the full run executed ${full} tests, not more than the smoke run (${smoke})`;
+  }
+  return undefined;
+}
+
+/** The browser channel of the harness when PW_CHANNEL is not set (R-T8): Edge on Windows, Chrome elsewhere. */
+export function defaultBrowserChannel(platform) {
+  return platform === 'win32' ? 'msedge' : 'chrome';
+}
+
+/** First demo app port of the harness; the generated default (4310) stays free for a server started by hand. */
+export const DEMO_SUT_BASE_PORT = 4311;
+
+/**
+ * The DEMO_SUT_PORT of combo `name`: its position among `names` (every TypeScript combo, sorted) after
+ * DEMO_SUT_BASE_PORT, so two combos never share a demo server, whatever subset runs.
+ */
+export function demoSutPort(name, names) {
+  const sorted = [...names].sort();
+  const index = sorted.indexOf(name);
+  if (index < 0) throw new Error(`combo "${name}" is not among the TypeScript combos`);
+  return DEMO_SUT_BASE_PORT + index;
+}
+
+/**
+ * The npm scripts the harness runs as static checks of a generated project, in order: `typecheck` always (every
+ * project has it; a missing script fails the combo), `lint` and `format:check` when package.json defines them.
+ */
+export function nodeCheckScripts(packageJson) {
+  const scripts = packageJson?.scripts ?? {};
+  return ['typecheck', ...['lint', 'format:check'].filter((s) => typeof scripts[s] === 'string')];
+}

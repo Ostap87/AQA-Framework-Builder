@@ -11,10 +11,12 @@
 > context; `{{js}}` helper for Prettier-style string literals), Task 5 (seven CI templates: node:<major> image /
 > setup-node / NodeTool, `npx playwright install --with-deps chromium`, Jenkins/TeamCity without --with-deps; suites
 > smoke/full; junit reporter when a CI is chosen). Real runs: every ts-* combo passes smoke 4 / full 7 (node22-axios-zod:
-> 5 / 9), tsc, lint and format:check where chosen. Next: Task 6 (harness; use the npm scripts, which carry
-> --pass-with-no-tests). Until Task 6 the harness would
-> run `ts-*` combos as Java (`generate-all.mjs` already generates them); `pom-keys` and `zip-parity` tests skip non-Java
-> combos.
+> 5 / 9), tsc, lint and format:check where chosen. Task 6 (harness: `runNodeCombo` in `run-harness.mjs`, pure helpers
+> in `harness/node-combo.mjs` + `packages/cli/test/node-combo.test.ts`; npm install, typecheck/lint/format:check, smoke
+> and full runs counted from Playwright's JSON report, a last `npm test` with the configured reporters; per-combo
+> DEMO_SUT_PORT from 4311; `expect` keys smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; 10 ts-* combos incl.
+> `ts-no-examples-single` 0 / 0, all PASS with `PW_CHANNEL=msedge`; TS combos not in timings.json, build-times.mjs
+> skips non-Java). Next: Task 7 (wizard language choice). `pom-keys` and `zip-parity` tests skip non-Java combos.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -205,7 +207,7 @@ chromium`, `npm run test:smoke`, lint/typecheck when chosen, publish the HTML/Al
 `harness/run-harness.mjs` (`runNodeCombo`), `harness/combos/ts-*.json` (Node 22/24, en/uk, reports
 allure/monocart/none, each CI, quality on/off, axios/zod/ajv/faker/pino, no-examples). Every TypeScript option is in
 some combo (`fb validate` coverage rule).
-- [ ] Run TypeScript combos locally (`PW_CHANNEL=msedge`), 0 FAIL / 0 SKIP. [ ] Commit `Plan 7a: TypeScript harness`.
+- [x] Run TypeScript combos locally (`PW_CHANNEL=msedge`), 0 FAIL / 0 SKIP. [x] Commit `Plan 7a: TypeScript harness`.
 
 ### Task 7: Wizard language choice
 

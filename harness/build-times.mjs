@@ -8,7 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyRequiredDefaults, complexity, resolve, summarizeBuildTimes } from '../packages/engine/src/index.ts';
+import { applyRequiredDefaults, complexity, resolve, selectionLanguage, summarizeBuildTimes } from '../packages/engine/src/index.ts';
 import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
 import { readCombo } from './combo.mjs';
 
@@ -23,10 +23,12 @@ const timings = JSON.parse(readFileSync(timingsPath, 'utf8'));
 const catalogDir = join(REPO_ROOT, 'catalog', 'java');
 const catalog = await loadCatalogFromDir(catalogDir);
 
-const samples = Object.entries(timings.combos).map(([name, seconds]) => {
+// Java combos only: the estimate is Java's (run-harness.mjs does not record TypeScript combos; older files may).
+const samples = Object.entries(timings.combos).flatMap(([name, seconds]) => {
   const { selection } = readCombo(join(HARNESS_DIR, 'combos', `${name}.json`));
+  if (selectionLanguage(selection) !== 'java') return [];
   const { level } = complexity(resolve(catalog, applyRequiredDefaults(catalog, selection)));
-  return { level, seconds };
+  return [{ level, seconds }];
 });
 const host = `${timings.host.os}, ${timings.host.cpus} CPUs, Node.js ${timings.host.node}`;
 const buildTime = {

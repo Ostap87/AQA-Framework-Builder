@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS No Examples Single",
+    "artifactId": "ts-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnoexamplessingle",
+    "version": "0.1.0",
+    "description": "No example tests (includeExamples false) with every library, Allure, ESLint and Prettier: the npm scripts pass with no tests, tsc, lint and format:check cover the remaining code",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "axios"
+    ],
+    "assertions": [
+      "zod",
+      "ajv"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0
+  }
+}

@@ -63,11 +63,24 @@
 //   it has one, and a finding fails the combo. Without HARNESS_GITLEAKS it prints once that the scan was skipped (no SKIP).
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
 //   `node harness/build-times.mjs` turns it into catalog/java/build-time.json).
+// - TypeScript combos (`"language": "typescript"`, files ts-*.json; plan 7a R-T13) run in `runNodeCombo` instead: the same
+//   generation, then `npm install --no-audit --no-fund`, `npm run typecheck` (and `lint` / `format:check` when the generated
+//   package.json has them), `npm run test:smoke` and `npm test` (each with `--reporter=list,json`: the executed tests are
+//   counted from Playwright's JSON report, passed + failed + flaky), and a last `npm test` with the project's own reporters
+//   (HTML, JUnit, Allure, Monocart as chosen), which must pass. Environment: ENV=dev, PW_CHANNEL from the environment
+//   (unset: msedge on Windows, chrome elsewhere), DEMO_SUT_PORT per combo (see harness/node-combo.mjs), so two combos
+//   never share a demo server. Node.js and npm come from PATH; without them the combo SKIPs (FAILs with
+//   HARNESS_REQUIRE_ALL=1). `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
+//   allows a project without examples (the npm scripts carry --pass-with-no-tests). TypeScript combos are not written to
+//   timings.json (the build-time estimate is Java's).
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
+import {
+  defaultBrowserChannel, demoSutPort, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, playwrightExecutedTests,
+} from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
 
@@ -558,6 +571,117 @@ function clearSurefireReports(projectDir) {
   for (const reports of surefireReportDirs(projectDir)) rmSync(reports, { recursive: true, force: true });
 }
 
+/** The language of combo `name` (`java` when the combo has none). */
+function comboLanguage(name) {
+  return readCombo(join(COMBOS_DIR, `${name}.json`)).selection.language ?? 'java';
+}
+
+/** Names of every TypeScript combo, for the per-combo demo app port. */
+function nodeCombos() {
+  return allCombos().filter((n) => comboLanguage(n) === 'typescript');
+}
+
+/** Why Node.js or npm cannot run from PATH, or undefined when both do. */
+function nodeMissing() {
+  const node = spawnSync('node', ['--version'], { encoding: 'utf8' });
+  if (node.error || node.status !== 0) return 'Node.js (node) not found on PATH';
+  const [command, args] = npmCommand(['--version']);
+  const npm = spawnSync(command, args, { encoding: 'utf8' });
+  if (npm.error || npm.status !== 0) return 'npm not found on PATH';
+  return undefined;
+}
+
+/** npm with `args`: through cmd on Windows (npm.cmd is a batch file, which Node no longer spawns without a shell). */
+function npmCommand(args) {
+  return IS_WINDOWS ? ['cmd', ['/c', 'npm', ...args]] : ['npm', args];
+}
+
+/** Runs a TypeScript combo (plan 7a R-T13; see the header). */
+async function runNodeCombo(name) {
+  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const problems = nodeExpectProblems(expect);
+  if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
+  if (selection.project?.artifactId !== name) {
+    return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };
+  }
+  const missing = nodeMissing();
+  if (missing) {
+    return REQUIRE_ALL
+      ? { result: 'FAIL', note: `would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${missing}` }
+      : { result: 'SKIP', note: missing };
+  }
+
+  const projectDir = join(OUT_DIR, name);
+  const logPath = join(OUT_DIR, `${name}.log`);
+  rmSync(projectDir, { recursive: true, force: true });
+  rmSync(logPath, { force: true });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const selectionPath = join(OUT_DIR, `${name}.selection.json`);
+  writeFileSync(selectionPath, `${JSON.stringify(selection, null, 2)}\n`);
+  const generated = await runLogged(
+    process.execPath,
+    [CLI, 'generate', '--selection', selectionPath, '--out', OUT_DIR],
+    { cwd: REPO_ROOT },
+    logPath,
+  );
+  if (generated.code !== 0) return { result: 'FAIL', note: 'generation failed', logPath };
+  const fail = (note) => ({ result: 'FAIL', note, logPath });
+
+  if (GITLEAKS) {
+    const scan = await runLogged(GITLEAKS, ['dir', projectDir, '--no-banner', '--redact'], { cwd: projectDir }, logPath);
+    if (scan.code !== 0) {
+      return fail(scan.error ? `gitleaks did not run: ${scan.error}` : `gitleaks found secrets in the generated project (exit code ${scan.code})`);
+    }
+  }
+
+  const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
+  const env = { ...process.env, ENV: 'dev', PW_CHANNEL: channel, DEMO_SUT_PORT: String(demoSutPort(name, nodeCombos())) };
+  const npm = async (args, run, extraEnv = {}) => {
+    const [command, commandArgs] = npmCommand(args);
+    const outcome = await runLogged(command, commandArgs, { cwd: projectDir, env: { ...env, ...extraEnv } }, logPath);
+    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `npm exit code ${outcome.code} (${run})`);
+  };
+
+  const installFailed = await npm(['install', '--no-audit', '--no-fund'], 'npm install');
+  if (installFailed) return installFailed;
+  const counts = [];
+  const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
+  for (const script of nodeCheckScripts(packageJson)) {
+    const failed = await npm(['run', script], `npm run ${script}`);
+    if (failed) return failed;
+  }
+  counts.push(`checks: ${nodeCheckScripts(packageJson).join(', ')}`);
+
+  // The JSON report goes next to the log, outside the project. --reporter replaces the configured reporters for this run.
+  const countedRun = async (script, run) => {
+    const reportPath = join(OUT_DIR, `${name}.${run}.json`);
+    rmSync(reportPath, { force: true });
+    const failed = await npm([...script, '--', '--reporter=list,json'], `${run} run`, { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath });
+    if (failed) return { failed };
+    if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
+    try {
+      return { executed: playwrightExecutedTests(JSON.parse(readFileSync(reportPath, 'utf8'))) };
+    } catch (error) {
+      return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
+    }
+  };
+  const smokeStarted = performance.now();
+  const smoke = await countedRun(['run', 'test:smoke'], 'smoke');
+  const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
+  if (smoke.failed) return smoke.failed;
+  const full = await countedRun(['test'], 'full');
+  if (full.failed) return full.failed;
+  counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
+  const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
+  if (countProblem) return fail(countProblem);
+
+  // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
+  const reportersFailed = await npm(['test'], 'run with the configured reporters');
+  if (reportersFailed) return reportersFailed;
+  counts.push('configured reporters ok');
+  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+}
+
 function allCombos() {
   return readdirSync(COMBOS_DIR)
     .filter((f) => f.endsWith('.json'))
@@ -583,7 +707,7 @@ async function main() {
     const started = performance.now();
     let outcome;
     try {
-      outcome = await runCombo(name);
+      outcome = comboLanguage(name) === 'typescript' ? await runNodeCombo(name) : await runCombo(name);
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
     }
