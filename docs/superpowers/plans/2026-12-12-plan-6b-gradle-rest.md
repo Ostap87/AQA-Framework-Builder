@@ -1,10 +1,5 @@
 # Plan 6b: Gradle support for the remaining options Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/6b-gradle-rest` (stacked on `plan/6a-gradle`, PR #30). Done:
-> generator scoping/sections, all nine options, freshness plugin targets, catalog 2026.12.24, research doc. Next:
-> harness of the new combos, Maven byte-identity, docs (decisions R-G14+, improvements, roadmap, README,
-> CONTRIBUTING en/uk), full harness, PR.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** build with Gradle every option plan 6a deferred (R-G2): Serenity BDD, Gatling, OWASP Dependency-Check,
@@ -54,6 +49,21 @@ Maven/Gradle harness.
 - [x] Task 3: catalog (conflicts removed, `gradlePlugins`, `followsVariant`, sources, catalog version, changelog).
 - [x] Task 4: templates (Gradle fragments, README, CI, Xray REST import, Javadoc commands).
 - [x] Task 5: freshness bot (Plugin Portal targets, `followsVariant` groups) with unit tests.
-- [ ] Task 6: harness combos (20 new, Gatling back in `gradle-nf-web-junit6-single`).
-- [ ] Task 7: verification (Maven byte-identity, Gradle 6a diff, ZIP parity, full harness, `npm test`, typecheck, e2e).
-- [ ] Task 8: docs (decisions, improvements, roadmap, README, CONTRIBUTING en/uk) and PR.
+- [x] Task 6: harness combos (20 new, Gatling back in `gradle-nf-web-junit6-single`).
+- [x] Task 7: verification (Maven byte-identity, Gradle 6a diff, ZIP parity, full harness, `npm test`, typecheck, e2e).
+- [x] Task 8: docs (decisions, improvements, roadmap, README, CONTRIBUTING en/uk) and PR.
+
+## Verification
+
+- Maven: 165 combos generated before (`196d985`) and after; 12469 files, 0 added, 0 removed, 648 changed only by the
+  `catalogVersion` string (2026.12.23 → 2026.12.24).
+- Gradle 6a combos: only intended changes (ADR `0002-buildtool.md` of five combos lists the 6b plugins; Gatling back in
+  `gradle-nf-web-junit6-single`).
+- Full harness (Windows, JDK 17/21/25, `HARNESS_REQUIRE_ALL=1`, gitleaks): 212 PASS, 0 FAIL, 0 SKIP, no retries. CI
+  (ubuntu with Docker, windows): green.
+- `npm test`: 88 files, 2079 tests; `npm run typecheck`: clean; `npm run catalog:validate`: OK (195 options, 25 steps,
+  212 combos); app e2e (msedge): 67/67, the Gradle ZIP with Gatling equals the CLI ZIP byte for byte.
+- Serenity multi-module with Gradle: one manual `test aggregate` run (72 tests, a report per test module).
+- Freshness dry run: 0 errors; every Gradle plugin resolved on the Plugin Portal.
+- NOT VERIFIED: SonarQube server analysis, a full NVD download, the Xray REST import, how CI tools show
+  `flakyFailure` from Gradle reports (`docs/decisions.md`, "Відкладені відомі обмеження (план 6b)").
