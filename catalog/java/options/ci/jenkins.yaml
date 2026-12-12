@@ -23,6 +23,23 @@ details:
     Git, JUnit, Timestamper і Workspace Cleanup, а з Allure — ще Allure Jenkins Plugin. Коли не підходить: сервера
     Jenkins немає — хмарний CI (GitHub Actions) не потребує обслуговування — або агенти працюють на Windows (кроки
     використовують sh). Jenkins безкоштовний і відкритий; платите лише за сервери.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The
+        pipeline uses the Gradle Wrapper, so the agent needs only a JDK; build parameters choose the suite (smoke or
+        regression) and the environment, and the nightly timer switches the suite to regression. It needs the
+        Pipeline, Git, JUnit, Timestamper and Workspace Cleanup plugins, plus the Allure Jenkins Plugin with Allure.
+        When not: you have no Jenkins server - a hosted CI (GitHub Actions) needs no maintenance - or your agents run
+        Windows (the steps use sh). Jenkins is free and open source; you pay for the servers.
+      uk: >-
+        Чому обирають: Jenkins — CI на власних серверах, який уже працює в багатьох компаніях і підходить до
+        будь-якого хостингу коду. Конвеєр використовує Gradle Wrapper, тож агенту потрібен лише JDK; параметри збірки
+        обирають набір тестів (smoke або regression) і середовище, а нічний таймер перемикає набір на regression.
+        Потрібні плагіни Pipeline, Git, JUnit, Timestamper і Workspace Cleanup, а з Allure — ще Allure Jenkins Plugin.
+        Коли не підходить: сервера Jenkins немає — хмарний CI (GitHub Actions) не потребує обслуговування — або агенти
+        працюють на Windows (кроки використовують sh). Jenkins безкоштовний і відкритий; платите лише за сервери.
 status: active
 pricing:
   model: free

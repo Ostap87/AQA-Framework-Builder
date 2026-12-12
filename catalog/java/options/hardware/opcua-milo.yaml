@@ -30,6 +30,30 @@ details:
     Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не підходить: потрібні захищені endpoint-и із
     сертифікатами в симуляторі (клієнт їх підтримує, згенерований сервер — ні), OPC UA PubSub, або проєкт використовує
     опцію AWS чи Google Cloud SDK (вони приносять Netty 4.1).
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Eclipse Milo is the open-source Java OPC UA stack with client and server SDKs (EPL-2.0, active
+        repository); the 1.x line (1.1.8, October 2026) replaced the 0.6 line the research looked at, and 1.2.0 is
+        still a release candidate. What is generated: OpcUaDevice (connect to an endpoint URL, read and write a
+        variable by namespace URI and identifier), OpcUaSimulator (a Milo server on 127.0.0.1 and a free port with
+        security policy None, anonymous access and a namespace of simulated variables) and a smoke procedure that
+        writes a set point and measures it back with limits. The build imports netty-bom 4.2.19.Final as a platform
+        (Milo is built on Netty 4.1.138) and pins Bouncy Castle 1.87 (the line of the Bouncy Castle and MinIO
+        options), jspecify 1.0.1 and slf4j-api 2.0.20. When not: you need secured endpoints with certificates in the
+        simulator (the client supports them; the generated server does not), OPC UA PubSub, or the project uses the
+        AWS or Google Cloud SDK option (they bring Netty 4.1).
+      uk: >-
+        Чому обирають: Eclipse Milo — відкритий Java-стек OPC UA з SDK клієнта й сервера (EPL-2.0, активний
+        репозиторій); лінія 1.x (1.1.8, жовтень 2026) замінила лінію 0.6, яку розглядало дослідження, а 1.2.0 поки
+        реліз-кандидат. Що генерується: OpcUaDevice (підключення до endpoint URL, читання й запис змінної за URI
+        простору імен та ідентифікатором), OpcUaSimulator (сервер Milo на 127.0.0.1 і вільному порту з політикою
+        безпеки None, анонімним доступом і простором імен симульованих змінних) та smoke-процедура, що записує уставку
+        й вимірює її з межами. Збірка імпортує netty-bom 4.2.19.Final як platform (Milo побудовано на Netty 4.1.138) і
+        фіксує Bouncy Castle 1.87 (лінію опцій Bouncy Castle та MinIO), jspecify 1.0.1 і slf4j-api 2.0.20. Коли не
+        підходить: потрібні захищені endpoint-и із сертифікатами в симуляторі (клієнт їх підтримує, згенерований
+        сервер — ні), OPC UA PubSub, або проєкт використовує опцію AWS чи Google Cloud SDK (вони приносять Netty 4.1).
 status: active
 pricing:
   model: free

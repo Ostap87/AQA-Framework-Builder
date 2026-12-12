@@ -20,6 +20,15 @@ details:
     зберігається в GitLab, Bitbucket чи Azure DevOps, або використання в приватних репозиторіях
     перевищить безкоштовний ліміт — для них він тепер у доларах ($12 на Free, $18 на Pro/Team
     щомісяця), а не у хвилинах.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        GitHub Actions workflow, the default CI: smoke tests on pull requests, a nightly regression run and a manual
+        run with a choice of environment. Gradle cache and report artifacts included.
+      uk: >-
+        Workflow GitHub Actions — CI за замовчуванням: smoke-тести на pull request, нічний regression і ручний запуск
+        з вибором середовища. Кеш Gradle і артефакти звітів уже налаштовані.
 status: active
 pricing:
   model: freemium

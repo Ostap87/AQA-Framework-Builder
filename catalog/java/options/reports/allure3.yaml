@@ -31,6 +31,36 @@ details:
     Apache-2.0. Потребує опції Allure: адаптери пишуть результати. Коли не підходить: ви не хочете
     завантаження Node.js у збірці чи CI, або покладаєтеся на можливості Allure 2 (командний рядок Allure 2
     надходить з Maven Central і потребує лише Java).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Builds the report with Allure Report 3 (3.33.0) instead of Allure Report 2. It reads the same results that the
+        Allure adapters write, so no test code changes. The build has no Allure plugin: the README builds the report
+        with npx allure@3.33.0, which needs Node.js 22.18 or newer.
+      uk: >-
+        Будує звіт через Allure Report 3 (3.33.0) замість Allure Report 2. Він читає ті самі результати, які пишуть
+        адаптери Allure, тож код тестів не змінюється. У збірці немає плагіна Allure: README будує звіт командою npx
+        allure@3.33.0, якій потрібен Node.js 22.18 або новіший.
+    details:
+      en: >-
+        Why chosen: Allure Report 3 is the current major version of the report generator, with a new report UI and
+        configuration in allurerc files. The migration guide says the result files are the same as with Allure 2 and
+        all official integrations stay compatible; only the report generator changes. The Gradle build has no Allure
+        plugin (the results go to target/allure-results either way), so this option changes only the README commands:
+        npx allure@3.33.0 generate target/allure-results writes the report to allure-report/. It needs a Node.js
+        installation (22.18 or newer) and network access on the first run. Apache-2.0. Requires the Allure option: the
+        adapters write the results. When not: you do not want Node.js on the machines or in CI, or you rely on Allure
+        2 features (the Allure 2 command line needs only Java).
+      uk: >-
+        Чому обирають: Allure Report 3 — поточна основна версія генератора звітів, з новим інтерфейсом звіту та
+        налаштуванням у файлах allurerc. Посібник з міграції каже, що файли результатів такі самі, як в Allure 2, а
+        всі офіційні інтеграції лишаються сумісними; змінюється лише генератор звіту. У збірці Gradle немає плагіна
+        Allure (результати в будь-якому разі потрапляють у target/allure-results), тож ця опція змінює лише команди в
+        README: npx allure@3.33.0 generate target/allure-results записує звіт в allure-report/. Потрібен встановлений
+        Node.js (22.18 або новіший) і мережа під час першого запуску. Ліцензія Apache-2.0. Потребує опції Allure:
+        адаптери пишуть результати. Коли не підходить: ви не хочете Node.js на машинах чи в CI, або покладаєтеся на
+        можливості Allure 2 (командному рядку Allure 2 потрібна лише Java).
 status: active
 pricing:
   model: free

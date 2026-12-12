@@ -19,6 +19,19 @@ details:
     ReportPortalLog4j2Appender, який log4j2-test.xml підключає до кореневого логера. Власних залежностей Maven він
     не має й спирається на клієнт, який приносить агент ReportPortal; обидва мають область видимості test. З
     rp.enable=false він нічого не надсилає.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Added automatically, not selectable. logger-java-log4j 5.4.0 (Apache-2.0) provides the Log4j 2 plugin
+        ReportPortalLog4j2Appender, which log4j2-test.xml attaches to the root logger. It has no dependencies of its
+        own and relies on the client that the ReportPortal agent brings; both are in test scope. With rp.enable=false
+        it sends nothing.
+      uk: >-
+        Додається автоматично, самостійно не обирається. logger-java-log4j 5.4.0 (Apache-2.0) надає плагін Log4j 2
+        ReportPortalLog4j2Appender, який log4j2-test.xml підключає до кореневого логера. Власних залежностей він не
+        має й спирається на клієнт, який приносить агент ReportPortal; обидва мають область видимості test. З
+        rp.enable=false він нічого не надсилає.
 status: hidden
 pricing:
   model: free

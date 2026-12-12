@@ -38,6 +38,40 @@ details:
     потребує Java 11 і не має залежностей; Apache-2.0. Коли не підходить: секрети беруться зі сховища секретів або лише зі змінних
     CI, і файл не потрібен взагалі. dotenv поєднується з однією з бібліотек Typesafe Config, SmallRye Config і Owner, які
     замінюють лише шар файлів config/<env>.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: a developer keeps machine-specific values and secrets in one .env file at the project root (copy
+        .env.example), and the same keys still work as real environment variables in CI. The lookup order of
+        ConfigLoader stays: -D system property, then the environment variable, then .env, then the file layer
+        (config/<env>.properties, or the file of the selected configuration library); the .env key is the environment
+        variable name (base.url is BASE_URL). The file is optional (Dotenv.configure().ignoreIfMissing()), so a
+        project without a .env still runs. In a multi-module project Gradle runs the tests in the module directory, so
+        the loader searches upwards from the working directory and uses the first .env it finds. The search goes up
+        only from a module that the settings.gradle.kts of the project root (the nearest directory with that file)
+        includes, and it stops at the project root. A .env outside the project (a home directory, a parent repository)
+        is therefore never read; without a project .env only the real environment is used. Only the entries written in
+        the file count, so ConfigLoader alone decides the order of the sources; a malformed file fails with a message
+        that names its path. The file stays git-ignored; .env.example lists the keys with empty values. dotenv-java
+        3.2.0 needs Java 11 and has no dependencies; Apache-2.0. When not: you load secrets from a vault or only from
+        CI variables, which need no file at all. dotenv combines with any one of Typesafe Config, SmallRye Config and
+        Owner, which only replace the config/<env> file layer.
+      uk: >-
+        Чому обирають: розробник тримає значення для своєї машини та секрети в одному файлі .env у корені проєкту
+        (скопіюйте .env.example), а ті самі ключі працюють як справжні змінні середовища в CI. Порядок пошуку
+        ConfigLoader не змінюється: системна властивість -D, потім змінна середовища, потім .env, потім шар файлів
+        (config/<env>.properties або файл обраної бібліотеки конфігурації); ключ у .env — це назва змінної середовища
+        (base.url — це BASE_URL). Файл необов'язковий (Dotenv.configure().ignoreIfMissing()), тож проєкт без .env теж
+        працює. У багатомодульному проєкті Gradle запускає тести в теці модуля, тому завантажувач шукає вгору від
+        робочої теки й бере перший знайдений .env. Пошук іде вгору лише з модуля, який підключає settings.gradle.kts
+        кореня проєкту (найближчої теки з цим файлом), і зупиняється на корені проєкту. Тому .env поза проєктом
+        (домашня тека, батьківський репозиторій) ніколи не читається; без .env проєкту використовується лише справжнє
+        середовище. Враховуються лише записи з файлу, тож порядок джерел визначає лише ConfigLoader; зіпсований файл
+        завершується повідомленням із його шляхом. Файл лишається в git-ignore; .env.example перелічує ключі з
+        порожніми значеннями. dotenv-java 3.2.0 потребує Java 11 і не має залежностей; Apache-2.0. Коли не підходить:
+        секрети беруться зі сховища секретів або лише зі змінних CI, і файл не потрібен взагалі. dotenv поєднується з
+        однією з бібліотек Typesafe Config, SmallRye Config і Owner, які замінюють лише шар файлів config/<env>.
 status: active
 pricing:
   model: free

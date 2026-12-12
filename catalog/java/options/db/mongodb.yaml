@@ -11,6 +11,27 @@ details:
     Why chosen: the official driver (mongodb-driver-sync with bson and the core driver), a plain blocking API that fits tests. The factory is wired to the configuration only: mongo.uri is empty in every environment on purpose, because a connection string usually carries credentials. Provide it as MONGO_URI (or -Dmongo.uri=...), locally from a git-ignored .env based on .env.example and in CI from the secret store. There is no example test, since a MongoDB server is needed; with Testcontainers the generator adds a container test (image mongo:8.0, run with mvnw test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. License Apache-2.0. When not: you need reactive access (use the reactive streams driver) or an object mapper such as Spring Data.
   uk: >-
     Чому обирають: офіційний драйвер (mongodb-driver-sync з bson та ядром драйвера), простий блокувальний API, що добре підходить для тестів. Фабрика підключена лише до конфігурації: mongo.uri у кожному середовищі порожній навмисно, бо рядок підключення зазвичай містить облікові дані. Задайте його як MONGO_URI (або -Dmongo.uri=...), локально з git-ігнорованого .env на основі .env.example, а в CI — із сховища секретів. Прикладу тесту немає, бо потрібен сервер MongoDB; з Testcontainers генератор додає контейнерний тест (образ mongo:8.0, запуск mvnw test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. Ліцензія Apache-2.0. Коли не підходить: потрібен реактивний доступ (використовуйте драйвер reactive streams) або об'єктний маппер на кшталт Spring Data.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: the official driver (mongodb-driver-sync with bson and the core driver), a plain blocking API that
+        fits tests. The factory is wired to the configuration only: mongo.uri is empty in every environment on
+        purpose, because a connection string usually carries credentials. Provide it as MONGO_URI (or
+        -Dmongo.uri=...), locally from a git-ignored .env based on .env.example and in CI from the secret store. There
+        is no example test, since a MongoDB server is needed; with Testcontainers the generator adds a container test
+        (image mongo:8.0, run with gradlew test -Pdocker -Denv=dev). With Cucumber no database step definitions are
+        generated. License Apache-2.0. When not: you need reactive access (use the reactive streams driver) or an
+        object mapper such as Spring Data.
+      uk: >-
+        Чому обирають: офіційний драйвер (mongodb-driver-sync з bson та ядром драйвера), простий блокувальний API, що
+        добре підходить для тестів. Фабрика підключена лише до конфігурації: mongo.uri у кожному середовищі порожній
+        навмисно, бо рядок підключення зазвичай містить облікові дані. Задайте його як MONGO_URI (або
+        -Dmongo.uri=...), локально з git-ігнорованого .env на основі .env.example, а в CI — із сховища секретів.
+        Прикладу тесту немає, бо потрібен сервер MongoDB; з Testcontainers генератор додає контейнерний тест (образ
+        mongo:8.0, запуск gradlew test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. Ліцензія
+        Apache-2.0. Коли не підходить: потрібен реактивний доступ (використовуйте драйвер reactive streams) або
+        об'єктний маппер на кшталт Spring Data.
 status: active
 pricing:
   model: free

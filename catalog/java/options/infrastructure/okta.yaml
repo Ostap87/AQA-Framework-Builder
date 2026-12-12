@@ -32,6 +32,28 @@ details:
     client credentials потребує власного scope на власному сервері авторизації (сервер org його не видає). SDK Okta не
     використовуються: для одного запиту токена бібліотека не потрібна. Комерційний сервіс із пробним періодом. Коли не
     підходить: система під тестом використовує іншого постачальника ідентичності.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Okta is a widely used workforce and customer identity service, and tests of APIs behind it need
+        its tokens. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or auth.token.url, HTTP
+        Basic client authentication, scope and audience, a token cache refreshed 30 seconds before expiry) with
+        core/json/SimpleJson, the auth.* keys with an Okta example, tests/infra/AuthClientSmokeTest (smoke: an
+        in-process token endpoint stub) and tests/infra/AuthProviderCloudTest (tagged cloud; run with gradlew test
+        -Pcloud). The client credentials grant needs a custom scope on a custom authorization server (the org server
+        does not issue it). The Okta SDKs are not used: one token request needs no library. Commercial service with a
+        free trial. When not: the system under test uses another identity provider.
+      uk: >-
+        Чому обирають: Okta — поширений сервіс ідентичності для працівників і клієнтів, і тести API за ним потребують
+        його токенів. Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC discovery або auth.token.url,
+        автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30 секунд до
+        закінчення строку) разом із core/json/SimpleJson, ключі auth.* із прикладом для Okta,
+        tests/infra/AuthClientSmokeTest (smoke: заглушка token endpoint у тому ж процесі) і
+        tests/infra/AuthProviderCloudTest (тег cloud; запуск — gradlew test -Pcloud). Grant client credentials
+        потребує власного scope на власному сервері авторизації (сервер org його не видає). SDK Okta не
+        використовуються: для одного запиту токена бібліотека не потрібна. Комерційний сервіс із пробним періодом.
+        Коли не підходить: система під тестом використовує іншого постачальника ідентичності.
 status: active
 pricing:
   model: paid

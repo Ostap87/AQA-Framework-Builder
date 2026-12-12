@@ -90,6 +90,25 @@
           }
         }
       }
+    },
+    "textsWith": {
+      "description": "Plan 6c: the learn text and group titles shown instead while the key option is selected (see the option schema's textsWith). Keys are option ids of one single-select step.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "learn": { "description": "The learn text. Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" },
+          "groups": {
+            "description": "Group titles by group id.",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "$ref": "#/$defs/i18n" }
+          }
+        }
+      }
     }
   },
   "$defs": {

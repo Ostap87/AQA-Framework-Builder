@@ -27,6 +27,23 @@ details:
     бібліотеки, що вимагає JUnit 5, — JUnit 6 активно розвивається й працює з Allure Java 3,
     Cucumber 8 та Selenide. Версія 5.14.5 — останній реліз гілки 5.x; у цьому каталозі JUnit 5 також
     працює на Java 17 або новішій.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: some libraries and extensions are still built against JUnit 5 and are not yet verified with JUnit
+        6 — Pact JVM is one example. Pick it when you need such a library. The generated BaseTest, tests,
+        junit-platform.properties and the test task setup are the same as with JUnit 6, and Allure uses the 2.35.x
+        line with it (allure-jupiter 2.35.6). When not: you have no library that requires JUnit 5 — JUnit 6 is
+        actively developed and works with Allure Java 3, Cucumber 8 and Selenide. Version 5.14.5 is the last 5.x
+        release; JUnit 5 also runs on Java 17 or higher in this catalog.
+      uk: >-
+        Чому обирають: деякі бібліотеки та розширення досі зібрані під JUnit 5 і ще не перевірені з JUnit 6 —
+        наприклад, Pact JVM. Обирайте його, коли така бібліотека вам потрібна. Згенеровані BaseTest, тести,
+        junit-platform.properties і налаштування задачі test — такі самі, як із JUnit 6, а Allure з ним використовує
+        лінійку 2.35.x (allure-jupiter 2.35.6). Коли не підходить: у вас немає бібліотеки, що вимагає JUnit 5, — JUnit
+        6 активно розвивається й працює з Allure Java 3, Cucumber 8 та Selenide. Версія 5.14.5 — останній реліз гілки
+        5.x; у цьому каталозі JUnit 5 також працює на Java 17 або новішій.
 status: active
 pricing:
   model: free

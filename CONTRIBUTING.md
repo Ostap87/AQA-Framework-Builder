@@ -122,6 +122,28 @@ the commands in templates as Maven Wrapper commands inside `{{#cmd}}…{{/cmd}}`
 option that does not work with Gradle declares `conflictsWith: [gradle]` with `fixStep: buildtool`, and the wizard
 disables it while Gradle is selected (no option needs that today). Check a Gradle build with a `gradle-*` harness combo.
 
+**Texts for Gradle (plan 6c).** Catalog texts are rendered as written (no `{{#cmd}}` translation), so a text that
+names a Maven plugin, `mvnw`, `pom.xml`, Surefire or a Maven profile gets a Gradle version in `textsWith.gradle`: the
+texts shown instead while Gradle is selected — in the wizard and in the README, ADRs and `TUTORIAL.md` of a Gradle
+project. An option may override `name`, `summary`, `details`, `docsUrl`, `licenseNote`, `pricingNote` and `version`
+(the version shown for every variant: `n/a` or one token); a constraint item `reason`; a step `learn` and `groups`
+(titles by group id). Omitted fields keep the option's own text. Write a Gradle version number as the token
+`{gradlePlugin:<plugin id>}`, which shows that plugin's `version` from the variant's `gradlePlugins`, so the freshness
+bot keeps the text current; validation fails when a token does not resolve in every variant. Describe what the Gradle
+build really does: plugin ids, tasks, `./gradlew` commands and `-P<name>` project properties instead of Maven
+profiles. Maven projects never see these texts. A unit test (`packages/generator/test/generate-texts.test.ts`) fails
+when a text shown for a Gradle selection still uses a Maven-only term; a fact that is true for both builds (an
+upstream POM, Maven Central) goes into its allow-list.
+
+```yaml
+textsWith:
+  gradle:
+    summary:
+      en: Adds the SonarScanner for Gradle to the build ...
+      uk: Додає SonarScanner for Gradle до збірки ...
+    version: '{gradlePlugin:org.sonarqube}'
+```
+
 ### 8. A harness combo
 
 Every selectable option must be selected by at least one combo in `harness/combos/` (the pull-request check enforces

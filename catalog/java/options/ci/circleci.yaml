@@ -21,6 +21,31 @@ details:
     Maven за pom.xml і паралельно запускають тести, перевірки коду й Sonar. Параметри конвеєра обирають набір тестів і
     середовище для ручного запуску. План Free дає 30 000 кредитів на місяць. Коли не підходить: код в Azure Repos або
     кредитів замало. Для нічного запуску потрібен тригер за розкладом у налаштуваннях проєкту.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        A .circleci/config.yml pipeline: the chosen suite against the chosen environment on every push, the regression
+        suite for a schedule trigger, and the JUnit XML results in the Tests tab. Logs and reports are stored as
+        artifacts.
+      uk: >-
+        Конвеєр .circleci/config.yml: обраний набір тестів на обраному середовищі на кожен push, regression для
+        тригера за розкладом і результати JUnit XML на вкладці Tests. Логи й звіти зберігаються як артефакти.
+    details:
+      en: >-
+        Why chosen: a hosted CI for GitHub, Bitbucket and GitLab repositories with fast Docker jobs. The jobs run in
+        the cimg/openjdk image of the chosen Java version (the -browsers variant with Chrome for web tests), cache
+        ~/.gradle/caches and ~/.gradle/wrapper per the version catalog and the wrapper properties and run the tests,
+        the code checks and Sonar in parallel. Pipeline parameters choose the suite and the environment for a manual
+        run. The Free plan includes 30,000 credits a month. When not: the code is on Azure Repos, or the credits are
+        too few. The nightly run needs a schedule trigger in the project settings.
+      uk: >-
+        Чому обирають: хмарний CI для репозиторіїв GitHub, Bitbucket і GitLab зі швидкими Docker-завданнями. Завдання
+        працюють в образі cimg/openjdk обраної версії Java (варіант -browsers із Chrome для вебтестів), кешують
+        ~/.gradle/caches і ~/.gradle/wrapper за каталогом версій і властивостями wrapper і паралельно запускають
+        тести, перевірки коду й Sonar. Параметри конвеєра обирають набір тестів і середовище для ручного запуску. План
+        Free дає 30 000 кредитів на місяць. Коли не підходить: код в Azure Repos або кредитів замало. Для нічного
+        запуску потрібен тригер за розкладом у налаштуваннях проєкту.
 status: active
 pricing:
   model: freemium

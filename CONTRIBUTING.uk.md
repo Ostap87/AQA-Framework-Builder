@@ -122,6 +122,28 @@ smoke-запуск; згенеровані проєкти мають компі�
 працює з Gradle, оголошує `conflictsWith: [gradle]` з `fixStep: buildtool`, і майстер вимикає її, поки вибрано Gradle
 (зараз такої опції немає). Перевіряйте збирання Gradle комбінацією harness `gradle-*`.
 
+**Тексти для Gradle (план 6c).** Тексти каталогу рендеряться як написано (без перекладу `{{#cmd}}`), тож текст, що
+називає Maven-плагін, `mvnw`, `pom.xml`, Surefire чи профіль Maven, отримує версію для Gradle в `textsWith.gradle` —
+тексти, які показано замість власних, поки обрано Gradle: у майстрі та в README, ADR і `TUTORIAL.md` проєкту Gradle.
+Опція може перевизначити `name`, `summary`, `details`, `docsUrl`, `licenseNote`, `pricingNote` і `version` (версія,
+показана для кожного варіанта: `n/a` або один токен); елемент обмеження — `reason`; крок — `learn` і `groups`
+(заголовки за id групи). Поля, яких немає, лишаються власними текстами опції. Номер версії Gradle пишіть токеном
+`{gradlePlugin:<id плагіна>}`: він показує `version` цього плагіна з `gradlePlugins` варіанта, тож бот свіжості тримає
+текст актуальним; перевірка падає, якщо токен не розв'язується в кожному варіанті. Описуйте те, що справді робить
+збирання Gradle: id плагінів, задачі, команди `./gradlew` і властивості проєкту `-P<назва>` замість профілів Maven.
+Проєкти Maven цих текстів не бачать. Юніт-тест (`packages/generator/test/generate-texts.test.ts`) падає, якщо текст для
+вибору з Gradle досі вживає термін лише Maven; факт, правдивий для обох збирань (опублікований POM бібліотеки, Maven
+Central), додається до його списку дозволених.
+
+```yaml
+textsWith:
+  gradle:
+    summary:
+      en: Adds the SonarScanner for Gradle to the build ...
+      uk: Додає SonarScanner for Gradle до збірки ...
+    version: '{gradlePlugin:org.sonarqube}'
+```
+
 ### 8. Комбінація harness
 
 Кожну опцію, яку можна вибрати, має вибирати принаймні одна комбінація в `harness/combos/` (перевірка pull request

@@ -21,6 +21,23 @@ details:
     ними потребує GitLab Premium. Конвеєри налаштовуються файлом .gitlab-ci.yml, якого ця версія майстра ще не генерує:
     оберіть Jenkins або напишіть конвеєр з командами Maven із README. Коли не підходить: код живе на GitHub, Bitbucket чи
     Azure DevOps. GitHub Actions і Dependabot працюють лише з GitHub; натомість використовуйте Jenkins і Renovate.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: your company runs GitLab, often self-managed. The merge request template named Default is applied
+        to every new merge request; CODEOWNERS shows the owners of each path, and requiring their approval needs
+        GitLab Premium. Pipelines are configured with .gitlab-ci.yml, which this version of the wizard does not
+        generate yet: pick Jenkins, or write the pipeline with the Gradle commands from the README. When not: the code
+        lives on GitHub, Bitbucket or Azure DevOps. GitHub Actions and Dependabot are GitHub-only; use Jenkins and
+        Renovate instead.
+      uk: >-
+        Чому обирають: компанія використовує GitLab, часто на власному сервері. Шаблон merge request з назвою Default
+        застосовується до кожного нового merge request; CODEOWNERS показує власників кожного шляху, а обов'язкове
+        схвалення ними потребує GitLab Premium. Конвеєри налаштовуються файлом .gitlab-ci.yml, якого ця версія майстра
+        ще не генерує: оберіть Jenkins або напишіть конвеєр з командами Gradle із README. Коли не підходить: код живе
+        на GitHub, Bitbucket чи Azure DevOps. GitHub Actions і Dependabot працюють лише з GitHub; натомість
+        використовуйте Jenkins і Renovate.
 status: active
 pricing:
   model: freemium

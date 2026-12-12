@@ -29,6 +29,29 @@ details:
     JUnit Pioneer, аналізатор повторів TestNG або повторний запуск Surefire — ніколи два. Додаткова бібліотека не
     потрібна (TestNG має ліцензію Apache-2.0). Коли не підходить: ви використовуєте JUnit, або хочете повторювати
     всі тести без анотації на кожному (повторний запуск Surefire).
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: TestNG has retries built in (IRetryAnalyzer); the generated RetryAnalyzer extends
+        RetryAnalyzerCount with MAX_RETRIES = 2 and is attached to a single test with @Test(retryAnalyzer =
+        RetryAnalyzer.class), so only the tests that need it are retried. A test that passed on a retry is still
+        visible: TestNG reports each failed attempt as skipped. With Playwright, each failed attempt keeps its own
+        trace, screenshot and page source (target/traces, target/screenshots and target/page-sources get one file per
+        attempt); the passing attempt leaves none. The retry mechanisms do not stack: one project uses JUnit Pioneer,
+        the TestNG retry analyzer or the test-retry plugin, never two. No extra library is needed (TestNG is
+        Apache-2.0). When not: you use JUnit, or you want every test retried without an annotation on each (the
+        test-retry plugin).
+      uk: >-
+        Чому обирають: у TestNG повтори вбудовані (IRetryAnalyzer); згенерований RetryAnalyzer розширює
+        RetryAnalyzerCount з MAX_RETRIES = 2 і підключається до окремого тесту через @Test(retryAnalyzer =
+        RetryAnalyzer.class), тож повторюються лише тести, яким це потрібно. Тест, що пройшов із повтору, лишається
+        помітним: TestNG позначає кожну невдалу спробу як skipped. З Playwright кожна невдала спроба зберігає власні
+        trace, скриншот і вихідний код сторінки (у target/traces, target/screenshots і target/page-sources з'являється
+        по одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не накладаються: проєкт
+        використовує JUnit Pioneer, аналізатор повторів TestNG або плагін test-retry — ніколи два. Додаткова
+        бібліотека не потрібна (TestNG має ліцензію Apache-2.0). Коли не підходить: ви використовуєте JUnit, або
+        хочете повторювати всі тести без анотації на кожному (плагін test-retry).
 status: active
 pricing:
   model: free
@@ -42,6 +65,11 @@ constraints:
       uk: Аналізатор повторів — можливість TestNG; з JUnit використовуйте JUnit Pioneer (JUnit 5) або повторний запуск Surefire.
     fixStep: runner
     alternatives: [junit-pioneer, surefire-rerun]
+    textsWith:
+      gradle:
+        reason:
+          en: The retry analyzer is a TestNG feature; with JUnit use JUnit Pioneer (JUnit 5) or the test-retry plugin.
+          uk: Аналізатор повторів — можливість TestNG; з JUnit використовуйте JUnit Pioneer (JUnit 5) або плагін test-retry.
   - type: conflictsWith
     options: [junit-pioneer, surefire-rerun]
     reason:

@@ -27,6 +27,45 @@ details:
     SpotBugs) достатньо, а тримати сервер чи платити за приватні проєкти в Cloud ви не хочете. SonarQube Cloud
     безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер SonarQube Community Build
     безкоштовний.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Adds the SonarScanner for Gradle to the build and a Sonar job to every chosen CI. The job analyses main and
+        test code on pull requests and manual runs once the SONAR_TOKEN secret exists; without it the job is skipped.
+      uk: >-
+        Додає SonarScanner for Gradle до збірки і завдання Sonar до кожного обраного CI. Завдання аналізує основний і
+        тестовий код на pull request і ручних запусках, щойно з'явиться секрет SONAR_TOKEN; без нього завдання
+        пропускається.
+    details:
+      en: >-
+        Why chosen: SonarQube is the most common code quality platform; it keeps the history of findings and can gate
+        pull requests with a quality gate. The scanner reads the token and the server URL from the SONAR_TOKEN and
+        SONAR_HOST_URL variables (no URL means SonarQube Cloud, which also needs SONAR_ORGANIZATION);
+        SONAR_PROJECT_KEY overrides the default key group:rootProject.name. Coverage is not measured: in a test
+        framework it is meaningless. The scanner runs on Java 21 or later; on Java 17 it downloads a JRE from the
+        server. When not: the build checks (Spotless, Checkstyle, PMD, SpotBugs) are enough and you do not want to run
+        a server or pay for private Cloud projects. SonarQube Cloud is free up to 50,000 lines of private code (Team
+        from $34 a month); the SonarQube Community Build server is free.
+      uk: >-
+        Чому обирають: SonarQube — найпоширеніша платформа якості коду; вона зберігає історію знахідок і може зупиняти
+        pull request через quality gate. Сканер бере токен і адресу сервера зі змінних SONAR_TOKEN і SONAR_HOST_URL
+        (без адреси — SonarQube Cloud, якому ще потрібна SONAR_ORGANIZATION); SONAR_PROJECT_KEY замінює ключ за
+        замовчуванням group:rootProject.name. Покриття не вимірюється: у тестовому фреймворку воно не має сенсу.
+        Сканер працює на Java 21 і новіших; на Java 17 він завантажує JRE із сервера. Коли не підходить: перевірок
+        збірки (Spotless, Checkstyle, PMD, SpotBugs) достатньо, а тримати сервер чи платити за приватні проєкти в
+        Cloud ви не хочете. SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць);
+        сервер SonarQube Community Build безкоштовний.
+    docsUrl: >-
+      https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-gradle
+    licenseNote:
+      en: >-
+        The SonarScanner for Gradle (org.sonarqube) is LGPL-3.0 and runs only inside the build; SonarQube Cloud is a
+        hosted service.
+      uk: >-
+        SonarScanner for Gradle (org.sonarqube) — LGPL-3.0 і працює лише під час збірки; SonarQube Cloud — хмарний
+        сервіс.
+    version: "{gradlePlugin:org.sonarqube}"
 status: active
 pricing:
   model: freemium
