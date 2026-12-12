@@ -1,7 +1,9 @@
 # Plan 7a: second language — TypeScript + Playwright Test (D3) Implementation Plan
 
 > **Resume note (remove at the end):** branch `plan/7a-typescript` in `C:\Dev\AQA-T1`, from main 0bd43e5.
-> Done: research. Next: Task 1. State: nothing implemented yet.
+> Done: research, Task 1 (multi-language core; Java byte-identity proven on all 192 combos with
+> `harness/generate-all.mjs` + `harness/compare-trees.mjs`). Next: Task 2 (TypeScript catalog). State: the TypeScript
+> generator is a stub that throws "not implemented"; no `catalog/typescript` yet.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -120,14 +122,14 @@ throws "not implemented" until Task 3), `packages/cli/src/main.ts`, `packages/cl
 - `harness/compare-trees.mjs <dirA> <dirB>`: compares two generated trees byte-for-byte, ignoring only the
   `catalogVersion` value; exit 1 on any difference.
 
-- [ ] Tests first (Vitest): selection without language resolves as Java; `language: 'typescript'` against the Java
+- [x] Tests first (Vitest): selection without language resolves as Java; `language: 'typescript'` against the Java
   catalog → `languageMismatch`; structure not in `structures` → `unsupportedStructure`; `parseSelectionDocument`
   keeps/omits `language`; canonical selection omits `java`; package conflict detection; CLI picks the catalog dir by
   language.
-- [ ] Implement; `npm test`, `npm run typecheck`, `npm run catalog:validate` green.
-- [ ] Byte-identity: generate every Java combo with main 0bd43e5 (`C:\Dev\gen7a-before`) and with the branch
+- [x] Implement; `npm test`, `npm run typecheck`, `npm run catalog:validate` green.
+- [x] Byte-identity: generate every Java combo with main 0bd43e5 (`C:\Dev\gen7a-before`) and with the branch
   (`C:\Dev\gen7a-after`); `node harness/compare-trees.mjs` → no difference.
-- [ ] Commit `Plan 7a: multi-language core`.
+- [x] Commit `Plan 7a: multi-language core`.
 
 ### Task 2: TypeScript catalog
 

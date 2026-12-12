@@ -1,6 +1,7 @@
 import { multiModuleNames } from './modules.ts';
 import { validateProject } from './project.ts';
 import { autoIncludeTargets } from './auto-include.ts';
+import { selectionLanguage } from './types.ts';
 import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
 
 /** `warnings` are the reasons of the option's `warnWith` constraints that apply; empty when none. */
@@ -17,7 +18,11 @@ export interface SelectionIssue {
     | 'SELECTED_HIDDEN'
     | 'UNKNOWN_OPTION'
     | 'PROJECT_INVALID'
-    | 'UNKNOWN_PRESET';
+    | 'UNKNOWN_PRESET'
+    /** Plan 7a: the selection's language (absent = java) is not the catalog's. */
+    | 'LANGUAGE_MISMATCH'
+    /** Plan 7a: the selection's structure is not in the catalog's `structures`. */
+    | 'UNSUPPORTED_STRUCTURE';
   stepId: StepId;
   optionId?: OptionId;
   /** Set for `PROJECT_INVALID`: the offending project field. */
@@ -112,6 +117,33 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   const byId = new Map(catalog.options.map((o) => [o.id, o]));
   const states = evaluate(catalog, selection);
   const issues: SelectionIssue[] = [];
+
+  // Plan 7a: a selection belongs to one language catalog; without `language` it is a Java selection.
+  const language = selectionLanguage(selection);
+  if (language !== catalog.language) {
+    issues.push({
+      code: 'LANGUAGE_MISMATCH',
+      stepId: 'language',
+      reasons: [
+        {
+          en: `The selection is for ${language}, but the catalog is for ${catalog.language}; use the ${language} catalog or start a new ${catalog.language} selection.`,
+          uk: `Вибір зроблено для мови ${language}, а каталог — для мови ${catalog.language}; використайте каталог ${language} або почніть новий вибір для ${catalog.language}.`,
+        },
+      ],
+    });
+  }
+  if (catalog.structures !== undefined && !catalog.structures.includes(selection.structure)) {
+    issues.push({
+      code: 'UNSUPPORTED_STRUCTURE',
+      stepId: 'structure',
+      reasons: [
+        {
+          en: `The ${catalog.language} catalog does not support the "${selection.structure}" project structure; choose ${catalog.structures.map((s) => `"${s}"`).join(' or ')}.`,
+          uk: `Каталог ${catalog.language} не підтримує структуру проєкту "${selection.structure}"; оберіть ${catalog.structures.map((s) => `"${s}"`).join(' або ')}.`,
+        },
+      ],
+    });
+  }
   const stepIds = new Set(catalog.steps.map((s) => s.id));
 
   for (const step of [...catalog.steps].sort((a, b) => a.order - b.order)) {

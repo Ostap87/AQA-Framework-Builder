@@ -100,13 +100,13 @@ export async function loadOptionFiles(dir: string): Promise<{ path: string; text
 }
 
 /**
- * Loads a language catalog from disk: `catalog.json`, `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`,
+ * Loads a language catalog from disk: `catalog.json` (with the optional `title`, `order`, `structures` of plan 7a), `steps/*.yaml`, `options/**\/*.yaml`, `starters/*.json`,
  * `presets/*.yaml` (plan 3l) and the optional `metrics.json`, `build-time.json` and `changelog.yaml` (plan 5b). Steps, starters and presets are
  * returned in `order`; no validation happens here
  * (use `validateCatalog`).
  */
 export async function loadCatalogFromDir(dir: string): Promise<Catalog> {
-  const meta = await readJson<Pick<Catalog, 'catalogVersion' | 'language'>>(join(dir, 'catalog.json'));
+  const meta = await readJson<Pick<Catalog, 'catalogVersion' | 'language' | 'title' | 'order' | 'structures'>>(join(dir, 'catalog.json'));
   const stepFiles = await listYaml(join(dir, 'steps'), false);
   const optionFiles = await listYaml(join(dir, 'options'), true);
   const steps = await Promise.all(stepFiles.map((f) => readYaml<Step>(f)));
@@ -117,6 +117,10 @@ export async function loadCatalogFromDir(dir: string): Promise<Catalog> {
   starters.sort((a, b) => a.order - b.order);
   presets.sort((a, b) => a.order - b.order);
   const catalog: Catalog = { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters, presets };
+  // Plan 7a: the language picker's title and position, and the structures the language supports (all optional).
+  if (meta.title !== undefined) catalog.title = meta.title;
+  if (meta.order !== undefined) catalog.order = meta.order;
+  if (meta.structures !== undefined) catalog.structures = meta.structures;
   const metrics = await readOptionalJson<CatalogMetrics>(join(dir, 'metrics.json'));
   const buildTime = await readOptionalJson<CatalogBuildTime>(join(dir, 'build-time.json'));
   if (metrics !== undefined) catalog.metrics = metrics;

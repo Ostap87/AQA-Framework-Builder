@@ -10,6 +10,8 @@ const Ajv2020 = Ajv2020Module.default;
 export type CatalogEntity = 'catalog' | 'step' | 'option' | 'starter' | 'preset' | 'metrics' | 'build-time' | 'changelog';
 
 export interface CatalogIssue {
+  /** A machine-readable kind for the issues callers single out (plan 7a); absent for the others. */
+  code?: 'packageVersionConflict';
   optionId?: string;
   stepId?: string;
   message: string;
@@ -22,7 +24,7 @@ export interface CatalogIssue {
 }
 
 export interface CatalogSchemas {
-  /** Checks `catalogVersion` and `language` (`catalog.json`) when given (plan 5c). */
+  /** Checks `catalog.json` (`catalogVersion`, `language`, plan 7a `title`/`order`/`structures`) when given (plan 5c). */
   catalog?: object;
   option: object;
   step: object;
@@ -142,7 +144,9 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       }
     }
   };
-  checkData('catalog', 'catalog', schemas.catalog, { catalogVersion: catalog.catalogVersion, language: catalog.language });
+  const meta: Record<string, unknown> = { catalogVersion: catalog.catalogVersion, language: catalog.language };
+  for (const key of ['title', 'order', 'structures'] as const) if (catalog[key] !== undefined) meta[key] = catalog[key];
+  checkData('catalog', 'catalog', schemas.catalog, meta);
   checkData('metrics', 'metrics', schemas.metrics, catalog.metrics);
   checkData('build-time', 'build-time', schemas.buildTime, catalog.buildTime);
   checkData('changelog', 'changelog', schemas.changelog, catalog.changelog);
@@ -273,6 +277,30 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         });
       }
     }
+  }
+
+  // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
+  // pinning a package to different versions must fail here. Current variants only (the variants of one option are
+  // alternatives); packages of one option are not compared with each other.
+  const packages = new Map<string, { optionId: string; version: string; pointer: string }>();
+  for (const option of catalog.options) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      if (variant.label !== 'current') return;
+      (variant.packages ?? []).forEach((p, pi) => {
+        const pointer = jsonPointer('versions', vi, 'packages', pi);
+        const first = packages.get(p.name);
+        if (first === undefined) {
+          packages.set(p.name, { optionId: option.id, version: p.version, pointer });
+        } else if (first.optionId !== option.id && first.version !== p.version) {
+          issues.push({
+            code: 'packageVersionConflict',
+            optionId: option.id,
+            message: `npm package ${p.name} is requested in version ${first.version} by '${first.optionId}' and ${p.version} by '${option.id}'; every option must use one version`,
+            ...at('option', option.id, `${pointer}/version`),
+          });
+        }
+      });
+    });
   }
 
   for (const step of catalog.steps) {

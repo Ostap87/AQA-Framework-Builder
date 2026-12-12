@@ -1,6 +1,13 @@
 import type { CatalogChangelog } from './changelog.ts';
 
 export type Lang = 'en' | 'uk';
+/**
+ * The programming language of a catalog and of the frameworks generated from it (plan 7a): one catalog and one
+ * template tree per language (`catalog/<language>/`, `templates/<language>/`).
+ */
+export type Language = 'java' | 'typescript';
+/** Every `Language`, Java (the default) first. */
+export const LANGUAGES: readonly Language[] = ['java', 'typescript'];
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
@@ -52,6 +59,14 @@ export interface MavenArtifact {
   exclusions?: { groupId: string; artifactId: string; ifSelected?: OptionId[] }[];
 }
 
+/** An npm package a version variant adds to the generated `package.json` (plan 7a); exact version. */
+export interface NpmPackage {
+  name: string;
+  version: string;
+  /** A `devDependencies` entry; absent: `dependencies`. */
+  dev?: boolean;
+}
+
 export interface VersionVariant {
   label: 'current' | 'previous' | 'newer';
   version: string;
@@ -66,7 +81,10 @@ export interface VersionVariant {
    * plugin (`checkstyle`, `pmd`) has none.
    */
   gradlePlugins?: GradlePlugin[];
+  /** Maven artifacts (Java); `[]` for the options of other languages. */
   artifacts: MavenArtifact[];
+  /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
+  packages?: NpmPackage[];
 }
 
 export interface GradlePlugin {
@@ -244,7 +262,13 @@ export interface Preset {
 
 export interface Catalog {
   catalogVersion: string;
-  language: 'java';
+  language: Language;
+  /** The language's name in the wizard's language picker (`catalog.json`, plan 7a). */
+  title?: I18n;
+  /** Position in the language picker (`catalog.json`, plan 7a). */
+  order?: number;
+  /** Project structures the language supports (`catalog.json`, plan 7a); absent: `single` and `multi`. */
+  structures?: ('single' | 'multi')[];
   steps: Step[];
   options: Option[];
   /** Preset selections, in `order`. Absent in catalogs without a `starters` folder. */
@@ -271,12 +295,19 @@ export interface ProjectInfo {
 }
 
 export interface Selection {
+  /** The catalog language (plan 7a); absent means `java`, so every selection made before plan 7a stays Java. */
+  language?: Language;
   project: ProjectInfo;
   structure: 'single' | 'multi';
   choices: Record<StepId, OptionId[]>;
   moduleRenames?: Record<string, string>;
   /** The domain preset id (plan 3l); absent for Generic. It labels the domain, it does not add options by itself. */
   preset?: string;
+}
+
+/** The language of a selection: its `language`, or `java` when absent. */
+export function selectionLanguage(s: Pick<Selection, 'language'>): Language {
+  return s.language ?? 'java';
 }
 
 export interface ResolvedOption {

@@ -2,8 +2,8 @@
 import { chmod, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyPreset, applyRequiredDefaults, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
-import type { Selection } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, LANGUAGES, parseSelectionDocument, resolve, ResolveError } from '@fb/engine';
+import type { Language, Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import type { FileTree } from '@fb/generator';
 import { formatIssue } from './format-issue.ts';
@@ -31,16 +31,18 @@ const EXIT_USAGE = 64;
 const CLI_DIR = import.meta.dirname;
 const REPO_ROOT = join(CLI_DIR, '..', '..', '..');
 
-const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--preset <id>] [--zip] [--catalog <dir>] [--templates <dir>]
+const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--language <id>] [--preset <id>] [--zip] [--catalog <dir>] [--templates <dir>]
 
   --selection  JSON file with the selection: the wizard's export, a bare selection (project, structure, choices)
                or a generated project's framework-builder.json
   --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
   --preset     domain preset id (e.g. medical, finance; see catalog/java/presets): adds its recommended options to the
                selection, as choosing the domain in the wizard does; a "preset" key in the file alone only labels the domain
+  --language   ${LANGUAGES.join(' or ')} (default: the selection's "language", else java); it picks the default catalog and
+               template directories
   --zip        write a ZIP archive instead of a directory tree
-  --catalog    catalog directory (default: catalog/java in the repository)
-  --templates  template directory (default: templates/java in the repository)
+  --catalog    catalog directory (default: catalog/<language> in the repository)
+  --templates  template directory (default: templates/<language> in the repository)
 
 ${FRESHNESS_USAGE}
 ${METRICS_USAGE}
@@ -49,6 +51,16 @@ ${CHANGELOG_USAGE}
 ${VALIDATE_USAGE}`;
 
 export { formatIssue };
+
+/** The default catalog and template directories of `language` in the repository at `root` (plan 7a). */
+export function languageDirs(language: Language, root: string = REPO_ROOT): { catalog: string; templates: string } {
+  return { catalog: join(root, 'catalog', language), templates: join(root, 'templates', language) };
+}
+
+function parseLanguage(value: unknown, where: string): Language {
+  if (typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value)) return value as Language;
+  throw new UsageError(`${where} must be one of ${LANGUAGES.join(', ')}, got ${JSON.stringify(value)}.`);
+}
 
 /** Resolves `path` below `root`; throws if it would land outside. */
 function safeJoin(root: string, path: string): string {
@@ -85,7 +97,7 @@ async function pathKind(path: string): Promise<'missing' | 'file' | 'dir'> {
   }
 }
 
-async function generateCommand(argv: string[], io: Io): Promise<number> {
+async function generateCommand(argv: string[], io: Io, root: string): Promise<number> {
   let values;
   try {
     ({ values } = parseArgs({
@@ -94,6 +106,7 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
         selection: { type: 'string' },
         out: { type: 'string' },
         preset: { type: 'string' },
+        language: { type: 'string' },
         zip: { type: 'boolean', default: false },
         catalog: { type: 'string' },
         templates: { type: 'string' },
@@ -112,7 +125,15 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
   // Known keys only (as the browser's import keeps), so a harness `expect` block or any other extra top-level key of
   // the file does not end up in the generated framework-builder.json and the CLI ZIP equals the browser ZIP.
   const { project, structure, choices, moduleRenames, preset } = parsed.selection;
+  // Plan 7a: --language, else the file's language, else Java; the key is kept for a non-Java language only.
+  const language =
+    values.language !== undefined
+      ? parseLanguage(values.language, '--language')
+      : parsed.selection.language === undefined
+        ? 'java'
+        : parseLanguage(parsed.selection.language, `The selection's "language"`);
   const selection: Selection = {
+    ...(language === 'java' ? {} : { language }),
     project,
     structure,
     choices,
@@ -123,8 +144,9 @@ async function generateCommand(argv: string[], io: Io): Promise<number> {
     throw new Error('The selection file has no "project" object.');
   }
 
-  const catalog = await loadCatalogFromDir(values.catalog ?? join(REPO_ROOT, 'catalog', 'java'));
-  const templates = fsTemplateSource(values.templates ?? join(REPO_ROOT, 'templates', 'java'));
+  const dirs = languageDirs(language, root);
+  const catalog = await loadCatalogFromDir(values.catalog ?? dirs.catalog);
+  const templates = fsTemplateSource(values.templates ?? dirs.templates);
 
   let tree: FileTree;
   const artifactId = selection.project.artifactId;
@@ -176,6 +198,8 @@ export interface RunDeps {
   now?: () => Date;
   /** Paths in `fb validate` output are relative to it (default: the process's working directory). */
   cwd?: string;
+  /** The repository whose catalog/<language>, templates/<language> and harness/combos are the defaults (tests). */
+  repoRoot?: string;
 }
 
 /** Runs the CLI and returns the process exit code (0 ok, 1 error, 2 invalid selection, 64 usage). */
@@ -184,9 +208,10 @@ export async function run(
   io: Io = { stdout: (s) => process.stdout.write(s), stderr: (s) => process.stderr.write(s) },
   deps: RunDeps = {},
 ): Promise<number> {
+  const root = deps.repoRoot ?? REPO_ROOT;
   try {
     const [command, ...rest] = argv;
-    if (command === 'generate') return await generateCommand(rest, io);
+    if (command === 'generate') return await generateCommand(rest, io, root);
     if (command === 'freshness') {
       return await freshnessCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
@@ -225,9 +250,9 @@ export async function run(
     }
     if (command === 'validate') {
       return await validateCommand(rest, {
-        defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
-        defaultTemplatesDir: join(REPO_ROOT, 'templates', 'java'),
-        defaultCombosDir: join(REPO_ROOT, 'harness', 'combos'),
+        catalogsRoot: join(root, 'catalog'),
+        templatesRoot: join(root, 'templates'),
+        defaultCombosDir: join(root, 'harness', 'combos'),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.cwd === undefined ? {} : { cwd: deps.cwd }),
         stdout: io.stdout,

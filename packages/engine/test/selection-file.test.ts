@@ -77,3 +77,21 @@ describe('parseSelectionDocument', () => {
     }
   });
 });
+
+describe('parseSelectionDocument and the selection language (plan 7a)', () => {
+  it('keeps language when the document has one, in every shape', () => {
+    const ts = { ...selection, language: 'typescript' };
+    for (const value of [ts, { ...envelope, selection: ts }, { ...stamp, selection: ts }]) {
+      const r = parseSelectionDocument(JSON.stringify(value));
+      expect(r.ok && r.selection.language).toBe('typescript');
+    }
+  });
+
+  it('omits language when the document has none (an old Java selection stays Java)', () => {
+    for (const value of [selection, envelope, stamp]) {
+      const r = parseSelectionDocument(JSON.stringify(value));
+      expect(r.ok).toBe(true);
+      if (r.ok) expect(r.selection).not.toHaveProperty('language');
+    }
+  });
+});

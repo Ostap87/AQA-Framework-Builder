@@ -225,6 +225,20 @@
               }
             }
           },
+          "packages": {
+            "description": "npm packages the variant adds to the generated package.json (TypeScript catalog, plan 7a); Java options have none. One package name has one version across every option.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "version"],
+              "properties": {
+                "name": { "description": "npm package name, e.g. @playwright/test or zod.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
+                "version": { "description": "Exact version from the npm registry (no range).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
+                "dev": { "description": "true: a devDependencies entry; absent: dependencies.", "type": "boolean" }
+              }
+            }
+          },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",
             "type": "array",

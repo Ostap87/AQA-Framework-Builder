@@ -1,7 +1,7 @@
 import { appendFile, readdir, readFile, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { basename, join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { applyRequiredDefaults, resolve, validateCatalog, validateChangelog, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, resolve, selectionLanguage, validateCatalog, validateChangelog, validateSelection } from '@fb/engine';
 import type { Catalog, CatalogEntity, CatalogIssue, Selection } from '@fb/engine';
 import { checkChangelogFiles } from '../changelog/command.ts';
 import { formatIssue } from '../format-issue.ts';
@@ -15,21 +15,25 @@ import type { EntityDiff, Problem, ValidateResult } from './report.ts';
 export const VALIDATE_USAGE = `Usage: fb validate [options]
 
   Checks the catalog as the pull-request workflow does (plan 5c, C3; npm run catalog:validate): YAML/JSON syntax, the
-  file layout, the JSON Schemas and cross-references, template folders, the changelog files, the harness combos and
-  that every selectable option is in one of them. Exit 0 when there is no problem, 1 otherwise.
-  --catalog       catalog directory (default: catalog/java in the repository)
-  --templates     template directory (default: templates/java in the repository)
+  file layout, the JSON Schemas and cross-references, template folders, the changelog files, the harness combos of the
+  catalog's language and that every selectable option is in one of them. Exit 0 when there is no problem, 1 otherwise.
+  Without --catalog every language catalog is checked (each catalog/<language> folder with a catalog.json).
+  --catalog       one catalog directory (default: every catalog/<language> in the repository)
+  --templates     template directory (default: templates/<language> in the repository)
   --combos        harness combo directory (default: harness/combos in the repository)
   --base          the target branch's catalog directory: an added option, or one whose versions changed, needs a
-                  verifiedAt at most --max-age-days (default 30) days old; the summary lists the changes
+                  verifiedAt at most --max-age-days (default 30) days old; the summary lists the changes. Without
+                  --catalog it applies to the catalog folder of the same name (e.g. .../catalog/java)
   --today         YYYY-MM-DD (default: today, UTC)
   --format        text (default) or github (workflow-command annotations on the files and lines)
   --summary       append a Markdown summary to this file (e.g. "$GITHUB_STEP_SUMMARY")
 `;
 
 export interface ValidateDeps {
-  defaultCatalogDir: string;
-  defaultTemplatesDir: string;
+  /** The folder of the language catalogs (`catalog/`); each subfolder with a `catalog.json` is one catalog (plan 7a). */
+  catalogsRoot: string;
+  /** The folder of the language template trees (`templates/`): `templates/<language>` belongs to `catalog/<language>`. */
+  templatesRoot: string;
   defaultCombosDir: string;
   cwd?: string;
   now?: () => Date;
@@ -256,6 +260,7 @@ async function checkCombos(
 ): Promise<number> {
   const names = (await readdir(dir)).filter((n) => n.endsWith('.json')).sort();
   const covered = new Set<string>();
+  let count = 0;
   for (const name of names) {
     const path = join(dir, name);
     const parsed = parseFile(await readFile(path, 'utf8'), true);
@@ -264,6 +269,9 @@ async function checkCombos(
       continue;
     }
     const { expect: _expect, ...selection } = parsed.data as Selection & { expect?: unknown };
+    // Plan 7a: a combo belongs to the catalog of its language (absent = java); the other catalogs skip it.
+    if (selectionLanguage(selection) !== catalog.language) continue;
+    count += 1;
     const effective = applyRequiredDefaults(catalog, selection);
     const issues = validateSelection(catalog, effective);
     // The options the project gets, auto-included ones too (e.g. a JSON library an API client brings).
@@ -282,7 +290,7 @@ async function checkCombos(
       message: `option '${option.id}' is in no harness combo: add it to one in harness/combos (or add a combo) so the harness builds it.`,
     });
   }
-  return names.length;
+  return count;
 }
 
 export async function validateCommand(argv: string[], deps: ValidateDeps): Promise<number> {
@@ -311,19 +319,56 @@ export async function validateCommand(argv: string[], deps: ValidateDeps): Promi
   const today = values.today ?? (deps.now ?? (() => new Date()))().toISOString().slice(0, 10);
   if (!DATE.test(today)) throw new UsageError(`--today must be YYYY-MM-DD, got "${today}".`);
 
-  const result = await validateCatalogDir({
-    dir: values.catalog ?? deps.defaultCatalogDir,
-    templatesDir: values.templates ?? deps.defaultTemplatesDir,
-    combosDir: values.combos ?? deps.defaultCombosDir,
-    baseDir: values.base,
-    maxAgeDays: maxAge,
-    today,
-  });
+  // Plan 7a: one catalog with --catalog, else every language catalog of the repository.
+  const dirs = values.catalog !== undefined ? [values.catalog] : await catalogDirs(deps.catalogsRoot);
+  if (dirs.length === 0) throw new Error(`No catalog found: no ${join(deps.catalogsRoot, '<language>', 'catalog.json')}.`);
+  if (dirs.length > 1 && values.templates !== undefined) throw new UsageError('--templates needs --catalog when the repository has several catalogs.');
   const cwd = deps.cwd ?? process.cwd();
-  for (const problem of result.problems) {
-    deps.stdout(`${values.format === 'github' ? githubAnnotation(problem, cwd) : textLine(problem, cwd)}\n`);
+  let failed = false;
+  for (const dir of dirs) {
+    const language = await catalogLanguage(dir);
+    const baseDir = values.base === undefined || dirs.length === 1 || basename(values.base) === basename(dir) ? values.base : undefined;
+    const result = await validateCatalogDir({
+      dir,
+      templatesDir: values.templates ?? join(deps.templatesRoot, language),
+      combosDir: values.combos ?? deps.defaultCombosDir,
+      baseDir,
+      maxAgeDays: maxAge,
+      today,
+    });
+    for (const problem of result.problems) {
+      deps.stdout(`${values.format === 'github' ? githubAnnotation(problem, cwd) : textLine(problem, cwd)}\n`);
+    }
+    // With several catalogs each verdict names its language; a single catalog prints as before plan 7a.
+    const label = dirs.length > 1 ? `${language}: ` : '';
+    deps.stdout(`${label}${verdict(result)}\n`);
+    if (values.summary !== undefined) await appendFile(values.summary, summaryMarkdown(result, cwd, dirs.length > 1 ? language : undefined));
+    if (result.problems.length > 0) failed = true;
   }
-  deps.stdout(`${verdict(result)}\n`);
-  if (values.summary !== undefined) await appendFile(values.summary, summaryMarkdown(result, cwd));
-  return result.problems.length === 0 ? 0 : 1;
+  return failed ? 1 : 0;
+}
+
+/** The language catalogs under `root`: every subfolder with a `catalog.json`, sorted by name. */
+async function catalogDirs(root: string): Promise<string[]> {
+  const entries = await readdir(root, { withFileTypes: true });
+  const dirs: string[] = [];
+  for (const e of entries.filter((x) => x.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
+    try {
+      if ((await stat(join(root, e.name, 'catalog.json'))).isFile()) dirs.push(join(root, e.name));
+    } catch {
+      // Not a catalog.
+    }
+  }
+  return dirs;
+}
+
+/** The `language` of `<dir>/catalog.json`, or the folder name when it cannot be read (validation reports why). */
+async function catalogLanguage(dir: string): Promise<string> {
+  try {
+    const { language } = JSON.parse(await readFile(join(dir, 'catalog.json'), 'utf8')) as { language?: unknown };
+    if (typeof language === 'string' && /^[a-z]+$/.test(language)) return language;
+  } catch {
+    // Reported by validateCatalogDir.
+  }
+  return basename(dir);
 }
