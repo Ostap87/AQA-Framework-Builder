@@ -1,4 +1,5 @@
-import type { Catalog, I18n, Option, OptionId, ResolvedProject, Step, VersionVariant } from './types.ts';
+import type { ResolvedProject } from './resolve.ts';
+import type { Catalog, I18n, Option, OptionId, Step, VersionVariant } from './types.ts';
 
 /** `{gradlePlugin:<id>}`: the version of the variant's Gradle plugin `<id>` (plan 6c). */
 export const GRADLE_PLUGIN_TOKEN = /\{gradlePlugin:([a-z][a-z0-9.-]*)\}/g;
@@ -84,8 +85,8 @@ function displayStep(step: Step, selected: ReadonlySet<OptionId>): Step {
  * Plan 6c: the catalog as a selection shows it. Every option, constraint and step with a `textsWith` override whose key
  * is in `selected` gets the override's texts, tokens resolved against the variant `variantOf` returns (default: the
  * `current` variant without a condition) and each variant's `version` against that variant. Returns `catalog` itself
- * when nothing changes. Display only: evaluating, resolving and building read the catalog, never this copy (its
- * versions are display versions).
+ * when nothing changes. Display only: resolving and building read the catalog, never this copy (its versions are
+ * display versions); the app evaluates and validates this copy only for the reason texts it shows.
  */
 export function applyTexts(
   catalog: Catalog,

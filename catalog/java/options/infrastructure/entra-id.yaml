@@ -32,6 +32,31 @@ details:
     (тег cloud; запуск — mvnw test -Pcloud). Microsoft не радить password grant (ROPC); використовуйте client
     credentials. MSAL4J не використовується: для одного запиту токена бібліотека не потрібна. Entra ID Free входить у
     підписку Azure. Коли не підходить: система під тестом використовує іншого постачальника ідентичності.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Entra ID (formerly Azure AD) is the identity provider of most Microsoft-based companies, and tests
+        of their APIs need its tokens. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or
+        auth.token.url, HTTP Basic client authentication, scope and audience, a token cache refreshed 30 seconds
+        before expiry) with core/json/SimpleJson, the auth.* keys with an Entra ID example (issuer
+        https://login.microsoftonline.com/<tenant-id>/v2.0, scope api://<app-id>/.default),
+        tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and
+        tests/infra/AuthProviderCloudTest (tagged cloud; run with gradlew test -Pcloud). Microsoft discourages the
+        password grant (ROPC); use client credentials. MSAL4J is not used: one token request needs no library. Entra
+        ID Free is included with an Azure subscription. When not: the system under test uses another identity
+        provider.
+      uk: >-
+        Чому обирають: Entra ID (колишній Azure AD) — постачальник ідентичності більшості компаній на технологіях
+        Microsoft, і тести їхніх API потребують його токенів. Що генерується: core/auth/AuthClient (JDK HttpClient:
+        OIDC discovery або auth.token.url, автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що
+        оновлюється за 30 секунд до закінчення строку) разом із core/json/SimpleJson, ключі auth.* із прикладом для
+        Entra ID (issuer https://login.microsoftonline.com/<tenant-id>/v2.0, scope api://<app-id>/.default),
+        tests/infra/AuthClientSmokeTest (smoke: заглушка token endpoint у тому ж процесі) і
+        tests/infra/AuthProviderCloudTest (тег cloud; запуск — gradlew test -Pcloud). Microsoft не радить password
+        grant (ROPC); використовуйте client credentials. MSAL4J не використовується: для одного запиту токена
+        бібліотека не потрібна. Entra ID Free входить у підписку Azure. Коли не підходить: система під тестом
+        використовує іншого постачальника ідентичності.
 status: active
 pricing:
   model: freemium

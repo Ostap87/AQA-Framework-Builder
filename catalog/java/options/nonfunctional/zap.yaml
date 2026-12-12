@@ -32,6 +32,17 @@ details:
     атаки), тож сканування безпечне для спільних середовищ; для окремого середовища увімкніть активний сканер у тесті.
     Його запускає профіль security (разом з OWASP Dependency-Check, якщо його обрано). Ліцензія: Apache-2.0. Коли не
     підходить: на тестових машинах немає Docker, або тестування безпеки виконує окрема команда чи комерційний DAST-сервіс.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        A dynamic security scan with ZAP 2.17.1: Testcontainers starts the zaproxy/zap-stable image, the ZAP Java API
+        client 1.17.0 spiders the demo SUT, waits for the passive scan and fails on a High alert, and the HTML report
+        goes to target/zap and Allure. Runs in gradlew check -Psecurity, skipped without Docker.
+      uk: >-
+        Динамічне сканування безпеки з ZAP 2.17.1: Testcontainers запускає образ zaproxy/zap-stable, Java-клієнт API
+        ZAP 1.17.0 обходить демо-SUT, чекає пасивного сканування й падає на алерті High, а HTML-звіт іде в target/zap
+        і в Allure. Запускається в gradlew check -Psecurity, без Docker пропускається.
 status: active
 pricing:
   model: free

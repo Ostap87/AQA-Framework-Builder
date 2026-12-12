@@ -25,6 +25,24 @@ details:
     потребують Java 21, тому проєкт на Java 17 отримує 12.3.1 — останній випуск, що працює на Java 17. Коли не
     підходить: команді достатньо Spotless або ви використовуєте правила Sonar. Безкоштовно, LGPL-2.1 (лише під час
     збірки).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Checkstyle checks main and test code on every gradlew check against config/checkstyle/checkstyle.xml: imports,
+        naming, braces, common coding mistakes and a line length of 140.
+      uk: >-
+        Checkstyle під час кожного gradlew check перевіряє основний і тестовий код за
+        config/checkstyle/checkstyle.xml: імпорти, іменування, фігурні дужки, типові помилки в коді та довжину рядка
+        до 140.
+    docsUrl: https://docs.gradle.org/current/userguide/checkstyle_plugin.html
+    licenseNote:
+      en: >-
+        Runs only inside the Gradle build; Gradle's checkstyle plugin is Apache-2.0 and nothing is added to the test
+        classpath.
+      uk: >-
+        Працює лише всередині збірки Gradle; плагін checkstyle у Gradle — Apache-2.0, до classpath тестів нічого не
+        додається.
 status: active
 pricing:
   model: free

@@ -19,6 +19,9 @@ details:
     Українською є лише TUTORIAL.md; код, шляхи й команди в ньому такі самі, як в англійській версії, а решта проєкту
     (код, коментарі, README) лишається англійською. Коли не підходить: команда вільно читає англійською або інші
     учасники команди не читатимуть український файл. Безкоштовно, платного плану немає.
+textsWith:
+  gradle:
+    docsUrl: https://docs.gradle.org/current/userguide/getting_started_eng.html
 status: active
 pricing:
   model: free

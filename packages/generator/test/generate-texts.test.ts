@@ -111,24 +111,19 @@ const MAVEN_ONLY: [RegExp, string][] = [
  * project name (`axe-core-maven-html`). Keyed by `<option or step id>.<field>`; every entry names the exact phrase.
  */
 const ALLOWED: Record<string, RegExp> = {
-  'jsch.licenseNote': /POM/,
-  'reflections.licenseNote': /POM/,
-  'serial-jserialcomm.licenseNote': /POM/,
-  'cucumber.licenseNote': /POMs?/,
-  'serenity.licenseNote': /POMs?/,
-  'axe-selenium.summary': /axe-core-maven-html/,
-  'axe-selenium.details': /axe-core-maven-html/,
-  'axe-selenium.licenseNote': /axe-core-maven-html/,
+  'jsch.details': /\bPOM\b/,
+  'reflections.details': /\bPOM\b/,
+  'serial-jserialcomm.licenseNote': /\bPOM\b/,
+  'cucumber.details': /опублікованих POM|published POMs/,
+  'serenity.details': /опублікованих POM|published POMs/,
+  // OkHttp 5 publishes a Gradle-metadata-only artifact; Maven consumers need okhttp-jvm, which is why 4.x is offered.
+  'okhttp.details': /on Maven the 5\.x line|у Maven лінійці 5\.x/,
   'axe-selenium.docsUrl': /axe-core-maven-html/,
-  'axe-playwright.summary': /axe-core-maven-html/,
-  'axe-playwright.details': /axe-core-maven-html/,
-  'axe-playwright.licenseNote': /axe-core-maven-html/,
   'axe-playwright.docsUrl': /axe-core-maven-html/,
-  'axe-selenide.summary': /axe-core-maven-html/,
-  'axe-selenide.details': /axe-core-maven-html/,
-  'axe-selenide.licenseNote': /axe-core-maven-html/,
-  'axe-selenide.docsUrl': /axe-core-maven-html/,
 };
+
+/** The directory the JUnit XML reports go to in both builds (ruling R-G3), not the Surefire plugin. */
+const REPORTS_DIR = /target\/surefire-reports/g;
 
 /** Every text of the catalog a project shows: [where, text]. */
 function texts(shown: Catalog): [string, string][] {
@@ -163,7 +158,8 @@ describe('Gradle texts guard (plan 6c)', () => {
       const owner = where.split('.')[0]!;
       if (owner === 'buildtool' || buildtool.has(owner)) continue;
       const allowed = ALLOWED[where];
-      const scrubbed = allowed ? value.replace(new RegExp(allowed.source, 'g'), '') : value;
+      const unpathed = value.replace(REPORTS_DIR, '');
+      const scrubbed = allowed ? unpathed.replace(new RegExp(allowed.source, 'g'), '') : unpathed;
       for (const [pattern, what] of MAVEN_ONLY) {
         if (pattern.test(scrubbed)) problems.push(`${where}: ${what}: ${scrubbed.replace(/\s+/g, ' ').slice(0, 160)}`);
       }

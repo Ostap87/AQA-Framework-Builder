@@ -22,6 +22,35 @@ details:
     кожне правило, що суперечить задуму фреймворку, вимкнено з коментарем, чому. PMD 7.30.0 замінює старіший рушій, з
     яким постачається плагін Maven. Коли не підходить: команда вже використовує Sonar, що покриває ті самі правила, або
     потрібна лише перевірка стилю (Checkstyle). Безкоштовно, ліцензія в стилі BSD.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        PMD checks main and test code on every gradlew check against config/pmd/ruleset.xml: best practices,
+        error-prone code, threading and performance rules.
+      uk: >-
+        PMD під час кожного gradlew check перевіряє основний і тестовий код за config/pmd/ruleset.xml: правила кращих
+        практик, схильного до помилок коду, багатопотоковості та продуктивності.
+    details:
+      en: >-
+        Why chosen: PMD finds code smells a compiler accepts - empty catch blocks, unused variables, string comparison
+        with ==, resources left open. The rule set is generated into the project and passes on the generated code;
+        each rule that fights the framework's own design is excluded with a comment saying why. PMD 7.30.0 replaces
+        the default PMD version of Gradle's pmd plugin (toolVersion). When not: your team already runs Sonar, which
+        covers the same rules, or you want only a style check (Checkstyle). Free, BSD-style licence.
+      uk: >-
+        Чому обирають: PMD знаходить «запахи» коду, які пропускає компілятор, — порожні блоки catch, невикористані
+        змінні, порівняння рядків через ==, незакриті ресурси. Набір правил генерується в проєкт і проходить на
+        згенерованому коді; кожне правило, що суперечить задуму фреймворку, вимкнено з коментарем, чому. PMD 7.30.0
+        замінює типову версію PMD плагіна pmd у Gradle (toolVersion). Коли не підходить: команда вже використовує
+        Sonar, що покриває ті самі правила, або потрібна лише перевірка стилю (Checkstyle). Безкоштовно, ліцензія в
+        стилі BSD.
+    docsUrl: https://docs.gradle.org/current/userguide/pmd_plugin.html
+    licenseNote:
+      en: >-
+        PMD is under a BSD-style licence, Gradle's pmd plugin under Apache-2.0; both run only inside the build.
+      uk: >-
+        PMD має ліцензію в стилі BSD, плагін pmd у Gradle — Apache-2.0; обидва працюють лише під час збірки.
 status: active
 pricing:
   model: free

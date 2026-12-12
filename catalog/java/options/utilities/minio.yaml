@@ -25,6 +25,27 @@ details:
     bcutil), тож у збірці по одній версії кожної, а правило збіжності Maven Enforcer проходить. Її можна поєднувати з одним
     хмарним SDK. Коли не підходить: ви використовуєте лише справжній хмарний сервіс, або застосунок не зберігає файли.
     Безкоштовно, платного плану для клієнтської бібліотеки немає.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: a small client for a local S3-compatible server (MinIO in a container), so storage tests need no
+        cloud account; Apache-2.0, 9.0.4 is the current release (Java 8 or newer). The tree has 22 artifacts,
+        including OkHttp 5, Jackson 2.21, Guava and Bouncy Castle. The option imports jackson-bom 2.21.9 (the Jackson
+        line of the REST Assured option) and pins the versions the other options use (commons-codec, commons-io,
+        commons-lang3, Guava, error_prone_annotations, the Kotlin standard library, the JetBrains annotations) and
+        Bouncy Castle 1.87 (bcprov, bcpkix and bcutil), so the build keeps one version of each. It can be combined
+        with one cloud SDK. When not: you use a real cloud service only, or the application does not store files.
+        Free, no paid plan for the client library.
+      uk: >-
+        Чому обирають: невеликий клієнт для локального S3-сумісного сервера (MinIO у контейнері), тож для тестів
+        сховища не потрібен обліковий запис у хмарі; Apache-2.0, 9.0.4 — поточний випуск (Java 8 або новіша). Дерево
+        має 22 артефакти, серед них OkHttp 5, Jackson 2.21, Guava та Bouncy Castle. Опція імпортує jackson-bom 2.21.9
+        (лінія Jackson опції REST Assured) і закріплює версії, які використовують інші опції (commons-codec,
+        commons-io, commons-lang3, Guava, error_prone_annotations, стандартна бібліотека Kotlin, анотації JetBrains),
+        і Bouncy Castle 1.87 (bcprov, bcpkix та bcutil), тож у збірці по одній версії кожної. Її можна поєднувати з
+        одним хмарним SDK. Коли не підходить: ви використовуєте лише справжній хмарний сервіс, або застосунок не
+        зберігає файли. Безкоштовно, платного плану для клієнтської бібліотеки немає.
 status: active
 pricing:
   model: free

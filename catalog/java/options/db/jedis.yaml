@@ -11,6 +11,30 @@ details:
     Why chosen: a simple blocking API with a connection pool, the usual choice for tests that only read and write a few keys. The factory is wired to the configuration only: redis.uri is empty in every environment on purpose (a URI may carry a password). Provide it as REDIS_URI, for example redis://host:6379, or -Dredis.uri=.... There is no example test, since a Redis server is needed; with Testcontainers the generator adds a container test (image redis:7-alpine, run with mvnw test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. 8.1.0 is the current line (its pooled client is RedisClient); 7.5.3 is offered as the previous variant (its pooled client is JedisPooled, which 8.x no longer has), and the generated factory matches the variant. Jedis brings slf4j-api 1.7.36, so the project pins slf4j-api to 2.0.20, the highest version in use. License MIT. When not: you want asynchronous or reactive access or a shared connection (use Lettuce).
   uk: >-
     Чому обирають: простий блокувальний API з пулом з'єднань, звичний вибір для тестів, що лише читають і пишуть кілька ключів. Фабрика підключена лише до конфігурації: redis.uri у кожному середовищі порожній навмисно (URI може містити пароль). Задайте його як REDIS_URI, наприклад redis://host:6379, або -Dredis.uri=.... Прикладу тесту немає, бо потрібен сервер Redis; з Testcontainers генератор додає контейнерний тест (образ redis:7-alpine, запуск mvnw test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. 8.1.0 — поточна гілка (клієнт із пулом — RedisClient); 7.5.3 пропонується як попередній варіант (клієнт із пулом — JedisPooled, якого в 8.x вже немає), а згенерована фабрика відповідає варіанту. Jedis тягне slf4j-api 1.7.36, тому проєкт фіксує slf4j-api на 2.0.20, найвищій використовуваній версії. Ліцензія MIT. Коли не підходить: потрібен асинхронний чи реактивний доступ або спільне з'єднання (використовуйте Lettuce).
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: a simple blocking API with a connection pool, the usual choice for tests that only read and write
+        a few keys. The factory is wired to the configuration only: redis.uri is empty in every environment on purpose
+        (a URI may carry a password). Provide it as REDIS_URI, for example redis://host:6379, or -Dredis.uri=....
+        There is no example test, since a Redis server is needed; with Testcontainers the generator adds a container
+        test (image redis:7-alpine, run with gradlew test -Pdocker -Denv=dev). With Cucumber no database step
+        definitions are generated. 8.1.0 is the current line (its pooled client is RedisClient); 7.5.3 is offered as
+        the previous variant (its pooled client is JedisPooled, which 8.x no longer has), and the generated factory
+        matches the variant. Jedis brings slf4j-api 1.7.36, so the project pins slf4j-api to 2.0.20, the highest
+        version in use. License MIT. When not: you want asynchronous or reactive access or a shared connection (use
+        Lettuce).
+      uk: >-
+        Чому обирають: простий блокувальний API з пулом з'єднань, звичний вибір для тестів, що лише читають і пишуть
+        кілька ключів. Фабрика підключена лише до конфігурації: redis.uri у кожному середовищі порожній навмисно (URI
+        може містити пароль). Задайте його як REDIS_URI, наприклад redis://host:6379, або -Dredis.uri=.... Прикладу
+        тесту немає, бо потрібен сервер Redis; з Testcontainers генератор додає контейнерний тест (образ
+        redis:7-alpine, запуск gradlew test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. 8.1.0 —
+        поточна гілка (клієнт із пулом — RedisClient); 7.5.3 пропонується як попередній варіант (клієнт із пулом —
+        JedisPooled, якого в 8.x вже немає), а згенерована фабрика відповідає варіанту. Jedis тягне slf4j-api 1.7.36,
+        тому проєкт фіксує slf4j-api на 2.0.20, найвищій використовуваній версії. Ліцензія MIT. Коли не підходить:
+        потрібен асинхронний чи реактивний доступ або спільне з'єднання (використовуйте Lettuce).
 status: active
 pricing:
   model: free

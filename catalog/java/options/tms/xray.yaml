@@ -34,6 +34,32 @@ details:
     залежить від кількості користувачів Jira. Коли не підходить: ви використовуєте TestNG
     (розширення Xray для TestNG тягне JUnit 4, тож оберіть Zephyr Scale або TestRail), Cucumber чи Serenity BDD, або
     команда не працює з Jira.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Xray is the most used test management app for Jira; issues, tests and executions live next to the
+        team's Jira tickets. The project holds xray-junit-extensions (1.1.0 for JUnit 6, 0.12.0 for JUnit 5; EPL-2.0,
+        test scope). Its listener is registered in src/test/resources/META-INF/services and writes one XML report per
+        test module to target/xray-reports; @XrayTest and @Requirement link a test to Jira issue keys. There is no
+        Xray plugin for Gradle, so the report is imported through the Xray Cloud REST API: after the tests the
+        generated GitHub Actions workflow authenticates with curl and posts each report to import/execution/junit (one
+        test execution per report); without GitHub Actions run the same commands from the README. Xray Server/Data
+        Center is not set up: the import uses the Xray Cloud API. Pricing: the libraries are free; Xray is a paid Jira
+        app, priced by the number of Jira users. When not: you use TestNG (the Xray TestNG extension pulls JUnit 4, so
+        use Zephyr Scale or TestRail), Cucumber or Serenity BDD, or your team does not use Jira.
+      uk: >-
+        Чому обирають: Xray — найпоширеніший застосунок керування тестами для Jira; тести й прогони зберігаються поруч
+        із задачами команди в Jira. Проєкт містить xray-junit-extensions (1.1.0 для JUnit 6, 0.12.0 для JUnit 5;
+        EPL-2.0, область видимості test). Його слухач зареєстровано в src/test/resources/META-INF/services, і він пише
+        по одному XML-звіту на кожен тестовий модуль у target/xray-reports; @XrayTest і @Requirement пов'язують тест
+        із ключами задач Jira. Плагіна Xray для Gradle немає, тож звіт імпортується через Xray Cloud REST API: після
+        тестів згенерований workflow GitHub Actions автентифікується через curl і надсилає кожен звіт на
+        import/execution/junit (окреме тестове виконання на звіт); без GitHub Actions виконайте ті самі команди з
+        README. Xray Server/Data Center не налаштовується: імпорт використовує API Xray Cloud. Ціна: бібліотеки
+        безкоштовні; Xray — платний застосунок Jira, ціна якого залежить від кількості користувачів Jira. Коли не
+        підходить: ви використовуєте TestNG (розширення Xray для TestNG тягне JUnit 4, тож оберіть Zephyr Scale або
+        TestRail), Cucumber чи Serenity BDD, або команда не працює з Jira.
 status: active
 pricing:
   model: paid

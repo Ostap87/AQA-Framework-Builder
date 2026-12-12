@@ -19,6 +19,15 @@ details:
     REST Assured 6 та Allure Java 3, тож увесь зріз каталогу на ній працює. Коли не підходить:
     її частка падає (46 % у 2024 р., 39 % у 2025 р.), і Java 21 її вже випередила; для нового
     проєкту без прив'язки до Java 17 беріть Java 21.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Java 17 LTS, built with Gradle and the Gradle Wrapper. The previous widely used LTS release: 39 % of
+        developers in the JetBrains "State of Java 2025" survey.
+      uk: >-
+        Java 17 LTS зі збиранням через Gradle і Gradle Wrapper. Попередній масовий LTS-реліз: 39 % розробників в
+        опитуванні JetBrains «The State of Java 2025».
 status: active
 pricing:
   model: free

@@ -32,6 +32,31 @@ details:
     запуск пропускає тег a11y. Jar Playwright з обгортки axe виключено, використовується власний Playwright проєкту.
     Ліцензія: MPL-2.0. Коли не підходить: проєкт використовує Selenium чи Selenide (оберіть axe-core для Selenium);
     автоматичні правила покривають приблизно половину WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: axe-core is the de-facto accessibility rules engine, and Deque's Playwright binding injects it
+        into the page the test already opened, with no extra service. What is generated:
+        ui/a11y/PlaywrightAccessibilityChecker (runs axe with the WCAG 2.0/2.1/2.2 A and AA tags),
+        ui/a11y/AccessibilityReport (the violations with impact, rule, help link and the failing elements, written to
+        target/a11y/ and attached to Allure) and the Playwright AccessibilityTest: the smoke check fails on a critical
+        or serious violation of the login page, the a11y-tagged scan fails on any violation of every demo page
+        (gradlew test -Pa11y -Denv=dev). The default run skips the a11y tag. The Playwright jar of the axe binding is
+        excluded, the project's own Playwright is used. Licence: MPL-2.0. When not: the project uses Selenium or
+        Selenide (choose axe-core for Selenium); automatic rules cover about half of WCAG, keyboard and screen reader
+        checks stay manual.
+      uk: >-
+        Чому обирають: axe-core — фактичний стандарт рушія правил доступності, а обгортка Deque для Playwright
+        впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу. Що генерується:
+        ui/a11y/PlaywrightAccessibilityChecker (запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA),
+        ui/a11y/AccessibilityReport (порушення з впливом, правилом, посиланням на довідку й елементами, що не пройшли;
+        записується в target/a11y/ і додається в Allure) і Playwright-тест AccessibilityTest: smoke-перевірка падає на
+        критичному чи серйозному порушенні сторінки входу, сканування з тегом a11y падає на будь-якому порушенні
+        кожної демосторінки (gradlew test -Pa11y -Denv=dev). Звичайний запуск пропускає тег a11y. Jar Playwright з
+        обгортки axe виключено, використовується власний Playwright проєкту. Ліцензія: MPL-2.0. Коли не підходить:
+        проєкт використовує Selenium чи Selenide (оберіть axe-core для Selenium); автоматичні правила покривають
+        приблизно половину WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
 status: active
 pricing:
   model: free

@@ -24,6 +24,25 @@ details:
     бібліотек (вони в pom.xml) і має менше 8 КіБ. Нові версії Claude Code читають AGENTS.md самі, але старіші версії та деякі сесії
     читають лише CLAUDE.md, тож CLAUDE.md містить рядок імпорту @AGENTS.md (імпорт ніколи не змушує Claude читати файл двічі). Коли не підходить: ніхто в команді не користується агентами — видаліть обидва файли
     або зніміть опцію. Безкоштовно, платного плану немає.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: AGENTS.md is the open, tool-neutral instruction file that most coding agents read, so an agent
+        that adds a test follows the generated structure (page objects, services, BaseTest, unique test data, tags)
+        instead of guessing. The file is written for this selection only, names no library versions (they live in
+        gradle/libs.versions.toml), and stays under 8 KiB. Recent Claude Code versions read AGENTS.md themselves, but
+        older versions and some sessions read only CLAUDE.md, so CLAUDE.md holds the import line @AGENTS.md (the
+        import never makes Claude read the file twice). When not: nobody on the team uses a coding agent - delete both
+        files or clear the option. Free, no paid plan.
+      uk: >-
+        Чому обирають: AGENTS.md — відкритий, не прив'язаний до інструмента файл інструкцій, який читає більшість
+        агентів для програмування, тож агент, що додає тест, дотримується згенерованої структури (сторінкові об'єкти,
+        сервіси, BaseTest, унікальні тестові дані, теги), а не вгадує. Файл пишеться лише для цього вибору, не називає
+        версій бібліотек (вони в gradle/libs.versions.toml) і має менше 8 КіБ. Нові версії Claude Code читають
+        AGENTS.md самі, але старіші версії та деякі сесії читають лише CLAUDE.md, тож CLAUDE.md містить рядок імпорту
+        @AGENTS.md (імпорт ніколи не змушує Claude читати файл двічі). Коли не підходить: ніхто в команді не
+        користується агентами — видаліть обидва файли або зніміть опцію. Безкоштовно, платного плану немає.
 status: active
 pricing:
   model: free
