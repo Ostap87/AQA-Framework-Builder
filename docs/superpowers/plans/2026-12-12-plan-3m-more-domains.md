@@ -1,8 +1,5 @@
 # Plan 3m: More Domain Presets (Government, Media, Gaming, Travel) Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/3m-more-domains`, stacked on `plan/6b-gradle-rest` (PR #31). Tasks
-> are ticked below as they land; the harness log is `C:\Dev\harness-3m.log`.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add the four domain presets plan 3l deferred (spec step 19, "later if needed"): **Government / Public
@@ -83,26 +80,26 @@ Playwright E2E, the harness.
 
 - [x] Versions, licences and Java levels of m3u8-parser, mpd-parser, veraPDF, EU DSS, AltTester, Moneta; the
   m3u8-parser 0.30 API from the sources jar; standards URLs (research doc).
-- [ ] Spike: the option's smoke test in generated projects (Maven JDK 17 and 25, Gradle JDK 17).
+- [x] Spike: the option's smoke test in generated projects (Maven JDK 17 and 25, Gradle JDK 17).
 
 ### Task 2: Catalog, engine and generator (TDD)
 
-- [ ] Tests first: preset count 10 → 14 and order, new presets carry `verifiedAt`/`sourceUrls`, schema rejects a bad
+- [x] Tests first: preset count 10 → 14 and order, new presets carry `verifiedAt`/`sourceUrls`, schema rejects a bad
   `sourceUrls` entry, the option count and list, generator tests for `streaming-manifests` (files, README row, TestNG
   and JUnit variants, multi-module placement). No separate CLI `--preset media` test: the CLI path is data-driven and
   already covered by the Finance CLI tests, the `preset-*` parity test and the e2e UI ZIP == CLI ZIP check.
-- [ ] Preset schema + `Preset` type; four preset YAMLs; the option YAML and templates; `has.streamingManifests`; README
+- [x] Preset schema + `Preset` type; four preset YAMLs; the option YAML and templates; `has.streamingManifests`; README
   row; `catalogVersion` bump and changelog (`fb changelog`); `metrics.json`; `docs/catalog-verification.md`.
 
 ### Task 3: Harness combos and app
 
-- [ ] `preset-government`, `preset-media`, `preset-gaming`, `preset-travel` (parity with `applyPreset`) and four
+- [x] `preset-government`, `preset-media`, `preset-gaming`, `preset-travel` (parity with `applyPreset`) and four
   `gradle-preset-*` combos with tutorials; the new option in the `industry-*` combos.
-- [ ] App e2e: the Media preset pre-selects Streaming manifests, the README has its Domain notes, UI ZIP == CLI ZIP.
+- [x] App e2e: the Media preset pre-selects Streaming manifests, the README has its Domain notes, UI ZIP == CLI ZIP.
 
 ### Task 4: Verification and docs
 
-- [ ] `npm test`, `npm run typecheck`, `npm run catalog:validate`, app e2e (msedge); before/after generation diff of all
+- [x] `npm test`, `npm run typecheck`, `npm run catalog:validate`, app e2e (msedge); before/after generation diff of all
   combos; the full harness.
-- [ ] Docs: `docs/decisions.md` (rulings, deferrals, step 19 status), `docs/improvements.md`, 3a roadmap, README.
-- [ ] PR (base `plan/6b-gradle-rest`), CI green, verification comment.
+- [x] Docs: `docs/decisions.md` (rulings, deferrals, step 19 status), `docs/improvements.md`, 3a roadmap, README.
+- [x] PR (base `main`; plan 6b merged as #31), CI green, verification comment.
