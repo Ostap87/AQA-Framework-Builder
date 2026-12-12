@@ -47,7 +47,8 @@ jobs:
             packages/app/test-results
           if-no-files-found: ignore
 
-  # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper.
+  # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper (the Gradle Wrapper
+  # for the gradle-* combos).
   harness:
     strategy:
       fail-fast: false
@@ -77,16 +78,32 @@ jobs:
             catalog/java/**/*.yaml
             templates/java/**
 
+      # setup-java caches one build tool: the gradle-* combos (plan 6a) cache the Gradle Wrapper distribution and the
+      # Gradle dependency cache here, with the same key inputs as the Maven repository.
+      - name: Cache the Gradle distribution and dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - run: npm ci
 
-      - name: Check that the ZIP keeps mvnw executable and mvnw.cmd in CRLF
+      - name: Check that the ZIP keeps mvnw and gradlew executable and mvnw.cmd and gradlew.bat in CRLF
         if: runner.os == 'Linux'
         run: |
           node packages/cli/src/main.ts generate --selection harness/combos/defaults-multi.json --out zipcheck --zip
+          node packages/cli/src/main.ts generate --selection harness/combos/gradle-defaults-multi.json --out zipcheck-gradle --zip
           cd zipcheck
           unzip -q defaults-multi.zip
           test -x defaults-multi/mvnw
           grep -c $'\r' defaults-multi/mvnw.cmd
+          cd ../zipcheck-gradle
+          unzip -q gradle-defaults-multi.zip
+          test -x gradle-defaults-multi/gradlew
+          grep -c $'\r' gradle-defaults-multi/gradlew.bat
 
       # Playwright for Java downloads browsers on the first run but not the Linux libraries they need.
       # The npm package of the catalog's Playwright minor version installs them; npx runs it without

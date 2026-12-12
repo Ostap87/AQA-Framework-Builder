@@ -67,8 +67,8 @@ const ANDROID = { mobile: ['appium-android'], api: [] };
 describe('Mobile step (plan 3g)', () => {
   it('is an optional multi-select step after Browsers with the platform and cloud options', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
-    expect(steps.slice(3, 7)).toEqual(['web', 'browsers', 'mobile', 'api']);
-    expect(catalog.steps.find((s) => s.id === 'mobile')).toMatchObject({ select: 'multi', required: false, order: 6 });
+    expect(steps.slice(4, 8)).toEqual(['web', 'browsers', 'mobile', 'api']);
+    expect(catalog.steps.find((s) => s.id === 'mobile')).toMatchObject({ select: 'multi', required: false, order: 7 });
     expect(catalog.options.filter((o) => o.step === 'mobile').map((o) => o.id).sort()).toEqual([
       'appium-android', 'appium-ios', 'browserstack', 'sauce-labs',
     ]);

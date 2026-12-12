@@ -1,7 +1,7 @@
 id: learning
 # Plan 5d (A6, R-L1): the optional tutorial is the last step, because TUTORIAL.md describes the files every other
 # option produced (its templates render after all others, R-L6).
-order: 24
+order: 25
 title:
   en: Tutorial
   uk: Навчальний посібник

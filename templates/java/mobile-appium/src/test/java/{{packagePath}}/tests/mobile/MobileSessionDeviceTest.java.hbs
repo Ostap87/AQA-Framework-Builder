@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Device tests are plain tests: with Cucumber or Serenity BDD none are generated (plan 3g). --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -87,3 +88,4 @@ class MobileSessionDeviceTest extends BaseTest {
 }
 {{/if}}
 {{/unless}}
+{{/cmd}}

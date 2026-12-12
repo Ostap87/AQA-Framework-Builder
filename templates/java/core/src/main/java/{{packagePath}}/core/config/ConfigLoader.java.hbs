@@ -180,6 +180,47 @@ public final class ConfigLoader {
         }
     }
 
+{{#if has.gradle}}
+    /**
+     * The directory that holds {@code .env}, searched upwards from {@code start} (the working directory). Gradle runs the tests
+     * in the module directory, which is not the project root in a multi-module project. The project root is the nearest
+     * directory with {@code settings.gradle.kts}; the walk visits {@code start}, uses its {@code .env} if it has one, and
+     * otherwise goes up to the root, only when {@code start} is the root or a module that the root's
+     * {@code settings.gradle.kts} includes ({@code file("tests/api-tests")}). So a {@code .env} outside the project (a home
+     * directory, a parent repository) is never read. Without a {@code .env} in the allowed directories, {@code start} is
+     * returned and the file is simply absent.
+     */
+    public static Path dotenvDirectory(Path start) {
+        Path from = start.toAbsolutePath().normalize();
+        if (Files.isRegularFile(from.resolve(".env"))) {
+            return from;
+        }
+        Path root = from;
+        while (root != null && !Files.isRegularFile(root.resolve("settings.gradle.kts"))) {
+            root = root.getParent();
+        }
+        if (root == null || root.equals(from) || !includesProject(root, root.relativize(from))) {
+            return from;
+        }
+        for (Path dir = from.getParent(); dir != null && dir.startsWith(root); dir = dir.getParent()) {
+            if (Files.isRegularFile(dir.resolve(".env"))) {
+                return dir;
+            }
+        }
+        return from;
+    }
+
+    /** {@code true} when the {@code settings.gradle.kts} of {@code root} places a project in {@code file("<relative>")}. */
+    private static boolean includesProject(Path root, Path relative) {
+        String path = relative.toString().replace('\\', '/');
+        try {
+            String settings = Files.readString(root.resolve("settings.gradle.kts"), StandardCharsets.UTF_8);
+            return Pattern.compile("file\\(\"" + Pattern.quote(path) + "\"\\)").matcher(settings).find();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+{{else}}
     /**
      * The directory that holds {@code .env}, searched upwards from {@code start} (the working directory). Maven runs the tests in
      * the module directory, which is not the project root in a multi-module project. The walk visits a directory, uses its
@@ -223,6 +264,7 @@ public final class ConfigLoader {
             return false;
         }
     }
+{{/if}}
 {{/if}}
 
     private static String resourceName(String env) {

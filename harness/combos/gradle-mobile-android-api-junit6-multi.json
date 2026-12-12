@@ -1,0 +1,58 @@
+{
+  "project": {
+    "name": "Gradle Mobile Android API JUnit6 Multi",
+    "artifactId": "gradle-mobile-android-api-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.mobileapi",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "The Mobile + API starter: Appium Android with REST Assured on JUnit 6 in a multi-module project; no device is needed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "mobile": [
+      "appium-android"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "fullRunExceedsSmoke": true,
+    "mobile": true
+  }
+}

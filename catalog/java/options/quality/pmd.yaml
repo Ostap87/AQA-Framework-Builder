@@ -35,6 +35,8 @@ module: root
 versions:
   - label: current
     version: 7.30.0
+    gradlePlugins:
+      - id: pmd
     artifacts:
       - groupId: net.sourceforge.pmd
         artifactId: pmd-core

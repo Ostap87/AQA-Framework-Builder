@@ -1,0 +1,28 @@
+id: buildtool
+# Plan 6a (R-G1): Maven stays the default build tool (no option chosen here); Gradle is opt-in, so every existing
+# selection, share link and starter keeps generating the same Maven project.
+order: 2
+title:
+  en: Build tool
+  uk: Інструмент збирання
+learn:
+  en: >-
+    The build tool downloads the libraries, compiles the code and runs the tests. Without a choice here the project
+    is built with Maven (pom.xml); Gradle with Kotlin DSL build scripts is the alternative. Either way the project
+    carries the wrapper script of its build tool, so only a JDK is needed. Both run the same tests with the same
+    commands for suites and environments.
+  uk: >-
+    Інструмент збирання завантажує бібліотеки, компілює код і запускає тести. Без вибору на цьому кроці проєкт
+    збирає Maven (pom.xml); альтернатива — Gradle зі скриптами збирання на Kotlin DSL. В обох випадках проєкт містить
+    скрипт-обгортку свого інструмента, тож потрібен лише JDK. Обидва запускають ті самі тести тими самими командами
+    для наборів і середовищ.
+select: single
+required: false
+defaults:
+  - id: maven
+    title:
+      en: Maven
+      uk: Maven
+    summary:
+      en: Without Gradle the project is built with Maven 3.9 and the Maven Wrapper (pom.xml, mvnw).
+      uk: Без Gradle проєкт збирається Maven 3.9 з Maven Wrapper (pom.xml, mvnw).

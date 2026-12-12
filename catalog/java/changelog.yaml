@@ -4,6 +4,25 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.23
+    date: 2026-12-11
+    source: plan 6a
+    summary:
+      en: "Build tool step: Gradle 9.9.4 with the Kotlin DSL as an alternative to Maven; options Gradle does not support yet conflict with it."
+      uk: "Крок «Інструмент збирання»: Gradle 9.9.4 з Kotlin DSL як альтернатива Maven; опції, які Gradle ще не підтримує, з ним конфліктують."
+    notes:
+      - en: "Maven stays the default: existing selections, share links and starters generate the same project."
+        uk: "Maven лишається варіантом за замовчуванням: наявні вибори, посилання й стартери генерують той самий проєкт."
+    changes:
+      steps:
+        added: [ buildtool ]
+      options:
+        added:
+          - id: gradle
+            name: Gradle (Kotlin DSL)
+            step: buildtool
+            status: active
+            versions: [ 9.9.4 ]
   - catalogVersion: 2026.12.22
     date: 2026-12-11
     source: plan 5d

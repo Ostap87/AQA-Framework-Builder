@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Docker checks are plain tests: with Cucumber or Serenity BDD none are generated (as for the container tests). --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -171,3 +172,4 @@ class ZapSecurityTest {
 }
 {{/if}}
 {{/unless}}
+{{/cmd}}

@@ -1,0 +1,54 @@
+{
+  "project": {
+    "name": "Gradle Extent TestNG",
+    "artifactId": "gradle-extent-testng-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.extenttestngmulti",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "ExtentReports on TestNG in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure",
+      "extentreports"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25
+  }
+}

@@ -1,3 +1,4 @@
+{{#cmd}}
 // Jenkins declarative pipeline for {{project.name}} (Linux agents; the Maven Wrapper downloads Maven).
 // - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): regression suite
@@ -262,3 +263,4 @@ pipeline {
   }
 {{/unless}}
 }
+{{/cmd}}

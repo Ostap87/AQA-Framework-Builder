@@ -1,0 +1,58 @@
+{
+  "project": {
+    "name": "Gradle TestNG Selenium Java17",
+    "artifactId": "gradle-testng-selenium-java17-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.testngselenium",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "TestNG with Selenium on Java 17 in a single-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "java-17"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "testng"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 25,
+    "smokeTestsMax": 25
+  }
+}

@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** Bumps catalogVersion and deprecates Gitleaks in a catalog copy: one tracked change. */
-function release(dir: string, version = '2026.12.23'): void {
+function release(dir: string, version = '2026.12.24'): void {
   const json = join(dir, 'catalog.json');
   writeFileSync(json, readFileSync(json, 'utf8').replace(/"catalogVersion": "[^"]+"/, `"catalogVersion": "${version}"`));
   const option = join(dir, 'options', 'quality', 'gitleaks.yaml');
@@ -61,7 +61,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     release(dir);
     const issues = validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir));
     expect(issues.map((i) => i.message)).toEqual([
-      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.23 has no changelog entry \(newest: 2026\.12\.22\)/),
+      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.24 has no changelog entry \(newest: 2026\.12\.23\)/),
       expect.stringMatching(/^changelog: the catalog differs from its changelog \(1 unrecorded change\(s\): option gitleaks: status\)/),
     ]);
 
@@ -71,7 +71,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
 
     const draft = capture();
     expect(await run(['changelog', 'draft', '--catalog', dir], draft.io)).toBe(0);
-    expect(draft.out.stdout).toContain('# catalogVersion 2026.12.23, newest changelog entry 2026.12.22');
+    expect(draft.out.stdout).toContain('# catalogVersion 2026.12.24, newest changelog entry 2026.12.23');
     expect(parse(draft.out.stdout)).toEqual({
       options: { changed: [{ id: 'gitleaks', name: 'Gitleaks', status: { from: 'active', to: 'deprecated' }, note: { en: 'Test note.', uk: 'Тестова примітка.' } }] },
     });
@@ -80,7 +80,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     expect(await run(['changelog', 'add', '--catalog', dir, ...ADD, '--note-en', 'N.', '--note-uk', 'П.'], add.io)).toBe(0);
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.changelog!.entries[0]).toEqual({
-      catalogVersion: '2026.12.23',
+      catalogVersion: '2026.12.24',
       date: '2026-12-12',
       source: 'test',
       summary: { en: 'Gitleaks deprecated.', uk: 'Gitleaks застарів.' },
@@ -89,23 +89,23 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     });
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const markdown = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-    expect(markdown).toContain('## 2026.12.23 - 2026-12-12\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
+    expect(markdown).toContain('## 2026.12.24 - 2026-12-12\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
     expect(await run(['changelog', 'render', '--check', '--catalog', dir], capture().io)).toBe(0);
   });
 
   it('add refuses a catalog without a version bump; --amend recomputes the newest entry and keeps its texts', async () => {
     const dir = copyCatalog();
-    release(dir, '2026.12.22');
+    release(dir, '2026.12.23');
     const refused = capture();
     expect(await run(['changelog', 'add', '--catalog', dir, ...ADD], refused.io)).toBe(1);
-    expect(refused.out.stderr).toContain('catalogVersion 2026.12.22 already has a changelog entry');
+    expect(refused.out.stderr).toContain('catalogVersion 2026.12.23 already has a changelog entry');
 
     const before = (await loadCatalogFromDir(dir)).changelog!.entries[0]!;
     expect(await run(['changelog', 'add', '--amend', '--catalog', dir], capture().io)).toBe(0);
     const catalog = await loadCatalogFromDir(dir);
     const amended = catalog.changelog!.entries[0]!;
-    expect(amended).toMatchObject({ catalogVersion: '2026.12.22', date: before.date, source: before.source, summary: before.summary });
-    expect(amended.changes.options?.added?.map((o) => o.id)).toEqual(['tutorial-en', 'tutorial-uk']);
+    expect(amended).toMatchObject({ catalogVersion: '2026.12.23', date: before.date, source: before.source, summary: before.summary });
+    expect(amended.changes.options?.added?.map((o) => o.id)).toEqual(['gradle']);
     expect(amended.changes.options?.changed).toEqual([expect.objectContaining({ id: 'gitleaks', status: { from: 'active', to: 'deprecated' } })]);
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
   });
@@ -121,7 +121,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     expect(check.out.stderr).toBe('changelog.yaml is not normalised\nCHANGELOG.md is out of date\n');
     expect(await run(['changelog', 'render', '--catalog', dir], capture().io)).toBe(0);
     expect(readFileSync(yaml, 'utf8')).toBe(serializeChangelog(changelog));
-    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('Edited by hand. _(plan 5d)_');
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('Edited by hand. _(plan 6a)_');
   });
 
   it('diff prints the tracked changes between two catalog folders', async () => {

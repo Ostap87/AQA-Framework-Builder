@@ -39,6 +39,8 @@ versions:
   - label: current
     version: 14.5.0
     requiresAnyOf: [java-21, java-25]
+    gradlePlugins:
+      - id: checkstyle
     artifacts:
       - groupId: com.puppycrawl.tools
         artifactId: checkstyle
@@ -50,6 +52,8 @@ versions:
   - label: previous
     version: 12.3.1
     requiresAnyOf: [java-17]
+    gradlePlugins:
+      - id: checkstyle
     artifacts:
       - groupId: com.puppycrawl.tools
         artifactId: checkstyle

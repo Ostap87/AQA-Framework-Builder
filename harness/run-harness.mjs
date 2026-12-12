@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// Generates a project for each combo in harness/combos and runs its smoke suite with the Maven Wrapper.
+// Generates a project for each combo in harness/combos and runs its smoke suite with the Maven Wrapper, or with the
+// Gradle Wrapper when the combo chooses `buildtool: gradle` (plan 6a): the same goals, translated by `gradleArgs` as in
+// the generated README (`test -Psmoke -Denv=dev` stays, `verify -DskipTests` becomes `check -x test`). Neither tool runs
+// offline: the first run downloads the dependencies (Maven to ~/.m2, Gradle to ~/.gradle, both cached by the CI).
 //
 // Usage: node harness/run-harness.mjs [comboName...]   (no names: every combo)
 //
@@ -8,7 +11,8 @@
 //   exceed the 260-character limit for a process working directory (Surefire fails to fork).
 // - The JDK must match the combo's build option (java-17 -> 17). The current JDK (JAVA_HOME, else `java`
 //   on PATH) is used when it matches; otherwise JAVA_HOME_<N>_X64 (set by actions/setup-java); otherwise SKIP.
-// - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on).
+// - Extra Maven arguments: MAVEN_ARGS, honoured natively by Maven 3.9+ (the wrapper passes the environment on). Gradle
+//   does not read it; GRADLE_OPTS / the Gradle user home's gradle.properties configure a Gradle run instead.
 // - Exit code 1 if any combo FAILs. With HARNESS_REQUIRE_ALL=1 (set in CI) a combo that would SKIP FAILs instead.
 // - Optional `expect` block in a combo (harness-only; removed from the selection before generating):
 //     { "smokeTestsMin": n, "smokeTestsMax": n, "fullRunExceedsSmoke": true, "docker": true, "defaultEnvSmoke": true,
@@ -65,6 +69,7 @@ import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
+import { gradleArgs } from '../packages/generator/src/commands.ts';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -189,11 +194,17 @@ async function runCombo(name) {
   }
 
   // `.\` because cmd skips the current directory when NoDefaultCurrentDirectoryInExePath is set.
-  const mvnw = (goals) => {
-    const [command, args] = IS_WINDOWS ? ['cmd', ['/c', '.\\mvnw.cmd', ...goals]] : ['./mvnw', goals];
-    return runLogged(command, args, { cwd: projectDir, env: java.env }, logPath);
+  // A Gradle project (plan 6a) runs the same goals through the Gradle Wrapper: `gradleArgs` translates them as the
+  // generated README does (`verify -DskipTests` → `check -x test`; the profiles and -D properties keep their names).
+  const gradle = selection.choices?.buildtool?.includes('gradle') ?? false;
+  const wrapper = (args) => {
+    const [command, commandArgs] = gradle
+      ? IS_WINDOWS ? ['cmd', ['/c', '.\\gradlew.bat', ...args]] : ['./gradlew', args]
+      : IS_WINDOWS ? ['cmd', ['/c', '.\\mvnw.cmd', ...args]] : ['./mvnw', args];
+    return runLogged(command, commandArgs, { cwd: projectDir, env: java.env }, logPath);
   };
-  const mavenFailure = (maven, run) => fail(maven.error ? String(maven.error) : `Maven exit code ${maven.code} (${run})`);
+  const mvnw = (goals) => wrapper(gradle ? gradleArgs(goals) : goals);
+  const mavenFailure = (maven, run) => fail(maven.error ? String(maven.error) : `${gradle ? 'Gradle' : 'Maven'} exit code ${maven.code} (${run})`);
 
   const smokeStarted = performance.now();
   const maven = await mvnw(MAVEN_GOALS);
@@ -342,7 +353,7 @@ async function runCombo(name) {
     }
   }
   if (expect.tutorial) {
-    const tutorial = await checkTutorial(projectDir, mvnw, smoke);
+    const tutorial = await checkTutorial(projectDir, mvnw, wrapper, smoke);
     if (tutorial.failed) return tutorial.failed.maven ? mavenFailure(tutorial.failed.maven, tutorial.failed.run) : fail(tutorial.failed);
     counts.push(tutorial.note);
   }
@@ -362,9 +373,10 @@ async function runCombo(name) {
 /**
  * The learning-mode check (`expect.tutorial`): runs the tutorial's single-test command, then adds every exercise
  * solution of TUTORIAL.md and reruns the smoke suite. Resolves to `{ note }`, or `{ failed }` with a message or
- * `{ maven, run }` of a failed Maven run.
+ * `{ maven, run }` of a failed build run. `mvnw` runs Maven goals (translated for Gradle), `wrapper` the tutorial's own
+ * arguments as they are written.
  */
-async function checkTutorial(projectDir, mvnw, smoke) {
+async function checkTutorial(projectDir, mvnw, wrapper, smoke) {
   const path = join(projectDir, 'TUTORIAL.md');
   if (!existsSync(path)) return { failed: 'no TUTORIAL.md' };
   const tutorial = readFileSync(path, 'utf8');
@@ -376,13 +388,15 @@ async function checkTutorial(projectDir, mvnw, smoke) {
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, body);
   }
-  const single = singleTestCommand(tutorial);
-  if (!single) return { failed: 'TUTORIAL.md has no "./mvnw ... -Dtest=" command' };
+  const command = singleTestCommand(tutorial);
+  if (!command) return { failed: 'TUTORIAL.md has no "./mvnw ... -Dtest=" or "./gradlew ... --tests" command' };
+  const { tool, args: single } = command;
+  const quiet = tool === 'mvnw' ? ['-B', '-q'] : ['-q'];
   clearSurefireReports(projectDir);
-  const one = await mvnw(['-B', '-q', ...single]);
-  if (one.code !== 0) return { failed: { maven: one, run: `tutorial command ./mvnw ${single.join(' ')}` } };
+  const one = await wrapper([...quiet, ...single]);
+  if (one.code !== 0) return { failed: { maven: one, run: `tutorial command ./${tool} ${single.join(' ')}` } };
   const ranOne = executedTests(projectDir);
-  if (ranOne !== 1) return { failed: `the tutorial command ./mvnw ${single.join(' ')} executed ${ranOne} tests, expected 1` };
+  if (ranOne !== 1) return { failed: `the tutorial command ./${tool} ${single.join(' ')} executed ${ranOne} tests, expected 1` };
   clearSurefireReports(projectDir);
   const rerun = await mvnw(MAVEN_GOALS);
   if (rerun.code !== 0) return { failed: { maven: rerun, run: 'smoke run with the tutorial solutions' } };

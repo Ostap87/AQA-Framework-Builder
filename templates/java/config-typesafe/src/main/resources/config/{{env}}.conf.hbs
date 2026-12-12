@@ -1,3 +1,4 @@
+{{#cmd}}
 # Configuration of the "{{env}}" environment, selected with -Denv={{env}} (Typesafe Config, HOCON).
 # Any key can be overridden with -D<key>=<value> or an environment variable
 # (base.url -> BASE_URL). Keep secrets out of this file: use environment variables.
@@ -126,4 +127,4 @@ vault.namespace = ""
 aws.region = ""
 aws.secrets.endpoint = ""
 aws.secret.id = ""
-{{/if}}
+{{/if}}{{/cmd}}

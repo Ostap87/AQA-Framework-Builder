@@ -69,14 +69,14 @@ const CORE_MULTI = 'framework/framework-core/src/main/java/com/example/demo/core
 const CORE_SINGLE = 'src/main/java/com/example/demo/core/data';
 
 describe('Test data and Configuration steps', () => {
-  it('the step order is build, runner, approach, web, browsers, mobile, api, protocols, db, hardware, assertions, data, config, logging, reports, utilities, tms, nonfunctional, patterns, vcs, ci, quality, infrastructure, learning', () => {
+  it('the step order is build, buildtool, runner, approach, web, browsers, mobile, api, protocols, db, hardware, assertions, data, config, logging, reports, utilities, tms, nonfunctional, patterns, vcs, ci, quality, infrastructure, learning', () => {
     const ordered = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
     expect(ordered).toEqual([
-      'build', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'protocols', 'db', 'hardware', 'assertions', 'data', 'config', 'logging', 'reports',
+      'build', 'buildtool', 'runner', 'approach', 'web', 'browsers', 'mobile', 'api', 'protocols', 'db', 'hardware', 'assertions', 'data', 'config', 'logging', 'reports',
       'utilities', 'tms', 'nonfunctional', 'patterns', 'vcs', 'ci', 'quality', 'infrastructure', 'learning',
     ]);
     const order = Object.fromEntries(catalog.steps.map((s) => [s.id, s.order]));
-    expect(order).toMatchObject({ protocols: 8, db: 9, hardware: 10, assertions: 11, data: 12, config: 13, logging: 14, reports: 15, utilities: 16, tms: 17, nonfunctional: 18, patterns: 19, vcs: 20, ci: 21, quality: 22 });
+    expect(order).toMatchObject({ protocols: 9, db: 10, hardware: 11, assertions: 12, data: 13, config: 14, logging: 15, reports: 16, utilities: 17, tms: 18, nonfunctional: 19, patterns: 20, vcs: 21, ci: 22, quality: 23 });
   });
 
   it('both steps are optional multi-select steps with en and uk titles', () => {
@@ -90,8 +90,8 @@ describe('Test data and Configuration steps', () => {
     });
   });
 
-  it('the catalog version is 2026.12.22', () => {
-    expect(catalog.catalogVersion).toBe('2026.12.22');
+  it('the catalog version is 2026.12.23', () => {
+    expect(catalog.catalogVersion).toBe('2026.12.23');
   });
 });
 

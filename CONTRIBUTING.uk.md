@@ -106,6 +106,17 @@ pull request, і рецензент виправить. Позначайте в�
 smoke-запуск; згенеровані проєкти мають компілюватися на кожній підтримуваній версії Java і з кожним раннером, які
 дозволяє опція. Опція `dependency` зазвичай не має шаблонів.
 
+**Gradle (план 6a).** Одна опція обслуговує обидва інструменти збирання: генератор рендерить ті самі `artifacts`
+(координати й scope) як Maven POM або як файли Gradle `build.gradle.kts` з каталогом версій `gradle/libs.versions.toml`.
+Плагіни Maven беруться з фрагментів `pom/<root|library|tests>/<plugins|profiles|dependencies|smoke|surefire>.xml[.hbs]`;
+для Gradle варіант перелічує свої плагіни в `gradlePlugins` (`id`, а також `version` з Gradle Plugin Portal, якщо це не
+вбудований плагін на кшталт `checkstyle` чи `pmd`), а тека шаблонів може додати фрагменти Kotlin у
+`gradle-build/<root|library|tests>/<build|dependencies|test|smoke>.kts[.hbs]`. Команди в шаблонах пишіть як команди
+Maven Wrapper усередині `{{#cmd}}…{{/cmd}}`: у проєкті Gradle їх буде перекладено (`./mvnw test -Psmoke` →
+`./gradlew test -Psmoke`); текст лише про Maven кладіть у `{{#if has.gradle}}…{{else}}…{{/if}}`. Опція, яка ще не
+працює з Gradle, оголошує `conflictsWith: [gradle]` з `fixStep: buildtool`, і майстер вимикає її, поки вибрано Gradle.
+Перевіряйте збирання Gradle комбінацією harness `gradle-*`.
+
 ### 8. Комбінація harness
 
 Кожну опцію, яку можна вибрати, має вибирати принаймні одна комбінація в `harness/combos/` (перевірка pull request

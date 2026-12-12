@@ -1,8 +1,14 @@
+{{#cmd}}
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
 <!--
+{{#if has.gradle}}
+  Smoke suite (group "smoke") for running from the IDE or with TestNG directly. Gradle selects the same tests
+  with "mvnw test -Psmoke" (the test task runs TestNG and filters by group).
+{{else}}
   Smoke suite (group "smoke") for running from the IDE or with TestNG directly. Maven selects the same tests
   with "mvnw test -Psmoke" (Surefire runs TestNG on the JUnit Platform and filters by group).
+{{/if}}
   Add parallel="methods" thread-count="4" to the suite element to run in parallel.
 -->
 <suite name="Smoke">
@@ -17,3 +23,4 @@
     </packages>
   </test>
 </suite>
+{{/cmd}}

@@ -20,7 +20,7 @@ chmod +x .githooks/pre-commit
 {{/if}}
 git add -A
 # Keep the executable bit for the scripts, also when the files came from a ZIP.
-git update-index --chmod=+x mvnw init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
+git update-index --chmod=+x {{#if has.gradle}}gradlew{{else}}mvnw{{/if}} init-git.sh{{#if has.gitleaks}} .githooks/pre-commit{{/if}}
 
 if git diff --cached --quiet; then
   echo "Nothing to commit."

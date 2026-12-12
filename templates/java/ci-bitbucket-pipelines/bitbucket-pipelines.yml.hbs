@@ -1,3 +1,4 @@
+{{#cmd}}
 # Bitbucket Pipelines for {{project.name}}; the steps run the Maven Wrapper in the cimg/openjdk image as its non-root user.
 # - pull requests: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel steps
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
@@ -11,7 +12,7 @@ definitions:
     - step: &tests
         name: Tests
         caches:
-          - maven
+          - {{#if has.gradle}}gradle{{else}}maven{{/if}}
         script:
           - chmod +x mvnw
 {{#if has.playwright}}
@@ -53,7 +54,7 @@ definitions:
     - step: &quality
         name: Code checks
         caches:
-          - maven
+          - {{#if has.gradle}}gradle{{else}}maven{{/if}}
         script:
           - chmod +x mvnw
           - ./mvnw -B verify -DskipTests -Denv={{defaultEnv}}
@@ -67,7 +68,7 @@ definitions:
         clone:
           depth: full
         caches:
-          - maven
+          - {{#if has.gradle}}gradle{{else}}maven{{/if}}
         script:
           - chmod +x mvnw
           - |
@@ -111,7 +112,7 @@ definitions:
     - step: &nonfunctional
         name: Non-functional checks
         caches:
-          - maven
+          - {{#if has.gradle}}gradle{{else}}maven{{/if}}
         script:
           - chmod +x mvnw
 {{#if has.playwright}}
@@ -237,3 +238,4 @@ pipelines:
     nonfunctional:
       - step: *nonfunctional
 {{/if}}
+{{/cmd}}

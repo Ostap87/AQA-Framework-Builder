@@ -55,6 +55,12 @@ constraints:
       uk: Serenity BDD документує для впровадження залежностей лише PicoContainer, тому він не пропонується разом зі Spring чи Guice; використовуйте PicoContainer або Cucumber зі Spring чи Guice.
     fixStep: config
     alternatives: [cucumber]
+  - type: conflictsWith
+    options: [gradle]
+    reason:
+      en: "The Serenity BDD report is built by serenity-maven-plugin; the Gradle build of Serenity is planned for plan 6b."
+      uk: "Звіт Serenity BDD будує serenity-maven-plugin; збірку Serenity на Gradle заплановано в плані 6b."
+    fixStep: buildtool
 autoInclude:
   - option: picocontainer
     unlessSelected: [spring-di, guice]

@@ -37,6 +37,9 @@ module: root
 versions:
   - label: current
     version: 4.10.5.0
+    gradlePlugins:
+      - id: com.github.spotbugs
+        version: 6.5.15
     artifacts:
       - groupId: com.github.spotbugs
         artifactId: spotbugs-maven-plugin

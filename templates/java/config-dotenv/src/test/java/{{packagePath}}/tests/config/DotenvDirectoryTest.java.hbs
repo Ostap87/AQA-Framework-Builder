@@ -31,6 +31,75 @@ public class DotenvDirectoryTest {
 @DisplayName("Where .env is searched")
 class DotenvDirectoryTest {
 {{/if}}
+{{#if has.gradle}}
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "a submodule finds the .env of the project root (settings.gradle.kts)"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("a submodule finds the .env of the project root (settings.gradle.kts)")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void submoduleFindsRootEnv() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            Path root = project(temp);
+            Files.writeString(temp.resolve(".env"), "OUTER=1");
+            Files.writeString(root.resolve(".env"), "ROOT=1");
+            assertEquals(ConfigLoader.dotenvDirectory(root.resolve("tests/api-tests")), root);
+            assertEquals(ConfigLoader.dotenvDirectory(root), root);
+        } finally {
+            delete(temp);
+        }
+    }
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "an outer .env is never chosen, also not for a folder the settings do not include"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("an outer .env is never chosen, also not for a folder the settings do not include")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void outerEnvIsNeverChosen() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            Path root = project(temp);
+            Files.writeString(temp.resolve(".env"), "OUTER=1");
+            Path module = root.resolve("tests/api-tests");
+            // No .env in the project: the working directory is returned, not the outer directory.
+            assertEquals(ConfigLoader.dotenvDirectory(module), module);
+            assertEquals(ConfigLoader.dotenvDirectory(root), root);
+            Files.writeString(root.resolve(".env"), "ROOT=1");
+            Path other = Files.createDirectories(root.resolve("tests/other"));
+            // A folder that settings.gradle.kts does not include is not a module: the root .env is not chosen.
+            assertEquals(ConfigLoader.dotenvDirectory(other), other);
+        } finally {
+            delete(temp);
+        }
+    }
+
+    @Test{{#if has.testng}}(groups = "smoke", description = "outside a Gradle project only the directory itself is searched"){{/if}}
+{{#unless has.testng}}
+    @DisplayName("outside a Gradle project only the directory itself is searched")
+{{/unless}}
+    {{#if has.testng}}public {{/if}}void walkStopsOutsideProject() throws IOException {
+        Path temp = Files.createTempDirectory("dotenv-dir");
+        try {
+            Path plain = Files.createDirectories(temp.resolve("plain/inner"));
+            Files.writeString(temp.resolve(".env"), "OUTER=1");
+            Files.writeString(temp.resolve("plain/.env"), "PLAIN=1");
+            // inner is in no Gradle project, so the walk ends there even though plain has a .env
+            assertEquals(ConfigLoader.dotenvDirectory(plain), plain);
+            assertEquals(ConfigLoader.dotenvDirectory(temp.resolve("plain")), temp.resolve("plain"));
+        } finally {
+            delete(temp);
+        }
+    }
+
+    /** root (with settings.gradle.kts) / tests / api-tests, a module the settings include. */
+    private static Path project(Path base) throws IOException {
+        Path root = Files.createDirectories(base.resolve("project"));
+        Path module = Files.createDirectories(root.resolve("tests/api-tests"));
+        Files.writeString(root.resolve("settings.gradle.kts"),
+                "include(\":api-tests\")\nproject(\":api-tests\").projectDir = file(\"tests/api-tests\")\n");
+        Files.writeString(module.resolve("build.gradle.kts"), "");
+        return root;
+    }
+{{else}}
 
     @Test{{#if has.testng}}(groups = "smoke", description = "a submodule finds the .env of the project root (mvnw)"){{/if}}
 {{#unless has.testng}}
@@ -100,6 +169,7 @@ class DotenvDirectoryTest {
         }
         return root;
     }
+{{/if}}
 
     private static void delete(Path directory) throws IOException {
         try (Stream<Path> paths = Files.walk(directory)) {

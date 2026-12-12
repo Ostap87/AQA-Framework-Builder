@@ -87,8 +87,8 @@ const NO_UI = ALL.filter((id) => id !== 'playwright-websocket');
 describe('Other protocols step (plan 3i)', () => {
   it('is an optional multi-select step between API and Database with twelve options, none by default', () => {
     const steps = [...catalog.steps].sort((a, b) => a.order - b.order).map((s) => s.id);
-    expect(steps.slice(6, 9)).toEqual(['api', 'protocols', 'db']);
-    expect(catalog.steps.find((s) => s.id === 'protocols')).toMatchObject({ select: 'multi', required: false, order: 8 });
+    expect(steps.slice(7, 10)).toEqual(['api', 'protocols', 'db']);
+    expect(catalog.steps.find((s) => s.id === 'protocols')).toMatchObject({ select: 'multi', required: false, order: 9 });
     expect(catalog.options.filter((o) => o.step === 'protocols').map((o) => o.id).sort()).toEqual([...ALL].sort());
     expect(defaultSelection(catalog, project).choices['protocols'] ?? []).toEqual([]);
     expect(validateSelection(catalog, selectionOf('single', { web: ['playwright'], protocols: ALL }))).toEqual([]);

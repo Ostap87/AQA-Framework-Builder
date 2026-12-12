@@ -29,13 +29,13 @@ const MIN_MAVEN = '[3.9.0,)';
  * reference guide (section "Lombok") requires lombok, lombok-mapstruct-binding and mapstruct-processor in this order; a processor
  * that is not listed goes last, in selection order.
  */
-const PROCESSOR_ORDER = ['lombok', 'lombok-mapstruct-binding', 'mapstruct-processor', 'manifold-ext'];
+export const PROCESSOR_ORDER = ['lombok', 'lombok-mapstruct-binding', 'mapstruct-processor', 'manifold-ext'];
 /** `lombok-mapstruct-binding` is not an option: Lombok together with MapStruct needs it as a processor (0.2.0 is the only stable release for Lombok 1.18.16+). */
-const LOMBOK_MAPSTRUCT_BINDING = { groupId: 'org.projectlombok', artifactId: 'lombok-mapstruct-binding', version: '0.2.0' } as const;
+export const LOMBOK_MAPSTRUCT_BINDING = { groupId: 'org.projectlombok', artifactId: 'lombok-mapstruct-binding', version: '0.2.0' } as const;
 /** `mockito-core` is a test dependency and also the Mockito `-javaagent` (R-P7). */
-const MOCKITO_CORE = { groupId: 'org.mockito', artifactId: 'mockito-core' } as const;
+export const MOCKITO_CORE = { groupId: 'org.mockito', artifactId: 'mockito-core' } as const;
 /** Used only as the Surefire `-javaagent`, never declared as a project dependency. */
-const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
+export const ASPECTJ_WEAVER = { groupId: 'org.aspectj', artifactId: 'aspectjweaver' } as const;
 
 // ---------------------------------------------------------------- tiny XML writer
 
@@ -82,7 +82,7 @@ function serialize(node: XmlNode, depth: number): string[] {
 
 // ---------------------------------------------------------------- versions
 
-function propertyName(option: Option, artifact: MavenArtifact): string {
+export function propertyName(option: Option, artifact: MavenArtifact): string {
   // A per-artifact version gets its own property; otherwise one property per option (junit6 -> junit.version).
   return artifact.version ? `${artifact.artifactId}.version` : `${option.id.replace(/-?\d+$/, '')}.version`;
 }
@@ -106,14 +106,14 @@ export function versionProperties(resolved: ResolvedProject): Record<string, str
 
 // ---------------------------------------------------------------- dependencies
 
-interface Placed {
+export interface Placed {
   resolved: ResolvedOption;
   artifact: MavenArtifact;
   /** Every option that requests this coordinate; the artifact is declared in each owner's module. */
   owners: string[];
 }
 
-function allArtifacts(resolved: ResolvedProject): Placed[] {
+export function allArtifacts(resolved: ResolvedProject): Placed[] {
   interface Seen {
     optionId: string;
     version: string | undefined;
@@ -165,7 +165,7 @@ function allArtifacts(resolved: ResolvedProject): Placed[] {
   return out;
 }
 
-interface ProcessorPath {
+export interface ProcessorPath {
   groupId: string;
   artifactId: string;
   /** A literal version or a `${property}` reference (javac gets the processor jar from the path, so the version is explicit). */
@@ -173,7 +173,7 @@ interface ProcessorPath {
 }
 
 /** The annotation processors of the selection (R-P5): every artifact flagged `annotationProcessor`, once per coordinate, plus the Lombok/MapStruct binding. */
-function processorPaths(resolved: ResolvedProject): ProcessorPath[] {
+export function processorPaths(resolved: ResolvedProject): ProcessorPath[] {
   const has = (id: string): boolean => resolved.options.some((o) => o.option.id === id);
   const paths = new Map<string, ProcessorPath>();
   for (const { option, variant } of resolved.options) {
@@ -195,12 +195,12 @@ function processorPaths(resolved: ResolvedProject): ProcessorPath[] {
   return [...paths.values()].sort((a, b) => rank(a) - rank(b));
 }
 
-function walk(node: ModuleNode): ModuleNode[] {
+export function walk(node: ModuleNode): ModuleNode[] {
   return [node, ...node.children.flatMap(walk)];
 }
 
-const isTestsModule = (m: ModuleNode): boolean => m.kind.startsWith('tests-');
-const isAgent = (a: MavenArtifact): boolean =>
+export const isTestsModule = (m: ModuleNode): boolean => m.kind.startsWith('tests-');
+export const isAgent = (a: MavenArtifact): boolean =>
   a.groupId === ASPECTJ_WEAVER.groupId && a.artifactId === ASPECTJ_WEAVER.artifactId;
 
 /**
@@ -209,7 +209,7 @@ const isAgent = (a: MavenArtifact): boolean =>
  * request them, with root-kind options going to framework-core. BOM imports, version pins (`managedOnly`), build plugins
  * (`plugin`) and the AspectJ agent are never declared.
  */
-function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[] {
+export function moduleArtifacts(resolved: ResolvedProject, module: ModuleNode): Placed[] {
   if (module.packaging !== 'jar') return [];
   const root = resolved.modules;
   let takesTestScope: boolean;
@@ -273,7 +273,7 @@ function dependency(a: MavenArtifact, extra: { version?: string; exclusions?: Ma
  * do not overwrite each other's `framework-core` in the local repository. Directories and `<module>` entries
  * keep the plain module name (module names are unique, and the root is named after the project artifactId).
  */
-function moduleArtifactId(resolved: ResolvedProject, moduleName: string): string {
+export function moduleArtifactId(resolved: ResolvedProject, moduleName: string): string {
   const { artifactId } = resolved.project;
   return moduleName === resolved.modules.name ? artifactId : `${artifactId}-${moduleName}`;
 }

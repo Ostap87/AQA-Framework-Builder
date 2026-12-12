@@ -34,6 +34,7 @@ describe('bundled templates', () => {
   });
 
   it('includes dotfiles', () => {
-    expect(bundledTemplates.list('core')).toContain('core/.gitignore');
+    expect(bundledTemplates.list('core')).toContain('core/.editorconfig');
+    expect(bundledTemplates.list('core')).toContain('core/.gitignore.hbs');
   });
 });

@@ -3,4 +3,9 @@
 # of the rules. The last matching line wins. https://support.atlassian.com/bitbucket-cloud/docs/set-up-and-use-code-owners/
 #
 # *                    @your-workspace/qa-team
+{{#if has.gradle}}
+# *.gradle.kts         @your-workspace/qa-leads
+# /gradle/             @your-workspace/qa-leads
+{{else}}
 # pom.xml              @your-workspace/qa-leads
+{{/if}}

@@ -101,6 +101,16 @@ jobs:
             catalog/java/**/*.yaml
             templates/java/**
 
+      - name: Cache the Gradle distribution and dependencies
+        if: steps.diff.outputs.versions == 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Install the OS libraries for the Playwright browsers
         if: steps.diff.outputs.versions == 'true'
         run: |

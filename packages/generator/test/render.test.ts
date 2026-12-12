@@ -28,6 +28,7 @@ const ctx: TemplateContext = {
   primaryTests: true,
   root,
   versions: { 'junit.version': '6.1.3' },
+  gradlePlugins: {},
   packagePath: 'com/example/demo',
   env: 'dev',
   defaultEnv: 'dev',

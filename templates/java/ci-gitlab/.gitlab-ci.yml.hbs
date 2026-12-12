@@ -1,3 +1,4 @@
+{{#cmd}}
 # GitLab CI/CD pipeline for {{project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image as its non-root user.
 # - merge requests: smoke suite
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): regression suite
@@ -22,6 +23,21 @@ variables:
       - {{this}}
 {{/each}}
     description: Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})
+{{#if has.gradle}}
+  # The Gradle user home (dependencies and the Gradle distribution) lives in the project directory, so GitLab can cache it.
+  GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
+
+default:
+  image: cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}}
+  cache:
+    key:
+      files:
+        - gradle/libs.versions.toml
+        - gradle/wrapper/gradle-wrapper.properties
+    paths:
+      - .gradle/caches/
+      - .gradle/wrapper/
+{{else}}
   # The Maven repository lives in the project directory, so GitLab can cache it.
   MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
 
@@ -33,6 +49,7 @@ default:
         - pom.xml
     paths:
       - .m2/repository/
+{{/if}}
   before_script:
     - chmod +x mvnw
 
@@ -166,3 +183,4 @@ nonfunctional:
       - "**/target/surefire-reports/"
       - "target/dependency-check-report.*"
 {{/if}}
+{{/cmd}}

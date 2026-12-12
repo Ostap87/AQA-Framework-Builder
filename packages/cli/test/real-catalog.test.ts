@@ -74,6 +74,7 @@ const SLICE_IDS = [
   'gitlab-ci',
   'gitleaks',
   'google-cloud',
+  'gradle',
   'graphql-rest-assured',
   'greenmail',
   'grpc-java',
@@ -256,7 +257,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 194 slice options', async () => {
+  it('contains exactly the 195 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -274,6 +275,7 @@ describe('real java catalog slice', () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.select, s.required])).toEqual([
       ['build', 'single', true],
+      ['buildtool', 'single', false],
       ['runner', 'single', true],
       ['approach', 'single', true],
       ['web', 'multi', false],
@@ -298,7 +300,7 @@ describe('real java catalog slice', () => {
       ['infrastructure', 'multi', false],
       ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.22');
+    expect(catalog.catalogVersion).toBe('2026.12.23');
     expect(catalog.language).toBe('java');
   });
 
@@ -350,13 +352,13 @@ describe('real java catalog slice', () => {
     }
   });
 
-  it('orders the steps build(1), runner(2), approach(3), web(4) and so on', async () => {
+  it('orders the steps build(1), buildtool(2), runner(3), approach(4), web(5) and so on', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.steps.map((s) => [s.id, s.order])).toEqual([
-      ['build', 1], ['runner', 2], ['approach', 3], ['web', 4], ['browsers', 5], ['mobile', 6], ['api', 7], ['protocols', 8],
-      ['db', 9], ['hardware', 10], ['assertions', 11], ['data', 12], ['config', 13], ['logging', 14], ['reports', 15], ['utilities', 16],
-      ['tms', 17], ['nonfunctional', 18], ['patterns', 19], ['vcs', 20], ['ci', 21], ['quality', 22], ['infrastructure', 23],
-      ['learning', 24],
+      ['build', 1], ['buildtool', 2], ['runner', 3], ['approach', 4], ['web', 5], ['browsers', 6], ['mobile', 7], ['api', 8],
+      ['protocols', 9], ['db', 10], ['hardware', 11], ['assertions', 12], ['data', 13], ['config', 14], ['logging', 15],
+      ['reports', 16], ['utilities', 17], ['tms', 18], ['nonfunctional', 19], ['patterns', 20], ['vcs', 21], ['ci', 22],
+      ['quality', 23], ['infrastructure', 24], ['learning', 25],
     ]);
   });
 
@@ -365,9 +367,10 @@ describe('real java catalog slice', () => {
     const versionOf = (id: string) => catalog.options.find((o) => o.id === id)?.versions[0]?.version;
     expect(versionOf('screenplay')).toBe(versionOf('serenity'));
   });
-  it('only the patterns and infrastructure steps list defaults: the 12 patterns of spec step 16 (plan 3d4, R-P4), the local infrastructure (plan 3k)', async () => {
+  it('only the build tool, patterns and infrastructure steps list defaults: Maven (plan 6a, R-G1), the 12 patterns of spec step 16 (plan 3d4, R-P4), the local infrastructure (plan 3k)', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
-    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['patterns', 'infrastructure']);
+    expect(catalog.steps.filter((s) => s.defaults !== undefined).map((s) => s.id)).toEqual(['buildtool', 'patterns', 'infrastructure']);
+    expect(catalog.steps.find((s) => s.id === 'buildtool')?.defaults?.map((d) => d.id)).toEqual(['maven']);
     expect(catalog.steps.find((s) => s.id === 'infrastructure')?.defaults?.map((d) => d.id)).toEqual(['local-browsers', 'local-appium', 'wiremock']);
     const defaults = catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [];
     expect(defaults.map((d) => d.id)).toEqual([

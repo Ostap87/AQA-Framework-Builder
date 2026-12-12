@@ -1,4 +1,9 @@
 # Read by the Allure adapter when tests run.
+{{#if has.gradle}}
+# Gradle runs write the results of every module to <project root>/target/allure-results
+# (system property set in build.gradle.kts); this value applies to runs started from the IDE.
+{{else}}
 # Maven runs write the results of every module to <project root>/target/allure-results
 # (system property set in the root pom.xml); this value applies to runs started from the IDE.
+{{/if}}
 allure.results.directory=target/allure-results

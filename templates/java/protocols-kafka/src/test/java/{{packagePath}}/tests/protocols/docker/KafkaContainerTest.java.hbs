@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Container tests are plain tests: with Cucumber or Serenity BDD none are generated (as for the database container tests). --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -115,3 +116,4 @@ class KafkaContainerTest extends BaseTest {
 }
 {{/if}}
 {{/unless}}
+{{/cmd}}

@@ -1,3 +1,4 @@
+{{#cmd}}
 {{!-- Cloud checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). Keycloak runs in Docker instead. --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
@@ -68,3 +69,4 @@ class AuthProviderCloudTest {
 {{/if}}
 {{/if}}
 {{/unless}}
+{{/cmd}}

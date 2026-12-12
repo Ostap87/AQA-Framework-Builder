@@ -506,6 +506,16 @@
         "publishedAt": "2026-12-04"
       }
     },
+    "gradle/gradle": {
+      "url": "https://github.com/gradle/gradle",
+      "stars": 18981,
+      "archived": false,
+      "pushedAt": "2026-12-11",
+      "latestRelease": {
+        "tag": "v9.9.4",
+        "publishedAt": "2026-12-10"
+      }
+    },
     "greenmail-mail-test/greenmail": {
       "url": "https://github.com/greenmail-mail-test/greenmail",
       "stars": 759,

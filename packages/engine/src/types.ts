@@ -60,7 +60,18 @@ export interface VersionVariant {
   versionHold?: string;
   /** As `MavenArtifact.versionLine`, for the variant's version and the artifacts that inherit it. */
   versionLine?: string;
+  /**
+   * Gradle plugins the variant applies when the project is built with Gradle (plan 6a); the Maven build ignores them. A
+   * plugin with a version comes from the Gradle Plugin Portal (`[plugins]` of `gradle/libs.versions.toml`); a core
+   * plugin (`checkstyle`, `pmd`) has none.
+   */
+  gradlePlugins?: GradlePlugin[];
   artifacts: MavenArtifact[];
+}
+
+export interface GradlePlugin {
+  id: string;
+  version?: string;
 }
 
 /**

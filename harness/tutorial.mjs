@@ -14,13 +14,18 @@ export function addedTests(solutions) {
 }
 
 /**
- * The Maven arguments of the tutorial's "run only this test class" command (the `./mvnw` line of a bash block that
- * names `-Dtest=`), or undefined when there is none.
+ * The tutorial's "run only this test class" command (the `./mvnw` line of a bash block that names `-Dtest=`, or the
+ * `./gradlew` line that names `--tests`): `{ tool, args }`, or undefined when there is none.
  */
 export function singleTestCommand(tutorial) {
   for (const [, body] of tutorial.matchAll(/```bash\n([\s\S]*?)```/g)) {
-    const line = body.split('\n').find((l) => l.startsWith('./mvnw ') && l.includes(' -Dtest='));
-    if (line) return line.split(/\s+/).slice(1).filter(Boolean);
+    const line = body
+      .split('\n')
+      .find((l) => (l.startsWith('./mvnw ') && l.includes(' -Dtest=')) || (l.startsWith('./gradlew ') && l.includes(' --tests ')));
+    if (line) {
+      const [wrapper, ...args] = line.split(/\s+/).filter(Boolean);
+      return { tool: wrapper.slice(2), args };
+    }
   }
   return undefined;
 }

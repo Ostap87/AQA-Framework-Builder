@@ -1,0 +1,4 @@
+{{#if has.testng}}
+// TestNG groups do not see Cucumber tags: -Psmoke also selects the @smoke scenarios.
+systemProperty("cucumber.filter.tags", "@smoke")
+{{/if}}

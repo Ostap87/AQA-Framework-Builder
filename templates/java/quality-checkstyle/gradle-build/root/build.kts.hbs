@@ -1,0 +1,7 @@
+// Checkstyle: ./gradlew check checks the main and test sources against config/checkstyle/checkstyle.xml and fails on any
+// violation (checkstyleMain, checkstyleTest). Generated sources (annotation processors) are not checked.
+configure<CheckstyleExtension> {
+    toolVersion = "{{lookup versions "checkstyle.version"}}"
+    configFile = rootProject.file("config/checkstyle/checkstyle.xml")
+    maxWarnings = 0
+}

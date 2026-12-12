@@ -1,8 +1,16 @@
 # Build output (reports, logs and test results live under target/)
 target/
+{{#if has.gradle}}
+
+# Gradle caches and the Kotlin compiler data of the build scripts
+.gradle/
+.kotlin/
+build/
+{{else}}
 
 # Allure Maven plugin cache (private Node.js and Allure runtime)
 .allure/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

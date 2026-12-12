@@ -1,0 +1,62 @@
+{
+  "project": {
+    "name": "Gradle Infra Docker",
+    "artifactId": "gradle-infra-docker-playwright-server-keycloak-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.gradleinfra",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Playwright on JUnit 6 in a multi-module Gradle build with Docker files, the Playwright server and a Keycloak token client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "keycloak"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 71,
+    "smokeTestsMax": 71,
+    "docker": true,
+    "container": true
+  }
+}

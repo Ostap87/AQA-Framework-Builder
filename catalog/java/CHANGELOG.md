@@ -12,6 +12,17 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.23 - 2026-12-11
+
+Build tool step: Gradle 9.9.4 with the Kotlin DSL as an alternative to Maven; options Gradle does not support yet conflict with it. _(plan 6a)_
+
+- Maven stays the default: existing selections, share links and starters generate the same project.
+
+### Added
+
+- Wizard step `buildtool`.
+- **Gradle (Kotlin DSL)** (`gradle`), step `buildtool`: 9.9.4.
+
 ## 2026.12.22 - 2026-12-11
 
 Learning step with English and Ukrainian TUTORIAL.md options; beginner explanations for every step. _(plan 5d)_
