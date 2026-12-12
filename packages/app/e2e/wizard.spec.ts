@@ -648,11 +648,11 @@ test('the Hardware QAT starter builds a ZIP that is byte-identical to the CLI ou
   expect(zipTexts(uiBytes, 'ModbusSimulatorTest.java')).toContain('@Tag("smoke")');
 });
 
-test('the Other protocols step: twelve options in seven groups, gRPC brings Protobuf and excludes Google Cloud, the Summary lists Kafka', async ({ page }) => {
+test('the Other protocols step: thirteen options in seven groups, gRPC brings Protobuf and excludes Google Cloud, the Summary lists Kafka', async ({ page }) => {
   await openApp(page);
   await navButton(page, 'Other protocols').click();
   await expect(stepHeading(page)).toHaveText('Other protocols');
-  await expect(page.locator('main .cards .card')).toHaveCount(12);
+  await expect(page.locator('main .cards .card')).toHaveCount(13);
   await expect(page.locator('main h3')).toHaveText(['GraphQL', 'gRPC', 'Message formats', 'SOAP', 'WebSocket', 'Message brokers', 'Industry standards']);
   await expect(page.getByRole('checkbox', { name: /gRPC \(grpc-java\)/ })).not.toBeChecked();
 

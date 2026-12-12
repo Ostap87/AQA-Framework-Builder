@@ -38,7 +38,8 @@ Playwright E2E, the harness.
 
 - `packages/engine` and `packages/generator` stay pure; no option or preset id in engine, generator or app logic.
 - A selection saved before this plan generates the same files as before apart from `catalogVersion` (and the three
-  `industry-*` combos, which gain the new option on purpose).
+  `industry-*` combos, which gain the new option on purpose). The protocols ADR of a project with an `industry` option
+  also lists the new option among the considered ones (documentation only).
 - Every harness combo passes with no external service; the browser ZIP equals the CLI ZIP.
 - Every new catalog text has `en` and `uk` (UTF-8, no `??`).
 - Every option works with Maven and Gradle (plans 6a/6b).
@@ -61,6 +62,13 @@ Playwright E2E, the harness.
   `gradle-preset-<id>-…` (Gradle, with the English or Ukrainian tutorial), spread over JDK 17 / 21 / 25 and single /
   multi. The new option joins the three `industry-*` combos (Maven JUnit 5 multi JDK 25, Maven TestNG single JDK 17,
   Gradle TestNG single JDK 17).
+- **R-P14 — fix found during verification: Gradle Spotless skips generated classes.** The Gaming Gradle combo (Spotless
+  with gRPC/Protobuf) failed `spotlessJavaCheck` on the classes the Protobuf plugin generates in `target/`: Gradle
+  Spotless checks every source set, Maven Spotless only `src/`. Checkstyle and PMD already excluded the build directory
+  when `has.generatedCode`; Spotless now does too, through a new fragment
+  `templates/java/quality-spotless/gradle-build/root/build.kts.hbs` (`targetExclude(fileTree(layout.buildDirectory))`).
+  It is empty without Protobuf or Avro, so no existing combo changes (no plan 6b combo combined Spotless with generated
+  code).
 
 ## Review Focus
 
@@ -81,7 +89,8 @@ Playwright E2E, the harness.
 
 - [ ] Tests first: preset count 10 → 14 and order, new presets carry `verifiedAt`/`sourceUrls`, schema rejects a bad
   `sourceUrls` entry, the option count and list, generator tests for `streaming-manifests` (files, README row, TestNG
-  and JUnit variants, multi-module placement), CLI `--preset media` test.
+  and JUnit variants, multi-module placement). No separate CLI `--preset media` test: the CLI path is data-driven and
+  already covered by the Finance CLI tests, the `preset-*` parity test and the e2e UI ZIP == CLI ZIP check.
 - [ ] Preset schema + `Preset` type; four preset YAMLs; the option YAML and templates; `has.streamingManifests`; README
   row; `catalogVersion` bump and changelog (`fb changelog`); `metrics.json`; `docs/catalog-verification.md`.
 
