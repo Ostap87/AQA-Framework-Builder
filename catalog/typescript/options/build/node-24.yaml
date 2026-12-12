@@ -35,8 +35,7 @@ versions:
       - name: "@types/node"
         version: 24.19.5
         dev: true
-# templates: [core] - added together with templates/typescript/core (plan 7a Task 3); fb validate rejects a template
-# folder that does not exist.
+templates: [core]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://nodejs.org/dist/index.json

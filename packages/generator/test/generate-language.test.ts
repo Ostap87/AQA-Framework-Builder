@@ -61,12 +61,13 @@ describe('generate dispatch (plan 7a)', () => {
     expect(JSON.parse(text(without, 'framework-builder.json')).selection).not.toHaveProperty('language');
   });
 
-  it('dispatches a TypeScript project to the TypeScript generator (not implemented yet)', () => {
+  it('dispatches a TypeScript project to the TypeScript generator', () => {
     const java = resolve(catalog, selection);
     const ts: ResolvedProject = { ...java, language: 'typescript', runtimeVersion: 24 };
-    const templates = fsTemplateSource(TEMPLATES);
-    expect(() => generate(ts, templates, META)).toThrow('TypeScript generator is not implemented yet');
-    expect(() => generateTypeScript(ts, templates, META)).toThrow('TypeScript generator is not implemented yet');
+    // The Java template tree has no TypeScript core files: the TypeScript generator is the one that runs.
+    const templates = { list: () => [], read: () => '' };
+    expect(() => generate(ts, templates, META)).toThrow('Template folder "core" required by every TypeScript project');
+    expect(() => generateTypeScript(ts, templates, META)).toThrow('Template folder "core" required by every TypeScript project');
   });
 
   it('keeps the generator free of a Java default for the dispatch (no unknown language falls through to Java)', () => {

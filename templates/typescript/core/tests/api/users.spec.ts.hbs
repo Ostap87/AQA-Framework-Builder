@@ -1,0 +1,31 @@
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+import { UsersApi } from '../../src/api/UsersApi.ts';
+import { expect, test } from '../../src/fixtures.ts';
+
+test.describe('users API', () => {
+  test('GET users/1 returns the demo user', { tag: '@smoke' }, async ({ apiRequest }) => {
+    const response = await new UsersApi(apiRequest).getUser(1);
+
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toMatchObject({ id: 1, username: 'demo-user', active: true });
+  });
+
+  test('a created user can be deleted', async ({ apiRequest }) => {
+    const users = new UsersApi(apiRequest);
+    const created = await users.createUser({ id: 'user-42', username: 'new-user' });
+    expect(created.status()).toBe(201);
+    expect(await created.json()).toMatchObject({ id: 'user-42', username: 'new-user' });
+
+    const deleted = await users.deleteUser('user-42');
+    expect(deleted.status()).toBe(204);
+  });
+
+  test('login without a password is rejected', async ({ apiRequest }) => {
+    const response = await new UsersApi(apiRequest).logIn('demo-user', '');
+
+    expect(response.status()).toBe(401);
+  });
+});
+{{/if}}
+{{/if}}

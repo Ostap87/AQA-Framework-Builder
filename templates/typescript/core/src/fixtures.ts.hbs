@@ -1,0 +1,17 @@
+{{#if has.playwrightRequest}}
+import { test as base } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import { env } from './config/env.ts';
+
+/** The test function with the project's fixtures; import `test` and `expect` from here in API tests. */
+export const test = base.extend<{ apiRequest: APIRequestContext }>({
+  /** A request context whose base URL is the API base URL of the selected environment. */
+  apiRequest: async ({ playwright }, use) => {
+    const request = await playwright.request.newContext({ baseURL: `${env.apiBaseUrl.replace(/\/+$/, '')}/` });
+    await use(request);
+    await request.dispose();
+  },
+});
+
+export { expect } from '@playwright/test';
+{{/if}}

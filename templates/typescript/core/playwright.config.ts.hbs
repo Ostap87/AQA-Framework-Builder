@@ -1,0 +1,45 @@
+import { defineConfig, devices } from '@playwright/test';
+import { env } from './src/config/env.ts';
+
+/** Playwright Test configuration; every setting comes from src/config/env.ts (ENV selects the environment). */
+export default defineConfig({
+  testDir: './tests',
+  fullyParallel: true,
+  forbidOnly: env.ci,
+  retries: env.ci ? 2 : 0,
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+{{#if has.allurePlaywright}}
+    ['allure-playwright', { resultsDir: 'allure-results' }],
+{{/if}}
+{{#if has.monocartReporter}}
+    ['monocart-reporter', { name: {{json project.name}}, outputFile: 'monocart-report/index.html' }],
+{{/if}}
+  ],
+  use: {
+    baseURL: env.baseUrl,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    {
+      name: 'chromium',
+      // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
+      use: { ...devices['Desktop Chrome'], channel: env.browserChannel },
+    },
+  ],
+{{#if project.includeExamples}}
+  // The offline demo app of the example tests (demo-sut/server.mjs), started before the tests when DEMO_SUT is true.
+  ...(env.demoSut
+    ? {
+        webServer: {
+          command: 'node demo-sut/server.mjs',
+          url: `${env.baseUrl}/health`,
+          env: { DEMO_SUT_PORT: String(env.demoSutPort) },
+          reuseExistingServer: !env.ci,
+        },
+      }
+    : {}),
+{{/if}}
+});

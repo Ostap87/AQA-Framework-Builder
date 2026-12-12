@@ -1,14 +1,221 @@
 /**
- * The TypeScript + Playwright Test generator (plan 7a). Task 3 implements it; until then it refuses to generate, so a
- * TypeScript selection never falls through to the Java generator.
+ * The TypeScript + Playwright Test generator (plan 7a): a `ResolvedProject` of the TypeScript catalog plus the
+ * `templates/typescript` tree → the files of the generated project.
+ *
+ * Template folders are `core` followed by the `templates` of every resolved option (resolution order, each folder once;
+ * the options of the Learning step last, as for Java, because a tutorial describes the rest). Every file of a folder goes
+ * to the project root under its relative path (there are no modules). `*.hbs` files are rendered with a
+ * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
+ * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
+ * environment (rendered with that `env`). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
+ * `*.sh` files get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
+ *
+ * Template flags are derived generically, never from option id lists: `has.<option id>` for every resolved option, the
+ * camelCase alias of a hyphenated id (`allure-playwright` → `has.allurePlaywright`), and `has.<step id>` for every step
+ * with a resolved option (`has.web`, `has.api`, ...).
  */
-import type { ResolvedProject } from '@fb/engine';
+import { optionWarnings } from '@fb/engine';
+import type { I18n, Language, Option, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
+import { renderTemplate } from '../render.ts';
+import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
+import { LEARNING_STEP } from '../adr.ts';
+import { buildPackageJson, packageScripts } from './package-json.ts';
+
+/** The template folder every TypeScript project starts from. */
+export const TS_CORE_FOLDER = 'core';
+const EXECUTABLE = 0o755;
+const PATH_TOKENS = new Set(['env']);
+
+/** A resolved option as the templates see it (README stack table, tutorials). */
+export interface TsOptionEntry {
+  id: string;
+  step: string;
+  name: string;
+  version: string;
+  auto: boolean;
+  /** The npm packages of the option's variant, `name@version`, space-separated; empty for built-ins. */
+  packages: string;
+}
+
+/** What `framework-builder.json` records. */
+export interface TsStamp {
+  generatorVersion: string;
+  catalogVersion: string;
+  language: Language;
+  /** The canonical selection (keys in a fixed order, `language` first). */
+  selection: Selection;
+}
+
+export interface TsTemplateContext {
+  project: ProjectInfo;
+  language: Language;
+  /**
+   * The language of README.md: English, as for Java (the README is always English; a tutorial option chooses the
+   * language of TUTORIAL.md through its own template folder).
+   */
+  lang: 'en';
+  /** The Node.js major of the `build` option. */
+  runtimeVersion: number;
+  /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
+  has: Record<string, boolean>;
+  /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
+  env: string;
+  /** The first configured environment, used when `ENV` is not set. */
+  defaultEnv: string;
+  environments: string[];
+  /** Resolved options in resolution order. */
+  options: TsOptionEntry[];
+  /** The npm scripts of `package.json` in its order (README). */
+  scripts: { name: string; command: string }[];
+  /** Resolved options for the README stack table; `summary` is safe inside a Markdown table cell. */
+  stack: StackEntry[];
+  /** Warnings of the selected options (`warnWith`); empty when there are none. */
+  caveats: Caveat[];
+  generatorVersion: string;
+  catalogVersion: string;
+  stamp: TsStamp;
+}
+
+const camelCase = (id: string): string => id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+
+/** The generic template flags of a resolved project (see the module comment). */
+export function tsTemplateFlags(resolved: ResolvedProject): Record<string, boolean> {
+  const has: Record<string, boolean> = {};
+  for (const { option } of resolved.options) {
+    has[option.id] = true;
+    has[camelCase(option.id)] = true;
+    has[option.step] = true;
+  }
+  return has;
+}
+
+/** The selection with its keys in a fixed order, `language` first (the same order as `canonicalSelection`). */
+function canonical(selection: Selection, language: Language): Selection {
+  const { project, structure, choices, moduleRenames, preset } = selection;
+  return {
+    language,
+    project,
+    structure,
+    choices,
+    ...(moduleRenames === undefined ? {} : { moduleRenames }),
+    ...(preset === undefined ? {} : { preset }),
+  };
+}
+
+const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+function caveats(resolved: ResolvedProject): Caveat[] {
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  return resolved.options.flatMap(({ option }) =>
+    optionWarnings(option, selected).map((w: I18n) => ({ name: option.name, reason: flat(w.en) })),
+  );
+}
+
+function expandPath(path: string, sourcePath: string): (env: string) => string {
+  for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
+    if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
+  }
+  return (env) => path.replace(/\{\{env\}\}/g, env);
+}
+
+function normalizeLineEndings(path: string, content: string): string {
+  const lf = content.replace(/\r\n?/g, '\n');
+  return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
+}
+
+const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 export function generateTypeScript(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
-  void resolved;
-  void templates;
-  void meta;
-  throw new Error('TypeScript generator is not implemented yet');
+  const { project } = resolved;
+  const defaultEnv = project.environments[0];
+  if (defaultEnv === undefined) throw new Error('Project has no environments.');
+
+  const base: Omit<TsTemplateContext, 'env'> = {
+    project,
+    language: resolved.language,
+    lang: 'en',
+    runtimeVersion: resolved.runtimeVersion,
+    has: tsTemplateFlags(resolved),
+    defaultEnv,
+    environments: project.environments,
+    options: resolved.options.map(({ option, variant, auto }) => ({
+      id: option.id,
+      step: option.step,
+      name: option.name,
+      version: variant.version,
+      auto,
+      packages: (variant.packages ?? []).map((p) => `${p.name}@${p.version}`).join(' '),
+    })),
+    scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    stack: resolved.options.map(({ option, variant }) => ({
+      id: option.id,
+      name: option.name,
+      summary: flat(option.summary.en).replace(/\|/g, '\\|'),
+      version: variant.version,
+    })),
+    caveats: caveats(resolved),
+    generatorVersion: meta.generatorVersion,
+    catalogVersion: resolved.catalogVersion,
+    stamp: {
+      generatorVersion: meta.generatorVersion,
+      catalogVersion: resolved.catalogVersion,
+      language: resolved.language,
+      selection: canonical(resolved.selection, resolved.language),
+    },
+  };
+
+  const files: FileTree = new Map();
+  files.set('package.json', { content: buildPackageJson(resolved) });
+
+  const emit = (path: string, content: string, source: string): void => {
+    if (files.has(path)) {
+      throw new Error(
+        path === 'package.json'
+          ? `Template "${source}" produces package.json, which is built from the resolved options.`
+          : `Two templates produce "${path}" (the second is "${source}").`,
+      );
+    }
+    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+  };
+
+  const seen = new Set<string>();
+  const renderFolder = (folder: string, owner: string): void => {
+    if (seen.has(folder)) return;
+    seen.add(folder);
+    let paths: string[];
+    try {
+      paths = templates.list(folder);
+    } catch {
+      paths = [];
+    }
+    if (paths.length === 0) throw new Error(`Template folder "${folder}" required by ${owner} does not exist or is empty.`);
+    for (const source of [...paths].sort(byPath)) {
+      const rel = source.slice(folder.length + 1);
+      const isTemplate = rel.endsWith('.hbs');
+      const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
+      const expand = expandPath(outRel, source);
+      const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+      for (const env of envs) {
+        const raw = templates.read(source);
+        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env }) : raw;
+        if (isTemplate && content.trim() === '') continue;
+        const path = expand(env);
+        emit(path, normalizeLineEndings(path, content), source);
+      }
+    }
+  };
+
+  const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
+  renderFolder(TS_CORE_FOLDER, 'every TypeScript project');
+  for (const { option } of resolved.options) {
+    if (deferred(option)) continue;
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`);
+  }
+  for (const { option } of resolved.options) {
+    if (!deferred(option)) continue;
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`);
+  }
+  return files;
 }

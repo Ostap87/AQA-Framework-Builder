@@ -1,0 +1,28 @@
+{{#if has.playwrightRequest}}
+import type { APIRequestContext, APIResponse } from '@playwright/test';
+
+/**
+ * Thin base of the API clients on Playwright's request context (the `apiRequest` fixture of src/fixtures.ts, whose base
+ * URL is the API base URL of the selected environment). Paths are relative, without a leading slash: `users/1`.
+ * Clients return the raw response; the tests make the assertions.
+ */
+export class ApiClient {
+  protected readonly request: APIRequestContext;
+
+  constructor(request: APIRequestContext) {
+    this.request = request;
+  }
+
+  protected get(path: string): Promise<APIResponse> {
+    return this.request.get(path);
+  }
+
+  protected post(path: string, data: unknown): Promise<APIResponse> {
+    return this.request.post(path, { data });
+  }
+
+  protected delete(path: string): Promise<APIResponse> {
+    return this.request.delete(path);
+  }
+}
+{{/if}}

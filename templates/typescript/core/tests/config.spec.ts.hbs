@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+import { ENVIRONMENTS, env } from '../src/config/env.ts';
+
+// Checks the framework itself: the configuration of the selected environment (ENV) is complete.
+test('configuration of the selected environment is valid', { tag: '@smoke' }, () => {
+  expect(ENVIRONMENTS).toContain(env.name);
+  expect(() => new URL(env.baseUrl)).not.toThrow();
+  expect(() => new URL(env.apiBaseUrl)).not.toThrow();
+});
+{{/if}}

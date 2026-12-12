@@ -182,12 +182,13 @@ hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOpt
  * use the `xml` / `java` helpers where a value needs it.
  */
 // Compiled templates by source text: a `{{env}}` or `{{adr}}` template renders many times per project.
-const compiled = new Map<string, Handlebars.TemplateDelegate<TemplateContext>>();
+const compiled = new Map<string, Handlebars.TemplateDelegate<unknown>>();
 
-export function renderTemplate(source: string, ctx: TemplateContext): string {
+/** The context defaults to the Java `TemplateContext`; another language passes its own (plan 7a). */
+export function renderTemplate<C extends object = TemplateContext>(source: string, ctx: C): string {
   let template = compiled.get(source);
   if (template === undefined) {
-    template = hbs.compile<TemplateContext>(source, { strict: true, noEscape: true });
+    template = hbs.compile<unknown>(source, { strict: true, noEscape: true });
     compiled.set(source, template);
   }
   return template(ctx);

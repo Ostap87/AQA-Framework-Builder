@@ -3,10 +3,15 @@
 > **Resume note (remove at the end):** branch `plan/7a-typescript` in `C:\Dev\AQA-T1`, from main 0bd43e5.
 > Done: research, Task 1 (multi-language core; Java byte-identity proven on all 192 combos with
 > `harness/generate-all.mjs` + `harness/compare-trees.mjs`), Task 2 (TypeScript catalog: 13 steps, 28 options, 9
-> `harness/combos/ts-*.json` with placeholder `expect` counts). Next: Task 3 (TypeScript generator and core templates).
-> State: the TypeScript generator is a stub that throws "not implemented"; TS options carry their planned template
-> folder as a `# templates: [...]` comment (fb validate rejects a missing folder): uncomment it when the folder exists.
-> Until Task 6 the harness would run `ts-*` combos as Java; `pom-keys` and `zip-parity` tests skip non-Java combos.
+> `harness/combos/ts-*.json` with placeholder `expect` counts), Task 3 (TypeScript generator `generate-ts.ts` +
+> `package-json.ts`, `templates/typescript/core`; option npm scripts are data: `VersionVariant.scripts`; Java
+> byte-identity re-proven on 192 combos; ts-defaults-node24-single passes 4 smoke / 7 full tests and `tsc --noEmit`
+> with `PW_CHANNEL=msedge`). Next: Task 4 (TypeScript option templates).
+> State: TS options other than node-22/24 still carry their planned template folder as a `# templates: [...]`
+> comment (fb validate rejects a missing folder): uncomment it when the folder exists. `playwright.config.ts.hbs`
+> already wires the allure-playwright / monocart-reporter reporters through `has.*`. Until Task 6 the harness would
+> run `ts-*` combos as Java (`generate-all.mjs` already generates them); `pom-keys` and `zip-parity` tests skip non-Java
+> combos.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -174,8 +179,8 @@ Options (id → packages, default marked *):
   `typecheck` (`tsc --noEmit`), deps/devDeps sorted by name, exact versions.
 - Smoke tests tagged `@smoke` (web: open demo page, log in; api: GET stub, validate); a non-smoke test exists so the
   full run exceeds smoke. `includeExamples: false` → no example specs and `--pass-with-no-tests` in the scripts.
-- [ ] Tests: package.json content; flags; file list snapshot; ZIP determinism.
-- [ ] Commit `Plan 7a: TypeScript generator`.
+- [x] Tests: package.json content; flags; file list snapshot; ZIP determinism.
+- [x] Commit `Plan 7a: TypeScript generator`.
 
 ### Task 4: TypeScript option templates
 

@@ -1,0 +1,29 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+import type { Locator, Page } from '@playwright/test';
+import { BasePage } from './BasePage.ts';
+
+/** The login page of the demo app. */
+export class LoginPage extends BasePage {
+  readonly username: Locator;
+  readonly password: Locator;
+  readonly submit: Locator;
+  /** The result of the last login attempt (welcome text or error). */
+  readonly message: Locator;
+
+  constructor(page: Page) {
+    super(page, '/login.html');
+    this.username = page.getByLabel('Username');
+    this.password = page.getByLabel('Password');
+    this.submit = page.getByRole('button', { name: 'Log in' });
+    this.message = page.getByRole('status');
+  }
+
+  async logIn(username: string, password: string): Promise<void> {
+    await this.username.fill(username);
+    await this.password.fill(password);
+    await this.submit.click();
+  }
+}
+{{/if}}
+{{/if}}

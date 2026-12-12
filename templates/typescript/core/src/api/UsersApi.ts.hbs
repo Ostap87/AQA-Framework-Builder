@@ -1,0 +1,33 @@
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+import type { APIResponse } from '@playwright/test';
+import { ApiClient } from './ApiClient.ts';
+
+/** A user as the demo API returns it. */
+export interface User {
+  id: number | string;
+  username: string;
+  displayName?: string;
+  active?: boolean;
+}
+
+/** The users and login endpoints of the demo API (demo-sut/server.mjs). */
+export class UsersApi extends ApiClient {
+  getUser(id: number | string): Promise<APIResponse> {
+    return this.get(`users/${id}`);
+  }
+
+  createUser(user: User): Promise<APIResponse> {
+    return this.post('users', user);
+  }
+
+  deleteUser(id: number | string): Promise<APIResponse> {
+    return this.delete(`users/${id}`);
+  }
+
+  logIn(username: string, password: string): Promise<APIResponse> {
+    return this.post('login', { username, password });
+  }
+}
+{{/if}}
+{{/if}}

@@ -33,6 +33,9 @@ versions:
       - name: prettier
         version: 3.10.2
         dev: true
+    scripts:
+      format: prettier --write .
+      "format:check": prettier --check .
 # templates: [prettier] - added together with the template folder (plan 7a Task 4); fb validate rejects a template
 # folder that does not exist.
 verifiedAt: "2026-12-12"

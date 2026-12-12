@@ -69,7 +69,11 @@ function writeCatalog(root: string, language: 'java' | 'typescript', build: stri
   mkdirSync(join(root, 'templates', language, 'core'), { recursive: true });
 }
 
-const writeTsCatalog = (root: string): void => writeCatalog(root, 'typescript', 'node-24', 'playwright-test');
+const writeTsCatalog = (root: string): void => {
+  writeCatalog(root, 'typescript', 'node-24', 'playwright-test');
+  // Plan 7a Task 3: the TypeScript generator needs a non-empty core folder.
+  writeFileSync(join(root, 'templates', 'typescript', 'core', 'README.md.hbs'), '# {{project.name}}\n');
+};
 
 let tmp: string;
 let javaSelection: Selection;
@@ -101,16 +105,21 @@ describe('fb generate picks the catalog by language (plan 7a)', { timeout: 60_00
   it('uses selection.language: a TypeScript selection reaches the TypeScript generator through catalog/typescript', async () => {
     const c = capture();
     const code = await run(['generate', '--selection', selectionFile('ts', tsSelection), '--out', join(tmp, 'out-ts')], c.io, { repoRoot: tmp });
-    expect(c.out.stderr).toContain('TypeScript generator is not implemented yet');
-    expect(code).toBe(1);
+    expect(c.out.stderr).toBe('');
+    expect(code).toBe(0);
+    const manifest = JSON.parse(readFileSync(join(tmp, 'out-ts', 'demo-tests', 'package.json'), 'utf8')) as { engines: unknown };
+    expect(manifest.engines).toEqual({ node: '>=24' });
+    expect(readFileSync(join(tmp, 'out-ts', 'demo-tests', 'README.md'), 'utf8')).toBe(`# ${project.name}\n`);
   });
 
   it('--language overrides the selection: typescript for a selection without language', async () => {
     const { language: _language, ...bare } = tsSelection;
     const c = capture();
     const argv = ['generate', '--selection', selectionFile('ts-bare', bare), '--out', join(tmp, 'out-ts-bare'), '--language', 'typescript'];
-    expect(await run(argv, c.io, { repoRoot: tmp })).toBe(1);
-    expect(c.out.stderr).toContain('TypeScript generator is not implemented yet');
+    expect(await run(argv, c.io, { repoRoot: tmp })).toBe(0);
+    expect(existsSync(join(tmp, 'out-ts-bare', 'demo-tests', 'package.json'))).toBe(true);
+    const stamp = JSON.parse(readFileSync(join(tmp, 'out-ts-bare', 'demo-tests', 'package.json'), 'utf8')) as { name: string };
+    expect(stamp.name).toBe('demo-tests');
   });
 
   it('a selection without language is Java: catalog/java and templates/java of the repository', async () => {

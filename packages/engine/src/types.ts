@@ -85,6 +85,11 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
   /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
   packages?: NpmPackage[];
+  /**
+   * npm scripts the variant adds to the generated `package.json` (TypeScript catalog, plan 7a), name → command, e.g.
+   * `lint: eslint .`; absent for Java options. A script name is defined by one option only.
+   */
+  scripts?: Record<string, string>;
 }
 
 export interface GradlePlugin {

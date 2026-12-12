@@ -239,6 +239,12 @@
               }
             }
           },
+          "scripts": {
+            "description": "npm scripts the variant adds to the generated package.json (TypeScript catalog, plan 7a), name to command, e.g. lint: eslint .; Java options have none. A script name is defined by one option only.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-z][a-z0-9:-]*$" },
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",
             "type": "array",

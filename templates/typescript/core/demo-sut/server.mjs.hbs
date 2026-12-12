@@ -1,0 +1,59 @@
+{{#if project.includeExamples}}
+// The offline demo application the example tests run against: the HTML pages of this folder and JSON stubs of the API
+// under test, on node:http (no dependency). playwright.config.ts starts it before the tests (webServer); run it by hand
+// with `node demo-sut/server.mjs`. Port: DEMO_SUT_PORT (default 4310), loopback interface only.
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+
+const HOST = '127.0.0.1';
+const PORT = Number(process.env.DEMO_SUT_PORT || 4310);
+const PAGES = new Set(['/index.html', '/login.html']);
+const USERS = new Map([['1', { id: 1, username: 'demo-user', displayName: 'Demo User', active: true }]]);
+
+function send(res, status, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
+}
+
+async function readJson(req) {
+  let text = '';
+  for await (const chunk of req) text += chunk;
+  return text ? JSON.parse(text) : {};
+}
+
+async function handle(req, res) {
+  const path = new URL(req.url ?? '/', `http://${HOST}`).pathname;
+  const page = path === '/' ? '/index.html' : path;
+  const user = /^\/api\/users\/([^/]+)$/.exec(path);
+
+  if (req.method === 'GET' && path === '/health') return send(res, 200, { status: 'UP' });
+  if (req.method === 'GET' && PAGES.has(page)) {
+    return send(res, 200, await readFile(join(import.meta.dirname, page), 'utf8'), 'text/html; charset=utf-8');
+  }
+  // GET /api/users/<id>: the demo user, 404 for any other id.
+  if (req.method === 'GET' && user) {
+    const found = USERS.get(user[1]);
+    return found ? send(res, 200, found) : send(res, 404, { error: `User ${user[1]} not found` });
+  }
+  // POST /api/users: echoes the user with status 201 (nothing is stored).
+  if (req.method === 'POST' && path === '/api/users') {
+    const body = await readJson(req);
+    return send(res, 201, { id: body.id ?? 'generated-id', ...body });
+  }
+  // DELETE /api/users/<id>: always 204.
+  if (req.method === 'DELETE' && user) return send(res, 204, '', 'text/plain');
+  // POST /api/login: any non-empty username and password get a token, as on the login page.
+  if (req.method === 'POST' && path === '/api/login') {
+    const { username, password } = await readJson(req);
+    return username && password
+      ? send(res, 200, { token: 'demo-token', username })
+      : send(res, 401, { error: 'Username and password are required.' });
+  }
+  return send(res, 404, { error: `No route for ${req.method} ${path}` });
+}
+
+createServer((req, res) => {
+  handle(req, res).catch((error) => send(res, error instanceof SyntaxError ? 400 : 500, { error: String(error) }));
+}).listen(PORT, HOST, () => console.log(`Demo SUT on http://${HOST}:${PORT}`));
+{{/if}}
