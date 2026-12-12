@@ -12,6 +12,18 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.25 - 2026-12-12
+
+Domain presets for Government / Public sector, Media / Streaming, Gaming and Travel / Hospitality, and a Streaming manifests option (HLS with m3u8-parser 0.30, DASH with the JDK XML parser). _(plan 3m)_
+
+### Added
+
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `media`.
+- Domain preset `travel`.
+- **Streaming manifests (HLS, DASH)** (`streaming-manifests`), step `protocols`: 0.30.
+
 ## 2026.12.24 - 2026-12-12
 
 Gradle builds now support Serenity BDD, Gatling, OWASP Dependency-Check, gRPC, Protobuf, Avro, SonarQube, Xray and the re-run of failed tests (Gradle test-retry plugin). _(plan 6b)_

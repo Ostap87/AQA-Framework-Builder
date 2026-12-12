@@ -367,6 +367,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   if (has['kafka-clients']) has['kafkaClients'] = true;
   if (has['hapi-fhir']) has['hapiFhir'] = true;
   if (has['prowide-swift']) has['prowideSwift'] = true;
+  if (has['streaming-manifests']) has['streamingManifests'] = true;
   if (has['protobuf-java'] || has['avro']) has['generatedCode'] = true;
   if (has['testcontainers'] || has['kafka-clients'] || has['rabbitmq'] || has['toxiproxy']) has['dockerTests'] = true;
 

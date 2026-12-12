@@ -801,6 +801,30 @@ test('a domain pre-selects its recommendations with a 💡 badge, adds Domain no
   await expect(page.getByRole('img', { name: /^Recommended for/ })).toHaveCount(0);
 });
 
+test('the Media / Streaming domain (plan 3m) pre-selects Streaming manifests and builds a ZIP that is byte-identical to the CLI output', async ({ page }) => {
+  await openApp(page);
+  const domain = page.getByRole('region', { name: 'Domain' });
+  await domain.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Media / Streaming' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Media / Streaming');
+  await expect(page.getByRole('status').first()).toContainText('Streaming manifests (HLS, DASH)');
+  await expect(domain).toContainText('Widevine');
+
+  await navButton(page, 'Other protocols').click();
+  await expect(page.getByRole('checkbox', { name: /Streaming manifests \(HLS, DASH\)/ })).toBeChecked();
+  await expect(page.getByRole('img', { name: 'Recommended for Media / Streaming' })).toHaveCount(1);
+  await navButton(page, 'Project').click();
+  await expect(page.locator('.summary-domain')).toContainText('Media / Streaming');
+  await expect(summaryRow(page, 'Streaming manifests (HLS, DASH)')).toContainText('io.lindstrom:m3u8-parser:0.30');
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('media');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+  expect(zipTexts(uiBytes, 'README.md')).toContain('## Domain notes: Media / Streaming');
+  expect(zipTexts(uiBytes, 'StreamingProtocolTest.java')).toContain('@Tag("smoke")');
+  expect(zipTexts(uiBytes, 'multivariant.m3u8')).toContain('#EXTM3U');
+});
+
 test('Compare options opens a table of the step options and closes it again', async ({ page }) => {  await openApp(page);
   await navButton(page, 'Web UI').click();
   const toggle = page.getByRole('button', { name: 'Compare options' });

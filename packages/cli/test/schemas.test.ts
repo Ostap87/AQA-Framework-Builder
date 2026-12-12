@@ -40,6 +40,16 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     const issues = validateCatalog(catalog, schemas).filter((i) => i.entityId === 'Bad_Id');
     expect(issues.map((i) => i.pointer).sort()).toEqual(['/docsUrl', '/id', '/sourceUrls/0']);
   });
+
+  it('rejects a preset source URL that is not https and a verifiedAt that is not a date (plan 3m)', async () => {
+    const real = await loadCatalogFromDir(catalogDir);
+    const schemas = await loadSchemas(catalogDir);
+    const first = real.presets![0]!;
+    const catalog: Catalog = { ...real, presets: [{ ...first, sourceUrls: ['http://x.example'], verifiedAt: '12.12.2026' }, ...real.presets!.slice(1)] };
+    delete catalog.changelog;
+    const issues = validateCatalog(catalog, schemas).filter((i) => i.entityId === first.id);
+    expect(issues.map((i) => i.pointer).sort()).toEqual(['/sourceUrls/0', '/verifiedAt']);
+  });
 });
 
 describe('editor schema mapping (plan 5c, .vscode/settings.json)', () => {
