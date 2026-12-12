@@ -281,21 +281,25 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
 
   // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
   // pinning a package to different versions must fail here. Current variants only (the variants of one option are
-  // alternatives); packages of one option are not compared with each other.
-  const packages = new Map<string, { optionId: string; version: string; pointer: string }>();
+  // alternatives); packages of one option are not compared with each other, nor are the options of one single-select
+  // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options).
+  const singleSteps = new Set(catalog.steps.filter((s) => s.select === 'single').map((s) => s.id));
+  const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
+  const packages = new Map<string, { option: Option; version: string }[]>();
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
       if (variant.label !== 'current') return;
       (variant.packages ?? []).forEach((p, pi) => {
         const pointer = jsonPointer('versions', vi, 'packages', pi);
-        const first = packages.get(p.name);
-        if (first === undefined) {
-          packages.set(p.name, { optionId: option.id, version: p.version, pointer });
-        } else if (first.optionId !== option.id && first.version !== p.version) {
+        const earlier = packages.get(p.name) ?? [];
+        packages.set(p.name, [...earlier, { option, version: p.version }]);
+        // Compared with the first earlier request that is not an alternative, so one drift is reported once.
+        const first = earlier.find((e) => !alternatives(e.option, option));
+        if (first !== undefined && first.version !== p.version) {
           issues.push({
             code: 'packageVersionConflict',
             optionId: option.id,
-            message: `npm package ${p.name} is requested in version ${first.version} by '${first.optionId}' and ${p.version} by '${option.id}'; every option must use one version`,
+            message: `npm package ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
             ...at('option', option.id, `${pointer}/version`),
           });
         }

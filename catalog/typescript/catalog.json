@@ -1,0 +1,12 @@
+{
+  "catalogVersion": "2026.12.1",
+  "language": "typescript",
+  "title": {
+    "en": "TypeScript",
+    "uk": "TypeScript"
+  },
+  "order": 2,
+  "structures": [
+    "single"
+  ]
+}

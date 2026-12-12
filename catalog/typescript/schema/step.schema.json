@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/step.schema.json",
+  "title": "Catalog step",
+  "description": "One wizard step: catalog/java/steps/<id>.yaml; its options live in catalog/java/options/<id>/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "order", "title", "select", "required"],
+  "properties": {
+    "id": {
+      "description": "Unique step id in kebab case; equals the file name and the options folder name.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "order": { "description": "Position of the step in the wizard (ascending).", "type": "integer", "minimum": 0 },
+    "title": {
+      "description": "Step title in the wizard. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "learn": {
+      "description": "Plan 5d (A6): what this step is about, for a beginner; the wizard shows it in learning mode and TUTORIAL.md explains the chosen stack with it. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "select": { "description": "single: at most one option; multi: any number of options.", "enum": ["single", "multi"] },
+    "required": {
+      "description": "The project needs an option of this step; requires a non-hidden default option.",
+      "type": "boolean"
+    },
+    "overloadAt": {
+      "description": "The wizard warns (too many tools in one step) when this many standalone options of the step are chosen; add-ons do not count.",
+      "type": "integer",
+      "minimum": 2
+    },
+    "groups": {
+      "description": "Sub-headings that options refer to by group.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title"],
+        "properties": {
+          "id": { "description": "Group id referenced by an option's group.", "type": "string", "minLength": 1 },
+          "title": {
+            "description": "Group heading. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          }
+        }
+      }
+    },
+    "defaults": {
+      "description": "Read-only list of what every generated project includes for this step (not options).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "summary"],
+        "properties": {
+          "id": { "description": "Id of the always-included item.", "type": "string", "minLength": 1 },
+          "title": {
+            "description": "Item name. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          },
+          "summary": {
+            "description": "What the item gives every project. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          }
+        }
+      }
+    },
+    "criteria": {
+      "description": "Plan 3f2 (A3 tier 3): comparison criteria the step's options fill in, in display order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "kind"],
+        "properties": {
+          "id": {
+            "description": "Criterion id (camelCase) that options fill in under criteria.",
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9]*$"
+          },
+          "label": {
+            "description": "Column label in the comparison table. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          },
+          "kind": {
+            "description": "Value type every option must use: boolean, number, list (of strings) or text (en/uk).",
+            "enum": ["boolean", "number", "list", "text"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "i18n": {
+      "description": "Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "description": "English text.", "type": "string", "minLength": 1 },
+        "uk": { "description": "Ukrainian text (UTF-8).", "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

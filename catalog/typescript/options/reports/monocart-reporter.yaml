@@ -1,0 +1,41 @@
+id: monocart-reporter
+step: reports
+name: Monocart Reporter
+summary:
+  en: >-
+    monocart-reporter 2.15.1 adds a reporter that writes one self-contained HTML report with a filterable test tree,
+    attachments and logs, next to Playwright's HTML report.
+  uk: >-
+    monocart-reporter 2.15.1 додає репортер, що пише один самодостатній HTML-звіт із деревом тестів, яке можна
+    фільтрувати, вкладеннями й логами, поруч із HTML-звітом Playwright.
+details:
+  en: >-
+    Why chosen: the report is written during the test run, needs no extra CLI or Java, and is easy to keep as a CI
+    artifact or send by mail. When not: your team already reads Allure reports; pick Allure (both may be selected).
+    MIT.
+  uk: >-
+    Чому обирають: звіт пишеться під час запуску тестів, не потребує додаткового CLI чи Java, і його легко зберегти як
+    артефакт CI або надіслати поштою. Коли не підходить: команда вже читає звіти Allure; оберіть Allure (можна обрати
+    обидва). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2.15.1
+    artifacts: []
+    packages:
+      - name: monocart-reporter
+        version: 2.15.1
+        dev: true
+# templates: [monocart-reporter] - added together with the template folder (plan 7a Task 4); fb validate rejects a
+# template folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/monocart-reporter
+  - https://github.com/cenfun/monocart-reporter
+docsUrl: https://github.com/cenfun/monocart-reporter

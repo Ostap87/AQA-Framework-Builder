@@ -1,0 +1,47 @@
+id: jenkins
+step: ci
+name: Jenkins (declarative pipeline)
+summary:
+  en: >-
+    A declarative Jenkinsfile for a Linux agent: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm
+    install otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run
+    test:smoke, plus npm run lint when ESLint is chosen. Reports are archived.
+  uk: >-
+    Декларативний Jenkinsfile для Linux-агента: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm
+    install), Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а
+    також npm run lint, якщо обрано ESLint. Звіти архівуються.
+details:
+  en: >-
+    Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The agent
+    needs the Node.js version of .nvmrc on its PATH. When not: you have no Jenkins server (a hosted CI needs no
+    maintenance), or your agents run Windows (the steps use sh). Jenkins is free and open source; you pay for the
+    servers.
+  uk: >-
+    Чому обирають: Jenkins — CI на власних серверах, який уже працює в багатьох компаніях і підходить до будь-якого
+    хостингу коду. Агенту потрібна версія Node.js з .nvmrc у PATH. Коли не підходить: сервера Jenkins немає (хмарний CI
+    не потребує обслуговування) або агенти працюють на Windows (кроки використовують sh). Jenkins безкоштовний і
+    відкритий; платите лише за сервери.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free and open source; you run and pay for the controller and agents.
+    uk: Безкоштовний і відкритий; контролер і агенти ви запускаєте й оплачуєте самі.
+license:
+  spdx: MIT
+  note:
+    en: Jenkins core is MIT; the generated Jenkinsfile belongs to your project.
+    uk: Ядро Jenkins — MIT; згенерований Jenkinsfile належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.580.3
+    artifacts: []
+# templates: [ci-jenkins] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://updates.jenkins.io/stable/latestCore.txt
+  - https://www.jenkins.io/doc/book/pipeline/syntax/
+docsUrl: https://www.jenkins.io/doc/book/pipeline/syntax/

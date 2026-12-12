@@ -52,8 +52,12 @@ function edit(file: string, from: RegExp, to: string): void {
 // Each test copies and validates the whole catalog, which is slow under a parallel `npm test`.
 describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
   it('passes on the real catalog with the real templates and harness combos', async () => {
+    // Plan 7a: every language catalog of the repository, each verdict prefixed with its language.
     const { code, lines } = await validate(REPO, []);
-    expect(lines).toEqual([expect.stringMatching(/^Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/)]);
+    expect(lines).toEqual([
+      expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
+      expect.stringMatching(/^typescript: Catalog OK: \d+ options, \d+ steps, 0 starters, 0 presets; \d+ harness combos\.$/),
+    ]);
     expect(code).toBe(0);
   });
 

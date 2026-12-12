@@ -1,0 +1,15 @@
+id: data
+order: 6
+title:
+  en: Test data
+  uk: Тестові дані
+learn:
+  en: >-
+    Test data is the input a test uses: users, orders, form values. A generator of random but realistic values keeps
+    tests from colliding when they run in parallel and from depending on data someone else changed.
+  uk: >-
+    Тестові дані — це вхідні значення тесту: користувачі, замовлення, значення полів форм. Генератор випадкових, але
+    правдоподібних значень не дає тестам заважати один одному під час паралельного запуску й залежати від даних, які
+    змінив хтось інший.
+select: multi
+required: false

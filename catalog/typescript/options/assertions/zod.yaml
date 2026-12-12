@@ -1,0 +1,40 @@
+id: zod
+step: assertions
+name: Zod
+summary:
+  en: >-
+    Zod 4.6.7 schemas for API responses: a schema per response, a helper that checks a JSON body against it, and the
+    TypeScript type derived from the same schema.
+  uk: >-
+    Схеми Zod 4.6.7 для API-відповідей: схема для кожної відповіді, помічник, що перевіряє JSON-тіло за нею, і
+    TypeScript-тип, виведений з тієї самої схеми.
+details:
+  en: >-
+    Why chosen: the schema is TypeScript code, so the check and the static type of a response cannot drift apart, and
+    a failed check lists every field that does not match. When not: the service publishes JSON Schema or OpenAPI
+    documents you want to check against as they are; pick Ajv (both may be selected). MIT.
+  uk: >-
+    Чому обирають: схема — це TypeScript-код, тож перевірка і статичний тип відповіді не можуть розійтися, а невдала
+    перевірка перелічує кожне поле, що не збігається. Коли не підходить: сервіс публікує документи JSON Schema чи
+    OpenAPI, за якими ви хочете перевіряти без змін; оберіть Ajv (можна обрати обидва). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 4.6.7
+    artifacts: []
+    packages:
+      - name: zod
+        version: 4.6.7
+# templates: [zod] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/zod
+  - https://zod.dev/
+docsUrl: https://zod.dev/

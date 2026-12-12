@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/changelog.schema.json",
+  "title": "Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first; `changes` is written by fb changelog add",
+  "description": "Entries are added by `fb changelog add` (or the freshness bot); write only summary and notes by hand. CHANGELOG.md is generated from this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries"],
+  "properties": {
+    "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "i18n": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": { "en": { "type": "string", "minLength": 1 }, "uk": { "type": "string", "minLength": 1 } }
+    },
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "ids": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "versions": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "status": { "enum": ["active", "deprecated", "hidden"] },
+    "idChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": { "added": { "$ref": "#/$defs/ids" }, "removed": { "$ref": "#/$defs/ids" } }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["catalogVersion", "date", "source", "summary", "changes"],
+      "properties": {
+        "catalogVersion": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+        "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "source": { "type": "string", "minLength": 1 },
+        "summary": { "$ref": "#/$defs/i18n" },
+        "notes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/i18n" } },
+        "changes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "steps": { "$ref": "#/$defs/idChanges" },
+            "starters": { "$ref": "#/$defs/idChanges" },
+            "presets": { "$ref": "#/$defs/idChanges" },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "added": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name", "step", "status", "versions"],
+                    "properties": {
+                      "id": { "$ref": "#/$defs/id" },
+                      "name": { "type": "string", "minLength": 1 },
+                      "step": { "$ref": "#/$defs/id" },
+                      "status": { "$ref": "#/$defs/status" },
+                      "versions": { "$ref": "#/$defs/versions" },
+                      "note": { "$ref": "#/$defs/i18n" }
+                    }
+                  }
+                },
+                "changed": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name"],
+                    "anyOf": [{ "required": ["versions"] }, { "required": ["status"] }, { "required": ["step"] }],
+                    "properties": {
+                      "id": { "$ref": "#/$defs/id" },
+                      "name": { "type": "string", "minLength": 1 },
+                      "versions": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["from", "to"],
+                        "properties": { "from": { "$ref": "#/$defs/versions" }, "to": { "$ref": "#/$defs/versions" } }
+                      },
+                      "status": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["from", "to"],
+                        "properties": { "from": { "$ref": "#/$defs/status" }, "to": { "$ref": "#/$defs/status" } }
+                      },
+                      "note": { "$ref": "#/$defs/i18n" },
+                      "step": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["from", "to"],
+                        "properties": { "from": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" } }
+                      }
+                    }
+                  }
+                },
+                "removed": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["id", "name", "step"],
+                    "properties": {
+                      "id": { "$ref": "#/$defs/id" },
+                      "name": { "type": "string", "minLength": 1 },
+                      "step": { "$ref": "#/$defs/id" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

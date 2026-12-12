@@ -1,0 +1,41 @@
+id: axios
+step: api
+name: Axios
+summary:
+  en: >-
+    Axios 1.22.0 as a second API client: a typed client with the base URL from the configuration and an API test
+    against the demo service. It works next to Playwright's request fixture.
+  uk: >-
+    Axios 1.22.0 як другий API-клієнт: типізований клієнт із базовою URL-адресою з конфігурації і API-тест проти
+    демо-сервісу. Працює поруч із фікстурою request від Playwright.
+details:
+  en: >-
+    Why chosen: a widely used HTTP client with interceptors (for example to add an auth header to every call) that
+    framework code, data setup scripts and tests can share outside Playwright fixtures. When not: the request fixture
+    is enough; its calls appear in the Playwright report and trace, Axios calls do not. MIT.
+  uk: >-
+    Чому обирають: поширений HTTP-клієнт з interceptors (наприклад, щоб додавати заголовок авторизації до кожного
+    виклику), яким можуть спільно користуватися код фреймворку, скрипти підготовки даних і тести поза фікстурами
+    Playwright. Коли не підходить: фікстури request достатньо; її виклики потрапляють у звіт і трасу Playwright, а
+    виклики Axios — ні. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 1.22.0
+    artifacts: []
+    packages:
+      - name: axios
+        version: 1.22.0
+# templates: [axios] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/axios
+  - https://axios-http.com/docs/intro
+docsUrl: https://axios-http.com/docs/intro

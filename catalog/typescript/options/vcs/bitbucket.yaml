@@ -1,0 +1,45 @@
+id: bitbucket
+step: vcs
+name: Bitbucket Cloud
+summary:
+  en: >-
+    The repository is hosted on Bitbucket Cloud: a CODEOWNERS placeholder goes to .bitbucket/. Pull request description
+    templates are a repository setting there, so no template file is generated.
+  uk: >-
+    Репозиторій розміщено в Bitbucket Cloud: заготовка CODEOWNERS лягає у .bitbucket/. Шаблони опису pull request там
+    задаються в налаштуваннях репозиторію, тому файл шаблону не генерується.
+details:
+  en: >-
+    Why chosen: your company uses Atlassian tools (Jira, Confluence) and keeps code in Bitbucket Cloud. Bitbucket reads
+    .bitbucket/CODEOWNERS to add reviewers to pull requests (on the Premium plan). Pair it with Bitbucket Pipelines,
+    Azure Pipelines, CircleCI, Jenkins or TeamCity. When not: the code lives on GitHub, GitLab or Azure DevOps; GitHub
+    Actions works with GitHub only.
+  uk: >-
+    Чому обирають: компанія працює з інструментами Atlassian (Jira, Confluence) і тримає код у Bitbucket Cloud.
+    Bitbucket читає .bitbucket/CODEOWNERS, щоб додавати рецензентів до pull request (на плані Premium). Поєднуйте з
+    Bitbucket Pipelines, Azure Pipelines, CircleCI, Jenkins чи TeamCity. Коли не підходить: код живе на GitHub, GitLab
+    чи Azure DevOps; GitHub Actions працює лише з GitHub.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Free for up to 5 users; Standard and Premium are paid, CODEOWNERS reviewers need Premium.
+    uk: Безкоштовно до 5 користувачів; Standard і Premium платні, рецензенти з CODEOWNERS потребують Premium.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Atlassian service; the generated file belongs to your project.
+    uk: Хмарний сервіс Atlassian; згенерований файл належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [vcs-bitbucket] - added together with the template folder (plan 7a Task 4/5); fb validate rejects a
+# template folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://support.atlassian.com/bitbucket-cloud/docs/set-up-and-use-code-owners/
+  - https://support.atlassian.com/bitbucket-cloud/docs/create-a-pull-request-description-template/
+docsUrl: https://support.atlassian.com/bitbucket-cloud/docs/set-up-and-use-code-owners/

@@ -1,0 +1,46 @@
+id: teamcity
+step: ci
+name: TeamCity (Kotlin DSL)
+summary:
+  en: >-
+    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL): Node.js from .nvmrc, npm ci when package-lock.json
+    is committed (npm install otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and
+    npm run test:smoke, plus npm run lint when ESLint is chosen. Reports are kept as build artifacts.
+  uk: >-
+    Налаштування проєкту TeamCity у .teamcity/settings.kts (Kotlin DSL): Node.js з .nvmrc, npm ci, якщо
+    package-lock.json закомічено (інакше npm install), Chromium від Playwright з його системними залежностями, далі npm
+    run typecheck і npm run test:smoke, а також npm run lint, якщо обрано ESLint. Звіти зберігаються як артефакти
+    збірки.
+details:
+  en: >-
+    Why chosen: your company runs TeamCity, which works with every code host; the build configuration is versioned with
+    the code. The build agent needs the Node.js version of .nvmrc. When not: you have no TeamCity server, or a CI built
+    into your code host is enough.
+  uk: >-
+    Чому обирають: компанія використовує TeamCity, що працює з будь-яким хостингом коду; конфігурація збірки
+    версіонується разом із кодом. Агенту збірки потрібна версія Node.js з .nvmrc. Коли не підходить: сервера TeamCity
+    немає або достатньо CI, вбудованого в хостинг коду.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: TeamCity On-Premises Professional is free with a limited number of agents and build configurations; TeamCity Cloud is paid.
+    uk: TeamCity On-Premises Professional безкоштовний з обмеженою кількістю агентів і конфігурацій збірки; TeamCity Cloud платний.
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Proprietary JetBrains product; the generated settings.kts belongs to your project.
+    uk: Пропрієтарний продукт JetBrains; згенерований settings.kts належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: "2026.03"
+    artifacts: []
+# templates: [ci-teamcity] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.jetbrains.com/help/teamcity/kotlin-dsl.html
+  - https://www.jetbrains.com/help/teamcity/nodejs.html
+docsUrl: https://www.jetbrains.com/help/teamcity/kotlin-dsl.html

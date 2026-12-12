@@ -1,0 +1,14 @@
+id: api
+order: 4
+title:
+  en: API client
+  uk: API-клієнт
+learn:
+  en: >-
+    An API client sends HTTP requests to the service under test and checks the responses (status code, headers, JSON
+    body). API tests are fast and stable, so most checks of business rules belong here rather than in the UI.
+  uk: >-
+    API-клієнт надсилає HTTP-запити до сервісу, який тестують, і перевіряє відповіді (код статусу, заголовки,
+    JSON-тіло). API-тести швидкі й стабільні, тож більшість перевірок бізнес-правил краще робити тут, а не через UI.
+select: multi
+required: false

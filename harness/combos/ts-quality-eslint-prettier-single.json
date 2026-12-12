@@ -1,0 +1,53 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Quality Eslint Prettier Single",
+    "artifactId": "ts-quality-eslint-prettier-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsqualityeslintprettiersingle",
+    "version": "0.1.0",
+    "description": "ESLint and Prettier on the default stack",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

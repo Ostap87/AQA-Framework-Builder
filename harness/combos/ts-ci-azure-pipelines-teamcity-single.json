@@ -1,0 +1,51 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Ci Azure Pipelines Teamcity Single",
+    "artifactId": "ts-ci-azure-pipelines-teamcity-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsciazurepipelinesteamcitysingle",
+    "version": "0.1.0",
+    "description": "Azure Repos with Azure Pipelines and TeamCity",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "azure-pipelines",
+      "teamcity"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

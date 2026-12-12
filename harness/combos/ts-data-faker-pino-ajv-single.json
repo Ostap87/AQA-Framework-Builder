@@ -1,0 +1,56 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Data Faker Pino Ajv Single",
+    "artifactId": "ts-data-faker-pino-ajv-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsdatafakerpinoajvsingle",
+    "version": "0.1.0",
+    "description": "Faker test data, pino logging and Ajv schema checks",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [
+      "ajv"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

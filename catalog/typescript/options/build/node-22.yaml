@@ -1,0 +1,44 @@
+id: node-22
+step: build
+name: Node.js 22 LTS
+summary:
+  en: >-
+    Node.js 22 LTS (Jod): the project's engines field, .nvmrc and the CI setup ask for Node.js 22, and @types/node
+    22.20.8 types the Node.js APIs. npm comes with Node.js.
+  uk: >-
+    Node.js 22 LTS (Jod): поле engines проєкту, .nvmrc і налаштування CI вимагають Node.js 22, а @types/node 22.20.8
+    типізує API Node.js. npm постачається разом із Node.js.
+details:
+  en: >-
+    Why chosen: your CI agents or developer machines already run Node.js 22, which is still a supported LTS line. The
+    generated project is the same as with Node.js 24 apart from the engines field, .nvmrc, @types/node and the Node.js
+    version the CI installs. When not: you can choose freely; Node.js 24 gets security fixes for longer. Free and
+    open source (MIT).
+  uk: >-
+    Чому обирають: CI-агенти чи машини розробників уже працюють на Node.js 22 — це досі підтримувана LTS-лінія.
+    Згенерований проєкт такий самий, як із Node.js 24, крім поля engines, .nvmrc, @types/node і версії Node.js, яку
+    встановлює CI. Коли не підходить: вибір вільний; Node.js 24 отримуватиме безпекові виправлення довше.
+    Безкоштовний і відкритий (MIT).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+versions:
+  - label: current
+    version: "22"
+    artifacts: []
+    packages:
+      - name: "@types/node"
+        version: 22.20.8
+        dev: true
+# templates: [core] - added together with templates/typescript/core (plan 7a Task 3); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://nodejs.org/dist/index.json
+  - https://nodejs.org/en/about/previous-releases
+  - https://www.npmjs.com/package/@types/node
+docsUrl: https://nodejs.org/docs/latest-v22.x/api/

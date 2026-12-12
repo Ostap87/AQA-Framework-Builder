@@ -515,9 +515,10 @@ describe('validateCatalog', () => {
     it('reports packageVersionConflict: one npm package in two versions across options, naming both', () => {
       const pkg = (name: string, version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name, version, dev: true }] }];
       const a = option({ id: 'node-24', default: true, versions: pkg('typescript', '6.0.3') });
-      const b = option({ id: 'eslint', default: false, versions: pkg('typescript', '6.0.2') });
-      const same = option({ id: 'prettier', default: false, versions: pkg('typescript', '6.0.3') });
-      const issues = validateCatalog(catalog({ options: [a, b, same] }), schemas);
+      const b = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('typescript', '6.0.2') });
+      const same = option({ id: 'prettier', step: 'quality', default: false, versions: pkg('typescript', '6.0.3') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      const issues = validateCatalog(catalog({ steps, options: [a, b, same] }), schemas);
       expect(issues).toEqual([
         {
           code: 'packageVersionConflict',
@@ -527,6 +528,23 @@ describe('validateCatalog', () => {
           entityId: 'eslint',
           pointer: '/versions/0/packages/0/version',
         },
+      ]);
+    });
+
+    it('does not compare the options of one single-select step, which are never selected together', () => {
+      const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
+      const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });
+      const node24 = option({ id: 'node-24', default: true, versions: pkg('24.19.5') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ steps, options: [node22, node24] }), schemas)).toEqual([]);
+      // An option of another step is still compared with each of them.
+      const other = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('24.19.5') });
+      expect(validateCatalog(catalog({ steps, options: [node22, node24, other] }), schemas)).toEqual([
+        expect.objectContaining({
+          code: 'packageVersionConflict',
+          optionId: 'eslint',
+          message: "npm package @types/node is requested in version 22.20.8 by 'node-22' and 24.19.5 by 'eslint'; every option must use one version",
+        }),
       ]);
     });
 

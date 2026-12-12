@@ -1,0 +1,57 @@
+id: azure-pipelines
+step: ci
+name: Azure Pipelines
+summary:
+  en: >-
+    An azure-pipelines.yml pipeline: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm install
+    otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run test:smoke, plus
+    npm run lint when ESLint is chosen. Reports are published as pipeline artifacts.
+  uk: >-
+    Конвеєр azure-pipelines.yml: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm install),
+    Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а також npm run
+    lint, якщо обрано ESLint. Звіти публікуються як артефакти конвеєра.
+details:
+  en: >-
+    Why chosen: your company works in Azure DevOps; the pipeline runs on Microsoft-hosted Ubuntu agents and installs the
+    Node.js version with the NodeTool task. It triggers on Azure Repos, GitHub and Bitbucket Cloud repositories. When
+    not: the code is on GitLab, or you have no free parallel job and no self-hosted agent.
+  uk: >-
+    Чому обирають: компанія працює в Azure DevOps; конвеєр виконується на хмарних агентах Ubuntu від Microsoft і
+    встановлює версію Node.js завданням NodeTool. Він запускається для репозиторіїв Azure Repos, GitHub і Bitbucket
+    Cloud. Коли не підходить: код у GitLab або немає ні безкоштовного паралельного завдання, ні власного агента.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: One free Microsoft-hosted parallel job (1,800 minutes a month) for private projects, granted on request.
+    uk: Одне безкоштовне хмарне паралельне завдання (1800 хвилин на місяць) для приватних проєктів, надається на запит.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated azure-pipelines.yml belongs to your project.
+    uk: Хмарний сервіс Microsoft; згенерований azure-pipelines.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [azure-repos, github, bitbucket]
+    reason:
+      en: >-
+        Azure Pipelines triggers on Azure Repos, GitHub and Bitbucket Cloud repositories. With GitLab, use GitLab CI/CD,
+        Jenkins or TeamCity.
+      uk: >-
+        Azure Pipelines запускається для репозиторіїв Azure Repos, GitHub і Bitbucket Cloud. З GitLab оберіть GitLab
+        CI/CD, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [gitlab-ci, jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [ci-azure-pipelines] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/ecosystems/javascript?view=azure-devops
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/node-tool-v0?view=azure-pipelines
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/?view=azure-pipelines

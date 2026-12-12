@@ -95,8 +95,9 @@ function expectUniqueGradleKeys(tree: Map<string, { content: string | Uint8Array
 
 const duplicates = (keys: string[]): string[] => keys.filter((k, i) => keys.indexOf(k) !== i);
 
+// Java combos only (plan 7a): a combo with a "language" key (ts-*.json) belongs to another catalog and has no POM.
 const comboNames = readdirSync(COMBOS)
-  .filter((f) => f.endsWith('.json'))
+  .filter((f) => f.endsWith('.json') && readCombo(join(COMBOS, f)).selection.language === undefined)
   .map((f) => f.replace(/\.json$/, ''))
   .sort();
 

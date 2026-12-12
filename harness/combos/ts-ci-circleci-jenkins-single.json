@@ -1,0 +1,51 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Ci Circleci Jenkins Single",
+    "artifactId": "ts-ci-circleci-jenkins-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tscicirclecijenkinssingle",
+    "version": "0.1.0",
+    "description": "GitHub with CircleCI and Jenkins",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "circleci",
+      "jenkins"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

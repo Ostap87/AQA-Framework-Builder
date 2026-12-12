@@ -1,0 +1,51 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Node22 Api Axios Zod Single",
+    "artifactId": "ts-node22-api-axios-zod-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnode22apiaxioszodsingle",
+    "version": "0.1.0",
+    "description": "Node.js 22 with Axios next to the request fixture and Zod schemas",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "axios"
+    ],
+    "assertions": [
+      "zod"
+    ],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

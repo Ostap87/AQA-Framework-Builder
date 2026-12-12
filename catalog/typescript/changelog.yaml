@@ -1,0 +1,160 @@
+# Catalog changelog (plan 5b, C4): one entry per catalogVersion, newest first.
+# `changes` is computed by `fb changelog add` (or `--amend`) from the catalog: do not edit it by hand.
+# `summary` and `notes` (en, uk) are written by hand; then run `npm run catalog:changelog`, which normalises this
+# file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
+
+entries:
+  - catalogVersion: 2026.12.1
+    date: 2026-12-12
+    source: plan 7a
+    summary:
+      en: "First TypeScript catalog: Node.js 22/24, Playwright Test with web and API tests, schema validation, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials."
+      uk: "Перший каталог TypeScript: Node.js 22/24, Playwright Test з вебтестами й API-тестами, перевірка схем, тестові дані, конфігурація, логування, звіти, якість коду, чотири хостинги коду, сім CI і навчальні посібники."
+    notes:
+      - en: Single-project structure only; presets and starters come in a later release.
+        uk: Лише структура з одним проєктом; пресети й стартери з'являться в наступному випуску.
+    changes:
+      steps:
+        added: [ api, assertions, build, ci, config, data, learning, logging, quality, reports, runner, vcs, web ]
+      options:
+        added:
+          - id: ajv
+            name: Ajv
+            step: assertions
+            status: active
+            versions: [ 8.20.0 ]
+          - id: allure-playwright
+            name: Allure Report (allure-playwright)
+            step: reports
+            status: active
+            versions: [ 3.16.0 ]
+          - id: axios
+            name: Axios
+            step: api
+            status: active
+            versions: [ 1.22.0 ]
+          - id: azure-pipelines
+            name: Azure Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: azure-repos
+            name: Azure DevOps Repos
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket
+            name: Bitbucket Cloud
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: circleci
+            name: CircleCI
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: dotenv
+            name: dotenv
+            step: config
+            status: active
+            versions: [ 18.0.10 ]
+          - id: eslint
+            name: ESLint + typescript-eslint
+            step: quality
+            status: active
+            versions: [ 10.16.0 ]
+          - id: faker
+            name: Faker (@faker-js/faker)
+            step: data
+            status: active
+            versions: [ 10.6.0 ]
+          - id: github
+            name: GitHub
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: github-actions
+            name: GitHub Actions
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: gitlab
+            name: GitLab
+            step: vcs
+            status: active
+            versions: [ n/a ]
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            step: ci
+            status: active
+            versions: [ n/a ]
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            step: ci
+            status: active
+            versions: [ 2.580.3 ]
+          - id: monocart-reporter
+            name: Monocart Reporter
+            step: reports
+            status: active
+            versions: [ 2.15.1 ]
+          - id: node-22
+            name: Node.js 22 LTS
+            step: build
+            status: active
+            versions: [ "22" ]
+          - id: node-24
+            name: Node.js 24 LTS
+            step: build
+            status: active
+            versions: [ "24" ]
+          - id: pino
+            name: pino
+            step: logging
+            status: active
+            versions: [ 10.4.0 ]
+          - id: playwright-request
+            name: Playwright APIRequestContext
+            step: api
+            status: active
+            versions: [ 1.65.2 ]
+          - id: playwright-test
+            name: Playwright Test
+            step: runner
+            status: active
+            versions: [ 1.65.2 ]
+          - id: playwright-web
+            name: Playwright browser tests
+            step: web
+            status: active
+            versions: [ 1.65.2 ]
+          - id: prettier
+            name: Prettier
+            step: quality
+            status: active
+            versions: [ 3.10.2 ]
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            step: ci
+            status: active
+            versions: [ "2026.03" ]
+          - id: tutorial-en
+            name: Tutorial in English
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            step: learning
+            status: active
+            versions: [ n/a ]
+          - id: zod
+            name: Zod
+            step: assertions
+            status: active
+            versions: [ 4.6.7 ]

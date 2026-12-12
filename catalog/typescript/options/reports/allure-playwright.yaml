@@ -1,0 +1,46 @@
+id: allure-playwright
+step: reports
+name: Allure Report (allure-playwright)
+summary:
+  en: >-
+    allure-playwright 3.16.0 adds the Allure reporter next to the HTML reporter: results go to allure-results/, and
+    npm run report:allure builds the report with the Allure CLI 3.34.1 run through npx.
+  uk: >-
+    allure-playwright 3.16.0 додає репортер Allure поруч із репортером HTML: результати лягають в allure-results/, а npm
+    run report:allure будує звіт через Allure CLI 3.34.1, запущений через npx.
+details:
+  en: >-
+    Why chosen: Allure groups tests by feature and keeps history and trends across runs, and the same report format
+    is used by teams on other languages. The reporter is a dev dependency; the Allure CLI (npm package allure 3.34.1)
+    is not installed with the project but downloaded by npx when the report is built, so the smoke run needs neither.
+    Apache-2.0. When not: Playwright's HTML report is enough, or you want a single-file report without a CLI step;
+    pick Monocart (both may be selected).
+  uk: >-
+    Чому обирають: Allure групує тести за функціональністю й зберігає історію та тренди між запусками, а той самий
+    формат звіту використовують команди іншими мовами. Репортер — dev-залежність; Allure CLI (npm-пакет allure 3.34.1)
+    не встановлюється разом із проєктом, а завантажується через npx під час побудови звіту, тож smoke-запуску не
+    потрібен жоден із них. Apache-2.0. Коли не підходить: HTML-звіту Playwright достатньо або потрібен звіт в одному
+    файлі без кроку CLI; оберіть Monocart (можна обрати обидва).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 3.16.0
+    artifacts: []
+    packages:
+      - name: allure-playwright
+        version: 3.16.0
+        dev: true
+# templates: [allure-playwright] - added together with the template folder (plan 7a Task 4); fb validate rejects a
+# template folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/allure-playwright
+  - https://www.npmjs.com/package/allure
+  - https://allurereport.org/docs/playwright/
+docsUrl: https://allurereport.org/docs/playwright/

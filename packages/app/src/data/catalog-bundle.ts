@@ -18,7 +18,7 @@ function yamlPaths(files: Record<string, string>, folder: string, recursive: boo
 export function catalogFromFiles(files: Record<string, string>): Catalog {
   const metaSource = files['catalog.json'];
   if (metaSource === undefined) throw new Error('Catalog bundle has no catalog.json.');
-  const meta = JSON.parse(metaSource) as Pick<Catalog, 'catalogVersion' | 'language'>;
+  const meta = JSON.parse(metaSource) as Pick<Catalog, 'catalogVersion' | 'language' | 'title' | 'order' | 'structures'>;
   const steps = yamlPaths(files, 'steps', false).map((path) => parse(files[path]!) as Step);
   const options = yamlPaths(files, 'options', true).map((path) => parse(files[path]!) as Option);
   const starters = yamlPaths(files, 'starters', false, '.json').map((path) => JSON.parse(files[path]!) as Starter);
@@ -27,6 +27,10 @@ export function catalogFromFiles(files: Record<string, string>): Catalog {
   starters.sort((a, b) => a.order - b.order);
   presets.sort((a, b) => a.order - b.order);
   const catalog: Catalog = { catalogVersion: meta.catalogVersion, language: meta.language, steps, options, starters, presets };
+  // Plan 7a: the language picker's title and position, and the structures the language supports (all optional).
+  if (meta.title !== undefined) catalog.title = meta.title;
+  if (meta.order !== undefined) catalog.order = meta.order;
+  if (meta.structures !== undefined) catalog.structures = meta.structures;
   const metrics = files['metrics.json'];
   const buildTime = files['build-time.json'];
   if (metrics !== undefined) catalog.metrics = JSON.parse(metrics) as CatalogMetrics;

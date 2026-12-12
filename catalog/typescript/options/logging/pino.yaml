@@ -1,0 +1,40 @@
+id: pino
+step: logging
+name: pino
+summary:
+  en: >-
+    pino 10.4.0 writes structured JSON logs: a logger in src/logging whose level comes from LOG_LEVEL, used by the
+    page objects and API clients, with a child logger per test.
+  uk: >-
+    pino 10.4.0 пише структуровані JSON-логи: логер у src/logging, рівень якого задає LOG_LEVEL; ним користуються page
+    object і API-клієнти, а кожен тест має дочірній логер.
+details:
+  en: >-
+    Why chosen: an actively maintained, fast JSON logger whose output log tools can search by field (test name,
+    request URL). Chosen over winston, whose last release was a year old when the catalog was checked. When not:
+    console output and the Playwright report are enough for your team. MIT.
+  uk: >-
+    Чому обирають: активно підтримуваний швидкий JSON-логер, у виводі якого інструменти логів шукають за полями (назва
+    тесту, URL запиту). Обрано замість winston, останньому випуску якого на момент перевірки каталогу був рік. Коли не
+    підходить: команді достатньо виводу в консоль і звіту Playwright. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 10.4.0
+    artifacts: []
+    packages:
+      - name: pino
+        version: 10.4.0
+# templates: [pino] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/pino
+  - https://getpino.io/
+docsUrl: https://getpino.io/

@@ -2,8 +2,11 @@
 
 > **Resume note (remove at the end):** branch `plan/7a-typescript` in `C:\Dev\AQA-T1`, from main 0bd43e5.
 > Done: research, Task 1 (multi-language core; Java byte-identity proven on all 192 combos with
-> `harness/generate-all.mjs` + `harness/compare-trees.mjs`). Next: Task 2 (TypeScript catalog). State: the TypeScript
-> generator is a stub that throws "not implemented"; no `catalog/typescript` yet.
+> `harness/generate-all.mjs` + `harness/compare-trees.mjs`), Task 2 (TypeScript catalog: 13 steps, 28 options, 9
+> `harness/combos/ts-*.json` with placeholder `expect` counts). Next: Task 3 (TypeScript generator and core templates).
+> State: the TypeScript generator is a stub that throws "not implemented"; TS options carry their planned template
+> folder as a `# templates: [...]` comment (fb validate rejects a missing folder): uncomment it when the folder exists.
+> Until Task 6 the harness would run `ts-*` combos as Java; `pom-keys` and `zip-parity` tests skip non-Java combos.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -152,11 +155,11 @@ Options (id → packages, default marked *):
 - ci: `github-actions`, `gitlab-ci`, `jenkins`, `azure-pipelines`, `circleci`, `teamcity`, `bitbucket-pipelines`.
 - learning: `tutorial-en`, `tutorial-uk`.
 
-- [ ] Test: `fb validate` passes both catalogs; every TS option has `artifacts: []` and `packages` (or none for
+- [x] Test: `fb validate` passes both catalogs; every TS option has `artifacts: []` and `packages` (or none for
   built-ins); en/uk present.
-- [ ] Write the catalog (texts in en/uk, constraints: `monocart-reporter` and `allure-playwright` may coexist; vcs/ci
+- [x] Write the catalog (texts in en/uk, constraints: `monocart-reporter` and `allure-playwright` may coexist; vcs/ci
   pairing as in Java data).
-- [ ] Commit `Plan 7a: TypeScript catalog`.
+- [x] Commit `Plan 7a: TypeScript catalog`.
 
 ### Task 3: TypeScript generator and core templates
 

@@ -1,0 +1,55 @@
+id: eslint
+step: quality
+name: ESLint + typescript-eslint
+summary:
+  en: >-
+    ESLint 10.16.0 with a flat eslint.config.mjs: the recommended rules of @eslint/js 10.0.1 and typescript-eslint
+    8.75.0, plus eslint-plugin-playwright 2.12.2 for test code. npm run lint checks the project.
+  uk: >-
+    ESLint 10.16.0 з плоским eslint.config.mjs: рекомендовані правила @eslint/js 10.0.1 і typescript-eslint 8.75.0, а
+    також eslint-plugin-playwright 2.12.2 для тестового коду. npm run lint перевіряє проєкт.
+details:
+  en: >-
+    Why chosen: the standard linter for JavaScript and TypeScript; the Playwright plugin catches test mistakes such as
+    a missing await on an assertion or a test.only left in. ESLint 10.17.0 is held back because it was one day old when
+    the catalog was checked. It needs no other option and works with Prettier. MIT. When not: your organisation
+    already has a shared lint configuration; add it instead.
+  uk: >-
+    Чому обирають: стандартний лінтер для JavaScript і TypeScript; плагін Playwright ловить помилки в тестах, як-от
+    пропущений await перед перевіркою чи забутий test.only. ESLint 10.17.0 відкладено, бо на момент перевірки каталогу
+    йому був один день. Не потребує інших опцій і працює разом із Prettier. MIT. Коли не підходить: в організації вже
+    є спільна конфігурація лінтера; додайте її замість цієї.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 10.16.0
+    artifacts: []
+    packages:
+      - name: eslint
+        version: 10.16.0
+        dev: true
+      - name: "@eslint/js"
+        version: 10.0.1
+        dev: true
+      - name: typescript-eslint
+        version: 8.75.0
+        dev: true
+      - name: eslint-plugin-playwright
+        version: 2.12.2
+        dev: true
+# templates: [eslint] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/eslint
+  - https://www.npmjs.com/package/@eslint/js
+  - https://www.npmjs.com/package/typescript-eslint
+  - https://www.npmjs.com/package/eslint-plugin-playwright
+  - https://typescript-eslint.io/getting-started/
+docsUrl: https://eslint.org/docs/latest/use/configure/configuration-files

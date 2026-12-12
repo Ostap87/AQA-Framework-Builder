@@ -1,0 +1,62 @@
+id: github-actions
+step: ci
+name: GitHub Actions
+summary:
+  en: >-
+    A GitHub Actions workflow, the default CI: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm
+    install otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run
+    test:smoke, plus npm run lint when ESLint is chosen. The HTML report and the reports of the chosen report options
+    are kept as artifacts.
+  uk: >-
+    Workflow GitHub Actions — CI за замовчуванням: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше
+    npm install), Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а
+    також npm run lint, якщо обрано ESLint. HTML-звіт і звіти обраних опцій звітів зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: GitHub is the default code hosting in the wizard, and the workflow lives next to the code;
+    actions/setup-node installs the Node.js version and caches the npm downloads. Standard runners are free for public
+    repositories. When not: your code lives on GitLab, Bitbucket or Azure DevOps, or private-repository usage would
+    exceed the free allowance ($12 on Free, $18 on Pro/Team per month).
+  uk: >-
+    Чому обирають: GitHub — хостинг коду за замовчуванням у майстрі, і workflow зберігається поруч із кодом;
+    actions/setup-node встановлює версію Node.js і кешує завантаження npm. Стандартні runners безкоштовні для публічних
+    репозиторіїв. Коли не підходить: код зберігається в GitLab, Bitbucket чи Azure DevOps, або використання в приватних
+    репозиторіях перевищить безкоштовний ліміт ($12 на Free, $18 на Pro/Team щомісяця).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: >-
+      Free standard runners for public repositories; private repositories get a monthly allowance
+      ($12 on Free, $18 on Pro/Team).
+    uk: >-
+      Стандартні runners безкоштовні для публічних репозиторіїв; для приватних діє місячний ліміт
+      ($12 на Free, $18 на Pro/Team).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted GitHub service; the generated workflow file belongs to your project.
+    uk: Хмарний сервіс GitHub; згенерований файл workflow належить вашому проєкту.
+default: true
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: GitHub Actions runs only for repositories hosted on GitHub. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitHub Actions працює лише для репозиторіїв на GitHub. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [ci-github-actions] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://docs.github.com/en/billing/concepts/product-billing/github-actions
+  - https://github.com/actions/setup-node
+  - https://playwright.dev/docs/ci-intro
+docsUrl: https://docs.github.com/en/actions/use-cases-and-examples/building-and-testing/building-and-testing-nodejs

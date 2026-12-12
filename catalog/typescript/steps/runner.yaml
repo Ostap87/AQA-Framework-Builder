@@ -1,0 +1,16 @@
+id: runner
+order: 2
+title:
+  en: Test runner
+  uk: Тест-раннер
+learn:
+  en: >-
+    A test runner finds the spec files, runs them and reports what passed and what failed. It provides test() and
+    describe(), the tags that pick a suite such as @smoke, the fixtures each test receives and the hooks that run before
+    and after each test.
+  uk: >-
+    Тест-раннер знаходить spec-файли, запускає їх і повідомляє, що пройшло, а що впало. Він дає test() і describe(),
+    теги, якими вибирають набір на кшталт @smoke, фікстури, які отримує кожен тест, і хуки, що виконуються до та після
+    кожного тесту.
+select: single
+required: true

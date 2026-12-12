@@ -1,0 +1,27 @@
+id: config
+order: 7
+title:
+  en: Configuration
+  uk: Конфігурація
+learn:
+  en: >-
+    Configuration keeps the values that differ between environments (base URL, timeouts, credentials) out of the code,
+    so one test runs against dev or stage. The environment variable ENV picks the environment; the default is dev.
+  uk: >-
+    Конфігурація тримає значення, які відрізняються між середовищами (базова URL-адреса, тайм-аути, облікові дані),
+    поза кодом, тож один тест запускається і на dev, і на stage. Змінна середовища ENV обирає середовище; за
+    замовчуванням це dev.
+select: multi
+required: false
+defaults:
+  - id: env-config
+    title:
+      en: Typed configuration module
+      uk: Типізований модуль конфігурації
+    summary:
+      en: >-
+        src/config/env.ts reads every setting from process.env with a default value and exports it typed, so tests and
+        playwright.config.ts never read environment variables directly.
+      uk: >-
+        src/config/env.ts читає кожне налаштування з process.env зі значенням за замовчуванням і експортує його
+        типізованим, тож тести й playwright.config.ts ніколи не читають змінні середовища напряму.

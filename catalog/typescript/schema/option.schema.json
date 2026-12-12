@@ -1,0 +1,376 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/schemas/java/option.schema.json",
+  "title": "Catalog option",
+  "description": "One tool of a wizard step: catalog/java/options/<step>/<id>.yaml. See CONTRIBUTING.md, \"Adding or updating a tool\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "step",
+    "name",
+    "summary",
+    "details",
+    "status",
+    "pricing",
+    "license",
+    "depth",
+    "module",
+    "versions",
+    "verifiedAt",
+    "sourceUrls"
+  ],
+  "properties": {
+    "id": {
+      "description": "Unique option id in kebab case; equals the file name without .yaml. Never rename a published id (saved selections and share links refer to it).",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "step": {
+      "description": "Id of the wizard step the option belongs to; equals the folder name under options/.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": { "description": "Display name of the tool, as its project spells it.", "type": "string", "minLength": 1 },
+    "summary": {
+      "description": "One or two sentences: what the tool is and what the generated project gets (versions, wiring). Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "details": {
+      "description": "Why chosen: ... When not: ... - the trade-offs a user needs to decide. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "status": {
+      "description": "active: offered; deprecated: offered with deprecatedNote and a warning; hidden: never shown, only auto-included by other options.",
+      "enum": ["active", "deprecated", "hidden"]
+    },
+    "deprecatedNote": {
+      "description": "Why the option is deprecated and what to use instead (status deprecated). Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "$ref": "#/$defs/i18n"
+    },
+    "pricing": {
+      "description": "Cost model of the tool. Paid options are never selected by default or by a preset.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model"],
+      "properties": {
+        "model": { "description": "free, freemium (free tier with paid plans) or paid.", "enum": ["free", "freemium", "paid"] },
+        "note": {
+          "description": "Plan or limit details shown next to the price badge. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+          "$ref": "#/$defs/i18n"
+        }
+      }
+    },
+    "license": {
+      "description": "Licence of the artifacts the generated project uses.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spdx"],
+      "properties": {
+        "spdx": {
+          "description": "SPDX licence expression, e.g. Apache-2.0, MIT, EPL-2.0 OR GPL-2.0-only WITH Classpath-exception-2.0; LicenseRef-Proprietary-Service for a SaaS, NOASSERTION when no licence applies.",
+          "type": "string",
+          "minLength": 1
+        },
+        "restrictive": {
+          "description": "true for licences that restrict use or redistribution (e.g. BUSL-1.1, FSL-1.1-ALv2, Oracle FUTC); the wizard shows a warning badge and never pre-selects the option.",
+          "type": "boolean"
+        },
+        "note": {
+          "description": "Licence caveats shown to the user. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+          "$ref": "#/$defs/i18n"
+        }
+      }
+    },
+    "default": {
+      "description": "Pre-selected in a new project. At most one default per single-select step; a required step needs a non-hidden default.",
+      "type": "boolean"
+    },
+    "group": {
+      "description": "Id of a group declared in the step's groups (sub-heading in the wizard).",
+      "type": "string",
+      "minLength": 1
+    },
+    "depth": {
+      "description": "full: working classes and examples that pass the smoke run; wired: dependency, configuration, a helper class and a README section; dependency: the dependency and a README usage example.",
+      "enum": ["full", "wired", "dependency"]
+    },
+    "module": {
+      "description": "Maven module that receives the option's dependencies and files in a multi-module project (root for single-module concerns).",
+      "enum": [
+        "core",
+        "ui",
+        "api",
+        "db",
+        "mobile",
+        "hardware",
+        "protocols",
+        "tests-ui",
+        "tests-api",
+        "tests-db",
+        "tests-nonfunctional",
+        "root"
+      ]
+    },
+    "constraints": {
+      "description": "Rules checked against the user's selection.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "options", "reason"],
+        "if": { "properties": { "type": { "enum": ["requiresAnyOf", "conflictsWith"] } }, "required": ["type"] },
+        "then": { "required": ["fixStep"] },
+        "properties": {
+          "type": {
+            "description": "requiresAnyOf: needs one of options; conflictsWith: cannot be combined with options; warnWith: allowed, with a warning.",
+            "enum": ["requiresAnyOf", "conflictsWith", "warnWith"]
+          },
+          "options": {
+            "description": "Option ids the rule refers to.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "reason": {
+            "description": "Why the rule exists, shown with the error or warning. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          },
+          "fixStep": {
+            "description": "Step the wizard opens to fix the selection (required for requiresAnyOf and conflictsWith).",
+            "type": "string",
+            "minLength": 1
+          },
+          "alternatives": {
+            "description": "Option ids suggested instead.",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "autoInclude": {
+      "description": "Options added automatically when this one is selected: an id, or { option, ifSelected | unlessSelected } for a conditional inclusion.",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "type": "string", "minLength": 1 },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["option"],
+            "anyOf": [{ "required": ["ifSelected"] }, { "required": ["unlessSelected"] }],
+            "properties": {
+              "option": { "description": "Id of the option to include.", "type": "string", "minLength": 1 },
+              "ifSelected": {
+                "description": "Include only when any of these options is selected.",
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "unlessSelected": {
+                "description": "Include only when none of these options is selected.",
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "versions": {
+      "description": "Version variants; exactly one is labelled current (the default), previous and newer are optional alternatives.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "version", "artifacts"],
+        "properties": {
+          "label": {
+            "description": "current: today's most used version (the default); previous: an older line still widely used; newer: a newer line, when there is one. The engine picks the variant the selection allows.",
+            "enum": ["current", "previous", "newer"]
+          },
+          "version": {
+            "description": "Headline version shown to the user, e.g. the main artifact's version or the Java release.",
+            "type": "string",
+            "minLength": 1
+          },
+          "requiresAnyOf": {
+            "description": "This variant needs one of these options (e.g. a Java version floor).",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "versionHold": {
+            "description": "Why this variant must not follow newer releases; the freshness bot reports the reason instead of a bump.",
+            "type": "string",
+            "minLength": 1
+          },
+          "versionLine": {
+            "description": "Version line the freshness bot stays within (e.g. \"2.21\" accepts 2.21.x only).",
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)*$"
+          },
+          "gradlePlugins": {
+            "description": "Gradle plugins the variant applies when the project is built with Gradle (plan 6a); ignored for Maven. A plugin with a version goes to the [plugins] of gradle/libs.versions.toml; a core plugin (checkstyle, pmd) has none.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id"],
+              "properties": {
+                "id": { "description": "Plugin id, e.g. com.diffplug.spotless or checkstyle.", "type": "string", "pattern": "^[a-z][a-z0-9.-]*$" },
+                "version": { "description": "Plugin version from the Gradle Plugin Portal; omitted for a core plugin.", "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "packages": {
+            "description": "npm packages the variant adds to the generated package.json (TypeScript catalog, plan 7a); Java options have none. One package name has one version across every option.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "version"],
+              "properties": {
+                "name": { "description": "npm package name, e.g. @playwright/test or zod.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
+                "version": { "description": "Exact version from the npm registry (no range).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
+                "dev": { "description": "true: a devDependencies entry; absent: dependencies.", "type": "boolean" }
+              }
+            }
+          },
+          "artifacts": {
+            "description": "Maven artifacts the variant adds to the generated POM.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["groupId", "artifactId"],
+              "properties": {
+                "groupId": { "description": "Maven groupId.", "type": "string", "minLength": 1 },
+                "artifactId": { "description": "Maven artifactId.", "type": "string", "minLength": 1 },
+                "version": {
+                  "description": "Exact version from Maven Central (maven-metadata.xml); omit when a BOM manages it (bomManaged).",
+                  "type": "string"
+                },
+                "scope": {
+                  "description": "Maven scope; default compile (test for test-only libraries).",
+                  "enum": ["compile", "test", "runtime", "provided", "import"]
+                },
+                "type": { "description": "pom for a BOM (with scope import), otherwise jar (default).", "enum": ["pom", "jar"] },
+                "bomManaged": { "description": "The version comes from an imported BOM; no version is written.", "type": "boolean" },
+                "managedOnly": {
+                  "description": "Only a dependencyManagement entry, not a <dependency>: fixes the version of a transitive library. Every option must pin the same version.",
+                  "type": "boolean"
+                },
+                "annotationProcessor": {
+                  "description": "Written to <annotationProcessorPaths> of maven-compiler-plugin; also a <dependency> unless managedOnly is set.",
+                  "type": "boolean"
+                },
+                "plugin": { "description": "A Maven plugin or a tool a plugin runs: only its version property is written to <properties> (a POM fragment of the option uses it).", "type": "boolean" },
+                "versionHold": {
+                  "description": "Why this artifact must not follow newer releases; the freshness bot reports the reason instead of a bump.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "versionLine": {
+                  "description": "Version line the freshness bot stays within for this artifact.",
+                  "type": "string",
+                  "pattern": "^[0-9]+(\\.[0-9]+)*$"
+                },
+                "exclusions": {
+                  "description": "Transitive dependencies to exclude.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["groupId", "artifactId"],
+                    "properties": {
+                      "groupId": { "description": "groupId of the excluded dependency.", "type": "string", "minLength": 1 },
+                      "artifactId": { "description": "artifactId of the excluded dependency.", "type": "string", "minLength": 1 },
+                      "ifSelected": {
+                        "description": "Plan 3j: the exclusion applies only when any of these options is selected.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": { "type": "string", "minLength": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templates": {
+      "description": "Template folders under templates/java/ the generator renders for this option (each folder once, in catalog order).",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "verifiedAt": {
+      "description": "Date (YYYY-MM-DD) the versions and facts were last checked against sourceUrls; update it whenever you change versions.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "sourceUrls": {
+      "description": "https URLs the versions were read from, normally the Maven Central maven-metadata.xml of each artifact.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^https://" }
+    },
+    "docsUrl": {
+      "description": "Official documentation of the tool, linked from the wizard and the generated README.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "githubRepo": {
+      "description": "Plan 3f2 (A3 tier 2): the GitHub repository owner/name; its metrics are in metrics.json.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "criteria": {
+      "description": "Plan 3f2 (A3 tier 3): values of the step's comparison criteria, keyed by criterion id.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "source", "verifiedAt"],
+        "properties": {
+          "value": {
+            "description": "boolean, number, list of strings or en/uk text, as the step's criterion kind declares.",
+            "anyOf": [
+              { "type": "boolean" },
+              { "type": "number" },
+              { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+              { "$ref": "#/$defs/i18n" }
+            ]
+          },
+          "note": {
+            "description": "Qualification of the value. Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+            "$ref": "#/$defs/i18n"
+          },
+          "source": { "description": "https page that states the value.", "type": "string", "pattern": "^https://" },
+          "verifiedAt": {
+            "description": "Date (YYYY-MM-DD) the value was checked.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "i18n": {
+      "description": "Text in English (en) and Ukrainian (uk); both are required and non-empty.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "uk"],
+      "properties": {
+        "en": { "description": "English text.", "type": "string", "minLength": 1 },
+        "uk": { "description": "Ukrainian text (UTF-8).", "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

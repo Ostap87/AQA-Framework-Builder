@@ -1,0 +1,53 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Reports Allure Monocart Single",
+    "artifactId": "ts-reports-allure-monocart-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsreportsalluremonocartsingle",
+    "version": "0.1.0",
+    "description": "Allure and Monocart reporters next to the HTML report",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "allure-playwright",
+      "monocart-reporter"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

@@ -1,0 +1,51 @@
+id: circleci
+step: ci
+name: CircleCI
+summary:
+  en: >-
+    A .circleci/config.yml pipeline: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm install
+    otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run test:smoke, plus
+    npm run lint when ESLint is chosen. Reports are stored as artifacts.
+  uk: >-
+    Конвеєр .circleci/config.yml: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm install),
+    Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а також npm run
+    lint, якщо обрано ESLint. Звіти зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: a hosted CI that connects to GitHub, Bitbucket and GitLab repositories; the job runs in a Node.js image
+    of the chosen version. When not: the code is in Azure Repos, or your company already runs another CI.
+  uk: >-
+    Чому обирають: хмарний CI, що підключається до репозиторіїв GitHub, Bitbucket і GitLab; завдання виконується в
+    образі Node.js обраної версії. Коли не підходить: код в Azure Repos або компанія вже використовує інший CI.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The Free plan includes 30,000 credits a month; paid plans add more.
+    uk: План Free дає 30 000 кредитів на місяць; платні плани — більше.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted CircleCI service; the generated config.yml belongs to your project.
+    uk: Хмарний сервіс CircleCI; згенерований config.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github, bitbucket, gitlab]
+    reason:
+      en: CircleCI connects to GitHub, Bitbucket and GitLab repositories. With Azure Repos, use Azure Pipelines, Jenkins or TeamCity.
+      uk: CircleCI підключається до репозиторіїв GitHub, Bitbucket і GitLab. З Azure Repos оберіть Azure Pipelines, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [azure-pipelines, jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [ci-circleci] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://circleci.com/docs/reference/configuration-reference/
+  - https://circleci.com/docs/guides/test/collect-test-data/
+docsUrl: https://circleci.com/docs/reference/configuration-reference/

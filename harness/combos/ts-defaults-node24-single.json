@@ -1,0 +1,50 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Defaults Node24 Single",
+    "artifactId": "ts-defaults-node24-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsdefaultsnode24single",
+    "version": "0.1.0",
+    "description": "Catalog defaults on Node.js 24 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

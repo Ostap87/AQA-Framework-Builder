@@ -1,0 +1,53 @@
+id: gitlab-ci
+step: ci
+name: GitLab CI/CD
+summary:
+  en: >-
+    A .gitlab-ci.yml pipeline: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm install otherwise),
+    Playwright's Chromium with its system dependencies, then npm run typecheck and npm run test:smoke, plus npm run lint
+    when ESLint is chosen. Reports are kept as artifacts.
+  uk: >-
+    Конвеєр .gitlab-ci.yml: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm install), Chromium
+    від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а також npm run lint,
+    якщо обрано ESLint. Звіти зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: the CI built into GitLab, configured next to the code. GitLab.com Free includes 400 compute minutes a
+    month. When not: the code is not on GitLab, or your runners use the shell executor without Node.js installed (the
+    job image applies to the Docker and Kubernetes executors only).
+  uk: >-
+    Чому обирають: CI, вбудований у GitLab, налаштовується поруч із кодом. GitLab.com Free дає 400 хвилин обчислень на
+    місяць. Коли не підходить: код не в GitLab або ваші runners використовують shell executor без встановленого Node.js
+    (образ завдання діє лише для Docker і Kubernetes executors).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: GitLab.com Free includes 400 compute minutes a month; self-managed runners cost only their machines.
+    uk: GitLab.com Free дає 400 хвилин обчислень на місяць; власні runners коштують лише своїх машин.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: GitLab.com is a hosted service (GitLab CE is MIT); the generated .gitlab-ci.yml belongs to your project.
+    uk: GitLab.com — хмарний сервіс (GitLab CE — MIT); згенерований .gitlab-ci.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [gitlab]
+    reason:
+      en: GitLab CI/CD runs only for repositories hosted on GitLab. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitLab CI/CD працює лише для репозиторіїв у GitLab. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [ci-gitlab] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://docs.gitlab.com/ci/yaml/
+  - https://playwright.dev/docs/ci
+docsUrl: https://docs.gitlab.com/ci/yaml/

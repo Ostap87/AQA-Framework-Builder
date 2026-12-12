@@ -1,0 +1,42 @@
+id: tutorial-en
+step: learning
+name: Tutorial in English
+summary:
+  en: >-
+    TUTORIAL.md in English walks a beginner through this project: running the tests, where the code lives, what each
+    chosen tool does, and exercises (your first test, page object and API test) with collapsed solutions.
+  uk: >-
+    TUTORIAL.md англійською веде новачка цим проєктом: запуск тестів, де лежить код, що робить кожен обраний
+    інструмент, і вправи (перший тест, page object і API-тест) зі згорнутими розв'язками.
+details:
+  en: >-
+    Why chosen: a junior engineer or a new team member gets a guided start that matches the generated project exactly
+    (its folders, npm scripts and tools), not a generic guide. The exercises only describe code to add, so the project
+    runs the same with or without them. When not: the team already knows the stack, or you will delete the file after
+    onboarding anyway. Free, no paid plan.
+  uk: >-
+    Чому обирають: молодший інженер чи новий учасник команди отримує покроковий старт, що точно відповідає
+    згенерованому проєкту (його текам, npm-скриптам та інструментам), а не загальний посібник. Вправи лише описують
+    код, який треба додати, тож проєкт запускається однаково з ними і без них. Коли не підходить: команда вже знає стек
+    або ви однаково видалите файл після онбордингу. Безкоштовно, платного плану немає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No package is added; the Markdown file is generated into your project.
+    uk: Жоден пакет не додається; Markdown-файл генерується у ваш проєкт.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [tutorial-en] - added together with the template folder (plan 7a Task 4); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://playwright.dev/docs/intro
+docsUrl: https://playwright.dev/docs/intro

@@ -1,0 +1,45 @@
+id: node-24
+step: build
+name: Node.js 24 LTS
+summary:
+  en: >-
+    Node.js 24 LTS (Krypton), the default: the project's engines field, .nvmrc and the CI setup ask for Node.js 24,
+    and @types/node 24.19.5 types the Node.js APIs. npm comes with Node.js.
+  uk: >-
+    Node.js 24 LTS (Krypton) — варіант за замовчуванням: поле engines проєкту, .nvmrc і налаштування CI вимагають
+    Node.js 24, а @types/node 24.19.5 типізує API Node.js. npm постачається разом із Node.js.
+details:
+  en: >-
+    Why chosen: the newest LTS line every package of this catalog supports (Playwright 1.65.2 needs Node.js 20 or
+    newer), with security fixes for longer than Node.js 22. Node.js 26 became LTS in October 2026 and will be offered
+    after the next catalog refresh. When not: your CI agents or developer machines are fixed to Node.js 22; pick
+    Node.js 22 then. Free and open source (MIT).
+  uk: >-
+    Чому обирають: найновіша LTS-лінія, яку підтримують усі пакети цього каталогу (Playwright 1.65.2 потребує
+    Node.js 20 або новішого), і безпекові виправлення для неї виходитимуть довше, ніж для Node.js 22. Node.js 26 став
+    LTS у жовтні 2026 року й з'явиться після наступного оновлення каталогу. Коли не підходить: CI-агенти чи машини
+    розробників закріплені на Node.js 22; тоді оберіть Node.js 22. Безкоштовний і відкритий (MIT).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: "24"
+    artifacts: []
+    packages:
+      - name: "@types/node"
+        version: 24.19.5
+        dev: true
+# templates: [core] - added together with templates/typescript/core (plan 7a Task 3); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://nodejs.org/dist/index.json
+  - https://nodejs.org/en/about/previous-releases
+  - https://www.npmjs.com/package/@types/node
+docsUrl: https://nodejs.org/docs/latest-v24.x/api/

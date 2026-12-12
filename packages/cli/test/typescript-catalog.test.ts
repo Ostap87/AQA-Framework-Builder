@@ -1,0 +1,101 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { applyRequiredDefaults, resolve, validateCatalog, validateSelection } from '@fb/engine';
+import type { Catalog } from '@fb/engine';
+import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+
+const REPO = join(import.meta.dirname, '..', '..', '..');
+const TS_DIR = join(REPO, 'catalog', 'typescript');
+const JAVA_DIR = join(REPO, 'catalog', 'java');
+const COMBOS = join(REPO, 'harness', 'combos');
+
+/** The steps of ruling R-T11, in wizard order. */
+const TS_STEPS = ['build', 'runner', 'web', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+/** Options whose feature is part of Playwright Test or of a non-npm service: no npm packages of their own. */
+const WITHOUT_PACKAGES = new Set([
+  'playwright-web', 'playwright-request',
+  'github', 'gitlab', 'bitbucket', 'azure-repos',
+  'github-actions', 'gitlab-ci', 'jenkins', 'azure-pipelines', 'circleci', 'teamcity', 'bitbucket-pipelines',
+  'tutorial-en', 'tutorial-uk',
+]);
+
+let ts: Catalog;
+beforeAll(async () => {
+  ts = await loadCatalogFromDir(TS_DIR);
+});
+
+describe('TypeScript catalog (plan 7a Task 2)', () => {
+  it('has the same JSON Schemas as the Java catalog, byte for byte', () => {
+    const names = (dir: string) => readdirSync(join(dir, 'schema')).sort();
+    expect(names(TS_DIR)).toEqual(names(JAVA_DIR));
+    for (const name of names(JAVA_DIR)) {
+      expect(readFileSync(join(TS_DIR, 'schema', name)).equals(readFileSync(join(JAVA_DIR, 'schema', name))), name).toBe(true);
+    }
+  });
+
+  it('is a single-structure TypeScript catalog listed after Java', async () => {
+    expect(ts.language).toBe('typescript');
+    expect(ts.title).toEqual({ en: 'TypeScript', uk: 'TypeScript' });
+    expect(ts.structures).toEqual(['single']);
+    const java = await loadCatalogFromDir(JAVA_DIR);
+    expect(java.order).toBeLessThan(ts.order!);
+  });
+
+  it('validates against its schemas with no issue', async () => {
+    expect(validateCatalog(ts, await loadSchemas(TS_DIR))).toEqual([]);
+  });
+
+  it('has the steps of R-T11 in order, with the Java select and required rules for the same ids', async () => {
+    expect(ts.steps.map((s) => s.id)).toEqual(TS_STEPS);
+    expect(ts.steps.map((s) => s.order)).toEqual(TS_STEPS.map((_, i) => i + 1));
+    const java = await loadCatalogFromDir(JAVA_DIR);
+    for (const step of ts.steps) {
+      const twin = java.steps.find((s) => s.id === step.id)!;
+      expect({ select: step.select, required: step.required }, step.id).toEqual({ select: twin.select, required: twin.required });
+      expect(step.learn?.en, step.id).not.toMatch(/Maven|JDK|pom\.xml/);
+    }
+  });
+
+  it('gives every option en/uk texts, artifacts: [] and exact npm package versions', () => {
+    expect(ts.options.length).toBeGreaterThan(0);
+    for (const option of ts.options) {
+      for (const text of [option.summary, option.details]) {
+        expect(text.en.trim(), option.id).not.toBe('');
+        expect(text.uk.trim(), option.id).not.toBe('');
+        expect(text.uk, option.id).toMatch(/[Ѐ-ӿ]/);
+        expect(text.uk, option.id).not.toContain('???');
+      }
+      expect(option.verifiedAt, option.id).toBe('2026-12-12');
+      for (const variant of option.versions) {
+        expect(variant.artifacts, option.id).toEqual([]);
+        const packages = variant.packages ?? [];
+        if (WITHOUT_PACKAGES.has(option.id)) {
+          expect(packages, option.id).toEqual([]);
+          continue;
+        }
+        expect(packages.length, option.id).toBeGreaterThan(0);
+        for (const p of packages) {
+          expect(p.version, `${option.id} ${p.name}`).toMatch(/^\d+\.\d+\.\d+$/);
+          expect(option.sourceUrls, `${option.id} ${p.name}`).toContain(`https://www.npmjs.com/package/${p.name}`);
+        }
+      }
+    }
+  });
+
+  it('resolves ts-defaults-node24-single as TypeScript on Node.js 24', () => {
+    const { selection } = readCombo(join(COMBOS, 'ts-defaults-node24-single.json'));
+    const effective = applyRequiredDefaults(ts, selection);
+    expect(validateSelection(ts, effective)).toEqual([]);
+    const resolved = resolve(ts, effective);
+    expect(resolved.language).toBe('typescript');
+    expect(resolved.runtimeVersion).toBe(24);
+  });
+
+  it('pins one @types/node per Node.js major', () => {
+    const typesNode = (id: string) => ts.options.find((o) => o.id === id)!.versions[0]!.packages!.find((p) => p.name === '@types/node')!.version;
+    expect(typesNode('node-22')).toMatch(/^22\./);
+    expect(typesNode('node-24')).toMatch(/^24\./);
+  });
+});

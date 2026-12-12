@@ -1,0 +1,52 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Tutorial En Bitbucket Pipelines Single",
+    "artifactId": "ts-tutorial-en-bitbucket-pipelines-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tstutorialenbitbucketpipelinessingle",
+    "version": "0.1.0",
+    "description": "English tutorial on Bitbucket Cloud with Bitbucket Pipelines",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1
+  }
+}

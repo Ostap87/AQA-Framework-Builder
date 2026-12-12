@@ -1,0 +1,53 @@
+id: bitbucket-pipelines
+step: ci
+name: Bitbucket Pipelines
+summary:
+  en: >-
+    A bitbucket-pipelines.yml pipeline: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm install
+    otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run test:smoke, plus
+    npm run lint when ESLint is chosen. Reports are kept as artifacts.
+  uk: >-
+    Конвеєр bitbucket-pipelines.yml: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm install),
+    Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а також npm run
+    lint, якщо обрано ESLint. Звіти зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: the CI built into Bitbucket Cloud, configured next to the code; the step runs in a Node.js image of the
+    chosen version. The Free plan includes 50 build minutes a month. When not: the code is not on Bitbucket Cloud, or a
+    browser run would exceed the minutes.
+  uk: >-
+    Чому обирають: CI, вбудований у Bitbucket Cloud, налаштовується поруч із кодом; крок виконується в образі Node.js
+    обраної версії. План Free дає 50 хвилин збірки на місяць. Коли не підходить: код не в Bitbucket Cloud або запуски з
+    браузером перевищать хвилини.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The Free plan includes 50 build minutes a month; paid plans add more.
+    uk: План Free дає 50 хвилин збірки на місяць; платні плани — більше.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Atlassian service; the generated bitbucket-pipelines.yml belongs to your project.
+    uk: Хмарний сервіс Atlassian; згенерований bitbucket-pipelines.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [bitbucket]
+    reason:
+      en: Bitbucket Pipelines runs only for repositories hosted on Bitbucket Cloud. With another host, use its own CI, Jenkins or TeamCity.
+      uk: Bitbucket Pipelines працює лише для репозиторіїв у Bitbucket Cloud. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [ci-bitbucket-pipelines] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://support.atlassian.com/bitbucket-cloud/docs/bitbucket-pipelines-configuration-reference/
+  - https://support.atlassian.com/bitbucket-cloud/docs/test-reporting-in-pipelines/
+docsUrl: https://support.atlassian.com/bitbucket-cloud/docs/bitbucket-pipelines-configuration-reference/

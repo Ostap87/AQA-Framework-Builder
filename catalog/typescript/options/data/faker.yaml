@@ -1,0 +1,39 @@
+id: faker
+step: data
+name: Faker (@faker-js/faker)
+summary:
+  en: >-
+    @faker-js/faker 10.6.0 generates realistic random test data: a user factory in src/data that the examples use, so
+    tests running in parallel never share a user.
+  uk: >-
+    @faker-js/faker 10.6.0 генерує правдоподібні випадкові тестові дані: фабрика користувачів у src/data, якою
+    користуються приклади, тож тести, що йдуть паралельно, ніколи не ділять одного користувача.
+details:
+  en: >-
+    Why chosen: names, e-mails, addresses and numbers in many locales from one library, and a fixed seed reproduces
+    the values of a failed run. When not: your tests use fixed data files or data the environment already has. MIT.
+  uk: >-
+    Чому обирають: імена, адреси електронної пошти, поштові адреси й числа для багатьох локалей з однієї бібліотеки, а
+    фіксований seed відтворює значення запуску, що впав. Коли не підходить: тести використовують фіксовані файли даних
+    чи дані, що вже є в середовищі. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 10.6.0
+    artifacts: []
+    packages:
+      - name: "@faker-js/faker"
+        version: 10.6.0
+# templates: [faker] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/@faker-js/faker
+  - https://fakerjs.dev/guide/
+docsUrl: https://fakerjs.dev/guide/

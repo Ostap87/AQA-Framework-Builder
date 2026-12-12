@@ -1,0 +1,15 @@
+id: web
+order: 3
+title:
+  en: Web UI
+  uk: Web UI
+learn:
+  en: >-
+    Web UI tests drive a real browser: they open pages, click, type and read what the user sees. The generated page
+    objects wrap the browser calls, so a test describes what the user does instead of which element it clicks.
+  uk: >-
+    Web UI-тести керують справжнім браузером: відкривають сторінки, клікають, вводять текст і читають те, що бачить
+    користувач. Згенеровані page object обгортають виклики браузера, тож тест описує дії користувача, а не те, на який
+    елемент клікнути.
+select: multi
+required: false

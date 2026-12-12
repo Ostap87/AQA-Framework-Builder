@@ -1,0 +1,44 @@
+id: azure-repos
+step: vcs
+name: Azure DevOps Repos
+summary:
+  en: >-
+    The repository is hosted in Azure DevOps Repos: a pull request template goes to .azuredevops/. Required reviewers
+    are a branch policy there, so no CODEOWNERS file is generated.
+  uk: >-
+    Репозиторій розміщено в Azure DevOps Repos: шаблон pull request лягає у .azuredevops/. Обов'язкові рецензенти там
+    задаються політикою гілки, тому файл CODEOWNERS не генерується.
+details:
+  en: >-
+    Why chosen: your company works in Azure DevOps (Boards, Pipelines, Test Plans) and keeps code in Azure Repos. The
+    default pull request template fills the description of every new pull request. Pair it with Azure Pipelines,
+    Jenkins or TeamCity. When not: the code lives on GitHub, GitLab or Bitbucket; GitHub Actions works with GitHub
+    only, and CircleCI does not connect to Azure Repos.
+  uk: >-
+    Чому обирають: компанія працює в Azure DevOps (Boards, Pipelines, Test Plans) і тримає код в Azure Repos. Шаблон
+    pull request за замовчуванням заповнює опис кожного нового pull request. Поєднуйте з Azure Pipelines, Jenkins чи
+    TeamCity. Коли не підходить: код живе на GitHub, GitLab чи Bitbucket; GitHub Actions працює лише з GitHub, а
+    CircleCI не підключається до Azure Repos.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: Free for the first 5 users (Basic); more users are paid.
+    uk: Безкоштовно для перших 5 користувачів (Basic); більше користувачів — платно.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated template file belongs to your project.
+    uk: Хмарний сервіс Microsoft; згенерований файл шаблону належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# templates: [vcs-azure-repos] - added together with the template folder (plan 7a Task 4/5); fb validate rejects a
+# template folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/repos/git/pull-request-templates
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/repos/git/pull-request-templates

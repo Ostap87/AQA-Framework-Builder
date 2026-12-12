@@ -9,7 +9,10 @@ import { readCombo } from '../../../harness/combo.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const COMBOS = join(ROOT, 'harness', 'combos');
-const combos = readdirSync(COMBOS).filter((name) => name.endsWith('.json')).sort();
+// Java combos only until the wizard bundles the TypeScript catalog (plan 7a Task 7 adds the ts-*.json combos here).
+const combos = readdirSync(COMBOS)
+  .filter((name) => name.endsWith('.json') && readCombo(join(COMBOS, name)).selection.language === undefined)
+  .sort();
 
 describe('buildZip', () => {
   it('has harness combos to compare', () => {

@@ -1,0 +1,63 @@
+# Changelog: Typescript catalog
+
+All notable changes to the Typescript catalog of AQA Framework Builder (`catalog/typescript`), newest first. The
+format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Catalog versions are calendar
+versions `YYYY.MM.N` (the last number counts catalog releases), not Semantic Versioning; a generated project records
+its catalog version in `framework-builder.json`.
+
+Tracked for every release: wizard steps, starters, domain presets and options (added, removed, deprecated, status
+and step changes, headline versions). Artifact-level version pins, texts, constraints, licences and templates are
+described by the summaries and notes only.
+
+Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
+edit this file by hand.
+
+## 2026.12.1 - 2026-12-12
+
+First TypeScript catalog: Node.js 22/24, Playwright Test with web and API tests, schema validation, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials. _(plan 7a)_
+
+- Single-project structure only; presets and starters come in a later release.
+
+### Added
+
+- Wizard step `api`.
+- Wizard step `assertions`.
+- Wizard step `build`.
+- Wizard step `ci`.
+- Wizard step `config`.
+- Wizard step `data`.
+- Wizard step `learning`.
+- Wizard step `logging`.
+- Wizard step `quality`.
+- Wizard step `reports`.
+- Wizard step `runner`.
+- Wizard step `vcs`.
+- Wizard step `web`.
+- **Ajv** (`ajv`), step `assertions`: 8.20.0.
+- **Allure Report (allure-playwright)** (`allure-playwright`), step `reports`: 3.16.0.
+- **Axios** (`axios`), step `api`: 1.22.0.
+- **Azure Pipelines** (`azure-pipelines`), step `ci`: n/a.
+- **Azure DevOps Repos** (`azure-repos`), step `vcs`: n/a.
+- **Bitbucket Cloud** (`bitbucket`), step `vcs`: n/a.
+- **Bitbucket Pipelines** (`bitbucket-pipelines`), step `ci`: n/a.
+- **CircleCI** (`circleci`), step `ci`: n/a.
+- **dotenv** (`dotenv`), step `config`: 18.0.10.
+- **ESLint + typescript-eslint** (`eslint`), step `quality`: 10.16.0.
+- **Faker (@faker-js/faker)** (`faker`), step `data`: 10.6.0.
+- **GitHub** (`github`), step `vcs`: n/a.
+- **GitHub Actions** (`github-actions`), step `ci`: n/a.
+- **GitLab** (`gitlab`), step `vcs`: n/a.
+- **GitLab CI/CD** (`gitlab-ci`), step `ci`: n/a.
+- **Jenkins (declarative pipeline)** (`jenkins`), step `ci`: 2.580.3.
+- **Monocart Reporter** (`monocart-reporter`), step `reports`: 2.15.1.
+- **Node.js 22 LTS** (`node-22`), step `build`: 22.
+- **Node.js 24 LTS** (`node-24`), step `build`: 24.
+- **pino** (`pino`), step `logging`: 10.4.0.
+- **Playwright APIRequestContext** (`playwright-request`), step `api`: 1.65.2.
+- **Playwright Test** (`playwright-test`), step `runner`: 1.65.2.
+- **Playwright browser tests** (`playwright-web`), step `web`: 1.65.2.
+- **Prettier** (`prettier`), step `quality`: 3.10.2.
+- **TeamCity (Kotlin DSL)** (`teamcity`), step `ci`: 2026.03.
+- **Tutorial in English** (`tutorial-en`), step `learning`: n/a.
+- **Tutorial in Ukrainian** (`tutorial-uk`), step `learning`: n/a.
+- **Zod** (`zod`), step `assertions`: 4.6.7.

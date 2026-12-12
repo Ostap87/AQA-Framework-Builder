@@ -1,0 +1,42 @@
+id: prettier
+step: quality
+name: Prettier
+summary:
+  en: >-
+    Prettier 3.10.2 formats the code with a .prettierrc.json and a .prettierignore; npm run format rewrites the files
+    and npm run format:check fails when a file is not formatted.
+  uk: >-
+    Prettier 3.10.2 форматує код за .prettierrc.json і .prettierignore; npm run format переписує файли, а npm run
+    format:check падає, коли файл не відформатовано.
+details:
+  en: >-
+    Why chosen: an opinionated formatter with few settings, so the team stops discussing style in reviews; editors
+    can run it on save. It works with ESLint, whose recommended rules do not check formatting. MIT. When not: your
+    team formats with another tool or with the editor's built-in formatter.
+  uk: >-
+    Чому обирають: форматер із чіткими правилами й малою кількістю налаштувань, тож команда перестає обговорювати стиль
+    на рев'ю; редактори можуть запускати його під час збереження. Працює разом з ESLint, рекомендовані правила якого
+    не перевіряють форматування. MIT. Коли не підходить: команда форматує іншим інструментом чи вбудованим форматером
+    редактора.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 3.10.2
+    artifacts: []
+    packages:
+      - name: prettier
+        version: 3.10.2
+        dev: true
+# templates: [prettier] - added together with the template folder (plan 7a Task 4); fb validate rejects a template
+# folder that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/prettier
+  - https://prettier.io/docs/
+docsUrl: https://prettier.io/docs/

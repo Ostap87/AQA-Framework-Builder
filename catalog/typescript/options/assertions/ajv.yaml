@@ -1,0 +1,40 @@
+id: ajv
+step: assertions
+name: Ajv
+summary:
+  en: >-
+    Ajv 8.20.0 validates API responses against JSON Schema files: a schema file for the demo response and a helper
+    that fails the test with Ajv's list of errors.
+  uk: >-
+    Ajv 8.20.0 перевіряє API-відповіді за файлами JSON Schema: файл схеми для демо-відповіді і помічник, що завалює
+    тест зі списком помилок Ajv.
+details:
+  en: >-
+    Why chosen: JSON Schema is a language-neutral standard, so the same schema files can come from the API team or
+    an OpenAPI document and be shared with tests in other languages. When not: you write the schemas yourself and want
+    TypeScript types from them; pick Zod (both may be selected). MIT.
+  uk: >-
+    Чому обирають: JSON Schema — стандарт, незалежний від мови, тож ті самі файли схем можуть надходити від команди API
+    чи з документа OpenAPI і використовуватися тестами іншими мовами. Коли не підходить: ви пишете схеми самі й хочете
+    отримувати з них TypeScript-типи; оберіть Zod (можна обрати обидва). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 8.20.0
+    artifacts: []
+    packages:
+      - name: ajv
+        version: 8.20.0
+# templates: [ajv] - added together with the template folder (plan 7a Task 4); fb validate rejects a template folder
+# that does not exist.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/ajv
+  - https://ajv.js.org/
+docsUrl: https://ajv.js.org/

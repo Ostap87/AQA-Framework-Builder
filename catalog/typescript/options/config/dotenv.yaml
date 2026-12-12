@@ -1,0 +1,41 @@
+id: dotenv
+step: config
+name: dotenv
+summary:
+  en: >-
+    dotenv 18.0.10 loads .env.<env> (ENV picks it, default dev) before the tests start, so local settings and secrets
+    need not be exported into the shell. Selected by default.
+  uk: >-
+    dotenv 18.0.10 завантажує .env.<env> (його обирає ENV, за замовчуванням dev) перед стартом тестів, тож локальні
+    налаштування та секрети не потрібно експортувати в оболонку. Обрано за замовчуванням.
+details:
+  en: >-
+    Why chosen: one file per environment keeps the base URL and other settings next to the code, .env.example lists
+    the keys, and a variable already set in the shell or by the CI wins over the file. When not: every value comes
+    from CI variables or a secret store; without dotenv the configuration module reads process.env only. BSD-2-Clause.
+  uk: >-
+    Чому обирають: окремий файл для кожного середовища тримає базову URL-адресу та інші налаштування поруч із кодом,
+    .env.example перелічує ключі, а змінна, уже задана в оболонці чи в CI, має перевагу над файлом. Коли не
+    підходить: усі значення надходять зі змінних CI чи сховища секретів; без dotenv модуль конфігурації читає лише
+    process.env. BSD-2-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+default: true
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 18.0.10
+    artifacts: []
+    packages:
+      - name: dotenv
+        version: 18.0.10
+# No template folder of its own: loading .env.<env> is part of templates/typescript/core (has.dotenv).
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/dotenv
+  - https://github.com/motdotla/dotenv
+docsUrl: https://github.com/motdotla/dotenv
