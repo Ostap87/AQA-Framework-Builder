@@ -23,7 +23,7 @@ combo (apart from the `catalogVersion` string).
 - **Generator:** README, ADRs, TUTORIAL.md, caveats and domain notes read the display view; build files, sources and
   version properties read the resolved project as before.
 - **App:** cards, Compare table, step headings, Summary, issue list and domain panel read the display catalog;
-  evaluation, validation and the ZIP read the catalog. The structure and module hints no longer say "POM".
+  evaluation, validation and the ZIP read the catalog. The structure and module hints no longer say "Maven module".
 - **Catalog data:** `textsWith.gradle` for every option and step the research inventory lists, en + uk.
 
 **Tech Stack:** TypeScript (engine, generator, app), JSON Schema, YAML catalog, Vitest, Playwright e2e, harness.
@@ -43,13 +43,13 @@ combo (apart from the `catalogVersion` string).
 
 ## Tasks
 
-- [ ] Task 1: research note (rendering places, inventory, design options).
-- [ ] Task 2: schema + types + validation of `textsWith` and the token, with unit tests.
-- [ ] Task 3: engine `applyTexts` / `displayProject`, with unit tests.
-- [ ] Task 4: generator display view (README, ADR, TUTORIAL, caveats), with unit tests.
-- [ ] Task 5: app display catalog (cards, compare, summary, step view), build-tool-neutral hints, unit + e2e tests.
-- [ ] Task 6: guard test: no Maven-only term in any text a Gradle selection shows.
-- [ ] Task 7: catalog overrides (`textsWith.gradle`) en + uk; catalog version 2026.12.26 and changelog entry.
+- [x] Task 1: research note (rendering places, inventory, design options).
+- [x] Task 2: schema + types + validation of `textsWith` and the token, with unit tests.
+- [x] Task 3: engine `applyTexts` / `displayProject`, with unit tests.
+- [x] Task 4: generator display view (README, ADR, TUTORIAL, caveats), with unit tests.
+- [x] Task 5: app display catalog (cards, compare, summary, step view), build-tool-neutral hints, unit + e2e tests.
+- [x] Task 6: guard test: no Maven-only term in any text a Gradle selection shows.
+- [x] Task 7: catalog overrides (`textsWith.gradle`) en + uk; catalog version 2026.12.26 and changelog entry.
 - [ ] Task 8: verification (before/after generation of all combos, `npm test`, typecheck, catalog validation, e2e,
   harness of the `gradle-*` combos).
 - [ ] Task 9: docs (decisions, improvements, roadmap, CONTRIBUTING en/uk) and PR.
