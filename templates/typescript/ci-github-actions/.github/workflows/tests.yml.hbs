@@ -1,0 +1,87 @@
+# Runs the Playwright tests on Node.js {{runtimeVersion}} (.nvmrc):
+# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - nightly at 02:00 UTC: the full suite (npm test)
+# - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
+name: tests
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment (ENV)
+        type: choice
+        options:
+{{#each project.environments}}
+          - {{this}}
+{{/each}}
+        default: {{defaultEnv}}
+      suite:
+        description: 'Test suite: smoke (npm run test:smoke) or full (npm test)'
+        type: choice
+        options:
+          - smoke
+          - full
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+      SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The npm download cache is keyed on package.json, so it also works before package-lock.json is committed.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Install the dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Install Playwright's Chromium and its system libraries
+        run: npx playwright install --with-deps chromium
+
+      - name: Type check
+        if: github.event_name != 'schedule'
+        run: npm run typecheck
+{{#if has.eslint}}
+
+      - name: Lint
+        if: github.event_name != 'schedule'
+        run: npm run lint
+{{/if}}
+{{#if has.prettier}}
+
+      - name: Check the formatting
+        if: github.event_name != 'schedule'
+        run: npm run format:check
+{{/if}}
+
+      - name: Run the $\{{ env.SUITE }} suite
+        run: if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: |
+            playwright-report/
+            test-results/
+{{#if has.allurePlaywright}}
+            allure-results/
+{{/if}}
+{{#if has.monocartReporter}}
+            monocart-report/
+{{/if}}
+          if-no-files-found: ignore

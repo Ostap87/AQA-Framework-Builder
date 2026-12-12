@@ -3,14 +3,15 @@ step: ci
 name: TeamCity (Kotlin DSL)
 summary:
   en: >-
-    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL): Node.js from .nvmrc, npm ci when package-lock.json
-    is committed (npm install otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and
-    npm run test:smoke, plus npm run lint when ESLint is chosen. Reports are kept as build artifacts.
+    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL): Node.js from .nvmrc, npm ci when
+    package-lock.json is committed (npm install otherwise), Playwright's Chromium (the agent needs its system
+    libraries, installed once), then npm run typecheck and npm run test:smoke, plus npm run lint when ESLint is
+    chosen. Reports are kept as build artifacts.
   uk: >-
     Налаштування проєкту TeamCity у .teamcity/settings.kts (Kotlin DSL): Node.js з .nvmrc, npm ci, якщо
-    package-lock.json закомічено (інакше npm install), Chromium від Playwright з його системними залежностями, далі npm
-    run typecheck і npm run test:smoke, а також npm run lint, якщо обрано ESLint. Звіти зберігаються як артефакти
-    збірки.
+    package-lock.json закомічено (інакше npm install), Chromium від Playwright (системні бібліотеки для нього агенту
+    встановлюють один раз), далі npm run typecheck і npm run test:smoke, а також npm run lint, якщо обрано ESLint.
+    Звіти зберігаються як артефакти збірки.
 details:
   en: >-
     Why chosen: your company runs TeamCity, which works with every code host; the build configuration is versioned with
@@ -37,8 +38,7 @@ versions:
   - label: current
     version: "2026.03"
     artifacts: []
-# templates: [ci-teamcity] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
-# folder that does not exist.
+templates: [ci-teamcity]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://www.jetbrains.com/help/teamcity/kotlin-dsl.html

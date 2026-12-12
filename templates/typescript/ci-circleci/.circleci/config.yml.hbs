@@ -1,0 +1,104 @@
+# CircleCI configuration for {{project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
+# - every push: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+version: 2.1
+
+parameters:
+  suite:
+    type: enum
+    enum: [smoke, full]
+    default: smoke
+  env:
+    type: enum
+    enum: [{{#each project.environments}}{{#unless @first}}, {{/unless}}{{this}}{{/each}}]
+    default: {{defaultEnv}}
+  nightly:
+    type: boolean
+    default: false
+
+executors:
+  node:
+    docker:
+      - image: node:{{runtimeVersion}}
+
+commands:
+  install:
+    description: Install the npm dependencies (npm ci once package-lock.json is committed)
+    steps:
+      - checkout
+      - run:
+          name: Install the dependencies
+          command: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+jobs:
+  checks:
+    executor: node
+    steps:
+      - install
+      - run:
+          name: Type check
+          command: npm run typecheck
+{{#if has.eslint}}
+      - run:
+          name: Lint
+          command: npm run lint
+{{/if}}
+{{#if has.prettier}}
+      - run:
+          name: Check the formatting
+          command: npm run format:check
+{{/if}}
+
+  tests:
+    executor: node
+    parameters:
+      suite:
+        type: string
+      env:
+        type: string
+    environment:
+      ENV: << parameters.env >>
+    steps:
+      - install
+      # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+      - run:
+          name: Install Playwright's Chromium and its system libraries
+          command: npx playwright install --with-deps chromium
+      - run:
+          name: Run the << parameters.suite >> suite
+          command: if [ "<< parameters.suite >>" = full ]; then npm test; else npm run test:smoke; fi
+      - store_test_results:
+          path: test-results/junit.xml
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+{{#if has.allurePlaywright}}
+      - store_artifacts:
+          path: allure-results
+          destination: allure-results
+{{/if}}
+{{#if has.monocartReporter}}
+      - store_artifacts:
+          path: monocart-report
+          destination: monocart-report
+{{/if}}
+
+workflows:
+  tests:
+    when:
+      not: << pipeline.parameters.nightly >>
+    jobs:
+      - checks
+      - tests:
+          suite: << pipeline.parameters.suite >>
+          env: << pipeline.parameters.env >>
+  nightly-full:
+    when: << pipeline.parameters.nightly >>
+    jobs:
+      - tests:
+          suite: full
+          env: {{defaultEnv}}

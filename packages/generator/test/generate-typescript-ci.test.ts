@@ -1,0 +1,112 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { resolve } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+
+// Plan 7a, Task 5: the seven TypeScript CI templates.
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'typescript'));
+const META = { generatorVersion: '0.1.0' };
+
+let catalog: Catalog;
+let defaults: Selection;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'typescript'));
+  defaults = readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection;
+});
+
+const withChoices = (choices: Record<string, string[]>): Selection => ({
+  ...defaults,
+  choices: { ...defaults.choices, ...choices },
+});
+const gen = (selection: Selection): FileTree => generate(resolve(catalog, selection), TEMPLATES, META);
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const paths = (tree: FileTree): string[] => [...tree.keys()];
+
+/** The CI files per option and whether they are YAML. */
+const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
+  'github-actions': { file: '.github/workflows/tests.yml', yaml: true, vcs: 'github' },
+  'gitlab-ci': { file: '.gitlab-ci.yml', yaml: true, vcs: 'gitlab' },
+  jenkins: { file: 'Jenkinsfile', yaml: false, vcs: 'github' },
+  'azure-pipelines': { file: 'azure-pipelines.yml', yaml: true, vcs: 'azure-repos' },
+  circleci: { file: '.circleci/config.yml', yaml: true, vcs: 'github' },
+  teamcity: { file: '.teamcity/settings.kts', yaml: false, vcs: 'github' },
+  'bitbucket-pipelines': { file: 'bitbucket-pipelines.yml', yaml: true, vcs: 'bitbucket' },
+};
+
+describe('TypeScript CI templates (plan 7a Task 5)', () => {
+  const ciProject = (ci: string, extra: Record<string, string[]> = {}): FileTree =>
+    gen(withChoices({ vcs: [CI_FILES[ci]!.vcs], ci: [ci], ...extra }));
+
+  it('each CI option writes its file only; YAML parses; smoke, typecheck and the npm install rule are there', () => {
+    for (const [ci, { file, yaml }] of Object.entries(CI_FILES)) {
+      const tree = ciProject(ci);
+      const ciFiles = paths(tree).filter((p) => Object.values(CI_FILES).some((c) => c.file === p));
+      expect(ciFiles, ci).toEqual([file]);
+      const content = text(tree, file);
+      if (yaml) expect(() => parse(content), ci).not.toThrow();
+      expect(content, ci).toContain('npm run test:smoke');
+      expect(content, ci).toContain('npm test');
+      expect(content, ci).toContain('npm run typecheck');
+      expect(content, ci).toContain('if [ -f package-lock.json ]; then npm ci; else npm install; fi');
+      expect(content, ci).toMatch(/npx playwright install (--with-deps )?chromium/);
+      expect(content, ci).toContain('playwright-report');
+      expect(content, ci).not.toMatch(/npm run lint|format:check|allure-results|monocart-report|mvnw/);
+    }
+  });
+
+  it('uses the Node.js major of the build option', () => {
+    const node22 = { build: ['node-22'] };
+    expect(text(ciProject('github-actions', node22), '.github/workflows/tests.yml')).toContain('node-version-file: .nvmrc');
+    expect(text(ciProject('gitlab-ci', node22), '.gitlab-ci.yml')).toContain('image: node:22');
+    expect(text(ciProject('circleci', node22), '.circleci/config.yml')).toContain('- image: node:22');
+    expect(text(ciProject('bitbucket-pipelines', node22), 'bitbucket-pipelines.yml')).toContain('image: node:22');
+    expect(text(ciProject('azure-pipelines', node22), 'azure-pipelines.yml')).toContain("versionSpec: '22.x'");
+    expect(text(ciProject('jenkins', node22), 'Jenkinsfile')).toContain('>= 22 ? 0 : 1');
+    expect(text(ciProject('teamcity', node22), '.teamcity/settings.kts')).toContain('>= 22 ? 0 : 1');
+  });
+
+  it('adds lint, format check and the chosen report folders', () => {
+    const extra = { quality: ['eslint', 'prettier'], reports: ['allure-playwright', 'monocart-reporter'] };
+    for (const [ci, { file, yaml }] of Object.entries(CI_FILES)) {
+      const content = text(ciProject(ci, extra), file);
+      if (yaml) expect(() => parse(content), ci).not.toThrow();
+      for (const part of ['npm run lint', 'npm run format:check', 'allure-results', 'monocart-report']) {
+        expect(content, `${ci}: ${part}`).toContain(part);
+      }
+    }
+  });
+
+  it('the YAML pipelines keep the Java triggers: pull requests, a nightly full run, manual suite and environment', () => {
+    const gha = parse(text(ciProject('github-actions'), '.github/workflows/tests.yml')) as Record<string, any>;
+    expect(Object.keys(gha['on'])).toEqual(['pull_request', 'schedule', 'workflow_dispatch']);
+    expect(gha['on'].workflow_dispatch.inputs.env.options).toEqual(['dev', 'stage']);
+    expect(gha['on'].workflow_dispatch.inputs.suite.options).toEqual(['smoke', 'full']);
+    const gitlab = parse(text(ciProject('gitlab-ci'), '.gitlab-ci.yml')) as Record<string, any>;
+    expect(gitlab['variables'].ENV.options).toEqual(['dev', 'stage']);
+    expect(gitlab['tests'].artifacts.reports.junit).toEqual(['test-results/junit.xml']);
+    const azure = parse(text(ciProject('azure-pipelines'), 'azure-pipelines.yml')) as Record<string, any>;
+    expect(azure['schedules'][0].cron).toBe('0 2 * * *');
+    const circle = parse(text(ciProject('circleci'), '.circleci/config.yml')) as Record<string, any>;
+    expect(Object.keys(circle['workflows'])).toEqual(['tests', 'nightly-full']);
+    const bitbucket = parse(text(ciProject('bitbucket-pipelines'), 'bitbucket-pipelines.yml')) as Record<string, any>;
+    expect(Object.keys(bitbucket['pipelines'].custom)).toEqual(['run-tests', 'nightly-full']);
+  });
+
+  it('Jenkinsfile and TeamCity settings (snapshot)', () => {
+    const extra = { quality: ['eslint', 'prettier'], reports: ['allure-playwright'] };
+    expect(text(ciProject('jenkins', extra), 'Jenkinsfile')).toMatchSnapshot();
+    expect(text(ciProject('teamcity', extra), '.teamcity/settings.kts')).toMatchSnapshot();
+  });
+});

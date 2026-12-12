@@ -1,0 +1,207 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`TypeScript CI templates (plan 7a Task 5) > Jenkinsfile and TeamCity settings (snapshot) 1`] = `
+"// Jenkins declarative pipeline for TS Defaults Node24 Single (Linux agents).
+// - every build of a branch or pull request (Multibranch Pipeline): type check, lint, format check and the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite (npm test)
+// - "Build with Parameters": the chosen suite against the chosen environment
+// The agent needs Node.js 24 or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
+// Chromium: run \`sudo npx playwright install-deps chromium\` on the agent once. The build downloads Chromium itself.
+// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (npm run test:smoke) or full (npm test)')
+    choice(name: 'ENV', choices: ['dev', 'stage'], description: 'Environment (ENV)')
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        script {
+          // The nightly timer build runs the full suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
+          env.ENV = params.ENV ?: 'dev'
+        }
+        sh 'node -e "process.exit(Number(process.versions.node.split(\\'.\\')[0]) >= 24 ? 0 : 1)" || { echo "Node.js 24 or newer is required, found $(node -v)"; exit 1; }'
+        sh 'if [ -f package-lock.json ]; then npm ci; else npm install; fi'
+        sh 'npx playwright install chromium'
+      }
+    }
+
+    stage('Checks') {
+      // Type check, lint and format check; skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh 'npm run typecheck'
+        sh 'npm run lint'
+        sh 'npm run format:check'
+      }
+    }
+
+    stage('Tests') {
+      steps {
+        sh 'if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi'
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: 'playwright-report/**, test-results/**, allure-results/**', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}
+"
+`;
+
+exports[`TypeScript CI templates (plan 7a Task 5) > Jenkinsfile and TeamCity settings (snapshot) 2`] = `
+"// TeamCity settings for TS Defaults Node24 Single (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
+// Linux agents with Node.js 24 or newer on the PATH (the major of .nvmrc) run npm. They also need the Linux libraries
+// of Playwright's Chromium: run \`sudo npx playwright install-deps chromium\` on the agents once.
+// - Tests: every commit (VCS trigger): type check, lint, format check and the smoke suite by default; "Run..." chooses the
+//   suite and the environment
+// - Nightly full run: every night at 02:00 (server time), the full suite (npm test)
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
+import jetbrains.buildServer.configs.kotlin.triggers.schedule
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+version = "2026.03"
+
+project {
+    buildType(Tests)
+    buildType(NightlyFull)
+}
+
+// Shared by both build types (an object: build types may not read script values).
+object Npm {
+    // Checks the Node.js major, then installs the dependencies (npm ci once package-lock.json is committed) and Chromium.
+    const val INSTALL = """
+        node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 24 ? 0 : 1)" || { echo "Node.js 24 or newer is required, found:"; node -v; exit 1; }
+        if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        npx playwright install chromium
+    """
+
+    const val REPORTS = """
+        +:playwright-report/** => playwright-report.zip
+        +:test-results/** => test-results.zip
+        +:allure-results/** => allure-results.zip
+    """
+}
+
+object Tests : BuildType({
+    name = "Tests"
+    description = "Type check, lint, format check and the chosen suite against the chosen environment"
+    artifactRules = Npm.REPORTS.trimIndent()
+
+    params {
+        select("env.SUITE", "smoke", label = "Test suite: smoke (npm run test:smoke) or full (npm test)", options = listOf("smoke", "full"))
+        select(
+            "env.ENV", "dev", label = "Environment (ENV)",
+            options = listOf("dev", "stage"),
+        )
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Npm.INSTALL.trimIndent()
+        }
+        script {
+            name = "Checks"
+            scriptContent = """
+                npm run typecheck
+                npm run lint
+                npm run format:check
+            """.trimIndent()
+        }
+        script {
+            name = "Run the tests"
+            scriptContent = """
+                if [ "%env.SUITE%" = full ]; then npm test; else npm run test:smoke; fi
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+
+object NightlyFull : BuildType({
+    name = "Nightly full run"
+    description = "The full suite (npm test) against dev, every night"
+    artifactRules = Npm.REPORTS.trimIndent()
+
+    params {
+        param("env.ENV", "dev")
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Npm.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the full suite"
+            scriptContent = "npm test"
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 2
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+"
+`;

@@ -1,0 +1,74 @@
+# GitLab CI/CD pipeline for {{project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
+# - merge requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (npm test)
+# - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+variables:
+  SUITE:
+    value: smoke
+    options:
+      - smoke
+      - full
+    description: 'Test suite: smoke (npm run test:smoke) or full (npm test); scheduled pipelines always run full'
+  ENV:
+    value: {{defaultEnv}}
+    options:
+{{#each project.environments}}
+      - {{this}}
+{{/each}}
+    description: Environment (ENV)
+  # The npm download cache lives in the project directory, so GitLab can cache it.
+  npm_config_cache: $CI_PROJECT_DIR/.npm
+
+default:
+  image: node:{{runtimeVersion}}
+  cache:
+    key:
+      files:
+        - package.json
+    paths:
+      - .npm/
+  before_script:
+    - if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+# Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}} run on merge requests and manual pipelines, not on schedules.
+checks:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+  script:
+    - npm run typecheck
+{{#if has.eslint}}
+    - npm run lint
+{{/if}}
+{{#if has.prettier}}
+    - npm run format:check
+{{/if}}
+
+tests:
+  stage: test
+  script:
+    - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=full; fi
+    # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+    - npx playwright install --with-deps chromium
+    - if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi
+  artifacts:
+    when: always
+    expire_in: 14 days
+    reports:
+      junit:
+        - test-results/junit.xml
+    paths:
+      - playwright-report/
+      - test-results/
+{{#if has.allurePlaywright}}
+      - allure-results/
+{{/if}}
+{{#if has.monocartReporter}}
+      - monocart-report/
+{{/if}}

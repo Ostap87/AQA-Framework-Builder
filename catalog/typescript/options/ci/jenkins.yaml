@@ -3,13 +3,13 @@ step: ci
 name: Jenkins (declarative pipeline)
 summary:
   en: >-
-    A declarative Jenkinsfile for a Linux agent: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm
-    install otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run
-    test:smoke, plus npm run lint when ESLint is chosen. Reports are archived.
+    A declarative Jenkinsfile for a Linux agent: Node.js from .nvmrc, npm ci when package-lock.json is committed
+    (npm install otherwise), Playwright's Chromium (the agent needs its system libraries, installed once), then npm
+    run typecheck and npm run test:smoke, plus npm run lint when ESLint is chosen. Reports are archived.
   uk: >-
-    Декларативний Jenkinsfile для Linux-агента: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm
-    install), Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а
-    також npm run lint, якщо обрано ESLint. Звіти архівуються.
+    Декларативний Jenkinsfile для Linux-агента: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше
+    npm install), Chromium від Playwright (системні бібліотеки для нього агенту встановлюють один раз), далі npm run
+    typecheck і npm run test:smoke, а також npm run lint, якщо обрано ESLint. Звіти архівуються.
 details:
   en: >-
     Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The agent
@@ -38,8 +38,7 @@ versions:
   - label: current
     version: 2.580.3
     artifacts: []
-# templates: [ci-jenkins] - added together with the template folder (plan 7a Task 5); fb validate rejects a template
-# folder that does not exist.
+templates: [ci-jenkins]
 verifiedAt: "2026-12-12"
 sourceUrls:
   - https://updates.jenkins.io/stable/latestCore.txt

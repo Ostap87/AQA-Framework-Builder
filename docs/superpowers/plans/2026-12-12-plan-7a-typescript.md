@@ -8,9 +8,11 @@
 > byte-identity re-proven on 192 combos; ts-defaults-node24-single passes 4 smoke / 7 full tests and `tsc --noEmit`
 > with `PW_CHANNEL=msedge`), Task 4 (option templates: axios, zod, ajv, faker, pino, allure-playwright, eslint,
 > prettier, vcs-*, tutorial-en/uk; monocart-reporter has no folder, it is wired in core; TUTORIAL.md gets a `learn`
-> context; `{{js}}` helper for Prettier-style string literals). Next: Task 5 (seven CI templates).
-> State: the CI options still carry their planned template folder as a `# templates: [...]` comment (fb validate
-> rejects a missing folder): uncomment it when the folder exists. Until Task 6 the harness would
+> context; `{{js}}` helper for Prettier-style string literals), Task 5 (seven CI templates: node:<major> image /
+> setup-node / NodeTool, `npx playwright install --with-deps chromium`, Jenkins/TeamCity without --with-deps; suites
+> smoke/full; junit reporter when a CI is chosen). Real runs: every ts-* combo passes smoke 4 / full 7 (node22-axios-zod:
+> 5 / 9), tsc, lint and format:check where chosen. Next: Task 6 (harness; use the npm scripts, which carry
+> --pass-with-no-tests). Until Task 6 the harness would
 > run `ts-*` combos as Java (`generate-all.mjs` already generates them); `pom-keys` and `zip-parity` tests skip non-Java
 > combos.
 
@@ -196,7 +198,7 @@ template's `has.*` blocks).
 `templates/typescript/ci-*`: GitHub Actions, GitLab CI, Jenkins, Azure Pipelines, CircleCI, TeamCity (Kotlin DSL),
 Bitbucket Pipelines: setup Node (`.nvmrc` major), `npm ci` or `npm install` (R-T7), `npx playwright install --with-deps
 chromium`, `npm run test:smoke`, lint/typecheck when chosen, publish the HTML/Allure/Monocart report as artifact.
-- [ ] YAML parse tests; Jenkinsfile/TeamCity snapshot tests. [ ] Commit `Plan 7a: TypeScript CI`.
+- [x] YAML parse tests; Jenkinsfile/TeamCity snapshot tests. [x] Commit `Plan 7a: TypeScript CI`.
 
 ### Task 6: Harness for TypeScript combos
 

@@ -1,0 +1,73 @@
+# Bitbucket Pipelines for {{project.name}}; the steps run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
+# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
+# - custom pipeline "nightly-full": the full suite (npm test); schedule it in Pipelines > Schedules (for example daily)
+image: node:{{runtimeVersion}}
+
+definitions:
+  steps:
+    - step: &checks
+        name: Checks
+        caches:
+          - node
+        script:
+          - if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          - npm run typecheck
+{{#if has.eslint}}
+          - npm run lint
+{{/if}}
+{{#if has.prettier}}
+          - npm run format:check
+{{/if}}
+    - step: &tests
+        name: Tests
+        caches:
+          - node
+        script:
+          - if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+          - npx playwright install --with-deps chromium
+          # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
+          - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
+          - if [ "${SUITE:-smoke}" = full ]; then npm test; else npm run test:smoke; fi
+        # Bitbucket shows the JUnit results of test-results/junit.xml (it reads test-results/**/*.xml by itself).
+        artifacts:
+          - playwright-report/**
+          - test-results/**
+{{#if has.allurePlaywright}}
+          - allure-results/**
+{{/if}}
+{{#if has.monocartReporter}}
+          - monocart-report/**
+{{/if}}
+
+pipelines:
+  pull-requests:
+    '**':
+      - parallel:
+          - step: *checks
+          - step: *tests
+  custom:
+    run-tests:
+      - variables:
+          - name: SUITE
+            default: smoke
+            allowed-values:
+              - smoke
+              - full
+          - name: ENV
+            default: {{defaultEnv}}
+            allowed-values:
+{{#each project.environments}}
+              - {{this}}
+{{/each}}
+      - step: *tests
+    nightly-full:
+      - step:
+          <<: *tests
+          name: Nightly full run
+          script:
+            - if [ -f package-lock.json ]; then npm ci; else npm install; fi
+            - npx playwright install --with-deps chromium
+            - export ENV={{defaultEnv}}
+            - npm test

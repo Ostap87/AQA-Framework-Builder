@@ -187,6 +187,7 @@ describe('generateTypeScript (plan 7a)', () => {
       'tsconfig.json',
       '.github/CODEOWNERS',
       '.github/pull_request_template.md',
+      '.github/workflows/tests.yml',
     ]);
     expect(tree.get('init-git.sh')?.mode).toBe(0o755);
     expect(tree.get('README.md')?.mode).toBeUndefined();
