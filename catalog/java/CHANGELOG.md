@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.24 - 2026-12-12
+
+Gradle builds now support Serenity BDD, Gatling, OWASP Dependency-Check, gRPC, Protobuf, Avro, SonarQube, Xray and the re-run of failed tests (Gradle test-retry plugin). _(plan 6b)_
+
+- Maven builds are unchanged; the options use the Gradle plugins of the same tools, checked by the freshness bot on the Gradle Plugin Portal.
+
 ## 2026.12.23 - 2026-12-11
 
 Build tool step: Gradle 9.9.4 with the Kotlin DSL as an alternative to Maven; options Gradle does not support yet conflict with it. _(plan 6a)_

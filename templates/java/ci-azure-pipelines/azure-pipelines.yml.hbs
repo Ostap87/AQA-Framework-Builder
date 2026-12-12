@@ -373,7 +373,7 @@ jobs:
             **/target/gatling/**
             **/target/zap/**
             **/target/surefire-reports/**
-            target/dependency-check-report.*
+            target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.*
           TargetFolder: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
 
       - task: PublishPipelineArtifact@1

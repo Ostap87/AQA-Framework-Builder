@@ -9,3 +9,13 @@
 {{#if has.zap}}
 // -Psecurity runs only the tests tagged "security" (the ZAP scan, skipped without Docker).
 {{/if}}
+{{#if has.gatling}}
+// -Pperf runs the Gatling simulations (the gatlingRun task) instead of the tests.
+if (project.hasProperty("perf")) enabled = false
+{{/if}}
+{{#if has.securityChecks}}
+{{#unless has.zap}}
+// -Psecurity runs the OWASP Dependency-Check analysis instead of the tests.
+if (project.hasProperty("security")) enabled = false
+{{/unless}}
+{{/if}}

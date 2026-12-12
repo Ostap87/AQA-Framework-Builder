@@ -5,3 +5,9 @@ configure<CheckstyleExtension> {
     configFile = rootProject.file("config/checkstyle/checkstyle.xml")
     maxWarnings = 0
 }
+{{#if has.generatedCode}}
+// The classes generated from the Protobuf and Avro schemas (in target/) are not checked either.
+tasks.withType<Checkstyle>().configureEach {
+    exclude { it.file.startsWith(layout.buildDirectory.get().asFile) }
+}
+{{/if}}

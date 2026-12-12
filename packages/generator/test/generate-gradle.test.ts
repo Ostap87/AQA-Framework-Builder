@@ -164,9 +164,43 @@ describe('generate with Gradle', () => {
     }
   });
 
-  it('disables the options Gradle does not support yet', () => {
+  it('builds every option of the catalog with Gradle', () => {
+    for (const option of catalog.options) {
+      const conflicts = (option.constraints ?? []).filter((c) => c.type === 'conflictsWith').flatMap((c) => c.options);
+      expect(conflicts, option.id).not.toContain('gradle');
+    }
     const issues = validateSelection(catalog, selectionOf({ nonfunctional: ['gatling'] }));
-    const disabled = issues.find((issue) => issue.code === 'SELECTED_DISABLED' && issue.optionId === 'gatling');
-    expect(disabled?.fixStep).toBe('buildtool');
+    expect(issues.filter((issue) => issue.code === 'SELECTED_DISABLED')).toEqual([]);
+  });
+
+  it('applies a plugin to the root project, to every module or to the tests modules of its option', () => {
+    const tree = treeOf(
+      { protocols: ['grpc-java', 'protobuf-java'], quality: ['sonar', 'spotless'], ci: ['github-actions'] },
+      'multi',
+    );
+    const root = text(tree, 'build.gradle.kts');
+    expect(root).toMatch(/^ {4}alias\(libs\.plugins\.sonarqube\)$/m);
+    expect(root).toMatch(/^ {4}alias\(libs\.plugins\.protobuf\) apply false$/m);
+    expect(root).toMatch(/^ {4}alias\(libs\.plugins\.spotless\) apply false$/m);
+    expect(root).toContain('apply(plugin = "com.diffplug.spotless")');
+    expect(root).not.toContain('apply(plugin = "org.sonarqube")');
+    expect(root).not.toContain('apply(plugin = "com.google.protobuf")');
+    expect(text(tree, 'tests/protocols-tests/build.gradle.kts')).toMatch(/^ {4}alias\(libs\.plugins\.protobuf\)$/m);
+    for (const path of ['tests/api-tests/build.gradle.kts', 'framework/framework-protocols/build.gradle.kts']) {
+      expect(text(tree, path), path).not.toContain('libs.plugins.protobuf');
+    }
+  });
+
+  it('puts root project code after the plugins and build tools on the build script classpath', () => {
+    const build = text(treeOf({ protocols: ['avro'] }), 'build.gradle.kts');
+    expect(build).toMatch(/^buildscript \{\n {4}repositories \{\n {8}mavenCentral\(\)\n {4}\}\n {4}dependencies \{\n(?: {8}\/\/.*\n)* {8}classpath\("org\.apache\.avro:avro-compiler:[^"]+"\)\n {4}\}\n\}\n\nplugins \{/);
+    const security = text(treeOf({ nonfunctional: ['dependency-check'] }, 'multi'), 'build.gradle.kts');
+    expect(security.indexOf('dependencyCheck {')).toBeGreaterThan(security.indexOf('subprojects {'));
+    expect(security).toMatch(/^ {4}alias\(libs\.plugins\.dependencycheck\)$/m);
+  });
+
+  it('translates the Sonar and Serenity goals to their Gradle tasks', () => {
+    expect(gradleCommands('./mvnw -B verify sonar:sonar -DskipTests')).toBe('./gradlew check sonar -x test');
+    expect(gradleCommands('./mvnw serenity:aggregate')).toBe('./gradlew aggregate');
   });
 });

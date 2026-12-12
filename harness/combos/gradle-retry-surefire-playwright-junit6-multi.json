@@ -1,0 +1,59 @@
+{
+  "project": {
+    "name": "Gradle Retry Surefire Playwright Junit6 Multi",
+    "artifactId": "gradle-retry-surefire-playwright-junit6-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.retrysurefire",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Surefire re-run with Playwright on JUnit 6 in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit6"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [
+      "surefire-rerun"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 69,
+    "smokeTestsMax": 69,
+    "fullRunExceedsSmoke": true
+  }
+}

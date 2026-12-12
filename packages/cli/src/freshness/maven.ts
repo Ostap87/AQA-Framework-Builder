@@ -23,6 +23,8 @@ export interface Relocation {
 export interface HttpMavenClientOptions {
   fetch?: typeof fetch;
   baseUrl?: string;
+  /** Repository of the Gradle plugin markers (default: the Gradle Plugin Portal). */
+  pluginPortalUrl?: string;
   concurrency?: number;
   retries?: number;
   /** Wait before retry `n` (1-based); tests pass 0. */
@@ -30,9 +32,16 @@ export interface HttpMavenClientOptions {
 }
 
 export const MAVEN_CENTRAL = 'https://repo1.maven.org/maven2';
+/** The Maven repository of the Gradle Plugin Portal, which holds the plugin markers (`<id>:<id>.gradle.plugin`). */
+export const GRADLE_PLUGIN_PORTAL = 'https://plugins.gradle.org/m2';
 
 export function artifactUrl(baseUrl: string, groupId: string, artifactId: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${groupId.split('.').join('/')}/${artifactId}`;
+}
+
+/** Whether a coordinate is a Gradle plugin marker, read from the Gradle Plugin Portal instead of Maven Central. */
+export function isPluginMarker(artifactId: string): boolean {
+  return artifactId.endsWith('.gradle.plugin');
 }
 
 /** The versions of `<versioning><versions>` in document order. */
@@ -88,6 +97,9 @@ function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T>
 export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClient & PomClient {
   const doFetch = options.fetch ?? fetch;
   const baseUrl = options.baseUrl ?? MAVEN_CENTRAL;
+  const pluginPortalUrl = options.pluginPortalUrl ?? GRADLE_PLUGIN_PORTAL;
+  const urlOf = (groupId: string, artifactId: string): string =>
+    artifactUrl(isPluginMarker(artifactId) ? pluginPortalUrl : baseUrl, groupId, artifactId);
   const retries = options.retries ?? 2;
   const retryDelayMs = options.retryDelayMs ?? 1000;
   const limit = limiter(options.concurrency ?? 8);
@@ -124,15 +136,15 @@ export function httpMavenClient(options: HttpMavenClientOptions = {}): MavenClie
 
   return {
     versions(groupId, artifactId) {
-      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/maven-metadata.xml`;
+      const url = `${urlOf(groupId, artifactId)}/maven-metadata.xml`;
       return cached(url, async () => parseMetadataVersions(await (await request(url, 'GET')).text()));
     },
     releasedAt(groupId, artifactId, version) {
-      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
+      const url = `${urlOf(groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
       return cached(url, async () => httpDateToDay((await request(url, 'HEAD')).headers.get('last-modified')));
     },
     pom(groupId, artifactId, version) {
-      const url = `${artifactUrl(baseUrl, groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
+      const url = `${urlOf(groupId, artifactId)}/${version}/${artifactId}-${version}.pom`;
       return cached(`GET ${url}`, async () => {
         const response = await request(url, 'GET', true);
         return response.status === 404 ? undefined : await response.text();

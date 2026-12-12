@@ -1,11 +1,28 @@
 {{!-- With Cucumber or Serenity BDD there are no class-based examples (and no retry example, see the option's warning). In a
       multi-module project with Playwright the example lives only where PlaywrightTest is (here.playwright); `eq` is true
-      when both flags are set or both are unset. --}}
+      when both flags are set or both are unset. With Gradle the test-retry plugin runs a retry in a new test JVM, so the
+      attempts (and the evidence counts) are kept in a file under target/ instead of static fields. --}}
 {{#unless has.bdd}}
 {{#if project.includeExamples}}
 {{#if (eq has.playwright here.playwright)}}
 package {{project.basePackage}}.tests.retry;
 
+{{#if has.gradle}}
+{{#if has.playwright}}
+import {{project.basePackage}}.core.config.Config;
+import {{project.basePackage}}.tests.ui.playwright.PlaywrightTest;
+import {{project.basePackage}}.ui.playwright.pages.LoginPage;
+{{/if}}
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+{{#if has.playwright}}
+import java.util.stream.Stream;
+{{/if}}
+{{else}}
 {{#if has.playwright}}
 import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.tests.ui.playwright.PlaywrightTest;
@@ -18,6 +35,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 {{/if}}
 import java.util.concurrent.atomic.AtomicInteger;
+{{/if}}
 {{#if has.testng}}
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -29,9 +47,15 @@ import org.junit.jupiter.api.Test;
 {{/if}}
 
 /**
+{{#if has.gradle}}
+ * Shows the test retry (the Gradle test-retry plugin, configured in the root build file): the first attempt fails on purpose
+ * and the plugin runs the test again in a new test JVM, where it passes. Gradle prints the failed attempt and writes it as a
+ * {@code flakyFailure} to the XML report, so the retry stays visible; the build is green.
+{{else}}
  * Shows the Surefire re-run ({@code rerunFailingTestsCount} in the root POM): the first attempt fails on purpose and Surefire
  * runs the test again in the same JVM, where it passes. Surefire prints the test as a flake ({@code Flakes}) and writes a
  * {@code flakyFailure} to its XML report, so the retry stays visible; the build is green.
+{{/if}}
 {{#if has.playwright}}
  * Every attempt is a separate test run with its own browser context. The failed attempt leaves its own screenshot, page
  * source and trace under {@code target/}; the passing attempt checks that they are there.
@@ -41,10 +65,17 @@ import org.junit.jupiter.api.Test;
 public class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
 {{else}}
 @Tag("smoke")
-@DisplayName("Retries (Surefire re-run)")
+@DisplayName("Retries ({{#if has.gradle}}test retry{{else}}Surefire re-run{{/if}})")
 class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
 {{/if}}
 
+{{#if has.gradle}}
+    /**
+     * The attempts of this build{{#if has.playwright}} and the evidence files the test had before the first one{{/if}}: a retry runs in a new
+     * test JVM, so they are kept in a file. The build deletes it before every test run, so an earlier build does not count.
+     */
+    private static final Path STATE = Path.of("target", "retry-example.properties");
+{{else}}
     /** Counts the attempts of this JVM: Surefire runs a re-run in the same JVM, so the first call fails and the next one passes. */
     private static final AtomicInteger ATTEMPTS = new AtomicInteger();
 {{#if has.playwright}}
@@ -52,15 +83,40 @@ class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
     /** Evidence files this test had before the first attempt, so that files left by an earlier build do not count. */
     private static final Map<String, Long> EVIDENCE_BEFORE = new HashMap<>();
 {{/if}}
+{{/if}}
 
 {{#if has.testng}}
     @Test(groups = "smoke", description = "a test that fails once passes on the re-run")
-    public void failsOnceThenPasses(){{#if has.playwright}} throws IOException{{/if}} {
+    public void failsOnceThenPasses(){{#if (or has.playwright has.gradle)}} throws IOException{{/if}} {
 {{else}}
     @Test
     @DisplayName("a test that fails once passes on the re-run")
-    void failsOnceThenPasses(){{#if has.playwright}} throws IOException{{/if}} {
+    void failsOnceThenPasses(){{#if (or has.playwright has.gradle)}} throws IOException{{/if}} {
 {{/if}}
+{{#if has.gradle}}
+        Properties state = new Properties();
+        if (Files.exists(STATE)) {
+            try (Reader in = Files.newBufferedReader(STATE)) {
+                state.load(in);
+            }
+        }
+        int attempt = Integer.parseInt(state.getProperty("attempt", "0")) + 1;
+        state.setProperty("attempt", Integer.toString(attempt));
+{{#if has.playwright}}
+        if (attempt == 1) {
+            for (String kind : kinds()) {
+                state.setProperty(kind, Long.toString(countEvidence(kind)));
+            }
+        }
+{{/if}}
+        Files.createDirectories(STATE.getParent());
+        try (Writer out = Files.newBufferedWriter(STATE)) {
+            state.store(out, "RetryExampleTest attempts");
+        }
+{{#if has.playwright}}
+        new LoginPage(page).open();
+{{/if}}
+{{else}}
         int attempt = ATTEMPTS.incrementAndGet();
 {{#if has.playwright}}
         if (attempt == 1) {
@@ -69,6 +125,7 @@ class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
             }
         }
         new LoginPage(page).open();
+{{/if}}
 {{/if}}
         if (attempt == 1) {
 {{#if has.testng}}
@@ -81,7 +138,11 @@ class RetryExampleTest{{#if has.playwright}} extends PlaywrightTest{{/if}} {
 
         // The failed attempt kept its own evidence: one new file per kind, not overwritten by this attempt.
         for (String kind : kinds()) {
+{{#if has.gradle}}
+            long before = Long.parseLong(state.getProperty(kind));
+{{else}}
             long before = EVIDENCE_BEFORE.get(kind);
+{{/if}}
 {{#if has.testng}}
             Assert.assertTrue(countEvidence(kind) > before, "target/" + kind + " has no file of the failed attempt");
 {{else}}

@@ -38,18 +38,15 @@ pricing:
     uk: Безкоштовно; ключ NVD API безкоштовно видають на nvd.nist.gov, з ним база завантажується значно швидше.
 license:
   spdx: Apache-2.0
-constraints:
-  - type: conflictsWith
-    options: [gradle]
-    reason:
-      en: "The CVE check runs through dependency-check-maven; the Dependency-Check Gradle plugin is planned for plan 6b."
-      uk: "Перевірку CVE запускає dependency-check-maven; плагін Dependency-Check для Gradle заплановано в плані 6b."
-    fixStep: buildtool
 depth: wired
 module: root
 versions:
   - label: current
     version: 13.0.0
+    gradlePlugins:
+      - id: org.owasp.dependencycheck
+        version: 13.0.0
+        applyTo: root
     artifacts:
       # A build plugin only (plugin: true is a version property only); its classpath is separate from the project's.
       - groupId: org.owasp
@@ -59,6 +56,8 @@ templates:
   - nonfunctional
 verifiedAt: "2026-12-09"
 sourceUrls:
+  - https://plugins.gradle.org/m2/org/owasp/dependencycheck/org.owasp.dependencycheck.gradle.plugin/maven-metadata.xml
+  - https://dependency-check.github.io/DependencyCheck/dependency-check-gradle/
   - https://repo1.maven.org/maven2/org/owasp/dependency-check-maven/maven-metadata.xml
   - https://dependency-check.github.io/DependencyCheck/dependency-check-maven/aggregate-mojo.html
   - https://nvd.nist.gov/developers/request-an-api-key

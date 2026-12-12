@@ -1,0 +1,62 @@
+{
+  "project": {
+    "name": "Gradle Xray JUnit5",
+    "artifactId": "gradle-tms-xray-junit5-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tmsxrayjunit5multi",
+    "version": "0.1.0-SNAPSHOT",
+    "description": "Xray JUnit extensions on JUnit 5 with Playwright and a database in a multi-module project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "java-21"
+    ],
+    "buildtool": [
+      "gradle"
+    ],
+    "runner": [
+      "junit5"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "api": [
+      "rest-assured"
+    ],
+    "db": [
+      "jdbc",
+      "h2"
+    ],
+    "assertions": [
+      "assertj"
+    ],
+    "logging": [
+      "slf4j-logback"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "tms": [
+      "xray"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 94,
+    "smokeTestsMax": 94
+  }
+}

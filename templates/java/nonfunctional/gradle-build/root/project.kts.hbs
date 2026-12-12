@@ -1,0 +1,24 @@
+{{#if has.dependencyCheck}}
+// ./gradlew check -Psecurity -Denv={{defaultEnv}}: checks the dependencies of every module against the NVD with OWASP
+// Dependency-Check (set NVD_API_KEY; report in target/dependency-check/dependency-check-report.html; -Ddependency-check.skip=true skips it).
+dependencyCheck {
+    outputDirectory = layout.buildDirectory.dir("dependency-check")
+    formats = listOf("HTML", "JSON")
+    // Fails the build on a known vulnerability with a CVSS score of 7 (high) or more.
+    failBuildOnCVSS = 7f
+    skip = providers.systemProperty("dependency-check.skip").map { it.isEmpty() || it.toBoolean() }.orElse(false)
+    nvd {
+        // An NVD API key makes the first database download take minutes instead of hours: https://nvd.nist.gov/developers/request-an-api-key
+        apiKey = providers.environmentVariable("NVD_API_KEY")
+    }
+}
+if (project.hasProperty("security")) {
+{{#if root.children.length}}
+    tasks.register("check") {
+{{else}}
+    tasks.named("check") {
+{{/if}}
+        dependsOn("dependencyCheckAggregate")
+    }
+}
+{{/if}}

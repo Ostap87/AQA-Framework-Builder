@@ -67,9 +67,12 @@ What the generated project can use:
   distribution SHA-256). Gradle keeps the Maven command vocabulary: `./gradlew test -Psmoke`, `-Pdocker`
   and the other suite properties, and every `-D` (for example `-Denv=dev`) is passed to the test JVM. `./gradlew check` runs the code checks.
   Reports stay in `target/` (`target/surefire-reports`, `target/allure-results`), and the README, tutorial, CI and Docker
-  files use the Gradle commands. Not available with Gradle yet (planned for plan 6b, the wizard explains why and links
-  to this step): Serenity BDD, Gatling, OWASP Dependency-Check, gRPC, Protobuf, Avro, SonarQube, Surefire re-run and
-  Xray. With Gradle, the Allure report is opened with the Allure CLI (`allure serve target/allure-results`).
+  files use the Gradle commands. Every option builds with Gradle too (plan 6b): Serenity BDD
+  (serenity-gradle-plugin, `./gradlew aggregate`), Gatling (Gatling Gradle plugin, `-Pperf`), OWASP Dependency-Check
+  (`-Psecurity`, report in `target/dependency-check/`), gRPC and Protobuf (protobuf-gradle-plugin), Avro (the Avro
+  compiler in a build task), SonarQube (`./gradlew check sonar -x test`), the re-run of failed tests (Gradle test-retry
+  plugin) and Xray (the reports imported through the Xray Cloud REST API with `curl`). With Gradle, the Allure report
+  is opened with the Allure CLI (`allure serve target/allure-results`).
 - **Runners.** JUnit 6 (default), JUnit 5 or TestNG.
 - **Approaches** (step "Approach"). Classic (default); Cucumber (8.1.0 with JUnit 6 and TestNG, 7.34.9 with JUnit 5;
   with TestNG it is allowed with a ⚠, because `cucumber-testng` is deprecated for removal); Serenity BDD (5.4.2,
@@ -389,7 +392,8 @@ cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 
 ### Catalog freshness
 
-`fb freshness` checks every catalog artifact with an explicit version against Maven Central and writes a
+`fb freshness` checks every catalog artifact with an explicit version against Maven Central, and every versioned
+Gradle plugin (`gradlePlugins`) as its plugin marker on the Gradle Plugin Portal, and writes a
 report (Markdown by default; `--json <file>` and `--markdown <file>` write files):
 
 ```sh
@@ -400,7 +404,8 @@ node packages/cli/src/main.ts freshness --min-age-days 3 --today 2026-12-06
 
 It proposes the newest release on the catalog's version line (same major; same major.minor when two
 catalog variants share a major, or the line in `versionLine`). It skips pre-releases and holds back releases
-younger than `--min-age-days` (G11). Options that use one artifact move together. Newer major lines,
+younger than `--min-age-days` (G11). Options that use one artifact move together, and so does a Gradle plugin with
+`followsVariant` with its variant. Newer major lines,
 `managedOnly` pins, `versionHold` entries and the generator's `PLUGIN_VERSIONS` are reported only.
 `--apply` changes only the version scalars, the `verifiedAt` of the changed options and `catalogVersion`. It
 validates the catalog before writing and lists prose that still names an old version as review notes.
