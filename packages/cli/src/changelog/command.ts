@@ -52,7 +52,7 @@ export async function checkChangelogFiles(dir: string, catalog: Catalog): Promis
   const markdown = await readOptional(join(dir, CHANGELOG_MD));
   const normalise = (s: string | undefined) => s?.replace(/\r\n/g, '\n');
   if (normalise(yaml) !== serializeChangelog(catalog.changelog)) problems.push(`${CHANGELOG_YAML} is not normalised`);
-  if (normalise(markdown) !== renderChangelogMarkdown(catalog.changelog, catalog.language)) {
+  if (normalise(markdown) !== renderChangelogMarkdown(catalog.changelog, catalog.language, catalog.title?.en)) {
     problems.push(`${CHANGELOG_MD} is out of date`);
   }
   return problems;
@@ -120,7 +120,7 @@ export async function changelogCommand(argv: string[], deps: ChangelogDeps): Pro
       return problems.length === 0 ? 0 : 1;
     }
     if (catalog.changelog === undefined) throw new Error(`${join(dir, CHANGELOG_YAML)} does not exist.`);
-    await writeChangelogFiles(dir, catalog.changelog, catalog.language);
+    await writeChangelogFiles(dir, catalog.changelog, catalog.language, catalog.title?.en);
     deps.stdout(`${join(dir, CHANGELOG_MD)}\n`);
     return 0;
   }
@@ -145,7 +145,7 @@ export async function changelogCommand(argv: string[], deps: ChangelogDeps): Pro
     if (issues.length > 0) {
       throw new Error(`The catalog does not validate with the new entry; nothing was written:\n${issues.map((i) => `  ${i.message}`).join('\n')}`);
     }
-    await writeChangelogFiles(dir, changelog, catalog.language);
+    await writeChangelogFiles(dir, changelog, catalog.language, catalog.title?.en);
     deps.stdout(`${changelog.entries[0]!.catalogVersion}: ${join(dir, CHANGELOG_YAML)}, ${join(dir, CHANGELOG_MD)}\n`);
     return 0;
   }

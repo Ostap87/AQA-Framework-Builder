@@ -22,7 +22,12 @@
 > the project fields kept; `fb.state.v1` = current state, `fb.languages.v1` = last state per language; share links and
 > exports carry `selection.language` only for non-Java; structure choice hidden for single-structure catalogs;
 > zip-parity covers every Java and ts-* combo; e2e `language.spec.ts` + TypeScript a11y scans; Vite `fs.deny` lets
-> `.env.{{env}}.hbs` through). Next: Task 8. `pom-keys` test skips non-Java combos.
+> `.env.{{env}}.hbs` through). `pom-keys` test skips non-Java combos. Task 8 (local part): origin/main ff83746 (plan 6b)
+> merged (conflict only in `catalog/java/catalog.json`; the TypeScript `option.schema.json` re-copied from Java);
+> byte-identity re-proven against ff83746 on all 212 Java combos; Java `catalogVersion` 2026.12.25 with a changelog
+> entry; TypeScript `CHANGELOG.md` heading from `catalog.json` `title`; workflows (catalog PR check per catalog,
+> `PW_CHANNEL` in the harness jobs); docs (roadmap, improvements, decisions, README, CONTRIBUTING en/uk). Next: full
+> Java harness (after asking the user), push, PR, CI; then remove this note.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -103,6 +108,36 @@ dotenv 18.0.10, pino 10.4.0.
 - **R-T14** The catalog freshness bot and `fb metrics`/`status` stay Java-only in 7a (npm registry checks later);
   `fb validate` and the Catalog PR check validate every catalog.
 - **R-T15** Node.js 26 LTS (Oct 2026) deferred to the next catalog refresh.
+
+Rulings made during execution (details in `docs/decisions.md`, block "план 7a"):
+
+- **R-T16** Issue codes UPPER_SNAKE (`UNSUPPORTED_STRUCTURE`, `LANGUAGE_MISMATCH`); catalog code `packageVersionConflict`.
+- **R-T17** `javaVersion` stays required in `ResolvedProject`; for non-Java it equals `runtimeVersion`.
+- **R-T18** `fb validate` with several catalogs prefixes verdicts with `<language>: `; `--base` applies to the catalog
+  folder of the same name.
+- **R-T19** TypeScript option `templates:` kept as YAML comments until their folders existed (Tasks 3–5).
+- **R-T20** `packageVersionConflict` ignores the alternatives of one single-select step (`node-22` / `node-24`).
+- **R-T21** Java `catalog.json` gets `title` / `order`; the app bundle reads `title` / `order` / `structures`.
+- **R-T22** Option npm scripts are data: `VersionVariant.scripts`.
+- **R-T23** `framework-builder.json` carries `language` at the top level and in the canonical selection.
+- **R-T24** CI installs the browser with `npx playwright install --with-deps chromium`; Jenkins/TeamCity without
+  `--with-deps`.
+- **R-T25** JUnit reporter `test-results/junit.xml` whenever a CI is chosen.
+- **R-T26** Prettier ignores `*.md` and `framework-builder.json`.
+- **R-T27** Vite `server.fs.deny` lets `.env.{{env}}.hbs` templates through (real `.env*` still denied).
+- **R-T6-1 … R-T6-6** Harness: counting runs with `--reporter=list,json` plus a last `npm test` with the project's
+  reporters; `fullTestsMin/Max` keys for TypeScript only; static checks before tests; demo port 4311 + index; no
+  TypeScript timings; missing Node.js → SKIP (FAIL with `HARNESS_REQUIRE_ALL`).
+- **R-T12a** A language switch restores that language's last saved state, else its defaults with the project fields kept.
+- **R-T28** (Task 8) The Catalog PR check validates each `catalog/*/catalog.json` folder in its own `fb validate
+  --catalog` run, with `--base` only when the target branch has that folder (a new language has none); one failing
+  catalog does not hide the others' verdicts. Cost if wrong: one more loop to keep in the workflow.
+- **R-T29** (Task 8) `CHANGELOG.md` names the catalog by the English `title` of `catalog.json` ("TypeScript"), else the
+  capitalised language; the Java file is unchanged. Cost if wrong: none.
+- **R-T30** (Task 8) Merge of main 6b: main's `catalogVersion` 2026.12.24 kept in the merge commit, then 2026.12.25
+  with its changelog entry; main's new `gradlePlugins` schema fields copied into the TypeScript `option.schema.json`
+  (the schema copies stay identical). `PW_CHANNEL` is set explicitly in `ci.yml` (msedge on windows, chrome on ubuntu)
+  and in the freshness bot's harness gate (chrome). Cost if wrong: none.
 
 ## Review Focus
 
@@ -224,11 +259,13 @@ combos; e2e: pick TypeScript, step through, download ZIP, check `package.json`; 
 
 ### Task 8: CI workflows, docs, catalog versions, final verification
 
-- `.github/workflows/catalog-pr.yml` validates every catalog; harness job sets `PW_CHANNEL=chrome` on ubuntu.
-- Java `catalogVersion` +1 with a changelog entry (`npm run fb -- changelog add …`); TypeScript catalog starts at
+- [x] `.github/workflows/catalog-pr.yml` validates every catalog; harness job sets `PW_CHANNEL=chrome` on ubuntu
+  (`msedge` on windows).
+- [x] Java `catalogVersion` +1 with a changelog entry (`npm run fb -- changelog add …`); TypeScript catalog starts at
   `2026.12.1`.
-- Docs: roadmap entry (plan 3a file), `docs/improvements.md` D3 status, `docs/decisions.md` (Ukrainian block
+- [x] Docs: roadmap entry (plan 3a file), `docs/improvements.md` D3 status, `docs/decisions.md` (Ukrainian block
   "План 7a"), README, CONTRIBUTING en/uk (new fields `packages`, catalog `title/order/structures`, how to add a
   language).
-- Final: `npm test`, typecheck, catalog:validate, e2e, byte-identity, TypeScript combos, full harness (after asking
-  the user), PR, CI, report per section 2.5 of the hand-off.
+- [x] Merge origin/main (ff83746, plan 6b); byte-identity of all 212 Java combos against ff83746.
+- [x] Final local: `npm test`, typecheck, catalog:validate, e2e, TypeScript combos.
+- [ ] Full Java harness (after asking the user), PR, CI, report per section 2.5 of the hand-off.

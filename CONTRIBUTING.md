@@ -3,9 +3,9 @@
 Українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
 
 Thank you for helping! Most contributions add a tool to the catalog or update one. The catalog is data: every tool
-the wizard offers is one YAML file under `catalog/java/`, and the engine, the generator and the web app read it
-without knowing any tool by name. This guide shows how to change that data safely; the pull-request check
-(`fb validate`) tells you, file and line, what is still missing.
+the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/` or `catalog/typescript/`), and the
+engine, the generator and the web app read it without knowing any tool by name. This guide shows how to change that
+data safely; the pull-request check (`fb validate`) tells you, file and line, what is still missing.
 
 ## Ways to contribute
 
@@ -81,6 +81,14 @@ Options need no tutorial text of their own, because their `summary` is reused.
 - `sourceUrls`: the https URLs you read the versions and facts from (normally those `maven-metadata.xml` files).
 - `verifiedAt`: the date you checked them (`YYYY-MM-DD`, quoted). The pull-request check requires a date at most 30
   days old on a new option and whenever `versions` change.
+
+**TypeScript options (plan 7a).** An option of `catalog/typescript/` has `artifacts: []` and lists its npm packages
+in `packages` (`name`, the exact `version` from the npm registry, `dev: true` for a `devDependencies` entry); a
+built-in feature (Playwright's `expect`, its `request` client) has none. One package name has one version across the
+whole catalog: two options pinning it differently fail validation (`packageVersionConflict`), except the alternatives
+of one single-choice step such as `node-22` / `node-24`. npm scripts an option adds to the generated `package.json`
+are data too: `scripts` maps a script name to its command (`lint: eslint .`), and a script name belongs to one option
+only. `sourceUrls` names the npm registry page of every package at least.
 
 ### 5. Licence and pricing
 
@@ -190,6 +198,43 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/example/my-tool/maven-metadata.xml
 docsUrl: https://example.org/my-tool/docs
 ```
+
+## Adding a language
+
+Java and TypeScript are the two languages today (plan 7a); the next one (Python) follows the same steps. Nothing in
+the engine knows an option id, so a language is mostly data plus one generator module.
+
+### Catalog metadata
+
+`catalog/<language>/catalog.json` has `catalogVersion`, `language` (the folder name) and three optional fields:
+`title` (en/uk, the name in the wizard's language picker), `order` (its position in the picker, smaller first) and
+`structures` (the project structures the language supports, `single` and/or `multi`; absent means both). A selection
+with a structure the catalog does not list is rejected (`UNSUPPORTED_STRUCTURE`). A new catalog starts its own
+calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml` / `CHANGELOG.md`
+(`npm run fb -- changelog add --catalog catalog/<language> …`).
+
+### Steps for a new language
+
+1. **Folders.** `catalog/<language>/` (`catalog.json`, `changelog.yaml`, `CHANGELOG.md`, `schema/`, `steps/`,
+   `options/`) and `templates/<language>/` (`core/` plus one folder per option). Every catalog needs the steps `build`
+   (the runtime, for example Node.js) and `runner`.
+2. **Schemas.** Copy `catalog/java/schema/*.json` byte for byte; a schema change goes into every copy. Add a test like
+   `packages/cli/test/typescript-catalog.test.ts`, which checks that the copies are identical and that the catalog
+   validates.
+3. **Engine and CLI.** Add the id to `Language` and `LANGUAGES` in `packages/engine/src/types.ts`; the CLI takes
+   `--language <id>` and the default folders `catalog/<id>` and `templates/<id>` from it.
+4. **Generator module.** `packages/generator/src/<language>/` with a `generate…` function called from the language
+   switch in `packages/generator/src/generate.ts`. It must stay pure (no `fs`, `path`, `process`) and derive the
+   template flags generically (`has.<id>`), without option ids in code.
+5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
+   picks the runner by the combo's language (`runNodeCombo` for TypeScript). Every selectable option must be in some
+   combo of its language.
+6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
+   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
+   (`npm run app:e2e`) and the ZIP parity test, which compares the browser ZIP with the CLI ZIP for every combo.
+7. **Docs and checks.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (every catalog), the new combos
+   through the harness, and the Java byte-identity proof: generate every Java combo before and after with
+   `node harness/generate-all.mjs <dir>` and compare with `node harness/compare-trees.mjs <before> <after>`.
 
 ## Running the checks
 

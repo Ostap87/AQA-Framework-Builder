@@ -31,6 +31,11 @@ describe('pages workflow', () => {
 });
 
 describe('ci workflow', () => {
+  it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
+    const harness = workflow('ci.yml').jobs['harness']!.steps.find((s) => (s as { run?: string }).run === 'npm run harness') as { env?: Record<string, string> };
+    expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
+  });
+
   it('uploads the Playwright report and the traces of the app job on failure', () => {
     const upload = workflow('ci.yml').jobs['app']?.steps.find((s) => s.uses?.startsWith('actions/upload-artifact'));
     expect(upload?.if).toBe('failure()');
@@ -59,15 +64,25 @@ describe('catalog pull-request workflow (plan 5c)', () => {
     expect(steps.find((s) => s.uses?.startsWith('actions/checkout'))?.with).toEqual({ 'fetch-depth': 0 });
   });
 
-  it('extracts the base branch catalog without interpolating the ref into the script, then validates against it', () => {
+  it('extracts the base branch catalogs without interpolating the ref into the script, then validates against it', () => {
     const extract = steps.find((s) => s.run?.includes('git archive'))!;
     expect(extract.env).toEqual({ BASE_REF: '${{ github.base_ref }}' });
     expect(extract.run).not.toContain('${{');
     const validate = steps.at(-1)!.run!;
-    expect(validate).toMatch(/^npm run catalog:validate -- /);
+    expect(validate).toContain('npm run catalog:validate -- ');
     expect(validate).toContain('--format github');
-    expect(validate).toContain('--base "$RUNNER_TEMP/base/catalog/java"');
     expect(validate).toContain('--summary "$GITHUB_STEP_SUMMARY"');
     expect(steps.findIndex((s) => s.run === 'npm ci')).toBeLessThan(steps.length - 1);
+  });
+
+  it('validates every language catalog on its own, against its base folder when the target branch has one (plan 7a)', () => {
+    const validate = steps.at(-1)!.run!;
+    expect(validate).toContain('for json in catalog/*/catalog.json; do');
+    expect(validate).toContain('--catalog "$dir"');
+    expect(validate).toContain('if [ -f "$RUNNER_TEMP/base/$dir/catalog.json" ]; then');
+    expect(validate).toContain('base=(--base "$RUNNER_TEMP/base/$dir")');
+    // One failing catalog does not hide the verdicts of the others; the step still fails.
+    expect(validate).toContain('|| status=1');
+    expect(validate.trimEnd().endsWith('exit $status')).toBe(true);
   });
 });

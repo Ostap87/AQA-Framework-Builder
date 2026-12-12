@@ -1,8 +1,41 @@
 # AQA-Framework-Builder
-Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project with expert-curated, compatibility-checked libraries.
+Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java) or npm project (TypeScript) with expert-curated, compatibility-checked libraries.
 
 Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
 (українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
+
+## Languages
+
+The builder generates frameworks in two programming languages. Each language has its own catalog and template tree
+(`catalog/<language>/`, `templates/<language>/`); the wizard and the CLI never mix the options of two catalogs.
+
+| Language | Catalog | Project | Test runner | Structures |
+|---|---|---|---|---|
+| Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
+| TypeScript | `catalog/typescript` | npm, Node.js 22 or 24 | Playwright Test | single |
+
+**Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
+confirmation when the current selection differs from that language's defaults; the selection of each language stays
+saved in the browser and comes back when you switch again. With the CLI, pass `--language typescript`, or use a
+selection file with `"language": "typescript"` (the wizard's export, a share link's selection and a generated
+project's `framework-builder.json` carry it):
+
+```sh
+npm run fb -- generate --selection harness/combos/ts-defaults-node24-single.json --out out
+npm run fb -- generate --language typescript --selection my-selection.json --out out --zip
+```
+
+A selection without `language` is Java everywhere (old exports, share links and saved progress keep working).
+
+**What a TypeScript project contains.** `package.json` with exact versions (no lockfile: commit the
+`package-lock.json` of your first `npm install`), `tsconfig.json`, `playwright.config.ts`, page objects in
+`src/pages`, API clients in `src/api`, configuration in `src/config/env.ts` (`ENV` selects `.env.<env>`, default
+`dev`), web and API example tests tagged `@smoke` in `tests/`, and an offline demo system under test
+(`demo-sut/server.mjs`, started by Playwright's `webServer`). Options add axios, zod, ajv, faker, pino, the Allure and
+Monocart reporters, ESLint and Prettier, code-host files and one of seven CI configurations, plus an English or
+Ukrainian `TUTORIAL.md`. After `npm install`, `npm run test:smoke` passes offline and `npm test` runs everything;
+`npm run typecheck` (and `lint` / `format:check` when chosen) checks the code. Browsers: set `PW_CHANNEL`
+(`chrome`, `msedge`) to use an installed browser, otherwise run `npx playwright install chromium` once.
 
 ## Web app
 
@@ -53,7 +86,7 @@ What the app offers:
 - **Export, import and share.** Export the selection as JSON, import it again later, or copy a link
   that contains the selection. The exported file can be passed to the CLI as is (`--selection`). Both
   the app and the CLI also read a bare selection and a generated project's `framework-builder.json`.
-- **Languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
+- **Interface languages.** English and Ukrainian; the generated project is always in English (only the optional `TUTORIAL.md`
   follows the language you pick for it).
 - **Learning mode.** The "Learning mode" button in the header (kept in the browser, separate from the selection, so
   share links and exports do not carry it) explains for beginners what each step is for and opens the details of every
@@ -385,6 +418,19 @@ executable; with `HARNESS_GITLEAKS` the hook must then stop a commit of a fake A
 `secrets-gitleaks-spotless-java17-single`, `secrets-gitleaks-testng-java25-multi` and
 `secrets-gitleaks-api-bitbucket-azure-single` (together all seven CI systems).
 For example: `$env:HARNESS_GITLEAKS='C:\tools\gitleaks\gitleaks.exe'; npm run harness`.
+
+TypeScript combos (`harness/combos/ts-*.json`, `"language": "typescript"`) run with the Node.js on `PATH`: the harness
+generates the project, runs `npm install`, `npm run typecheck` (and `lint` / `format:check` when the project has
+them), then `npx playwright test --grep @smoke` and the full run, counting the tests from Playwright's JSON report,
+and a last `npm test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
+`fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
+`chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows). Each combo gets its own demo port from 4311. For
+example, every TypeScript combo on Windows:
+
+```powershell
+$env:PW_CHANNEL='msedge'; $env:HARNESS_OUT_DIR='C:\fbh'
+npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
+```
 
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example

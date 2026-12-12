@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.25
+    date: 2026-12-12
+    source: plan 7a
+    summary:
+      en: "Multi-language catalogs: catalog.json gets a title and a wizard order, and the option schema gets the npm fields packages and scripts (used by the new TypeScript catalog); no Java option changed."
+      uk: "Каталоги кількох мов: catalog.json отримує назву й порядок у майстрі, а схема опцій — поля npm packages і scripts (їх використовує новий каталог TypeScript); жодну опцію Java не змінено."
+    notes:
+      - en: Java projects are generated as before; only the catalogVersion in framework-builder.json changes. The catalog schema also allows structures (the project structures a language supports).
+        uk: Проєкти Java генеруються як раніше; змінюється лише catalogVersion у framework-builder.json. Схема каталогу також дозволяє structures (структури проєкту, які підтримує мова).
+    changes: {}
   - catalogVersion: 2026.12.24
     date: 2026-12-12
     source: plan 6b

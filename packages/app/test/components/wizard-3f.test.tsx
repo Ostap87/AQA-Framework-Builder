@@ -144,7 +144,7 @@ describe("what's new in the catalog (plan 5b)", () => {
     await user.click(summary);
     expect(details.open).toBe(true);
     expect(details.textContent).toContain(latest.summary.en);
-    // The newest release (plan 6b) changed no tracked option, step or preset.
+    // The newest release (plan 7a) changed no tracked option, step or preset.
     expect(details.textContent).toContain('No options, steps or presets changed in this release.');
   });
 

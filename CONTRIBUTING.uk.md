@@ -3,9 +3,10 @@
 English: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Дякуємо за допомогу! Найчастіше внесок — це новий інструмент у каталозі або оновлення наявного. Каталог — це дані:
-кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/java/`, а рушій, генератор і вебзастосунок
-читають його, не знаючи жодного інструмента на ім'я. Цей посібник показує, як безпечно змінювати ці дані; перевірка
-pull request (`fb validate`) підкаже файл і рядок того, чого ще бракує.
+кожен інструмент, який пропонує майстер, — один YAML-файл у `catalog/<language>/` (`catalog/java/` або
+`catalog/typescript/`), а рушій, генератор і вебзастосунок читають його, не знаючи жодного інструмента на ім'я. Цей
+посібник показує, як безпечно змінювати ці дані; перевірка pull request (`fb validate`) підкаже файл і рядок того,
+чого ще бракує.
 
 ## Як можна допомогти
 
@@ -81,6 +82,14 @@ pull request, і рецензент виправить. Позначайте в�
 - `sourceUrls`: https-адреси, з яких ви взяли версії й факти (зазвичай ці `maven-metadata.xml`).
 - `verifiedAt`: дата перевірки (`YYYY-MM-DD`, у лапках). Перевірка pull request вимагає дату не старшу за 30 днів для
   нової опції й щоразу, коли змінюються `versions`.
+
+**Опції TypeScript (план 7a).** Опція з `catalog/typescript/` має `artifacts: []` і перелічує свої пакети npm у
+`packages` (`name`, точна `version` з реєстру npm, `dev: true` для запису в `devDependencies`); вбудована можливість
+(`expect` Playwright, його клієнт `request`) пакетів не має. Одна назва пакета має одну версію в усьому каталозі: дві
+опції з різними версіями того самого пакета не проходять валідацію (`packageVersionConflict`), крім альтернатив одного
+кроку з одним варіантом, як-от `node-22` / `node-24`. npm-скрипти, які опція додає до згенерованого `package.json`, —
+теж дані: `scripts` зіставляє назву скрипта з командою (`lint: eslint .`), і назва скрипта належить лише одній опції.
+`sourceUrls` містить щонайменше сторінку кожного пакета в реєстрі npm.
 
 ### 5. Ліцензія і ціна
 
@@ -191,6 +200,41 @@ sourceUrls:
   - https://repo1.maven.org/maven2/org/example/my-tool/maven-metadata.xml
 docsUrl: https://example.org/my-tool/docs
 ```
+
+## Додавання мови
+
+Сьогодні мов дві — Java і TypeScript (план 7a); наступна (Python) пройде ті самі кроки. Рушій не знає жодного id
+опції, тож мова — це переважно дані й один модуль генератора.
+
+### Метадані каталогу
+
+`catalog/<language>/catalog.json` містить `catalogVersion`, `language` (назва теки) і три необов'язкові поля: `title`
+(en/uk, назва в перемикачі мови майстра), `order` (позиція в перемикачі, менше — раніше) і `structures` (структури
+проєкту, які підтримує мова, `single` і/або `multi`; без поля — обидві). Вибір зі структурою, якої каталог не
+перелічує, відхиляється (`UNSUPPORTED_STRUCTURE`). Новий каталог починає власну календарну версію (TypeScript почав
+із `2026.12.1`) і власні `changelog.yaml` / `CHANGELOG.md` (`npm run fb -- changelog add --catalog catalog/<language> …`).
+
+### Кроки для нової мови
+
+1. **Теки.** `catalog/<language>/` (`catalog.json`, `changelog.yaml`, `CHANGELOG.md`, `schema/`, `steps/`,
+   `options/`) і `templates/<language>/` (`core/` і по теці на опцію). Кожен каталог потребує кроків `build`
+   (середовище виконання, наприклад Node.js) і `runner`.
+2. **Схеми.** Скопіюйте `catalog/java/schema/*.json` байт у байт; зміна схеми потрапляє в кожну копію. Додайте тест на
+   зразок `packages/cli/test/typescript-catalog.test.ts`, який перевіряє, що копії однакові й каталог валідний.
+3. **Рушій і CLI.** Додайте id до `Language` і `LANGUAGES` у `packages/engine/src/types.ts`; CLI бере з нього
+   `--language <id>` і типові теки `catalog/<id>` і `templates/<id>`.
+4. **Модуль генератора.** `packages/generator/src/<language>/` з функцією `generate…`, яку викликає перемикач мов у
+   `packages/generator/src/generate.ts`. Він має лишатися чистим (без `fs`, `path`, `process`) і виводити прапорці
+   шаблонів загально (`has.<id>`), без id опцій у коді.
+5. **Запуск у harness.** Комбінації `harness/combos/<prefix>-*.json` з `"language": "<id>"`; `harness/run-harness.mjs`
+   обирає спосіб запуску за мовою комбінації (`runNodeCombo` для TypeScript). Кожна опція, яку можна вибрати, має бути
+   в якійсь комбінації своєї мови.
+6. **Пакет застосунку.** Майстер сам пакує кожну теку `catalog/*` і `templates/*`
+   (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); перевірте перемикач мови, завантаження ZIP
+   (`npm run app:e2e`) і тест паритету ZIP, який порівнює ZIP браузера з ZIP CLI для кожної комбінації.
+7. **Документація й перевірки.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (усі каталоги), нові
+   комбінації через harness і доказ байтової ідентичності Java: згенеруйте кожну комбінацію Java до й після за
+   допомогою `node harness/generate-all.mjs <dir>` і порівняйте `node harness/compare-trees.mjs <before> <after>`.
 
 ## Запуск перевірок
 

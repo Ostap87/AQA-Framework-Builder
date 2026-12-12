@@ -1,6 +1,6 @@
-# Changelog: Typescript catalog
+# Changelog: TypeScript catalog
 
-All notable changes to the Typescript catalog of AQA Framework Builder (`catalog/typescript`), newest first. The
+All notable changes to the TypeScript catalog of AQA Framework Builder (`catalog/typescript`), newest first. The
 format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Catalog versions are calendar
 versions `YYYY.MM.N` (the last number counts catalog releases), not Semantic Versioning; a generated project records
 its catalog version in `framework-builder.json`.

@@ -29,12 +29,31 @@ jobs:
 
       - run: npm ci
 
-      - name: Extract the target branch's catalog
+      # Plan 7a: one catalog per language (catalog/<language>/catalog.json), each validated on its own with its own
+      # base. A language that is new in this pull request has no catalog folder on the target branch: it is validated
+      # without --base (no comparison with the target branch).
+      - name: Extract the target branch's catalogs
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           mkdir -p "$RUNNER_TEMP/base"
-          git archive "origin/$BASE_REF" catalog/java | tar -x -C "$RUNNER_TEMP/base"
+          if git cat-file -e "origin/$BASE_REF:catalog" 2>/dev/null; then
+            git archive "origin/$BASE_REF" catalog | tar -x -C "$RUNNER_TEMP/base"
+          fi
 
-      - name: Validate the catalog
-        run: npm run catalog:validate -- --format github --base "$RUNNER_TEMP/base/catalog/java" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Validate every catalog
+        run: |
+          status=0
+          for json in catalog/*/catalog.json; do
+            dir=$(dirname "$json")
+            language=$(basename "$dir")
+            echo "## Catalog: $language" >> "$GITHUB_STEP_SUMMARY"
+            base=()
+            if [ -f "$RUNNER_TEMP/base/$dir/catalog.json" ]; then
+              base=(--base "$RUNNER_TEMP/base/$dir")
+            else
+              echo "No $dir on the target branch: a new language, validated without --base." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            npm run catalog:validate -- --catalog "$dir" --format github "${base[@]}" --summary "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit $status

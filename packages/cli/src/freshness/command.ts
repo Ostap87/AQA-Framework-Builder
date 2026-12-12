@@ -109,7 +109,7 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     }
     for (const file of applied) await writeFile(join(dir, ...file.path.split('/')), file.text);
     await writeFile(catalogJsonPath, setCatalogVersion(catalogJson, report.nextCatalogVersion));
-    if (edited.changelog !== undefined) await writeChangelogFiles(dir, edited.changelog, edited.language);
+    if (edited.changelog !== undefined) await writeChangelogFiles(dir, edited.changelog, edited.language, edited.title?.en);
     report.applied = true;
   }
 
