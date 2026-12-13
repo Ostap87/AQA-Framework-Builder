@@ -1,9 +1,5 @@
 # Plan 6c: Gradle texts of the catalog Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/6c-gradle-texts` in `C:\Dev\AQA-6c` (from `plan/3m-more-domains`).
-> "Before" projects of all 220 combos: `C:\Dev\gen-6c\before`. Harness only after `C:\Dev\harness-3m-full.log` ends.
-> Check the task boxes below for the state.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** a Gradle project (and the wizard while Gradle is selected) describes the Gradle build in every catalog text
@@ -50,9 +46,9 @@ combo (apart from the `catalogVersion` string).
 - [x] Task 5: app display catalog (cards, compare, summary, step view), build-tool-neutral hints, unit + e2e tests.
 - [x] Task 6: guard test: no Maven-only term in any text a Gradle selection shows.
 - [x] Task 7: catalog overrides (`textsWith.gradle`) en + uk; catalog version 2026.12.26 and changelog entry.
-- [ ] Task 8: verification (before/after generation of all combos, `npm test`, typecheck, catalog validation, e2e,
+- [x] Task 8: verification (before/after generation of all combos, `npm test`, typecheck, catalog validation, e2e,
   harness of the `gradle-*` combos).
-- [ ] Task 9: docs (decisions, improvements, roadmap, CONTRIBUTING en/uk) and PR.
+- [x] Task 9: docs (decisions, improvements, roadmap, CONTRIBUTING en/uk) and PR.
 
 ## Rulings
 
