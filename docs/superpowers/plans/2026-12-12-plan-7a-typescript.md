@@ -1,34 +1,5 @@
 # Plan 7a: second language — TypeScript + Playwright Test (D3) Implementation Plan
 
-> **Resume note (remove at the end):** branch `plan/7a-typescript` in `C:\Dev\AQA-T1`, from main 0bd43e5.
-> Done: research, Task 1 (multi-language core; Java byte-identity proven on all 192 combos with
-> `harness/generate-all.mjs` + `harness/compare-trees.mjs`), Task 2 (TypeScript catalog: 13 steps, 28 options, 9
-> `harness/combos/ts-*.json` with placeholder `expect` counts), Task 3 (TypeScript generator `generate-ts.ts` +
-> `package-json.ts`, `templates/typescript/core`; option npm scripts are data: `VersionVariant.scripts`; Java
-> byte-identity re-proven on 192 combos; ts-defaults-node24-single passes 4 smoke / 7 full tests and `tsc --noEmit`
-> with `PW_CHANNEL=msedge`), Task 4 (option templates: axios, zod, ajv, faker, pino, allure-playwright, eslint,
-> prettier, vcs-*, tutorial-en/uk; monocart-reporter has no folder, it is wired in core; TUTORIAL.md gets a `learn`
-> context; `{{js}}` helper for Prettier-style string literals), Task 5 (seven CI templates: node:<major> image /
-> setup-node / NodeTool, `npx playwright install --with-deps chromium`, Jenkins/TeamCity without --with-deps; suites
-> smoke/full; junit reporter when a CI is chosen). Real runs: every ts-* combo passes smoke 4 / full 7 (node22-axios-zod:
-> 5 / 9), tsc, lint and format:check where chosen. Task 6 (harness: `runNodeCombo` in `run-harness.mjs`, pure helpers
-> in `harness/node-combo.mjs` + `packages/cli/test/node-combo.test.ts`; npm install, typecheck/lint/format:check, smoke
-> and full runs counted from Playwright's JSON report, a last `npm test` with the configured reporters; per-combo
-> DEMO_SUT_PORT from 4311; `expect` keys smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; 10 ts-* combos incl.
-> `ts-no-examples-single` 0 / 0, all PASS with `PW_CHANNEL=msedge`; TS combos not in timings.json, build-times.mjs
-> skips non-Java), Task 7 (wizard: `bundledCatalogs` / `bundledTemplatesFor` / `bundledLanguages` over
-> `catalog/*` and `templates/*`, Java bundle objects unchanged; header language picker with an inline confirmation when
-> the selection differs from its defaults; a switch restores the language's last saved state, else its defaults with
-> the project fields kept; `fb.state.v1` = current state, `fb.languages.v1` = last state per language; share links and
-> exports carry `selection.language` only for non-Java; structure choice hidden for single-structure catalogs;
-> zip-parity covers every Java and ts-* combo; e2e `language.spec.ts` + TypeScript a11y scans; Vite `fs.deny` lets
-> `.env.{{env}}.hbs` through). `pom-keys` test skips non-Java combos. Task 8 (local part): origin/main ff83746 (plan 6b)
-> merged (conflict only in `catalog/java/catalog.json`; the TypeScript `option.schema.json` re-copied from Java);
-> byte-identity re-proven against ff83746 on all 212 Java combos; Java `catalogVersion` 2026.12.25 with a changelog
-> entry; TypeScript `CHANGELOG.md` heading from `catalog.json` `title`; workflows (catalog PR check per catalog,
-> `PW_CHANNEL` in the harness jobs); docs (roadmap, improvements, decisions, README, CONTRIBUTING en/uk). Next: full
-> Java harness (after asking the user), push, PR, CI; then remove this note.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** implement improvement D3 for real: the generator works with several languages, and TypeScript +
@@ -268,4 +239,4 @@ combos; e2e: pick TypeScript, step through, download ZIP, check `package.json`; 
   language).
 - [x] Merge origin/main (ff83746, plan 6b); byte-identity of all 212 Java combos against ff83746.
 - [x] Final local: `npm test`, typecheck, catalog:validate, e2e, TypeScript combos.
-- [ ] Full Java harness (after asking the user), PR, CI, report per section 2.5 of the hand-off.
+- [x] Full Java harness (after asking the user), PR, CI, report per section 2.5 of the hand-off.
