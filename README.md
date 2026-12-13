@@ -401,6 +401,48 @@ and printing which run holds the lock, until the first run ends. A lock is stale
 its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
+`npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
+generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
+would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
+code and runs their smoke suite; two more cases add an option (`--add datafaker`) and provoke a conflict. It needs the
+git history (`fetch-depth: 0` in CI) and accepts case names (`maven-single`, `maven-multi`, `gradle`, `add-option`,
+`conflict`).
+
+### Upgrading a generated project
+
+`fb upgrade <dir>` moves a project generated earlier (a folder with `framework-builder.json`) to the current catalog
+and templates, and can change its selection at the same time, without losing your own changes:
+
+```sh
+node packages/cli/src/main.ts upgrade ../my-tests --dry-run          # what would change: report only, nothing written
+node packages/cli/src/main.ts upgrade ../my-tests                    # new library versions and template fixes
+node packages/cli/src/main.ts upgrade ../my-tests --add datafaker --remove allure
+node packages/cli/src/main.ts upgrade ../my-tests --selection new-selection.json
+```
+
+It compares three versions of every file: the original generation (BASE), the new generation (current catalog and
+templates, new selection) and the file on disk.
+
+- Files you did not change are updated, and generated files the new selection no longer produces are deleted (only if
+  you never changed them).
+- Files changed both by you and by the generator are merged line by line; overlapping changes get
+  `<<<<<<< yours` / `=======` / `>>>>>>> generated` markers. A binary file gets the new version next to it as
+  `<file>.fb-new`.
+- Files you added and generated files you deleted stay as they are. Line endings (CRLF or LF) and the executable bit
+  of `mvnw`/`gradlew` are kept.
+- `framework-builder.json` gets the new selection and catalog version.
+- `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
+
+The original generation is rebuilt from this repository: with the current generator when the project's
+`catalogVersion` is the current one, otherwise from the git commit that has that `catalogVersion` (the CLI must run
+from a clone with history; `--base-ref <commit>` names the commit). It is used only if it reproduces your
+`framework-builder.json`. Without it, the upgrade is two-way: different files are kept and the new version is written
+as `<file>.fb-new`, and nothing is deleted.
+
+Commit your project first: `fb upgrade` refuses a git work tree with uncommitted changes (`--force` overrides), so
+`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files need you, 2 invalid selection,
+1 error. `--preset <id>` adds a domain preset's options. The web app cannot upgrade a project yet.
+
 ### Catalog freshness
 
 `fb freshness` checks every catalog artifact with an explicit version against Maven Central, and every versioned

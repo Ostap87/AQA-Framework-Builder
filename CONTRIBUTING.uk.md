@@ -221,6 +221,7 @@ npm run catalog:validate                 # the pull-request check
 npm test                                 # unit tests (they also validate the catalog and the changelog)
 npm run typecheck
 npm run harness -- <combo-name>          # generate and build one combo; without a name, all of them
+npm run harness:upgrade                  # fb upgrade of projects made by older commits (needs the git history)
 npm run app:e2e                          # the web app in a browser
 ```
 
