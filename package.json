@@ -15,6 +15,7 @@
     "catalog:changelog": "node packages/cli/src/main.ts changelog render",
     "catalog:validate": "node packages/cli/src/main.ts validate",
     "harness": "node harness/run-harness.mjs",
+    "harness:upgrade": "node harness/upgrade-check.mjs",
     "app:dev": "npm run dev -w @fb/app",
     "app:build": "npm run build -w @fb/app",
     "app:preview": "npm run preview -w @fb/app --",

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { lstat, mkdir, mkdtemp, readdir, readFile, rm, rmdir, symlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readdir, readFile, rm, rmdir, stat, symlink, writeFile } from 'node:fs/promises';
 import { join, relative, resolve as resolvePath, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type { FileTree } from '@fb/generator';
@@ -16,14 +16,18 @@ export async function git(cwd: string, args: string[], env?: Record<string, stri
   return stdout.trim();
 }
 
-/** Reads every file below `dir` into a tree (paths with `/`); file modes are not kept. */
+/** Reads every file below `dir` into a tree (paths with `/`); executable files get mode 0o755. */
 export async function readTreeFromDir(dir: string): Promise<FileTree> {
   const tree: FileTree = new Map();
   const walk = async (current: string): Promise<void> => {
     for (const entry of await readdir(current, { withFileTypes: true })) {
       const full = join(current, entry.name);
       if (entry.isDirectory()) await walk(full);
-      else if (entry.isFile()) tree.set(relative(dir, full).split(sep).join('/'), { content: new Uint8Array(await readFile(full)) });
+      else if (entry.isFile()) {
+        const content = new Uint8Array(await readFile(full));
+        const executable = process.platform !== 'win32' && ((await stat(full)).mode & 0o111) !== 0;
+        tree.set(relative(dir, full).split(sep).join('/'), executable ? { content, mode: 0o755 } : { content });
+      }
     }
   };
   await walk(dir);
