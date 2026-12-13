@@ -1,0 +1,48 @@
+id: firefox
+step: browsers
+name: Firefox (Playwright)
+summary:
+  en: >-
+    The web tests run in Playwright's Firefox build. With another browser chosen too, the web tests run once per
+    browser.
+  uk: >-
+    Вебтести працюють у збірці Firefox від Playwright. Якщо обрано ще один браузер, вебтести запускаються окремо для
+    кожного браузера.
+details:
+  en: >-
+    Why chosen: the Gecko engine catches layout and API differences that Chromium-based browsers share. Playwright
+    downloads its own Firefox build (playwright install firefox), patched for automation, so the installed Mozilla
+    Firefox is not used. What is generated: the firefox project in playwright.config.ts (the Desktop Firefox device) and
+    firefox in the playwright install line of the README, the tutorial and the CI files. When not: your users are only
+    on Chromium-based browsers and every extra browser costs CI minutes.
+  uk: >-
+    Чому обирають: рушій Gecko виявляє відмінності верстки й API, спільні для браузерів на Chromium. Playwright
+    завантажує власну збірку Firefox (playwright install firefox), пропатчену для автоматизації, тож встановлений
+    Mozilla Firefox не використовується. Що генерується: проєкт firefox у playwright.config.ts (пристрій Desktop Firefox)
+    і firefox у рядку playwright install у README, туторіалі та файлах CI. Коли не підходить: ваші користувачі лише в
+    браузерах на Chromium, а кожен додатковий браузер коштує хвилин CI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: A browser runs the web tests; choose Playwright browser tests in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright browser tests на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://playwright.dev/docs/browsers
+  - https://playwright.dev/docs/test-projects
+docsUrl: https://playwright.dev/docs/browsers#firefox

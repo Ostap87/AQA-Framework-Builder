@@ -11,14 +11,18 @@ const TS_DIR = join(REPO, 'catalog', 'typescript');
 const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
-/** The steps of ruling R-T11, in wizard order. */
-const TS_STEPS = ['build', 'runner', 'web', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
-/** Options whose feature is part of Playwright Test or of a non-npm service: no npm packages of their own. */
+/** The steps of ruling R-T11 and the package manager and browsers of plan 7b, in wizard order. */
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+/** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
   'playwright-web', 'playwright-request',
   'github', 'gitlab', 'bitbucket', 'azure-repos',
   'github-actions', 'gitlab-ci', 'jenkins', 'azure-pipelines', 'circleci', 'teamcity', 'bitbucket-pipelines',
   'tutorial-en', 'tutorial-uk',
+  // Run through Corepack from the packageManager field of package.json (plan 7b), not installed as a package.
+  'pnpm', 'yarn',
+  // Playwright downloads its browsers (or runs the installed Edge); the option only adds a project (plan 7b).
+  'chrome', 'edge', 'firefox', 'webkit',
 ]);
 
 let ts: Catalog;
@@ -67,7 +71,7 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         expect(text.uk, option.id).toMatch(/[Ѐ-ӿ]/);
         expect(text.uk, option.id).not.toContain('???');
       }
-      expect(option.verifiedAt, option.id).toBe('2026-12-12');
+      expect(option.verifiedAt! >= '2026-12-12', option.id).toBe(true);
       for (const variant of option.versions) {
         expect(variant.artifacts, option.id).toEqual([]);
         const packages = variant.packages ?? [];
@@ -97,5 +101,6 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     const typesNode = (id: string) => ts.options.find((o) => o.id === id)!.versions[0]!.packages!.find((p) => p.name === '@types/node')!.version;
     expect(typesNode('node-22')).toMatch(/^22\./);
     expect(typesNode('node-24')).toMatch(/^24\./);
+    expect(typesNode('node-26')).toMatch(/^26\./);
   });
 });

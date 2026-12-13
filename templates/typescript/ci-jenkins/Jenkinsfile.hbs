@@ -1,9 +1,20 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite (npm test)
+// - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if browsers.download}}
 // The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
-// Chromium: run `sudo npx playwright install-deps chromium` on the agent once. The build downloads Chromium itself.
+// {{browsers.downloadTitle}}: run `sudo {{@root.pm.exec}} playwright install-deps {{browsers.download}}` on the agent once. The build downloads {{browsers.downloadTitle}} itself.
+{{else}}
+// The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc).
+{{/if}}
+{{#if pm.agentSetup}}
+// {{pm.title}} runs through Corepack, which the build does not install (the agent user is usually not root): run
+// `{{pm.agentSetup}}` on the agent once.
+{{/if}}
+{{#if browsers.edge}}
+// Microsoft Edge must be installed on the agent: run `sudo {{@root.pm.exec}} playwright install msedge` once.
+{{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
   agent any
@@ -20,7 +31,7 @@ pipeline {
   }
 
   parameters {
-    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (npm run test:smoke) or full (npm test)')
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke ({{@root.pm.run}} test:smoke) or full ({{@root.pm.test}})')
     choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
   }
 
@@ -34,8 +45,10 @@ pipeline {
           env.ENV = params.ENV ?: '{{defaultEnv}}'
         }
         sh 'node -e "process.exit(Number(process.versions.node.split(\'.\')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found $(node -v)"; exit 1; }'
-        sh 'if [ -f package-lock.json ]; then npm ci; else npm install; fi'
-        sh 'npx playwright install chromium'
+        sh '{{@root.pm.installAgent}}'
+{{#if browsers.download}}
+        sh '{{@root.pm.exec}} playwright install {{browsers.download}}'
+{{/if}}
       }
     }
 
@@ -45,19 +58,19 @@ pipeline {
         not { triggeredBy 'TimerTrigger' }
       }
       steps {
-        sh 'npm run typecheck'
+        sh '{{@root.pm.run}} typecheck'
 {{#if has.eslint}}
-        sh 'npm run lint'
+        sh '{{@root.pm.run}} lint'
 {{/if}}
 {{#if has.prettier}}
-        sh 'npm run format:check'
+        sh '{{@root.pm.run}} format:check'
 {{/if}}
       }
     }
 
     stage('Tests') {
       steps {
-        sh 'if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi'
+        sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
       }
     }
   }

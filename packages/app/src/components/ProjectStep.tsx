@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
-import { displayProject, evaluate } from '@fb/engine';
+import { displayProject, evaluate, selectionLanguage } from '@fb/engine';
 import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
@@ -104,6 +104,7 @@ export function ProjectStep({
         <h3 id="project-details-title">{t('project.details')}</h3>
         <ProjectFields
           project={selection.project}
+          language={selectionLanguage(selection)}
           errors={fieldErrors}
           onChange={(change) => dispatch({ type: 'setProjectField', ...change })}
         />

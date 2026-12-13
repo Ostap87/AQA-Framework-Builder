@@ -3,11 +3,11 @@ step: runner
 name: Playwright Test
 summary:
   en: >-
-    Playwright Test 1.65.2 with TypeScript 6.0.3: playwright.config.ts, @smoke tags (npm run test:smoke), parallel
-    workers, retries on CI, and an offline demo app that Playwright starts before the tests. The default and only
-    runner of this catalog.
+    Playwright Test 1.65.2 with TypeScript 6.0.3: playwright.config.ts, @smoke tags (the test:smoke script), parallel
+    workers, retries on CI, and an offline demo app that Playwright starts before the tests. The default and only runner
+    of this catalog.
   uk: >-
-    Playwright Test 1.65.2 з TypeScript 6.0.3: playwright.config.ts, теги @smoke (npm run test:smoke), паралельні
+    Playwright Test 1.65.2 з TypeScript 6.0.3: playwright.config.ts, теги @smoke (скрипт test:smoke), паралельні
     workers, повтори в CI та офлайн демо-застосунок, який Playwright запускає перед тестами. Раннер за замовчуванням і
     єдиний у цьому каталозі.
 details:

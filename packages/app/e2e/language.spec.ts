@@ -100,6 +100,41 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
+test('TypeScript (plan 7b): pnpm + Chromium and Firefox; the Project step has no Java fields, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  const choose: Record<string, RegExp[]> = {
+    'Package manager': [/^pnpm/],
+    Browsers: [/^Chromium \/ Chrome/, /^Firefox \(Playwright\)/],
+  };
+  for (const title of TS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    for (const option of choose[title] ?? []) {
+      await card(option).click();
+      await expect(card(option).locator('input')).toBeChecked();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(page.getByRole('textbox', { name: 'Artifact ID' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Base package' })).toHaveCount(0);
+
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as { packageManager?: string };
+  expect(pkg.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
+  const config = zipTexts(uiBytes, '/playwright.config.ts');
+  expect(config).toContain("name: 'chromium'");
+  expect(config).toContain("name: 'firefox'");
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('pnpm');
+
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
 test('switching a changed selection asks first; Stay keeps Java, Switch opens TypeScript, Java comes back unchanged', async ({ page }) => {
   await openApp(page);
   await stepNav(page).getByRole('button', { name: /^API client/ }).click();

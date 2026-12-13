@@ -3,9 +3,13 @@ import {
   DEMO_SUT_BASE_PORT,
   defaultBrowserChannel,
   demoSutPort,
+  harnessBrowserDownloads,
+  harnessPackageManager,
   nodeCheckScripts,
   nodeCountProblem,
   nodeExpectProblems,
+  nodeHomeVar,
+  nodeMajorOf,
   playwrightExecutedTests,
 } from '../../../harness/node-combo.mjs';
 
@@ -73,5 +77,34 @@ describe('harness/node-combo.mjs', () => {
       'format:check',
     ]);
     expect(nodeCheckScripts({})).toEqual(['typecheck']);
+  });
+
+  it('reads the Node.js major of the build option and names its directory variable (plan 7b)', () => {
+    expect(nodeMajorOf('node-26')).toBe(26);
+    expect(nodeMajorOf('java-21')).toBeUndefined();
+    expect(nodeMajorOf(undefined)).toBeUndefined();
+    expect(nodeHomeVar(22)).toBe('HARNESS_NODE_22');
+  });
+
+  it('runs npm directly and pnpm or Yarn through Corepack, creating the lockfile (plan 7b)', () => {
+    const npm = harnessPackageManager({ name: 'x' });
+    expect(npm).toMatchObject({ name: 'npm', corepack: false, install: ['install', '--no-audit', '--no-fund'] });
+    expect(npm.run('test:smoke', ['--reporter=list,json'])).toEqual(['run', 'test:smoke', '--', '--reporter=list,json']);
+    expect(npm.run('typecheck')).toEqual(['run', 'typecheck']);
+    expect(npm.exec(['playwright', 'install', 'firefox'])).toEqual(['exec', '--', 'playwright', 'install', 'firefox']);
+    const pnpm = harnessPackageManager({ packageManager: 'pnpm@12.29.0' });
+    expect(pnpm).toMatchObject({ name: 'pnpm', corepack: true, install: ['install', '--no-frozen-lockfile'] });
+    expect(pnpm.run('test', ['--reporter=list,json'])).toEqual(['run', 'test', '--reporter=list,json']);
+    expect(pnpm.exec(['playwright', 'install'])).toEqual(['exec', 'playwright', 'install']);
+    const yarn = harnessPackageManager({ packageManager: 'yarn@4.19.0' });
+    expect(yarn).toMatchObject({ name: 'yarn', install: ['install', '--no-immutable'] });
+    expect(yarn.exec(['playwright', 'install'])).toEqual(['run', 'playwright', 'install']);
+    expect(() => harnessPackageManager({ packageManager: 'bun@1.2.0' })).toThrow(/cannot run: "bun@1\.2\.0"/);
+  });
+
+  it('downloads Firefox and WebKit, not Chromium or Edge (plan 7b)', () => {
+    expect(harnessBrowserDownloads({ browsers: ['chrome', 'edge', 'firefox', 'webkit'] })).toEqual(['firefox', 'webkit']);
+    expect(harnessBrowserDownloads({ browsers: ['edge'] })).toEqual([]);
+    expect(harnessBrowserDownloads({})).toEqual([]);
   });
 });

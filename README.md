@@ -12,7 +12,7 @@ The builder generates frameworks in two programming languages. Each language has
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
-| TypeScript | `catalog/typescript` | npm, Node.js 22 or 24 | Playwright Test | single |
+| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test | single |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -27,15 +27,18 @@ npm run fb -- generate --language typescript --selection my-selection.json --out
 
 A selection without `language` is Java everywhere (old exports, share links and saved progress keep working).
 
-**What a TypeScript project contains.** `package.json` with exact versions (no lockfile: commit the
-`package-lock.json` of your first `npm install`), `tsconfig.json`, `playwright.config.ts`, page objects in
+**What a TypeScript project contains.** `package.json` with exact versions (no lockfile in the download: the
+generated `init-git` script writes the chosen package manager's lockfile before the first commit), `tsconfig.json`, `playwright.config.ts`, page objects in
 `src/pages`, API clients in `src/api`, configuration in `src/config/env.ts` (`ENV` selects `.env.<env>`, default
 `dev`), web and API example tests tagged `@smoke` in `tests/`, and an offline demo system under test
 (`demo-sut/server.mjs`, started by Playwright's `webServer`). Options add axios, zod, ajv, faker, pino, the Allure and
 Monocart reporters, ESLint and Prettier, code-host files and one of seven CI configurations, plus an English or
 Ukrainian `TUTORIAL.md`. After `npm install`, `npm run test:smoke` passes offline and `npm test` runs everything;
-`npm run typecheck` (and `lint` / `format:check` when chosen) checks the code. Browsers: set `PW_CHANNEL`
-(`chrome`, `msedge`) to use an installed browser, otherwise run `npx playwright install chromium` once.
+`npm run typecheck` (and `lint` / `format:check` when chosen) checks the code. The build step picks Node.js 22, 24 or
+26 and npm, pnpm or Yarn (plan 7b; pnpm and Yarn run through Corepack, and the README and CI use that package
+manager's commands). Browsers: without a choice in the browsers step the tests run in one Chromium project (set
+`PW_CHANNEL` to `chrome` or `msedge` to use an installed browser, otherwise run `npx playwright install chromium`
+once); choosing Chrome, Edge, Firefox and/or WebKit gives one Playwright project per browser, and CI runs them all.
 
 ## Web app
 
@@ -424,10 +427,13 @@ executable; with `HARNESS_GITLEAKS` the hook must then stop a commit of a fake A
 `secrets-gitleaks-api-bitbucket-azure-single` (together all seven CI systems).
 For example: `$env:HARNESS_GITLEAKS='C:\tools\gitleaks\gitleaks.exe'; npm run harness`.
 
-TypeScript combos (`harness/combos/ts-*.json`, `"language": "typescript"`) run with the Node.js on `PATH`: the harness
-generates the project, runs `npm install`, `npm run typecheck` (and `lint` / `format:check` when the project has
-them), then `npx playwright test --grep @smoke` and the full run, counting the tests from Playwright's JSON report,
-and a last `npm test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
+TypeScript combos (`harness/combos/ts-*.json`, `"language": "typescript"`) run on the Node.js major of their build
+option: `node` on `PATH` when it matches, else the directory in `HARNESS_NODE_<major>` (CI sets `HARNESS_NODE_22` and
+`HARNESS_NODE_26`), else the version `fnm` has installed (`fnm install 22`, `fnm install 26`); without it the combo
+SKIPs. The harness generates the project, installs it with its package manager (pnpm and Yarn through a Corepack the
+harness installs once per run), downloads Firefox/WebKit when the combo chose them, runs `typecheck` (and `lint` /
+`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from Playwright's
+JSON report, and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
 `fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
 `chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows). Each combo gets its own demo port from 4311. For
 example, every TypeScript combo on Windows:

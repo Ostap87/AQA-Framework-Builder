@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.2 - 2026-12-14
+
+Package managers, Node.js 26 and browsers: pnpm or Yarn instead of npm (through Corepack), Node.js 26 LTS, the Browsers step (Chromium, Microsoft Edge, Firefox, WebKit as Playwright projects) and package-manager-neutral option texts. _(plan 7b)_
+
+### Added
+
+- Wizard step `browsers`.
+- Wizard step `buildtool`.
+- **Chromium / Chrome** (`chrome`), step `browsers`: n/a.
+- **Microsoft Edge** (`edge`), step `browsers`: n/a.
+- **Firefox (Playwright)** (`firefox`), step `browsers`: n/a.
+- **Node.js 26 LTS** (`node-26`), step `build`: 26.
+- **pnpm** (`pnpm`), step `buildtool`: 12.29.0.
+- **WebKit (Playwright)** (`webkit`), step `browsers`: n/a.
+- **Yarn** (`yarn`), step `buildtool`: 4.19.0.
+
 ## 2026.12.1 - 2026-12-12
 
 First TypeScript catalog: Node.js 22/24, Playwright Test with web and API tests, schema validation, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials. _(plan 7a)_

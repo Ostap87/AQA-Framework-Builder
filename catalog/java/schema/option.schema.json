@@ -266,6 +266,11 @@
             "propertyNames": { "pattern": "^[a-z][a-z0-9:-]*$" },
             "additionalProperties": { "type": "string", "minLength": 1 }
           },
+          "packageManager": {
+            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Java options have none.",
+            "type": "string",
+            "pattern": "^(pnpm|yarn)@[0-9]+\\.[0-9]+\\.[0-9]+$"
+          },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",
             "type": "array",

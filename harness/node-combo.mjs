@@ -89,3 +89,52 @@ export function nodeCheckScripts(packageJson) {
   const scripts = packageJson?.scripts ?? {};
   return ['typecheck', ...['lint', 'format:check'].filter((s) => typeof scripts[s] === 'string')];
 }
+
+/** The Node.js major of a TypeScript combo's build option (`node-24` -> 24), or undefined for another value. */
+export function nodeMajorOf(buildOption) {
+  const match = /^node-(\d+)$/.exec(buildOption ?? '');
+  return match ? Number(match[1]) : undefined;
+}
+
+/** The environment variable that names the directory of a Node.js `major` binary for the harness (plan 7b). */
+export function nodeHomeVar(major) {
+  return `HARNESS_NODE_${major}`;
+}
+
+/**
+ * How the harness runs the package manager of a generated project (plan 7b), from the `packageManager` field of its
+ * package.json: npm without one; pnpm and Yarn through Corepack (`corepack: true`), which runs the pinned version.
+ * `install` creates the lockfile (none is generated, and CI servers would otherwise demand a frozen one); `run` runs a
+ * script with extra arguments for Playwright (npm needs `--` before them, pnpm and Yarn pass them on as they are); `exec`
+ * runs a binary of an installed package (`playwright install`). Throws on another package manager.
+ */
+export function harnessPackageManager(packageJson) {
+  const spec = packageJson?.packageManager;
+  if (spec === undefined) {
+    return {
+      name: 'npm',
+      corepack: false,
+      install: ['install', '--no-audit', '--no-fund'],
+      run: (script, extra = []) => ['run', script, ...(extra.length > 0 ? ['--', ...extra] : [])],
+      exec: (args) => ['exec', '--', ...args],
+    };
+  }
+  const name = /^(pnpm|yarn)@\d+\.\d+\.\d+$/.exec(String(spec))?.[1];
+  if (name === undefined) throw new Error(`package.json names a package manager the harness cannot run: "${spec}"`);
+  return {
+    name,
+    corepack: true,
+    install: name === 'pnpm' ? ['install', '--no-frozen-lockfile'] : ['install', '--no-immutable'],
+    run: (script, extra = []) => ['run', script, ...extra],
+    exec: (args) => (name === 'pnpm' ? ['exec', ...args] : ['run', ...args]),
+  };
+}
+
+/**
+ * The Playwright browsers the harness downloads for a combo (plan 7b): Firefox and WebKit when chosen. Chromium runs as
+ * the installed browser of PW_CHANNEL, and Microsoft Edge is installed on the machine (both preinstalled on the CI
+ * runners), so neither is downloaded.
+ */
+export function harnessBrowserDownloads(choices) {
+  return (choices?.browsers ?? []).filter((id) => id === 'firefox' || id === 'webkit');
+}

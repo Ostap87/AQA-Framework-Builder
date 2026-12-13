@@ -1,0 +1,50 @@
+id: yarn
+step: buildtool
+name: Yarn
+summary:
+  en: >-
+    Yarn 4.19.0 instead of npm, with a node_modules folder (.yarnrc.yml sets nodeLinker: node-modules) and yarn.lock.
+    package.json pins the version in its packageManager field and Corepack runs it.
+  uk: >-
+    Yarn 4.19.0 замість npm, з текою node_modules (.yarnrc.yml задає nodeLinker: node-modules) і yarn.lock.
+    package.json закріплює версію в полі packageManager, і її запускає Corepack.
+details:
+  en: >-
+    Why chosen: Yarn (Berry) installs in parallel with a global cache, has workspaces and constraints for larger
+    repositories and is the package manager many front-end teams already use. What is generated: the packageManager
+    field "yarn@4.19.0" in package.json, .yarnrc.yml with nodeLinker: node-modules (Playwright and the editors expect
+    a node_modules folder rather than Plug'n'Play), the Yarn entries in .gitignore, yarn commands in the README, the
+    tutorial and the CI files (yarn install, yarn run, yarn playwright) and yarn.lock in .prettierignore. Corepack runs
+    Yarn: install it once per machine with npm install --global corepack@latest and corepack enable (Node.js 25 and
+    newer no longer bundle it); the CI files do the same before the install. When not: the team or its CI agents use
+    npm only, or you want Plug'n'Play (switch nodeLinker yourself). BSD-2-Clause, free.
+  uk: >-
+    Чому обирають: Yarn (Berry) встановлює паралельно з глобальним кешем, має workspaces і constraints для більших
+    репозиторіїв і є менеджером пакетів, яким уже користується багато фронтенд-команд. Що генерується: поле
+    packageManager "yarn@4.19.0" у package.json, .yarnrc.yml з nodeLinker: node-modules (Playwright і редактори
+    очікують теку node_modules, а не Plug'n'Play), записи Yarn у .gitignore, команди yarn у README, туторіалі та
+    файлах CI (yarn install, yarn run, yarn playwright) і yarn.lock у .prettierignore. Yarn запускає Corepack:
+    установіть його один раз на машині командами npm install --global corepack@latest і corepack enable (Node.js 25 і
+    новіші вже не постачають його); файли CI роблять те саме перед установленням. Коли не підходить: команда чи її
+    CI-агенти користуються лише npm або вам потрібен Plug'n'Play (змініть nodeLinker самі). BSD-2-Clause, безкоштовно.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.19.0
+    artifacts: []
+    packageManager: yarn@4.19.0
+templates: [yarn]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@yarnpkg/cli-dist
+  - https://yarnpkg.com/getting-started/install
+  - https://yarnpkg.com/configuration/yarnrc#nodeLinker
+docsUrl: https://yarnpkg.com/getting-started
+githubRepo: yarnpkg/berry

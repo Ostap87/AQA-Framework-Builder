@@ -1,5 +1,15 @@
+{{#if browsers.projects}}
+import { join, sep } from 'node:path';
+{{/if}}
 import { defineConfig, devices } from '@playwright/test';
 import { env } from './src/config/env.ts';
+{{#if browsers.projects}}
+
+// The web tests: tests/web of this project, matched on the full path. A glob such as **/web/** would also match every
+// test when a parent folder of the project is called web (Playwright matches globs anywhere in the absolute path).
+const webDir = join(import.meta.dirname, 'tests', 'web') + sep;
+const webTests = new RegExp(`^${webDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, sep === '\\' ? 'i' : '');
+{{/if}}
 
 /** Playwright Test configuration; every setting comes from src/config/env.ts (ENV selects the environment). */
 export default defineConfig({
@@ -27,11 +37,26 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+{{#if browsers.projects}}
+    // The tests without a browser (API, configuration) run once; the web tests run in every browser below.
+    { name: 'no-browser', testIgnore: webTests },
+{{#each browsers.projects}}
+    {
+      name: '{{name}}',
+      testDir: './tests/web',
+{{#if (eq name "chromium")}}
+      // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
+{{/if}}
+      use: { ...devices['{{device}}']{{#if channel}}, channel: {{channel}}{{/if}} },
+    },
+{{/each}}
+{{else}}
     {
       name: 'chromium',
       // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
       use: { ...devices['Desktop Chrome'], channel: env.browserChannel },
     },
+{{/if}}
   ],
 {{#if project.includeExamples}}
   // The offline demo app of the example tests (demo-sut/server.mjs), started before the tests when DEMO_SUT is true.

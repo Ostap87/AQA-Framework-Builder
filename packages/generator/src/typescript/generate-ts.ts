@@ -22,6 +22,10 @@ import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
 import { buildPackageJson, packageScripts } from './package-json.ts';
+import { packageManagerOf } from './package-manager.ts';
+import type { PackageManager } from './package-manager.ts';
+import { browsersOf } from './browsers.ts';
+import type { Browsers } from './browsers.ts';
 
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
@@ -58,6 +62,10 @@ export interface TsTemplateContext {
   lang: 'en';
   /** The Node.js major of the `build` option. */
   runtimeVersion: number;
+  /** The package manager and its commands (npm unless an option of the `buildtool` step names another; plan 7b). */
+  pm: PackageManager;
+  /** The browsers of the web tests and how they are installed (the `browsers` step; plan 7b). */
+  browsers: Browsers;
   /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
@@ -210,6 +218,8 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     language: resolved.language,
     lang: 'en',
     runtimeVersion: resolved.runtimeVersion,
+    pm: packageManagerOf(resolved),
+    browsers: browsersOf(resolved),
     has: tsTemplateFlags(resolved),
     defaultEnv,
     environments: project.environments,

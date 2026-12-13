@@ -2,7 +2,8 @@
  * The generated project's `package.json` (plan 7a, TypeScript): built from the resolved options, never templated.
  *
  * - `name` = `project.artifactId`, `version`, `description`, `private: true`, `type: module`,
- *   `engines.node` = `>=<runtimeVersion>` (the Node.js major of the `build` option).
+ *   `engines.node` = `>=<runtimeVersion>` (the Node.js major of the `build` option), `packageManager` = `pnpm@<version>` or
+ *   `yarn@<version>` when the project is not built with npm (plan 7b, `package-manager.ts`).
  * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `typecheck`, then the `scripts` of the resolved options' version
  *   variants in resolution order (data, never option ids). Without example tests (`includeExamples: false`) `test` and
  *   `test:smoke` pass with no tests.
@@ -12,6 +13,7 @@
  * - Two spaces, trailing newline.
  */
 import type { ResolvedProject } from '@fb/engine';
+import { packageManagerOf } from './package-manager.ts';
 
 /** The scripts every TypeScript project has, in this order. */
 function baseScripts(includeExamples: boolean): Record<string, string> {
@@ -71,6 +73,7 @@ export function packageScripts(resolved: ResolvedProject): Record<string, string
 export function buildPackageJson(resolved: ResolvedProject): string {
   const { project } = resolved;
   const { scripts, packages } = collect(resolved);
+  const pm = packageManagerOf(resolved);
 
   const section = (dev: boolean): Record<string, string> =>
     Object.fromEntries(
@@ -89,6 +92,7 @@ export function buildPackageJson(resolved: ResolvedProject): string {
     private: true,
     type: 'module',
     engines: { node: `>=${resolved.runtimeVersion}` },
+    ...(pm.spec === '' ? {} : { packageManager: pm.spec }),
     scripts,
     ...(Object.keys(dependencies).length > 0 ? { dependencies } : {}),
     ...(Object.keys(devDependencies).length > 0 ? { devDependencies } : {}),

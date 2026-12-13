@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectInfo } from '../src/types.ts';
-import { deriveArtifactId, derivePackage, validateProject } from '../src/project.ts';
+import { deriveArtifactId, derivePackage, usesProjectField, validateProject } from '../src/project.ts';
 
 const valid: ProjectInfo = {
   name: 'Insurance Portal Tests',
@@ -103,5 +103,19 @@ describe('validateProject', () => {
     expect(e.message.en).toMatch(/group/i);
     expect(e.message.uk).toMatch(/[іїєа-я]/);
     expect(e.message.uk).not.toBe(e.message.en);
+  });
+});
+
+describe('Java-only project fields (plan 7b)', () => {
+  const javaOnly = { ...valid, groupId: 'X', basePackage: 'com.class' };
+
+  it('TypeScript neither uses nor validates the group ID and the base package', () => {
+    expect(fields(javaOnly)).toEqual(['groupId', 'basePackage']);
+    expect(validateProject(javaOnly, 'java').map((e) => e.field)).toEqual(['groupId', 'basePackage']);
+    expect(validateProject(javaOnly, 'typescript')).toEqual([]);
+    expect(validateProject({ ...javaOnly, version: 'x' }, 'typescript').map((e) => e.field)).toEqual(['version']);
+    expect(usesProjectField('typescript', 'groupId')).toBe(false);
+    expect(usesProjectField('typescript', 'artifactId')).toBe(true);
+    expect(usesProjectField('java', 'basePackage')).toBe(true);
   });
 });

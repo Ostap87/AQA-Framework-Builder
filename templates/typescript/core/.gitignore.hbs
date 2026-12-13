@@ -1,4 +1,4 @@
-# Dependencies (package-lock.json is committed)
+# Dependencies ({{@root.pm.lockFile}} is committed)
 node_modules/
 
 # Test output and reports
@@ -14,6 +14,16 @@ monocart-report/
 .env
 .env.*
 !.env.example
+{{#if (eq pm.name "yarn")}}
+
+# Yarn: the install state and a local cache, if one is enabled (.yarnrc.yml is committed)
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+.pnp.*
+{{/if}}
 
 # IDE / OS
 .idea/

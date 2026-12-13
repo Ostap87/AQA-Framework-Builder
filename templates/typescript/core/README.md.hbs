@@ -14,60 +14,108 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 
 - **Node.js {{runtimeVersion}}** or newer (check with `node -v`; `.nvmrc` holds the major for nvm, fnm or the CI). npm
   comes with Node.js.
+{{#if pm.spec}}
+- **{{pm.title}} {{pm.version}}**, run through Corepack. Once per machine: `npm install --global corepack@latest`, then
+  `corepack enable`. Corepack then runs the version pinned in the `packageManager` field of `package.json` (`{{pm.spec}}`).
+{{/if}}
+{{#if browsers.projects}}
+- **The browsers of the web tests: {{browsers.title}}.** Each is a Playwright project, so the web tests run once in every
+  browser (`{{@root.pm.exec}} playwright test --project=<name>` runs one); the API and configuration tests run once, in the
+  `no-browser` project.
+{{#if browsers.download}}
+  - Playwright's own builds: `{{@root.pm.exec}} playwright install {{browsers.download}}` (once per machine).
+{{/if}}
+{{#if browsers.edge}}
+  - Microsoft Edge installed on the machine: Windows has it; on macOS or Linux run `sudo {{@root.pm.exec}} playwright install msedge` once.
+{{/if}}
+{{#if browsers.channelEnv}}
+  - `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome` runs the `chromium` project in an installed Edge or Chrome instead.
+{{/if}}
+{{else}}
 - **A Chromium-based browser** for the web tests, one of:
-  - Playwright's own Chromium: `npx playwright install chromium` (once per machine, about 150 MB);
+  - Playwright's own Chromium: `{{@root.pm.exec}} playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
-- Internet access for `npm install` (the packages are cached afterwards).
+{{/if}}
+- Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
+
+### Installing Node.js
+
+If `node -v` fails or prints a major below {{runtimeVersion}}, install Node.js one of these ways:
+
+- **A version manager** (recommended: it reads `.nvmrc`, so each project gets its own Node.js):
+  - [fnm](https://github.com/Schniz/fnm): `winget install Schniz.fnm` (Windows) or `brew install fnm` (macOS), then
+    `fnm install` and `fnm use` in this folder;
+  - [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux): `nvm install` and `nvm use` in this folder;
+    [nvm-windows](https://github.com/coreybutler/nvm-windows) takes the version instead: `nvm install {{runtimeVersion}}`, then
+    `nvm use {{runtimeVersion}}`;
+  - [Volta](https://volta.sh): `volta install node@{{runtimeVersion}}`.
+- **The installer** of Node.js {{runtimeVersion}} from [nodejs.org](https://nodejs.org/en/download) (npm is included).
+
+Open a new terminal afterwards and check `node -v` again.
 
 ## Quick start
 
 macOS, Linux, Git Bash:
 
 ```bash
-npm install
-npx playwright install chromium   # or: export PW_CHANNEL=msedge
-npm run test:smoke
+{{@root.pm.install}}
+{{#if browsers.projects}}
+{{#if browsers.download}}
+{{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
+{{else}}
+{{@root.pm.exec}} playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
+{{@root.pm.run}} test:smoke
 ```
 
 Windows PowerShell:
 
 ```powershell
-npm install
-$env:PW_CHANNEL = 'msedge'          # or: npx playwright install chromium
-npm run test:smoke
+{{@root.pm.install}}
+{{#if browsers.projects}}
+{{#if browsers.download}}
+{{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
+{{else}}
+$env:PW_CHANNEL = 'msedge'          # or: {{@root.pm.exec}} playwright install chromium
+{{/if}}
+{{@root.pm.run}} test:smoke
 ```
 
 {{#if project.includeExamples}}
 The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
-only, port 4310) before the tests, and the web and API examples run against it. `npm test` runs every test, not only
+only, port 4310) before the tests, and the web and API examples run against it. `{{@root.pm.test}}` runs every test, not only
 the `@smoke` ones.
 {{else}}
-The project was generated without example tests: `npm test` and `npm run test:smoke` pass with no tests
+The project was generated without example tests: `{{@root.pm.test}}` and `{{@root.pm.run}} test:smoke` pass with no tests
 (`--pass-with-no-tests`) until you add your own specs under `tests/` (see "Project structure").
 {{/if}}
 
-`npm install` creates `package-lock.json`: commit it. The versions in `package.json` are exact, and the lockfile pins
-the versions of their dependencies too, so every machine and the CI install the same tree (`npm ci` uses it).
+`{{@root.pm.install}}` creates `{{@root.pm.lockFile}}`: commit it. The versions in `package.json` are exact, and the lockfile pins
+the versions of their dependencies too, so every machine and the CI install the same tree (`{{@root.pm.ci}}` uses it).
 
-To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell). When
+`{{@root.pm.lockFile}}` is missing, the script first writes it (`{{@root.pm.lockOnly}}`, nothing is installed), so the first
+commit already pins the dependency tree.
 
 ## npm scripts
 
 | Script | Command |
 | --- | --- |
 {{#each scripts}}
-| `npm run {{name}}` | `{{command}}` |
+| `{{@root.pm.run}} {{name}}` | `{{command}}` |
 {{/each}}
 
-Run one file or one test: `npx playwright test tests/{{#if has.playwrightWeb}}web/login.spec.ts{{else}}api/users.spec.ts{{/if}}`, `npx playwright test -g "<title>"`.
-Debug: `npx playwright test --headed`, `npx playwright test --ui`, `npx playwright test --debug`.
+Run one file or one test: `{{@root.pm.exec}} playwright test tests/{{#if has.playwrightWeb}}web/login.spec.ts{{else}}api/users.spec.ts{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
+Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwright test --ui`, `{{@root.pm.exec}} playwright test --debug`.
 
 ## Project structure
 
 ```text
 {{project.artifactId}}/
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
-├── tsconfig.json          strict TypeScript, checked with npm run typecheck
+├── tsconfig.json          strict TypeScript, checked with {{@root.pm.run}} typecheck
 ├── package.json           dependencies (exact versions) and npm scripts
 {{#if project.includeExamples}}
 ├── demo-sut/              offline demo application: HTML pages and JSON API stubs
@@ -102,18 +150,18 @@ Added by the chosen options (see "Framework modules"):
 
 {{/if}}
 Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`. Mark the fast, essential checks with
-`{ tag: '@smoke' }`; `npm run test:smoke` runs only those.
+`{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
 
 ## Environments and configuration
 
 `ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
 
 ```bash
-ENV={{defaultEnv}} npm run test:smoke
+ENV={{defaultEnv}} {{@root.pm.run}} test:smoke
 ```
 
 ```powershell
-$env:ENV = '{{defaultEnv}}'; npm run test:smoke
+$env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke
 ```
 
 `src/config/env.ts` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
@@ -134,11 +182,11 @@ objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAM
 
 ## Reports
 
-Every run writes the Playwright HTML report to `playwright-report/` (open it with `npx playwright show-report`) and a
-trace and screenshot of every failed test to `test-results/` (open a trace with `npx playwright show-trace <zip>`).
+Every run writes the Playwright HTML report to `playwright-report/` (open it with `{{@root.pm.exec}} playwright show-report`) and a
+trace and screenshot of every failed test to `test-results/` (open a trace with `{{@root.pm.exec}} playwright show-trace <zip>`).
 {{#if has.allurePlaywright}}
 
-Allure: the `allure-playwright` reporter writes `allure-results/`; `npm run report:allure` builds the report into
+Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.run}} report:allure` builds the report into
 `allure-report/` with the Allure CLI (downloaded by npx on first use).
 {{/if}}
 {{#if has.monocartReporter}}
@@ -179,10 +227,10 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.eslint}}
 - **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
   Playwright rules for `tests/` (for example a missing `await` before an assertion, or a forgotten `test.only`).
-  `npm run lint` checks the project; `npx eslint --fix .` fixes what it can.
+  `{{@root.pm.run}} lint` checks the project; `{{@root.pm.exec}} eslint --fix .` fixes what it can.
 {{/if}}
 {{#if has.prettier}}
-- **Prettier** (`.prettierrc.json`, `.prettierignore`): `npm run format` formats the code, `npm run format:check` fails
+- **Prettier** (`.prettierrc.json`, `.prettierignore`): `{{@root.pm.run}} format` formats the code, `{{@root.pm.run}} format:check` fails
   when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
 {{/if}}
 
@@ -190,9 +238,9 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.ci}}
 ## Continuous integration
 
-The CI configuration installs Node.js {{runtimeVersion}}, runs `npm ci` when `package-lock.json` is committed (`npm install`
-otherwise), installs Playwright's Chromium, runs `npm run typecheck`{{#if has.eslint}}, `npm run lint`{{/if}}{{#if has.prettier}},
-`npm run format:check`{{/if}} and `npm run test:smoke` on every change, and the full suite (`npm test`) every night. The JUnit
+The CI configuration installs Node.js {{runtimeVersion}}, runs `{{@root.pm.ci}}` when `{{@root.pm.lockFile}}` is committed (`{{@root.pm.install}}`
+otherwise), installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
+`{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.

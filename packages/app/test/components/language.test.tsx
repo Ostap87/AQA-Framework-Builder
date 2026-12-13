@@ -106,6 +106,19 @@ describe('language picker (plan 7a)', () => {
     expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
   });
 
+  it('the TypeScript Project step has no group ID or base package, and an invalid one saved earlier does not block Build', () => {
+    const state = initialState(ts);
+    const project = { ...state.selection.project, groupId: 'X', basePackage: 'com.class' };
+    const seeded = { ...state, lang: 'en', stepIndex: ts.steps.length, selection: { ...state.selection, project } };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+    render(<App today={FIXTURE_TODAY} />);
+    expect(screen.getByRole('textbox', { name: 'Artifact ID' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Group ID' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Base package' })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Fix before building/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
+  });
+
   it('the first TypeScript step shows no domain or starter panel', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);

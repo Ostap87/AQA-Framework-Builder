@@ -90,6 +90,12 @@ export interface VersionVariant {
    * `lint: eslint .`; absent for Java options. A script name is defined by one option only.
    */
   scripts?: Record<string, string>;
+  /**
+   * The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), `<name>@<version>`
+   * as in the `packageManager` field of package.json, e.g. `pnpm@12.29.0`; npm, the default, needs no option. Absent for
+   * Java options.
+   */
+  packageManager?: string;
 }
 
 export interface GradlePlugin {

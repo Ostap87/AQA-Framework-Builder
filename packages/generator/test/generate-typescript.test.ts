@@ -9,6 +9,8 @@ import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { generateTypeScript, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
 import { buildPackageJson, packageScripts } from '../src/typescript/package-json.ts';
+import { browsersOf } from '../src/typescript/browsers.ts';
+import { packageManagerOf } from '../src/typescript/package-manager.ts';
 import { toZip } from '../src/zip.ts';
 
 // Plan 7a, Task 3: the TypeScript generator, package.json and the core templates.
@@ -264,5 +266,197 @@ describe('generateTypeScript (plan 7a)', () => {
       read: () => '{}',
     };
     expect(() => generateTypeScript(resolved, sneaky, META)).toThrow(/package\.json, which is built/);
+  });
+});
+
+describe('package manager (plan 7b)', () => {
+  // A command of npm that must not appear in a pnpm or Yarn project (npm itself only installs Corepack there).
+  const NPM_COMMAND = /\bnpm (?:run|test|ci)\b|\bnpx\b|package-lock\.json|\bnpm install(?! --global corepack@latest)/;
+  const textFiles = (tree: FileTree): [string, string][] =>
+    [...tree].filter(([, f]) => typeof f.content === 'string').map(([p, f]) => [p, f.content as string]);
+  const everything = {
+    quality: ['eslint', 'prettier'],
+    learning: ['tutorial-en'],
+  };
+  const GITHUB_CI = ['github-actions', 'azure-pipelines', 'circleci', 'jenkins', 'teamcity'];
+
+  it('is npm without a buildtool option: no packageManager field, npm commands', () => {
+    const pm = packageManagerOf(resolveTs(defaults));
+    expect(pm).toMatchObject({ name: 'npm', spec: '', setup: '', run: 'npm run', exec: 'npx', lockFile: 'package-lock.json' });
+    expect(pkg(defaults)).not.toHaveProperty('packageManager');
+  });
+
+  it.each([
+    ['pnpm', 'pnpm@12.29.0', 'pnpm exec', 'pnpm-lock.yaml'],
+    ['yarn', 'yarn@4.19.0', 'yarn', 'yarn.lock'],
+  ])('%s: packageManager after engines and its own commands in every file', (id, spec, exec, lockFile) => {
+    const selection = withChoices({ buildtool: [id], ...everything, ci: GITHUB_CI });
+    const manifest = pkg(selection);
+    expect(manifest['packageManager']).toBe(spec);
+    expect(Object.keys(manifest).indexOf('packageManager')).toBe(Object.keys(manifest).indexOf('engines') + 1);
+    const tree = generate(resolveTs(selection), TEMPLATES, META);
+    const others = [
+      withChoices({ buildtool: [id], vcs: ['gitlab'], ci: ['gitlab-ci'] }),
+      withChoices({ buildtool: [id], vcs: ['bitbucket'], ci: ['bitbucket-pipelines'] }),
+    ].map((s) => generate(resolveTs(s), TEMPLATES, META));
+    for (const each of [tree, ...others]) {
+      for (const [path, content] of textFiles(each)) {
+        if (path === 'package.json') continue;
+        expect(content, path).not.toMatch(NPM_COMMAND);
+      }
+    }
+    expect(text(tree, 'README.md')).toContain(`\`${exec} playwright install chromium\``);
+    expect(text(tree, 'README.md')).toContain('`npm install --global corepack@latest`, then\n  `corepack enable`');
+    expect(text(tree, 'TUTORIAL.md')).toContain(`writes \`${lockFile}\``);
+    expect(text(tree, '.prettierignore')).toContain(`\n${lockFile}\n`);
+    const workflow = text(tree, '.github/workflows/tests.yml');
+    expect(workflow).toContain('npm install --global corepack@latest && corepack enable && if [ -f');
+    expect(workflow).not.toContain('cache: npm');
+    expect(text(others[0]!, '.gitlab-ci.yml')).not.toContain('.npm');
+  });
+
+  it.each([
+    ['pnpm', 'pnpm install --frozen-lockfile'],
+    ['yarn', 'yarn install --immutable'],
+  ])('%s on Jenkins and TeamCity: nothing is installed globally, the agent enables Corepack once', (id, frozen) => {
+    const setup = 'sudo npm install --global corepack@latest && sudo corepack enable';
+    const check = `command -v ${id} >/dev/null 2>&1 || { echo "${id} is not on the PATH: run ${setup} on the agent once"; exit 1; }; `;
+    const jenkins = text(generate(resolveTs(withChoices({ buildtool: [id], ci: ['jenkins'] })), TEMPLATES, META), 'Jenkinsfile');
+    const teamcity = text(generate(resolveTs(withChoices({ buildtool: [id], ci: ['teamcity'] })), TEMPLATES, META), '.teamcity/settings.kts');
+    for (const file of [jenkins, teamcity]) {
+      expect(file).toContain(`\`${setup}\` on the agent`);
+      expect(file).toContain(`${check}if [ -f`);
+      expect(file).toContain(frozen);
+      expect(file).not.toContain('corepack@latest && corepack enable');
+    }
+    expect(jenkins).toContain(`sh '${check}if [ -f`);
+    const npm = text(generate(resolveTs(withChoices({ ci: ['jenkins'] })), TEMPLATES, META), 'Jenkinsfile');
+    expect(npm).not.toContain('corepack');
+    expect(npm).toContain("sh 'if [ -f package-lock.json ]; then npm ci; else npm install; fi'");
+  });
+
+  it.each([
+    [[], 'package-lock.json', 'npm install --package-lock-only --ignore-scripts'],
+    [['pnpm'], 'pnpm-lock.yaml', 'pnpm install --lockfile-only --ignore-scripts'],
+    [['yarn'], 'yarn.lock', 'yarn install --mode=update-lockfile'],
+  ])('init-git with buildtool %j writes a missing %s before the first commit', (buildtool, lockFile, lockOnly) => {
+    const tree = generate(resolveTs(withChoices({ buildtool })), TEMPLATES, META);
+    const sh = text(tree, 'init-git.sh');
+    expect(tree.get('init-git.sh')!.mode).toBe(0o755);
+    expect(sh).toContain(`if [ ! -f ${lockFile} ]; then`);
+    expect(sh).toContain(`  if ! ${lockOnly}; then`);
+    expect(sh.indexOf(lockOnly)).toBeLessThan(sh.indexOf('git add -A'));
+    const ps1 = text(tree, 'init-git.ps1');
+    expect(ps1).toContain(`if (-not (Test-Path -Path '${lockFile}')) {`);
+    expect(ps1).toContain(`        ${lockOnly}\n`);
+    expect(ps1.indexOf(`        ${lockOnly}`)).toBeLessThan(ps1.indexOf('Invoke-Git add -A'));
+  });
+
+  it('Yarn installs a node_modules folder and ignores its own state; pnpm and npm need neither', () => {
+    const yarn = generate(resolveTs(withChoices({ buildtool: ['yarn'] })), TEMPLATES, META);
+    expect(text(yarn, '.yarnrc.yml')).toContain('nodeLinker: node-modules');
+    expect(text(yarn, '.gitignore')).toContain('.yarn/*\n');
+    for (const id of [[], ['pnpm']]) {
+      const tree = generate(resolveTs(withChoices({ buildtool: id })), TEMPLATES, META);
+      expect(tree.has('.yarnrc.yml')).toBe(false);
+      expect(text(tree, '.gitignore')).not.toContain('.yarn');
+    }
+  });
+
+  it('throws on two package managers, an unknown one and npm named by an option', () => {
+    const resolved = resolveTs(withChoices({ buildtool: ['pnpm'] }));
+    const pnpm = resolved.options.find((o) => o.option.id === 'pnpm')!;
+    const named = (packageManager: string): ResolvedProject => ({
+      ...resolved,
+      options: [...resolved.options, { ...pnpm, option: { ...pnpm.option, id: 'other' }, variant: { ...pnpm.variant, packageManager } }],
+    });
+    expect(() => packageManagerOf(named('yarn@4.19.0'))).toThrow(/Two package managers .*pnpm@12\.29\.0.*yarn@4\.19\.0 \(option "other"\)/);
+    const alone = (packageManager: string): ResolvedProject => ({
+      ...resolved,
+      options: resolved.options.map((o) => (o === pnpm ? { ...o, variant: { ...o.variant, packageManager } } : o)),
+    });
+    expect(() => packageManagerOf(alone('bun@1.0.0'))).toThrow(/unknown package manager "bun@1\.0\.0"/);
+    expect(() => packageManagerOf(alone('npm@11.0.0'))).toThrow(/names npm, which needs no option/);
+  });
+});
+
+describe('browsers (plan 7b)', () => {
+  const config = (browsers: string[], choices: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ browsers, ...choices })), TEMPLATES, META);
+
+  it('without a browser keeps the single chromium project of plan 7a', () => {
+    expect(browsersOf(resolveTs(defaults))).toEqual({
+      projects: [], install: 'chromium', download: 'chromium', edge: false, title: 'Chromium', downloadTitle: 'Chromium',
+      titles: ['Chromium'], channelEnv: true,
+    });
+    const playwright = text(config([]), 'playwright.config.ts');
+    expect(playwright).toContain("name: 'chromium',\n      // PW_CHANNEL");
+    expect(playwright).not.toContain('no-browser');
+  });
+
+  it('runs the web tests once per chosen browser and the other tests once', () => {
+    const tree = config(['chrome', 'edge', 'firefox', 'webkit'], { learning: ['tutorial-en'] });
+    const playwright = text(tree, 'playwright.config.ts');
+    const names = [...playwright.matchAll(/name: '([a-z-]+)'/g)].map((m) => m[1]);
+    expect(names).toEqual(['no-browser', 'chromium', 'edge', 'firefox', 'webkit']);
+    expect(playwright).toContain("{ name: 'no-browser', testIgnore: webTests }");
+    expect(playwright).toContain("const webDir = join(import.meta.dirname, 'tests', 'web') + sep;");
+    expect(playwright.match(/testDir: '\.\/tests\/web'/g)).toHaveLength(4);
+    expect(playwright).not.toContain('**/web/**,');
+    expect(playwright).toContain("use: { ...devices['Desktop Chrome'], channel: env.browserChannel },");
+    expect(playwright).toContain("use: { ...devices['Desktop Edge'], channel: 'msedge' },");
+    expect(playwright).toContain("use: { ...devices['Desktop Firefox'] },");
+    expect(playwright).toContain("use: { ...devices['Desktop Safari'] },");
+    // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
+    expect(text(tree, '.github/workflows/tests.yml')).toContain('npx playwright install --with-deps chromium firefox webkit msedge\n');
+    const azure = text(config(['edge', 'firefox'], { ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
+    expect(azure).toContain('playwright install --with-deps firefox msedge');
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('Chromium, Microsoft Edge, Firefox and WebKit');
+    expect(readme).toContain('npx playwright install chromium firefox webkit\n');
+    expect(readme).toContain('`sudo npx playwright install msedge`');
+    expect(readme).not.toContain('playwright install chromium   # or');
+    expect(text(tree, 'TUTORIAL.md')).toContain('(`chromium`, `edge`, `firefox`, `webkit`)');
+  });
+
+  it('CIs without root download the browsers but leave Edge and the system libraries to the agent', () => {
+    const jenkins = (browsers: string[]): string => text(config(browsers, { ci: ['jenkins'] }), 'Jenkinsfile');
+    const firefoxEdge = jenkins(['firefox', 'edge']);
+    expect(firefoxEdge).toContain("sh 'npx playwright install firefox'\n");
+    expect(firefoxEdge).toContain('`sudo npx playwright install-deps firefox`');
+    expect(firefoxEdge).toContain('`sudo npx playwright install msedge` once');
+    const edge = jenkins(['edge']);
+    expect(edge).not.toMatch(/sh 'npx playwright install/);
+    expect(edge).not.toContain('install-deps');
+    const teamcity = text(config(['edge'], { ci: ['teamcity'] }), '.teamcity/settings.kts');
+    expect(teamcity).not.toMatch(/^\s+npx playwright install/m);
+    expect(teamcity).toContain('`sudo npx playwright install msedge` once');
+  });
+
+  it('lists the browsers in Ukrainian prose in the Ukrainian tutorial', () => {
+    const tutorial = text(config(['chrome', 'firefox', 'webkit'], { learning: ['tutorial-uk'] }), 'TUTORIAL.md');
+    expect(tutorial).toContain('обраному для проєкту: Chromium, Firefox і WebKit.');
+  });
+
+  it('throws on a browser option it does not know', () => {
+    const resolved = resolveTs(withChoices({ browsers: ['firefox'] }));
+    const unknown: ResolvedProject = {
+      ...resolved,
+      options: resolved.options.map((o) => (o.option.step === 'browsers' ? { ...o, option: { ...o.option, id: 'opera' } } : o)),
+    };
+    expect(() => browsersOf(unknown)).toThrow(/browsers step has an option "opera"/);
+  });
+});
+
+describe('Node.js installation (plan 7b)', () => {
+  it.each(['22', '26'])('the README shows how to install Node.js %s, the major of the project', (major) => {
+    const tree = generate(resolveTs(withChoices({ build: [`node-${major}`] })), TEMPLATES, META);
+    const readme = text(tree, 'README.md');
+    expect(text(tree, '.nvmrc')).toBe(`${major}\n`);
+    expect(readme).toContain(`If \`node -v\` fails or prints a major below ${major}, install Node.js`);
+    expect(readme).toContain('`fnm install` and `fnm use` in this folder');
+    expect(readme).toContain(`\`nvm install ${major}\`, then\n    \`nvm use ${major}\``);
+    expect(readme).toContain(`\`volta install node@${major}\``);
+    expect(readme.indexOf('### Installing Node.js')).toBeLessThan(readme.indexOf('## Quick start'));
   });
 });

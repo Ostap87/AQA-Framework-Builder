@@ -1,0 +1,44 @@
+id: node-26
+step: build
+name: Node.js 26 LTS
+summary:
+  en: >-
+    Node.js 26 LTS (Lithium): the project's engines field, .nvmrc and the CI setup ask for Node.js 26, and @types/node
+    26.6.12 types the Node.js APIs. npm comes with Node.js.
+  uk: >-
+    Node.js 26 LTS (Lithium): поле engines проєкту, .nvmrc і налаштування CI вимагають Node.js 26, а @types/node 26.6.12
+    типізує API Node.js. npm постачається разом із Node.js.
+details:
+  en: >-
+    Why chosen: the newest LTS line (since October 2026), with security fixes for longer than Node.js 24. The
+    generated project is the same as with Node.js 24 apart from the engines field, .nvmrc, @types/node and the Node.js
+    version the CI installs. When not: some CI images and company machines still lag behind a fresh LTS line; Node.js
+    24 stays the default until it is as widely installed. Free and open source (MIT).
+  uk: >-
+    Чому обирають: найновіша LTS-лінія (з жовтня 2026 року), безпекові виправлення для неї виходитимуть довше, ніж для
+    Node.js 24. Згенерований проєкт такий самий, як із Node.js 24, крім поля engines, .nvmrc, @types/node і версії
+    Node.js, яку встановлює CI. Коли не підходить: частина CI-образів і робочих машин ще не перейшла на свіжу
+    LTS-лінію; Node.js 24 лишається варіантом за замовчуванням, доки 26 не пошириться так само. Безкоштовний і
+    відкритий (MIT).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: root
+versions:
+  - label: current
+    version: "26"
+    artifacts: []
+    packages:
+      - name: "@types/node"
+        version: 26.6.12
+        dev: true
+templates: [core]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://nodejs.org/dist/index.json
+  - https://nodejs.org/en/about/previous-releases
+  - https://www.npmjs.com/package/@types/node
+docsUrl: https://nodejs.org/docs/latest-v26.x/api/

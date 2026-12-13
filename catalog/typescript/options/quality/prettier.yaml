@@ -3,11 +3,11 @@ step: quality
 name: Prettier
 summary:
   en: >-
-    Prettier 3.10.2 formats the code with a .prettierrc.json and a .prettierignore; npm run format rewrites the files
-    and npm run format:check fails when a file is not formatted.
+    Prettier 3.10.2 formats the code with a .prettierrc.json and a .prettierignore; the format script rewrites the files
+    and format:check fails when a file is not formatted.
   uk: >-
-    Prettier 3.10.2 форматує код за .prettierrc.json і .prettierignore; npm run format переписує файли, а npm run
-    format:check падає, коли файл не відформатовано.
+    Prettier 3.10.2 форматує код за .prettierrc.json і .prettierignore; скрипт format переписує файли, а format:check
+    падає, коли файл не відформатовано.
 details:
   en: >-
     Why chosen: an opinionated formatter with few settings, so the team stops discussing style in reviews; editors

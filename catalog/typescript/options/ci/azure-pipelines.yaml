@@ -3,13 +3,13 @@ step: ci
 name: Azure Pipelines
 summary:
   en: >-
-    An azure-pipelines.yml pipeline: Node.js from .nvmrc, npm ci when package-lock.json is committed (npm install
-    otherwise), Playwright's Chromium with its system dependencies, then npm run typecheck and npm run test:smoke, plus
-    npm run lint when ESLint is chosen. Reports are published as pipeline artifacts.
+    An azure-pipelines.yml pipeline: Node.js from .nvmrc, a locked install once the lockfile is committed (a plain
+    install before), the chosen browsers (Playwright's Chromium by default) with their system dependencies, then the
+    typecheck and test:smoke scripts, plus lint when ESLint is chosen. Reports are published as pipeline artifacts.
   uk: >-
-    Конвеєр azure-pipelines.yml: Node.js з .nvmrc, npm ci, якщо package-lock.json закомічено (інакше npm install),
-    Chromium від Playwright з його системними залежностями, далі npm run typecheck і npm run test:smoke, а також npm run
-    lint, якщо обрано ESLint. Звіти публікуються як артефакти конвеєра.
+    Конвеєр azure-pipelines.yml: Node.js з .nvmrc, встановлення за lock-файлом, щойно його закомічено (до того —
+    звичайне встановлення), обрані браузери (типово Chromium від Playwright) з їхніми системними залежностями, далі
+    скрипти typecheck і test:smoke, а також lint, якщо обрано ESLint. Звіти публікуються як артефакти конвеєра.
 details:
   en: >-
     Why chosen: your company works in Azure DevOps; the pipeline runs on Microsoft-hosted Ubuntu agents and installs the

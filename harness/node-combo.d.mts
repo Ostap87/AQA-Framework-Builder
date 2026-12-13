@@ -17,3 +17,17 @@ export const DEMO_SUT_BASE_PORT: number;
 export function demoSutPort(name: string, names: string[]): number;
 /** The npm check scripts to run: typecheck, then lint and format:check when defined. */
 export function nodeCheckScripts(packageJson: unknown): string[];
+/** The Node.js major of a build option (`node-24` -> 24), or undefined. */
+export function nodeMajorOf(buildOption: string | undefined): number | undefined;
+/** `HARNESS_NODE_<major>`: the directory of that Node.js binary. */
+export function nodeHomeVar(major: number): string;
+/** How the harness runs the package manager of a generated package.json. */
+export function harnessPackageManager(packageJson: unknown): {
+  name: 'npm' | 'pnpm' | 'yarn';
+  corepack: boolean;
+  install: string[];
+  run: (script: string, extra?: string[]) => string[];
+  exec: (args: string[]) => string[];
+};
+/** The browsers the harness downloads with `playwright install` (firefox, webkit). */
+export function harnessBrowserDownloads(choices: Record<string, string[]> | undefined): string[];

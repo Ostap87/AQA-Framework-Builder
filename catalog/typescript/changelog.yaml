@@ -4,6 +4,52 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.2
+    date: 2026-12-14
+    source: plan 7b
+    summary:
+      en: "Package managers, Node.js 26 and browsers: pnpm or Yarn instead of npm (through Corepack), Node.js 26 LTS, the Browsers step (Chromium, Microsoft Edge, Firefox, WebKit as Playwright projects) and package-manager-neutral option texts."
+      uk: "Менеджери пакетів, Node.js 26 і браузери: pnpm або Yarn замість npm (через Corepack), Node.js 26 LTS, крок «Браузери» (Chromium, Microsoft Edge, Firefox, WebKit як проєкти Playwright) і тексти опцій, не прив'язані до менеджера пакетів."
+    changes:
+      steps:
+        added: [ browsers, buildtool ]
+      options:
+        added:
+          - id: chrome
+            name: Chromium / Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: node-26
+            name: Node.js 26 LTS
+            step: build
+            status: active
+            versions: [ "26" ]
+          - id: pnpm
+            name: pnpm
+            step: buildtool
+            status: active
+            versions: [ 12.29.0 ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: yarn
+            name: Yarn
+            step: buildtool
+            status: active
+            versions: [ 4.19.0 ]
   - catalogVersion: 2026.12.1
     date: 2026-12-12
     source: plan 7a

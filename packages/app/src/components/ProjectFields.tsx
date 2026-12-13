@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
-import type { I18n, ProjectInfo } from '@fb/engine';
+import { usesProjectField } from '@fb/engine';
+import type { I18n, Language, ProjectInfo } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
 import type { ProjectFieldChange } from '../model/state.ts';
@@ -21,6 +22,8 @@ const TEXT_FIELDS: TextField[] = ['name', 'artifactId', 'groupId', 'basePackage'
 
 export interface ProjectFieldsProps {
   project: ProjectInfo;
+  /** The selection's language: fields only Java uses (group ID, base package) are not shown for another language. */
+  language: Language;
   /** Validation messages per field (from `PROJECT_INVALID` issues). */
   errors: Partial<Record<keyof ProjectInfo, I18n[]>>;
   onChange: (change: ProjectFieldChange) => void;
@@ -68,12 +71,12 @@ function EnvironmentsInput({ value, invalid, onChange }: { value: string[]; inva
 }
 
 /** Labelled inputs for every project field; each shows its validation errors inline. */
-export function ProjectFields({ project, errors, onChange }: ProjectFieldsProps) {
+export function ProjectFields({ project, language, errors, onChange }: ProjectFieldsProps) {
   const t = useT();
   const invalid = (field: keyof ProjectInfo) => (errors[field]?.length ?? 0) > 0;
   return (
     <div className="project-fields">
-      {TEXT_FIELDS.map((field) => {
+      {TEXT_FIELDS.filter((field) => usesProjectField(language, field)).map((field) => {
         const id = fieldId(field);
         return (
           <div className="field" key={field}>
