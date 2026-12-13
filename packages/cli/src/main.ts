@@ -16,6 +16,7 @@ import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
 import { statusCommand, STATUS_USAGE } from './status/command.ts';
 import { UsageError } from './usage-error.ts';
+import { upgradeCommand, UPGRADE_USAGE } from './upgrade/command.ts';
 import { validateCommand, VALIDATE_USAGE } from './validate/command.ts';
 
 export interface Io {
@@ -46,7 +47,8 @@ ${FRESHNESS_USAGE}
 ${METRICS_USAGE}
 ${STATUS_USAGE}
 ${CHANGELOG_USAGE}
-${VALIDATE_USAGE}`;
+${VALIDATE_USAGE}
+${UPGRADE_USAGE}`;
 
 export { formatIssue };
 
@@ -233,6 +235,7 @@ export async function run(
         stdout: io.stdout,
       });
     }
+    if (command === 'upgrade') return await upgradeCommand(rest, { repoRoot: REPO_ROOT, ...io });
     throw new UsageError(command ? `Unknown command "${command}".` : 'Missing command.');
   } catch (error) {
     if (error instanceof UsageError) {
