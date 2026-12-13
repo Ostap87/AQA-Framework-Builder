@@ -395,6 +395,12 @@ Local workaround for Windows only: if a long combo name makes the module path ex
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
 
+Only one harness run works at a time on a machine. Before the first combo the harness creates the lock file
+`<os temp dir>/aqa-framework-builder-harness.lock`, which every clone shares. A second run waits, checking every 30 s
+and printing which run holds the lock, until the first run ends. A lock is stale, and the next run takes it over, when
+its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
+(default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
+
 `npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
 generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
 would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
