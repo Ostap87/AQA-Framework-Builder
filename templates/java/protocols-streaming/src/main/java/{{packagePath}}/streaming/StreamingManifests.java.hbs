@@ -1,0 +1,158 @@
+package {{project.basePackage}}.streaming;
+
+import io.lindstrom.m3u8.model.MediaPlaylist;
+import io.lindstrom.m3u8.model.MediaSegment;
+import io.lindstrom.m3u8.model.MultivariantPlaylist;
+import io.lindstrom.m3u8.model.Variant;
+import io.lindstrom.m3u8.parser.MediaPlaylistParser;
+import io.lindstrom.m3u8.parser.MultivariantPlaylistParser;
+import io.lindstrom.m3u8.parser.ParsingMode;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.StringReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
+import javax.xml.parsers.ParserConfigurationException;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.helpers.DefaultHandler;
+
+/**
+ * Streaming manifests: HLS playlists (RFC 8216) parsed strictly with m3u8-parser, DASH MPD manifests (ISO/IEC 23009-1)
+ * read with the JDK XML parser. Tests check what the packager and the CDN publish - the bitrate ladder, codecs,
+ * resolutions and segment durations - without playing the stream.
+ */
+public final class StreamingManifests {
+
+    /** The DASH MPD namespace. */
+    public static final String MPD_NAMESPACE = "urn:mpeg:dash:schema:mpd:2011";
+
+    private StreamingManifests() {
+    }
+
+    /** One DASH representation; mimeType and codecs come from the adaptation set when the representation has none. */
+    public record Representation(String id, String mimeType, String codecs, long bandwidth, int width, int height) {
+    }
+
+    /** Parses an HLS multivariant playlist strictly: an unknown tag or attribute fails. */
+    public static MultivariantPlaylist multivariant(String text) {
+        try {
+            return new MultivariantPlaylistParser(ParsingMode.STRICT).readPlaylist(reader(text));
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Not a valid HLS multivariant playlist: " + e.getMessage(), e);
+        }
+    }
+
+    /** Parses an HLS media playlist strictly: an unknown tag or attribute fails. */
+    public static MediaPlaylist media(String text) {
+        try {
+            return new MediaPlaylistParser(ParsingMode.STRICT).readPlaylist(reader(text));
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Not a valid HLS media playlist: " + e.getMessage(), e);
+        }
+    }
+
+    /** The variants of a multivariant playlist from the lowest to the highest bandwidth (the bitrate ladder). */
+    public static List<Variant> ladder(MultivariantPlaylist playlist) {
+        List<Variant> variants = new ArrayList<>(playlist.variants());
+        variants.sort(Comparator.comparingLong(Variant::bandwidth));
+        return variants;
+    }
+
+    /** Segments longer than the target duration once rounded to whole seconds, which RFC 8216 (4.3.3.1) forbids. */
+    public static List<MediaSegment> segmentsOverTarget(MediaPlaylist playlist) {
+        return playlist.mediaSegments().stream()
+                .filter(segment -> Math.round(segment.duration()) > playlist.targetDuration())
+                .toList();
+    }
+
+    /** The playable length of a media playlist: the sum of its segment durations. */
+    public static Duration length(MediaPlaylist playlist) {
+        double seconds = playlist.mediaSegments().stream().mapToDouble(MediaSegment::duration).sum();
+        return Duration.ofMillis(Math.round(seconds * 1000));
+    }
+
+    /** Reads a DASH MPD; DOCTYPEs and external entities are refused (XXE-safe). */
+    public static Document mpd(String xml) {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(true);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setXIncludeAware(false);
+            factory.setExpandEntityReferences(false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            // DefaultHandler rethrows fatal errors without the JDK's "[Fatal Error]" line on stderr.
+            builder.setErrorHandler(new DefaultHandler());
+            return builder.parse(new InputSource(new StringReader(xml)));
+        } catch (ParserConfigurationException | SAXException | IOException e) {
+            throw new IllegalArgumentException("Not a valid DASH MPD: " + e.getMessage(), e);
+        }
+    }
+
+    /** The {@code mediaPresentationDuration} of a static (on-demand) MPD, for example {@code PT30S}. */
+    public static Duration presentationDuration(Document mpd) {
+        String value = mpd.getDocumentElement().getAttribute("mediaPresentationDuration");
+        if (value.isEmpty()) {
+            throw new IllegalArgumentException("The MPD has no mediaPresentationDuration (a live MPD?)");
+        }
+        return Duration.parse(value);
+    }
+
+    /** Every representation of every adaptation set, in document order. */
+    public static List<Representation> representations(Document mpd) {
+        List<Representation> result = new ArrayList<>();
+        NodeList nodes = mpd.getElementsByTagNameNS(MPD_NAMESPACE, "Representation");
+        for (int i = 0; i < nodes.getLength(); i++) {
+            Element representation = (Element) nodes.item(i);
+            Element set = representation.getParentNode() instanceof Element parent ? parent : null;
+            result.add(new Representation(
+                    representation.getAttribute("id"),
+                    inherited(representation, set, "mimeType"),
+                    inherited(representation, set, "codecs"),
+                    Long.parseLong(representation.getAttribute("bandwidth")),
+                    number(representation.getAttribute("width")),
+                    number(representation.getAttribute("height"))));
+        }
+        return result;
+    }
+
+    /** A text file from the classpath, for example {@code classpathText("streaming/multivariant.m3u8")}. */
+    public static String classpathText(String path) {
+        try (InputStream in = StreamingManifests.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) {
+                throw new IllegalArgumentException("No manifest file on the classpath: " + path);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read " + path, e);
+        }
+    }
+
+    // The parser splits a String on "\n" only; a reader also accepts the "\r\n" of files checked out on Windows.
+    private static BufferedReader reader(String text) {
+        return new BufferedReader(new StringReader(text));
+    }
+
+    private static String inherited(Element representation, Element set, String name) {
+        if (representation.hasAttribute(name) || set == null) {
+            return representation.getAttribute(name);
+        }
+        return set.getAttribute(name);
+    }
+
+    private static int number(String value) {
+        return value.isEmpty() ? 0 : Integer.parseInt(value);
+    }
+}

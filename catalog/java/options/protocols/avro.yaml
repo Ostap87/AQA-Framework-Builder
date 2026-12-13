@@ -28,6 +28,36 @@ details:
     commons-compress) на версіях, які використовують інші опції. Коли не підходить: контракти в Protocol Buffers чи JSON,
     або потрібні серіалізатори Confluent Schema Registry (не пропонуються: їх немає на Maven Central, а реєстр
     поширюється за Confluent Community License).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Apache Avro 1.12.2 with Java classes generated from .avsc schemas in src/test/avro at build time by the
+        generateAvroJava task of the build (the Avro compiler), an AvroCodec helper for the binary encoding and a
+        smoke test that round-trips a record.
+      uk: >-
+        Apache Avro 1.12.2 з Java-класами, що генеруються зі схем .avsc у src/test/avro під час збірки задачею
+        generateAvroJava (компілятор Avro), помічником AvroCodec для бінарного кодування та smoke-тестом, що проганяє
+        запис туди й назад.
+    details:
+      en: >-
+        Why chosen: Avro is the common schema format of Kafka topics and data pipelines; the Apache runtime and
+        compiler (Apache-2.0) are all that is needed to encode, decode and check schema evolution in tests. What is
+        generated: src/test/avro/order-event.avsc, AvroCodec (binary encode and decode of generated records; it adds
+        the generated package to Avro's trusted packages, because Avro 1.12 refuses to instantiate classes outside
+        them) and AvroProtocolTest. The build imports jackson-bom 2.21.9 as a platform and pins commons-io,
+        commons-codec and commons-lang3 (brought by commons-compress) to the versions the other options use. When not:
+        the contracts are Protocol Buffers or JSON, or you need the Confluent Schema Registry serializers (not
+        offered: they are not on Maven Central and the registry is under the Confluent Community License).
+      uk: >-
+        Чому обирають: Avro — поширений формат схем для топіків Kafka і конвеєрів даних; середовища виконання й
+        компілятора Apache (Apache-2.0) достатньо, щоб у тестах кодувати, декодувати й перевіряти еволюцію схем. Що
+        генерується: src/test/avro/order-event.avsc, AvroCodec (бінарне кодування й декодування згенерованих записів;
+        він додає пакет generated до довірених пакетів Avro, бо Avro 1.12 відмовляється створювати класи поза ними) і
+        AvroProtocolTest. Збірка імпортує jackson-bom 2.21.9 як platform і фіксує commons-io, commons-codec і
+        commons-lang3 (їх приносить commons-compress) на версіях, які використовують інші опції. Коли не підходить:
+        контракти в Protocol Buffers чи JSON, або потрібні серіалізатори Confluent Schema Registry (не пропонуються:
+        їх немає на Maven Central, а реєстр поширюється за Confluent Community License).
 status: active
 pricing:
   model: free

@@ -201,6 +201,74 @@ describe('validateCatalog', () => {
     expect(messages(catalog({ options: [o('4.9.0')] }))).toContain('org.bdd.gradle follows the variant version 5.0.0 but has version 4.9.0');
   });
 
+  describe('textsWith (plan 6c)', () => {
+    const tool = step({ id: 'tool', order: 0, required: false });
+    const multi = step({ id: 'extras', order: 2, select: 'multi', required: false, groups: [{ id: 'checks', title: i18n('Checks') }] });
+    const gradle = option({ id: 'gradle', step: 'tool', name: 'Gradle', default: false, versions: [{ label: 'current', version: '9.9.4', artifacts: [] }] });
+    const ant = option({ id: 'ant', step: 'tool', name: 'Ant', default: false, versions: [{ label: 'current', version: '1.10', artifacts: [] }] });
+    const addon = option({ id: 'addon', step: 'extras', name: 'Addon', default: false, group: 'checks' });
+    const scanner = (over: Partial<Option> = {}) =>
+      option({
+        id: 'scanner',
+        step: 'extras',
+        name: 'Scanner',
+        default: false,
+        group: 'checks',
+        versions: [
+          { label: 'current', version: '5.9.0', gradlePlugins: [{ id: 'org.scan', version: '7.6.0' }], artifacts: [] },
+          { label: 'previous', version: '5.8.0', gradlePlugins: [{ id: 'org.scan', version: '7.5.0' }], artifacts: [] },
+        ],
+        ...over,
+      });
+    const texts = (over: Record<string, unknown> = {}) =>
+      ({ gradle: { name: 'Scanner (Gradle)', summary: i18n('org.scan {gradlePlugin:org.scan}'), version: '{gradlePlugin:org.scan}', ...over } }) as Option['textsWith'];
+    const check = (options: Option[], steps: Step[] = [step(), tool, multi]) => messages(catalog({ steps, options: [option(), gradle, ant, addon, ...options] }));
+
+    it('accepts option, constraint and step overrides keyed by an option of a single-select step', () => {
+      const o = scanner({
+        textsWith: { ...texts(), ant: { summary: i18n('Ant') } },
+        constraints: [{ type: 'warnWith', options: ['addon'], reason: i18n('r'), textsWith: { gradle: { reason: i18n('r {gradlePlugin:org.scan}') } } }],
+      });
+      const s = { ...multi, textsWith: { gradle: { learn: i18n('learn'), groups: { checks: i18n('Checks (gradlew check)') } } } };
+      expect(check([o], [step(), tool, s])).toBe('');
+    });
+
+    it('rejects an unknown field, an empty override and a text without uk (schema)', () => {
+      expect(check([scanner({ textsWith: texts({ ghost: 'x' }) })])).toMatch(/textsWith\/gradle.*additional properties/);
+      expect(check([scanner({ textsWith: { gradle: {} } as Option['textsWith'] })])).toMatch(/textsWith\/gradle/);
+      expect(check([scanner({ textsWith: texts({ details: { en: 'x' } }) })])).toMatch(/textsWith\/gradle\/details/);
+    });
+
+    it('reports a key that is not an option, an option of a multi-select step, or keys of different steps', () => {
+      expect(check([scanner({ textsWith: { ghost: { summary: i18n('x') } } })])).toContain("textsWith references unknown option 'ghost'");
+      expect(check([scanner({ textsWith: { addon: { summary: i18n('x') } } })])).toContain("textsWith key 'addon' is not an option of a single-select step");
+      expect(check([scanner({ textsWith: { gradle: { summary: i18n('x') }, 'java-21': { summary: i18n('y') } } })])).toContain(
+        'textsWith keys must be options of one step',
+      );
+    });
+
+    it('reports a token that does not resolve in every variant, a malformed token and a version that is not one token', () => {
+      const partial = scanner({
+        textsWith: texts(),
+        versions: [
+          { label: 'current', version: '5.9.0', gradlePlugins: [{ id: 'org.scan', version: '7.6.0' }], artifacts: [] },
+          { label: 'previous', version: '5.8.0', gradlePlugins: [{ id: 'org.scan' }], artifacts: [] },
+        ],
+      });
+      expect(check([partial])).toContain('{gradlePlugin:org.scan} does not resolve in variant previous');
+      expect(check([scanner({ textsWith: texts({ details: i18n('see {gradlePlugin org.scan}') }) })])).toContain('malformed token');
+      expect(check([scanner({ textsWith: texts({ version: 'v{gradlePlugin:org.scan}' }) })])).toContain("textsWith version must be 'n/a' or one {gradlePlugin:<id>} token");
+      expect(check([scanner({ textsWith: texts({ version: 'n/a' }) })])).toBe('');
+    });
+
+    it('reports an unknown group id and a token in a step text', () => {
+      const s = (over: object) => ({ ...multi, textsWith: { gradle: over } }) as Step;
+      expect(check([], [step(), tool, s({ groups: { ghost: i18n('x') } })])).toContain("textsWith group 'ghost' is not declared by step extras");
+      expect(check([], [step(), tool, s({ learn: i18n('{gradlePlugin:org.scan}') })])).toContain('tokens are allowed in option texts only');
+      expect(check([], [step(), tool, s({ learn: i18n('x') })])).toBe('');
+    });
+  });
+
   it('reports unknown ids in a conditional exclusion (ifSelected) and accepts known ones', () => {
     const artifact = (ifSelected: string[]) => ({
       groupId: 'g',

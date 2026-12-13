@@ -32,6 +32,45 @@ details:
     ліцензію Apache-2.0. Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через JUnit Platform не
     перевірено, тому приклад повтору з ними не генерується. Коли не підходить: повтор потрібен лише для окремих
     тестів (JUnit Pioneer або аналізатор повторів TestNG), або падіння ніколи не повинні ховатися за зеленою збіркою.
+textsWith:
+  gradle:
+    name: Re-run of failed tests (test-retry)
+    summary:
+      en: >-
+        Gradle's test-retry plugin re-runs every failed test up to two more times (maxRetries), with JUnit and TestNG
+        and without annotations. A test that passes on a re-run stays in the report as a flaky test and does not fail
+        the build.
+      uk: >-
+        Плагін Gradle test-retry повторно запускає кожен тест, що впав, ще до двох разів (maxRetries), з JUnit і
+        TestNG та без анотацій. Тест, що пройшов із повтору, лишається у звіті як нестабільний (flaky) і не валить
+        збірку.
+    details:
+      en: >-
+        Why chosen: one setting in the build (the org.gradle.test-retry plugin with maxRetries = 2 on every test task)
+        covers every test and works with JUnit 5, JUnit 6 and TestNG, so no test code changes. A test that passed on a
+        re-run is still visible: the console shows the failed attempt and the XML report has one testcase with a
+        flakyFailure entry (mergeReruns). A re-run starts a new test JVM. With Playwright, each failed attempt keeps
+        its own trace, screenshot and page source (target/traces, target/screenshots and target/page-sources get one
+        file per attempt); the passing attempt leaves none. The retry mechanisms do not stack: one project uses JUnit
+        Pioneer, the TestNG retry analyzer or the test-retry plugin, never two, because a re-run of a retried test
+        would multiply the attempts. The plugin is Apache-2.0. Re-running Cucumber scenarios or Serenity BDD tests
+        through the JUnit Platform is not verified, so no retry example is generated with them. When not: you want the
+        retry only on selected tests (JUnit Pioneer or the TestNG retry analyzer), or a failure should never be hidden
+        behind a green build.
+      uk: >-
+        Чому обирають: одне налаштування збірки (плагін org.gradle.test-retry з maxRetries = 2 для кожної задачі test)
+        охоплює всі тести й працює з JUnit 5, JUnit 6 та TestNG, тож код тестів не змінюється. Тест, що пройшов із
+        повтору, лишається помітним: консоль показує невдалу спробу, а XML-звіт має один testcase із flakyFailure
+        (mergeReruns). Повтор іде в новій тестовій JVM. З Playwright кожна невдала спроба зберігає власні trace,
+        скриншот і вихідний код сторінки (у target/traces, target/screenshots і target/page-sources з'являється по
+        одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не накладаються: проєкт використовує
+        JUnit Pioneer, аналізатор повторів TestNG або плагін test-retry — ніколи два, бо повтор тесту з власними
+        повторами перемножив би спроби. Плагін має ліцензію Apache-2.0. Повторний запуск сценаріїв Cucumber чи тестів
+        Serenity BDD через JUnit Platform не перевірено, тому приклад повтору з ними не генерується. Коли не
+        підходить: повтор потрібен лише для окремих тестів (JUnit Pioneer або аналізатор повторів TestNG), або падіння
+        ніколи не повинні ховатися за зеленою збіркою.
+    docsUrl: https://github.com/gradle/test-retry-gradle-plugin
+    version: "{gradlePlugin:org.gradle.test-retry}"
 status: active
 pricing:
   model: free
@@ -49,6 +88,11 @@ constraints:
     reason:
       en: Re-running Cucumber scenarios or Serenity BDD tests with Surefire is not verified; no retry example is generated, and a re-run may not behave as it does for plain tests.
       uk: Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через Surefire не перевірено; приклад повтору не генерується, а повтор може поводитися інакше, ніж для звичайних тестів.
+    textsWith:
+      gradle:
+        reason:
+          en: Re-running Cucumber scenarios or Serenity BDD tests with the test-retry plugin is not verified; no retry example is generated, and a re-run may not behave as it does for plain tests.
+          uk: Повторний запуск сценаріїв Cucumber чи тестів Serenity BDD через плагін test-retry не перевірено; приклад повтору не генерується, а повтор може поводитися інакше, ніж для звичайних тестів.
 depth: full
 module: root
 versions:

@@ -21,6 +21,15 @@ details:
     Java 25; AspectJ тут потрібен версії 1.9.25 або новішої, у каталозі — 1.9.27. Коли не підходить:
     більшість бібліотек (TestNG, Playwright, Selenium та інші) ще офіційно не заявили підтримку
     Java 25 — сумісність перевірено лише за рівнем байткоду. Найперевіреніший варіант — Java 21.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Java 25 LTS, the newest LTS release, built with Gradle and the Gradle Wrapper. According to Azul's 2026 State
+        of Java report (as quoted by InfoWorld), about 18 % of respondents already use it.
+      uk: >-
+        Java 25 LTS — найновіший LTS-реліз, зі збиранням через Gradle і Gradle Wrapper. За звітом Azul «2026 State of
+        Java» (у переказі InfoWorld), на ній уже працюють близько 18 % респондентів.
 status: active
 pricing:
   model: free

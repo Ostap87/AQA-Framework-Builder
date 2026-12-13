@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import type { Ref } from 'react';
-import { evaluate } from '@fb/engine';
+import { displayProject, evaluate } from '@fb/engine';
 import type { Catalog, I18n, OptionId, ProjectInfo, Selection, SelectionIssue, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import { downloadBytes } from '../model/download.ts';
@@ -16,6 +16,8 @@ import { Summary } from './Summary.tsx';
 
 export interface ProjectStepProps {
   catalog: Catalog;
+  /** Plan 6c: `catalog` with the texts the selection shows (`applyTexts`), for names, reasons and the summary. */
+  shown: Catalog;
   selection: Selection;
   issues: SelectionIssue[];
   /** `resolution(catalog, selection, issues)`, computed by the App (the step nav needs it too). */
@@ -31,6 +33,7 @@ type BuildState = 'idle' | 'working' | 'failed';
 /** The last step: project fields, structure and modules, a summary, complexity and catalog freshness, Build and a file preview. */
 export function ProjectStep({
   catalog,
+  shown,
   selection,
   issues,
   resolution,
@@ -57,11 +60,12 @@ export function ProjectStep({
 
   const warnings = useMemo(() => {
     const result: Record<OptionId, I18n[]> = {};
-    for (const [id, state] of Object.entries(evaluate(catalog, selection))) {
+    for (const [id, state] of Object.entries(evaluate(shown, selection))) {
       if (state.state !== 'hidden' && state.warnings.length > 0) result[id] = state.warnings;
     }
     return result;
-  }, [catalog, selection]);
+  }, [shown, selection]);
+  const summaryOptions = useMemo(() => (resolved !== null ? displayProject(resolved).options : null), [resolved]);
 
   const blocked = resolved === null;
   const zipName = `${selection.project.artifactId}.zip`;
@@ -88,7 +92,7 @@ export function ProjectStep({
       </h2>
 
       <IssueList
-        catalog={catalog}
+        catalog={shown}
         issues={issues}
         problem={problem}
         stepTitle={stepTitle}
@@ -160,8 +164,8 @@ export function ProjectStep({
       <section aria-labelledby="project-summary-title">
         <h3 id="project-summary-title">{t('summary.title')}</h3>
         {domain !== undefined && <p className="summary-domain">{t('summary.domain', { name: domain.title[lang] })}</p>}
-        {resolved !== null ? (
-          <Summary options={resolved.options} warnings={warnings} />
+        {summaryOptions !== null ? (
+          <Summary options={summaryOptions} warnings={warnings} />
         ) : (
           <p className="field-hint">{t('summary.unavailable')}</p>
         )}
