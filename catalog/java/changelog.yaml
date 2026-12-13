@@ -4,6 +4,22 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.25
+    date: 2026-12-12
+    source: plan 3m
+    summary:
+      en: Domain presets for Government / Public sector, Media / Streaming, Gaming and Travel / Hospitality, and a Streaming manifests option (HLS with m3u8-parser 0.30, DASH with the JDK XML parser).
+      uk: Доменні пресети для державного сектору, медіа / стримінгу, ігор і подорожей / гостинності та опція «Маніфести стримінгу» (HLS з m3u8-parser 0.30, DASH з XML-парсером JDK).
+    changes:
+      presets:
+        added: [ gaming, government, media, travel ]
+      options:
+        added:
+          - id: streaming-manifests
+            name: Streaming manifests (HLS, DASH)
+            step: protocols
+            status: active
+            versions: [ "0.30" ]
   - catalogVersion: 2026.12.24
     date: 2026-12-12
     source: plan 6b

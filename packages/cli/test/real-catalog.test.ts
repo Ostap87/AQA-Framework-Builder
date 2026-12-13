@@ -176,6 +176,7 @@ const SLICE_IDS = [
   'spring-jdbc',
   'sqlite',
   'stagehand',
+  'streaming-manifests',
   'surefire-rerun',
   'teamcity',
   'testcontainers',
@@ -231,7 +232,7 @@ describe('real java catalog domain presets (plan 3l, R-P9)', () => {
   it('each equals its harness combo: the preset applied to the default selection with the combo JDK and structure', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     const presets = catalog.presets ?? [];
-    expect(presets).toHaveLength(10);
+    expect(presets).toHaveLength(14);
     for (const preset of presets) {
       const combo = JSON.parse(readFileSync(join(combosDir, `${preset.harnessCombo}.json`), 'utf8'));
       expect(combo.preset, preset.id).toBe(preset.id);
@@ -257,7 +258,7 @@ describe('real java catalog slice', () => {
     expect(validateCatalog(catalog, schemas)).toEqual([]);
   });
 
-  it('contains exactly the 195 slice options', async () => {
+  it('contains exactly the 196 slice options', async () => {
     const catalog = await loadCatalogFromDir(catalogDir);
     expect(catalog.options.map((o) => o.id).sort()).toEqual(SLICE_IDS);
   });
@@ -300,7 +301,7 @@ describe('real java catalog slice', () => {
       ['infrastructure', 'multi', false],
       ['learning', 'single', false],
     ]);
-    expect(catalog.catalogVersion).toBe('2026.12.24');
+    expect(catalog.catalogVersion).toBe('2026.12.25');
     expect(catalog.language).toBe('java');
   });
 

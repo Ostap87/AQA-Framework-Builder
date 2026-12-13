@@ -251,6 +251,10 @@ export interface Preset {
   recommends: PresetRecommendation[];
   /** The harness combo that equals the preset applied to the default selection (with the combo's JDK and structure). */
   harnessCombo: string;
+  /** When the notes and recommendations were last checked against `sourceUrls` (plan 3m), `YYYY-MM-DD`. */
+  verifiedAt?: string;
+  /** Standards and vendor pages behind the notes (plan 3m). */
+  sourceUrls?: string[];
 }
 
 export interface Catalog {
