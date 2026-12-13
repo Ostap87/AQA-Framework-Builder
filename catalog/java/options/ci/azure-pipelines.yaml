@@ -25,6 +25,23 @@ details:
     запиту на безкоштовний ліміт. Коли не підходить: код у GitLab (для нього немає тригера merge request) або
     безкоштовний ліміт вам недоступний. З Azure Repos pull request запускає конвеєр лише через політику гілки build
     validation.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: the CI of Azure DevOps; it builds Azure Repos, GitHub and Bitbucket Cloud repositories, and it is
+        the route to Azure Test Plans. The pipeline selects the preinstalled JDK, caches the Gradle user home
+        (GRADLE_USER_HOME) and runs the tests, the code checks and Sonar as parallel jobs. Private projects get one
+        free Microsoft-hosted job (1,800 minutes a month) once the free grant is requested. When not: the code is on
+        GitLab (Azure Pipelines has no merge request trigger for it), or the free grant is not available to you. With
+        Azure Repos a pull request runs the pipeline only through a build validation branch policy.
+      uk: >-
+        Чому обирають: CI в Azure DevOps; він збирає репозиторії Azure Repos, GitHub і Bitbucket Cloud і є шляхом до
+        Azure Test Plans. Конвеєр обирає встановлений JDK, кешує домашню теку Gradle (GRADLE_USER_HOME) і запускає
+        тести, перевірки коду й Sonar паралельними завданнями. Приватні проєкти отримують одне безкоштовне хмарне
+        завдання (1800 хвилин на місяць) після запиту на безкоштовний ліміт. Коли не підходить: код у GitLab (для
+        нього немає тригера merge request) або безкоштовний ліміт вам недоступний. З Azure Repos pull request запускає
+        конвеєр лише через політику гілки build validation.
 status: active
 pricing:
   model: freemium

@@ -145,6 +145,19 @@
             "description": "Option ids suggested instead.",
             "type": "array",
             "items": { "type": "string", "minLength": 1 }
+          },
+          "textsWith": {
+            "description": "Plan 6c: the reason shown instead while the key option is selected (see the option's textsWith).",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["reason"],
+              "properties": {
+                "reason": { "description": "The reason with the key option selected. Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" }
+              }
+            }
           }
         }
       }
@@ -323,6 +336,29 @@
       "description": "Plan 3f2 (A3 tier 2): the GitHub repository owner/name; its metrics are in metrics.json.",
       "type": "string",
       "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+    },
+    "textsWith": {
+      "description": "Plan 6c: texts shown instead of the option's own while the key option is selected (e.g. gradle: how the option works in a Gradle build). Keys are option ids of one single-select step. A {gradlePlugin:<id>} token is the version of that Gradle plugin of the variant. Display only: the README, ADRs, TUTORIAL.md and the wizard use it, the build does not.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "name": { "description": "Display name.", "type": "string", "minLength": 1 },
+          "summary": { "description": "Summary. Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" },
+          "details": { "description": "Why chosen: ... When not: ... Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" },
+          "docsUrl": { "description": "Documentation link.", "type": "string", "pattern": "^https?://" },
+          "licenseNote": { "description": "license.note. Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" },
+          "pricingNote": { "description": "pricing.note. Text in English (en) and Ukrainian (uk).", "$ref": "#/$defs/i18n" },
+          "version": {
+            "description": "The version shown for every variant: n/a or one {gradlePlugin:<id>} token.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     },
     "criteria": {
       "description": "Plan 3f2 (A3 tier 3): values of the step's comparison criteria, keyed by criterion id.",

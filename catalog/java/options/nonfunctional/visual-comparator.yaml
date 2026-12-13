@@ -35,6 +35,34 @@ details:
     -Pvisual -Denv=dev). Еталони залежать від браузера, ОС і шрифтів: записуйте їх на образі CI. Коли не підходить:
     команда використовує Applitools чи Percy (відкладено до наступного плану), або макети змінюються надто часто для
     піксельних еталонів.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Playwright for Java has no toHaveScreenshot and Selenium has no image comparison, while the cloud
+        services (Applitools Eyes, Percy) need paid keys; a small own comparator keeps visual checks offline and in
+        the repository. What is generated: ui/visual/VisualComparator (compares two images pixel by pixel with a
+        tolerance per colour channel, ignores nothing silently: a size change is a mismatch, returns the share of
+        changed pixels and a diff image with the changes in red), ui/visual/VisualBaselines
+        (src/test/visual-baselines/<name>-<browser>.png; a missing baseline is recorded on the first run,
+        -Dvisual.update=true re-records them) and a VisualTest per web engine: the smoke checks compare the login page
+        with itself and detect a page changed by script (the diff is saved to target/visual and attached to Allure),
+        the visual-tagged test compares the login page with its baseline (gradlew test -Pvisual -Denv=dev). Baselines
+        depend on the browser, the OS and the fonts: record them on the CI image. When not: the team uses Applitools
+        or Percy (deferred to a later plan), or layouts change too often for pixel baselines.
+      uk: >-
+        Чому обирають: у Playwright для Java немає toHaveScreenshot, у Selenium немає порівняння зображень, а хмарні
+        сервіси (Applitools Eyes, Percy) потребують платних ключів; невеликий власний компаратор тримає візуальні
+        перевірки офлайн і в репозиторії. Що генерується: ui/visual/VisualComparator (порівнює два зображення
+        попіксельно з допуском на кожен колірний канал, нічого не ігнорує мовчки: зміна розміру — невідповідність,
+        повертає частку змінених пікселів і зображення різниці зі змінами червоним), ui/visual/VisualBaselines
+        (src/test/visual-baselines/<назва>-<браузер>.png; відсутній еталон записується під час першого запуску,
+        -Dvisual.update=true перезаписує їх) і VisualTest для кожного вебрушія: smoke-перевірки порівнюють сторінку
+        входу саму з собою й виявляють сторінку, змінену скриптом (різницю збережено в target/visual і додано в
+        Allure), тест з тегом visual порівнює сторінку входу з еталоном (gradlew test -Pvisual -Denv=dev). Еталони
+        залежать від браузера, ОС і шрифтів: записуйте їх на образі CI. Коли не підходить: команда використовує
+        Applitools чи Percy (відкладено до наступного плану), або макети змінюються надто часто для піксельних
+        еталонів.
 status: active
 pricing:
   model: free

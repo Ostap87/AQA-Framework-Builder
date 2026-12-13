@@ -30,6 +30,40 @@ details:
     ProtobufProtocolTest. Guava, Gson і error_prone_annotations зафіксовано на версіях, які використовують інші опції.
     Коли не підходить: контракти в Avro (оберіть Avro) або лише в JSON, або проєкт використовує опцію Google Cloud SDK
     (її BOM керує власною лінією protobuf).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Recommended message format for binary contracts. protobuf-java 4.36.2 with protobuf-java-util, and Java
+        classes generated from .proto files in src/test/proto at build time by the Protobuf Gradle plugin
+        (com.google.protobuf) {gradlePlugin:com.google.protobuf}. The smoke test round-trips a message through the
+        binary and the JSON form.
+      uk: >-
+        Рекомендований формат повідомлень для бінарних контрактів. protobuf-java 4.36.2 з protobuf-java-util, а
+        Java-класи генеруються з файлів .proto у src/test/proto під час збірки плагіном Protobuf для Gradle
+        (com.google.protobuf) {gradlePlugin:com.google.protobuf}. Smoke-тест проганяє повідомлення через бінарну та
+        JSON-форму.
+    details:
+      en: >-
+        Why chosen: Protocol Buffers is the contract format of gRPC and of many Kafka topics; protobuf-java is the
+        official runtime (BSD-3-Clause) and protobuf-java-util adds JsonFormat, so a test can log or compare a message
+        as JSON. The build uses Google's Protobuf Gradle plugin (com.google.protobuf)
+        {gradlePlugin:com.google.protobuf} on the test source set, which downloads protoc 4.36.2 from Maven Central,
+        so no protoc install is needed. What is generated: src/test/proto/order.proto (classes in the generated
+        package), ProtoJson (JSON print and parse helpers) and ProtobufProtocolTest. Guava, Gson and
+        error_prone_annotations are pinned to the versions the other options use. When not: the contracts are Avro
+        (choose Avro) or JSON only, or the project uses the Google Cloud SDK option (its BOM manages its own protobuf
+        line).
+      uk: >-
+        Чому обирають: Protocol Buffers — формат контрактів gRPC і багатьох топіків Kafka; protobuf-java — офіційне
+        середовище виконання (BSD-3-Clause), а protobuf-java-util додає JsonFormat, тож тест може записати в лог чи
+        порівняти повідомлення як JSON. Збірка використовує плагін Protobuf для Gradle від Google
+        (com.google.protobuf) {gradlePlugin:com.google.protobuf} на тестовому source set, який завантажує protoc
+        4.36.2 з Maven Central, тож встановлювати protoc не треба. Що генерується: src/test/proto/order.proto (класи в
+        пакеті generated), ProtoJson (друк і розбір JSON) і ProtobufProtocolTest. Guava, Gson і
+        error_prone_annotations зафіксовано на версіях, які використовують інші опції. Коли не підходить: контракти в
+        Avro (оберіть Avro) або лише в JSON, або проєкт використовує опцію Google Cloud SDK (її BOM керує власною
+        лінією protobuf).
 status: active
 pricing:
   model: free

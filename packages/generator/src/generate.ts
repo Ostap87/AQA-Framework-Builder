@@ -27,7 +27,7 @@
  * `*.cmd` / `*.bat`, LF otherwise, whatever the template checkout uses. `mvnw` and `*.sh` get mode 0755.
  * Every module's `pom.xml` comes from `buildPom`. Output paths are POSIX, relative to the project root.
  */
-import { optionWarnings } from '@fb/engine';
+import { displayProject, optionWarnings } from '@fb/engine';
 import type { ModuleNode, Option, ResolvedProject, Selection } from '@fb/engine';
 import { adrRecords, LEARNING_STEP } from './adr.ts';
 import type { AdrRecord } from './adr.ts';
@@ -505,7 +505,10 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const modules = walk(where.root);
   const primary = resolved.structure === 'single' ? where.root : (modules.find(isTestsModule) ?? modules.find((m) => m.kind === 'core') ?? where.root);
 
-  const adrs = adrRecords(resolved);
+  // Plan 6c: the documentation (README, ADRs, TUTORIAL.md) shows the catalog texts of the selection (`textsWith`); the
+  // build files and sources read `resolved`.
+  const view = displayProject(resolved);
+  const adrs = adrRecords(view);
   const base: Omit<TemplateContext, 'module' | 'env' | 'here' | 'adr' | 'primaryTests' | 'learn'> = {
     project,
     javaVersion: resolved.javaVersion,
@@ -526,10 +529,10 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     selection: canonicalSelection(resolved.selection),
-    domain: domainNotes(resolved),
-    stack: stack(resolved),
+    domain: domainNotes(view),
+    stack: stack(view),
     structureTree: structureTree(resolved),
-    caveats: caveats(resolved),
+    caveats: caveats(view),
     adrs,
   };
   const context = (module: ModuleNode, env = defaultEnv, adr: AdrRecord | null = null): TemplateContext => ({
@@ -689,7 +692,7 @@ export function generate(resolved: ResolvedProject, templates: TemplateSource, m
   const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
   for (const { option } of resolved.options) if (!deferred(option)) renderOption(option, false);
   if (has['learningMode']) {
-    learn = learnContext(resolved, producedBy, where, primary);
+    learn = learnContext(view, producedBy, where, primary);
     for (const { option } of resolved.options) if (deferred(option)) renderOption(option, true);
   }
 

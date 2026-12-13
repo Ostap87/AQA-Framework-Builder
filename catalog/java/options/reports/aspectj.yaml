@@ -17,6 +17,15 @@ details:
     Чому обирають: Java-інтеграції Allure потрібен weaver під час виконання тестів. За замовчуванням —
     1.9.27, бо Java 25 потребує версії 1.9.25 або новішої; сам weaver потребує лише Java 8.
     Коли не підходить: потрібен лише разом з Allure.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        AspectJ weaver, loaded as a -javaagent of the test JVM as Allure's Java integration requires. Added
+        automatically together with Allure.
+      uk: >-
+        AspectJ weaver, що підключається до тестової JVM як -javaagent, як того вимагає Java-інтеграція Allure.
+        Додається автоматично разом з Allure.
 status: active
 pricing:
   model: free

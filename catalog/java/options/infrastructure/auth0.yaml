@@ -29,6 +29,27 @@ details:
     tests/infra/AuthProviderCloudTest (тег cloud; запуск — mvnw test -Pcloud). SDK Auth0 не використовується: для
     одного запиту токена бібліотека не потрібна. Безкоштовний тариф; платні — за кількістю активних користувачів на
     місяць. Коли не підходить: система під тестом використовує іншого постачальника ідентичності.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Auth0 (Okta Customer Identity) is a common identity service for customer-facing applications, with
+        a free plan. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC discovery or auth.token.url, HTTP
+        Basic client authentication, scope and audience, a token cache refreshed 30 seconds before expiry) with
+        core/json/SimpleJson, the auth.* keys with an Auth0 example (auth.audience is required for API tokens),
+        tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and
+        tests/infra/AuthProviderCloudTest (tagged cloud; run with gradlew test -Pcloud). The Auth0 SDK is not used:
+        one token request needs no library. Free plan; paid plans by monthly active users. When not: the system under
+        test uses another identity provider.
+      uk: >-
+        Чому обирають: Auth0 (Okta Customer Identity) — поширений сервіс ідентичності для клієнтських застосунків із
+        безкоштовним тарифом. Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC discovery або auth.token.url,
+        автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30 секунд до
+        закінчення строку) разом із core/json/SimpleJson, ключі auth.* із прикладом для Auth0 (для токенів API
+        потрібен auth.audience), tests/infra/AuthClientSmokeTest (smoke: заглушка token endpoint у тому ж процесі) і
+        tests/infra/AuthProviderCloudTest (тег cloud; запуск — gradlew test -Pcloud). SDK Auth0 не використовується:
+        для одного запиту токена бібліотека не потрібна. Безкоштовний тариф; платні — за кількістю активних
+        користувачів на місяць. Коли не підходить: система під тестом використовує іншого постачальника ідентичності.
 status: active
 pricing:
   model: freemium

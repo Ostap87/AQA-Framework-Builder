@@ -10,5 +10,15 @@ learn:
   uk: >-
     Тести — це Java-код, і цей крок обирає версію JDK, якою Maven їх компілює. Maven Wrapper (mvnw) у проєкті сам
     завантажує потрібний Maven, але на кожній машині та в CI має бути встановлений саме цей JDK.
+textsWith:
+  gradle:
+    learn:
+      en: >-
+        The tests are Java code, and this step picks the JDK version Gradle compiles them with. The Gradle Wrapper
+        (gradlew) in the project downloads the right Gradle, but every machine and the CI still need this JDK
+        installed.
+      uk: >-
+        Тести — це Java-код, і цей крок обирає версію JDK, якою Gradle їх компілює. Gradle Wrapper (gradlew) у проєкті
+        сам завантажує потрібний Gradle, але на кожній машині та в CI має бути встановлений саме цей JDK.
 select: single
 required: true

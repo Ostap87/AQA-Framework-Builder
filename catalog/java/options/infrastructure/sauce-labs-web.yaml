@@ -33,6 +33,31 @@ details:
     tests/infra/BrowserFarmCloudTest (тег cloud; запуск — mvnw test -Pcloud зі справжніми обліковими даними; сторінка має
     бути доступна з ферми: публічний base.url або Sauce Connect). Комерційний сервіс із пробним періодом. Коли не
     підходить: ви запускаєте браузери самі (Selenium Grid) або компанія користується іншою фермою.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: a long-standing farm of desktop browsers with test analytics, through the plain W3C WebDriver
+        protocol, so the generated code only adds the vendor block (W3C extension capability sauce:options with
+        username and accessKey). The environment variables are the same as for the Sauce Labs preset of the Mobile
+        step. What is generated: ui/remote/RemoteBrowser with the Sauce Labs block and the hub
+        https://ondemand.us-west-1.saucelabs.com/wd/hub (for the EU data centre set browser.remote.url to
+        https://ondemand.eu-central-1.saucelabs.com/wd/hub), the browser.cloud key, tests/infra/RemoteBrowserSmokeTest
+        (smoke: the capabilities are built with fake values, no network) and tests/infra/BrowserFarmCloudTest (tagged
+        cloud; run with gradlew test -Pcloud and real credentials; the page must be reachable from the farm: a public
+        base.url or Sauce Connect). Commercial service with a free trial. When not: you run the browsers yourself
+        (Selenium Grid), or your company uses another farm.
+      uk: >-
+        Чому обирають: давня ферма десктопних браузерів з аналітикою тестів через звичайний протокол W3C WebDriver,
+        тож згенерований код лише додає блок постачальника (розширена W3C capability sauce:options з username і
+        accessKey). Змінні середовища ті самі, що й для набору Sauce Labs кроку Mobile. Що генерується:
+        ui/remote/RemoteBrowser із блоком Sauce Labs і хабом https://ondemand.us-west-1.saucelabs.com/wd/hub (для
+        дата-центру в ЄС задайте browser.remote.url=https://ondemand.eu-central-1.saucelabs.com/wd/hub), ключ
+        browser.cloud, tests/infra/RemoteBrowserSmokeTest (smoke: capabilities будуються з фіктивними значеннями, без
+        мережі) і tests/infra/BrowserFarmCloudTest (тег cloud; запуск — gradlew test -Pcloud зі справжніми обліковими
+        даними; сторінка має бути доступна з ферми: публічний base.url або Sauce Connect). Комерційний сервіс із
+        пробним періодом. Коли не підходить: ви запускаєте браузери самі (Selenium Grid) або компанія користується
+        іншою фермою.
 status: active
 pricing:
   model: paid

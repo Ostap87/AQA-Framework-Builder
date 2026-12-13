@@ -21,6 +21,29 @@ details:
     код. Кроки викликають Maven Wrapper, тож Linux-агенту потрібен лише JDK. Коли не підходить: сервера TeamCity немає
     або команда редагує збірки лише у вебінтерфейсі. DSL скомпільовано плагіном конфігурацій TeamCity 2026.3; на
     сервері він тут не запускався.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        A .teamcity/settings.kts project in the TeamCity Kotlin DSL: a Tests build on every commit with a choice of
+        suite and environment, a nightly regression build and a build for the code checks. TeamCity imports the JUnit
+        XML results.
+      uk: >-
+        Проєкт .teamcity/settings.kts у Kotlin DSL TeamCity: збірка Tests на кожен коміт з вибором набору тестів і
+        середовища, нічна збірка regression і збірка перевірок коду. TeamCity імпортує результати JUnit XML.
+    details:
+      en: >-
+        Why chosen: TeamCity is the JetBrains CI, self-hosted or in the cloud, and it works with every code host; with
+        the settings stored in the repository (Versioned Settings, Kotlin format) the build configuration is reviewed
+        like code. The steps call the Gradle Wrapper, so a Linux agent needs only a JDK. When not: you have no
+        TeamCity server, or your team edits builds in the web UI only. The DSL was compiled with the TeamCity 2026.3
+        configs plugin; it has not run on a server here.
+      uk: >-
+        Чому обирають: TeamCity — CI від JetBrains, на власних серверах або в хмарі, що працює з будь-яким хостингом
+        коду; коли налаштування зберігаються в репозиторії (Versioned Settings, формат Kotlin), конфігурацію збірки
+        рецензують як код. Кроки викликають Gradle Wrapper, тож Linux-агенту потрібен лише JDK. Коли не підходить:
+        сервера TeamCity немає або команда редагує збірки лише у вебінтерфейсі. DSL скомпільовано плагіном
+        конфігурацій TeamCity 2026.3; на сервері він тут не запускався.
 status: active
 pricing:
   model: freemium

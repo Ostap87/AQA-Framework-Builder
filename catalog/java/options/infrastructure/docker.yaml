@@ -31,6 +31,18 @@ details:
     опцій Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium публікуються лише для amd64. Docker
     Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
     запускаються лише на агентах збирання, де вже є JDK і браузери, або контейнери заборонені.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        A Dockerfile whose image runs the smoke tests (gradlew test -Psmoke) on the project's JDK, with the browsers
+        the UI engine needs, and a docker-compose.yml with the tests service and, behind profiles, the services of
+        your selection (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Every image
+        tag is pinned.
+      uk: >-
+        Dockerfile, образ якого запускає smoke-тести (gradlew test -Psmoke) на JDK проєкту з браузерами, потрібними
+        UI-рушію, і docker-compose.yml із сервісом tests та, за профілями, сервісами вашого вибору (Selenium Grid,
+        Playwright-сервер, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Кожен тег образу зафіксовано.
 status: active
 default: true
 pricing:

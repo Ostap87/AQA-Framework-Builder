@@ -37,6 +37,44 @@ details:
     запускає тестів на пристрої. Коли не підходить: застосунок на Flutter чи React Native із власними засобами
     тестування, лише white-box тести Espresso всередині застосунку або команда, що працює з мобільними через Serenity
     BDD (тут не пропонується).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Appium Java client 11.1.0 for native Android apps through the UiAutomator2 driver: capabilities, a driver
+        factory and screen objects in a framework-mobile module. The smoke tests run without a device; the device
+        tests need an Appium server (APPIUM_URL) and run with gradlew test -Pmobile.
+      uk: >-
+        Java-клієнт Appium 11.1.0 для нативних Android-застосунків через драйвер UiAutomator2: capabilities, фабрика
+        драйвера й об'єкти екранів у модулі framework-mobile. Smoke-тести працюють без пристрою; тести на пристрої
+        потребують сервера Appium (APPIUM_URL) і запускаються командою gradlew test -Pmobile.
+    details:
+      en: >-
+        Why chosen: Appium is the W3C WebDriver standard for mobile automation, the same client drives a local
+        emulator, a real device or a device cloud, and the Java client builds on Selenium, so the project keeps one
+        Selenium line (selenium-bom 4.54.0; java-client 11.1.0 accepts Selenium 4.50.0 up to 5.0). Apache-2.0. What is
+        generated: MobileConfig, MobileCapabilities (UiAutomator2Options plus extra capabilities from
+        mobile/android.properties), MobileDriverFactory, a BaseScreen with the Appium page factory and an example
+        LoginScreen with @AndroidFindBy locators. The smoke tests check the configuration, the capabilities and the
+        screen wiring without any device. The device test (tag mobile) is excluded from the default run and from
+        -Psmoke; gradlew test -Pmobile runs it, and it is skipped while APPIUM_URL is empty. You install the Appium
+        server (npm i -g appium, Node 22.22.2+ or 24.15+) and the driver (appium driver install uiautomator2)
+        yourself, plus the Android SDK and an emulator or a device. CI runs no device test. When not: a Flutter or
+        React Native app with its own test tooling, Espresso-only white-box tests inside the app, or a team that
+        drives mobile through Serenity BDD (not offered here).
+      uk: >-
+        Чому обирають: Appium — стандарт W3C WebDriver для мобільної автоматизації, той самий клієнт керує локальним
+        емулятором, реальним пристроєм чи хмарою пристроїв, а Java-клієнт побудований на Selenium, тож проєкт тримає
+        одну лінію Selenium (selenium-bom 4.54.0; java-client 11.1.0 приймає Selenium від 4.50.0 до 5.0). Apache-2.0.
+        Що генерується: MobileConfig, MobileCapabilities (UiAutomator2Options плюс додаткові capabilities з
+        mobile/android.properties), MobileDriverFactory, BaseScreen із page factory Appium і приклад LoginScreen з
+        локаторами @AndroidFindBy. Smoke-тести перевіряють конфігурацію, capabilities і зв'язування екранів без
+        пристрою. Тест на пристрої (тег mobile) виключено зі звичайного запуску й із -Psmoke; його запускає gradlew
+        test -Pmobile, а поки APPIUM_URL порожній, він пропускається. Сервер Appium (npm i -g appium, Node 22.22.2+
+        або 24.15+) і драйвер (appium driver install uiautomator2) ви встановлюєте самі, а також Android SDK та
+        емулятор чи пристрій. CI не запускає тестів на пристрої. Коли не підходить: застосунок на Flutter чи React
+        Native із власними засобами тестування, лише white-box тести Espresso всередині застосунку або команда, що
+        працює з мобільними через Serenity BDD (тут не пропонується).
 status: active
 pricing:
   model: free

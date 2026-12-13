@@ -4,6 +4,13 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.26
+    date: 2026-12-12
+    source: "PR: plan 6c Gradle texts"
+    summary:
+      en: "Gradle projects and the wizard with Gradle selected describe the Gradle setup: 71 options and 3 steps get Gradle texts (textsWith), with Gradle plugin ids, versions from gradlePlugins and Gradle commands instead of Maven plugins, Surefire and POM wording. Maven texts are unchanged."
+      uk: "Проєкти Gradle і майстер з обраним Gradle описують налаштування Gradle: 71 опція й 3 кроки отримали тексти для Gradle (textsWith) з id плагінів Gradle, версіями з gradlePlugins і командами Gradle замість плагінів Maven, Surefire і POM. Тексти для Maven не змінилися."
+    changes: {}
   - catalogVersion: 2026.12.25
     date: 2026-12-12
     source: plan 3m

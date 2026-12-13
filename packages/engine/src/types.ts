@@ -98,6 +98,8 @@ export type Constraint =
       reason: I18n;
       fixStep: StepId;
       alternatives?: OptionId[];
+      /** Plan 6c: the reason shown instead while the key option is selected (see `Option.textsWith`). */
+      textsWith?: Record<OptionId, ConstraintTexts>;
     }
   | {
       type: 'warnWith';
@@ -105,7 +107,35 @@ export type Constraint =
       reason: I18n;
       fixStep?: StepId;
       alternatives?: OptionId[];
+      /** Plan 6c: the reason shown instead while the key option is selected (see `Option.textsWith`). */
+      textsWith?: Record<OptionId, ConstraintTexts>;
     };
+
+/**
+ * Plan 6c: the texts an option shows instead of its own while the key option of `textsWith` is selected (the build
+ * tool: a Gradle project describes the Gradle build). Display only: the build reads the option itself. A
+ * `{gradlePlugin:<id>}` token in a text or in `version` is the version of that Gradle plugin of the variant.
+ */
+export interface OptionTexts {
+  name?: string;
+  summary?: I18n;
+  details?: I18n;
+  docsUrl?: string;
+  licenseNote?: I18n;
+  pricingNote?: I18n;
+  /** The version shown for every variant: `n/a` or one `{gradlePlugin:<id>}` token. */
+  version?: string;
+}
+
+export interface ConstraintTexts {
+  reason: I18n;
+}
+
+export interface StepTexts {
+  learn?: I18n;
+  /** Group titles by group id. */
+  groups?: Record<string, I18n>;
+}
 
 export interface Option {
   id: OptionId;
@@ -142,6 +172,11 @@ export interface Option {
   githubRepo?: string;
   /** Comparison metadata (plan 3f2, A3 tier 3): values of the step's `criteria`, each with its own source. */
   criteria?: Record<string, CriterionValue>;
+  /**
+   * Plan 6c: texts shown instead of the option's own while the key option is selected; keys are options of one
+   * single-select step (in practice the build tool). See `applyTexts`.
+   */
+  textsWith?: Record<OptionId, OptionTexts>;
 }
 
 /** A comparison criterion of a step (plan 3f2, A3 tier 3); its kind fixes the type of the options' values. */
@@ -213,6 +248,8 @@ export interface Step {
   defaults?: { id: string; title: I18n; summary: I18n }[];
   /** Comparison criteria (plan 3f2, A3 tier 3) the options of the step fill in `Option.criteria`, in display order. */
   criteria?: Criterion[];
+  /** Plan 6c: the learn text and group titles shown instead while the key option is selected (see `Option.textsWith`). */
+  textsWith?: Record<OptionId, StepTexts>;
 }
 
 /**

@@ -928,6 +928,9 @@ test('the Build tool step: Maven by default; Gradle keeps every option (plan 6b)
   await navButton(page, 'Code quality').click();
   await expect(page.getByRole('checkbox', { name: /SonarQube Server/ })).toBeEnabled();
   await expect(page.getByRole('checkbox', { name: /Spotless/ })).toBeChecked();
+  // Plan 6c: with Gradle the cards describe the Gradle setup.
+  await expect(page.locator('main')).toContainText('Adds the SonarScanner for Gradle to the build');
+  await expect(page.locator('main')).not.toContainText('SonarScanner for Maven');
 
   await navButton(page, 'Project').click();
   await expect(page.getByRole('region', { name: /^Fix before building/ })).toHaveCount(0);
