@@ -1,14 +1,23 @@
-/* AQA Framework Builder. System fonts only, no external assets. Text colours meet 4.5:1 on their backgrounds. */
+/*
+ * AQA Framework Builder. System fonts only, no external assets. Text colours meet 4.5:1 on every
+ * background (--bg, --surface, --card-bg, --selected-bg); tile and panel outlines (--card-border), the
+ * selection accent and the focus ring meet 3:1 (WCAG 1.4.11). test/styles.test.ts checks both themes.
+ * Tiles (--card-bg) sit on a slightly tinted page (--bg); a selected tile gets --selected-bg, a 2px
+ * accent border and an accent stripe, so the choice is visible without relying on one cue.
+ */
 
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --surface: #f5f6f8;
-  --surface-strong: #e8f0fa;
+  --bg: #f4f6f9;
+  --surface: #e9edf2;
+  --surface-strong: #e3edfa;
+  --card-bg: #ffffff;
+  --card-border: #7a8493;
+  --selected-bg: #d6e6fb;
   --text: #1b1f24;
   --muted: #4a5361;
-  --border: #8c95a3;
-  --border-soft: #d3d8df;
+  --border: #7a8493;
+  --border-soft: #c5ccd6;
   --accent: #0b5cad;
   --accent-text: #ffffff;
   --warn: #8a4600;
@@ -26,13 +35,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121417;
-    --surface: #1c2026;
-    --surface-strong: #1d2b3d;
+    --bg: #101215;
+    --surface: #21262e;
+    --surface-strong: #1d2f45;
+    --card-bg: #191d23;
+    --card-border: #6f7988;
+    --selected-bg: #1b3758;
     --text: #e8ebef;
     --muted: #b0b8c4;
     --border: #7d8796;
-    --border-soft: #353c46;
+    --border-soft: #3a424d;
     --accent: #8cc4ff;
     --accent-text: #0b1520;
     --warn: #ffc069;
@@ -262,8 +274,12 @@ a {
   padding: 0.5rem 0.75rem;
 }
 
+.step-link:not([aria-current='step']):hover {
+  background: var(--surface);
+}
+
 .step-link[aria-current='step'] {
-  background: var(--surface-strong);
+  background: var(--selected-bg);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -347,15 +363,20 @@ a {
 .card {
   position: relative;
   padding: 0.9rem 1rem;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--card-bg);
+}
+
+.card:not(.is-selected, .is-unavailable):hover {
+  border-color: var(--accent);
 }
 
 .card.is-selected {
   border: 2px solid var(--accent);
   padding: calc(0.9rem - 1px) calc(1rem - 1px);
-  background: var(--surface-strong);
+  background: var(--selected-bg);
+  box-shadow: inset 4px 0 0 var(--accent);
 }
 
 .card.is-unavailable {
@@ -563,7 +584,7 @@ a {
 input[type='text'] {
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 0.4rem 0.6rem;
@@ -611,7 +632,7 @@ input[aria-invalid='true'] {
 .structure {
   display: grid;
   gap: 0.6rem;
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
   padding: 0.75rem 1rem 1rem;
 }
@@ -756,7 +777,7 @@ input[aria-invalid='true'] {
 .starters {
   margin-bottom: var(--gap);
   padding: var(--gap);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -793,7 +814,7 @@ input[aria-invalid='true'] {
 .domain {
   margin-bottom: var(--gap);
   padding: var(--gap);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--card-border);
   border-radius: var(--radius);
   background: var(--surface);
 }
