@@ -34,6 +34,32 @@ details:
     виключено, використовується власний Selenium проєкту. Ліцензія: MPL-2.0 (і для вбудованого скрипта axe-core). Коли не
     підходить: проєкт використовує Playwright (оберіть axe-core для Playwright) або доступність перевіряють лише вручну;
     axe автоматично знаходить приблизно половину проблем WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: axe-core is the de-facto accessibility rules engine (used by Lighthouse and the browser dev
+        tools), and Deque's Java binding runs it inside the page the WebDriver already opened, with no extra service.
+        What is generated: ui/a11y/AccessibilityChecker (runs axe with the WCAG 2.0/2.1/2.2 A and AA tags),
+        ui/a11y/AccessibilityReport (the violations with impact, rule, help link and the failing elements, written to
+        target/a11y/ and attached to Allure), and an AccessibilityTest per engine: the smoke check fails on a critical
+        or serious violation of the login page, the a11y-tagged scan fails on any violation of every demo page
+        (gradlew test -Pa11y -Denv=dev). The default run skips the a11y tag. Selenium and WebDriverManager of the axe
+        jar are excluded, the project's own Selenium is used. Licence: MPL-2.0 (the bundled axe-core script too). When
+        not: the project uses Playwright (choose axe-core for Playwright), or accessibility is audited by hand only;
+        axe finds about half of WCAG issues automatically, keyboard and screen reader checks stay manual.
+      uk: >-
+        Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовують Lighthouse і
+        інструменти розробника браузерів), а Java-обгортка Deque запускає його в сторінці, яку вже відкрив WebDriver,
+        без додаткового сервісу. Що генерується: ui/a11y/AccessibilityChecker (запускає axe з тегами WCAG 2.0/2.1/2.2
+        рівнів A і AA), ui/a11y/AccessibilityReport (порушення з впливом, правилом, посиланням на довідку й
+        елементами, що не пройшли; записується в target/a11y/ і додається в Allure) і AccessibilityTest для кожного
+        рушія: smoke-перевірка падає на критичному чи серйозному порушенні сторінки входу, сканування з тегом a11y
+        падає на будь-якому порушенні кожної демосторінки (gradlew test -Pa11y -Denv=dev). Звичайний запуск пропускає
+        тег a11y. Selenium і WebDriverManager з jar axe виключено, використовується власний Selenium проєкту.
+        Ліцензія: MPL-2.0 (і для вбудованого скрипта axe-core). Коли не підходить: проєкт використовує Playwright
+        (оберіть axe-core для Playwright) або доступність перевіряють лише вручну; axe автоматично знаходить приблизно
+        половину проблем WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
 status: active
 pricing:
   model: free

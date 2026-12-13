@@ -32,6 +32,30 @@ details:
     один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і 4.2. Коли не підходить: застосунок не
     використовує сховище Azure, або вистачає S3-сумісного сервера (скористайтеся MinIO). Бібліотека безкоштовна; сервіс Azure
     платний.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: the official client for Blob Storage; MIT. The option imports azure-sdk-bom 1.3.10 and adds
+        azure-storage-blob without a version, which the BOM resolves to 12.37.2. The tree has 51 artifacts, with
+        Jackson 2.18, Netty 4.2 (including the native modules for every system), Reactor and slf4j-api 1.7.36. To keep
+        one version of each library in the build, the option imports netty-bom 4.2.19.Final and jackson-bom 2.21.9
+        (Jackson stays on the line of the REST Assured option) and pins jspecify 1.0.1 and slf4j-api 2.0.20. The
+        README uses a connection string from an environment variable, which needs no extra library;
+        DefaultAzureCredential would need azure-identity and is not added. Only one cloud SDK can be chosen, because
+        AWS, Azure and Google Cloud together bring both Netty 4.1 and 4.2. When not: the application does not use
+        Azure storage, or an S3-compatible server is enough (use MinIO). The library is free; the Azure service is
+        paid.
+      uk: >-
+        Чому обирають: офіційний клієнт для Blob Storage; MIT. Опція імпортує azure-sdk-bom 1.3.10 і додає
+        azure-storage-blob без версії, яку BOM визначає як 12.37.2. Дерево має 51 артефакт: Jackson 2.18, Netty 4.2
+        (разом з нативними модулями для всіх систем), Reactor і slf4j-api 1.7.36. Щоб у збірці була одна версія кожної
+        бібліотеки, опція імпортує netty-bom 4.2.19.Final і jackson-bom 2.21.9 (Jackson лишається на лінії опції REST
+        Assured) та закріплює jspecify 1.0.1 і slf4j-api 2.0.20. README використовує рядок підключення зі змінної
+        середовища — додаткова бібліотека не потрібна; DefaultAzureCredential потребував би azure-identity і не
+        додається. Можна обрати лише один хмарний SDK, бо AWS, Azure і Google Cloud разом приносять і Netty 4.1, і
+        4.2. Коли не підходить: застосунок не використовує сховище Azure, або вистачає S3-сумісного сервера
+        (скористайтеся MinIO). Бібліотека безкоштовна; сервіс Azure платний.
 status: active
 pricing:
   model: free

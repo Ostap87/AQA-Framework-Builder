@@ -109,6 +109,13 @@ Rulings made during execution (details in `docs/decisions.md`, block "план 7
   with its changelog entry; main's new `gradlePlugins` schema fields copied into the TypeScript `option.schema.json`
   (the schema copies stay identical). `PW_CHANNEL` is set explicitly in `ci.yml` (msedge on windows, chrome on ubuntu)
   and in the freshness bot's harness gate (chrome). Cost if wrong: none.
+- **R-T31** Merge of main `f0027e2` (3m, 6c, harness lock, contrast, 8a `fb upgrade`): Java `catalogVersion`
+  2026.12.27 (3m and 6c took .25 and .26), its changelog entry dated 2026-12-12 (entries must be dated newest first and
+  the changelog tests add entries dated 2026-12-12); the `option`, `preset` and `step` schemas copied to
+  `catalog/typescript/schema`, and `schemas.test.ts` now requires every language's schema copies to equal Java's byte for
+  byte; the duplicate `singleSteps` in `catalog-validate.ts` removed; the 8a test that rebuilds BASE from git accepts any
+  commit stamped 2026.12.23 (on this branch `75e3fd1`, which generates the same Java project as `0bd43e5`). Cost if
+  wrong: none.
 
 ## Review Focus
 

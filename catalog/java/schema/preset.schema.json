@@ -51,6 +51,17 @@
       "description": "Name of the harness combo (harness/combos/<name>.json) that builds the preset's selection.",
       "type": "string",
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "verifiedAt": {
+      "description": "Date (YYYY-MM-DD) the notes and recommendations were last checked against sourceUrls (plan 3m).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "sourceUrls": {
+      "description": "https URLs of the standards, regulations and vendor pages behind the notes (plan 3m).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^https://" }
     }
   },
   "$defs": {

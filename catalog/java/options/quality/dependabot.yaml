@@ -20,6 +20,15 @@ details:
     кожне оновлення приходить як pull request, який перевіряє CI. Оновлення групуються щотижня, щоб pull request було
     небагато. Коли не підходить: код не на GitHub або потрібен один інструмент для кількох хостингів і тонші правила
     (Renovate). Безкоштовно на GitHub.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        .github/dependabot.yml asks GitHub Dependabot for weekly pull requests that update the Gradle dependencies and
+        plugins (and the GitHub Actions versions when the workflow is generated).
+      uk: >-
+        .github/dependabot.yml просить GitHub Dependabot щотижня відкривати pull request з оновленнями залежностей і
+        плагінів Gradle (а також версій GitHub Actions, якщо workflow згенеровано).
 status: active
 pricing:
   model: free

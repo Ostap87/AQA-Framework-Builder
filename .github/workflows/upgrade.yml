@@ -1,0 +1,67 @@
+name: upgrade
+
+# Plan 8a: generates projects with older commits of this repository, applies scripted user edits, runs `fb upgrade`
+# with the current code and the smoke suite of the upgraded project (harness/upgrade-check.mjs).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # The merge base of an upgrade is regenerated from the commit that produced the project: full history.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Every JDK gets JAVA_HOME_<N>_X64 (the check picks the one a case needs); the last one becomes JAVA_HOME.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+            21
+          cache: maven
+          cache-dependency-path: |
+            catalog/java/**/*.yaml
+            templates/java/**
+
+      - name: Cache the Gradle distribution and dependencies
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-upgrade-${{ runner.os }}-${{ hashFiles('catalog/java/**/*.yaml', 'templates/java/**') }}
+          restore-keys: gradle-upgrade-${{ runner.os }}-
+
+      - run: npm ci
+
+      # The cases use API-only selections: no browsers are needed.
+      - run: npm run harness:upgrade
+
+      - name: Upload the upgrade check logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: upgrade-logs-${{ matrix.os }}
+          path: |
+            harness/.out/upgrade/*.log
+            harness/.out/upgrade/*/UPGRADE.md
+          include-hidden-files: true
+          if-no-files-found: ignore

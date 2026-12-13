@@ -63,6 +63,11 @@
 //   it has one, and a finding fails the combo. Without HARNESS_GITLEAKS it prints once that the scan was skipped (no SKIP).
 // - Writes <out>/timings.json: the duration of the first smoke run of every passed combo (plan 3f2, approximate build time;
 //   `node harness/build-times.mjs` turns it into catalog/java/build-time.json).
+// - One run at a time per machine (harness/lock.mjs): before the first combo the harness takes the lock file
+//   <os temp dir>/aqa-framework-builder-harness.lock, shared by every clone, and a second run waits (polling every 30 s,
+//   printing who holds it) until the first one ends. A lock whose process is gone, that was taken before the last boot or
+//   that is older than HARNESS_LOCK_MAX_HOURS (default 12) is stale and taken over. HARNESS_LOCK=<path> moves the lock
+//   file; HARNESS_LOCK=off (or 0) skips it.
 // - TypeScript combos (`"language": "typescript"`, files ts-*.json; plan 7a R-T13) run in `runNodeCombo` instead: the same
 //   generation, then `npm install --no-audit --no-fund`, `npm run typecheck` (and `lint` / `format:check` when the generated
 //   package.json has them), `npm run test:smoke` and `npm test` (each with `--reporter=list,json`: the executed tests are
@@ -78,6 +83,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, 
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
+import { acquireLock, lockPath } from './lock.mjs';
 import {
   defaultBrowserChannel, demoSutPort, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, playwrightExecutedTests,
 } from './node-combo.mjs';
@@ -698,6 +704,13 @@ async function main() {
     return 1;
   }
   const names = requested.length > 0 ? requested : available;
+  const lock = lockPath();
+  if (lock) {
+    await acquireLock(lock, { combos: names.length });
+    console.log(`Harness lock: ${lock}`);
+  } else {
+    console.log('Harness lock off (HARNESS_LOCK)');
+  }
   if (process.env.MAVEN_ARGS) console.log(`MAVEN_ARGS: ${process.env.MAVEN_ARGS}`);
   console.log(GITLEAKS ? `Secret scan: ${GITLEAKS}` : 'Secret scan skipped: HARNESS_GITLEAKS not set (not a SKIP; the combos still run)');
 

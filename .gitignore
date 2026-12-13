@@ -35,5 +35,8 @@ Thumbs.db
 # Harness output (generated projects and Maven logs)
 harness/.out/
 
+# fb upgrade's temporary workspaces (old generator versions rebuilt from git, plan 8a)
+.fb-upgrade/
+
 # Local agent workspaces (plans' scratch: ledgers, briefs, review diffs)
 .superpowers/

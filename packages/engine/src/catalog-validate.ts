@@ -2,6 +2,7 @@ import Ajv2020Module from 'ajv/dist/2020.js';
 import type { Catalog, Criterion, Option, OptionId, StepId } from './types.ts';
 import { autoIncludeRefs } from './auto-include.ts';
 import { validateChangelog } from './changelog.ts';
+import { hasMalformedToken, tokenPlugins } from './texts.ts';
 
 // ajv ships CommonJS; under NodeNext the class is the module's `default` property.
 const Ajv2020 = Ajv2020Module.default;
@@ -242,6 +243,83 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
+  // 2b. Text overrides (plan 6c): keys are options of one single-select step; tokens resolve in every variant.
+  const optionStep = new Map(catalog.options.map((o) => [o.id, o.step]));
+  const singleSteps = new Set(catalog.steps.filter((s) => s.select === 'single').map((s) => s.id));
+  const checkKeys = (textsWith: object | undefined, push: (message: string, ...path: (string | number)[]) => void) => {
+    if (textsWith === undefined || typeof textsWith !== 'object' || textsWith === null) return;
+    const keys = Object.keys(textsWith);
+    for (const key of keys) {
+      if (!optionStep.has(key)) push(`textsWith references unknown option '${key}'`, key);
+      else if (!singleSteps.has(optionStep.get(key)!)) push(`textsWith key '${key}' is not an option of a single-select step`, key);
+    }
+    if (new Set(keys.filter((k) => optionStep.has(k)).map((k) => optionStep.get(k))).size > 1) push('textsWith keys must be options of one step');
+  };
+  /** Every string of an override with its path below the override. */
+  const strings = (value: unknown, path: (string | number)[] = []): [string, (string | number)[]][] =>
+    typeof value === 'string'
+      ? [[value, path]]
+      : typeof value === 'object' && value !== null
+        ? Object.entries(value).flatMap(([k, v]) => strings(v, [...path, k]))
+        : [];
+  for (const option of catalog.options) {
+    const optionAt = (...path: (string | number)[]) => at('option', option.id, jsonPointer(...path));
+    const checkTokens = (override: unknown, ...base: (string | number)[]) => {
+      for (const [text, path] of strings(override)) {
+        if (hasMalformedToken(text)) {
+          issues.push({ optionId: option.id, message: `textsWith: malformed token in '${text}'`, ...optionAt(...base, ...path) });
+          continue;
+        }
+        for (const id of new Set(tokenPlugins(text))) {
+          for (const v of option.versions ?? []) {
+            if ((v.gradlePlugins ?? []).some((p) => p.id === id && p.version !== undefined)) continue;
+            issues.push({
+              optionId: option.id,
+              message: `textsWith: {gradlePlugin:${id}} does not resolve in variant ${v.label}`,
+              ...optionAt(...base, ...path),
+            });
+          }
+        }
+      }
+    };
+    checkKeys(option.textsWith, (message, ...path) => issues.push({ optionId: option.id, message, ...optionAt('textsWith', ...path) }));
+    for (const [key, override] of Object.entries(option.textsWith ?? {})) {
+      checkTokens(override, 'textsWith', key);
+      const version = (override as { version?: unknown }).version;
+      if (typeof version === 'string' && version !== 'n/a' && !/^\{gradlePlugin:[a-z][a-z0-9.-]*\}$/.test(version)) {
+        issues.push({
+          optionId: option.id,
+          message: "textsWith version must be 'n/a' or one {gradlePlugin:<id>} token",
+          ...optionAt('textsWith', key, 'version'),
+        });
+      }
+    }
+    (option.constraints ?? []).forEach((c, ci) => {
+      checkKeys(c.textsWith, (message, ...path) => issues.push({ optionId: option.id, message, ...optionAt('constraints', ci, 'textsWith', ...path) }));
+      for (const [key, override] of Object.entries(c.textsWith ?? {})) checkTokens(override, 'constraints', ci, 'textsWith', key);
+    });
+  }
+  for (const step of catalog.steps) {
+    const stepAt = (...path: (string | number)[]) => at('step', step.id, jsonPointer(...path));
+    checkKeys(step.textsWith, (message, ...path) => issues.push({ stepId: step.id, message, ...stepAt('textsWith', ...path) }));
+    for (const [key, override] of Object.entries(step.textsWith ?? {})) {
+      for (const [text, path] of strings(override)) {
+        if (text.includes('{gradlePlugin')) {
+          issues.push({ stepId: step.id, message: 'textsWith: tokens are allowed in option texts only', ...stepAt('textsWith', key, ...path) });
+        }
+      }
+      for (const group of Object.keys(override?.groups ?? {})) {
+        if (!(step.groups ?? []).some((g) => g.id === group)) {
+          issues.push({
+            stepId: step.id,
+            message: `textsWith group '${group}' is not declared by step ${step.id}`,
+            ...stepAt('textsWith', key, 'groups', group),
+          });
+        }
+      }
+    }
+  }
+
   // 3. One version and scope per coordinate. The generated POM throws when two selected options request the same
   // coordinate in different versions, so a drift between two catalog files must fail here and not at a user's generation.
   // A pin (managedOnly) is compared in every variant, other artifacts in the current variant only (the variants of one
@@ -291,8 +369,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
   // pinning a package to different versions must fail here. Current variants only (the variants of one option are
   // alternatives); packages of one option are not compared with each other, nor are the options of one single-select
-  // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options).
-  const singleSteps = new Set(catalog.steps.filter((s) => s.select === 'single').map((s) => s.id));
+  // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options; `singleSteps` is set in 2b).
   const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
   const packages = new Map<string, { option: Option; version: string }[]>();
   for (const option of catalog.options) {

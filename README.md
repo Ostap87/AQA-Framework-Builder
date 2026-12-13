@@ -56,8 +56,9 @@ What the app offers:
 - **Step-by-step choices.** Each option shows its badges and a short summary; an unavailable option
   explains why and links to the step that fixes it.
 - **Domain.** The first step also asks for the domain of the system under test: Generic (default, changes
-  nothing) or one of ten domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
-  Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech). A domain pre-selects the
+  nothing) or one of fourteen domain presets (Medical / Healthcare, Health & Fitness, Finance / Banking / FinTech,
+  Insurance, Automotive, Sport / Betting, E-commerce / Retail, Telecom, Logistics, EdTech, Government / Public sector,
+  Media / Streaming, Gaming, Travel / Hospitality). A domain pre-selects the
   options recommended for it, marks each recommendation with a 💡 badge and its reason, and adds "Domain notes" to the
   generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
   chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
@@ -150,9 +151,10 @@ What the generated project can use:
   `MockProducer`/`MockConsumer`; the Kafka and RabbitMQ broker tests use Testcontainers (tag/group `docker`, run
   with `-Pdocker`, skipped without Docker). gRPC and Protocol Buffers exclude the Google Cloud option. MQTT is in the
   Hardware / QAT step. Industry standards: HAPI FHIR 9.0.0 (FHIR R4 resources: parse and encode, no REST client or
-  validator) and Prowide Core SRU2025-10.3.20 (SWIFT MT messages), each with an offline smoke test. Spring
-  GraphQL/WS/Kafka, Apache CXF, Confluent serializers, the WireMock gRPC extension, jPOS (ISO 8583, AGPL-3.0), dcm4che
-  (DICOM) and ISO 20022 are not offered.
+  validator), Prowide Core SRU2025-10.3.20 (SWIFT MT messages) and streaming manifests (HLS playlists with
+  m3u8-parser 0.30, DASH MPD with the JDK XML parser; no playback, DRM or CDN checks), each with an offline smoke test.
+  Spring GraphQL/WS/Kafka, Apache CXF, Confluent serializers, the WireMock gRPC extension, jPOS (ISO 8583, AGPL-3.0),
+  dcm4che (DICOM) and ISO 20022 are not offered.
 - **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
   (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
   HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
@@ -397,7 +399,10 @@ Assertions, logging, reports and retries combos include `assertions-truth-junit6
 
 Domain preset combos `preset-<id>` (one per preset, for example `preset-medical`, `preset-finance`, `preset-telecom`)
 equal the preset applied to the default selection with the combo's Java version and structure (a CLI test checks this);
-`industry-testng-single` and `industry-junit5-multi` cover HAPI FHIR and Prowide Core.
+the four presets of plan 3m also have a Gradle combo with a tutorial (`gradle-preset-government-tutorial-uk-java25-multi`,
+`gradle-preset-media-tutorial-en-java17-single`, `gradle-preset-gaming-tutorial-uk-java21-multi`,
+`gradle-preset-travel-tutorial-en-java21-single`). `industry-testng-single`, `industry-junit5-multi` and
+`gradle-industry-testng-single` cover HAPI FHIR, Prowide Core and the streaming manifests (HLS, DASH).
 `"docker": true` marks a combo with Testcontainers tests (tagged `docker`). The smoke run and the run without profile
 must not run them; with `HARNESS_DOCKER=1` (a Docker daemon is needed; CI sets it on Linux only) the harness also runs
 `test -Pdocker -Denv=dev`, which must execute at least one test. Without the variable it prints
@@ -435,6 +440,54 @@ npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
 Local workaround for Windows only: if a long combo name makes the module path exceed 260 characters (Surefire
 cannot fork), set `HARNESS_OUT_DIR` to a short directory, for example
 `$env:HARNESS_OUT_DIR='C:\h'; npm run harness`.
+
+Only one harness run works at a time on a machine. Before the first combo the harness creates the lock file
+`<os temp dir>/aqa-framework-builder-harness.lock`, which every clone shares. A second run waits, checking every 30 s
+and printing which run holds the lock, until the first run ends. A lock is stale, and the next run takes it over, when
+its process is gone, when it was created before the last boot, or when it is older than `HARNESS_LOCK_MAX_HOURS`
+(default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
+
+`npm run harness:upgrade` (`harness/upgrade-check.mjs`, CI workflow `upgrade.yml`) checks `fb upgrade` below: it
+generates projects with older commits of this repository (Maven single- and multi-module, Gradle), edits them as a user
+would (a new test class, a changed property, a README paragraph, a deleted example test), upgrades them with the current
+code and runs their smoke suite; two more cases add an option (`--add datafaker`) and provoke a conflict. It needs the
+git history (`fetch-depth: 0` in CI) and accepts case names (`maven-single`, `maven-multi`, `gradle`, `add-option`,
+`conflict`).
+
+### Upgrading a generated project
+
+`fb upgrade <dir>` moves a project generated earlier (a folder with `framework-builder.json`) to the current catalog
+and templates, and can change its selection at the same time, without losing your own changes:
+
+```sh
+node packages/cli/src/main.ts upgrade ../my-tests --dry-run          # what would change: report only, nothing written
+node packages/cli/src/main.ts upgrade ../my-tests                    # new library versions and template fixes
+node packages/cli/src/main.ts upgrade ../my-tests --add datafaker --remove allure
+node packages/cli/src/main.ts upgrade ../my-tests --selection new-selection.json
+```
+
+It compares three versions of every file: the original generation (BASE), the new generation (current catalog and
+templates, new selection) and the file on disk.
+
+- Files you did not change are updated, and generated files the new selection no longer produces are deleted (only if
+  you never changed them).
+- Files changed both by you and by the generator are merged line by line; overlapping changes get
+  `<<<<<<< yours` / `=======` / `>>>>>>> generated` markers. A binary file gets the new version next to it as
+  `<file>.fb-new`.
+- Files you added and generated files you deleted stay as they are. Line endings (CRLF or LF) and the executable bit
+  of `mvnw`/`gradlew` are kept.
+- `framework-builder.json` gets the new selection and catalog version.
+- `UPGRADE.md` lists every file by status, the option changes and the catalog changelog since your version.
+
+The original generation is rebuilt from this repository: with the current generator when the project's
+`catalogVersion` is the current one, otherwise from the git commit that has that `catalogVersion` (the CLI must run
+from a clone with history; `--base-ref <commit>` names the commit). It is used only if it reproduces your
+`framework-builder.json`. Without it, the upgrade is two-way: different files are kept and the new version is written
+as `<file>.fb-new`, and nothing is deleted.
+
+Commit your project first: `fb upgrade` refuses a git work tree with uncommitted changes (`--force` overrides), so
+`git diff` shows the upgrade. Exit codes: 0 done, 3 done but conflicts or `.fb-new` files need you, 2 invalid selection,
+1 error. `--preset <id>` adds a domain preset's options. The web app cannot upgrade a project yet.
 
 ### Catalog freshness
 

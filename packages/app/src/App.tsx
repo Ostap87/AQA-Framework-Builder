@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { evaluate, selectionLanguage, validateSelection } from '@fb/engine';
+import { applyTexts, evaluate, selectionLanguage, validateSelection } from '@fb/engine';
 import type { Catalog, I18n, Lang, Language, OptionId, SelectionIssue, Starter, StepId } from '@fb/engine';
 import { bundledCatalogs } from './data/catalog-bundle.ts';
 import { LangContext, translate } from './i18n/useT.ts';
@@ -158,8 +158,12 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   const latestState = useRef(state);
   const { lang, selection, stepIndex } = state;
 
-  const states = useMemo(() => evaluate(catalog, selection), [catalog, selection]);
-  const issues = useMemo(() => validateSelection(catalog, selection), [catalog, selection]);
+  // Plan 6c: the catalog with the texts the selection shows (`textsWith`, e.g. Gradle wording while Gradle is chosen).
+  // Evaluating and validating read it only for their constraint reasons; resolving, building and the preview read
+  // `catalog`.
+  const shown = useMemo(() => applyTexts(catalog, new Set(Object.values(selection.choices).flat())), [catalog, selection.choices]);
+  const states = useMemo(() => evaluate(shown, selection), [shown, selection]);
+  const issues = useMemo(() => validateSelection(shown, selection), [shown, selection]);
   const resolved = useMemo(() => resolution(catalog, selection, issues), [catalog, selection, issues]);
   // A resolve problem without issues (e.g. module names) still marks the Project step in the nav.
   const navIssues = useMemo<SelectionIssue[]>(
@@ -206,9 +210,9 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
 
   const t = (key: Parameters<typeof translate>[1], vars?: Parameters<typeof translate>[2]) => translate(lang, key, vars);
   const projectIndex = catalog.steps.length;
-  const step = catalog.steps[stepIndex];
+  const step = shown.steps[stepIndex];
   const stepTitle = (id: StepId) =>
-    id === 'project' ? t('step.project') : (catalog.steps.find((s) => s.id === id)?.title[lang] ?? id);
+    id === 'project' ? t('step.project') : (shown.steps.find((s) => s.id === id)?.title[lang] ?? id);
   const goTo = (index: number) => dispatch({ type: 'goToStep', index });
   const goToStepId = (id: StepId) => {
     const index = id === 'project' ? projectIndex : catalog.steps.findIndex((s) => s.id === id);
@@ -240,7 +244,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
       return result;
     };
   }, [catalog, selection]);
-  const optionName = (id: OptionId) => catalog.options.find((o) => o.id === id)?.name ?? id;
+  const optionName = (id: OptionId) => shown.options.find((o) => o.id === id)?.name ?? id;
   /** Sets the domain preset (plan 3l); the notice lists what it pre-selected or withdrew and offers the old state back. */
   const chooseDomain = (presetId: string | null) => {
     const result = choosePreset(catalog, state, presetId);
@@ -288,7 +292,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
   };
   const pendingCatalog = pendingLanguage === null ? undefined : catalogs.find((c) => c.language === pendingLanguage);
   const navItems = [
-    ...catalog.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
+    ...shown.steps.map((s) => ({ id: s.id, title: s.title[lang] })),
     { id: 'project', title: t('step.project') },
   ];
 
@@ -350,7 +354,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
           </Notice>
           {stepIndex === 0 && (
             <>
-              <DomainPanel catalog={catalog} selection={selection} onChoose={chooseDomain} />
+              <DomainPanel catalog={shown} selection={selection} onChoose={chooseDomain} />
               <StartersPanel
                 starters={catalog.starters ?? []}
                 selection={selection}
@@ -361,7 +365,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
           )}
           {step !== undefined ? (
             <StepView
-              catalog={catalog}
+              catalog={shown}
               step={step}
               chosen={selection.choices[step.id] ?? []}
               states={states}
@@ -375,6 +379,7 @@ export function App({ catalog: single, catalogs: given, today }: AppProps) {
           ) : (
             <ProjectStep
               catalog={catalog}
+              shown={shown}
               selection={selection}
               issues={issues}
               resolution={resolved}
