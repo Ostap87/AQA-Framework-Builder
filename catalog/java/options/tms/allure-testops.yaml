@@ -28,6 +28,27 @@ details:
     або повною назвою. Ціна: Allure TestOps платний (хмара або власне розгортання, за користувача); allurectl і
     Allure Report безкоштовні. Коли не підходить: ви не використовуєте Allure Report або команда працює з іншою
     системою керування тестами.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Allure TestOps is the test management system built on Allure results, so a project that already
+        writes them (Allure Report 2 or 3 on any runner, Cucumber and Serenity BDD included) needs no new library.
+        allurectl 2.24.3 (a single binary from the allurectl GitHub releases) runs the tests as allurectl watch --
+        ./gradlew test and uploads target/allure-results while they run; ALLURE_ENDPOINT, ALLURE_PROJECT_ID and
+        ALLURE_TOKEN come from CI variables and secrets. Tests are linked to TestOps cases by the Allure @AllureId
+        annotation or by their full name. Pricing: Allure TestOps is paid (cloud or on-premises, per user); allurectl
+        and Allure Report are free. When not: you do not use Allure Report, or your team uses another test management
+        system.
+      uk: >-
+        Чому обирають: Allure TestOps — система керування тестами, побудована на результатах Allure, тож проєкту, який
+        уже їх пише (Allure Report 2 або 3 на будь-якому раннері, зокрема Cucumber і Serenity BDD), не потрібна нова
+        бібліотека. allurectl 2.24.3 (один бінарний файл із релізів allurectl на GitHub) запускає тести як allurectl
+        watch -- ./gradlew test і завантажує target/allure-results під час виконання; ALLURE_ENDPOINT,
+        ALLURE_PROJECT_ID і ALLURE_TOKEN беруться зі змінних і секретів CI. Тести пов'язуються з кейсами TestOps
+        анотацією Allure @AllureId або повною назвою. Ціна: Allure TestOps платний (хмара або власне розгортання, за
+        користувача); allurectl і Allure Report безкоштовні. Коли не підходить: ви не використовуєте Allure Report або
+        команда працює з іншою системою керування тестами.
 status: active
 pricing:
   model: paid

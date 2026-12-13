@@ -24,6 +24,22 @@ details:
     README показує рядок, яким його додати, коли команда домовиться про стиль. Кінці рядків перевіряються як LF
     (згенерований .gitattributes тримає LF на будь-якій ОС), тож перевірка проходить і в щойно розпакованому ZIP без Git.
     Коли не підходить: команда вже форматує код в IDE і не хоче перевірки під час збірки. Безкоштовно, Apache-2.0.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Spotless checks on every gradlew check that Java files have no unused imports, no trailing whitespace, LF line
+        endings and a final newline; gradlew spotlessApply fixes them.
+      uk: >-
+        Spotless під час кожного gradlew check перевіряє, що у Java-файлах немає невикористаних імпортів і пробілів у
+        кінці рядків, кінці рядків LF і є фінальний перевід рядка; gradlew spotlessApply виправляє це.
+    docsUrl: https://github.com/diffplug/spotless/tree/main/plugin-gradle
+    licenseNote:
+      en: >-
+        Gradle build plugin only (com.diffplug.spotless); nothing is added to the test classpath.
+      uk: >-
+        Лише плагін збірки Gradle (com.diffplug.spotless); до classpath тестів нічого не додається.
+    version: "{gradlePlugin:com.diffplug.spotless}"
 status: active
 pricing:
   model: free

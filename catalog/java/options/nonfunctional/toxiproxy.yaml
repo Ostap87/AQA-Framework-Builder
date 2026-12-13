@@ -30,6 +30,17 @@ details:
     брокера чи сервісу, який викликає проєкт. Ліцензія: MIT (Toxiproxy, Testcontainers), Apache-2.0 (toxiproxy-java).
     Коли не підходить: на тестових машинах немає Docker, або збої впроваджують на рівні інфраструктури (service mesh,
     інструменти chaos-тестування).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Resilience checks with Toxiproxy 2.13.0 through the Testcontainers module 2.0.5: a proxy in front of the demo
+        SUT adds latency and cuts the connection, and the tests check that timeouts and failures show up as expected.
+        Tagged docker: runs in gradlew test -Pdocker, skipped without Docker.
+      uk: >-
+        Перевірки стійкості з Toxiproxy 2.13.0 через модуль Testcontainers 2.0.5: проксі перед демо-SUT додає затримку
+        й розриває з'єднання, а тести перевіряють, що тайм-аути й збої проявляються як очікується. Тег docker:
+        запускається в gradlew test -Pdocker, без Docker пропускається.
 status: active
 pricing:
   model: free

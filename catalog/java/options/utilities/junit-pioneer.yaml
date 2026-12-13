@@ -32,6 +32,31 @@ details:
     новіша); для JUnit 6 існує лише 3.0.0-RC1 — попередній випуск, який каталог не пропонує, а TestNG не
     підтримується. Коли не підходить: ви використовуєте JUnit 6 або TestNG (оберіть повторний запуск Surefire чи
     аналізатор повторів TestNG), або хочете повторювати всі тести проєкту без анотацій (повторний запуск Surefire).
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: the retry is declared on the single test that needs it (@RetryingTest(maxAttempts = 3)), so stable
+        tests are never repeated. A test that passed on a retry is still visible: Pioneer reports every failed attempt
+        as aborted (skipped) and the passing attempt as a success. With Playwright, each failed attempt keeps its own
+        trace, screenshot and page source (target/traces, target/screenshots and target/page-sources get one file per
+        attempt); the passing attempt leaves none. The retry mechanisms do not stack: one project uses JUnit Pioneer,
+        the TestNG retry analyzer or the test-retry plugin, never two, because their attempts would multiply. JUnit
+        Pioneer 2.3.0 is built for JUnit 5 (EPL-2.0, Java 11 or newer); for JUnit 6 only 3.0.0-RC1 exists, a
+        pre-release that the catalog does not offer, and TestNG is not supported. When not: you use JUnit 6 or TestNG
+        (choose the test-retry plugin or the TestNG retry analyzer), or you want every test in the project retried
+        without annotations (the test-retry plugin).
+      uk: >-
+        Чому обирають: повтор оголошується на єдиному тесті, якому він потрібен (@RetryingTest(maxAttempts = 3)), тому
+        стабільні тести ніколи не повторюються. Тест, що пройшов із повтору, лишається помітним: Pioneer позначає
+        кожну невдалу спробу як aborted (skipped), а успішну — як пройдену. З Playwright кожна невдала спроба зберігає
+        власні trace, скриншот і вихідний код сторінки (у target/traces, target/screenshots і target/page-sources
+        з'являється по одному файлу на спробу); успішна спроба їх не залишає. Механізми повтору не накладаються:
+        проєкт використовує JUnit Pioneer, аналізатор повторів TestNG або плагін test-retry — ніколи два, бо їхні
+        спроби перемножилися б. JUnit Pioneer 2.3.0 створено для JUnit 5 (EPL-2.0, Java 11 або новіша); для JUnit 6
+        існує лише 3.0.0-RC1 — попередній випуск, який каталог не пропонує, а TestNG не підтримується. Коли не
+        підходить: ви використовуєте JUnit 6 або TestNG (оберіть плагін test-retry чи аналізатор повторів TestNG), або
+        хочете повторювати всі тести проєкту без анотацій (плагін test-retry).
 status: active
 pricing:
   model: free

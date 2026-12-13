@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.industry",
     "version": "0.1.0-SNAPSHOT",
-    "description": "The industry-standard protocol options (HAPI FHIR R4 and Prowide SWIFT MT) next to REST Assured on TestNG and Java 17 in a single-module project; no external service is needed",
+    "description": "The industry-standard protocol options (HAPI FHIR R4, Prowide SWIFT MT and the HLS/DASH streaming manifests) next to REST Assured on TestNG and Java 17 in a single-module project; no external service is needed",
     "environments": [
       "dev",
       "stage"
@@ -29,7 +29,8 @@
     ],
     "protocols": [
       "hapi-fhir",
-      "prowide-swift"
+      "prowide-swift",
+      "streaming-manifests"
     ],
     "assertions": [
       "assertj"
@@ -48,7 +49,7 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 29,
-    "protocolTests": 2
+    "smokeTestsMin": 33,
+    "protocolTests": 3
   }
 }

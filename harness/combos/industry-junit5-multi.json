@@ -5,7 +5,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.industrymulti",
     "version": "0.1.0-SNAPSHOT",
-    "description": "HAPI FHIR R4 and Prowide SWIFT MT next to gRPC, Protocol Buffers, WebSocket (OkHttp), Playwright with axe-core and Guava on JUnit 5 and Java 25 in a multi-module project: the dependency convergence of the industry libraries with the catalog's Jackson, OkHttp, Guava and commons lines",
+    "description": "HAPI FHIR R4, Prowide SWIFT MT and the streaming manifests (m3u8-parser) next to gRPC, Protocol Buffers, WebSocket (OkHttp), Playwright with axe-core and Guava on JUnit 5 and Java 25 in a multi-module project: the dependency convergence of the industry libraries with the catalog's Jackson, OkHttp, Guava and commons lines",
     "environments": [
       "dev",
       "stage"
@@ -32,6 +32,7 @@
     "protocols": [
       "hapi-fhir",
       "prowide-swift",
+      "streaming-manifests",
       "grpc-java",
       "protobuf-java",
       "websocket-okhttp"
@@ -61,8 +62,8 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 98,
-    "protocolTests": 5,
+    "smokeTestsMin": 102,
+    "protocolTests": 6,
     "a11y": true
   }
 }
