@@ -38,9 +38,11 @@ Vitest, Maven/Gradle smoke runs.
   ids exit 2; adding a chosen option or removing an unchosen one is a no-op noted in the output.
 - **R-U2 BASE:** with `--base-ref` only that commit is tried; otherwise (1) the current generator when the stamped
   `catalogVersion` equals the current one, then (2) up to six first-parent commits of the CLI's own git repository whose
-  `catalog/<language>/catalog.json` has the stamped `catalogVersion` (newest first, deduplicated by the trees of the
-  generator, catalog and templates). A candidate counts only if its `framework-builder.json` equals the one on disk;
-  the candidate with the most files equal to disk wins (all equal: stop searching). No candidate → two-way mode.
+  `catalog/<language>/catalog.json` has the stamped `catalogVersion` (newest first; commits with the same trees of the
+  engine, generator, catalog and templates as one already tried are skipped, and so is HEAD when the working tree of
+  those files is clean). Candidates are built lazily. A candidate counts only if its `framework-builder.json` equals the
+  one on disk; the candidate with the most files equal to disk wins (all equal: stop searching). No candidate → two-way
+  mode.
 - **R-U3 diff3:** own implementation (Myers O(ND) with prefix/suffix trimming and a cap on the edit distance, beyond
   which the diff degrades to a full replacement, i.e. a conflict, never a wrong merge); no dependency (`node-diff3`
   was evaluated: MIT, maintained, but adds a lockfile change and we must own EOL/markers anyway).
@@ -74,8 +76,11 @@ Vitest, Maven/Gradle smoke runs.
   is enough).
 - **R-U14 Language-agnostic:** only FileTrees; the language is read from the stamp (`selection.language`, default
   `java`) to choose `catalog/<language>` and `templates/<language>`.
-- **R-U15 Harness:** `harness/upgrade-check.mjs` with cases Maven single (from 5c), Maven multi (from 5d), Gradle
-  (from 6a), `--add`, and a deliberate conflict; smoke runs as in `run-harness.mjs`; CI workflow `upgrade.yml`.
+- **R-U15 Harness:** `harness/upgrade-check.mjs` with cases Maven single (from `8452dc5`, 5c), Maven multi (from
+  `787a57c`, 2026.12.22), Gradle (from `0bd43e5`, 6a), `--add datafaker`, and a deliberate conflict; smoke runs as in
+  `run-harness.mjs`; CI workflow `upgrade.yml` (ubuntu and windows, `fetch-depth: 0`). Any commit with the old
+  `catalogVersion` that reproduces the project is an accepted base (the multi case finds `b52049c`, which generates the
+  same files as `787a57c`).
 
 ## Global Constraints
 
@@ -86,19 +91,34 @@ Vitest, Maven/Gradle smoke runs.
 
 ## Tasks
 
-- [ ] Task 1: research doc and this plan.
-- [ ] Task 2: pure core (`diff3`, `text`, `paths`, `plan`, `report`) with tests `packages/generator/test/upgrade-*.test.ts`.
-- [ ] Task 3: CLI (`command`, `base`, `git-source`, `disk`, registration) with tests `packages/cli/test/upgrade-*.test.ts`.
-- [ ] Task 4: harness check `harness/upgrade-check.mjs`, npm script, CI workflow `upgrade.yml`.
-- [ ] Task 5: verification (`npm test`, typecheck, catalog:validate, byte-identity of 212 combos, upgrade check,
+- [x] Task 1: research doc and this plan.
+- [x] Task 2: pure core (`diff3`, `text`, `paths`, `plan`, `report`) with tests `packages/generator/test/upgrade-*.test.ts`.
+- [x] Task 3: CLI (`command`, `base`, `git-source`, `disk`, registration) with tests `packages/cli/test/upgrade-*.test.ts`.
+- [x] Task 4: harness check `harness/upgrade-check.mjs`, npm script, CI workflow `upgrade.yml`.
+- [x] Task 5: verification (`npm test`, typecheck, catalog:validate, byte-identity of 212 combos, upgrade check,
   2–3 harness combos).
-- [ ] Task 6: docs (README, CONTRIBUTING en/uk, decisions, roadmap) and PR.
+- [x] Task 6: docs (README, CONTRIBUTING en/uk, decisions, roadmap) and PR.
 
 ## Resume note
 
-Branch `plan/8a-upgrade` in `C:\Dev\AQA-8a` (from `origin/main` `ff83746`). Check `git log` for the last finished task;
-tasks are committed one by one. Nothing pushed until Task 6.
+Branch `plan/8a-upgrade` in `C:\Dev\AQA-8a` (from `origin/main` `ff83746`). Tasks 1–6 are committed; the branch is
+pushed once and the pull request is open. What is left after a restart: wait for CI (`gh pr checks`), fix failures
+caused by this plan, post one verification comment.
 
 ## Verification
 
-(filled in at the end)
+- Byte identity: the 212 combos generated with `origin/main` (`ff83746`) and with this branch — 16204 files, 0 added,
+  0 removed, 0 changed.
+- `npm run harness:upgrade` (Windows, `core.autocrlf=true`, JDK 17/21/25): 5/5 PASS —
+  - `maven-single`: 2026.12.21 → 2026.12.24, base `8452dc5`; 1 merged, 1 kept, 1 deleted-by-you, 46 current; smoke passed;
+  - `maven-multi`: 2026.12.22 → 2026.12.24, base `b52049c`; 1 merged, 11 updated, 1 kept, 1 deleted-by-you, 50 current;
+    smoke passed;
+  - `gradle`: 2026.12.23 → 2026.12.24, base `0bd43e5`; 1 merged, 7 updated, 1 kept, 1 deleted-by-you, 33 current;
+    smoke passed;
+  - `add-option` (`--add datafaker`): base the current generator; 1 merged, 4 updated, 7 added, 5 removed, 1 kept,
+    1 deleted-by-you, 52 current; smoke passed;
+  - `conflict`: markers in `README.md`, exit 3, the dry run wrote nothing.
+- `run-harness.mjs`: `api-only-multi` (24 smoke tests), `gradle-minimal-junit6-single` (17), `defaults-multi` (100
+  smoke, 103 without profile, verify) — PASS.
+- `npm test`: 91 files, 2123 tests; `npm run typecheck`: clean; `npm run catalog:validate`: OK (195 options, 25 steps,
+  212 combos).

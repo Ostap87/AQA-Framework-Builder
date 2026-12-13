@@ -89,3 +89,13 @@ goes through diff3 or a side file.
 - Module resolution of the extracted old CLI: `<tmp>/node_modules/@fb/*` junctions point to `<tmp>/packages/*`; all
   other packages are found by Node's walk-up in `<repo>/node_modules` because `<tmp>` lives in `<repo>/.fb-upgrade/`.
   No link to the repository's `node_modules` is created, so removing `<tmp>` can never touch it.
+- `git checkout-index --prefix` must end with `/`, use forward slashes on Windows, and its target directory must exist.
+- Building an old commit takes about 6 s (three commits back to `8452dc5` all build with today's `node_modules`), so
+  candidates are produced lazily: an in-process candidate that reproduces every file stops the search before any git
+  work. Commits whose generation inputs (`git ls-tree` of `packages/engine/src`, `packages/generator/src` without
+  `upgrade/` and `index.ts`, `catalog/<language>`, `templates/<language>`) equal an already tried one are skipped, and so
+  is HEAD when those inputs are clean in the working tree. A same-version dry run takes about 5 s.
+- `787a57c` and `b52049c` both carry 2026.12.22 and generate the same API projects; the search picks the newer one,
+  which is equally exact.
+- The upgrade check (`harness/upgrade-check.mjs`): all five cases pass locally on Windows with `core.autocrlf=true`
+  (old commits are extracted with the repository's `.gitattributes`, so the old generation is LF like the new one).
