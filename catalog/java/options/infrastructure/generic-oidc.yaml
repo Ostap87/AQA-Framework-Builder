@@ -32,6 +32,29 @@ details:
     автентифікації клієнта client_secret_post або private_key_jwt, потрібна невелика зміна AuthClient. Без ліцензійних
     витрат. Коли не підходить: для постачальника є набір у цій групі (оберіть його заради прикладів
     значень) або система під тестом не використовує OAuth 2.0.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: providers such as Ping Identity, Google, AWS Cognito, Authentik or an in-house server speak the
+        same standard, so one client covers them. What is generated: core/auth/AuthClient (JDK HttpClient: OIDC
+        discovery or auth.token.url, HTTP Basic client authentication, scope and audience, a token cache refreshed 30
+        seconds before expiry) with core/json/SimpleJson, empty auth.* keys to fill in,
+        tests/infra/AuthClientSmokeTest (smoke: an in-process token endpoint stub) and
+        tests/infra/AuthProviderCloudTest (tagged cloud; run with gradlew test -Pcloud). Providers that require
+        client_secret_post or private_key_jwt client authentication need a small change in AuthClient. No licence
+        cost. When not: the provider has a preset in this group (choose it for its example values), or the system
+        under test does not use OAuth 2.0.
+      uk: >-
+        Чому обирають: Ping Identity, Google, AWS Cognito, Authentik чи власний сервер працюють за тим самим
+        стандартом, тож один клієнт покриває їх усіх. Що генерується: core/auth/AuthClient (JDK HttpClient: OIDC
+        discovery або auth.token.url, автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що
+        оновлюється за 30 секунд до закінчення строку) разом із core/json/SimpleJson, порожні ключі auth.* для
+        заповнення, tests/infra/AuthClientSmokeTest (smoke: заглушка token endpoint у тому ж процесі) і
+        tests/infra/AuthProviderCloudTest (тег cloud; запуск — gradlew test -Pcloud). Постачальникам, що вимагають
+        автентифікації клієнта client_secret_post або private_key_jwt, потрібна невелика зміна AuthClient. Без
+        ліцензійних витрат. Коли не підходить: для постачальника є набір у цій групі (оберіть його заради прикладів
+        значень) або система під тестом не використовує OAuth 2.0.
 status: active
 pricing:
   model: free

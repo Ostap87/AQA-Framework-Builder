@@ -23,6 +23,31 @@ details:
     тести, перевірки коду й Sonar ідуть паралельними кроками. Bitbucket сам знаходить XML-звіти Surefire. План Free дає
     50 хвилин збірки на місяць. Коли не підходить: код не в Bitbucket Cloud або 50 хвилин замало. Для нічного запуску
     потрібен розклад для конвеєра nightly-regression (Pipelines > Schedules).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        A bitbucket-pipelines.yml file: the smoke suite on pull requests and two custom pipelines, a manual run with a
+        choice of suite and environment and a regression run for a schedule. Bitbucket shows the JUnit XML results;
+        logs and reports are kept as artifacts.
+      uk: >-
+        Файл bitbucket-pipelines.yml: smoke-тести на pull request і два власні конвеєри — ручний запуск з вибором
+        набору тестів і середовища та regression для розкладу. Bitbucket показує результати JUnit XML; логи й звіти
+        зберігаються як артефакти.
+    details:
+      en: >-
+        Why chosen: the CI built into Bitbucket Cloud. The steps run in the cimg/openjdk image of the chosen Java
+        version (the -browsers variant with Chrome for web tests) as its non-root user, with the predefined Gradle
+        cache; on pull requests the tests, the code checks and Sonar run as parallel steps. Bitbucket finds the JUnit
+        XML reports by itself. The Free plan includes 50 build minutes a month. When not: the code is not on Bitbucket
+        Cloud, or 50 minutes are too few. The nightly run needs a schedule for the nightly-regression pipeline
+        (Pipelines > Schedules).
+      uk: >-
+        Чому обирають: CI, вбудований у Bitbucket Cloud. Кроки працюють в образі cimg/openjdk обраної версії Java
+        (варіант -browsers із Chrome для вебтестів) від його користувача без прав root із вбудованим кешем Gradle; на
+        pull request тести, перевірки коду й Sonar ідуть паралельними кроками. Bitbucket сам знаходить XML-звіти
+        JUnit. План Free дає 50 хвилин збірки на місяць. Коли не підходить: код не в Bitbucket Cloud або 50 хвилин
+        замало. Для нічного запуску потрібен розклад для конвеєра nightly-regression (Pipelines > Schedules).
 status: active
 pricing:
   model: freemium

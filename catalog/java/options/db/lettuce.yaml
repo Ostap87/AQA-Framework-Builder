@@ -11,6 +11,28 @@ details:
     Why chosen: one thread-safe connection that serves synchronous, asynchronous and reactive calls. The factory is wired to the configuration only: redis.uri is empty in every environment on purpose (a URI may carry a password). Provide it as REDIS_URI, for example redis://host:6379, or -Dredis.uri=.... The caller opens a connection with client.connect() and shuts the client down when finished. There is no example test, since a Redis server is needed; with Testcontainers the generator adds a container test (image redis:7-alpine, run with mvnw test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. 7.9.0.RELEASE is the current line; 6.9.0.RELEASE is offered as the previous variant (8.0 is beta only and is not offered). Lettuce brings Netty and reactor-core. License MIT. When not: you want the simplest blocking client with a pool (use Jedis).
   uk: >-
     Чому обирають: одне потокобезпечне з'єднання обслуговує синхронні, асинхронні та реактивні виклики. Фабрика підключена лише до конфігурації: redis.uri у кожному середовищі порожній навмисно (URI може містити пароль). Задайте його як REDIS_URI, наприклад redis://host:6379, або -Dredis.uri=.... Викликач відкриває з'єднання через client.connect() і зупиняє клієнт після роботи. Прикладу тесту немає, бо потрібен сервер Redis; з Testcontainers генератор додає контейнерний тест (образ redis:7-alpine, запуск mvnw test -Pdocker -Denv=dev). З Cucumber кроки для БД не генеруються. 7.9.0.RELEASE — поточна гілка; 6.9.0.RELEASE пропонується як попередній варіант (8.0 лише бета і не пропонується). Lettuce тягне Netty і reactor-core. Ліцензія MIT. Коли не підходить: потрібен найпростіший блокувальний клієнт з пулом (використовуйте Jedis).
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: one thread-safe connection that serves synchronous, asynchronous and reactive calls. The factory
+        is wired to the configuration only: redis.uri is empty in every environment on purpose (a URI may carry a
+        password). Provide it as REDIS_URI, for example redis://host:6379, or -Dredis.uri=.... The caller opens a
+        connection with client.connect() and shuts the client down when finished. There is no example test, since a
+        Redis server is needed; with Testcontainers the generator adds a container test (image redis:7-alpine, run
+        with gradlew test -Pdocker -Denv=dev). With Cucumber no database step definitions are generated. 7.9.0.RELEASE
+        is the current line; 6.9.0.RELEASE is offered as the previous variant (8.0 is beta only and is not offered).
+        Lettuce brings Netty and reactor-core. License MIT. When not: you want the simplest blocking client with a
+        pool (use Jedis).
+      uk: >-
+        Чому обирають: одне потокобезпечне з'єднання обслуговує синхронні, асинхронні та реактивні виклики. Фабрика
+        підключена лише до конфігурації: redis.uri у кожному середовищі порожній навмисно (URI може містити пароль).
+        Задайте його як REDIS_URI, наприклад redis://host:6379, або -Dredis.uri=.... Викликач відкриває з'єднання
+        через client.connect() і зупиняє клієнт після роботи. Прикладу тесту немає, бо потрібен сервер Redis; з
+        Testcontainers генератор додає контейнерний тест (образ redis:7-alpine, запуск gradlew test -Pdocker
+        -Denv=dev). З Cucumber кроки для БД не генеруються. 7.9.0.RELEASE — поточна гілка; 6.9.0.RELEASE пропонується
+        як попередній варіант (8.0 лише бета і не пропонується). Lettuce тягне Netty і reactor-core. Ліцензія MIT.
+        Коли не підходить: потрібен найпростіший блокувальний клієнт з пулом (використовуйте Jedis).
 status: active
 pricing:
   model: free

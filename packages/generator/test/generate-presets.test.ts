@@ -49,7 +49,7 @@ const files = (selection: Selection) => generate(resolve(catalog, selection), te
 const text = (selection: Selection, path: string): string => String(files(selection).get(path)!.content);
 
 describe('Domain presets in the generated project (plan 3l)', () => {
-  it('the catalog has the ten domain presets in order, each recommending existing options', () => {
+  it('the catalog has the fourteen domain presets in order, each recommending existing options', () => {
     expect(catalog.presets?.map((p) => p.id)).toEqual([
       'medical',
       'health-fitness',
@@ -61,6 +61,10 @@ describe('Domain presets in the generated project (plan 3l)', () => {
       'telecom',
       'logistics',
       'edtech',
+      'government',
+      'media',
+      'gaming',
+      'travel',
     ]);
     const ids = new Set(catalog.options.map((o) => o.id));
     for (const preset of catalog.presets ?? []) {
@@ -93,6 +97,24 @@ describe('Domain presets in the generated project (plan 3l)', () => {
     expect(readme).toMatch(/- HashiCorp Vault[^\n]*\(not selected\)/);
     expect(readme.indexOf('## Domain notes')).toBeGreaterThan(readme.indexOf('## Technology stack'));
     expect(readme.indexOf('## Domain notes')).toBeLessThan(readme.indexOf('## Environments and configuration'));
+  });
+
+  it('the plan 3m presets cite their sources and pre-select only free options (plan 3m, R-P10)', () => {
+    for (const id of ['government', 'media', 'gaming', 'travel']) {
+      const preset = catalog.presets!.find((p) => p.id === id)!;
+      expect(preset.verifiedAt, id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(preset.sourceUrls?.length, id).toBeGreaterThan(0);
+      const result = applyPreset(catalog, base(), id);
+      for (const added of result.added) {
+        expect(catalog.options.find((o) => o.id === added)?.pricing.model, `${id}: ${added}`).not.toBe('paid');
+      }
+    }
+    const media = applyPreset(catalog, base(), 'media').selection;
+    expect(media.choices.protocols).toContain('streaming-manifests');
+    const readme = text(media, 'README.md');
+    expect(readme).toContain('## Domain notes: Media / Streaming');
+    expect(readme).toMatch(/- Streaming manifests[^\n]*: /);
+    expect(readme).toContain('Widevine');
   });
 
   it('Generic (no preset) has no Domain notes and stamps the selection exactly as before', () => {

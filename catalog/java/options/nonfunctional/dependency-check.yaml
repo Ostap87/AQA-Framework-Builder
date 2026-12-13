@@ -30,6 +30,40 @@ details:
     -Ddependency-check.skip=true вимикає його для запуску. Ліцензія: Apache-2.0. Коли не підходить: хостинг
     репозиторію вже сканує залежності (GitHub Dependabot, сканування залежностей GitLab, Snyk) або збірки не мають
     залежати від даних NVD.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        Known-vulnerability scan of the project's libraries with the Dependency-Check Gradle plugin
+        (org.owasp.dependencycheck) {gradlePlugin:org.owasp.dependencycheck}: the dependencyCheckAggregate task, which
+        check runs with -Psecurity, fails the build on a CVSS score of 7 or more and writes HTML and JSON reports to
+        target/dependency-check. Needs the NVD data feed (an NVD_API_KEY is advised), so it is not part of the smoke
+        run.
+      uk: >-
+        Сканування бібліотек проєкту на відомі вразливості плагіном Dependency-Check для Gradle
+        (org.owasp.dependencycheck) {gradlePlugin:org.owasp.dependencycheck}: задача dependencyCheckAggregate, яку
+        check запускає з -Psecurity, зупиняє збірку на оцінці CVSS від 7 і записує звіти HTML і JSON у
+        target/dependency-check. Потребує даних NVD (радимо NVD_API_KEY), тож не входить у smoke-запуск.
+    details:
+      en: >-
+        Why chosen: OWASP Dependency-Check is the free, widely used software composition analysis tool for JVM builds;
+        it matches every dependency (test libraries too) against the NVD and other advisories. What is generated: the
+        plugin on the root project (dependencyCheckAggregate over every module, which check runs with -Psecurity,
+        failBuildOnCVSS 7, HTML and JSON reports, the NVD API key read from the NVD_API_KEY environment variable), the
+        README section and the CI nightly run with the secret. The first run downloads the whole NVD database (tens of
+        minutes without a key, cached in ~/.gradle/dependency-check-data afterwards); -Ddependency-check.skip=true
+        turns it off for a run. Licence: Apache-2.0. When not: the repository host already scans dependencies (GitHub
+        Dependabot, GitLab dependency scanning, Snyk), or builds must not depend on the NVD feed.
+      uk: >-
+        Чому обирають: OWASP Dependency-Check — безкоштовний і поширений інструмент аналізу складу ПЗ для збірок JVM;
+        він звіряє кожну залежність (і тестові бібліотеки) з NVD та іншими бюлетенями. Що генерується: плагін на
+        кореневому проєкті (dependencyCheckAggregate по всіх модулях, яку check запускає з -Psecurity, failBuildOnCVSS
+        7, звіти HTML і JSON, ключ NVD API читається зі змінної середовища NVD_API_KEY), розділ README і нічний запуск
+        у CI із секретом. Перший запуск завантажує всю базу NVD (десятки хвилин без ключа, потім вона кешується в
+        ~/.gradle/dependency-check-data); -Ddependency-check.skip=true вимикає його для запуску. Ліцензія: Apache-2.0.
+        Коли не підходить: хостинг репозиторію вже сканує залежності (GitHub Dependabot, сканування залежностей
+        GitLab, Snyk) або збірки не мають залежати від даних NVD.
+    docsUrl: https://dependency-check.github.io/DependencyCheck/dependency-check-gradle/
 status: active
 pricing:
   model: free

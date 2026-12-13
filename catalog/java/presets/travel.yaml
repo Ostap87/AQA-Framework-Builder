@@ -1,0 +1,88 @@
+id: travel
+order: 14
+title:
+  en: Travel / Hospitality
+  uk: Подорожі / гостинність
+summary:
+  en: >-
+    Airlines, online travel agencies, hotels and booking platforms: XML and SOAP distribution (GDS, NDC), booking and
+    payment flows, confirmations by e-mail and PDF, seasonal peaks, time zones and currencies.
+  uk: >-
+    Авіакомпанії, онлайн-турагенції, готелі й платформи бронювання: дистрибуція через XML і SOAP (GDS, NDC), сценарії
+    бронювання й оплати, підтвердження електронною поштою й у PDF, сезонні піки, часові пояси й валюти.
+notes:
+  - en: >-
+      GDS (Amadeus, Sabre, Travelport) and IATA NDC APIs are tested in the providers' certification environments with
+      their credentials and test PNRs; the SOAP option covers the XML exchange. Keep the credentials in the secrets
+      provider and stub the GDS in fast tests.
+    uk: >-
+      API GDS (Amadeus, Sabre, Travelport) та IATA NDC тестуються в сертифікаційних середовищах постачальників з їхніми
+      обліковими даними й тестовими PNR; опція SOAP покриває обмін XML. Тримайте облікові дані в провайдері секретів, а у
+      швидких тестах підміняйте GDS заглушкою.
+  - en: >-
+      Dates and times are the classic travel bug: store and compare instants in UTC, show local times by the IANA time
+      zone of the airport or hotel, inject a fixed java.time.Clock in tests and cover daylight saving changes and
+      overnight and date-line flights. Keep amounts as BigDecimal with ISO 4217 currency codes (add Moneta, JSR 354, if
+      the product uses it).
+    uk: >-
+      Дати й час — класична помилка в подорожах: зберігайте й порівнюйте моменти в UTC, показуйте місцевий час за часовим
+      поясом IANA аеропорту чи готелю, у тестах підставляйте фіксований java.time.Clock і покривайте переходи на літній
+      час, нічні рейси й перетин лінії зміни дат. Суми тримайте як BigDecimal з кодами валют ISO 4217 (додайте Moneta,
+      JSR 354, якщо продукт її використовує).
+  - en: >-
+      Card payments follow PCI DSS and 3-D Secure: use the payment provider's test cards and challenge flows, never real
+      card numbers. Passenger names must match the travel document: test Latin transliteration, diacritics, long and
+      double names.
+    uk: >-
+      Платежі карткою підпадають під PCI DSS і 3-D Secure: використовуйте тестові картки й сценарії підтвердження
+      платіжного провайдера, ніколи реальні номери карток. Імена пасажирів мають збігатися з документом: тестуйте
+      транслітерацію латиницею, діакритику, довгі й подвійні імена.
+recommends:
+  - option: soap-rest-assured
+    reason:
+      en: GDS and NDC distribution messages are XML, often over SOAP.
+      uk: Повідомлення дистрибуції GDS і NDC — це XML, часто через SOAP.
+  - option: pact
+    reason:
+      en: Contract tests between booking, pricing and partner APIs (needs JUnit 5).
+      uk: Контрактні тести між бронюванням, ціноутворенням і API партнерів (потребує JUnit 5).
+  - option: greenmail
+    reason:
+      en: Booking confirmations and e-tickets arrive by e-mail.
+      uk: Підтвердження бронювань і електронні квитки надходять електронною поштою.
+  - option: pdfbox
+    reason:
+      en: Itineraries, tickets, vouchers and invoices are PDFs.
+      uk: Маршрутні квитанції, квитки, ваучери й рахунки — це PDF.
+  - option: gatling
+    reason:
+      en: Seasonal peaks, sales and fare searches that fan out to many suppliers.
+      uk: Сезонні піки, розпродажі й пошук тарифів, що розходиться до багатьох постачальників.
+  - option: axe-playwright
+    reason:
+      en: The European Accessibility Act covers passenger transport and booking services.
+      uk: Європейський акт про доступність охоплює пасажирські перевезення й сервіси бронювання.
+  - option: axe-selenium
+    reason:
+      en: The European Accessibility Act covers passenger transport and booking services.
+      uk: Європейський акт про доступність охоплює пасажирські перевезення й сервіси бронювання.
+  - option: datafaker
+    reason:
+      en: Synthetic travellers with names, documents and addresses from many countries.
+      uk: Синтетичні мандрівники з іменами, документами й адресами з багатьох країн.
+  - option: awaitility
+    reason:
+      en: Bookings and ticketing complete asynchronously; wait for the final status.
+      uk: Бронювання й оформлення квитків завершуються асинхронно; чекайте на остаточний статус.
+  - option: rest-assured
+    reason:
+      en: Search, booking and payment are HTTP APIs.
+      uk: Пошук, бронювання й оплата — це HTTP API.
+harnessCombo: preset-travel
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.iata.org/en/programs/airline-distribution/retailing/ndc/
+  - https://www.pcisecuritystandards.org/document_library/
+  - https://www.iana.org/time-zones
+  - https://javamoney.github.io/
+  - https://eur-lex.europa.eu/eli/dir/2019/882/oj

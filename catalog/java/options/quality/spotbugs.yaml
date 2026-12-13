@@ -24,6 +24,25 @@ details:
     Коли не підходить: важливіший час збірки (аналіз додає десятки секунд на модуль) або проєкт уже аналізує Sonar. Find
     Security Bugs не додано: на тестовому коді його знахідки (демо-паролі, передбачувані тестові дані) — шум.
     Безкоштовно, LGPL-2.1 (лише під час збірки).
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        SpotBugs analyses the compiled main and test classes on every gradlew check and fails the build on medium and
+        high priority bugs; config/spotbugs/exclude.xml lists the patterns a test framework triggers by design.
+      uk: >-
+        SpotBugs під час кожного gradlew check аналізує скомпільовані основні й тестові класи та зупиняє збірку на
+        помилках середнього й високого пріоритету; config/spotbugs/exclude.xml перелічує шаблони, які тестовий
+        фреймворк спричиняє за задумом.
+    docsUrl: https://github.com/spotbugs/spotbugs-gradle-plugin
+    licenseNote:
+      en: >-
+        The SpotBugs engine is LGPL-2.1, the Gradle plugin (com.github.spotbugs) Apache-2.0; both run only inside the
+        build.
+      uk: >-
+        Рушій SpotBugs — LGPL-2.1, плагін Gradle (com.github.spotbugs) — Apache-2.0; обидва працюють лише під час
+        збірки.
+    version: "{gradlePlugin:com.github.spotbugs}"
 status: active
 pricing:
   model: free

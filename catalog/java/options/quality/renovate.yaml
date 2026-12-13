@@ -21,6 +21,15 @@ details:
     Renovate на GitHub або на власних серверах (наприклад, із Jenkins) для інших хостингів. Коли не підходить: код на
     GitHub і вбудованого Dependabot достатньо. Згенерований файл належить вам; сам Renovate має ліцензію AGPL-3.0, що
     важливо лише тоді, коли ви розгортаєте й змінюєте його самі.
+textsWith:
+  gradle:
+    summary:
+      en: >-
+        renovate.json configures Renovate to open pull requests that update the Gradle dependencies, plugins and the
+        Gradle Wrapper, on GitHub, GitLab, Bitbucket or Azure DevOps.
+      uk: >-
+        renovate.json налаштовує Renovate відкривати pull request з оновленнями залежностей і плагінів Gradle та
+        Gradle Wrapper на GitHub, GitLab, Bitbucket чи Azure DevOps.
 status: active
 pricing:
   model: free

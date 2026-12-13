@@ -26,6 +26,27 @@ details:
     JSON-записом тесту (спільне ядро QAT). POM виключає compile-залежність j2mod slf4j-reload4j і фіксує slf4j-api
     2.0.20. Коли не підходить: Modbus RTU через RS-485 (j2mod його підтримує, але згенерованого коду й симулятора тут
     немає), пристрій лише з протоколом виробника або проєкт уже на Apache PLC4X.
+textsWith:
+  gradle:
+    details:
+      en: >-
+        Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and j2mod is
+        the maintained Java fork of jamod with master and slave in one Apache-2.0 jar and no further dependency
+        besides SLF4J. What is generated: ModbusDevice (connect, read and write holding registers), ModbusSimulator (a
+        j2mod TCP slave with a process image on 127.0.0.1 and a free port) and a smoke procedure that measures through
+        the client against the simulator, with limits and a JSON test record (the shared QAT core). The build excludes
+        j2mod's compile-scope slf4j-reload4j binding and pins slf4j-api 2.0.20. When not: Modbus RTU over RS-485
+        (j2mod supports it, but no generated code or simulator here), a device that speaks only a vendor protocol, or
+        a project already on Apache PLC4X.
+      uk: >-
+        Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а j2mod —
+        підтримуваний Java-форк jamod з master і slave в одному jar під Apache-2.0 без інших залежностей, крім SLF4J.
+        Що генерується: ModbusDevice (підключення, читання й запис holding-регістрів), ModbusSimulator (TCP slave
+        j2mod з образом процесу на 127.0.0.1 і вільному порту) та smoke-процедура, що вимірює через клієнт на
+        симуляторі, з межами й JSON-записом тесту (спільне ядро QAT). Збірка виключає compile-залежність j2mod
+        slf4j-reload4j і фіксує slf4j-api 2.0.20. Коли не підходить: Modbus RTU через RS-485 (j2mod його підтримує,
+        але згенерованого коду й симулятора тут немає), пристрій лише з протоколом виробника або проєкт уже на Apache
+        PLC4X.
 status: active
 pricing:
   model: free

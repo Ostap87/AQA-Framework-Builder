@@ -276,6 +276,13 @@
       "pushedAt": "2026-06-14",
       "latestRelease": null
     },
+    "carlanton/m3u8-parser": {
+      "url": "https://github.com/carlanton/m3u8-parser",
+      "stars": 215,
+      "archived": false,
+      "pushedAt": "2025-05-19",
+      "latestRelease": null
+    },
     "cdimascio/dotenv-java": {
       "url": "https://github.com/cdimascio/dotenv-java",
       "stars": 694,

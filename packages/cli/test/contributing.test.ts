@@ -38,7 +38,7 @@ describe('contributing guides (plan 5c)', () => {
   });
 
   it('shows an example option that the catalog validation accepts', async () => {
-    const yamlBlocks = codeBlocks(guides.en).filter((b) => b.lang === 'yaml');
+    const yamlBlocks = codeBlocks(guides.en).filter((b) => b.lang === 'yaml' && /^id: /m.test(b.body));
     expect(yamlBlocks).toHaveLength(1);
     const example = parse(yamlBlocks[0]!.body) as Option;
     const real = await loadCatalogFromDir(catalogDir);
@@ -46,6 +46,20 @@ describe('contributing guides (plan 5c)', () => {
     const catalog: Catalog = { ...real, options: [...real.options, example] };
     delete catalog.changelog;
     const issues = validateCatalog(catalog, await loadSchemas(catalogDir)).filter((i) => i.entityId === example.id);
+    expect(issues).toEqual([]);
+  });
+
+  it('shows a textsWith example that the catalog validation accepts on the option it describes (plan 6c)', async () => {
+    const fragments = codeBlocks(guides.en).filter((b) => b.lang === 'yaml' && /^textsWith:/m.test(b.body));
+    expect(fragments).toHaveLength(1);
+    const { textsWith } = parse(fragments[0]!.body) as Pick<Option, 'textsWith'>;
+    const real = await loadCatalogFromDir(catalogDir);
+    const plugin = /\{gradlePlugin:([^}]+)\}/.exec(fragments[0]!.body)?.[1];
+    const target = real.options.find((o) => o.versions.some((v) => v.gradlePlugins?.some((p) => p.id === plugin)));
+    expect(target, plugin).toBeDefined();
+    const catalog: Catalog = { ...real, options: real.options.map((o) => (o === target ? { ...o, textsWith } : o)) };
+    delete catalog.changelog;
+    const issues = validateCatalog(catalog, await loadSchemas(catalogDir)).filter((i) => i.entityId === target!.id);
     expect(issues).toEqual([]);
   });
 });
