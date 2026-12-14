@@ -120,6 +120,19 @@ workspace (`packages/generator/src/typescript/layout.ts`). Тож шаблон �
 `{{fitImport "a, b" "src/protocols/soap/soapClient.ts"}}`, тож його надруковано так, як Prettier, коли багатомодульний
 специфікатор переростає 120 символів.
 
+**Брокери повідомлень і тести з Docker (план 7c3).** Тести, яким потрібен контейнер (Kafka, RabbitMQ через
+Testcontainers), мають тег `@docker`, а варіант перелічує `taggedRuns: [docker]`: тоді `test` і `test:smoke`
+отримують `--grep-invert @docker`, а генератор додає `test:docker` (`--grep @docker --workers=1`; один воркер, бо
+файлове блокування Testcontainers у Windows змагається між процесами воркерів). Опція не може сама визначати
+`test:<тег>`. Кожен describe `@docker` використовує `test.describe.configure({ mode: 'default' })`, тож його тести
+ділять один контейнер, і пропускає себе в `beforeAll`, коли `dockerAvailable()` (`src/docker/dockerRuntime.ts`, тека
+шаблонів `docker-tests`) повертає false; smoke-тестам такої опції брокер не потрібен. Залежність, чий скрипт
+встановлення має запускатися (готовий нативний модуль), потрапляє в `allowedScripts` (npm `allowScripts` і pnpm
+`allowBuilds` — `true`, Yarn — `dependenciesMeta` `built: true`); пакет не може бути водночас дозволеним і
+заблокованим. Комбінація TypeScript із такими тестами задає `"expect": { "docker": true }`: тоді harness перевіряє,
+що smoke- і повний запуски не містять тестів `@docker`, а з `HARNESS_DOCKER=1` запускає `test:docker` і вимагає
+принаймні одного виконаного тесту.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

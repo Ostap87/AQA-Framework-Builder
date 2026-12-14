@@ -4,9 +4,11 @@ export const NODE_EXPECT_KEYS: string[];
 export function nodeExpectProblems(expect: unknown): string[];
 /** Passed + failed + flaky tests of a Playwright JSON report; throws without stats. */
 export function playwrightExecutedTests(report: unknown): number;
+/** Tests of a Playwright JSON report tagged `tag` (with or without its @), whatever their status, skipped ones too; throws without `suites`. */
+export function playwrightTaggedTests(report: unknown, tag: string): number;
 /** The first problem of the smoke/full counts of a TypeScript combo, or undefined. */
 export function nodeCountProblem(
-  expect: { smokeTestsMin?: number; smokeTestsMax?: number; fullTestsMin?: number; fullTestsMax?: number; fullRunExceedsSmoke?: boolean } | undefined,
+  expect: { smokeTestsMin?: number; smokeTestsMax?: number; fullTestsMin?: number; fullTestsMax?: number; fullRunExceedsSmoke?: boolean; docker?: boolean } | undefined,
   smoke: number,
   full: number,
 ): string | undefined;

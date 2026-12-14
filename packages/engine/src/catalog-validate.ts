@@ -426,6 +426,25 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
+  // 3e. A package's install scripts are either allowed or blocked (plan 7c3), across all options: one project may select both.
+  const allowedBy = new Map<string, string>();
+  for (const option of catalog.options) {
+    for (const variant of option.versions ?? []) for (const name of variant.allowedScripts ?? []) if (!allowedBy.has(name)) allowedBy.set(name, option.id);
+  }
+  for (const option of catalog.options) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      (variant.blockedScripts ?? []).forEach((name, bi) => {
+        const allower = allowedBy.get(name);
+        if (allower === undefined) return;
+        issues.push({
+          optionId: option.id,
+          message: `the install scripts of ${name} are blocked here and allowed by '${allower}'; a package is either allowed or blocked`,
+          ...at('option', option.id, jsonPointer('versions', vi, 'blockedScripts', bi)),
+        });
+      });
+    });
+  }
+
   for (const step of catalog.steps) {
     const inStep = catalog.options.filter((o) => o.step === step.id);
     const defaults = inStep.filter((o) => o.default === true);

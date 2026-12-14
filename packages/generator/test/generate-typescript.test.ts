@@ -8,7 +8,7 @@ import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { generateTypeScript, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
-import { buildPackageJson, packageScripts, workspaceFiles } from '../src/typescript/package-json.ts';
+import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from '../src/typescript/package-json.ts';
 import { browsersOf } from '../src/typescript/browsers.ts';
 import { packageManagerOf } from '../src/typescript/package-manager.ts';
 import { toZip } from '../src/zip.ts';
@@ -352,6 +352,96 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
     expect(() => packageScripts(patched(withChoices(api), { scripts: { x: 'gen {{pathOf "a"}}' } }))).toThrow(
       /npm script "x" of option "axios" has an unknown placeholder: \{\{pathOf "a"\}\}/,
     );
+  });
+});
+
+describe('allowed install scripts and tagged runs (plan 7c3)', () => {
+  // A synthetic catalog entry on the axios option: a package with a native binary built by its install script, and
+  // tests that run only in a run of their own.
+  type Patch = { allowedScripts?: string[]; blockedScripts?: string[]; taggedRuns?: string[]; scripts?: Record<string, string> };
+  const patchedMany = (selection: Selection, patches: Record<string, Patch>): ResolvedProject => {
+    const resolved = resolveTs(selection);
+    return {
+      ...resolved,
+      options: resolved.options.map((o) => (patches[o.option.id] === undefined ? o : { ...o, variant: { ...o.variant, ...patches[o.option.id] } })),
+    };
+  };
+  const patched = (selection: Selection, patch: Patch): ResolvedProject => patchedMany(selection, { axios: patch });
+  const manifestOf = (resolved: ResolvedProject): Record<string, unknown> => JSON.parse(buildPackageJson(resolved));
+  const pnpmYaml = (resolved: ResolvedProject): string | undefined => workspaceFiles(resolved).find((f) => f.path === 'pnpm-workspace.yaml')?.content;
+  const api = { api: ['axios'] };
+  const native = { allowedScripts: ['native-client'], blockedScripts: ['ssh2', 'cpu-features'] };
+
+  it('npm: allowScripts allows the native build and denies the blocked scripts, sorted by name', () => {
+    expect(manifestOf(patched(withChoices(api), native))['allowScripts']).toEqual({ 'cpu-features': false, 'native-client': true, ssh2: false });
+  });
+
+  it('pnpm: allowBuilds lists the allowed builds, then the blocked ones; the README summary names both', () => {
+    const resolved = patched(withChoices({ ...api, buildtool: ['pnpm'] }), native);
+    expect(pnpmYaml(resolved)).toBe(
+      [
+        '# Dependencies whose install scripts build a native binary (true) or never run (false); pnpm fails an install on',
+        '# a build script nobody ruled on.',
+        'allowBuilds:',
+        "  'native-client': true",
+        "  'cpu-features': false",
+        "  'ssh2': false",
+        '',
+      ].join('\n'),
+    );
+    expect(pnpmSettingsSummary(resolved)).toBe('allowed and blocked build scripts');
+    expect(pnpmSettingsSummary(patched(withChoices({ ...api, buildtool: ['pnpm'] }), { allowedScripts: ['native-client'] }))).toBe('allowed build scripts');
+  });
+
+  it('Yarn: dependenciesMeta builds the allowed packages (Yarn runs no dependency build script otherwise)', () => {
+    const manifest = manifestOf(patched(withChoices({ ...api, buildtool: ['yarn'] }), native));
+    expect(manifest['dependenciesMeta']).toEqual({ 'native-client': { built: true } });
+    expect(manifest).not.toHaveProperty('allowScripts');
+    expect(Object.keys(manifest).at(-1)).toBe('dependenciesMeta');
+  });
+
+  it('throws when one package is both allowed and blocked', () => {
+    expect(() => buildPackageJson(patched(withChoices(api), { allowedScripts: ['ssh2'], blockedScripts: ['ssh2'] }))).toThrow(
+      /install scripts of "ssh2" are both allowed and blocked/,
+    );
+  });
+
+  it('taggedRuns: the default and smoke runs skip the tag, test:<tag> runs it in one worker; two options share one tag', () => {
+    const resolved = patched(withChoices(api), { taggedRuns: ['docker'] });
+    expect(packageScripts(resolved)).toEqual({
+      test: 'playwright test --grep-invert @docker',
+      'test:smoke': 'playwright test --grep @smoke --grep-invert @docker',
+      'test:docker': 'playwright test --grep @docker --workers=1',
+      typecheck: 'tsc --noEmit',
+    });
+    const two = patchedMany(withChoices({ api: ['axios', 'fetch'] }), { axios: { taggedRuns: ['docker'] }, fetch: { taggedRuns: ['docker', 'cloud'] } });
+    expect(packageScripts(two)).toMatchObject({
+      test: 'playwright test --grep-invert "@cloud|@docker"',
+      'test:smoke': 'playwright test --grep @smoke --grep-invert "@cloud|@docker"',
+      'test:cloud': 'playwright test --grep @cloud --workers=1',
+      'test:docker': 'playwright test --grep @docker --workers=1',
+    });
+    const selection = withChoices(api);
+    const noExamples = patched({ ...selection, project: { ...selection.project, includeExamples: false } }, { taggedRuns: ['docker'] });
+    expect(packageScripts(noExamples)['test:docker']).toBe('playwright test --grep @docker --workers=1 --pass-with-no-tests');
+  });
+
+  it('throws when an option defines the script of a tagged run', () => {
+    expect(() => packageScripts(patched(withChoices(api), { taggedRuns: ['docker'], scripts: { 'test:docker': 'x' } }))).toThrow(
+      /npm script "test:docker" is defined by both the generator and option "axios"/,
+    );
+  });
+
+  it('the tutorials name the tagged run that test and test:smoke leave out', () => {
+    const tutorial = (learning: string, protocols: string[]): string =>
+      text(generate(resolveTs(withChoices({ protocols, learning: [learning] })), TEMPLATES, META), 'TUTORIAL.md');
+    expect(tutorial('tutorial-en', ['kafka'])).toContain(
+      '`npm test` runs every test except the tests tagged `@docker`, which neither command runs: `npm run test:docker` runs them.',
+    );
+    expect(tutorial('tutorial-uk', ['rabbitmq'])).toContain(
+      '`npm test` запускає всі тести, крім тестів із тегом `@docker`, яких не запускає жодна з цих команд: їх запускає `npm run test:docker`.',
+    );
+    expect(tutorial('tutorial-en', ['grpc-js'])).toContain('`npm test` runs every test.\n');
   });
 });
 

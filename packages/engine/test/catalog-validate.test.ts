@@ -659,6 +659,26 @@ describe('validateCatalog', () => {
       expect(messages(catalog({ options: [empty] }))).toMatch(/blockedScripts must NOT have fewer than 1 items/);
     });
 
+    it('accepts allowedScripts and taggedRuns (plan 7c3), and reports a package both allowed and blocked', () => {
+      const withVariant = (id: string, variant: Record<string, unknown>) =>
+        option({ id, default: id === 'java-21', versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: id, version: '1.0.0' }], ...variant }] });
+      const kafka = withVariant('java-21', { allowedScripts: ['native-client'], blockedScripts: ['ssh2'], taggedRuns: ['docker'] });
+      expect(validateCatalog(catalog({ options: [kafka] }), schemas)).toEqual([]);
+      const other = withVariant('java-17', { blockedScripts: ['native-client'] });
+      expect(validateCatalog(catalog({ options: [kafka, other] }), schemas)).toEqual([
+        {
+          optionId: 'java-17',
+          message: "the install scripts of native-client are blocked here and allowed by 'java-21'; a package is either allowed or blocked",
+          entity: 'option',
+          entityId: 'java-17',
+          pointer: '/versions/0/blockedScripts/0',
+        },
+      ]);
+      expect(messages(catalog({ options: [withVariant('java-21', { taggedRuns: ['smoke'] })] }))).toMatch(/taggedRuns\/0 must NOT be valid/);
+      expect(messages(catalog({ options: [withVariant('java-21', { taggedRuns: ['@docker'] })] }))).toMatch(/taggedRuns\/0 must match pattern/);
+      expect(messages(catalog({ options: [withVariant('java-21', { allowedScripts: [] })] }))).toMatch(/allowedScripts must NOT have fewer than 1 items/);
+    });
+
     it('accepts {{path:…}} in an npm script (plan 7c) and reports any other placeholder', () => {
       const withScript = (command: string) =>
         option({ versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'tool', version: '1.0.0' }], scripts: { gen: command } }] });

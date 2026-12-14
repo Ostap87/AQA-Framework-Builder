@@ -37,6 +37,10 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
+{{#if (or has.kafka has.rabbitmq)}}
+- **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
+  Testcontainers supports. Without it those tests skip themselves.
+{{/if}}
 
 ### Installing Node.js
 
@@ -107,6 +111,14 @@ commit already pins the dependency tree.
 | `{{@root.pm.run}} {{name}}` | `{{command}}` |
 {{/each}}
 
+{{#each taggedRuns}}
+Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), skip themselves
+when Docker is not running, and the CI does not run them{{/if}}.
+{{/each}}
+{{#if taggedRuns.length}}
+
+{{/if}}
 Run one file or one test: `{{@root.pm.exec}} playwright test {{#if has.playwrightWeb}}{{pathOf "tests/web/login.spec.ts"}}{{else}}{{pathOf "tests/api/users.spec.ts"}}{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
 Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwright test --ui`, `{{@root.pm.exec}} playwright test --debug`.
 
@@ -196,8 +208,11 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.pino}}
 - `{{pathOf "src/logging/"}}`: the logger
 {{/if}}
-{{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests)}}
+{{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
 - `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
+{{/if}}
+{{#if (or has.kafka has.rabbitmq)}}
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
 {{/if}}
 {{#if has.playwrightWebsocket}}
 - `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
@@ -354,6 +369,20 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   the warnings of the parser, `parseDash(mpd, manifestUri)` parses a DASH MPD into the same shape with resolved segment
   URIs; `mpd-parser.d.ts` declares the types mpd-parser does not ship.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/streaming.spec.ts"}}`,
   with the manifests in `{{pathOf "tests/protocols/fixtures/streaming/"}}`.{{/if}}
+{{/if}}
+{{#if has.kafka}}
+- **Kafka** (`{{pathOf "src/protocols/kafka/kafkaClient.ts"}}`): `kafkaClient(brokers)` creates a client of the Confluent library
+  (librdkafka), `createTopic`, `produce(kafka, topic, events)` and `consumeEvents(kafka, topic, count)`, which reads a topic
+  from the beginning with a new consumer group and fails after the timeout. An event is a JSON `value` with an optional
+  `key` and text `headers`; `toKafkaMessage` and `fromKafkaMessage` convert it.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/kafka.spec.ts"}}`:
+  the mapping in smoke, and a broker (`confluentinc/cp-kafka`) in a container in the `@docker` tests.{{/if}}
+{{/if}}
+{{#if has.rabbitmq}}
+- **RabbitMQ** (`{{pathOf "src/protocols/rabbitmq/rabbitClient.ts"}}`): `RabbitConnection.open(url)` connects with amqplib,
+  `declareQueue` declares a durable queue (RabbitMQ 4 refuses transient ones that are not exclusive), `publish(queue, event)`
+  sends a JSON body with text headers and `nextEvents(queue, count)` acknowledges the next messages or fails after the
+  timeout.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/rabbitmq.spec.ts"}}`: the mapping in smoke, and a broker
+  (`rabbitmq:4.4.1-management-alpine`) in a container in the `@docker` tests.{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 {{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}

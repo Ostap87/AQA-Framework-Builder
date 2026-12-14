@@ -22,7 +22,7 @@ import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
-import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from './package-json.ts';
+import { buildPackageJson, packageScripts, pnpmSettingsSummary, taggedRunsOf, workspaceFiles } from './package-json.ts';
 import { packageManagerOf } from './package-manager.ts';
 import type { PackageManager } from './package-manager.ts';
 import { browsersOf } from './browsers.ts';
@@ -88,6 +88,11 @@ export interface TsTemplateContext {
   stepOptions: Record<string, string>;
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
+  /**
+   * The tags whose tests run only through their own `test:<tag>` script (plan 7c3: `docker`), sorted; empty when none.
+   * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
+   */
+  taggedRuns: string[];
   /** Resolved options for the README stack table; `summary` is safe inside a Markdown table cell. */
   stack: StackEntry[];
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
@@ -245,6 +250,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     })),
     stepOptions: stepOptionNames(resolved),
     scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,

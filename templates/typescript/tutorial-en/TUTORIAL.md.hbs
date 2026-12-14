@@ -98,7 +98,7 @@ Now run the smoke tests, the fast checks that show the framework works:
 {{@root.pm.run}} test:smoke
 ```
 
-- `{{@root.pm.run}} test:smoke` runs `playwright test --grep @smoke`: only the tests tagged `@smoke`. `{{@root.pm.test}}` runs every test.
+- `{{@root.pm.run}} test:smoke` runs `playwright test --grep @smoke`: only the tests tagged `@smoke`. `{{@root.pm.test}}` runs every test{{#if @root.taggedRuns.length}} except the tests tagged {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`@{{this}}`{{/each}}, which neither command runs: {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`{{@root.pm.run}} test:{{this}}`{{/each}} runs them{{/if}}.
 - `ENV` chooses the environment (the settings of the system under test): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; without it, `{{defaultEnv}}`.
   For example `ENV={{defaultEnv}} {{@root.pm.run}} test:smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke`).
 

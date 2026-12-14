@@ -120,6 +120,18 @@ without `.hbs` (`.proto`, `.wsdl`, `.avsc`) are copied as they are, and the code
 is written `{{fitImport "a, b" "src/protocols/soap/soapClient.ts"}}`, so it is printed as Prettier prints it once the
 multi-module specifier grows past 120 characters.
 
+**Message brokers and Docker tests (plan 7c3).** Tests that need a container (Kafka, RabbitMQ through
+Testcontainers) are tagged `@docker`, and the variant lists `taggedRuns: [docker]`: `test` and `test:smoke` then get
+`--grep-invert @docker`, and the generator adds `test:docker` (`--grep @docker --workers=1`; one worker, because the
+Testcontainers file lock races between worker processes on Windows). An option must not define `test:<tag>` itself.
+Each `@docker` describe uses `test.describe.configure({ mode: 'default' })`, so its tests share one container, and skips
+itself in `beforeAll` when `dockerAvailable()` (`src/docker/dockerRuntime.ts`, template folder `docker-tests`) is
+false; smoke tests of such an option need no broker. A dependency whose install script must run (a prebuilt native
+binding) goes into `allowedScripts` (npm `allowScripts` and pnpm `allowBuilds` `true`, Yarn `dependenciesMeta`
+`built: true`); a package cannot be both allowed and blocked. A TypeScript combo with such tests sets
+`"expect": { "docker": true }`: the harness then checks that the smoke and full runs hold no `@docker` test and, with
+`HARNESS_DOCKER=1`, runs `test:docker` and requires at least one executed test.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

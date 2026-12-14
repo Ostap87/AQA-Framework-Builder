@@ -77,6 +77,10 @@
 //   never share a demo server. `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
 //   allows a project without examples (the npm scripts carry --pass-with-no-tests). TypeScript combos are not written to
 //   timings.json (the build-time estimate is Java's).
+//   Plan 7c3: `docker` must be set exactly when the generated package.json has a test:docker script (Testcontainers tests
+//   tagged @docker). Then the smoke and full reports must hold no @docker test, not even a skipped one, and with
+//   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test;
+//   without HARNESS_DOCKER it prints that the docker run was skipped.
 //   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
 //   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
 //   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
@@ -94,7 +98,7 @@ import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
   defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, nodeCheckScripts, nodeCountProblem,
-  nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests,
+  nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -710,6 +714,14 @@ async function runNodeCombo(name) {
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
   };
   const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
+  const hasDockerRun = typeof packageJson.scripts?.['test:docker'] === 'string';
+  if (Boolean(expect?.docker) !== hasDockerRun) {
+    return fail(
+      hasDockerRun
+        ? 'package.json has a test:docker script: set "expect.docker": true'
+        : '"expect.docker" is set, but package.json has no test:docker script',
+    );
+  }
   let pm;
   try {
     pm = harnessPackageManager(packageJson);
@@ -751,7 +763,8 @@ async function runNodeCombo(name) {
     if (failed) return { failed };
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
     try {
-      return { executed: playwrightExecutedTests(JSON.parse(readFileSync(reportPath, 'utf8'))) };
+      const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+      return { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') };
     } catch (error) {
       return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -765,11 +778,25 @@ async function runNodeCombo(name) {
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
+  // Tests tagged @docker never run in the smoke run or in the full run, not even as skipped tests.
+  if (smoke.docker > 0) return fail(`the smoke run ran ${smoke.docker} container tests (tagged @docker)`);
+  if (full.docker > 0) return fail(`the full run ran ${full.docker} container tests (tagged @docker)`);
 
   // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
   const reportersFailed = await npm(pm.run('test'), 'run with the configured reporters');
   if (reportersFailed) return reportersFailed;
   counts.push('configured reporters ok');
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('test:docker', 'docker');
+      if (docker.failed) return docker.failed;
+      counts.push(`docker: ${docker.executed} tests`);
+      if (docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
+  }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }
 

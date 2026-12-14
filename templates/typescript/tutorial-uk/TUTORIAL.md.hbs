@@ -99,7 +99,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{@root.pm.run}} test:smoke
 ```
 
-- `{{@root.pm.run}} test:smoke` виконує `playwright test --grep @smoke`: лише тести з тегом `@smoke`. `{{@root.pm.test}}` запускає всі тести.
+- `{{@root.pm.run}} test:smoke` виконує `playwright test --grep @smoke`: лише тести з тегом `@smoke`. `{{@root.pm.test}}` запускає всі тести{{#if @root.taggedRuns.length}}, крім тестів із тегом {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`@{{this}}`{{/each}}, яких не запускає жодна з цих команд: їх запускає {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`{{@root.pm.run}} test:{{this}}`{{/each}}{{/if}}.
 - `ENV` обирає середовище (налаштування системи, яку тестують): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; без нього — `{{defaultEnv}}`.
   Наприклад, `ENV={{defaultEnv}} {{@root.pm.run}} test:smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke`).
 

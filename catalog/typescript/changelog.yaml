@@ -4,6 +4,30 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.6
+    date: 2026-12-15
+    source: plan 7c3
+    summary:
+      en: "Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-javascript) and RabbitMQ (amqplib) in a new group of the protocols step; smoke tests check the message mapping without a broker, and the @docker tests start a real broker with Testcontainers through the new script test:docker."
+      uk: "Брокери повідомлень, як у Java: Kafka (клієнт Confluent @confluentinc/kafka-javascript) і RabbitMQ (amqplib) у новій групі кроку protocols; smoke-тести перевіряють перетворення повідомлень без брокера, а тести @docker запускають справжній брокер через Testcontainers новим скриптом test:docker."
+    notes:
+      - en: test and test:smoke leave the @docker tests out, and they skip themselves when Docker is not running; the CI does not run them. With them, ESLint allows the conditional test.skip of Playwright.
+        uk: test і test:smoke не запускають тести @docker, а без Docker вони пропускаються самі; CI їх не запускає. Разом із ними ESLint дозволяє умовний test.skip Playwright.
+      - en: The install script of the Kafka client (it fetches the prebuilt librdkafka) is allowed for npm, pnpm and Yarn; those of the Testcontainers dependencies never run. Testcontainers 12 asks for Node.js 22.22 or newer.
+        uk: Скрипт встановлення Kafka-клієнта (він завантажує готовий librdkafka) дозволено для npm, pnpm і Yarn; скрипти залежностей Testcontainers не запускаються. Testcontainers 12 потребує Node.js 22.22 або новішого.
+    changes:
+      options:
+        added:
+          - id: kafka
+            name: Apache Kafka (Confluent client)
+            step: protocols
+            status: active
+            versions: [ 1.11.1 ]
+          - id: rabbitmq
+            name: RabbitMQ (amqplib)
+            step: protocols
+            status: active
+            versions: [ 2.4.4 ]
   - catalogVersion: 2026.12.5
     date: 2026-12-15
     source: plan 7c2

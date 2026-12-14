@@ -1,0 +1,97 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import type { KafkaJS } from '@confluentinc/kafka-javascript';
+import { KafkaContainer } from '@testcontainers/kafka';
+import type { StartedKafkaContainer } from '@testcontainers/kafka';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "consumeEvents, createTopic, fromKafkaMessage, kafkaClient, produce, toKafkaMessage" "src/protocols/kafka/kafkaClient.ts"}}
+
+// A Confluent Platform image: KafkaContainer expects one, and from 8.0 it runs in KRaft mode (no ZooKeeper).
+const KAFKA_IMAGE = 'confluentinc/cp-kafka:8.4.1';
+
+// Kafka with the Confluent client (kafkaClient.ts): the mapping between events and messages needs no broker; the
+// @docker tests start one in a container and run through `test:docker`.
+test.describe('Kafka messages', () => {
+  test('an event becomes a message with a JSON value', { tag: '@smoke' }, () => {
+    const event = { key: 'order-1', value: { id: 1, total: 9.5 }, headers: { source: 'tests' } };
+
+    expect(toKafkaMessage(event)).toEqual({
+      key: 'order-1',
+      value: '{"id":1,"total":9.5}',
+      headers: { source: 'tests' },
+    });
+  });
+
+  test('a consumed message becomes an event with text headers', { tag: '@smoke' }, () => {
+    const message = {
+      key: Buffer.from('order-1'),
+      value: Buffer.from('{"id":1}'),
+      headers: { source: Buffer.from('tests'), attempt: [Buffer.from('1'), Buffer.from('2')] },
+    };
+
+    expect(fromKafkaMessage(message)).toEqual({
+      key: 'order-1',
+      value: { id: 1 },
+      headers: { source: 'tests', attempt: '2' },
+    });
+  });
+
+  test('a tombstone has no value', () => {
+    expect(toKafkaMessage({ key: 'order-1', value: null })).toEqual({ key: 'order-1', value: null });
+    expect(fromKafkaMessage({ key: Buffer.from('order-1'), value: null })).toEqual({ key: 'order-1', value: null });
+  });
+});
+
+test.describe('Kafka broker (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one broker.
+  test.describe.configure({ mode: 'default' });
+  let broker: StartedKafkaContainer | undefined;
+  let kafka: KafkaJS.Kafka;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // The first run pulls the image.
+    test.setTimeout(300_000);
+    broker = await new KafkaContainer(KAFKA_IMAGE).start();
+    kafka = kafkaClient([`${broker.getHost()}:${broker.getMappedPort(9093)}`]);
+  });
+
+  test.afterAll(async () => {
+    await broker?.stop();
+  });
+
+  test('produced events are consumed in order with their keys and headers', async () => {
+    await createTopic(kafka, 'orders');
+    const events = [
+      { key: 'order-1', value: { id: 1, status: 'created' }, headers: { source: 'tests' } },
+      { key: 'order-1', value: { id: 1, status: 'paid' }, headers: { source: 'tests' } },
+    ];
+
+    await produce(kafka, 'orders', events);
+
+    expect(await consumeEvents(kafka, 'orders', 2)).toEqual(events);
+  });
+
+  test('waiting for events that never come times out', async () => {
+    await createTopic(kafka, 'empty');
+
+    await expect(consumeEvents(kafka, 'empty', 1, 2_000)).rejects.toThrow(
+      '0 of 1 Kafka events on "empty" within 2000 ms',
+    );
+  });
+
+  test('an event that is not JSON fails the read', async () => {
+    await createTopic(kafka, 'raw');
+    const producer = kafka.producer();
+    await producer.connect();
+    await producer.send({ topic: 'raw', messages: [{ value: 'not json' }] });
+    await producer.disconnect();
+
+    await expect(consumeEvents(kafka, 'raw', 1)).rejects.toThrow('A Kafka event on "raw" is not JSON: not json');
+  });
+});
+{{/if}}

@@ -1,0 +1,105 @@
+{{#if project.includeExamples}}
+import { createServer } from 'node:net';
+import type { AddressInfo } from 'node:net';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { RabbitMQContainer } from '@testcontainers/rabbitmq';
+import type { StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{fitImport "encodeBody, fromRabbitMessage, RabbitConnection" "src/protocols/rabbitmq/rabbitClient.ts"}}
+
+const RABBITMQ_IMAGE = 'rabbitmq:4.4.1-management-alpine';
+
+/** A local port nothing listens on. */
+async function closedPort(): Promise<number> {
+  const server = createServer();
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+// RabbitMQ with amqplib (rabbitClient.ts): the message mapping and a missing broker need no broker; the @docker tests
+// start one in a container and run through `test:docker`.
+test.describe('RabbitMQ messages', () => {
+  test('a body becomes JSON content', { tag: '@smoke' }, () => {
+    expect(encodeBody({ id: 1, items: ['book'] }).toString('utf8')).toBe('{"id":1,"items":["book"]}');
+  });
+
+  test('a delivered message becomes an event with text headers', { tag: '@smoke' }, () => {
+    const message = { content: Buffer.from('{"id":1}'), properties: { headers: { source: 'tests', attempt: 2 } } };
+
+    expect(fromRabbitMessage(message)).toEqual({ body: { id: 1 }, headers: { source: 'tests', attempt: '2' } });
+  });
+
+  test('connecting without a broker fails', async () => {
+    await expect(RabbitConnection.open(`amqp://127.0.0.1:${await closedPort()}`)).rejects.toThrow('ECONNREFUSED');
+  });
+});
+
+test.describe('RabbitMQ broker (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one broker.
+  test.describe.configure({ mode: 'default' });
+  let broker: StartedRabbitMQContainer | undefined;
+  let rabbit: RabbitConnection;
+  let amqpUrl: string;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // The first run pulls the image.
+    test.setTimeout(300_000);
+    broker = await new RabbitMQContainer(RABBITMQ_IMAGE).start();
+    amqpUrl = broker.getAmqpUrl();
+    rabbit = await RabbitConnection.open(amqpUrl);
+  });
+
+  test.afterAll(async () => {
+    // Unset when Docker is missing (the hook skipped the group).
+    await rabbit?.close();
+    await broker?.stop();
+  });
+
+  test('published messages are consumed in order with their headers', async () => {
+    await rabbit.declareQueue('orders');
+    const events = [
+      { body: { id: 1, status: 'created' }, headers: { source: 'tests' } },
+      { body: { id: 1, status: 'paid' }, headers: { source: 'tests' } },
+    ];
+
+    for (const event of events) rabbit.publish('orders', event);
+
+    expect(await rabbit.nextEvents('orders', 2)).toEqual(events);
+  });
+
+  test('waiting for messages that never come times out', async () => {
+    await rabbit.declareQueue('empty');
+
+    await expect(rabbit.nextEvents('empty', 1, 500)).rejects.toThrow(
+      '0 of 1 RabbitMQ messages on "empty" within 500 ms',
+    );
+  });
+
+  test('a message that is not JSON fails the read and stays in the queue', async () => {
+    await rabbit.declareQueue('raw');
+    rabbit.channel.sendToQueue('raw', Buffer.from('not json'));
+
+    await expect(rabbit.nextEvents('raw', 1)).rejects.toThrow('A RabbitMQ message on "raw" is not JSON: not json');
+    const message = await rabbit.channel.get('raw', { noAck: true });
+    expect(message === false ? undefined : message.content.toString('utf8')).toBe('not json');
+  });
+
+  test('reading a queue that does not exist rejects with the error of the broker', async () => {
+    // The broker closes the channel, so the test uses a connection of its own.
+    const other = await RabbitConnection.open(amqpUrl);
+    try {
+      await expect(other.nextEvents('missing', 1)).rejects.toThrow('404 (NOT-FOUND)');
+      await expect(other.nextEvents('orders', 1)).rejects.toThrow('404 (NOT-FOUND)');
+    } finally {
+      await other.close();
+    }
+  });
+});
+{{/if}}

@@ -4,30 +4,40 @@
  * - `name` = `project.artifactId`, `version`, `description`, `private: true`, `type: module`,
  *   `engines.node` = `>=<runtimeVersion>` (the Node.js major of the `build` option), `packageManager` = `pnpm@<version>` or
  *   `yarn@<version>` when the project is not built with npm (plan 7b, `package-manager.ts`).
- * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `typecheck`, then the `scripts` of the resolved options' version
- *   variants in resolution order (data, never option ids). Without example tests (`includeExamples: false`) `test` and
- *   `test:smoke` pass with no tests.
+ * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
+ *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags with `--grep-invert`), `typecheck`, then
+ *   the `scripts` of the resolved options' version variants in resolution order (data, never option ids). Without
+ *   example tests (`includeExamples: false`) the test scripts pass with no tests.
  *   A script names a file of the single layout as `{{path:<path>}}`; it becomes the placed path (plan 7c), so the
  *   command also fits a multi-module project.
  * - `dependencies` / `devDependencies`: the `packages` of the resolved variants (`dev: true` → devDependencies), sorted by
  *   name, exact versions. The same name and version from two options is one entry; two versions of one name throw
  *   (`fb validate` reports it as `packageVersionConflict` first).
  * - npm only (plan 7c): `overrides` (`<package>: { <peer>: $<peer> }` for every `acceptPeers` peer, which must be a
- *   package of the project) and `allowScripts` (`<name>: false` for every `blockedScripts` name), after
- *   `devDependencies`. pnpm reads both settings from `pnpm-workspace.yaml` (`workspaceFiles`); Yarn has no peer
- *   override and runs no dependency build scripts here.
+ *   package of the project) and `allowScripts` (`<name>: true` for every `allowedScripts` name, plan 7c3, and
+ *   `<name>: false` for every `blockedScripts` name, sorted), after `devDependencies`. pnpm reads both settings from
+ *   `pnpm-workspace.yaml` (`workspaceFiles`). Yarn has no peer override and runs no dependency build script unless
+ *   `dependenciesMeta` marks it `built` (every `allowedScripts` name, last).
  * - Two spaces, trailing newline.
  */
 import type { ResolvedProject } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
 
-/** The scripts every TypeScript project has, in this order. */
-function baseScripts(includeExamples: boolean): Record<string, string> {
+/**
+ * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). Several tags
+ * form one quoted regular expression, which cmd.exe and the POSIX shells both pass to Playwright as one argument. A
+ * tagged run uses one worker: its tests start shared resources (Docker containers), one at a time, and parallel
+ * Testcontainers workers race on the lock file of its reaper on Windows (EBUSY).
+ */
+function baseScripts(includeExamples: boolean, tags: string[]): Record<string, string> {
   const noTests = includeExamples ? '' : ' --pass-with-no-tests';
+  const alternatives = tags.map((tag) => `@${tag}`).join('|');
+  const skip = tags.length === 0 ? '' : tags.length === 1 ? ` --grep-invert ${alternatives}` : ` --grep-invert "${alternatives}"`;
   return {
-    test: `playwright test${noTests}`,
-    'test:smoke': `playwright test --grep @smoke${noTests}`,
+    test: `playwright test${skip}${noTests}`,
+    'test:smoke': `playwright test --grep @smoke${skip}${noTests}`,
+    ...Object.fromEntries(tags.map((tag) => [`test:${tag}`, `playwright test --grep @${tag} --workers=1${noTests}`])),
     typecheck: 'tsc --noEmit',
   };
 }
@@ -41,14 +51,22 @@ interface Collected {
   peers: Map<string, string[]>;
   /** Packages whose install scripts never run, sorted. */
   blocked: string[];
+  /** Packages whose install scripts must run (plan 7c3), sorted. */
+  allowed: string[];
+}
+
+/** The tags of the tagged runs (`taggedRuns` of every resolved variant, each once, sorted; plan 7c3). */
+export function taggedRunsOf(resolved: ResolvedProject): string[] {
+  return [...new Set(resolved.options.flatMap(({ variant }) => variant.taggedRuns ?? []))].sort(byName);
 }
 
 function collect(resolved: ResolvedProject): Collected {
-  const scripts = baseScripts(resolved.project.includeExamples);
+  const scripts = baseScripts(resolved.project.includeExamples, taggedRunsOf(resolved));
   const scriptOwner = new Map<string, string>(Object.keys(scripts).map((name) => [name, 'the generator']));
   const packages: Collected['packages'] = new Map();
   const peers: Collected['peers'] = new Map();
   const blocked = new Set<string>();
+  const allowed = new Set<string>();
   const layout = tsLayoutOf(resolved);
 
   for (const { option, variant } of resolved.options) {
@@ -66,6 +84,7 @@ function collect(resolved: ResolvedProject): Collected {
       scripts[name] = placed;
     }
     for (const name of variant.blockedScripts ?? []) blocked.add(name);
+    for (const name of variant.allowedScripts ?? []) allowed.add(name);
     for (const p of variant.packages ?? []) {
       if (p.acceptPeers !== undefined) {
         const list = peers.get(p.name) ?? [];
@@ -96,7 +115,10 @@ function collect(resolved: ResolvedProject): Collected {
       }
     }
   }
-  return { scripts, packages, peers, blocked: [...blocked].sort(byName) };
+  for (const name of allowed) {
+    if (blocked.has(name)) throw new Error(`The install scripts of "${name}" are both allowed and blocked.`);
+  }
+  return { scripts, packages, peers, blocked: [...blocked].sort(byName), allowed: [...allowed].sort(byName) };
 }
 
 /** The npm scripts of the generated `package.json`, in its order (also listed in the README). */
@@ -106,7 +128,7 @@ export function packageScripts(resolved: ResolvedProject): Record<string, string
 
 export function buildPackageJson(resolved: ResolvedProject): string {
   const { project } = resolved;
-  const { scripts, packages, peers, blocked } = collect(resolved);
+  const { scripts, packages, peers, blocked, allowed } = collect(resolved);
   const pm = packageManagerOf(resolved);
   const layout = tsLayoutOf(resolved);
 
@@ -125,7 +147,10 @@ export function buildPackageJson(resolved: ResolvedProject): string {
       .sort(([a], [b]) => byName(a, b))
       .map(([name, list]) => [name, Object.fromEntries(list.map((peer) => [peer, `$${peer}`]))]),
   );
-  const allowScripts = Object.fromEntries(blocked.map((name) => [name, false]));
+  const allowScripts = Object.fromEntries(
+    [...blocked.map((name) => [name, false] as const), ...allowed.map((name) => [name, true] as const)].sort(([a], [b]) => byName(a, b)),
+  );
+  const dependenciesMeta = Object.fromEntries(allowed.map((name) => [name, { built: true }]));
 
   const manifest = {
     name: project.artifactId,
@@ -141,17 +166,19 @@ export function buildPackageJson(resolved: ResolvedProject): string {
     ...(Object.keys(dependencies).length > 0 ? { dependencies } : {}),
     ...(Object.keys(devDependencies).length > 0 ? { devDependencies } : {}),
     ...(npm && peers.size > 0 ? { overrides } : {}),
-    ...(npm && blocked.length > 0 ? { allowScripts } : {}),
+    ...(npm && Object.keys(allowScripts).length > 0 ? { allowScripts } : {}),
+    ...(pm.name === 'yarn' && allowed.length > 0 ? { dependenciesMeta } : {}),
   };
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
 /**
  * The settings of pnpm (plan 7c) in `pnpm-workspace.yaml`: `overrides` `<package>><peer>:peer` with the project's version
- * of the peer, and `allowBuilds` `<name>: false`. Empty when no option needs them.
+ * of the peer, and `allowBuilds`: `<name>: true` for the allowed builds (plan 7c3), then `<name>: false`. Empty when no
+ * option needs them.
  */
 function pnpmSettings(resolved: ResolvedProject): string {
-  const { packages, peers, blocked } = collect(resolved);
+  const { packages, peers, blocked, allowed } = collect(resolved);
   let yaml = '';
   if (peers.size > 0) {
     yaml += '# Peer dependencies whose declared range excludes the version this project pins: the project version is used.\noverrides:\n';
@@ -159,21 +186,27 @@ function pnpmSettings(resolved: ResolvedProject): string {
       for (const peer of list) yaml += `  '${name}>${peer}:peer': ${packages.get(peer)!.version}\n`;
     }
   }
-  if (blocked.length > 0) {
+  if (allowed.length > 0) {
+    yaml +=
+      '# Dependencies whose install scripts build a native binary (true) or never run (false); pnpm fails an install on\n# a build script nobody ruled on.\nallowBuilds:\n';
+  } else if (blocked.length > 0) {
     yaml += '# Dependencies whose install scripts never run (pnpm fails an install on a build script nobody ruled on).\nallowBuilds:\n';
-    for (const name of blocked) yaml += `  '${name}': false\n`;
   }
+  for (const name of allowed) yaml += `  '${name}': true\n`;
+  for (const name of blocked) yaml += `  '${name}': false\n`;
   return yaml;
 }
 
 /**
- * The settings of pnpm that `pnpm-workspace.yaml` carries (plan 7c), for the README: `peer overrides`, `blocked build
- * scripts` or both; empty for a project of another package manager or without such settings.
+ * The settings of pnpm that `pnpm-workspace.yaml` carries (plan 7c), for the README: `peer overrides` and the build
+ * scripts (`allowed`, `blocked` or `allowed and blocked build scripts`, plan 7c3); empty for a project of another package
+ * manager or without such settings.
  */
 export function pnpmSettingsSummary(resolved: ResolvedProject): string {
   if (packageManagerOf(resolved).name !== 'pnpm') return '';
-  const { peers, blocked } = collect(resolved);
-  return [...(peers.size > 0 ? ['peer overrides'] : []), ...(blocked.length > 0 ? ['blocked build scripts'] : [])].join(', ');
+  const { peers, blocked, allowed } = collect(resolved);
+  const builds = [...(allowed.length > 0 ? ['allowed'] : []), ...(blocked.length > 0 ? ['blocked'] : [])].join(' and ');
+  return [...(peers.size > 0 ? ['peer overrides'] : []), ...(builds === '' ? [] : [`${builds} build scripts`])].join(', ');
 }
 
 /**

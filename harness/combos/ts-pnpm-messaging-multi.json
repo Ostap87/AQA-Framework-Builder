@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Messaging Multi",
+    "artifactId": "ts-pnpm-messaging-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmmessagingmulti",
+    "version": "0.1.0",
+    "description": "Kafka, RabbitMQ and gRPC as pnpm workspaces on Node.js 26 (the Kafka client build allowed, the Testcontainers builds blocked in pnpm-workspace.yaml), without logging",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "grpc-js",
+      "kafka",
+      "rabbitmq"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

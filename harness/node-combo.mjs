@@ -1,8 +1,12 @@
 // Pure helpers of the harness for combos of a Node.js language (plan 7a: TypeScript + Playwright Test), used by
 // run-harness.mjs (`runNodeCombo`) and tested in packages/cli/test/node-combo.test.ts. No file system, no processes.
 
-/** `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13). */
-export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+/**
+ * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), and `docker` (plan
+ * 7c3: the project has tests tagged @docker, run by `test:docker`).
+ */
+export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
@@ -17,8 +21,8 @@ export function nodeExpectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
-    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  for (const key of BOOLEAN_KEYS) {
+    if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
 }
@@ -34,6 +38,19 @@ export function playwrightExecutedTests(report) {
     throw new Error('the Playwright JSON report has no stats.expected/unexpected/flaky counts');
   }
   return keys.reduce((sum, k) => sum + stats[k], 0);
+}
+
+/**
+ * Tests of a Playwright JSON report tagged `tag` (with or without its @; the report lists the tags of a spec without
+ * it), whatever their status, skipped ones too (plan 7c3). Throws when `report` has no `suites` list.
+ */
+export function playwrightTaggedTests(report, tag) {
+  if (!Array.isArray(report?.suites)) throw new Error('the Playwright JSON report has no suites list');
+  const bare = tag.replace(/^@/, '');
+  const count = (suite) =>
+    (suite.specs ?? []).reduce((sum, spec) => sum + ((spec.tags ?? []).includes(bare) ? (spec.tests ?? []).length : 0), 0) +
+    (suite.suites ?? []).reduce((sum, child) => sum + count(child), 0);
+  return report.suites.reduce((sum, suite) => sum + count(suite), 0);
 }
 
 /**

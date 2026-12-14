@@ -1,0 +1,16 @@
+import { getContainerRuntimeClient } from 'testcontainers';
+
+let available: Promise<boolean> | undefined;
+
+/**
+ * Whether Testcontainers finds a container runtime (Docker Desktop, Docker Engine, Podman or another Docker-compatible
+ * one), checked once per worker. The tests of `test:docker` skip themselves when it is false, so a machine without
+ * Docker still runs them green.
+ */
+export function dockerAvailable(): Promise<boolean> {
+  available ??= getContainerRuntimeClient().then(
+    () => true,
+    () => false,
+  );
+  return available;
+}

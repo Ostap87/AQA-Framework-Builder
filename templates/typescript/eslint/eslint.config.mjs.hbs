@@ -28,5 +28,9 @@ export default defineConfig(
   {
 {{fitList "    files: [" layout.testGlobs "],"}}
     extends: [playwright.configs['flat/recommended']],
+{{#if taggedRuns.length}}
+    // The tests of {{#each taggedRuns}}{{#unless @first}}, {{/unless}}`test:{{this}}`{{/each}} skip themselves when what they need is not there (Docker, for example).
+    rules: { 'playwright/no-skipped-test': ['warn', { allowConditional: true }] },
+{{/if}}
   },
 );

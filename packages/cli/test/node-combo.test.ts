@@ -11,6 +11,7 @@ import {
   nodeHomeVar,
   nodeMajorOf,
   playwrightExecutedTests,
+  playwrightTaggedTests,
 } from '../../../harness/node-combo.mjs';
 
 // Plan 7a, Task 6: the pure helpers of the harness for TypeScript combos (run-harness.mjs `runNodeCombo`).
@@ -28,13 +29,29 @@ describe('harness/node-combo.mjs', () => {
     expect(() => playwrightExecutedTests({ stats: { expected: 1, unexpected: 0 } })).toThrow(/stats/);
   });
 
+  it('counts the tests of a tag in a Playwright JSON report, skipped ones too (plan 7c3)', () => {
+    const spec = (tags: string[], tests: number) => ({ tags, tests: Array.from({ length: tests }, () => ({ status: 'skipped' })) });
+    const report = {
+      suites: [
+        { specs: [spec(['docker'], 2), spec(['smoke'], 1)], suites: [{ specs: [spec(['smoke', 'docker'], 1)] }] },
+        { suites: [{ suites: [{ specs: [spec([], 3)] }] }] },
+      ],
+    };
+    expect(playwrightTaggedTests(report, 'docker')).toBe(3);
+    expect(playwrightTaggedTests(report, '@docker')).toBe(3);
+    expect(playwrightTaggedTests(report, 'cloud')).toBe(0);
+    expect(playwrightTaggedTests({ suites: [] }, 'docker')).toBe(0);
+    expect(() => playwrightTaggedTests({}, 'docker')).toThrow(/suites/);
+  });
+
   it('accepts the TypeScript expect keys and rejects Java-only or malformed ones', () => {
     expect(nodeExpectProblems(undefined)).toEqual([]);
     expect(
       nodeExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true }),
     ).toEqual([]);
-    expect(nodeExpectProblems({ docker: true })).toEqual([expect.stringMatching(/"docker" is not supported/)]);
-    expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes' })).toHaveLength(3);
+    expect(nodeExpectProblems({ docker: true })).toEqual([]);
+    expect(nodeExpectProblems({ mobile: true })).toEqual([expect.stringMatching(/"mobile" is not supported/)]);
+    expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toHaveLength(4);
     expect(nodeExpectProblems([])).toEqual(['"expect" must be an object']);
   });
 
