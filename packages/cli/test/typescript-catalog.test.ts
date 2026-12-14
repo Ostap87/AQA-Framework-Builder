@@ -28,6 +28,8 @@ const WITHOUT_PACKAGES = new Set([
   // node:sqlite is part of Node.js (plan 7d).
   'sqlite',
 ]);
+/** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
+const PRERELEASE_PINS = new Set(['drizzle']);
 
 let ts: Catalog;
 beforeAll(async () => {
@@ -85,7 +87,8 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         }
         expect(packages.length, option.id).toBeGreaterThan(0);
         for (const p of packages) {
-          expect(p.version, `${option.id} ${p.name}`).toMatch(/^\d+\.\d+\.\d+$/);
+          const exact = PRERELEASE_PINS.has(option.id) ? /^\d+\.\d+\.\d+-[0-9A-Za-z.]+$/ : /^\d+\.\d+\.\d+$/;
+          expect(p.version, `${option.id} ${p.name}`).toMatch(exact);
           expect(option.sourceUrls, `${option.id} ${p.name}`).toContain(`https://www.npmjs.com/package/${p.name}`);
         }
       }

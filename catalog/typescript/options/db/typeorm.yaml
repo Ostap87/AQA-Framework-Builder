@@ -1,0 +1,68 @@
+id: typeorm
+step: db
+name: TypeORM
+summary:
+  en: >-
+    TypeORM 1.1.4, the classic data-mapper ORM: entities defined with EntitySchema (no decorators), openTypeOrm(url)
+    builds the data source from the DB_URL scheme and migrateTypeOrm applies the migration classes; a users example
+    shows inserting and reading rows. Works with every SQL database of this step.
+  uk: >-
+    TypeORM 1.1.4 — класична ORM за шаблоном data mapper: сутності описано через EntitySchema (без декораторів),
+    openTypeOrm(url) будує джерело даних за схемою DB_URL, а migrateTypeOrm застосовує класи міграцій; приклад users
+    показує вставлення й читання рядків. Працює з кожною SQL-БД цього кроку.
+details:
+  en: >-
+    Why chosen: the most widely used ORM of Node.js (MIT, types included, no install scripts) with repositories,
+    relations and migrations for all six SQL databases. The entities use EntitySchema rather than decorators: Node.js
+    runs the TypeScript by stripping the types, and neither it nor the Playwright runner supports the decorators
+    TypeORM needs. What is generated: db/typeorm/typeorm.ts (typeOrmOptions maps the URL of every selected database to
+    data source options: pg, mysql2 for MySQL and MariaDB, mssql, oracledb, better-sqlite3 for SQLite; openTypeOrm;
+    migrateTypeOrm runs the listed migrations, keeping track in typeorm_migrations), db/typeorm/migrations (a README,
+    with the examples the migration that creates the users table) and, with the examples, db/typeorm/users.ts (the
+    entity) and tests/db/typeorm.spec.ts: the options in smoke, the users example on SQLite in memory and, with
+    Testcontainers, on every selected database in a container. It adds mysql2 for MariaDB and better-sqlite3 13.2.0
+    for SQLite. When not: you prefer queries close to SQL (Kysely, Drizzle) or decorated entity classes (they need a
+    compile step this project does not have).
+  uk: >-
+    Чому обирають: найпоширеніша ORM для Node.js (MIT, типи в комплекті, без скриптів встановлення) з репозиторіями,
+    зв'язками й міграціями для всіх шести SQL-БД. Сутності використовують EntitySchema, а не декоратори: Node.js
+    виконує TypeScript, відкидаючи типи, і ні він, ні раннер Playwright не підтримують декоратори, потрібні TypeORM.
+    Що генерується: db/typeorm/typeorm.ts (typeOrmOptions перетворює URL кожної обраної БД на налаштування джерела
+    даних: pg, mysql2 для MySQL і MariaDB, mssql, oracledb, better-sqlite3 для SQLite; openTypeOrm; migrateTypeOrm
+    виконує перелічені міграції й веде облік у typeorm_migrations), db/typeorm/migrations (README, а з прикладами —
+    міграція, що створює таблицю users) і з прикладами db/typeorm/users.ts (сутність) та tests/db/typeorm.spec.ts:
+    налаштування в smoke, приклад users на SQLite у пам'яті й, з Testcontainers, на кожній обраній БД у контейнері.
+    Додає mysql2 для MariaDB і better-sqlite3 13.2.0 для SQLite. Коли не підходить: вам зручніші запити, близькі до SQL
+    (Kysely, Drizzle), або класи сутностей із декораторами (їм потрібна компіляція, якої в цьому проєкті немає).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, sqlite]
+    reason:
+      en: TypeORM maps entities to tables of a SQL database, so it needs a SQL database driver.
+      uk: TypeORM відображає сутності на таблиці SQL-БД, тому йому потрібен драйвер SQL-БД.
+    fixStep: db
+depth: full
+module: db
+autoInclude:
+  - option: mariadb-mysql2
+    ifSelected: [mariadb]
+  - option: better-sqlite3
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 1.1.4
+    artifacts: []
+    packages:
+      - name: typeorm
+        version: 1.1.4
+templates: [db-typeorm]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/typeorm
+  - https://github.com/typeorm/typeorm
+docsUrl: https://typeorm.io/

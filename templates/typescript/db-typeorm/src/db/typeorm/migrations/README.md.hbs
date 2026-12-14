@@ -1,0 +1,34 @@
+# TypeORM migrations
+
+`migrateTypeOrm(dataSource)` (`../typeorm.ts`) runs the migration classes listed in `migrations` of `../typeorm.ts`, in
+the order of the timestamps that end their names, each once and in its own transaction. TypeORM keeps the applied ones
+in the `typeorm_migrations` table. It takes no lock: migrate a shared database once, before the tests.
+
+A migration is a class with `up` and `down`, which get a `QueryRunner`. Its table builders (`createTable`, `addColumn`,
+...) write the SQL of each database; `queryRunner.query('...')` runs SQL as it is:
+
+```ts
+import { Table } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
+
+export class CreateOrders1773576000000 implements MigrationInterface {
+  async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.createTable(
+      new Table({ name: 'orders', columns: [{ name: 'id', type: 'int', isPrimary: true }] }),
+    );
+  }
+
+  async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.dropTable('orders');
+  }
+}
+```
+
+Save it as `1773576000000-CreateOrders.ts`, with a timestamp (`Date.now()`) later than the existing ones, add the class
+to `migrations` in `../typeorm.ts` and its entity (an `EntitySchema`, like `UserEntity` in `../users.ts`) to
+`entities`. `{{@root.pm.exec}} typeorm migration:create {{pathOf "src/db/typeorm/migrations/CreateOrders"}}` writes
+the empty class; change its import to `import type`, which Node.js type stripping needs. Do not change a migration
+that already ran on a shared database: add a new one.
+
+The migrations describe the schema the tests need. When the product's own migrations prepare the database, keep the
+entities for the queries only and leave `migrations` empty.

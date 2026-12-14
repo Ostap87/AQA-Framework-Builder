@@ -1,0 +1,105 @@
+{{#if project.includeExamples}}
+{{#if (or has.pino has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+{{fitImport "migrateTypeOrm, openTypeOrm, typeOrmOptions" "src/db/typeorm/typeorm.ts"}}
+{{fitImport "findUserByUsername, insertUser" "src/db/typeorm/users.ts"}}
+{{else}}
+import { typeOrmOptions } from '{{importOf "src/db/typeorm/typeorm.ts"}}';
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+import { SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{/if}}
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import type { UsersStore } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+// TypeORM (db/typeorm): the settings come from the URL alone; the users example runs the TypeORM migrations and the
+// repository queries on SQLite in memory and, with Testcontainers, on every selected database in a container (@docker,
+// `test:docker`).
+test.describe('TypeORM settings', () => {
+  test('the URL scheme selects the driver', { tag: '@smoke' }, () => {
+{{#if has.postgresql}}
+    expect(typeOrmOptions('postgresql://tester:secret@localhost:5432/tests?sslmode=disable')).toMatchObject({
+      type: 'postgres',
+      url: 'postgresql://tester:secret@localhost:5432/tests?sslmode=disable',
+    });
+{{/if}}
+{{#if has.mysql}}
+    expect(typeOrmOptions('mysql://tester:secret@localhost:3306/tests?allowPublicKeyRetrieval=true')).toMatchObject({
+      type: 'mysql',
+      extra: { allowPublicKeyRetrieval: true },
+    });
+{{/if}}
+{{#if has.mariadb}}
+    expect(typeOrmOptions('mariadb://tester:secret@localhost:3306/tests?connectTimeout=3000')).toMatchObject({
+      type: 'mariadb',
+      extra: { connectTimeout: 3000 },
+    });
+{{/if}}
+{{#if has.mssql}}
+    expect(typeOrmOptions('mssql://sa:secret@localhost:1433/tests?encrypt=false')).toMatchObject({
+      type: 'mssql',
+      options: { encrypt: false },
+    });
+{{/if}}
+{{#if has.oracle}}
+    expect(typeOrmOptions('oracle://tester:secret@localhost:1521/FREEPDB1')).toMatchObject({
+      type: 'oracle',
+      connectString: 'localhost:1521/FREEPDB1',
+    });
+{{/if}}
+{{#if has.sqlite}}
+    expect(typeOrmOptions('sqlite::memory:')).toMatchObject({ type: 'better-sqlite3', database: ':memory:' });
+{{/if}}
+  });
+
+  test('a URL scheme without a TypeORM driver is rejected', () => {
+    expect(() => typeOrmOptions('redis://localhost:6379')).toThrow('TypeORM has no driver for the URL scheme "redis"');
+  });
+});
+{{#if (or has.sqlite has.testcontainers)}}
+
+/** The users table of `url` through TypeORM, after the TypeORM migrations. */
+async function openTypeOrmUsers(url: string): Promise<UsersStore> {
+  const dataSource = await openTypeOrm(url);
+  await migrateTypeOrm(dataSource);
+  return {
+    insertUser: (user) => insertUser(dataSource, user),
+    findUserByUsername: (username) => findUserByUsername(dataSource, username),
+    migrate: () => migrateTypeOrm(dataSource),
+    close: () => dataSource.destroy(),
+  };
+}
+{{#if has.sqlite}}
+
+usersSuite('TypeORM on SQLite (in memory)', {
+  duplicateError: /UNIQUE constraint failed: users.username/,
+  migrations: true,
+  start: async () => ({ users: await openTypeOrmUsers('sqlite::memory:') }),
+});
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+
+for (const container of SQL_CONTAINERS) {
+  usersSuite(`TypeORM on ${container.name} (container)`, {
+    docker: true,
+    duplicateError: container.duplicateError,
+    migrations: true,
+    start: async () => {
+      const { url, stop } = await container.start();
+      return { users: await openTypeOrmUsers(url), stop };
+    },
+  });
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

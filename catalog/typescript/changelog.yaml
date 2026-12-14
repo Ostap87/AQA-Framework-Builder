@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.9
+  - catalogVersion: 2026.12.10
     date: 2026-12-14
     source: plan 7g
     summary:
@@ -48,6 +48,30 @@ entries:
             step: web
             status: active
             versions: [ 10.2.0 ]
+  - catalogVersion: 2026.12.9
+    date: 2026-12-14
+    source: plan 7d3
+    summary:
+      en: "ORMs: Drizzle ORM (typed queries on a schema per dialect, SQL migrations written by drizzle-kit) for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite, and TypeORM (EntitySchema entities, migration classes) for every SQL database; the URL scheme selects the driver. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database it supports in a container."
+      uk: "ORM: Drizzle ORM (типізовані запити до схеми кожного діалекту, SQL-міграції від drizzle-kit) для PostgreSQL, MySQL, MariaDB, SQL Server і SQLite та TypeORM (сутності EntitySchema, класи міграцій) для кожної SQL-БД; схема URL обирає драйвер. З прикладами кожен має міграцію таблиці users і перевірки users на SQLite у пам'яті та, з Testcontainers, на кожній обраній БД, яку він підтримує, у контейнері."
+    notes:
+      - en: "Drizzle is pinned to 1.0.0-rc.6 (drizzle-orm and drizzle-kit): the stable 0.x line has no drivers for node-mssql and node:sqlite. It has no Oracle dialect: openDrizzle rejects oracle:// URLs and the wizard warns when Oracle is chosen. The users example rethrows the driver error that Drizzle wraps, so the duplicate checks see the database's message."
+        uk: "Drizzle закріплено на 1.0.0-rc.6 (drizzle-orm і drizzle-kit): стабільна лінійка 0.x не має драйверів для node-mssql і node:sqlite. Діалекту Oracle він не має: openDrizzle відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Приклад users повторно кидає помилку драйвера, яку Drizzle обгортає, тож перевірки дубліката бачать повідомлення БД."
+      - en: "TypeORM 1.1.4 maps the entities with EntitySchema, not decorators: neither Node.js type stripping nor the Playwright runner runs TypeORM's decorators, and nothing needs reflect-metadata. The migration classes are listed in typeOrmOptions and recorded in typeorm_migrations; better-sqlite3 comes automatically for SQLite, and mysql2 for MariaDB (with Drizzle too)."
+        uk: "TypeORM 1.1.4 описує сутності через EntitySchema, а не декоратори: ні вилучення типів Node.js, ні раннер Playwright не виконують декоратори TypeORM, і reflect-metadata не потрібен. Класи міграцій перелічено в typeOrmOptions, застосовані записуються в typeorm_migrations; better-sqlite3 додається автоматично для SQLite, а mysql2 — для MariaDB (і з Drizzle)."
+    changes:
+      options:
+        added:
+          - id: drizzle
+            name: Drizzle ORM
+            step: db
+            status: active
+            versions: [ 1.0.0-rc.6 ]
+          - id: typeorm
+            name: TypeORM
+            step: db
+            status: active
+            versions: [ 1.1.4 ]
   - catalogVersion: 2026.12.8
     date: 2026-12-14
     source: plan 7d2

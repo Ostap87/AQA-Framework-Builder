@@ -1,0 +1,93 @@
+{{#if project.includeExamples}}
+import { DrizzleQueryError, eq } from 'drizzle-orm';
+import type { DrizzleConnection } from './drizzle.ts';
+{{#if has.mssql}}
+import { users as mssqlUsers } from './schema/mssql.ts';
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+import { users as mysqlUsers } from './schema/mysql.ts';
+{{/if}}
+{{#if has.postgresql}}
+import { users as postgresqlUsers } from './schema/postgresql.ts';
+{{/if}}
+{{#if has.sqlite}}
+import { users as sqliteUsers } from './schema/sqlite.ts';
+{{/if}}
+import type { User } from '../users.ts';
+
+// Each dialect has its own users table (schema/): the switches pick the one of the connection.
+
+export async function insertUser(connection: DrizzleConnection, user: User): Promise<void> {
+  try {
+    switch (connection.dialect) {
+{{#if has.postgresql}}
+      case 'postgresql':
+        await connection.db.insert(postgresqlUsers).values(user);
+        break;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+      case 'mysql':
+        await connection.db.insert(mysqlUsers).values(user);
+        break;
+{{/if}}
+{{#if has.mssql}}
+      case 'mssql':
+        await connection.db.insert(mssqlUsers).values(user);
+        break;
+{{/if}}
+{{#if has.sqlite}}
+      case 'sqlite':
+        await connection.db.insert(sqliteUsers).values(user);
+        break;
+{{/if}}
+    }
+  } catch (error) {
+    // Drizzle wraps the driver's error ("Failed query: ..."); the driver's own one names the broken constraint.
+{{#if has.jest}}
+    throw error instanceof DrizzleQueryError && isErrorLike(error.cause) ? error.cause : error;
+{{else}}
+    throw error instanceof DrizzleQueryError && error.cause instanceof Error ? error.cause : error;
+{{/if}}
+  }
+}
+{{#if has.jest}}
+
+/**
+ * Whether `value` is an error. Jest runs the tests in a VM context with its own `Error`, so the driver's error, made
+ * outside it, fails `instanceof Error`: its shape is checked instead.
+ */
+function isErrorLike(value: unknown): value is Error {
+  return typeof value === 'object' && value !== null && 'message' in value && typeof value.message === 'string';
+}
+{{/if}}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(connection: DrizzleConnection, username: string): Promise<User | undefined> {
+  switch (connection.dialect) {
+{{#if has.postgresql}}
+    case 'postgresql': {
+      const [user] = await connection.db.select().from(postgresqlUsers).where(eq(postgresqlUsers.username, username));
+      return user;
+    }
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql': {
+      const [user] = await connection.db.select().from(mysqlUsers).where(eq(mysqlUsers.username, username));
+      return user;
+    }
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql': {
+      const [user] = await connection.db.select().from(mssqlUsers).where(eq(mssqlUsers.username, username));
+      return user;
+    }
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite': {
+      const [user] = await connection.db.select().from(sqliteUsers).where(eq(sqliteUsers.username, username));
+      return user;
+    }
+{{/if}}
+  }
+}
+{{/if}}

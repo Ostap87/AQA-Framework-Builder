@@ -1,0 +1,22 @@
+{{#if (or has.mysql has.mariadb)}}
+{{#if project.includeExamples}}
+import { int, mysqlTable, varchar } from 'drizzle-orm/mysql-core';
+
+/**
+ * The users table on MySQL and MariaDB. drizzle-kit writes the migrations of ../migrations/mysql from it,
+ * and the queries (../users.ts) take their types from it; the properties are camelCase, the columns snake_case.
+ */
+export const users = mysqlTable('users', {
+  id: int().primaryKey(),
+  username: varchar({ length: 50 }).notNull().unique(),
+  displayName: varchar('display_name', { length: 100 }).notNull(),
+});
+{{else}}
+/**
+ * The tables on MySQL and MariaDB: drizzle-kit writes the migrations of ../migrations/mysql from them, and the queries
+ * take their types from them. Add a table with mysqlTable from 'drizzle-orm/mysql-core', then generate its migration
+ * (../migrations/README.md).
+ */
+export {};
+{{/if}}
+{{/if}}

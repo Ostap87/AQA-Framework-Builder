@@ -1,0 +1,96 @@
+{{#if project.includeExamples}}
+{{#if (or has.pino has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+{{fitImport "drizzleDialect, migrateDrizzle, openDrizzle" "src/db/drizzle/drizzle.ts"}}
+{{fitImport "findUserByUsername, insertUser" "src/db/drizzle/users.ts"}}
+{{else}}
+import { drizzleDialect } from '{{importOf "src/db/drizzle/drizzle.ts"}}';
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+{{#if has.oracle}}
+import { ORACLE, SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{else}}
+import { SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import type { UsersStore } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+// Drizzle ORM (db/drizzle): the dialect comes from the URL alone; the users example runs the migrations drizzle-kit
+// generated and the queries on SQLite in memory and, with Testcontainers, on every selected database{{#if has.oracle}} but Oracle{{/if}} in a
+// container (@docker, `test:docker`).
+test.describe('Drizzle dialects', () => {
+  test('the URL scheme selects the dialect', { tag: '@smoke' }, () => {
+{{#if has.postgresql}}
+    expect(drizzleDialect('postgresql://tester:secret@localhost:5432/tests')).toBe('postgresql');
+{{/if}}
+{{#if has.mysql}}
+    expect(drizzleDialect('mysql://tester:secret@localhost:3306/tests')).toBe('mysql');
+{{/if}}
+{{#if has.mariadb}}
+    expect(drizzleDialect('mariadb://tester:secret@localhost:3306/tests')).toBe('mysql');
+{{/if}}
+{{#if has.mssql}}
+    expect(drizzleDialect('mssql://sa:secret@localhost:1433/tests')).toBe('mssql');
+{{/if}}
+{{#if has.sqlite}}
+    expect(drizzleDialect('sqlite::memory:')).toBe('sqlite');
+{{/if}}
+  });
+
+  test('a URL scheme without a Drizzle driver is rejected', () => {
+    expect(() => drizzleDialect('redis://localhost:6379')).toThrow('Drizzle has no driver for the URL scheme "redis"');
+  });
+});
+{{#if (or has.sqlite has.testcontainers)}}
+
+/** The users table of `url` through Drizzle, after the Drizzle migrations. */
+async function openDrizzleUsers(url: string): Promise<UsersStore> {
+  const connection = await openDrizzle(url);
+  await migrateDrizzle(connection);
+  return {
+    insertUser: (user) => insertUser(connection, user),
+    findUserByUsername: (username) => findUserByUsername(connection, username),
+    migrate: () => migrateDrizzle(connection),
+    close: () => connection.close(),
+  };
+}
+{{#if has.sqlite}}
+
+usersSuite('Drizzle on SQLite (in memory)', {
+  duplicateError: /UNIQUE constraint failed: users.username/,
+  migrations: true,
+  start: async () => ({ users: await openDrizzleUsers('sqlite::memory:') }),
+});
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+
+{{#if has.oracle}}
+// Drizzle has no Oracle dialect.
+for (const container of SQL_CONTAINERS.filter((container) => container !== ORACLE)) {
+{{else}}
+for (const container of SQL_CONTAINERS) {
+{{/if}}
+  usersSuite(`Drizzle on ${container.name} (container)`, {
+    docker: true,
+    duplicateError: container.duplicateError,
+    migrations: true,
+    start: async () => {
+      const { url, stop } = await container.start();
+      return { users: await openDrizzleUsers(url), stop };
+    },
+  });
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

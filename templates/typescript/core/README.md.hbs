@@ -501,6 +501,25 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   `{{pathOf "tests/db/kysely.spec.ts"}}`: the compiled SQL in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
   users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
 {{/if}}
+{{#if has.drizzle}}
+- **Drizzle ORM** (`{{pathOf "src/db/drizzle/drizzle.ts"}}`): `openDrizzle(env.dbUrl)` returns a typed Drizzle database whose
+  dialect the URL scheme selects (`drizzleDialect`; Drizzle has no Oracle dialect), with the tables in
+  `{{pathOf "src/db/drizzle/schema/"}}` (one file per dialect). drizzle-kit writes SQL migrations from them, one config per
+  dialect (`{{@root.pm.exec}} drizzle-kit generate --config {{#if has.postgresql}}{{pathOf "src/db/drizzle/postgresql.config.ts"}}{{else if (or has.mysql has.mariadb)}}{{pathOf "src/db/drizzle/mysql.config.ts"}}{{else if has.mssql}}{{pathOf "src/db/drizzle/mssql.config.ts"}}{{else}}{{pathOf "src/db/drizzle/sqlite.config.ts"}}{{/if}} --name create_orders`),
+  and `migrateDrizzle(connection)` applies those of `{{pathOf "src/db/drizzle/migrations/"}}` (`__drizzle_migrations` keeps the
+  applied ones).{{#if project.includeExamples}} Example: `{{pathOf "src/db/drizzle/users.ts"}}` and
+  `{{pathOf "tests/db/drizzle.spec.ts"}}`: the dialects in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.typeorm}}
+- **TypeORM** (`{{pathOf "src/db/typeorm/typeorm.ts"}}`): `openTypeOrm(env.dbUrl)` returns a connected `DataSource` whose
+  driver the URL scheme selects (`typeOrmOptions`); the entities are `EntitySchema` objects, not decorators, so Node.js
+  runs them as they are. `migrateTypeOrm(dataSource)` runs the migration classes listed in `typeOrmOptions`, from
+  `{{pathOf "src/db/typeorm/migrations/"}}` (`typeorm_migrations` keeps the applied ones).{{#if project.includeExamples}} Example:
+  `{{pathOf "src/db/typeorm/users.ts"}}` (the `UserEntity` and its repository queries) and
+  `{{pathOf "tests/db/typeorm.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
+  checks on every database in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
 {{#if has.mongodb}}
 - **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official
   driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:

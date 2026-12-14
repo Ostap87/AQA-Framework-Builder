@@ -107,6 +107,18 @@ describe('TypeScript runners (plan 7g)', () => {
     expect(evaluate(catalog, defaults)['playwright-web']!.state).not.toBe('disabled');
   });
 
+  it('the ORM examples run under Vitest and Jest: specs from src/fixtures.ts, Drizzle errors checked by shape in Jest', () => {
+    for (const runner of ['vitest', 'jest']) {
+      const tree = gen(runnerProject(runner, { db: ['sqlite', 'drizzle', 'typeorm'] }));
+      for (const spec of ['tests/db/drizzle.spec.ts', 'tests/db/typeorm.spec.ts']) {
+        expect(text(tree, spec)).not.toContain('@playwright/test');
+        expect(text(tree, spec)).toContain("from '../../src/fixtures.ts'");
+      }
+      // Jest's VM context has its own Error, so node:sqlite's error fails `instanceof Error` there.
+      expect(text(tree, 'src/db/drizzle/users.ts').includes('isErrorLike(error.cause)')).toBe(runner === 'jest');
+    }
+  });
+
   it('ESLint has no Playwright rules and the CI installs no Playwright browser without Playwright Test', () => {
     for (const [ci, { file, vcs }] of Object.entries(CI_FILES)) {
       const tree = gen(runnerProject('vitest', { vcs: [vcs], ci: [ci] }));

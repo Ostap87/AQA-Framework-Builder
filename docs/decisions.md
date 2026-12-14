@@ -921,6 +921,7 @@
 - 🔵 Повний harness локально (Windows, `HARNESS_REQUIRE_ALL=1`, коміт `8e19977`) — **222 PASS, 0 FAIL, 0 SKIP**: `ts-no-examples-single` один раз впав через ENOENT у кеші npm під час `npm install`, повторний запуск — PASS.
 - 🔵 CI на `678348a` (PR #34): push — unit, app, harness ubuntu (106 хв), harness windows (182 хв) зелені; pull_request — Catalog PR check, unit, app, harness windows (149 хв) зелені; harness ubuntu — перша спроба зупинена лімітом 6 год (Maven Central відповідав `429 Too Many Requests` на BOM-файли), повторний запуск лише цього job без змін коду — **222 PASS, 0 FAIL, 0 SKIP** (103 хв).
 - 🔵 Після злиття main `f0027e2` (2026-12-13): 220 комбінацій Java згенеровано з main і з гілки (`harness/generate-all.mjs` + `harness/compare-trees.mjs`) — 17166 файлів, 0 додано, 0 видалено, 994 змінено лише позначкою `catalogVersion` 2026.12.26 → 2026.12.27; гілка генерує ще 10 комбінацій `ts-*` (324 файли). `npm test` — 106 файлів, 2327 тестів; `npm run typecheck` — чисто; `npm run catalog:validate` — java OK (196 опцій, 25 кроків, 220 комбінацій), typescript OK (28 опцій, 13 кроків, 10 комбінацій); `fb upgrade --add pino` на згенерованому проєкті TypeScript — пакет додано, правку README збережено; e2e застосунку (msedge) — 93/93; harness (Windows, `HARNESS_REQUIRE_ALL=1`, `PW_CHANNEL=msedge`) для 10 комбінацій `ts-*` і вибірки Java (`preset-media`, `preset-travel`, `gradle-preset-media-tutorial-en-java17-single`, `gradle-preset-government-tutorial-uk-java25-multi`, `defaults-multi`, `gradle-minimal-junit6-single`) — **16 PASS, 0 FAIL, 0 SKIP**. Повний harness — у CI.
+- 🔵 CI PR #34 (head `18adb94`, 2026-12-14): усі 11 перевірок зелені в прогонах push і pull_request; harness — 230 PASS, 0 FAIL, 0 SKIP (220 Java + 10 `ts-*`, `HARNESS_REQUIRE_ALL=1`) у кожному з чотирьох завдань: ubuntu 1 год 55 хв / 1 год 50 хв, windows 2 год 51 хв / 2 год 43 хв; unit, app, validate, upgrade — зелені. PR злито в main як `d641e3a` (дерево ідентичне `18adb94`).
 - ⚠️ НЕ ПЕРЕВІРЕНО: сім згенерованих CI-конфігурацій TypeScript на реальних серверах; компіляція Jenkinsfile і Kotlin DSL TeamCity; Node 22 локально (лише в CI). Локальна перевірка TeamCity 2026.3 у плані 9a (рішення R-V20) показала, що Kotlin DSL компілюється на агенті й шаблону потрібен `.teamcity/pom.xml` — для шаблону TypeScript його буде додано в плані 9a після злиття 7a.
 
 **Повторна перевірка (2026-12-14, план 7b: паритет TypeScript — менеджери пакетів, Node.js 26, браузери)**
@@ -1047,6 +1048,21 @@
 - 🔵 Ревʼю фахового субагента: одна середня знахідка — задокументована CLI-команда node-pg-migrate падала, бо README теки міграцій сприймався як міграція, а в `multi` шлях `-m` був неправильний. Виправлено: README теки — шаблон з `pathOf`, команда з `--ignore-pattern` і `pm.exec`; перевірено справжнім CLI 9.0.1 на PostgreSQL 17 (без шаблону — помилка, з ним — міграція, повторний запуск — «No migrations to run!»), тест генератора фіксує команду для pnpm `multi`.
 - 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`): 254 комбінації згенеровано й порівняно з 252 попереднього коміту — усі 220 Java ідентичні байт у байт, TS-комбінації відрізняються лише штампом каталогу, крім очікуваних змін db-комбінацій (рефакторинг `sqlContainers.ts` / `usersSuite.ts`, файли Knex/Kysely/Umzug у `ts-db-no-examples-single`), 2 нові; harness 34/34 TS-комбінацій PASS з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` (`ts-db-knex-umzug-single` 11/29/16, `ts-pnpm-db-query-builders-multi` 18/41/45 тестів smoke/full/docker, `ts-db-no-examples-single` 0); `npm test` 2457 тестів (3 тайм-аути під навантаженням, проходять при повторі); typecheck; catalog validate; app build; app e2e 99 тестів.
 
+**Повторна перевірка (2026-12-14, план 7d3: паритет TypeScript — ORM Drizzle і TypeORM)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7d3-ts-orms.md`, дослідження — `docs/research/2026-12-14-plan-7d3-ts-orms.md`. Восьмий етап паритету: крок «Бази даних» TypeScript отримує ORM — Drizzle ORM (типізовані запити до схеми кожного діалекту, SQL-міграції від drizzle-kit) і TypeORM (аналог Hibernate/JPA — сутності й класи міграцій). `catalogVersion` TypeScript — `2026.12.9` (36 комбінацій `ts-*`); каталог Java не змінено, проєкти Java — байт у байт ті самі. Prisma — план 7d4. Кожне рішення — одним рядком: рішення — чому — ціна помилки.
+
+- ✅ **Рішення R-T107:** дві видимі опції кроку `db`: `drizzle` (drizzle-orm 1.0.0-rc.6 і drizzle-kit 1.0.0-rc.6 як dev-залежність) і `typeorm` 1.1.4; кожна `requiresAnyOf` драйвери SQL, які підтримує; обидві сумісні між собою, з Knex, Kysely й інструментами міграцій шару `sql` — окремі шари з власними таблицями обліку (`__drizzle_migrations`, `typeorm_migrations`) — ціна помилки: немає.
+- ✅ **Рішення R-T108:** Drizzle — кандидат у реліз 1.0.0-rc.6, закріплений точно (і drizzle-orm, і drizzle-kit): стабільна лінійка 0.45 / kit 0.31 не має драйверів `node-mssql` і `node-sqlite`, а kit 0.31 тягне три версії esbuild зі скриптами postinstall; rc.6 не має ні залежностей, ні скриптів встановлення — ціна помилки: зміни API до 1.0 GA (оновлення — свідомим кроком каталогу).
+- ✅ **Рішення R-T109:** Drizzle без Oracle — `requiresAnyOf` без `oracle` і `warnWith [oracle]`, `drizzleDialect` відхиляє `oracle://`, специфікація пропускає контейнер Oracle; MariaDB — через драйвер `mysql2` (у Drizzle немає драйвера `mariadb`, `mariadb:` замінюється на `mysql:`), тож `autoInclude` прихованої `mariadb-mysql2` з `ifSelected [mariadb]` — TypeORM лишається єдиною ORM з Oracle — ціна помилки: з Oracle і Drizzle Drizzle працює з іншими обраними БД.
+- ✅ **Рішення R-T110:** схема Drizzle — окрема для кожного діалекту (`schema/{postgresql,mysql,mssql,sqlite}.ts`, MySQL і MariaDB — одна), конфігурація drizzle-kit і тека міграцій — теж (`<dialect>.config.ts`, `migrations/<dialect>/<yyyyMMddHHmmss>_<name>/{migration.sql,snapshot.json}`); приклад `20260101000000_create_users` згенеровано справжнім drizzle-kit і постачається як є (у `.prettierignore` — нові міграції drizzle-kit інакше ламали б `format:check`); конфігурації мають шляхи від кореня проєкту через `pathOf` (drizzle-kit розв'язує `schema`/`out` від робочої теки), застосування — лише мігратори drizzle-orm (`migrateDrizzle`); облік — `drizzle.__drizzle_migrations` на PostgreSQL і SQL Server, `__drizzle_migrations` на MySQL і SQLite — ціна помилки: мігратори не блокують, тож запускати їх один раз (README).
+- ✅ **Рішення R-T111:** Drizzle обгортає кожну помилку БД у `DrizzleQueryError` («Failed query: …», помилка драйвера — у `cause`), тож `insertUser` прикладу повторно кидає `cause`, і спільний `usersSuite` з одним `duplicateError` на БД лишається без змін — ціна помилки: немає (перевірено в гарнесі на всіх п'яти БД Drizzle).
+- ✅ **Рішення R-T112:** сутності TypeORM — лише `EntitySchema`, без декораторів і reflect-metadata: вилучення типів Node падає на `@Entity` (SyntaxError), раннер Playwright компілює декоратори TC39, які легасі-декоратори TypeORM не споживають (TypeError у `Reflect.getMetadata`), а `experimentalDecorators` у суворому профілі не допомагає раннеру — ціна помилки: немає (тест генератора забороняє `@Entity` і `reflect-metadata`).
+- ✅ **Рішення R-T113:** `typeOrmOptions(url)`: PostgreSQL отримує весь URL (`url` → `connectionString` node-postgres, тож `sslmode` та інші параметри працюють), для решти TypeORM бере з `url` лише хост, порт, користувача, пароль і базу, тому URL розбирається вручну — MySQL/MariaDB передають усі query-параметри в `extra` так, як їх читає mysql2 (JSON або рядок), MSSQL — ті самі `encrypt`/`trustServerCertificate`, що й `openDatabase`, Oracle — `connectString host:port/service`, MariaDB — `type: 'mariadb'` на mysql2, SQLite — `better-sqlite3` (тип `sqlite` прибрано в 1.x, драйвера node:sqlite немає; `autoInclude` прихованої `better-sqlite3` з `ifSelected [sqlite]`); класи міграцій перелічено в `migrations` (без glob-завантажувача, крихкого з ESM на Windows), облік — `typeorm_migrations` (замість загальної `migrations`, як `umzug_migrations`); `typeorm migration:create` пише імпорт значень, тож README теки просить `import type` — ціна помилки: міграції TypeORM не блокують — запускати один раз.
+- ✅ **Рішення R-T114:** комбінації `ts-db-orms-single` (npm, Node 24, pino: PostgreSQL, MySQL, SQLite, Drizzle, TypeORM) і `ts-yarn-db-orms-multi` (Yarn, `multi`, Node 22: MariaDB, SQL Server, Oracle, SQLite, Drizzle, TypeORM — Oracle лише через TypeORM), `ts-db-no-examples-single` отримує Drizzle і TypeORM; `catalogVersion` TypeScript — `2026.12.9`, запис журналу (джерело «plan 7d3») з `changes`, обчисленими автоматично (2 опції) — ціна помилки: немає.
+- 🔵 Ревʼю фахового субагента: три знахідки, усі виправлено з тестами генератора. (1, середня) `typeOrmOptions` губив query-параметри URL — PostgreSQL тепер отримує весь `url` (TypeORM 1.1.4 передає його в `connectionString` node-postgres, тож `sslmode` працює), MySQL і MariaDB передають усі параметри в `extra` так, як їх читає mysql2, текст R-T113 виправлено. (2, низька) Drizzle на SQLite потребує Node.js 22.16 (`setReturnArrays`), а не 22.13 — додано `warnWith node-22`. (3, низька) без прикладів конфіги drizzle-kit указували на відсутні файли схем — тепер схема кожного діалекту генерується завжди (без прикладів — порожній модуль з підказкою).
+- 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`): 256 комбінацій згенеровано з `80ac979` (план 7d2) і з гілки — усі 220 Java побайтово ідентичні, 7 комбінацій `ts-*` з БД відрізняються лише очікувано (`usersSuite.ts`, README, нові ORM у no-examples), 2 нові; harness з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` — 36/36 комбінацій `ts-*` PASS, з них `ts-db-orms-single` 11/31/22, `ts-yarn-db-orms-multi` 14/37/29 тестів smoke/full/docker, `ts-db-no-examples-single` 0 (typecheck, lint, format:check — PASS); у згенерованих проєктах команди README `drizzle-kit generate` (npm на Node 24 і Yarn `multi` на Node 22) відповідають «No schema changes», нова міграція drizzle-kit не ламає `format:check`, `typeorm migration:create` створює файл у теці міграцій; better-sqlite3 під Yarn 4 вантажиться (TypeORM на SQLite).
+
 **Повторна перевірка (2026-12-14, план 7g: паритет TypeScript — раннери Vitest і Jest, рушії WebdriverIO, Selenium і Stagehand)**
 
 План — `docs/superpowers/plans/2026-12-14-plan-7g-ts-web-engines.md`, дослідження —
@@ -1104,6 +1120,11 @@
   Node 26, WebdriverIO і Stagehand — `@ai` під Vitest), `ts-selenium-playwright-test-single` (npm),
   `ts-stagehand-single` (Playwright Test), `ts-runners-no-examples-single` (0/0/0) — ціна помилки: Jest з Yarn,
   Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє.
+- ✅ **Рішення R-T311:** після злиття плану 7d3 специфікації Drizzle і TypeORM імпортують `test` і `expect` з
+  `src/fixtures.ts`, як решта прикладів, тож ORM працюють і з Vitest, і з Jest; у Jest `users.ts` Drizzle розгортає
+  помилку драйвера за формою (`isErrorLike`), бо помилка `node:sqlite` створюється поза контекстом VM Jest і не проходить
+  `instanceof Error` (тест генератора; пробні проєкти SQLite з Drizzle і TypeORM — Vitest 23/23, Jest 23/23) — ціна
+  помилки: без цього тест дубліката імені під Jest падав із «Failed query».
 - 🔵 Рев'ю фахового субагента знайшло шість вад, усі виправлено до коміту: (1) у Vitest вкладений `describe`
   реєструвався під неправильним батьком, бо Vitest збирає його вже після повернення тіла батька, — тепер батько
   береться до виклику; (2) `BROWSER` зі шляхом чи командою давав незрозумілу помилку — тепер такі значення
@@ -1478,19 +1499,30 @@
 
 ## Відкладені відомі обмеження (план 7d)
 
-- **ORM, конструктори запитів і міграції — у плані 7d2** (зроблено для конструкторів запитів і міграцій: план 7d2, R-T98…R-T106; ORM — плани 7d3 і 7d4) (Drizzle, Prisma, Kysely, Knex, TypeORM; міграції): цей етап дає лише драйвери й інтерфейс `sql`.
+- **ORM, конструктори запитів і міграції — у плані 7d2** (зроблено для конструкторів запитів і міграцій: план 7d2, R-T98…R-T106; ORM Drizzle і TypeORM — план 7d3, R-T107…R-T114; Prisma — план 7d4) (Drizzle, Prisma, Kysely, Knex, TypeORM; міграції): цей етап дає лише драйвери й інтерфейс `sql`.
 - **SQL-адаптери не мають транзакцій і пулів з налаштуваннями:** `SqlDatabase` — лише `query` і `close`; транзакції — через API самого драйвера.
 - **Контейнерні тести SQL Server — лише на x86-64:** образ `mssql/server` не має збірки ARM64 (на Apple Silicon — через емуляцію, повільно).
 - **macOS не перевірявся;** Node.js 22 перевірено лише з SQLite (комбінація `ts-node22-sqlite-single`), контейнери — на Node.js 24 і 26.
 
 ## Відкладені відомі обмеження (план 7d2)
 
-- **ORM — у планах 7d3 (Drizzle, TypeORM з EntitySchema) і 7d4 (Prisma):** цей етап дає конструктори запитів (Knex, Kysely) і міграції (Umzug, node-pg-migrate).
+- **ORM — у планах 7d3 (Drizzle, TypeORM з EntitySchema) і 7d4 (Prisma):** цей етап дає конструктори запитів (Knex, Kysely) і міграції (Umzug, node-pg-migrate). (Drizzle і TypeORM — зроблено в плані 7d3, R-T107…R-T114.)
 - **Kysely не підтримує Oracle** (R-T100): з Oracle — Knex або шар `sql`.
 - **node-pg-migrate мігрує лише PostgreSQL;** інші обрані БД отримують таблицю з `createUsersTable`, для кількох БД — Umzug.
 - **Umzug не блокує міграції:** паралельні воркери, що мігрують одну БД, можуть застосувати файл двічі — запускати міграції один раз.
 - **better-sqlite3 — нативний модуль з готовими бінарними файлами** (Windows, Linux, macOS, x64/ARM64): на інших платформах Knex і Kysely з SQLite не запрацюють (збирання з `binding.gyp` заблоковано).
-- **Yarn з Knex або Kysely і SQLite не перевірявся в гарнесі** (npm — Knex, pnpm — Knex і Kysely).
+- ~~**Yarn з Knex або Kysely і SQLite не перевірявся в гарнесі** (npm — Knex, pnpm — Knex і Kysely).~~ — better-sqlite3 під Yarn 4 перевірено в плані 7d3 (`ts-yarn-db-orms-multi`, TypeORM на SQLite); Knex і Kysely з Yarn — той самий пакет і той самий `blockedScripts`.
+
+## Відкладені відомі обмеження (план 7d3)
+
+- **Prisma — у плані 7d4:** цей етап дає Drizzle ORM і TypeORM.
+- **Drizzle не підтримує Oracle** (R-T109): з Oracle — TypeORM, Knex або шар `sql`.
+- **Drizzle — кандидат у реліз 1.0.0-rc.6** (R-T108): API може змінитися до 1.0 GA; оновлення — разом із перегенерацією прикладових міграцій.
+- **Drizzle на SQLite потребує Node.js 22.16+:** драйвер node:sqlite Drizzle викликає `StatementSync.setReturnArrays`; з Node 22 майстер попереджає (`warnWith node-22`), `.nvmrc` і CI беруть найновіший 22.x.
+- **Декоратори TypeORM не підтримуються** (R-T112): сутності — лише `EntitySchema`; проєкти з декораторами потребують кроку збирання, якого згенерований проєкт не має.
+- **Мігратори Drizzle і TypeORM не блокують:** паралельні воркери, що мігрують одну БД, можуть конфліктувати — запускати міграції один раз (globalSetup або `beforeAll`).
+- **Прикладові міграції Drizzle — лише з прикладами:** без них тек `migrations/<dialect>` немає, і `migrateDrizzle` нічого не робить, доки `drizzle-kit generate` не створить першу міграцію.
+- **TypeORM на MongoDB не генерується.**
 
 ## Відкладені відомі обмеження (план 7g)
 

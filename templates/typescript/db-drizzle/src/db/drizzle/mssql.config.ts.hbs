@@ -1,0 +1,11 @@
+{{#if has.mssql}}
+import { defineConfig } from 'drizzle-kit';
+
+// drizzle-kit on SQL Server, from the project root (see migrations/README.md):
+// {{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/mssql.config.ts"}} --name <what_changed>
+export default defineConfig({
+  dialect: 'mssql',
+  schema: '{{pathOf "src/db/drizzle/schema/mssql.ts"}}',
+  out: '{{pathOf "src/db/drizzle/migrations/mssql"}}',
+});
+{{/if}}

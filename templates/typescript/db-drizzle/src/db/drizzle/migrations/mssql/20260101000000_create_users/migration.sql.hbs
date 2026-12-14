@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+{{#if has.mssql}}
+CREATE TABLE [users] (
+	[id] int,
+	[username] varchar(50) NOT NULL,
+	[display_name] varchar(100) NOT NULL,
+	CONSTRAINT [users_pkey] PRIMARY KEY([id]),
+	CONSTRAINT [users_username_key] UNIQUE([username])
+);
+{{/if}}
+{{/if}}
