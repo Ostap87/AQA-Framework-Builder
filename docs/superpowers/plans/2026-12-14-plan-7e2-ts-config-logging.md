@@ -52,6 +52,6 @@ switch on `has.logging` instead of `has.pino`. Decisions R-T128 … R-T133 in `d
       `test`, `test:smoke`; the lookup order and the validation errors probed by hand.
 - [x] Combos: new `ts-winston-node-config-single` and `ts-yarn-convict-winston-multi`; convict and envalid added to
       `ts-no-examples-single`.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity, the new and changed `ts-*` combos with
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity, the new and changed `ts-*` combos with
       `HARNESS_REQUIRE_ALL=1`; app build and e2e.
 - [x] Expert subagent review; findings fixed.
