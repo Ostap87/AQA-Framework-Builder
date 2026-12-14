@@ -51,6 +51,6 @@ module and `testdata/` stays at the root. Decisions R-T122 … R-T127 in `docs/d
 - [x] Generated projects: npm single, Yarn 4 `multi` on Node.js 22, pnpm single with Excel only, single without
       examples: install, typecheck, lint, `format:check`, `test`, `test:smoke`.
 - [x] Combos: new `ts-data-files-single` and `ts-yarn-data-files-multi`; the new options added to `ts-no-examples-single`.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity, the new and changed `ts-*` combos with
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity, the new and changed `ts-*` combos with
       `HARNESS_REQUIRE_ALL=1`; app build and e2e.
 - [x] Expert subagent review; findings fixed.
