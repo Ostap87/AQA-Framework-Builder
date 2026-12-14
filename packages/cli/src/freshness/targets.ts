@@ -1,4 +1,5 @@
 import type { Option } from '@fb/engine';
+import { PACKAGE_MANAGER_PACKAGES } from './npm.ts';
 
 /** One option file of the catalog: its path relative to the catalog folder (`/` separators), text and parsed value. */
 export interface CatalogFile {
@@ -13,7 +14,9 @@ export interface CatalogFile {
  *   marker `<id>:<id>.gradle.plugin` of the Gradle Plugin Portal);
  * - `variant`: a variant's `version` that its artifacts without an own version inherit (`coordinates` lists them);
  * - `display`: a variant's `version` that no artifact inherits (every artifact `bomManaged` or explicit): it only
- *   mirrors another version and follows the group it is linked to.
+ *   mirrors another version and follows the group it is linked to;
+ * - `package` (plan 7i2): an npm package's `version`, or the version of a variant's `packageManager` (`pnpm@<v>`,
+ *   whose `prefix` the scalar keeps), checked on the npm registry (`registry: 'npm'`).
  */
 export interface Target {
   id: string;
@@ -22,10 +25,16 @@ export interface Target {
   variantIndex: number;
   variantLabel: string;
   artifactIndex?: number;
-  kind: 'artifact' | 'variant' | 'display';
+  kind: 'artifact' | 'variant' | 'display' | 'package';
   version: string;
-  /** `groupId:artifactId` the version applies to (none for a display target). */
+  /** `groupId:artifactId` the version applies to (none for a display target); the npm package name of a package. */
   coordinates: string[];
+  /** `npm` for a package target (plan 7i2); absent: Maven Central or the Gradle Plugin Portal. */
+  registry?: 'npm';
+  /** Text before the version in the scalar (`pnpm@` of a `packageManager`); absent: the scalar is the version. */
+  prefix?: string;
+  /** Display target of a variant with packages (plan 7i2): the package targets of the variant with its version. */
+  samePackageIds?: string[];
   /** Every artifact behind the target is a `managedOnly` pin. */
   pin: boolean;
   hold?: string;
@@ -50,6 +59,8 @@ export interface Group {
   /** Distinct `versionLine` values of the members, sorted. */
   lines: string[];
   pinOnly: boolean;
+  /** `npm` when the members are npm packages (plan 7i2). */
+  registry?: 'npm';
 }
 
 /** A variant version with nothing to check: no artifacts, or a display version that mirrors no catalog version. */
@@ -114,7 +125,52 @@ export function collectTargets(files: CatalogFile[]): { targets: Target[]; unche
         ...(variant.versionLine === undefined ? {} : { line: variant.versionLine }),
       };
       const path = ['versions', vi, 'version'];
-      if (inheriting.length > 0) {
+      // npm packages (plan 7i2): the registry follows the data — `packages` and `packageManager` are npm, `artifacts` Maven.
+      const packageTargets: Target[] = [];
+      (variant.packages ?? []).forEach((p, pi) => {
+        packageTargets.push({
+          ...base,
+          id: `${variantId}.package${pi}`,
+          kind: 'package',
+          registry: 'npm',
+          version: p.version,
+          coordinates: [p.name],
+          pin: false,
+          bomGroupIds: [],
+          path: ['versions', vi, 'packages', pi, 'version'],
+        });
+      });
+      const manager = variant.packageManager === undefined ? null : /^([a-z]+)@(.+)$/.exec(variant.packageManager);
+      const managerPackage = manager === null ? undefined : PACKAGE_MANAGER_PACKAGES[manager[1]!];
+      if (manager !== null && managerPackage !== undefined) {
+        packageTargets.push({
+          ...base,
+          id: `${variantId}.packageManager`,
+          kind: 'package',
+          registry: 'npm',
+          version: manager[2]!,
+          coordinates: [managerPackage],
+          prefix: `${manager[1]!}@`,
+          pin: false,
+          bomGroupIds: [],
+          path: ['versions', vi, 'packageManager'],
+        });
+      }
+      targets.push(...packageTargets);
+      if (artifacts.length === 0 && packageTargets.length > 0) {
+        targets.push({
+          ...base,
+          ...hold,
+          id: variantId,
+          kind: 'display',
+          version: variant.version,
+          coordinates: [],
+          pin: false,
+          samePackageIds: packageTargets.filter((t) => t.version === variant.version).map((t) => t.id),
+          bomGroupIds: [],
+          path,
+        });
+      } else if (inheriting.length > 0) {
         targets.push({
           ...base,
           ...hold,
@@ -189,6 +245,12 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
   }
   for (const t of targets) {
     if (t.kind !== 'display') continue;
+    if (t.samePackageIds !== undefined) {
+      for (const id of t.samePackageIds) union(id, t.id);
+      if (t.samePackageIds.length > 0) linked.add(t.id);
+      else unchecked.push({ optionId: t.optionId, variantLabel: t.variantLabel, version: t.version, reason: 'unlinked-display' });
+      continue;
+    }
     if (t.sameVariantArtifactId !== undefined) {
       union(t.sameVariantArtifactId, t.id);
       linked.add(t.id);
@@ -223,6 +285,7 @@ export function groupTargets(targets: Target[]): { groups: Group[]; unchecked: U
       holds: [...new Set(members.flatMap((m) => (m.hold === undefined ? [] : [m.hold])))].sort(),
       lines: [...new Set(members.flatMap((m) => (m.line === undefined ? [] : [m.line])))].sort(),
       pinOnly: versioned.every((m) => m.pin),
+      ...(versioned.some((m) => m.registry === 'npm') ? { registry: 'npm' as const } : {}),
     };
   });
   groups.sort((a, b) => text(a.coordinates[0] ?? '', b.coordinates[0] ?? '') || text(a.version, b.version));

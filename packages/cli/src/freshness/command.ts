@@ -1,5 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { validateCatalog } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
@@ -7,19 +7,24 @@ import { addEntry, CHANGELOG_MD, CHANGELOG_YAML, writeChangelogFiles } from '../
 import type { EntryInput } from '../changelog/files.ts';
 import { loadCatalogFromDir, loadOptionFiles, loadSchemas } from '../fs-catalog.ts';
 import { UsageError } from '../usage-error.ts';
-import { applyReport, nextCatalogVersion, plannedEdits, reviewNotes, setCatalogVersion } from './apply.ts';
+import { applyReport, nextCatalogVersion, plannedEdits, reviewNotes, setCatalogVersion, templateNotes } from './apply.ts';
+import type { TemplateFile } from './apply.ts';
 import { checkFreshness } from './check.ts';
 import type { FreshnessReport } from './check.ts';
 import { generatorPins } from './generator-pins.ts';
 import { httpMavenClient } from './maven.ts';
 import type { MavenClient } from './maven.ts';
+import { httpNpmClient } from './npm.ts';
+import type { NpmClient } from './npm.ts';
 import { renderMarkdown, summaryCounts } from './report.ts';
 import type { FullReport } from './report.ts';
 
 export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] [--today YYYY-MM-DD] [--min-age-days <n>] [--json <file>] [--markdown <file>]
 
   Checks every catalog version against Maven Central (plan 4, C2), and the Gradle plugin versions against the Gradle
-  Plugin Portal (plan 6b), and reports newer releases on the same line.
+  Plugin Portal (plan 6b), and reports newer releases on the same line. npm packages and package managers of a catalog
+  (packages, packageManager; plan 7i2) are checked against the npm registry, with engines.node kept for the catalog's
+  Node.js majors.
   --apply         write the bumps into the catalog (option YAML versions, verifiedAt, catalogVersion, changelog entry)
   --catalog       catalog directory (default: catalog/java in the repository)
   --today         the run date (default: today, UTC)
@@ -30,6 +35,13 @@ export const FRESHNESS_USAGE = `Usage: fb freshness [--apply] [--catalog <dir>] 
 
 /** The changelog entry of a freshness release (R-C6): one note per applied bump. */
 export function freshnessEntry(checked: FreshnessReport, today: string): EntryInput {
+  const registries = checked.registries;
+  const from =
+    registries === undefined
+      ? { en: 'Maven Central', uk: 'Maven Central' }
+      : registries.includes('maven')
+        ? { en: 'Maven Central and the npm registry', uk: 'Maven Central і реєстру npm' }
+        : { en: 'the npm registry', uk: 'реєстру npm' };
   const bumps = checked.groups.filter((g) => g.status === 'bump' && g.proposed !== undefined);
   const notes = bumps.map((g) => {
     const options = [...new Set(g.targets.map((t) => t.optionId))].sort().join(', ');
@@ -40,8 +52,8 @@ export function freshnessEntry(checked: FreshnessReport, today: string): EntryIn
     date: today,
     source: 'freshness bot',
     summary: {
-      en: `Freshness bot: ${bumps.length} version bump(s) from Maven Central.`,
-      uk: `Бот свіжості: оновлено версій із Maven Central: ${bumps.length}.`,
+      en: `Freshness bot: ${bumps.length} version bump(s) from ${from.en}.`,
+      uk: `Бот свіжості: оновлено версій із ${from.uk}: ${bumps.length}.`,
     },
     notes,
   };
@@ -50,6 +62,13 @@ export function freshnessEntry(checked: FreshnessReport, today: string): EntryIn
 export interface FreshnessDeps {
   defaultCatalogDir: string;
   client?: MavenClient;
+  /** The npm registry (plan 7i2); default: registry.npmjs.org. */
+  npm?: NpmClient;
+  /**
+   * The repository's `templates` folder (plan 7i2): `<templatesRoot>/<catalog language>` is searched for mentions of
+   * bumped npm versions (review notes). Absent: no search.
+   */
+  templatesRoot?: string;
   /** The clock, read only when `--today` is missing. */
   now?: () => Date;
   stdout: (text: string) => void;
@@ -84,9 +103,17 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
   const catalogJson = await readFile(catalogJsonPath, 'utf8');
   const catalogVersion = (JSON.parse(catalogJson) as { catalogVersion: string }).catalogVersion;
 
-  const checked = await checkFreshness(files, deps.client ?? httpMavenClient(), { today, minAgeDays, generatorPins: generatorPins() });
+  // The generator constants are Maven plugin versions: checked for a catalog with Maven artifacts only (plan 7i2).
+  const hasArtifacts = files.some((f) => (f.option.versions ?? []).some((v) => (v.artifacts ?? []).length > 0));
+  const checked = await checkFreshness(files, deps.client ?? httpMavenClient(), {
+    today,
+    minAgeDays,
+    generatorPins: hasArtifacts ? generatorPins() : [],
+    npm: deps.npm ?? httpNpmClient(),
+  });
   const changedOptions = [...plannedEdits(checked).keys()].sort();
   const catalog = await loadCatalogFromDir(dir);
+  const templates = checked.registries !== undefined && deps.templatesRoot !== undefined ? await templateFiles(deps.templatesRoot, catalog.language) : [];
   const changelogFiles = catalog.changelog === undefined ? [] : [CHANGELOG_YAML, CHANGELOG_MD];
   const report: FullReport = {
     ...checked,
@@ -94,7 +121,7 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     ...(changedOptions.length === 0 ? {} : { nextCatalogVersion: nextCatalogVersion(catalogVersion) }),
     applied: false,
     changedFiles: changedOptions.length === 0 ? [] : ['catalog.json', ...changedOptions, ...changelogFiles],
-    reviewNotes: reviewNotes(files, checked),
+    reviewNotes: checked.registries === undefined ? reviewNotes(files, checked) : [...reviewNotes(files, checked), ...templateNotes(templates, checked)],
   };
 
   if (values.apply && report.nextCatalogVersion !== undefined) {
@@ -121,8 +148,26 @@ export async function freshnessCommand(argv: string[], deps: FreshnessDeps): Pro
     const counts = summaryCounts(report);
     deps.stdout(
       `freshness ${today}: ${counts.bump} bump(s)${report.applied ? ' applied' : ''}, ${counts.pin} pin(s), ${counts.held} held, ` +
-        `${counts.heldBack} held back, ${counts.error} error(s), ${counts.newLine} new line(s)\n`,
+        `${counts.heldBack} held back, ${report.registries === undefined ? '' : `${counts.engines} held for engines, `}${counts.error} error(s), ${counts.newLine} new line(s)\n`,
     );
   }
   return 0;
+}
+
+/** Every text file below `<root>/<language>` (plan 7i2), with its path relative to the parent of `root`; none when missing. */
+async function templateFiles(root: string, language: string): Promise<TemplateFile[]> {
+  const base = join(root, language);
+  let entries;
+  try {
+    entries = await readdir(base, { recursive: true, withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const files: TemplateFile[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || /\.(png|jpe?g|gif|ico|jar|zip)$/i.test(entry.name)) continue;
+    const full = join(entry.parentPath, entry.name);
+    files.push({ path: relative(join(root, '..'), full).split(sep).join('/'), text: await readFile(full, 'utf8') });
+  }
+  return files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
