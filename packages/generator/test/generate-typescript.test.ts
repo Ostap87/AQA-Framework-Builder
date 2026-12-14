@@ -1244,6 +1244,135 @@ describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
     expect(multi.has('framework/framework-core/tests/data/userMother.spec.ts')).toBe(true);
   });
 });
+
+describe('hardware and QAT (plan 7f1b)', () => {
+  const ALL = ['modbus-serial', 'mqtt', 'node-opcua', 'net-snmp', 'scpi-socket', 'serialport'];
+  const hardware = { hardware: ALL };
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ hardware: ids, ...extra }, project)), TEMPLATES, META);
+  const QAT = ['src/hardware/qat/device.ts', 'src/hardware/qat/evidence.ts', 'src/hardware/qat/limits.ts', 'src/hardware/qat/testRecord.ts'];
+  const OWN: Record<string, string[]> = {
+    'modbus-serial': ['src/hardware/modbus/modbusDevice.ts', 'src/hardware/modbus/modbusSimulator.ts'],
+    mqtt: ['src/hardware/mqtt/mqttDevice.ts', 'src/hardware/mqtt/mqttSimulator.ts'],
+    'node-opcua': ['src/hardware/opcua/opcUaDevice.ts', 'src/hardware/opcua/opcUaSimulator.ts'],
+    'net-snmp': ['src/hardware/snmp/snmpDevice.ts', 'src/hardware/snmp/snmpSimulator.ts'],
+    'scpi-socket': ['src/hardware/scpi/scpiInstrument.ts', 'src/hardware/scpi/scpiSimulator.ts'],
+    serialport: ['src/hardware/serial/serialDevice.ts', 'src/hardware/serial/serialSimulator.ts'],
+  };
+  const SPEC: Record<string, string> = {
+    'modbus-serial': 'tests/hardware/modbus.spec.ts',
+    mqtt: 'tests/hardware/mqtt.spec.ts',
+    'node-opcua': 'tests/hardware/opcua.spec.ts',
+    'net-snmp': 'tests/hardware/snmp.spec.ts',
+    'scpi-socket': 'tests/hardware/scpi.spec.ts',
+    serialport: 'tests/hardware/serial.spec.ts',
+  };
+  const hardwarePaths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('hardware')).sort();
+
+  it('the hardware step comes after the databases, optional and multi-select, with the protocols and instruments groups', () => {
+    const ids = catalog.steps.map((s) => s.id);
+    expect(ids.indexOf('hardware')).toBe(ids.indexOf('db') + 1);
+    const step = catalog.steps.find((s) => s.id === 'hardware')!;
+    expect(step.select).toBe('multi');
+    expect(step.required).toBe(false);
+    expect(step.groups?.map((g) => g.id)).toEqual(['protocols', 'instruments']);
+    const options = catalog.options.filter((o) => o.step === 'hardware');
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['modbus-serial', 'protocols'],
+      ['mqtt', 'protocols'],
+      ['net-snmp', 'protocols'],
+      ['node-opcua', 'protocols'],
+      ['scpi-socket', 'instruments'],
+      ['serialport', 'instruments'],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['hardware'] ?? []).toEqual([]);
+  });
+
+  it('pins the libraries; the SCPI socket adds no package; the broker of the MQTT simulator is a dependency', () => {
+    const manifest = pkg(withChoices(hardware));
+    expect(manifest['dependencies']).toMatchObject({
+      aedes: '2.1.0',
+      'modbus-serial': '8.0.25',
+      mqtt: '5.17.0',
+      'net-snmp': '3.29.3',
+      'node-opcua': '2.193.0',
+      serialport: '13.0.0',
+    });
+    expect(manifest['devDependencies']).toMatchObject({ '@types/net-snmp': '3.23.0' });
+    expect(pkg(withChoices({ hardware: ['scpi-socket'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('serialport and modbus-serial never run the install script of the native serial binding (npm and pnpm)', () => {
+    for (const id of ['serialport', 'modbus-serial']) {
+      expect(pkg(withChoices({ hardware: [id] }))['allowScripts'], id).toEqual({ '@serialport/bindings-cpp': false });
+    }
+    const pnpm = generate(resolveTs(withChoices({ hardware: ['serialport'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("allowBuilds:\n  '@serialport/bindings-cpp': false\n");
+    for (const id of ['mqtt', 'node-opcua', 'net-snmp', 'scpi-socket']) expect(pkg(withChoices({ hardware: [id] })), id).not.toHaveProperty('allowScripts');
+  });
+
+  it('MQTT and OPC UA warn on Node.js 22 (their packages need a newer 22.x)', () => {
+    const on22 = evaluate(catalog, withChoices({ ...hardware, build: ['node-22'] }));
+    for (const id of ['mqtt', 'node-opcua']) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      expect(state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [], id).toEqual([expect.stringContaining('22.')]);
+    }
+    const on24 = evaluate(catalog, withChoices(hardware));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the devices and simulators always and the specs only with the examples', () => {
+    const own = Object.values(OWN).flat();
+    expect(hardwarePaths(tree(ALL))).toEqual([...QAT, ...own, 'tests/hardware/qatCore.spec.ts', ...Object.values(SPEC)].sort());
+    const bare = hardwarePaths(tree(ALL, { includeExamples: false }));
+    expect(bare).toEqual([...QAT, ...own].sort());
+  });
+
+  it('each option writes the QAT core and only its own files', () => {
+    for (const id of ALL) {
+      expect(hardwarePaths(tree([id])), id).toEqual([...QAT, ...OWN[id]!, 'tests/hardware/qatCore.spec.ts', SPEC[id]!].sort());
+    }
+    expect(hardwarePaths(tree([]))).toEqual([]);
+  });
+
+  it('the specs take test and expect from the fixtures with pino, from Playwright Test without', () => {
+    const logged = tree(['mqtt'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/hardware/mqtt.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(['mqtt']);
+    expect(text(plain, 'tests/hardware/mqtt.spec.ts')).toContain("import { expect, test } from '@playwright/test';");
+    expect(text(plain, 'tests/hardware/mqtt.spec.ts')).toContain("import { finishAndAssert } from '../../src/hardware/qat/evidence.ts';");
+    expect(text(plain, 'src/hardware/qat/evidence.ts')).toContain("test.info().attach(`QAT record ${record.procedure}`");
+  });
+
+  it('multi-module: the devices in the hardware module, the specs in its test module', () => {
+    const files = generate(resolveTs({ ...withChoices(hardware), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...files.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        ...[...QAT, ...Object.values(OWN).flat()].map((p) => `framework/framework-hardware/${p}`),
+        ...['qatCore', 'modbus', 'mqtt', 'opcua', 'scpi', 'serial', 'snmp'].map((n) => `tests/hardware-tests/${n}.spec.ts`),
+      ]),
+    );
+    expect(text(files, 'tests/hardware-tests/modbus.spec.ts')).toContain(
+      "from '@ts-defaults-node24-single/framework-hardware/hardware/modbus/modbusDevice.ts';",
+    );
+  });
+
+  it('the README describes the QAT core, the bench and each library; the module table lists the hardware modules', () => {
+    const readme = text(tree(ALL), 'README.md');
+    expect(readme).toContain('## Hardware and QAT');
+    for (const name of ['**Modbus TCP**', '**MQTT**', '**OPC UA**', '**SNMP**', '**SCPI**', '**Serial port**']) expect(readme).toContain(name);
+    for (const variable of ['QAT_STATION', 'QAT_OPERATOR', 'QAT_RECORDS_DIR']) expect(readme).toContain(variable);
+    expect(readme).toContain('`src/hardware/`');
+    expect(text(tree(['scpi-socket']), 'README.md')).not.toContain('**Modbus TCP**');
+    expect(text(tree([]), 'README.md')).not.toContain('## Hardware and QAT');
+    const multiReadme = text(generate(resolveTs({ ...withChoices(hardware), structure: 'multi' }), TEMPLATES, META), 'README.md');
+    expect(multiReadme).toContain('| `framework/framework-hardware/` | `@ts-defaults-node24-single/framework-hardware` | devices, simulators and the QAT core (`src/hardware/`) |');
+    expect(multiReadme).toContain('| `tests/hardware-tests/` | `@ts-defaults-node24-single/hardware-tests` | hardware and QAT specs |');
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

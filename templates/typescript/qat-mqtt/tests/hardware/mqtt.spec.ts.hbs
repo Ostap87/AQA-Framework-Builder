@@ -1,0 +1,45 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "MqttDevice" "src/hardware/mqtt/mqttDevice.ts"}}
+{{fitImport "MqttSimulator" "src/hardware/mqtt/mqttSimulator.ts"}}
+{{fitImport "Limits" "src/hardware/qat/limits.ts"}}
+{{fitImport "TestRecord" "src/hardware/qat/testRecord.ts"}}
+{{fitImport "finishAndAssert" "src/hardware/qat/evidence.ts"}}
+
+// Telemetry and a command over MQTT, against an in-process broker (Aedes). On the bench, point both clients at the
+// broker of the test network; the procedure stays the same.
+test.describe('MQTT procedure against the simulator', () => {
+  test('receives telemetry and sends a command', { tag: '@smoke' }, async () => {
+    const broker = await MqttSimulator.start();
+    const station = new MqttDevice(broker.url, 'qat-station');
+    const dut = new MqttDevice(broker.url, 'dut-1');
+    try {
+      await station.open();
+      await dut.open();
+      await station.subscribe('devices/+/telemetry');
+      await dut.subscribe('devices/dut-1/command');
+      const record = TestRecord.start('mqtt-telemetry-check', await dut.identify());
+
+      await dut.publish('devices/dut-1/telemetry', '12.01');
+      const telemetry = await station.receive();
+      record.check('telemetry received', telemetry?.topic === 'devices/dut-1/telemetry');
+      record.measure('reported voltage', Number(telemetry?.payload), Limits.between(11.4, 12.6, 'V'));
+
+      await station.publish('devices/dut-1/command', 'OUTPUT ON');
+      const command = await dut.receive();
+      record.check('command delivered', command?.payload === 'OUTPUT ON');
+
+      await finishAndAssert(record);
+      expect(record.measurements).toHaveLength(3);
+    } finally {
+      await dut.close();
+      await station.close();
+      await broker.close();
+    }
+  });
+});
+{{/if}}

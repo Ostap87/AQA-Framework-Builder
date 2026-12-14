@@ -1,0 +1,63 @@
+id: node-opcua
+step: hardware
+group: protocols
+name: OPC UA (node-opcua)
+summary:
+  en: >-
+    node-opcua 2.193.0 as the OPC UA client of PLCs, SCADA and machine controllers, plus a generated in-process OPC UA
+    server (simulator) with device variables, so the QAT smoke tests read and write nodes without a machine.
+  uk: >-
+    node-opcua 2.193.0 як OPC UA-клієнт ПЛК, SCADA та контролерів верстатів, а також згенерований OPC UA-сервер у
+    процесі тестів (симулятор) зі змінними пристрою, тож smoke-тести QAT читають і записують вузли без верстата.
+details:
+  en: >-
+    Why chosen: OPC UA is the standard information model and protocol of industrial automation (Industry 4.0), and
+    node-opcua is its complete client and server stack for Node.js (MIT, types included). What is generated:
+    OpcUaDevice (connect without security to an endpoint, find the namespace of the device by its URI, read and write
+    Double variables by name), OpcUaSimulator (an OPCUAServer on 127.0.0.1 and a free port with Double variables under
+    urn:qat:simulator:device) and, with the examples, a smoke procedure that sets a value and measures it with limits
+    into a JSON test record (the shared QAT core). On its first run node-opcua creates a self-signed certificate (PKI
+    folder) in the user's configuration directory, which takes a few seconds. When not: the server allows only signed
+    and encrypted sessions (extend OpcUaDevice with a security mode and certificates), or the plant uses a vendor
+    protocol through a gateway.
+  uk: >-
+    Чому обирають: OPC UA — стандартна інформаційна модель і протокол промислової автоматизації (Industry 4.0), а
+    node-opcua — повний стек клієнта й сервера для Node.js (MIT, типи вбудовані). Що генерується: OpcUaDevice
+    (підключення без захисту до кінцевої точки, пошук простору імен пристрою за URI, читання й запис змінних Double за
+    назвою), OpcUaSimulator (OPCUAServer на 127.0.0.1 і вільному порту зі змінними Double у
+    urn:qat:simulator:device) і, з прикладами, smoke-процедура, що задає значення й вимірює його з межами в JSON-запис
+    тесту (спільне ядро QAT). Під час першого запуску node-opcua створює самопідписаний сертифікат (тека PKI) у
+    каталозі конфігурації користувача, на що йде кілька секунд. Коли не підходить: сервер дозволяє лише підписані й
+    зашифровані сесії (розширте OpcUaDevice режимом захисту й сертифікатами) або виробництво працює з протоколом
+    виробника через шлюз.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        node-opcua 2.193.0 needs Node.js 22.13 or later (.nvmrc and CI take the latest 22.x); on an earlier 22.x npm
+        warns about the engine.
+      uk: >-
+        node-opcua 2.193.0 потребує Node.js 22.13 або новішого (.nvmrc і CI беруть найновіший 22.x); на ранішому 22.x
+        npm попереджає про рушій.
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 2.193.0
+    artifacts: []
+    packages:
+      - name: node-opcua
+        version: 2.193.0
+templates: [qat-core, qat-opcua]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/node-opcua
+  - https://github.com/node-opcua/node-opcua
+docsUrl: https://node-opcua.github.io/
+githubRepo: node-opcua/node-opcua

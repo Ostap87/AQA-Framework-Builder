@@ -146,7 +146,7 @@ Every module is a workspace package with its own `package.json`:
 | Module | Package | Contents | Depends on |
 | --- | --- | --- | --- |
 {{#each layout.workspaces}}
-| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}}{{#if (eq kind "hardware")}}devices, simulators and the QAT core (`src/hardware/`){{/if}}{{#if (eq kind "tests-hardware")}}hardware and QAT specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
 {{/each}}
 
 A framework module exports its `src/` folder, so a module imports another one by package name and the path under
@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -230,6 +230,9 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.db}}
 - `{{pathOf "src/db/"}}`: the database clients{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/db/"}}`{{/if}}
+{{/if}}
+{{#if has.hardware}}
+- `{{pathOf "src/hardware/"}}`: the QAT core, the device clients and their simulators{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/hardware/"}}`{{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
@@ -686,6 +689,55 @@ run the tests.
 - The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
   127.0.0.1, so the protocol specs need no network and run in parallel.
 {{/if}}
+{{/if}}
+
+{{/if}}
+{{#if has.hardware}}
+## Hardware and QAT
+
+The hardware module tests devices the way a quality acceptance test (QAT) station does: a procedure talks to the device
+under test (DUT), measures values against limits and keeps a record of every measurement as evidence. Everything lives in
+`{{pathOf "src/hardware/"}}`; each device client comes with a simulator, so the procedures run without hardware, in CI too.
+
+- **QAT core** (`{{pathOf "src/hardware/qat/"}}`): `Limits.between(11.4, 12.6, 'V').withMarginal(0.1)` (or `Limits.around`)
+  judges a value as PASS, MARGINAL (inside the limits, but within the marginal band of one) or FAIL. A `TestRecord`
+  (`TestRecord.start(procedure, dut)`) collects measurements (`measure`) and pass/fail checks (`check`) without stopping
+  at the first failure; `finishAndAssert(record)` writes the record as JSON, attaches it to the Playwright report and
+  then fails the test with every failed measurement. Every device implements `Device` (`open`, `identify`, `close`).
+- **Station and records**: a record names the station and the operator: `QAT_STATION` and `QAT_OPERATOR`, else the host
+  name and the user name. Records go to `QAT_RECORDS_DIR`, else `test-results/qat-records/`.
+{{#if has.modbusSerial}}
+- **Modbus TCP** (`{{pathOf "src/hardware/modbus/"}}`, modbus-serial): `ModbusDevice` reads and writes holding registers;
+  `ModbusSimulator` is a Modbus TCP server on a free local port.
+{{/if}}
+{{#if has.mqtt}}
+- **MQTT** (`{{pathOf "src/hardware/mqtt/"}}`, MQTT.js): `MqttDevice` publishes, subscribes and waits for the next message
+  (`receive`); `MqttSimulator` is an in-process broker (Aedes) on a free local port.
+{{/if}}
+{{#if has.nodeOpcua}}
+- **OPC UA** (`{{pathOf "src/hardware/opcua/"}}`, node-opcua): `OpcUaDevice` reads and writes variables by their node
+  identifier; `OpcUaSimulator` is an OPC UA server with the given variables. The first run creates a self-signed
+  certificate (a PKI folder in the user's profile), which takes a few seconds; the example allows two minutes.
+{{/if}}
+{{#if has.netSnmp}}
+- **SNMP** (`{{pathOf "src/hardware/snmp/"}}`, net-snmp): `SnmpDevice` reads values by OID (`get`, `getLong`, `getNext`) with
+  SNMPv2c; `SnmpSimulator` is an SNMP agent on a free local UDP port with the community `public`.
+{{/if}}
+{{#if has.scpiSocket}}
+- **SCPI** (`{{pathOf "src/hardware/scpi/"}}`, `node:net`, no package): `ScpiInstrument` sends commands and queries to a
+  LAN instrument over a raw socket (port 5025 on most instruments) and reads its error queue (`errors()`);
+  `ScpiSimulator` is a simulated power supply.
+{{/if}}
+{{#if has.serialport}}
+- **Serial port** (`{{pathOf "src/hardware/serial/"}}`, serialport): `SerialDevice` sends line-based commands to a firmware
+  console; `SerialSimulator` answers through serialport's in-memory mock port. On the bench, use
+  `SerialDevice.at('COM3', 115200)` (or `/dev/ttyUSB0`). serialport ships prebuilt native bindings, so the install runs no
+  build script.
+{{/if}}
+{{#if project.includeExamples}}
+
+Examples: the specs in `{{pathOf "tests/hardware/"}}`, one procedure per device against its simulator; to test a real
+device, point the device client at its address instead of the simulator's.
 {{/if}}
 
 {{/if}}

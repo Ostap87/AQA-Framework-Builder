@@ -1,0 +1,65 @@
+id: mqtt
+step: hardware
+group: protocols
+name: MQTT (MQTT.js)
+summary:
+  en: >-
+    MQTT.js 5.17.0 as the client of IoT devices and gateways, plus a generated in-process broker on Aedes 2.1.0, so the
+    QAT smoke tests publish commands and receive telemetry at QoS 1 without a device or a broker installation.
+  uk: >-
+    MQTT.js 5.17.0 як клієнт IoT-пристроїв і шлюзів, а також згенерований брокер у процесі тестів на Aedes 2.1.0, тож
+    smoke-тести QAT публікують команди й отримують телеметрію з QoS 1 без пристрою та без встановленого брокера.
+details:
+  en: >-
+    Why chosen: MQTT is the publish-subscribe protocol of IoT devices and gateways, MQTT.js is its client for Node.js
+    (MIT, types included) and Aedes is the MQTT broker written in Node.js (MIT), small enough to run inside the test
+    process. What is generated: MqttDevice (connect with MQTT 3.1.1, subscribe and publish at QoS 1, a queue of received
+    messages with a timeout so none is lost before the test awaits it), MqttSimulator (an Aedes broker on 127.0.0.1 and
+    a free port) and, with the examples, a smoke procedure in which a simulated device answers a command with telemetry
+    that is measured with limits into a JSON test record (the shared QAT core). Aedes is a dependency because the
+    simulator is framework code. When not: the devices talk to a managed broker with its own SDK (AWS IoT, Azure IoT
+    Hub), or MQTT 5 features such as shared subscriptions are under test (point MqttDevice at a real broker).
+  uk: >-
+    Чому обирають: MQTT — протокол публікації й підписки IoT-пристроїв і шлюзів, MQTT.js — його клієнт для Node.js
+    (MIT, типи вбудовані), а Aedes — MQTT-брокер на Node.js (MIT), достатньо малий, щоб працювати в процесі тестів. Що
+    генерується: MqttDevice (підключення за MQTT 3.1.1, підписка й публікація з QoS 1, черга отриманих повідомлень із
+    тайм-аутом, тож жодне не губиться до того, як тест на нього чекає), MqttSimulator (брокер Aedes на 127.0.0.1 і
+    вільному порту) і, з прикладами, smoke-процедура, у якій симульований пристрій відповідає на команду телеметрією,
+    що вимірюється з межами в JSON-запис тесту (спільне ядро QAT). Aedes — звичайна залежність, бо симулятор є кодом
+    фреймворку. Коли не підходить: пристрої працюють із керованим брокером зі своїм SDK (AWS IoT, Azure IoT Hub) або
+    тестуються можливості MQTT 5, як-от спільні підписки (спрямуйте MqttDevice на справжній брокер).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Aedes 2.1.0 needs Node.js 22.19 or later (.nvmrc and CI take the latest 22.x); on an earlier 22.x npm warns
+        about the engine and the broker may not start.
+      uk: >-
+        Aedes 2.1.0 потребує Node.js 22.19 або новішого (.nvmrc і CI беруть найновіший 22.x); на ранішому 22.x npm
+        попереджає про рушій, і брокер може не запуститися.
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 5.17.0
+    artifacts: []
+    packages:
+      - name: mqtt
+        version: 5.17.0
+      - name: aedes
+        version: 2.1.0
+templates: [qat-core, qat-mqtt]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/mqtt
+  - https://www.npmjs.com/package/aedes
+  - https://github.com/mqttjs/MQTT.js
+  - https://github.com/moscajs/aedes
+docsUrl: https://github.com/mqttjs/MQTT.js#readme
+githubRepo: mqttjs/MQTT.js
