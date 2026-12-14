@@ -102,7 +102,9 @@ imports only the framework modules it depends on; the generator throws otherwise
 the project pins lists that peer in `acceptPeers` (`acceptPeers: [typescript]`; the peer must be a package of the
 project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><peer>:peer'` in `pnpm-workspace.yaml`
 (written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
-`warnWith` constraint for `yarn`. A dependency whose install script must never run goes into the variant's
+`warnWith` constraint for `yarn`. A package whose own dependency range would install a version that breaks (an older
+native module) lists that dependency in `pinDependencies` (plan 7d4; it must be a package of the project): npm and pnpm
+get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A dependency whose install script must never run goes into the variant's
 `blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
 as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
 (`catalog:validate` rejects any other `{{…}}`).

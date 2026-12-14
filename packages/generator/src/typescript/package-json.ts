@@ -14,9 +14,11 @@
  *   name, exact versions. The same name and version from two options is one entry; two versions of one name throw
  *   (`fb validate` reports it as `packageVersionConflict` first).
  * - npm only (plan 7c): `overrides` (`<package>: { <peer>: $<peer> }` for every `acceptPeers` peer, which must be a
- *   package of the project) and `allowScripts` (`<name>: true` for every `allowedScripts` name, plan 7c3, and
- *   `<name>: false` for every `blockedScripts` name, sorted), after `devDependencies`. pnpm reads both settings from
- *   `pnpm-workspace.yaml` (`workspaceFiles`). Yarn has no peer override and runs no dependency build script unless
+ *   package of the project, then `<dependency>: $<dependency>` for every `pinDependencies` dependency, plan 7d4) and
+ *   `allowScripts` (`<name>: true` for every `allowedScripts` name, plan 7c3, and `<name>: false` for every
+ *   `blockedScripts` name, sorted), after `devDependencies`. pnpm reads both settings from `pnpm-workspace.yaml`
+ *   (`workspaceFiles`). Yarn has no peer override; it pins a dependency in `resolutions` (`<package>/<dependency>`:
+ *   the project's version, plan 7d4, after `devDependencies`) and runs no dependency build script unless
  *   `dependenciesMeta` marks it `built` (every `allowedScripts` name, last).
  * - Two spaces, trailing newline.
  */
@@ -49,6 +51,8 @@ interface Collected {
   packages: Map<string, { version: string; dev: boolean; option: string }>;
   /** package → accepted peers, in catalog order. */
   peers: Map<string, string[]>;
+  /** package to dependencies that take the project's version (plan 7d4), in catalog order. */
+  pins: Map<string, string[]>;
   /** Packages whose install scripts never run, sorted. */
   blocked: string[];
   /** Packages whose install scripts must run (plan 7c3), sorted. */
@@ -65,6 +69,7 @@ function collect(resolved: ResolvedProject): Collected {
   const scriptOwner = new Map<string, string>(Object.keys(scripts).map((name) => [name, 'the generator']));
   const packages: Collected['packages'] = new Map();
   const peers: Collected['peers'] = new Map();
+  const pins: Collected['pins'] = new Map();
   const blocked = new Set<string>();
   const allowed = new Set<string>();
   const layout = tsLayoutOf(resolved);
@@ -91,6 +96,11 @@ function collect(resolved: ResolvedProject): Collected {
         for (const peer of p.acceptPeers) if (!list.includes(peer)) list.push(peer);
         peers.set(p.name, list);
       }
+      if (p.pinDependencies !== undefined) {
+        const list = pins.get(p.name) ?? [];
+        for (const dependency of p.pinDependencies) if (!list.includes(dependency)) list.push(dependency);
+        pins.set(p.name, list);
+      }
       const dev = p.dev === true;
       const earlier = packages.get(p.name);
       if (earlier === undefined) {
@@ -115,10 +125,19 @@ function collect(resolved: ResolvedProject): Collected {
       }
     }
   }
+  for (const [name, list] of pins) {
+    for (const dependency of list) {
+      if (!packages.has(dependency)) {
+        throw new Error(
+          `npm package "${name}" (option "${packages.get(name)?.option}") pins its dependency "${dependency}", which is not a package of the project.`,
+        );
+      }
+    }
+  }
   for (const name of allowed) {
     if (blocked.has(name)) throw new Error(`The install scripts of "${name}" are both allowed and blocked.`);
   }
-  return { scripts, packages, peers, blocked: [...blocked].sort(byName), allowed: [...allowed].sort(byName) };
+  return { scripts, packages, peers, pins, blocked: [...blocked].sort(byName), allowed: [...allowed].sort(byName) };
 }
 
 /** The npm scripts of the generated `package.json`, in its order (also listed in the README). */
@@ -128,7 +147,7 @@ export function packageScripts(resolved: ResolvedProject): Record<string, string
 
 export function buildPackageJson(resolved: ResolvedProject): string {
   const { project } = resolved;
-  const { scripts, packages, peers, blocked, allowed } = collect(resolved);
+  const { scripts, packages, peers, pins, blocked, allowed } = collect(resolved);
   const pm = packageManagerOf(resolved);
   const layout = tsLayoutOf(resolved);
 
@@ -142,10 +161,17 @@ export function buildPackageJson(resolved: ResolvedProject): string {
   const dependencies = section(false);
   const devDependencies = section(true);
   const npm = pm.name === 'npm';
+  const overridden = [...new Set([...peers.keys(), ...pins.keys()])].sort(byName);
   const overrides = Object.fromEntries(
-    [...peers.entries()]
+    overridden.map((name) => [
+      name,
+      Object.fromEntries([...(peers.get(name) ?? []), ...(pins.get(name) ?? [])].map((dependency) => [dependency, `$${dependency}`])),
+    ]),
+  );
+  const resolutions = Object.fromEntries(
+    [...pins.entries()]
       .sort(([a], [b]) => byName(a, b))
-      .map(([name, list]) => [name, Object.fromEntries(list.map((peer) => [peer, `$${peer}`]))]),
+      .flatMap(([name, list]) => list.map((dependency) => [`${name}/${dependency}`, packages.get(dependency)!.version])),
   );
   const allowScripts = Object.fromEntries(
     [...blocked.map((name) => [name, false] as const), ...allowed.map((name) => [name, true] as const)].sort(([a], [b]) => byName(a, b)),
@@ -165,7 +191,8 @@ export function buildPackageJson(resolved: ResolvedProject): string {
     scripts,
     ...(Object.keys(dependencies).length > 0 ? { dependencies } : {}),
     ...(Object.keys(devDependencies).length > 0 ? { devDependencies } : {}),
-    ...(npm && peers.size > 0 ? { overrides } : {}),
+    ...(npm && overridden.length > 0 ? { overrides } : {}),
+    ...(pm.name === 'yarn' && pins.size > 0 ? { resolutions } : {}),
     ...(npm && Object.keys(allowScripts).length > 0 ? { allowScripts } : {}),
     ...(pm.name === 'yarn' && allowed.length > 0 ? { dependenciesMeta } : {}),
   };
@@ -174,17 +201,24 @@ export function buildPackageJson(resolved: ResolvedProject): string {
 
 /**
  * The settings of pnpm (plan 7c) in `pnpm-workspace.yaml`: `overrides` `<package>><peer>:peer` with the project's version
- * of the peer, and `allowBuilds`: `<name>: true` for the allowed builds (plan 7c3), then `<name>: false`. Empty when no
+ * of the peer, then `<package>><dependency>` with the project's version of every pinned dependency (plan 7d4), and `allowBuilds`: `<name>: true` for the allowed builds (plan 7c3), then `<name>: false`. Empty when no
  * option needs them.
  */
 function pnpmSettings(resolved: ResolvedProject): string {
-  const { packages, peers, blocked, allowed } = collect(resolved);
+  const { packages, peers, pins, blocked, allowed } = collect(resolved);
   let yaml = '';
   if (peers.size > 0) {
-    yaml += '# Peer dependencies whose declared range excludes the version this project pins: the project version is used.\noverrides:\n';
-    for (const [name, list] of [...peers.entries()].sort(([a], [b]) => byName(a, b))) {
-      for (const peer of list) yaml += `  '${name}>${peer}:peer': ${packages.get(peer)!.version}\n`;
-    }
+    yaml += '# Peer dependencies whose declared range excludes the version this project pins: the project version is used.\n';
+  }
+  if (pins.size > 0) {
+    yaml += '# Dependencies of a package that take the version this project pins instead of their own.\n';
+  }
+  if (peers.size > 0 || pins.size > 0) yaml += 'overrides:\n';
+  for (const [name, list] of [...peers.entries()].sort(([a], [b]) => byName(a, b))) {
+    for (const peer of list) yaml += `  '${name}>${peer}:peer': ${packages.get(peer)!.version}\n`;
+  }
+  for (const [name, list] of [...pins.entries()].sort(([a], [b]) => byName(a, b))) {
+    for (const dependency of list) yaml += `  '${name}>${dependency}': ${packages.get(dependency)!.version}\n`;
   }
   if (allowed.length > 0) {
     yaml +=
@@ -198,15 +232,20 @@ function pnpmSettings(resolved: ResolvedProject): string {
 }
 
 /**
- * The settings of pnpm that `pnpm-workspace.yaml` carries (plan 7c), for the README: `peer overrides` and the build
+ * The settings of pnpm that `pnpm-workspace.yaml` carries (plan 7c), for the README: `peer overrides`, `dependency
+ * overrides` (plan 7d4) and the build
  * scripts (`allowed`, `blocked` or `allowed and blocked build scripts`, plan 7c3); empty for a project of another package
  * manager or without such settings.
  */
 export function pnpmSettingsSummary(resolved: ResolvedProject): string {
   if (packageManagerOf(resolved).name !== 'pnpm') return '';
-  const { peers, blocked, allowed } = collect(resolved);
+  const { peers, pins, blocked, allowed } = collect(resolved);
   const builds = [...(allowed.length > 0 ? ['allowed'] : []), ...(blocked.length > 0 ? ['blocked'] : [])].join(' and ');
-  return [...(peers.size > 0 ? ['peer overrides'] : []), ...(builds === '' ? [] : [`${builds} build scripts`])].join(', ');
+  return [
+    ...(peers.size > 0 ? ['peer overrides'] : []),
+    ...(pins.size > 0 ? ['dependency overrides'] : []),
+    ...(builds === '' ? [] : [`${builds} build scripts`]),
+  ].join(', ');
 }
 
 /**

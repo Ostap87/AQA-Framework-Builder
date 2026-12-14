@@ -272,7 +272,10 @@ describe('generateTypeScript (plan 7a)', () => {
 describe('peer overrides, blocked install scripts and placed paths (plan 7c)', () => {
   // A synthetic catalog entry on the axios option: a dev tool whose peer range excludes the project's TypeScript and a
   // dependency with an install analytics script.
-  const patched = (selection: Selection, patch: { acceptPeers?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> }): ResolvedProject => {
+  const patched = (
+    selection: Selection,
+    patch: { acceptPeers?: string[]; pinDependencies?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> },
+  ): ResolvedProject => {
     const resolved = resolveTs(selection);
     return {
       ...resolved,
@@ -283,7 +286,16 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
               ...o,
               variant: {
                 ...o.variant,
-                packages: [...(o.variant.packages ?? []), { name: 'tool', version: '1.0.0', dev: true, ...(patch.acceptPeers ? { acceptPeers: patch.acceptPeers } : {}) }],
+                packages: [
+                  ...(o.variant.packages ?? []),
+                  {
+                    name: 'tool',
+                    version: '1.0.0',
+                    dev: true,
+                    ...(patch.acceptPeers ? { acceptPeers: patch.acceptPeers } : {}),
+                    ...(patch.pinDependencies ? { pinDependencies: patch.pinDependencies } : {}),
+                  },
+                ],
                 ...(patch.blockedScripts ? { blockedScripts: patch.blockedScripts } : {}),
                 ...(patch.scripts ? { scripts: patch.scripts } : {}),
               },
@@ -341,6 +353,36 @@ describe('peer overrides, blocked install scripts and placed paths (plan 7c)', (
   it('throws when an accepted peer is not a package of the project', () => {
     expect(() => buildPackageJson(patched(withChoices(api), { acceptPeers: ['react'] }))).toThrow(
       /npm package "tool" \(option "axios"\) accepts the peer "react", which is not a package of the project/,
+    );
+  });
+
+  it('pinned dependencies (plan 7d4) take the project version: npm overrides, pnpm overrides, Yarn resolutions', () => {
+    const npm = manifestOf(patched(withChoices(api), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    const axios = (npm['dependencies'] as Record<string, string>)['axios'];
+    expect(npm['overrides']).toEqual({ tool: { typescript: '$typescript', axios: '$axios' } });
+    expect(npm).not.toHaveProperty('resolutions');
+
+    expect(pnpmYaml(patched(withChoices({ ...api, buildtool: ['pnpm'] }), { pinDependencies: ['axios'] }))).toBe(
+      [
+        '# Dependencies of a package that take the version this project pins instead of their own.',
+        'overrides:',
+        `  'tool>axios': ${axios}`,
+        '',
+      ].join('\n'),
+    );
+    const both = pnpmYaml(patched(withChoices({ ...api, buildtool: ['pnpm'] }), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    expect(both).toContain(`overrides:\n  'tool>typescript:peer': 6.0.3\n  'tool>axios': ${axios}\n`);
+    expect(both!.match(/^overrides:/gm)).toHaveLength(1);
+
+    const yarn = manifestOf(patched(withChoices({ ...api, buildtool: ['yarn'] }), { acceptPeers: ['typescript'], pinDependencies: ['axios'] }));
+    expect(yarn['resolutions']).toEqual({ 'tool/axios': axios });
+    expect(yarn).not.toHaveProperty('overrides');
+    expect(Object.keys(yarn).indexOf('resolutions')).toBe(Object.keys(yarn).indexOf('devDependencies') + 1);
+  });
+
+  it('throws when a pinned dependency is not a package of the project', () => {
+    expect(() => buildPackageJson(patched(withChoices(api), { pinDependencies: ['react'] }))).toThrow(
+      /npm package "tool" \(option "axios"\) pins its dependency "react", which is not a package of the project/,
     );
   });
 

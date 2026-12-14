@@ -263,6 +263,13 @@
                   "minItems": 1,
                   "uniqueItems": true,
                   "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+                },
+                "pinDependencies": {
+                  "description": "Dependencies of this package that take the version the project pins instead of the package's own range (plan 7d4), e.g. a native module whose older major does not install; each must be a package of the project. npm: overrides in package.json; pnpm: overrides <package>><dependency> in pnpm-workspace.yaml; Yarn: resolutions <package>/<dependency> in package.json.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
                 }
               }
             }

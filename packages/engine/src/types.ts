@@ -72,6 +72,13 @@ export interface NpmPackage {
    * `pnpm-workspace.yaml`; Yarn has no equivalent and only warns.
    */
   acceptPeers?: string[];
+  /**
+   * Dependencies of this package that must take the version the project pins instead of the package's own range
+   * (plan 7d4), e.g. a native module whose older major does not build; each must be a package of the project. npm:
+   * `overrides` in `package.json` (`<package>: { <dependency>: $<dependency> }`); pnpm: `overrides`
+   * `<package>><dependency>` in `pnpm-workspace.yaml`; Yarn: `resolutions` `<package>/<dependency>` in `package.json`.
+   */
+  pinDependencies?: string[];
 }
 
 export interface VersionVariant {
