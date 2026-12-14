@@ -12,6 +12,24 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.8 - 2026-12-14
+
+Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container. _(plan 7d2)_
+
+- The drivers that Knex and Kysely need come automatically: tedious for SQL Server (and tarn for Kysely), better-sqlite3 13.2.0 for SQLite (neither has a client for node:sqlite; its prebuilt binary needs no install script), mysql2 for MariaDB with Kysely.
+- Kysely has no working Oracle dialect: openKysely rejects oracle:// URLs and the wizard warns when Oracle is chosen. Umzug and node-pg-migrate exclude each other; with either, the users example table comes from the migrations instead of createUsersTable (node-pg-migrate: on PostgreSQL), and the suite checks that applying them again changes nothing.
+
+### Added
+
+- **better-sqlite3** (`better-sqlite3`), step `db`: 13.2.0 (hidden companion option).
+- **Knex** (`knex`), step `db`: 3.3.0.
+- **Kysely** (`kysely`), step `db`: 0.29.9.
+- **mysql2 for MariaDB** (`mariadb-mysql2`), step `db`: 3.26.6 (hidden companion option).
+- **node-pg-migrate** (`node-pg-migrate`), step `db`: 9.0.1.
+- **tarn** (`tarn`), step `db`: 3.1.2 (hidden companion option).
+- **tedious** (`tedious`), step `db`: 20.4.4 (hidden companion option).
+- **Umzug (migrations)** (`umzug`), step `db`: 3.8.3.
+
 ## 2026.12.7 - 2026-12-14
 
 Databases as in Java, in a new db step: SQL through openDatabase(DB_URL), whose URL scheme selects the driver (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb in Thin mode, SQLite with the built-in node:sqlite), and the sql tag that turns every value into a bind parameter; MongoDB with the official driver; Redis behind one KeyValueStore with ioredis or node-redis; Testcontainers starts each chosen database in a container in the @docker tests. _(plan 7d)_

@@ -1,0 +1,38 @@
+id: mariadb-mysql2
+step: db
+name: mysql2 for MariaDB
+summary:
+  en: >-
+    mysql2, added automatically when Kysely and MariaDB are both selected: Kysely reaches MariaDB through its MySQL
+    dialect, which needs mysql2 rather than MariaDB Connector/Node.js.
+  uk: >-
+    mysql2 — додається автоматично, коли обрано Kysely і MariaDB: Kysely працює з MariaDB через свій діалект MySQL,
+    якому потрібен mysql2, а не MariaDB Connector/Node.js.
+details:
+  en: >-
+    Added automatically, not selectable. The same mysql2 3.26.6 as the MySQL option (MIT, types included), so with
+    MySQL selected as well the project has one copy. The sql tag layer keeps MariaDB Connector/Node.js for mariadb://
+    URLs.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Той самий mysql2 3.26.6, що й в опції MySQL (MIT, типи в
+    комплекті), тож коли обрано й MySQL, у проєкті одна копія. SQL-шар із тегом sql для URL mariadb:// залишає MariaDB
+    Connector/Node.js.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 3.26.6
+    artifacts: []
+    packages:
+      - name: mysql2
+        version: 3.26.6
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/mysql2
+  - https://github.com/sidorares/node-mysql2
+docsUrl: https://sidorares.github.io/node-mysql2/docs

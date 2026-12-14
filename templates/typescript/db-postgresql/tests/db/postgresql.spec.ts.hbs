@@ -4,16 +4,11 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-{{#if has.testcontainers}}
-import { PostgreSqlContainer } from '@testcontainers/postgresql';
-import { openDatabase } from '{{importOf "src/db/database.ts"}}';
-{{/if}}
 import { toPostgresStatement } from '{{importOf "src/db/postgresql.ts"}}';
 import { sql } from '{{importOf "src/db/sql.ts"}}';
 {{#if has.testcontainers}}
-import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
-
-const POSTGRES_IMAGE = 'postgres:17-alpine';
+import { POSTGRESQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
 {{/if}}
 
 {{#if has.testcontainers}}
@@ -36,15 +31,13 @@ test.describe('PostgreSQL statements', () => {
 
 usersSuite('PostgreSQL (container)', {
   docker: true,
-  duplicateError: /duplicate key value violates unique constraint/,
+  duplicateError: POSTGRESQL.duplicateError,
+{{#if (or has.umzug has.nodePgMigrate)}}
+  migrations: true,
+{{/if}}
   start: async () => {
-    const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
-    return {
-      database: await openDatabase(container.getConnectionUri()),
-      stop: async () => {
-        await container.stop();
-      },
-    };
+    const { url, stop } = await POSTGRESQL.start();
+    return { users: await openSqlUsers(url), stop };
   },
 });
 {{/if}}

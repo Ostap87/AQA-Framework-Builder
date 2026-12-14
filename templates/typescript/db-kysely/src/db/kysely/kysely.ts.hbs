@@ -1,0 +1,110 @@
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+{{#if has.sqlite}}
+import SQLite from 'better-sqlite3';
+{{/if}}
+import { Kysely{{#if has.mssql}}, MssqlDialect{{/if}}{{#if (or has.mysql has.mariadb)}}, MysqlDialect{{/if}}{{#if has.postgresql}}, PostgresDialect{{/if}}{{#if has.sqlite}}, SqliteDialect{{/if}} } from 'kysely';
+import type { Dialect } from 'kysely';
+// Kysely 0.29 exports the migrator from its own entry point.
+import { FileMigrationProvider, Migrator } from 'kysely/migration';
+{{#if (or has.mysql has.mariadb)}}
+import { createPool } from 'mysql2';
+{{/if}}
+{{#if has.postgresql}}
+import pg from 'pg';
+{{/if}}
+{{#if has.mssql}}
+import * as Tarn from 'tarn';
+import * as Tedious from 'tedious';
+{{/if}}
+{{#if has.sqlite}}
+import { sqlitePath } from '../sqlite.ts';
+{{/if}}
+{{#if has.mssql}}
+
+/** A tedious connection to the SQL Server of `url`; TLS is on unless the URL has encrypt=false. */
+function tediousConnection(url: string): Tedious.Connection {
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.slice(1));
+  return new Tedious.Connection({
+    server: parsed.hostname,
+    authentication: {
+      type: 'default',
+      options: { userName: decodeURIComponent(parsed.username), password: decodeURIComponent(parsed.password) },
+    },
+    options: {
+      port: Number(parsed.port || 1433),
+      ...(database === '' ? {} : { database }),
+      encrypt: parsed.searchParams.get('encrypt') !== 'false',
+      trustServerCertificate: parsed.searchParams.get('trustServerCertificate') === 'true',
+    },
+  });
+}
+{{/if}}
+
+/**
+ * The Kysely dialect of `url` (`env.dbUrl`, DB_URL, the same URLs as `openDatabase`): its scheme selects it. Kysely
+ * has no Oracle dialect.
+ */
+export function kyselyDialect(url: string): Dialect {
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  switch (scheme) {
+{{#if has.postgresql}}
+    case 'postgres':
+    case 'postgresql':
+      return new PostgresDialect({ pool: new pg.Pool({ connectionString: url }) });
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+{{#if has.mysql}}
+    case 'mysql':
+{{/if}}
+{{#if has.mariadb}}
+    case 'mariadb':
+{{/if}}
+      // mysql2 also talks to MariaDB; the pool connects on the first query.
+      return new MysqlDialect({ pool: createPool(url.replace(/^mariadb:/i, 'mysql:')) });
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      return new MssqlDialect({
+        tarn: { ...Tarn, options: { min: 0, max: 10 } },
+        tedious: { ...Tedious, connectionFactory: () => tediousConnection(url) },
+      });
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      // better-sqlite3 opens the same files (or :memory:) as node:sqlite, when the first query runs.
+      return new SqliteDialect({ database: () => Promise.resolve(new SQLite(sqlitePath(url))) });
+{{/if}}
+    default:
+      throw new Error(`Kysely has no dialect for the URL scheme "${scheme}"`);
+  }
+}
+
+/**
+ * A Kysely instance for `url`, see `kyselyDialect`; `Database` describes the tables (see db/kysely/users.ts). Destroy
+ * it when the tests are done.
+ */
+export function openKysely<Database>(url: string): Kysely<Database> {
+  return new Kysely<Database>({ dialect: kyselyDialect(url) });
+}
+
+/** The migrations of db/kysely/migrations; Kysely keeps the applied ones in kysely_migration. */
+const MIGRATIONS = fileURLToPath(new URL('./migrations', import.meta.url));
+
+/** Applies the migrations not applied yet; Kysely locks kysely_migration_lock, so parallel callers wait. */
+export async function migrateKysely<Database>(db: Kysely<Database>): Promise<void> {
+  const migrator = new Migrator({
+    db,
+    provider: new FileMigrationProvider({
+      fs,
+      path,
+      migrationFolder: MIGRATIONS,
+      // A file URL, not the path: import() rejects C:\ paths on Windows.
+      import: (file: string) => import(pathToFileURL(file).href),
+    }),
+  });
+  const { error } = await migrator.migrateToLatest();
+  if (error !== undefined) throw error instanceof Error ? error : new Error(String(error));
+}

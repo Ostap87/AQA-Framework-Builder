@@ -4,10 +4,9 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-import { openDatabase } from '{{importOf "src/db/database.ts"}}';
 import { sql } from '{{importOf "src/db/sql.ts"}}';
 import { sqlitePath, toSqliteStatement } from '{{importOf "src/db/sqlite.ts"}}';
-import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
 
 // SQLite through node:sqlite (sqlite.ts), built into Node.js: the example runs in memory, with no server and no Docker.
 test.describe('SQLite statements', () => {
@@ -25,6 +24,9 @@ test.describe('SQLite statements', () => {
 
 usersSuite('SQLite (in memory)', {
   duplicateError: /UNIQUE constraint failed: users.username/,
-  start: async () => ({ database: await openDatabase('sqlite::memory:') }),
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
+  start: async () => ({ users: await openSqlUsers('sqlite::memory:') }),
 });
 {{/if}}

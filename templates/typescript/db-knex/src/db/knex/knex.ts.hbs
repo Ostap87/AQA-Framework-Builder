@@ -1,0 +1,121 @@
+import { fileURLToPath } from 'node:url';
+import knex from 'knex';
+import type { Knex } from 'knex';
+{{#if has.sqlite}}
+import { sqlitePath } from '../sqlite.ts';
+{{/if}}
+{{#if (or has.mysql has.mariadb has.mssql has.oracle)}}
+
+/** The parts of a server URL: scheme://user:password@host:port/database?settings. */
+interface ServerUrl {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+  settings: URLSearchParams;
+}
+
+function serverUrl(url: string, defaultPort: number): ServerUrl {
+  const parsed = new URL(url);
+  return {
+    host: parsed.hostname,
+    port: Number(parsed.port || defaultPort),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: decodeURIComponent(parsed.pathname.slice(1)),
+    settings: parsed.searchParams,
+  };
+}
+{{/if}}
+
+/**
+ * The Knex settings of `url` (`env.dbUrl`, DB_URL, the same URLs as `openDatabase`): its scheme selects the Knex
+ * client, which loads the driver package of the database.
+ */
+export function knexConfig(url: string): Knex.Config {
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  switch (scheme) {
+{{#if has.postgresql}}
+    case 'postgres':
+    case 'postgresql':
+      return { client: 'pg', connection: url };
+{{/if}}
+{{#if has.mysql}}
+    case 'mysql': {
+      const { host, port, user, password, database, settings } = serverUrl(url, 3306);
+      // Knex's types lack mysql2's allowPublicKeyRetrieval (MySQL 8 without TLS needs it).
+      const connection: Knex.MySql2ConnectionConfig & { allowPublicKeyRetrieval: boolean } = {
+        host,
+        port,
+        user,
+        password,
+        database,
+        allowPublicKeyRetrieval: settings.get('allowPublicKeyRetrieval') === 'true',
+      };
+      return { client: 'mysql2', connection };
+    }
+{{/if}}
+{{#if has.mariadb}}
+    case 'mariadb': {
+      const { host, port, user, password, database } = serverUrl(url, 3306);
+      // The mariadb client of Knex drives the mariadb package.
+      return { client: 'mariadb', connection: { host, port, user, password, database } };
+    }
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql': {
+      const { host, port, user, password, database, settings } = serverUrl(url, 1433);
+      // The mssql client of Knex drives tedious directly. TLS is on unless the URL has encrypt=false.
+      const connection: Knex.MsSqlConnectionConfig = {
+        server: host,
+        port,
+        userName: user,
+        password,
+        database,
+        options: {
+          encrypt: settings.get('encrypt') !== 'false',
+          trustServerCertificate: settings.get('trustServerCertificate') === 'true',
+        },
+      };
+      return { client: 'mssql', connection };
+    }
+{{/if}}
+{{#if has.oracle}}
+    case 'oracle': {
+      const { host, port, user, password, database } = serverUrl(url, 1521);
+      const connection: Knex.OracleDbConnectionConfig = {
+        host,
+        user,
+        password,
+        connectString: `${host}:${port}/${database}`,
+      };
+      return { client: 'oracledb', connection };
+    }
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      // Knex has no node:sqlite client; better-sqlite3 opens the same files (or :memory:).
+      return { client: 'better-sqlite3', connection: { filename: sqlitePath(url) }, useNullAsDefault: true };
+{{/if}}
+    default:
+      throw new Error(`Knex has no client for the URL scheme "${scheme}"`);
+  }
+}
+
+/** A Knex instance (a connection pool) for `url`, see `knexConfig`. Destroy it when the tests are done. */
+export function openKnex(url: string): Knex {
+  return knex(knexConfig(url));
+}
+
+/** The migrations of db/knex/migrations; Knex keeps the applied ones in knex_migrations. */
+const MIGRATIONS: Knex.MigratorConfig = {
+  directory: fileURLToPath(new URL('./migrations', import.meta.url)),
+  // Node.js runs the .ts migrations itself; the README of the folder is not a migration.
+  loadExtensions: ['.ts'],
+};
+
+/** Applies the migrations not applied yet; Knex locks knex_migrations_lock, so parallel callers wait. */
+export async function migrateKnex(db: Knex): Promise<void> {
+  await db.migrate.latest(MIGRATIONS);
+}

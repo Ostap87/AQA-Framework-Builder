@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+import type { Knex } from 'knex';
+import type { User } from '../users.ts';
+
+/** A row of the users table (db/knex/migrations); some drivers return the id as a string. */
+interface UserRow {
+  id: number | string;
+  username: string;
+  display_name: string;
+}
+
+export async function insertUser(db: Knex, user: User): Promise<void> {
+  await db<UserRow>('users').insert({ id: user.id, username: user.username, display_name: user.displayName });
+}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(db: Knex, username: string): Promise<User | undefined> {
+  const row = await db<UserRow>('users').where({ username }).first('id', 'username', 'display_name');
+  return row && { id: Number(row.id), username: row.username, displayName: row.display_name };
+}
+{{/if}}

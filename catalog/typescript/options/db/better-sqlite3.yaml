@@ -1,0 +1,44 @@
+id: better-sqlite3
+step: db
+name: better-sqlite3
+summary:
+  en: >-
+    The SQLite driver of Knex and Kysely, added automatically when one of them and SQLite are both selected: neither
+    has a client for the built-in node:sqlite.
+  uk: >-
+    Драйвер SQLite для Knex і Kysely — додається автоматично, коли обрано один із них і SQLite: жоден не має клієнта
+    для вбудованого node:sqlite.
+details:
+  en: >-
+    Added automatically, not selectable. better-sqlite3 13.2.0 (MIT, types from @types/better-sqlite3 9.6.0) ships
+    prebuilt binaries for Windows, macOS and Linux, so it needs no install script and no compiler; its binding.gyp build
+    is blocked, so a package manager never tries to compile it.
+  uk: >-
+    Додається автоматично, самостійно не обирається. better-sqlite3 13.2.0 (MIT, типи з @types/better-sqlite3 9.6.0)
+    постачає готові бінарні файли для Windows, macOS і Linux, тож не потребує скрипту встановлення й компілятора; його
+    збірку з binding.gyp заблоковано, щоб менеджер пакетів ніколи не намагався її компілювати.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 13.2.0
+    artifacts: []
+    packages:
+      - name: better-sqlite3
+        version: 13.2.0
+      - name: "@types/better-sqlite3"
+        version: 9.6.0
+        dev: true
+    # The package loads its prebuilt binary; building from binding.gyp would need a compiler and is never needed.
+    blockedScripts: [better-sqlite3]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/better-sqlite3
+  - https://www.npmjs.com/package/@types/better-sqlite3
+  - https://github.com/WiseLibs/better-sqlite3
+docsUrl: https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md

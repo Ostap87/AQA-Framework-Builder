@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+import type { MigrationBuilder } from 'node-pg-migrate';
+
+/** The users table of the example (the same columns as the sql tag example). */
+export function up(pgm: MigrationBuilder): void {
+  pgm.createTable('users', {
+    id: { type: 'integer', primaryKey: true },
+    username: { type: 'varchar(50)', notNull: true, unique: true },
+    display_name: { type: 'varchar(100)', notNull: true },
+  });
+}
+
+export function down(pgm: MigrationBuilder): void {
+  pgm.dropTable('users');
+}
+{{/if}}

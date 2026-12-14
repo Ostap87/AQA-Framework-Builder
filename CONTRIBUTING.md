@@ -139,6 +139,15 @@ Java catalog does. A database option gets its setting only with its client (`DB_
 `env.ts.hbs` and `.env.example.hbs`), and its clients are generated even without examples, so a combo with
 `"includeExamples": false` and `"expect": { "docker": true }` requires `test:docker` to execute exactly 0 tests.
 
+**Query builders and migrations (plan 7d2).** A library that needs another driver than the `sql` layer (Knex and
+Kysely have no client for `node:sqlite` and drive SQL Server through tedious) `autoInclude`s that driver as a hidden
+option with `ifSelected` on the database; two hidden options with the same package and version deduplicate (mysql2).
+Every SQL users spec goes through `openSqlUsers(url)` and `usersSuite` (`tests/db/usersSuite.ts`), and the container
+starters live in one file (`tests/db/sqlContainers.ts`), so a new library reuses both: it adds a `UsersStore` for its
+own client and loops over `SQL_CONTAINERS`. A migration tool that creates the users table must leave `createUsersTable`
+out (`{{#unless has.<id>}}`) and pass `migrations: true`, which checks that applying the migrations again changes
+nothing. Keep the README of a migration folder out of the tool's file pattern.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

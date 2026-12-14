@@ -1,0 +1,36 @@
+id: tedious
+step: db
+name: tedious
+summary:
+  en: >-
+    The SQL Server driver of Knex and Kysely, added automatically when one of them and SQL Server are both selected:
+    both talk to tedious directly rather than through node-mssql.
+  uk: >-
+    Драйвер SQL Server для Knex і Kysely — додається автоматично, коли обрано один із них і SQL Server: обидва
+    працюють безпосередньо з tedious, а не через node-mssql.
+details:
+  en: >-
+    Added automatically, not selectable. tedious 20.4.4 (MIT, types included) is pure JavaScript, with no native build.
+    node-mssql keeps its own copy of tedious, so the sql tag layer is not affected.
+  uk: >-
+    Додається автоматично, самостійно не обирається. tedious 20.4.4 (MIT, типи в комплекті) написаний на чистому
+    JavaScript, без нативної збірки. node-mssql зберігає власну копію tedious, тож SQL-шар із тегом sql це не зачіпає.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 20.4.4
+    artifacts: []
+    packages:
+      - name: tedious
+        version: 20.4.4
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/tedious
+  - https://github.com/tediousjs/tedious
+docsUrl: https://tediousjs.github.io/tedious/

@@ -4,17 +4,11 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-{{#if has.testcontainers}}
-import { MSSQLServerContainer } from '@testcontainers/mssqlserver';
-import { openDatabase } from '{{importOf "src/db/database.ts"}}';
-{{/if}}
 import { mssqlConfig, toMssqlStatement } from '{{importOf "src/db/mssql.ts"}}';
 import { sql } from '{{importOf "src/db/sql.ts"}}';
 {{#if has.testcontainers}}
-import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
-
-// About 1.5 GB; the first run pulls it.
-const MSSQL_IMAGE = 'mcr.microsoft.com/mssql/server:2022-latest';
+import { MSSQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
 {{/if}}
 
 {{#if has.testcontainers}}
@@ -58,19 +52,13 @@ test.describe('SQL Server statements', () => {
 
 usersSuite('SQL Server (container)', {
   docker: true,
-  duplicateError: /Violation of UNIQUE KEY constraint/,
+  duplicateError: MSSQL.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
   start: async () => {
-    const container = await new MSSQLServerContainer(MSSQL_IMAGE).acceptLicense().start();
-    const password = encodeURIComponent(container.getPassword());
-    const host = `${container.getHost()}:${container.getPort()}`;
-    // The test server has no trusted certificate; a shared server should keep TLS on.
-    const url = `mssql://${container.getUsername()}:${password}@${host}/${container.getDatabase()}?encrypt=false`;
-    return {
-      database: await openDatabase(url),
-      stop: async () => {
-        await container.stop();
-      },
-    };
+    const { url, stop } = await MSSQL.start();
+    return { users: await openSqlUsers(url), stop };
   },
 });
 {{/if}}

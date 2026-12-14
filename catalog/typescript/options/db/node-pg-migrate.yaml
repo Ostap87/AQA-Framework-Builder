@@ -1,0 +1,61 @@
+id: node-pg-migrate
+step: db
+name: node-pg-migrate
+summary:
+  en: >-
+    node-pg-migrate 9.0.1 runs versioned PostgreSQL migrations: migratePostgres(url) applies the TypeScript migrations of
+    db/pg-migrations under an advisory lock, keeping track in the pgmigrations table; the same files run from its CLI.
+  uk: >-
+    node-pg-migrate 9.0.1 виконує версійовані міграції PostgreSQL: migratePostgres(url) застосовує TypeScript-міграції з
+    db/pg-migrations під advisory-блокуванням і веде облік у таблиці pgmigrations; ті самі файли запускає його CLI.
+details:
+  en: >-
+    Why chosen: the migration tool made for PostgreSQL (MIT, types included): a builder for tables, indexes and
+    constraints, an advisory lock, so parallel workers cannot migrate twice, and a CLI (node-pg-migrate up with
+    DATABASE_URL). What is generated: db/pgMigrate.ts (migratePostgres(url) through the runner of node-pg-migrate, which
+    opens its own pg connection) and db/pg-migrations (a README, with the examples the migration that creates the users
+    table, which the PostgreSQL users example then runs instead of its CREATE TABLE). It migrates PostgreSQL only; the
+    other selected databases keep the CREATE TABLE of the example. When not: the product uses another database (choose
+    Umzug), or you chose Knex or Kysely (they bring their own migrations).
+  uk: >-
+    Чому обирають: засіб міграцій, створений для PostgreSQL (MIT, типи в комплекті): будівник таблиць, індексів і
+    обмежень, advisory-блокування, тож паралельні worker не виконають міграції двічі, і CLI (node-pg-migrate up з
+    DATABASE_URL). Що генерується: db/pgMigrate.ts (migratePostgres(url) через runner node-pg-migrate, що відкриває
+    власне з'єднання pg) і db/pg-migrations (README, а з прикладами — міграція, що створює таблицю users; приклад users
+    для PostgreSQL виконує її замість свого CREATE TABLE). Виконує міграції лише PostgreSQL; інші обрані БД залишають
+    CREATE TABLE прикладу. Коли не підходить: продукт використовує іншу БД (оберіть Umzug) або ви обрали Knex чи
+    Kysely (вони мають власні міграції).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql]
+    reason:
+      en: node-pg-migrate migrates PostgreSQL only, so it needs the PostgreSQL driver.
+      uk: node-pg-migrate виконує міграції лише PostgreSQL, тому йому потрібен драйвер PostgreSQL.
+    fixStep: db
+  - type: conflictsWith
+    options: [umzug]
+    reason:
+      en: The sql tag layer uses one migration tool; node-pg-migrate and Umzug cannot be combined.
+      uk: SQL-шар із тегом sql використовує один засіб міграцій; node-pg-migrate і Umzug не поєднуються.
+    fixStep: db
+    alternatives: [umzug]
+depth: full
+module: db
+versions:
+  - label: current
+    version: 9.0.1
+    artifacts: []
+    packages:
+      - name: node-pg-migrate
+        version: 9.0.1
+templates: [db-node-pg-migrate]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/node-pg-migrate
+  - https://github.com/salsita/node-pg-migrate
+docsUrl: https://salsita.github.io/node-pg-migrate/

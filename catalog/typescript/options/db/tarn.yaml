@@ -1,0 +1,35 @@
+id: tarn
+step: db
+name: tarn
+summary:
+  en: >-
+    The connection pool of Kysely's SQL Server dialect, added automatically when Kysely and SQL Server are both
+    selected.
+  uk: >-
+    Пул з'єднань діалекту SQL Server у Kysely — додається автоматично, коли обрано Kysely і SQL Server.
+details:
+  en: >-
+    Added automatically, not selectable. tarn 3.1.2 (MIT, types included), the pool Knex also uses; Kysely's
+    MssqlDialect takes it as a parameter instead of depending on it.
+  uk: >-
+    Додається автоматично, самостійно не обирається. tarn 3.1.2 (MIT, типи в комплекті) — пул, який використовує й
+    Knex; MssqlDialect у Kysely отримує його параметром, а не як залежність.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 3.1.2
+    artifacts: []
+    packages:
+      - name: tarn
+        version: 3.1.2
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/tarn
+  - https://github.com/vincit/tarn.js
+docsUrl: https://github.com/vincit/tarn.js#readme

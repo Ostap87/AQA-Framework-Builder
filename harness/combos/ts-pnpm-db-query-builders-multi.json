@@ -1,0 +1,74 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Db Query Builders Multi",
+    "artifactId": "ts-pnpm-db-query-builders-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmdbquerybuildersmulti",
+    "version": "0.1.0",
+    "description": "Knex, Kysely and node-pg-migrate on PostgreSQL, MySQL, MariaDB, SQL Server and SQLite as pnpm workspaces on Node.js 22 with pino; the @docker tests start the databases with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "mysql",
+      "mariadb",
+      "mssql",
+      "sqlite",
+      "knex",
+      "kysely",
+      "node-pg-migrate",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 18,
+    "smokeTestsMax": 18,
+    "fullTestsMin": 41,
+    "fullTestsMax": 41,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

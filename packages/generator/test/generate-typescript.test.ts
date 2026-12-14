@@ -811,6 +811,119 @@ describe('databases (plan 7d)', () => {
   });
 });
 
+describe('query builders and migrations (plan 7d2)', () => {
+  const tree = (db: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ db }, project)), TEMPLATES, META);
+  const paths = (db: string[], project: Partial<Selection['project']> = {}): string[] =>
+    [...tree(db, project).keys()].filter((p) => p.includes('/db/')).sort();
+  const stateOf = (db: string[], id: string) => evaluate(catalog, withChoices({ db }))[id];
+
+  it('Knex and Kysely bring the drivers they need: tedious for SQL Server, better-sqlite3 for SQLite, mysql2 for MariaDB', () => {
+    const deps = (db: string[]): Record<string, string> => pkg(withChoices({ db }))['dependencies'] as Record<string, string>;
+    expect(deps(['postgresql', 'knex'])).toEqual({ dotenv: '18.0.10', knex: '3.3.0', pg: '8.23.1' });
+    expect(deps(['mssql', 'sqlite', 'knex'])).toEqual({ 'better-sqlite3': '13.2.0', dotenv: '18.0.10', knex: '3.3.0', mssql: '12.8.4', tedious: '20.4.4' });
+    expect(deps(['mariadb', 'mssql', 'kysely'])).toEqual({ dotenv: '18.0.10', kysely: '0.29.9', mariadb: '3.5.5', mssql: '12.8.4', mysql2: '3.26.6', tarn: '3.1.2', tedious: '20.4.4' });
+    expect(deps(['mysql', 'mariadb', 'knex'])).not.toHaveProperty('tedious');
+    expect(deps(['postgresql', 'umzug'])).toEqual({ dotenv: '18.0.10', pg: '8.23.1', umzug: '3.8.3' });
+    expect(deps(['postgresql', 'node-pg-migrate'])).toEqual({ dotenv: '18.0.10', 'node-pg-migrate': '9.0.1', pg: '8.23.1' });
+    const sqlite = pkg(withChoices({ db: ['sqlite', 'kysely'] }));
+    expect(sqlite['devDependencies']).toHaveProperty('@types/better-sqlite3', '9.6.0');
+    expect(sqlite['allowScripts']).toEqual({ 'better-sqlite3': false });
+  });
+
+  it('each needs its databases: Kysely warns about Oracle, node-pg-migrate needs PostgreSQL and excludes Umzug', () => {
+    for (const id of ['knex', 'kysely', 'umzug', 'node-pg-migrate']) expect(stateOf([], id)?.state, id).toBe('disabled');
+    expect(stateOf(['oracle'], 'kysely')?.state).toBe('disabled');
+    const kysely = stateOf(['postgresql', 'oracle'], 'kysely');
+    expect(kysely?.state === 'hidden' ? [] : kysely?.warnings.map((w) => w.en)).toEqual([expect.stringContaining('no working Oracle dialect')]);
+    expect(stateOf(['mysql'], 'node-pg-migrate')?.state).toBe('disabled');
+    expect(stateOf(['postgresql'], 'node-pg-migrate')?.state).toBe('enabled');
+    expect(stateOf(['postgresql', 'umzug'], 'node-pg-migrate')?.state).toBe('disabled');
+    expect(stateOf(['postgresql', 'node-pg-migrate'], 'umzug')?.state).toBe('disabled');
+    for (const hidden of ['tedious', 'tarn', 'better-sqlite3', 'mariadb-mysql2']) expect(stateOf(['postgresql'], hidden)?.state, hidden).toBe('hidden');
+  });
+
+  it('writes the runners and the migration folders always, the example migrations and specs with the examples', () => {
+    const all = ['postgresql', 'mssql', 'sqlite', 'knex', 'kysely', 'umzug', 'testcontainers'];
+    expect(paths(all, { includeExamples: false }).filter((p) => /knex|kysely|migrat/.test(p))).toEqual([
+      'src/db/knex/knex.ts',
+      'src/db/knex/migrations/README.md',
+      'src/db/kysely/kysely.ts',
+      'src/db/kysely/migrations/README.md',
+      'src/db/migrate.ts',
+      'src/db/migrations/README.md',
+    ]);
+    expect(paths(all).filter((p) => /knex|kysely|migrat|Containers/.test(p))).toEqual([
+      'src/db/knex/knex.ts',
+      'src/db/knex/migrations/20260101000000_create_users.ts',
+      'src/db/knex/migrations/README.md',
+      'src/db/knex/users.ts',
+      'src/db/kysely/kysely.ts',
+      'src/db/kysely/migrations/2026_01_01_create_users.ts',
+      'src/db/kysely/migrations/README.md',
+      'src/db/kysely/users.ts',
+      'src/db/migrate.ts',
+      'src/db/migrations/2026.01.01T00.00.00.create-users.ts',
+      'src/db/migrations/README.md',
+      'tests/db/knex.spec.ts',
+      'tests/db/kysely.spec.ts',
+      'tests/db/sqlContainers.ts',
+    ]);
+    expect(paths(['postgresql', 'node-pg-migrate'], { includeExamples: false })).toEqual(
+      expect.arrayContaining(['src/db/pgMigrate.ts', 'src/db/pg-migrations/README.md']),
+    );
+    expect(paths(['postgresql', 'node-pg-migrate'])).toContain('src/db/pg-migrations/1767225600000_create-users.ts');
+  });
+
+  it('the URL scheme selects only the chosen clients and dialects', () => {
+    const knex = text(tree(['postgresql', 'sqlite', 'knex']), 'src/db/knex/knex.ts');
+    expect(knex).toContain("client: 'pg'");
+    expect(knex).toContain("client: 'better-sqlite3'");
+    expect(knex).not.toMatch(/mysql2|tedious|oracledb|mariadb/);
+    const kysely = text(tree(['mssql', 'kysely']), 'src/db/kysely/kysely.ts');
+    expect(kysely).toContain('MssqlDialect');
+    expect(kysely).not.toMatch(/PostgresDialect|MysqlDialect|SqliteDialect/);
+  });
+
+  it('with Umzug the migrations create the users table; without it users.ts creates it', () => {
+    const migrated = tree(['postgresql', 'umzug', 'testcontainers']);
+    expect(text(migrated, 'src/db/users.ts')).not.toContain('createUsersTable');
+    expect(text(migrated, 'tests/db/usersSuite.ts')).toContain('await migrate(database);');
+    expect(text(migrated, 'tests/db/postgresql.spec.ts')).toContain('migrations: true');
+    const plain = tree(['postgresql', 'testcontainers']);
+    expect(text(plain, 'src/db/users.ts')).toContain('export async function createUsersTable(');
+    expect(text(plain, 'tests/db/postgresql.spec.ts')).not.toContain('migrations');
+    const pgMigrated = tree(['postgresql', 'mysql', 'node-pg-migrate', 'testcontainers']);
+    expect(text(pgMigrated, 'tests/db/postgresql.spec.ts')).toContain('migrations: true');
+    expect(text(pgMigrated, 'tests/db/mysql.spec.ts')).not.toContain('migrations');
+  });
+
+  it('multi-module: the runners in the db module, the specs in its test module', () => {
+    const multi = generate(resolveTs({ ...withChoices({ db: ['postgresql', 'knex', 'kysely', 'node-pg-migrate', 'testcontainers'], buildtool: ['pnpm'] }), structure: 'multi' }), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(
+      expect.arrayContaining([
+        'framework/framework-db/src/db/knex/knex.ts',
+        'framework/framework-db/src/db/kysely/kysely.ts',
+        'framework/framework-db/src/db/pgMigrate.ts',
+        'tests/db-tests/knex.spec.ts',
+        'tests/db-tests/kysely.spec.ts',
+        'tests/db-tests/sqlContainers.ts',
+      ]),
+    );
+    // The CLI command needs the README excluded (node-pg-migrate treats every other file as a migration).
+    const cli = 'pnpm exec node-pg-migrate up -m framework/framework-db/src/db/pg-migrations --ignore-pattern "\\..*|.*\\.md"';
+    expect(text(multi, 'framework/framework-db/src/db/pg-migrations/README.md')).toContain(cli);
+    expect(text(multi, 'README.md')).toContain(cli);
+  });
+
+  it('the README describes the query builders and the migrations', () => {
+    const readme = text(tree(['postgresql', 'oracle', 'knex', 'kysely', 'umzug', 'testcontainers']), 'README.md');
+    for (const name of ['**Knex**', '**Kysely**', '**Umzug**']) expect(readme).toContain(name);
+    expect(readme).toContain('on every database but Oracle in a container');
+    expect(readme).not.toContain('**node-pg-migrate**');
+    expect(text(tree(['postgresql', 'node-pg-migrate']), 'README.md')).toContain('**node-pg-migrate**');
+  });
+});
+
 describe('package manager (plan 7b)', () => {
   // A command of npm that must not appear in a pnpm or Yarn project (npm itself only installs Corepack there).
   const NPM_COMMAND = /\bnpm (?:run|test|ci)\b|\bnpx\b|package-lock\.json|\bnpm install(?! --global corepack@latest)/;

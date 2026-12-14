@@ -4,16 +4,11 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-{{#if has.testcontainers}}
-import { MariaDbContainer } from '@testcontainers/mariadb';
-import { openDatabase } from '{{importOf "src/db/database.ts"}}';
-{{/if}}
 import { toMariadbStatement } from '{{importOf "src/db/mariadb.ts"}}';
 import { sql } from '{{importOf "src/db/sql.ts"}}';
 {{#if has.testcontainers}}
-import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
-
-const MARIADB_IMAGE = 'mariadb:11.4';
+import { MARIADB } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
 {{/if}}
 
 {{#if has.testcontainers}}
@@ -33,15 +28,13 @@ test.describe('MariaDB statements', () => {
 
 usersSuite('MariaDB (container)', {
   docker: true,
-  duplicateError: /Duplicate entry/,
+  duplicateError: MARIADB.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
   start: async () => {
-    const container = await new MariaDbContainer(MARIADB_IMAGE).start();
-    return {
-      database: await openDatabase(container.getConnectionUri()),
-      stop: async () => {
-        await container.stop();
-      },
-    };
+    const { url, stop } = await MARIADB.start();
+    return { users: await openSqlUsers(url), stop };
   },
 });
 {{/if}}

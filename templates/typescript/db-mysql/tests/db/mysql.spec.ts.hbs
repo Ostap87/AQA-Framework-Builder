@@ -4,16 +4,11 @@
 {{else}}
 import { expect, test } from '@playwright/test';
 {{/if}}
-{{#if has.testcontainers}}
-import { MySqlContainer } from '@testcontainers/mysql';
-import { openDatabase } from '{{importOf "src/db/database.ts"}}';
-{{/if}}
 import { toMysqlStatement } from '{{importOf "src/db/mysql.ts"}}';
 import { sql } from '{{importOf "src/db/sql.ts"}}';
 {{#if has.testcontainers}}
-import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
-
-const MYSQL_IMAGE = 'mysql:8.4';
+import { MYSQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
 {{/if}}
 
 {{#if has.testcontainers}}
@@ -33,17 +28,13 @@ test.describe('MySQL statements', () => {
 
 usersSuite('MySQL (container)', {
   docker: true,
-  duplicateError: /Duplicate entry/,
+  duplicateError: MYSQL.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
   start: async () => {
-    const container = await new MySqlContainer(MYSQL_IMAGE).start();
-    // MySQL 8 authenticates with caching_sha2_password; without TLS the client needs the server's public key.
-    const url = `${container.getConnectionUri()}?allowPublicKeyRetrieval=true`;
-    return {
-      database: await openDatabase(url),
-      stop: async () => {
-        await container.stop();
-      },
-    };
+    const { url, stop } = await MYSQL.start();
+    return { users: await openSqlUsers(url), stop };
   },
 });
 {{/if}}

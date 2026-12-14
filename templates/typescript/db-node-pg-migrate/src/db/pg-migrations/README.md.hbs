@@ -1,0 +1,31 @@
+# PostgreSQL migrations (node-pg-migrate)
+
+`migratePostgres(url)` (`../pgMigrate.ts`) applies the files of this folder in the order of their names, each once;
+node-pg-migrate keeps the applied names in the `pgmigrations` table and holds an advisory lock while it migrates. From
+the project root, the CLI runs the same files with `DATABASE_URL` set; `--ignore-pattern` keeps this README out, as
+`migratePostgres` does:
+
+```sh
+{{@root.pm.exec}} node-pg-migrate up -m {{pathOf "src/db/pg-migrations"}} --ignore-pattern "\..*|.*\.md"
+```
+
+A migration exports `up` (and `down`), which get the migration builder:
+
+```ts
+import type { MigrationBuilder } from 'node-pg-migrate';
+
+export function up(pgm: MigrationBuilder): void {
+  pgm.createTable('orders', { id: { type: 'integer', primaryKey: true } });
+}
+
+export function down(pgm: MigrationBuilder): void {
+  pgm.dropTable('orders');
+}
+```
+
+Create a new file with `{{@root.pm.exec}} node-pg-migrate create create-orders -m {{pathOf "src/db/pg-migrations"}} -j ts`, or name it with the
+time in milliseconds (`1773576000000_create-orders.ts`), so it runs after the existing ones. Do not change a migration
+that already ran on a shared database: add a new one. Every file of this folder except this README is a migration.
+
+The migrations describe the schema the tests need. When the product's own migrations prepare the database, keep this
+folder for test data only, or leave it empty.

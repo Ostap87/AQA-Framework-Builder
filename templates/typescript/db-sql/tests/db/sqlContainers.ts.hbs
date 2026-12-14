@@ -1,0 +1,130 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+{{#if has.mariadb}}
+import { MariaDbContainer } from '@testcontainers/mariadb';
+{{/if}}
+{{#if has.mssql}}
+import { MSSQLServerContainer } from '@testcontainers/mssqlserver';
+{{/if}}
+{{#if has.mysql}}
+import { MySqlContainer } from '@testcontainers/mysql';
+{{/if}}
+{{#if has.oracle}}
+import { OracleDbContainer } from '@testcontainers/oraclefree';
+{{/if}}
+{{#if has.postgresql}}
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+{{/if}}
+
+{{#if has.postgresql}}
+const POSTGRES_IMAGE = 'postgres:17-alpine';
+{{/if}}
+{{#if has.mysql}}
+const MYSQL_IMAGE = 'mysql:8.4';
+{{/if}}
+{{#if has.mariadb}}
+const MARIADB_IMAGE = 'mariadb:11.4';
+{{/if}}
+{{#if has.mssql}}
+// About 1.5 GB; the first run pulls it.
+const MSSQL_IMAGE = 'mcr.microsoft.com/mssql/server:2022-latest';
+{{/if}}
+{{#if has.oracle}}
+// Oracle Database Free; the first run pulls about 1 GB.
+const ORACLE_IMAGE = 'gvenzl/oracle-free:23-slim-faststart';
+{{/if}}
+
+/** A started database container: its URL in the DB_URL format and how to remove the container. */
+export interface StartedSqlContainer {
+  url: string;
+  stop: () => Promise<void>;
+}
+
+/** A SQL database the @docker tests start in a throwaway container; every spec of a database uses the same one. */
+export interface SqlContainer {
+  /** The database's name in the test titles. */
+  name: string;
+  /** The error this database reports for a duplicate unique key. */
+  duplicateError: RegExp;
+  start: () => Promise<StartedSqlContainer>;
+}
+
+function started(url: string, container: { stop: () => Promise<unknown> }): StartedSqlContainer {
+  return {
+    url,
+    stop: async () => {
+      await container.stop();
+    },
+  };
+}
+{{#if has.postgresql}}
+
+export const POSTGRESQL: SqlContainer = {
+  name: 'PostgreSQL',
+  duplicateError: /duplicate key value violates unique constraint/,
+  start: async () => {
+    const container = await new PostgreSqlContainer(POSTGRES_IMAGE).start();
+    return started(container.getConnectionUri(), container);
+  },
+};
+{{/if}}
+{{#if has.mysql}}
+
+export const MYSQL: SqlContainer = {
+  name: 'MySQL',
+  duplicateError: /Duplicate entry/,
+  start: async () => {
+    const container = await new MySqlContainer(MYSQL_IMAGE).start();
+    // MySQL 8 authenticates with caching_sha2_password; without TLS the client needs the server's public key.
+    return started(`${container.getConnectionUri()}?allowPublicKeyRetrieval=true`, container);
+  },
+};
+{{/if}}
+{{#if has.mariadb}}
+
+export const MARIADB: SqlContainer = {
+  name: 'MariaDB',
+  duplicateError: /Duplicate entry/,
+  start: async () => {
+    const container = await new MariaDbContainer(MARIADB_IMAGE).start();
+    return started(container.getConnectionUri(), container);
+  },
+};
+{{/if}}
+{{#if has.mssql}}
+
+export const MSSQL: SqlContainer = {
+  name: 'SQL Server',
+  duplicateError: /Violation of UNIQUE KEY constraint/,
+  start: async () => {
+    const container = await new MSSQLServerContainer(MSSQL_IMAGE).acceptLicense().start();
+    const password = encodeURIComponent(container.getPassword());
+    const host = `${container.getHost()}:${container.getPort()}`;
+    // The test server has no trusted certificate; a shared server should keep TLS on.
+    return started(
+      `mssql://${container.getUsername()}:${password}@${host}/${container.getDatabase()}?encrypt=false`,
+      container,
+    );
+  },
+};
+{{/if}}
+{{#if has.oracle}}
+
+export const ORACLE: SqlContainer = {
+  name: 'Oracle',
+  duplicateError: /ORA-00001/,
+  start: async () => {
+    const container = await new OracleDbContainer(ORACLE_IMAGE).start();
+    const password = encodeURIComponent(container.getPassword());
+    const host = `${container.getHost()}:${container.getPort()}`;
+    return started(`oracle://${container.getUsername()}:${password}@${host}/${container.getDatabase()}`, container);
+  },
+};
+{{/if}}
+
+/** Every selected SQL database that runs in a container, for the specs that test each of them. */
+export const SQL_CONTAINERS: SqlContainer[] = [{{#if has.postgresql}}POSTGRESQL{{/if}}{{#if has.mysql}}{{#if has.postgresql}}, {{/if}}MYSQL{{/if}}{{#if has.mariadb}}{{#if (or has.postgresql has.mysql)}}, {{/if}}MARIADB{{/if}}{{#if has.mssql}}{{#if (or has.postgresql has.mysql has.mariadb)}}, {{/if}}MSSQL{{/if}}{{#if has.oracle}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, {{/if}}ORACLE{{/if}}];
+{{/if}}
+{{/if}}
+{{/if}}

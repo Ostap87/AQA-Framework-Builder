@@ -9,18 +9,19 @@ export interface User {
   displayName: string;
 }
 
-/** The user `createUsers` adds. */
+/** The user the examples add first. */
 export const DEMO_USER: User = { id: 1, username: 'demo-user', displayName: 'Demo User' };
+{{#unless has.umzug}}
 
-/** Creates the users table (SQL that every supported database accepts) with DEMO_USER in it. */
-export async function createUsers(database: SqlDatabase): Promise<void> {
+/** Creates the users table (SQL that every supported database accepts). */
+export async function createUsersTable(database: SqlDatabase): Promise<void> {
   await database.query(sql`CREATE TABLE users (
     id INT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
     display_name VARCHAR(100) NOT NULL
   )`);
-  await insertUser(database, DEMO_USER);
 }
+{{/unless}}
 
 export async function insertUser(database: SqlDatabase, user: User): Promise<void> {
   await database.query(

@@ -394,8 +394,35 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   built-in `node:sqlite`, {{/if}}one file each in `{{pathOf "src/db/"}}`); a URL of another scheme is rejected with the password masked. Write
   statements with the `sql` tag (`sql.ts`): every `${value}` becomes a bind parameter, never text in the SQL.
   `query<T>(statement)` returns the rows and `close()` ends the connection.{{#if project.includeExamples}} Example: `users.ts`
-  (create, insert, find) and the specs in `{{pathOf "tests/db/"}}`; `usersSuite.ts` runs the same checks on every
-  database{{#if has.sqlite}} (SQLite in memory with `{{@root.pm.run}} test`){{/if}}{{#if has.testcontainers}} (in a container with `{{@root.pm.run}} test:docker`){{/if}}.{{/if}}
+  ({{#if has.umzug}}insert, find; the table comes from the migrations{{else}}create the table, insert, find{{/if}}) and the specs in `{{pathOf "tests/db/"}}`; `usersSuite.ts` runs the same checks on every
+  database{{#if has.sqlite}} (SQLite in memory with `{{@root.pm.run}} test`){{/if}}{{#if has.testcontainers}} (in a container with `{{@root.pm.run}} test:docker`; `sqlContainers.ts` starts each one){{/if}}.{{/if}}
+{{/if}}
+{{#if has.umzug}}
+- **Umzug** (`{{pathOf "src/db/migrate.ts"}}`): `migrate(database)` applies the `.ts` migrations of `{{pathOf "src/db/migrations/"}}` once
+  each, in the order of their names, through the `sql` tag; `umzug_migrations` keeps the applied names. It does not lock: run it
+  once before the tests, not in every worker. The folder's README shows how to write a migration.
+{{/if}}
+{{#if has.nodePgMigrate}}
+- **node-pg-migrate** (`{{pathOf "src/db/pgMigrate.ts"}}`): `migratePostgres(url)` applies the migrations of
+  `{{pathOf "src/db/pg-migrations/"}}` to PostgreSQL under an advisory lock; `pgmigrations` keeps the applied names.
+  The CLI runs the same files with `DATABASE_URL`; the pattern keeps the folder's README out:
+  `{{@root.pm.exec}} node-pg-migrate up -m {{pathOf "src/db/pg-migrations"}} --ignore-pattern "\..*|.*\.md"`.{{#if project.includeExamples}}
+  The PostgreSQL users example gets its table from them.{{/if}}
+{{/if}}
+{{#if has.knex}}
+- **Knex** (`{{pathOf "src/db/knex/knex.ts"}}`): `openKnex(env.dbUrl)` returns a Knex query builder whose client the URL scheme
+  selects (`knexConfig`), and `migrateKnex(db)` applies the migrations of `{{pathOf "src/db/knex/migrations/"}}` (`knex_migrations`
+  keeps the applied names).{{#if project.includeExamples}} Example: `{{pathOf "src/db/knex/users.ts"}}` and
+  `{{pathOf "tests/db/knex.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
+  checks on every database in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.kysely}}
+- **Kysely** (`{{pathOf "src/db/kysely/kysely.ts"}}`): `openKysely<Database>(env.dbUrl)` returns a type-safe query builder
+  whose dialect the URL scheme selects (`kyselyDialect`; Kysely has no Oracle dialect), and `migrateKysely(db)` applies the
+  migrations of `{{pathOf "src/db/kysely/migrations/"}}` (`kysely_migration` keeps the applied names).{{#if project.includeExamples}}
+  Example: `{{pathOf "src/db/kysely/users.ts"}}` (the `Database` interface the compiler checks the queries against) and
+  `{{pathOf "tests/db/kysely.spec.ts"}}`: the compiled SQL in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
 {{/if}}
 {{#if has.mongodb}}
 - **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official

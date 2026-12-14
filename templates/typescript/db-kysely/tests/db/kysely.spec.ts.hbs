@@ -1,0 +1,129 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+{{fitImport "migrateKysely, openKysely" "src/db/kysely/kysely.ts"}}
+{{fitImport "findUserByUsername, insertUser" "src/db/kysely/users.ts"}}
+{{else}}
+import { openKysely } from '{{importOf "src/db/kysely/kysely.ts"}}';
+{{/if}}
+import type { Database } from '{{importOf "src/db/kysely/users.ts"}}';
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+{{#if has.oracle}}
+import { ORACLE, SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{else}}
+import { SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import type { UsersStore } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+/** The SQL Kysely builds for a query on the database of `url`; nothing connects. */
+async function compiledSql(url: string): Promise<string> {
+  const db = openKysely<Database>(url);
+  try {
+    return db.selectFrom('users').select('id').where('username', '=', 'demo-user').compile().sql;
+  } finally {
+    await db.destroy();
+  }
+}
+
+// Kysely (db/kysely): the compiled SQL needs no database; the users example runs the Kysely migrations and queries on
+// SQLite in memory and, with Testcontainers, on every selected database but Oracle in a container (@docker,
+// `test:docker`).
+test.describe('Kysely dialects', () => {
+{{#if has.postgresql}}
+  test('PostgreSQL gets numbered placeholders', { tag: '@smoke' }, async () => {
+    expect(await compiledSql('postgresql://tester:secret@localhost:5432/tests')).toBe(
+      'select "id" from "users" where "username" = $1',
+    );
+  });
+
+{{/if}}
+{{#if has.mysql}}
+  test('MySQL gets backticks and ?', { tag: '@smoke' }, async () => {
+    expect(await compiledSql('mysql://tester:secret@localhost:3306/tests')).toBe(
+      'select `id` from `users` where `username` = ?',
+    );
+  });
+
+{{/if}}
+{{#if has.mariadb}}
+  test('MariaDB gets the MySQL dialect', { tag: '@smoke' }, async () => {
+    expect(await compiledSql('mariadb://tester:secret@localhost:3306/tests')).toBe(
+      'select `id` from `users` where `username` = ?',
+    );
+  });
+
+{{/if}}
+{{#if has.mssql}}
+  test('SQL Server gets @ placeholders', { tag: '@smoke' }, async () => {
+    expect(await compiledSql('mssql://sa:secret@localhost:1433/tests')).toBe(
+      'select "id" from "users" where "username" = @1',
+    );
+  });
+
+{{/if}}
+{{#if has.sqlite}}
+  test('SQLite gets ?', { tag: '@smoke' }, async () => {
+    expect(await compiledSql('sqlite::memory:')).toBe('select "id" from "users" where "username" = ?');
+  });
+
+{{/if}}
+  test('a URL scheme without a Kysely dialect is rejected', () => {
+    expect(() => openKysely<Database>('redis://localhost:6379')).toThrow(
+      'Kysely has no dialect for the URL scheme "redis"',
+    );
+  });
+});
+{{#if (or has.sqlite has.testcontainers)}}
+
+/** The users table of `url` through Kysely, after the Kysely migrations. */
+async function openKyselyUsers(url: string): Promise<UsersStore> {
+  const db = openKysely<Database>(url);
+  await migrateKysely(db);
+  return {
+    insertUser: (user) => insertUser(db, user),
+    findUserByUsername: (username) => findUserByUsername(db, username),
+    migrate: () => migrateKysely(db),
+    close: () => db.destroy(),
+  };
+}
+{{#if has.sqlite}}
+
+usersSuite('Kysely on SQLite (in memory)', {
+  duplicateError: /UNIQUE constraint failed: users.username/,
+  migrations: true,
+  start: async () => ({ users: await openKyselyUsers('sqlite::memory:') }),
+});
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+
+{{#if has.oracle}}
+// Kysely has no Oracle dialect.
+for (const container of SQL_CONTAINERS.filter((container) => container !== ORACLE)) {
+{{else}}
+for (const container of SQL_CONTAINERS) {
+{{/if}}
+  usersSuite(`Kysely on ${container.name} (container)`, {
+    docker: true,
+    duplicateError: container.duplicateError,
+    migrations: true,
+    start: async () => {
+      const { url, stop } = await container.start();
+      return { users: await openKyselyUsers(url), stop };
+    },
+  });
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

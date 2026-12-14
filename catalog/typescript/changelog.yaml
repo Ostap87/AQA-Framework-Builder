@@ -4,6 +4,60 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.8
+    date: 2026-12-14
+    source: plan 7d2
+    summary:
+      en: "Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container."
+      uk: "Конструктори запитів і міграції: Knex (openKnex і міграції knex) та Kysely (типізовані запити, Migrator Kysely) для обраних SQL-БД, де схема URL обирає клієнт або діалект; Umzug виконує .ts-міграції через тег sql на кожній SQL-БД, node-pg-migrate — на PostgreSQL. З прикладами кожен має міграцію таблиці users і перевірки users на SQLite у пам'яті та, з Testcontainers, на кожній обраній БД у контейнері."
+    notes:
+      - en: "The drivers that Knex and Kysely need come automatically: tedious for SQL Server (and tarn for Kysely), better-sqlite3 13.2.0 for SQLite (neither has a client for node:sqlite; its prebuilt binary needs no install script), mysql2 for MariaDB with Kysely."
+        uk: "Драйвери, потрібні Knex і Kysely, додаються автоматично: tedious для SQL Server (і tarn для Kysely), better-sqlite3 13.2.0 для SQLite (жоден не має клієнта для node:sqlite; готовий бінарний файл не потребує скрипта встановлення), mysql2 для MariaDB з Kysely."
+      - en: "Kysely has no working Oracle dialect: openKysely rejects oracle:// URLs and the wizard warns when Oracle is chosen. Umzug and node-pg-migrate exclude each other; with either, the users example table comes from the migrations instead of createUsersTable (node-pg-migrate: on PostgreSQL), and the suite checks that applying them again changes nothing."
+        uk: "Kysely не має робочого діалекту Oracle: openKysely відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Umzug і node-pg-migrate взаємовиключні; з будь-яким із них таблицю прикладу users створюють міграції, а не createUsersTable (node-pg-migrate — на PostgreSQL), і набір перевіряє, що повторне застосування нічого не змінює."
+    changes:
+      options:
+        added:
+          - id: better-sqlite3
+            name: better-sqlite3
+            step: db
+            status: hidden
+            versions: [ 13.2.0 ]
+          - id: knex
+            name: Knex
+            step: db
+            status: active
+            versions: [ 3.3.0 ]
+          - id: kysely
+            name: Kysely
+            step: db
+            status: active
+            versions: [ 0.29.9 ]
+          - id: mariadb-mysql2
+            name: mysql2 for MariaDB
+            step: db
+            status: hidden
+            versions: [ 3.26.6 ]
+          - id: node-pg-migrate
+            name: node-pg-migrate
+            step: db
+            status: active
+            versions: [ 9.0.1 ]
+          - id: tarn
+            name: tarn
+            step: db
+            status: hidden
+            versions: [ 3.1.2 ]
+          - id: tedious
+            name: tedious
+            step: db
+            status: hidden
+            versions: [ 20.4.4 ]
+          - id: umzug
+            name: Umzug (migrations)
+            step: db
+            status: active
+            versions: [ 3.8.3 ]
   - catalogVersion: 2026.12.7
     date: 2026-12-14
     source: plan 7d

@@ -1,0 +1,63 @@
+id: umzug
+step: db
+name: Umzug (migrations)
+summary:
+  en: >-
+    Umzug 3.8.3 runs versioned migrations for the sql tag layer of this step: migrate(database) applies the TypeScript
+    migrations of db/migrations once each, keeping track in the umzug_migrations table, on every selected SQL database.
+  uk: >-
+    Umzug 3.8.3 виконує версійовані міграції для SQL-шару з тегом sql цього кроку: migrate(database) застосовує кожну
+    TypeScript-міграцію з db/migrations один раз і веде облік у таблиці umzug_migrations, на кожній обраній SQL-БД.
+details:
+  en: >-
+    Why chosen: the schema the tests need lives in versioned files instead of a CREATE TABLE in a test helper, and
+    Umzug (MIT, types included) is the migration runner that works with any database through its storage interface.
+    What is generated: db/migrate.ts (migrate(database) with SqlStorage, which keeps the applied names in
+    umzug_migrations through the sql tag, and a resolver that imports the .ts migrations, also with Windows paths) and
+    db/migrations (a README, with the examples the migration that creates the users table, which the users example
+    then runs instead of its CREATE TABLE). Umzug does not lock: run migrate once, before the tests (in globalSetup or a
+    beforeAll), not in every parallel worker. When not: you chose Knex or Kysely (they bring their own migrations), or
+    the product's own migrations prepare the database.
+  uk: >-
+    Чому обирають: схема, потрібна тестам, живе у версійованих файлах, а не в CREATE TABLE допоміжного коду тестів, а
+    Umzug (MIT, типи в комплекті) — засіб міграцій, що працює з будь-якою БД через свій інтерфейс сховища. Що
+    генерується: db/migrate.ts (migrate(database) із SqlStorage, що зберігає назви застосованих міграцій в
+    umzug_migrations через тег sql, і резолвером, який імпортує .ts-міграції, зокрема зі шляхами Windows) і
+    db/migrations (README, а з прикладами — міграція, що створює таблицю users; приклад users виконує її замість свого
+    CREATE TABLE). Umzug не блокує БД: запускайте migrate один раз перед тестами (у globalSetup чи beforeAll), а не в
+    кожному паралельному worker. Коли не підходить: ви обрали Knex чи Kysely (вони мають власні міграції) або БД
+    готують міграції самого продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, sqlite]
+    reason:
+      en: Umzug migrates the SQL database of the sql tag layer, so it needs a SQL database driver.
+      uk: Umzug виконує міграції SQL-БД шару з тегом sql, тому йому потрібен драйвер SQL-БД.
+    fixStep: db
+  - type: conflictsWith
+    options: [node-pg-migrate]
+    reason:
+      en: The sql tag layer uses one migration tool; Umzug and node-pg-migrate cannot be combined.
+      uk: SQL-шар із тегом sql використовує один засіб міграцій; Umzug і node-pg-migrate не поєднуються.
+    fixStep: db
+    alternatives: [node-pg-migrate]
+depth: full
+module: db
+versions:
+  - label: current
+    version: 3.8.3
+    artifacts: []
+    packages:
+      - name: umzug
+        version: 3.8.3
+templates: [db-umzug]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/umzug
+  - https://github.com/sequelize/umzug
+docsUrl: https://github.com/sequelize/umzug#readme
