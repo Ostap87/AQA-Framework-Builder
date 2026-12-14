@@ -73,9 +73,12 @@ function ids(list: string[]): string {
 
 const MAX_SUMMARY_PROBLEMS = 50;
 
-/** The Markdown summary for `$GITHUB_STEP_SUMMARY`: the verdict, the problems and the changes against the base. */
-export function summaryMarkdown(result: ValidateResult, cwd: string): string {
-  const out = ['## Catalog validation', ''];
+/**
+ * The Markdown summary for `$GITHUB_STEP_SUMMARY`: the verdict, the problems and the changes against the base; `language`
+ * names the catalog in the heading when several are checked (plan 7a).
+ */
+export function summaryMarkdown(result: ValidateResult, cwd: string, language?: string): string {
+  const out = [language === undefined ? '## Catalog validation' : `## Catalog validation (${language})`, ''];
   out.push(`${result.problems.length === 0 ? '✅' : '❌'} ${verdict(result)}`, '');
   if (result.problems.length > 0) {
     out.push('| File | Line | Problem |', '| --- | --- | --- |');

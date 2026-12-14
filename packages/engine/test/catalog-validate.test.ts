@@ -570,4 +570,69 @@ describe('validateCatalog', () => {
       ]);
     });
   });
+
+  describe('catalog.json metadata and npm packages (plan 7a)', () => {
+    const catalogSchema = JSON.parse(readFileSync(join(schemaDir, 'catalog.schema.json'), 'utf8')) as object;
+
+    it('accepts the optional title, order and structures of catalog.json', () => {
+      const c = catalog({ catalogVersion: '2026.12.1', title: i18n('Java'), order: 1, structures: ['single', 'multi'] });
+      expect(validateCatalog(c, { ...schemas, catalog: catalogSchema })).toEqual([]);
+      const flat = validateCatalog({ ...c, structures: ['flat' as 'single'] }, { ...schemas, catalog: catalogSchema });
+      expect(flat.map((i) => [i.entity, i.pointer])).toEqual([['catalog', '/structures/0']]);
+    });
+
+    it('accepts npm packages on version variants', () => {
+      const packages = [{ name: '@playwright/test', version: '1.65.2', dev: true }, { name: 'zod', version: '4.6.7' }];
+      const o = option({ versions: [{ label: 'current', version: '1.65.2', artifacts: [], packages }] });
+      expect(validateCatalog(catalog({ options: [o] }), schemas)).toEqual([]);
+      const bad = option({ versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'zod' } as { name: string; version: string }] }] });
+      expect(messages(catalog({ options: [bad] }))).toMatch(/option \/versions\/0\/packages\/0 must have required property 'version'/);
+    });
+
+    it('reports packageVersionConflict: one npm package in two versions across options, naming both', () => {
+      const pkg = (name: string, version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name, version, dev: true }] }];
+      const a = option({ id: 'node-24', default: true, versions: pkg('typescript', '6.0.3') });
+      const b = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('typescript', '6.0.2') });
+      const same = option({ id: 'prettier', step: 'quality', default: false, versions: pkg('typescript', '6.0.3') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      const issues = validateCatalog(catalog({ steps, options: [a, b, same] }), schemas);
+      expect(issues).toEqual([
+        {
+          code: 'packageVersionConflict',
+          optionId: 'eslint',
+          message: "npm package typescript is requested in version 6.0.3 by 'node-24' and 6.0.2 by 'eslint'; every option must use one version",
+          entity: 'option',
+          entityId: 'eslint',
+          pointer: '/versions/0/packages/0/version',
+        },
+      ]);
+    });
+
+    it('does not compare the options of one single-select step, which are never selected together', () => {
+      const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
+      const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });
+      const node24 = option({ id: 'node-24', default: true, versions: pkg('24.19.5') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ steps, options: [node22, node24] }), schemas)).toEqual([]);
+      // An option of another step is still compared with each of them.
+      const other = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('24.19.5') });
+      expect(validateCatalog(catalog({ steps, options: [node22, node24, other] }), schemas)).toEqual([
+        expect.objectContaining({
+          code: 'packageVersionConflict',
+          optionId: 'eslint',
+          message: "npm package @types/node is requested in version 22.20.8 by 'node-22' and 24.19.5 by 'eslint'; every option must use one version",
+        }),
+      ]);
+    });
+
+    it('does not compare the alternative variants of one option', () => {
+      const o = option({
+        versions: [
+          { label: 'current', version: '1.65.2', artifacts: [], packages: [{ name: '@playwright/test', version: '1.65.2' }] },
+          { label: 'previous', version: '1.64.0', artifacts: [], packages: [{ name: '@playwright/test', version: '1.64.0' }] },
+        ],
+      });
+      expect(validateCatalog(catalog({ options: [o] }), schemas)).toEqual([]);
+    });
+  });
 });

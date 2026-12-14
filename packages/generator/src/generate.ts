@@ -47,6 +47,7 @@ import type {
   TemplateContext,
 } from './render.ts';
 import type { TemplateSource } from './template-source.ts';
+import { generateTypeScript } from './typescript/generate-ts.ts';
 
 export type FileTree = Map<string, { content: string | Uint8Array; mode?: number }>;
 
@@ -247,12 +248,14 @@ function stack(resolved: ResolvedProject): StackEntry[] {
 }
 
 /**
- * The selection with its keys in a fixed order (`project`, `structure`, `choices`, then the optional `moduleRenames` and
- * `preset`), so `framework-builder.json` does not depend on how the caller built the object (browser and CLI ZIPs match).
+ * The selection with its keys in a fixed order (`language` for a non-Java language only (plan 7a), `project`, `structure`,
+ * `choices`, then the optional `moduleRenames` and `preset`), so `framework-builder.json` does not depend on how the caller
+ * built the object (browser and CLI ZIPs match) and a Java selection is written as before plan 7a.
  */
-function canonicalSelection(selection: Selection): Selection {
-  const { project, structure, choices, moduleRenames, preset } = selection;
+export function canonicalSelection(selection: Selection): Selection {
+  const { language, project, structure, choices, moduleRenames, preset } = selection;
   return {
+    ...(language === undefined || language === 'java' ? {} : { language }),
     project,
     structure,
     choices,
@@ -310,7 +313,22 @@ const join = (dir: string, path: string): string => (dir ? `${dir}/${path}` : pa
 const BROWSER_ORDER = ['chrome', 'firefox', 'edge', 'webkit'];
 const PLAYWRIGHT_BROWSER: Record<string, string> = { chrome: 'chromium', firefox: 'firefox', edge: 'chromium', webkit: 'webkit' };
 
+/**
+ * Generates the project in the resolved language (plan 7a): Java with `generateJava` (below), TypeScript with
+ * `generateTypeScript` (`typescript/generate-ts.ts`).
+ */
 export function generate(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
+  switch (resolved.language) {
+    case 'java':
+      return generateJava(resolved, templates, meta);
+    case 'typescript':
+      return generateTypeScript(resolved, templates, meta);
+    default:
+      throw new Error(`No generator for language "${String(resolved.language satisfies never)}".`);
+  }
+}
+
+function generateJava(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
   const { project } = resolved;
   const where = placement(resolved);
   const defaultEnv = project.environments[0];

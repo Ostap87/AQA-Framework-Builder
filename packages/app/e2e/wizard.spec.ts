@@ -1,12 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { inflateRawSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
   buildButton,
+  cliZip,
   download,
   downloadBytes,
   exportSelection,
@@ -17,55 +13,10 @@ import {
   STEP_TITLES,
   stepHeading,
   stepNav,
+  zipTexts,
 } from './helpers.ts';
 
-const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
-const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 const STORAGE_KEY = 'fb.state.v1';
-
-/** The ZIP the CLI writes for the selection file `fileBytes` (passed on unchanged), in a fresh temporary directory. */
-async function cliZip(fileBytes: Buffer, artifactId: string): Promise<Buffer> {
-  const dir = await mkdtemp(join(tmpdir(), 'fb-e2e-'));
-  try {
-    const selectionFile = join(dir, 'selection.json');
-    await writeFile(selectionFile, fileBytes);
-    const out = join(dir, 'out');
-    execFileSync(process.execPath, [CLI, 'generate', '--selection', selectionFile, '--out', out, '--zip'], {
-      cwd: REPO_ROOT,
-      stdio: 'pipe',
-    });
-    return await readFile(join(out, `${artifactId}.zip`));
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-}
-
-/** The text of every entry whose path ends with `suffix` (all pom.xml of a multi-module project), read from the central directory. */
-function zipTexts(zip: Buffer, suffix: string): string {
-  let end = zip.length - 22;
-  while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) end--;
-  expect(end, 'ZIP end-of-central-directory record').toBeGreaterThanOrEqual(0);
-  const count = zip.readUInt16LE(end + 10);
-  let offset = zip.readUInt32LE(end + 16);
-  const texts: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const nameLength = zip.readUInt16LE(offset + 28);
-    const extraLength = zip.readUInt16LE(offset + 30);
-    const commentLength = zip.readUInt16LE(offset + 32);
-    const name = zip.toString('utf8', offset + 46, offset + 46 + nameLength);
-    if (name.endsWith(suffix)) {
-      const method = zip.readUInt16LE(offset + 10);
-      const size = zip.readUInt32LE(offset + 20);
-      const local = zip.readUInt32LE(offset + 42);
-      const dataStart = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-      const data = zip.subarray(dataStart, dataStart + size);
-      texts.push((method === 0 ? data : inflateRawSync(data)).toString('utf8'));
-    }
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-  expect(texts.length, `ZIP entries ${suffix}`).toBeGreaterThan(0);
-  return texts.join('\n');
-}
 
 /** A case-sensitive match of `text` at the start of an accessible name. */
 const startsWith = (text: string): RegExp => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);

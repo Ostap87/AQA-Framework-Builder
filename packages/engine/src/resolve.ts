@@ -1,4 +1,4 @@
-import type { Catalog, Option, OptionId, ProjectInfo, ResolvedOption, Selection } from './types.ts';
+import type { Catalog, Language, Option, OptionId, ProjectInfo, ResolvedOption, Selection } from './types.ts';
 import { validateSelection } from './evaluate.ts';
 import type { SelectionIssue } from './evaluate.ts';
 import { buildModuleTree } from './modules.ts';
@@ -9,6 +9,13 @@ import { autoIncludeTargets } from './auto-include.ts';
 export interface ResolvedProject {
   project: ProjectInfo;
   structure: 'single' | 'multi';
+  /** The catalog's language (plan 7a); the generator dispatches on it. */
+  language: Language;
+  /**
+   * The major version of the runtime the `build` option holds (plan 7a): the JDK for Java, Node.js for TypeScript.
+   */
+  runtimeVersion: number;
+  /** The JDK major (Java projects); for another language it repeats `runtimeVersion` and has no meaning. */
   javaVersion: 17 | 21 | 25;
   /** Id of the selected runner option (the catalog decides which exist); the engine does not interpret it. */
   runner: OptionId;
@@ -83,13 +90,17 @@ export function resolve(
   const runnerOpt = options.find((o) => o.option.step === 'runner');
   if (!build) throw new Error('Resolved project has no build option');
   if (!runnerOpt) throw new Error('Resolved project has no runner option');
-  const javaVersion = Number.parseInt(build.variant.version, 10) as 17 | 21 | 25;
+  // Every language keeps a `build` step whose option holds the runtime (R-T3): JDK, Node.js, ...
+  const runtimeVersion = Number.parseInt(build.variant.version, 10);
+  const javaVersion = runtimeVersion as 17 | 21 | 25;
   const runner = runnerOpt.option.id;
 
   const modules = buildModuleTree(selection.project.artifactId, options, selection.structure, selection.moduleRenames);
   return {
     project: selection.project,
     structure: selection.structure,
+    language: catalog.language,
+    runtimeVersion,
     javaVersion,
     runner,
     options,

@@ -20,7 +20,13 @@ export interface NoticeData {
 }
 
 export interface TransferBarProps {
+  /** The catalog of the current language (its version goes into the export). */
   catalog: Catalog;
+  /**
+   * Every catalog the wizard offers (plan 7a); an imported selection is read against the catalog of its own language
+   * (default: `catalog` only).
+   */
+  catalogs?: readonly Catalog[];
   selection: Selection;
   onReplace: (selection: Selection) => void;
   onNotice: (notice: NoticeData) => void;
@@ -32,7 +38,7 @@ export function shareUrl(selection: Selection): string {
 }
 
 /** Header actions: export the selection as JSON, import it from a file, and copy a share link. */
-export function TransferBar({ catalog, selection, onReplace, onNotice }: TransferBarProps) {
+export function TransferBar({ catalog, catalogs = [catalog], selection, onReplace, onNotice }: TransferBarProps) {
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -50,7 +56,7 @@ export function TransferBar({ catalog, selection, onReplace, onNotice }: Transfe
     } catch {
       text = '';
     }
-    const result = importJson(text, catalog);
+    const result = importJson(text, catalogs);
     if (result.ok) {
       onReplace(result.selection);
       onNotice({

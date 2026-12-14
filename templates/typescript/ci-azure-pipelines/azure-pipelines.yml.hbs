@@ -1,0 +1,106 @@
+# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with Node.js {{runtimeVersion}} (.nvmrc).
+# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
+#   below; Azure Repos: a build validation branch policy on the main branch)
+# - nightly at 02:00 UTC on main: the full suite (npm test)
+# - "Run pipeline": the chosen suite against the chosen environment
+trigger: none
+
+pr:
+  branches:
+    include:
+      - '*'
+
+schedules:
+  - cron: '0 2 * * *'
+    displayName: Nightly full run
+    branches:
+      include:
+        - main
+    always: true
+
+parameters:
+  - name: env
+    displayName: Environment (ENV)
+    type: string
+    default: {{defaultEnv}}
+    values:
+{{#each project.environments}}
+      - {{this}}
+{{/each}}
+  - name: suite
+    displayName: 'Test suite: smoke (npm run test:smoke) or full (npm test); the nightly run always runs full'
+    type: string
+    default: smoke
+    values:
+      - smoke
+      - full
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  ENV: $\{{ parameters.env }}
+
+jobs:
+  - job: tests
+    displayName: Tests
+    steps:
+      - task: NodeTool@0
+        displayName: Use Node.js {{runtimeVersion}}
+        inputs:
+          versionSpec: '{{runtimeVersion}}.x'
+
+      - bash: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        displayName: Install the dependencies
+
+      - bash: npx playwright install --with-deps chromium
+        displayName: Install Playwright's Chromium and its system libraries
+
+      # Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}} run on pull requests and manual runs, not on the nightly run.
+      - bash: |
+          npm run typecheck
+{{#if has.eslint}}
+          npm run lint
+{{/if}}
+{{#if has.prettier}}
+          npm run format:check
+{{/if}}
+        displayName: Checks
+        condition: ne(variables['Build.Reason'], 'Schedule')
+
+      # The nightly (scheduled) run always runs the full suite.
+      - bash: |
+          SUITE='$\{{ parameters.suite }}'
+          if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+          if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi
+        displayName: Run the tests
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: test-results/junit.xml
+          failTaskOnFailedTests: false
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            playwright-report/**
+            test-results/**
+{{#if has.allurePlaywright}}
+            allure-results/**
+{{/if}}
+{{#if has.monocartReporter}}
+            monocart-report/**
+{{/if}}
+          TargetFolder: $(Build.ArtifactStagingDirectory)/test-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/test-reports
+          artifact: test-reports

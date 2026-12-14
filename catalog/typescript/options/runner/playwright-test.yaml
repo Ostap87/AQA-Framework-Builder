@@ -1,0 +1,51 @@
+id: playwright-test
+step: runner
+name: Playwright Test
+summary:
+  en: >-
+    Playwright Test 1.65.2 with TypeScript 6.0.3: playwright.config.ts, @smoke tags (npm run test:smoke), parallel
+    workers, retries on CI, and an offline demo app that Playwright starts before the tests. The default and only
+    runner of this catalog.
+  uk: >-
+    Playwright Test 1.65.2 з TypeScript 6.0.3: playwright.config.ts, теги @smoke (npm run test:smoke), паралельні
+    workers, повтори в CI та офлайн демо-застосунок, який Playwright запускає перед тестами. Раннер за замовчуванням і
+    єдиний у цьому каталозі.
+details:
+  en: >-
+    Why chosen: one runner covers web and API tests, fixtures, tags, parallel runs, traces and reporters, and it runs
+    TypeScript specs without a separate build step; typescript is added for npm run typecheck (tsc --noEmit).
+    Playwright 1.66.0 is held back because it was two days old when the catalog was checked, and TypeScript 7 because
+    typescript-eslint 8.75.0 supports TypeScript below 6.1 only. Apache-2.0. When not: your team needs Jest, Vitest,
+    Cypress or WebdriverIO; they are planned for later catalog releases.
+  uk: >-
+    Чому обирають: один раннер покриває вебтести й API-тести, фікстури, теги, паралельний запуск, траси й репортери та
+    виконує TypeScript-спеки без окремого кроку збирання; typescript додано для npm run typecheck (tsc --noEmit).
+    Playwright 1.66.0 відкладено, бо на момент перевірки каталогу йому було два дні, а TypeScript 7 — бо
+    typescript-eslint 8.75.0 підтримує TypeScript лише нижче 6.1. Apache-2.0. Коли не підходить: команді потрібні
+    Jest, Vitest, Cypress чи WebdriverIO; вони заплановані в наступних випусках каталогу.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts: []
+    packages:
+      - name: "@playwright/test"
+        version: 1.65.2
+        dev: true
+      - name: typescript
+        version: 6.0.3
+        dev: true
+# No template folder of its own: playwright.config.ts and the base specs are part of templates/typescript/core.
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/@playwright/test
+  - https://www.npmjs.com/package/typescript
+  - https://playwright.dev/docs/test-configuration
+docsUrl: https://playwright.dev/docs/intro

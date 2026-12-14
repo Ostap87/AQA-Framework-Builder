@@ -48,7 +48,7 @@ jobs:
           if-no-files-found: ignore
 
   # Generates a project per harness/combos/*.json and runs its smoke suite with the Maven Wrapper (the Gradle Wrapper
-  # for the gradle-* combos).
+  # for the gradle-* combos; npm and Playwright Test with the runner's Node.js for the ts-* combos, plan 7a).
   harness:
     strategy:
       fail-fast: false
@@ -137,6 +137,10 @@ jobs:
           HARNESS_REQUIRE_ALL: '1'
           # Combos with Testcontainers tests also run `-Pdocker`: Linux runners have Docker, Windows runners have no Linux containers.
           HARNESS_DOCKER: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+          # TypeScript combos (ts-*, plan 7a R-T8) run Playwright Test with an installed browser instead of downloading
+          # Playwright's Chromium: Google Chrome on ubuntu-latest, Microsoft Edge on windows-latest (both preinstalled
+          # in the runner images).
+          PW_CHANNEL: ${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}
 
       - name: Upload the harness Maven logs
         if: failure()

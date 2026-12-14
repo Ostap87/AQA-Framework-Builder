@@ -131,9 +131,12 @@ function entryMarkdown(entry: ChangelogEntry): string {
   return out.join('\n');
 }
 
-/** `CHANGELOG.md` of a language catalog, generated from its `changelog.yaml` (Keep a Changelog layout, English). */
-export function renderChangelogMarkdown(changelog: CatalogChangelog, language: string): string {
-  const title = language.charAt(0).toUpperCase() + language.slice(1);
+/**
+ * `CHANGELOG.md` of a language catalog, generated from its `changelog.yaml` (Keep a Changelog layout, English). The
+ * heading names the catalog by its English `title` from `catalog.json` (plan 7a), else by the capitalised language.
+ */
+export function renderChangelogMarkdown(changelog: CatalogChangelog, language: string, catalogTitle?: string): string {
+  const title = catalogTitle ?? language.charAt(0).toUpperCase() + language.slice(1);
   const head = [
     `# Changelog: ${title} catalog`,
     '',
@@ -154,9 +157,9 @@ export function renderChangelogMarkdown(changelog: CatalogChangelog, language: s
 }
 
 /** Writes `changelog.yaml` and `CHANGELOG.md` of the catalog folder `dir` for `changelog`. */
-export async function writeChangelogFiles(dir: string, changelog: CatalogChangelog, language: string): Promise<void> {
+export async function writeChangelogFiles(dir: string, changelog: CatalogChangelog, language: string, catalogTitle?: string): Promise<void> {
   await writeFile(join(dir, CHANGELOG_YAML), serializeChangelog(changelog));
-  await writeFile(join(dir, CHANGELOG_MD), renderChangelogMarkdown(changelog, language));
+  await writeFile(join(dir, CHANGELOG_MD), renderChangelogMarkdown(changelog, language, catalogTitle));
 }
 
 export interface EntryInput {

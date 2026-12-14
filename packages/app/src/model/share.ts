@@ -1,7 +1,8 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
-import type { Catalog, Selection } from '@fb/engine';
+import type { Selection } from '@fb/engine';
 import { uiMessage } from '../i18n/ui.ts';
 import { selectionFromValue } from './transfer.ts';
+import type { Catalogs } from './languages.ts';
 import type { ImportResult } from './transfer.ts';
 
 const PREFIX = 'cfg=';
@@ -11,12 +12,13 @@ const PREFIX = 'cfg=';
  */
 export const MAX_SHARE_BODY_LENGTH = 10_000;
 
+/** The share hash; a Java selection has no `language`, so its links stay exactly as before plan 7a. */
 export function toShareHash(selection: Selection): string {
   return '#' + PREFIX + compressToEncodedURIComponent(JSON.stringify(selection));
 }
 
-/** Reads a `#cfg=...` hash (the `#` is optional). Never throws. */
-export function fromShareHash(hash: string, catalog: Catalog): ImportResult {
+/** Reads a `#cfg=...` hash (the `#` is optional) against the catalog of its language (absent: Java). Never throws. */
+export function fromShareHash(hash: string, catalogs: Catalogs): ImportResult {
   const body = hash.replace(/^#/, '');
   if (!body.startsWith(PREFIX) || body.length === PREFIX.length) {
     return { ok: false, error: uiMessage('error.share.noConfig') };
@@ -25,7 +27,7 @@ export function fromShareHash(hash: string, catalog: Catalog): ImportResult {
   try {
     const json = decompressFromEncodedURIComponent(body.slice(PREFIX.length));
     if (typeof json !== 'string' || json === '') return { ok: false, error: uiMessage('error.share.invalid') };
-    return selectionFromValue(JSON.parse(json), catalog);
+    return selectionFromValue(JSON.parse(json), catalogs);
   } catch {
     return { ok: false, error: uiMessage('error.share.invalid') };
   }

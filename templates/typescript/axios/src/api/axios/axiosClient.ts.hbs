@@ -1,0 +1,28 @@
+import axios from 'axios';
+import type { AxiosInstance } from 'axios';
+import { env } from '../../config/env.ts';
+{{#if has.pino}}
+import { componentLogger } from '../../logging/logger.ts';
+
+const log = componentLogger('axios');
+{{/if}}
+
+/**
+ * An Axios instance for the API under test: the base URL is the API base URL of the selected environment, and every
+ * status is returned (no exception for 4xx/5xx), so the tests check the status themselves. Add interceptors here, for
+ * example an Authorization header for every request.
+ */
+export function createApiClient(): AxiosInstance {
+  const client = axios.create({
+    baseURL: `${env.apiBaseUrl.replace(/\/+$/, '')}/`,
+    timeout: 10_000,
+    validateStatus: () => true,
+  });
+{{#if has.pino}}
+  client.interceptors.response.use((response) => {
+    log.debug({ method: response.config.method, url: response.config.url, status: response.status }, 'API call');
+    return response;
+  });
+{{/if}}
+  return client;
+}

@@ -1,0 +1,142 @@
+import { render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import type { Selection } from '@fb/engine';
+import { App } from '../../src/App.tsx';
+import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
+import { LANGUAGES_KEY, STORAGE_KEY } from '../../src/model/persist.ts';
+import { initialState } from '../../src/model/state.ts';
+import { exportJson } from '../../src/model/transfer.ts';
+import { fixtureCatalog } from '../fixtures/catalog.ts';
+import { FIXTURE_TODAY, setupCleanWizard, stepNav } from './helpers.tsx';
+
+const java = bundledCatalogFor('java')!;
+const ts = bundledCatalogFor('typescript')!;
+
+const navTitles = () =>
+  within(stepNav())
+    .getAllByRole('listitem')
+    .map((li) => li.querySelector('.step-title')?.textContent);
+const picker = () => screen.getByRole('group', { name: 'Programming language' });
+const stored = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!) as { selection: Selection; stepIndex: number };
+
+/** Every stored chosen id is an option of the TypeScript catalog under its step (none of Java's). */
+function onlyTypeScriptIds(selection: Selection): void {
+  for (const [stepId, ids] of Object.entries(selection.choices)) {
+    for (const id of ids) expect(ts.options.some((o) => o.id === id && o.step === stepId), `${stepId}/${id}`).toBe(true);
+  }
+}
+
+describe('language picker (plan 7a)', () => {
+  setupCleanWizard();
+
+  it('is not shown when the app has a single catalog', () => {
+    render(<App catalog={fixtureCatalog} today={FIXTURE_TODAY} />);
+    expect(screen.queryByRole('group', { name: 'Programming language' })).toBeNull();
+  });
+
+  it('offers Java (checked) and TypeScript in the header; switching from the defaults needs no confirmation', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    const radios = within(picker()).getAllByRole('radio');
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript']);
+    expect(within(picker()).getByRole('radio', { name: 'Java' })).toHaveProperty('checked', true);
+
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(navTitles()).toEqual([...ts.steps.map((s) => s.title.en), 'Project']);
+    expect(within(picker()).getByRole('radio', { name: 'TypeScript' })).toHaveProperty('checked', true);
+    expect(screen.getByRole('status').textContent).toContain('The wizard now builds a framework in: TypeScript');
+    expect(stored().selection.language).toBe('typescript');
+    onlyTypeScriptIds(stored().selection);
+  });
+
+  it('asks before switching a changed selection; Cancel keeps Java, Switch loads TypeScript, switching back restores Java', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    // Change the Java selection: Gson on the API client step.
+    await user.click(within(stepNav()).getByRole('button', { name: /^API client/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Gson/ }));
+    const javaSelection = stored().selection;
+
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Switch to TypeScript?' });
+    expect(dialog.textContent).toContain('Your Java choices stay saved in this browser');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Switch to TypeScript' }));
+    // Not switched yet: the radios stay on Java.
+    expect(within(picker()).getByRole('radio', { name: 'Java' })).toHaveProperty('checked', true);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Stay with Java' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(stored().selection).toEqual(javaSelection);
+    expect(document.activeElement).toBe(within(picker()).getByRole('radio', { name: 'Java' }));
+
+    // Escape cancels too.
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    await user.click(screen.getByRole('button', { name: 'Switch to TypeScript' }));
+    expect(navTitles()).toEqual([...ts.steps.map((s) => s.title.en), 'Project']);
+    expect(stored().stepIndex).toBe(0);
+    onlyTypeScriptIds(stored().selection);
+    // The dialog is gone: focus is on the heading of the first TypeScript step.
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: ts.steps[0]!.title.en }));
+    const languages = JSON.parse(localStorage.getItem(LANGUAGES_KEY)!) as Record<string, { selection: Selection }>;
+    expect(languages['java']?.selection).toEqual(javaSelection);
+
+    // TypeScript is at its defaults: back to Java without a question, and the changed Java selection comes back.
+    await user.click(within(picker()).getByRole('radio', { name: 'Java' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(navTitles()).toEqual([...java.steps.map((s) => s.title.en), 'Project']);
+    expect(stored().selection).toEqual(javaSelection);
+  });
+
+  it('the TypeScript Project step hides the structure choice and the module editor; Build is ready', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    await user.click(within(stepNav()).getByRole('button', { name: /^Project/ }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Project' })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Project structure' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Multi-module/ })).toBeNull();
+    // No presets, starters, metrics or build times in the TypeScript catalog: nothing crashes, nothing is shown.
+    expect(screen.queryByText('Start from a preset')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('the first TypeScript step shows no domain or starter panel', async () => {
+    const user = userEvent.setup();
+    render(<App today={FIXTURE_TODAY} />);
+    expect(screen.queryByText('Start from a preset')).not.toBeNull();
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    expect(screen.queryByText('Start from a preset')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: ts.steps[0]!.title.en })).toBeTruthy();
+  });
+
+  it('importing a TypeScript selection switches the wizard to TypeScript', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App today={FIXTURE_TODAY} />);
+    const selection = initialState(ts).selection;
+    const file = new File([exportJson(selection, ts.catalogVersion)], 'ts.json', { type: 'application/json' });
+    await user.upload(container.querySelector<HTMLInputElement>('input[type="file"]')!, file);
+    expect(await screen.findByText(/The selection was imported\./)).toBeTruthy();
+    expect(navTitles()).toEqual([...ts.steps.map((s) => s.title.en), 'Project']);
+    expect(within(picker()).getByRole('radio', { name: 'TypeScript' })).toHaveProperty('checked', true);
+    expect(stored().selection.language).toBe('typescript');
+  });
+
+  it('opens a saved TypeScript state on reload, and old Java state (no language) as Java', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState(ts), lang: 'en', stepIndex: 2 }));
+    const first = render(<App today={FIXTURE_TODAY} />);
+    expect(navTitles()).toEqual([...ts.steps.map((s) => s.title.en), 'Project']);
+    first.unmount();
+    localStorage.clear();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState(java), lang: 'en', stepIndex: 1 }));
+    render(<App today={FIXTURE_TODAY} />);
+    expect(navTitles()).toEqual([...java.steps.map((s) => s.title.en), 'Project']);
+    expect(screen.queryByRole('status')?.textContent ?? '').not.toMatch(/dropped|removed/i);
+  });
+});

@@ -1,6 +1,7 @@
 import { applyRequiredDefaults } from '@fb/engine';
 import type { Catalog, ProjectInfo, Selection } from '@fb/engine';
-import { cloneDefaultProject } from './state.ts';
+import { withCatalogLanguage } from './languages.ts';
+import { cloneDefaultProject, supportedStructures } from './state.ts';
 
 export interface Sanitized {
   selection: Selection;
@@ -39,7 +40,7 @@ function sanitizeProject(raw: unknown, dropped: string[]): ProjectInfo {
 
 /**
  * Makes `input` (typed `Selection`, but possibly from an old file, a URL or a hand edit) safe to
- * use against `catalog`: unknown steps/options are dropped, malformed fields are replaced by
+ * use against `catalog`: unknown steps/options are dropped (so ids of another language's catalog never stay), malformed fields are replaced by
  * defaults, and everything that was changed is listed in `dropped`. Never throws.
  */
 export function sanitize(catalog: Catalog, input: Selection): Sanitized {
@@ -49,8 +50,10 @@ export function sanitize(catalog: Catalog, input: Selection): Sanitized {
 
   const project = sanitizeProject(src['project'], dropped);
 
-  let structure: Selection['structure'] = 'single';
-  if (src['structure'] === 'single' || src['structure'] === 'multi') structure = src['structure'];
+  const structures = supportedStructures(catalog);
+  let structure: Selection['structure'] = structures.includes('single') ? 'single' : structures[0]!;
+  // A structure the language does not support (plan 7a, e.g. `multi` for TypeScript) is replaced like a malformed one.
+  if ((src['structure'] === 'single' || src['structure'] === 'multi') && structures.includes(src['structure'])) structure = src['structure'];
   else if (src['structure'] !== undefined) dropped.push('structure');
 
   const choices: Record<string, string[]> = {};
@@ -79,7 +82,9 @@ export function sanitize(catalog: Catalog, input: Selection): Sanitized {
   }
 
   // A required step with no choice (older file, step added later) falls back to its default; not a "dropped" entry.
-  const selection: Selection = applyRequiredDefaults(catalog, { project, structure, choices });
+  // The selection is the catalog's language from now on (`language` only for a non-Java catalog, plan 7a): the caller
+  // picked `catalog` by the input's language, and every id of another catalog was dropped above.
+  const selection: Selection = withCatalogLanguage(catalog, applyRequiredDefaults(catalog, { project, structure, choices }));
   if (isRecord(src['moduleRenames'])) {
     const renames: Record<string, string> = {};
     for (const [from, to] of Object.entries(src['moduleRenames'])) {

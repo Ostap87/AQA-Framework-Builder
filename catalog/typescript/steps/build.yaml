@@ -1,0 +1,16 @@
+id: build
+order: 1
+title:
+  en: Node.js version
+  uk: Версія Node.js
+learn:
+  en: >-
+    The tests are TypeScript code that Node.js runs, and this step picks the Node.js LTS major the project targets. npm
+    comes with Node.js and installs the exact package versions from package.json; every machine and the CI need this
+    Node.js version installed (.nvmrc names it).
+  uk: >-
+    Тести — це TypeScript-код, який виконує Node.js, і цей крок обирає основну LTS-версію Node.js, на яку розрахований
+    проєкт. npm постачається разом із Node.js і встановлює точні версії пакетів із package.json; на кожній машині та в
+    CI має бути встановлена саме ця версія Node.js (її вказує .nvmrc).
+select: single
+required: true

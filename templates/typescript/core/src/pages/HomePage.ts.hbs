@@ -1,0 +1,23 @@
+{{#if has.playwrightWeb}}
+{{#if project.includeExamples}}
+import type { Locator, Page } from '@playwright/test';
+import { BasePage } from './BasePage.ts';
+
+/** The start page of the demo app. */
+export class HomePage extends BasePage {
+  readonly title: Locator;
+  readonly loginLink: Locator;
+
+  constructor(page: Page) {
+    super(page, '/');
+    this.title = page.locator('#title');
+    this.loginLink = page.getByRole('link', { name: 'Log in' });
+  }
+
+  /** Follows the "Log in" link. */
+  async goToLogin(): Promise<void> {
+    await this.loginLink.click();
+  }
+}
+{{/if}}
+{{/if}}

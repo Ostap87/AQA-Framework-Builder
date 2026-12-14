@@ -1,0 +1,7 @@
+# Code owners: Bitbucket Cloud (Premium) adds the owners of the changed paths as pull request reviewers.
+# Replace the placeholders with your users (@username) or groups (@workspace/group-slug), then remove the "#" in front
+# of the rules. The last matching line wins. https://support.atlassian.com/bitbucket-cloud/docs/set-up-and-use-code-owners/
+#
+# *                      @your-workspace/qa-team
+# package.json           @your-workspace/qa-leads
+# playwright.config.ts   @your-workspace/qa-leads

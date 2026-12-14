@@ -1,0 +1,40 @@
+id: playwright-web
+step: web
+name: Playwright browser tests
+summary:
+  en: >-
+    Browser tests with the page fixture of Playwright Test: page objects for the demo pages and a login test tagged
+    @smoke. Built into @playwright/test, so no extra package.
+  uk: >-
+    Браузерні тести з фікстурою page із Playwright Test: page object для демо-сторінок і тест входу з тегом @smoke.
+    Вбудовано в @playwright/test, тож додаткового пакета немає.
+details:
+  en: >-
+    Why chosen: Playwright waits for elements automatically, records a trace of a failed test and drives Chromium,
+    Firefox and WebKit through one API. The project uses an installed Edge or Chrome when PW_CHANNEL is set (msedge,
+    chrome), otherwise Playwright's own Chromium (npx playwright install chromium). Apache-2.0. When not: the project
+    tests APIs only; clear this option and no page objects or web specs are generated.
+  uk: >-
+    Чому обирають: Playwright автоматично чекає на елементи, записує трасу тесту, що впав, і керує Chromium, Firefox і
+    WebKit через один API. Проєкт використовує встановлений Edge чи Chrome, якщо задано PW_CHANNEL (msedge, chrome),
+    інакше власний Chromium Playwright (npx playwright install chromium). Apache-2.0. Коли не підходить: проєкт
+    тестує лише API; зніміть цю опцію, і page object та вебспеки не генеруються.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts: []
+# No template folder of its own: the page objects and web specs are part of templates/typescript/core (has.playwrightWeb).
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/@playwright/test
+  - https://playwright.dev/docs/pom
+  - https://playwright.dev/docs/browsers
+docsUrl: https://playwright.dev/docs/writing-tests

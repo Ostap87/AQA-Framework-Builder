@@ -1,4 +1,9 @@
 {
-  "catalogVersion": "2026.12.26",
-  "language": "java"
+  "catalogVersion": "2026.12.27",
+  "language": "java",
+  "title": {
+    "en": "Java",
+    "uk": "Java"
+  },
+  "order": 1
 }

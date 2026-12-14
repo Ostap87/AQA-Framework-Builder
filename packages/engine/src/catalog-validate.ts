@@ -11,6 +11,8 @@ const Ajv2020 = Ajv2020Module.default;
 export type CatalogEntity = 'catalog' | 'step' | 'option' | 'starter' | 'preset' | 'metrics' | 'build-time' | 'changelog';
 
 export interface CatalogIssue {
+  /** A machine-readable kind for the issues callers single out (plan 7a); absent for the others. */
+  code?: 'packageVersionConflict';
   optionId?: string;
   stepId?: string;
   message: string;
@@ -23,7 +25,7 @@ export interface CatalogIssue {
 }
 
 export interface CatalogSchemas {
-  /** Checks `catalogVersion` and `language` (`catalog.json`) when given (plan 5c). */
+  /** Checks `catalog.json` (`catalogVersion`, `language`, plan 7a `title`/`order`/`structures`) when given (plan 5c). */
   catalog?: object;
   option: object;
   step: object;
@@ -143,7 +145,9 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
       }
     }
   };
-  checkData('catalog', 'catalog', schemas.catalog, { catalogVersion: catalog.catalogVersion, language: catalog.language });
+  const meta: Record<string, unknown> = { catalogVersion: catalog.catalogVersion, language: catalog.language };
+  for (const key of ['title', 'order', 'structures'] as const) if (catalog[key] !== undefined) meta[key] = catalog[key];
+  checkData('catalog', 'catalog', schemas.catalog, meta);
   checkData('metrics', 'metrics', schemas.metrics, catalog.metrics);
   checkData('build-time', 'build-time', schemas.buildTime, catalog.buildTime);
   checkData('changelog', 'changelog', schemas.changelog, catalog.changelog);
@@ -360,6 +364,33 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
         });
       }
     }
+  }
+
+  // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
+  // pinning a package to different versions must fail here. Current variants only (the variants of one option are
+  // alternatives); packages of one option are not compared with each other, nor are the options of one single-select
+  // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options; `singleSteps` is set in 2b).
+  const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
+  const packages = new Map<string, { option: Option; version: string }[]>();
+  for (const option of catalog.options) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      if (variant.label !== 'current') return;
+      (variant.packages ?? []).forEach((p, pi) => {
+        const pointer = jsonPointer('versions', vi, 'packages', pi);
+        const earlier = packages.get(p.name) ?? [];
+        packages.set(p.name, [...earlier, { option, version: p.version }]);
+        // Compared with the first earlier request that is not an alternative, so one drift is reported once.
+        const first = earlier.find((e) => !alternatives(e.option, option));
+        if (first !== undefined && first.version !== p.version) {
+          issues.push({
+            code: 'packageVersionConflict',
+            optionId: option.id,
+            message: `npm package ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
+            ...at('option', option.id, `${pointer}/version`),
+          });
+        }
+      });
+    });
   }
 
   for (const step of catalog.steps) {

@@ -1,0 +1,27 @@
+id: reports
+order: 9
+title:
+  en: Reports
+  uk: Звіти
+learn:
+  en: >-
+    A report turns a test run into pages people can read: which tests passed, which failed, with steps, screenshots,
+    traces and logs. Playwright's own HTML report is always generated; the options here add other report formats.
+  uk: >-
+    Звіт перетворює запуск тестів на сторінки, які зручно читати: які тести пройшли, які впали, з кроками, знімками
+    екрана, трасами й логами. Власний HTML-звіт Playwright генерується завжди; опції цього кроку додають інші формати
+    звітів.
+select: multi
+required: false
+defaults:
+  - id: playwright-html-reporter
+    title:
+      en: Playwright HTML and list reporters
+      uk: Репортери Playwright HTML і list
+    summary:
+      en: >-
+        The list reporter prints each test in the console; the HTML reporter writes playwright-report/ with steps,
+        screenshots and traces of failed tests (open it with npx playwright show-report).
+      uk: >-
+        Репортер list друкує кожен тест у консолі; репортер HTML пише playwright-report/ з кроками, знімками екрана й
+        трасами тестів, що впали (відкрити: npx playwright show-report).

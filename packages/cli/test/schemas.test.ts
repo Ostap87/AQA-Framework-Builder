@@ -30,6 +30,23 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
+  it('every other language keeps byte-identical copies of the Java schemas (plan 7a, R-T1)', () => {
+    const catalogsDir = join(catalogDir, '..');
+    const others = readdirSync(catalogsDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && d.name !== 'java')
+      .map((d) => d.name);
+    expect(others).toContain('typescript');
+    for (const language of others) {
+      const copies = readdirSync(join(catalogsDir, language, 'schema')).filter((f) => f.endsWith('.schema.json')).sort();
+      expect(copies, language).toEqual(schemaFiles);
+      for (const file of schemaFiles) {
+        expect(readFileSync(join(catalogsDir, language, 'schema', file), 'utf8'), `${language}/${file}`).toBe(
+          readFileSync(join(schemaDir, file), 'utf8'),
+        );
+      }
+    }
+  });
+
   it('rejects ids that are not kebab case and source URLs that are not https', async () => {
     const real = await loadCatalogFromDir(catalogDir);
     const schemas = await loadSchemas(catalogDir);

@@ -1,0 +1,72 @@
+// Jenkins declarative pipeline for {{project.name}} (Linux agents).
+// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite (npm test)
+// - "Build with Parameters": the chosen suite against the chosen environment
+// The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
+// Chromium: run `sudo npx playwright install-deps chromium` on the agent once. The build downloads Chromium itself.
+// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (npm run test:smoke) or full (npm test)')
+    choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        script {
+          // The nightly timer build runs the full suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
+          env.ENV = params.ENV ?: '{{defaultEnv}}'
+        }
+        sh 'node -e "process.exit(Number(process.versions.node.split(\'.\')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found $(node -v)"; exit 1; }'
+        sh 'if [ -f package-lock.json ]; then npm ci; else npm install; fi'
+        sh 'npx playwright install chromium'
+      }
+    }
+
+    stage('Checks') {
+      // Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}}; skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh 'npm run typecheck'
+{{#if has.eslint}}
+        sh 'npm run lint'
+{{/if}}
+{{#if has.prettier}}
+        sh 'npm run format:check'
+{{/if}}
+      }
+    }
+
+    stage('Tests') {
+      steps {
+        sh 'if [ "$SUITE" = full ]; then npm test; else npm run test:smoke; fi'
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: 'playwright-report/**, test-results/**{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}

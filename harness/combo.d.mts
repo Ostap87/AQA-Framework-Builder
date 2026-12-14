@@ -4,6 +4,9 @@ import type { Selection } from '@fb/engine';
 export interface ComboExpect {
   smokeTestsMin?: number;
   smokeTestsMax?: number;
+  /** TypeScript combos (plan 7a): executed tests of the full run (`npm test`). */
+  fullTestsMin?: number;
+  fullTestsMax?: number;
   fullRunExceedsSmoke?: boolean;
   /** The combo has Testcontainers tests tagged docker (see HARNESS_DOCKER in run-harness.mjs). */
   docker?: boolean;

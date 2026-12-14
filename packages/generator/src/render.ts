@@ -153,6 +153,22 @@ export function escapeJava(value: string): string {
   return value.replace(/[\\"\n\r\t]/g, (c) => JAVA_ESCAPES[c] ?? c);
 }
 
+/**
+ * A JavaScript string literal of `value` in Prettier's style: single quotes, or double quotes when the text holds more
+ * single than double quotes; backslashes, the chosen quote and line breaks are escaped.
+ */
+export function jsString(value: string): string {
+  const singles = (value.match(/'/g) ?? []).length;
+  const doubles = (value.match(/"/g) ?? []).length;
+  const quote = singles > doubles ? '"' : "'";
+  const body = value
+    .replace(/\\/g, '\\\\')
+    .replace(new RegExp(quote, 'g'), `\\${quote}`)
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r');
+  return `${quote}${body}${quote}`;
+}
+
 // An isolated instance so the helpers never leak into the global Handlebars object.
 const hbs = Handlebars.create();
 hbs.registerHelper('xml', (value: unknown) => escapeXml(String(value)));
@@ -170,6 +186,9 @@ hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
   const level = typeof rest[0] === 'number' ? rest[0] : 0;
   return JSON.stringify(value, null, 2).replace(/\n/g, `\n${'  '.repeat(level)}`);
 });
+// `{{js value}}` (plan 7a, TypeScript): a JavaScript string literal with the quotes Prettier would choose (single quotes
+// unless the text has more single than double quotes), so generated code passes `prettier --check`.
+hbs.registerHelper('js', (value: unknown) => jsString(String(value)));
 // `{{#cmd}}./mvnw test -Psmoke{{/cmd}}` (plan 6a): the Maven Wrapper commands inside, translated to Gradle in a Gradle build.
 hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOptions) {
   const text = options.fn(this);
@@ -182,12 +201,13 @@ hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOpt
  * use the `xml` / `java` helpers where a value needs it.
  */
 // Compiled templates by source text: a `{{env}}` or `{{adr}}` template renders many times per project.
-const compiled = new Map<string, Handlebars.TemplateDelegate<TemplateContext>>();
+const compiled = new Map<string, Handlebars.TemplateDelegate<unknown>>();
 
-export function renderTemplate(source: string, ctx: TemplateContext): string {
+/** The context defaults to the Java `TemplateContext`; another language passes its own (plan 7a). */
+export function renderTemplate<C extends object = TemplateContext>(source: string, ctx: C): string {
   let template = compiled.get(source);
   if (template === undefined) {
-    template = hbs.compile<TemplateContext>(source, { strict: true, noEscape: true });
+    template = hbs.compile<unknown>(source, { strict: true, noEscape: true });
     compiled.set(source, template);
   }
   return template(ctx);

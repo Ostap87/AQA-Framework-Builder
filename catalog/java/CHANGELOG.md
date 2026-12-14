@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.27 - 2026-12-12
+
+Multi-language catalogs: catalog.json gets a title and a wizard order, and the option schema gets the npm fields packages and scripts (used by the new TypeScript catalog); no Java option changed. _(plan 7a)_
+
+- Java projects are generated as before; only the catalogVersion string changes (framework-builder.json, README.md, ADRs). The catalog schema also allows structures (the project structures a language supports).
+
 ## 2026.12.26 - 2026-12-12
 
 Gradle projects and the wizard with Gradle selected describe the Gradle setup: 71 options and 3 steps get Gradle texts (textsWith), with Gradle plugin ids, versions from gradlePlugins and Gradle commands instead of Maven plugins, Surefire and POM wording. Maven texts are unchanged. _(PR: plan 6c Gradle texts)_

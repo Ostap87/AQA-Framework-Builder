@@ -1,0 +1,222 @@
+# {{project.name}}
+
+{{project.description}}
+
+Test automation framework on TypeScript and Node.js {{runtimeVersion}} with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}.
+Package `{{project.artifactId}}`, version `{{project.version}}`.
+{{#if has.learning}}
+
+New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
+run it, where everything is, what each chosen tool does, and exercises to write your first tests.
+{{/if}}
+
+## Prerequisites
+
+- **Node.js {{runtimeVersion}}** or newer (check with `node -v`; `.nvmrc` holds the major for nvm, fnm or the CI). npm
+  comes with Node.js.
+- **A Chromium-based browser** for the web tests, one of:
+  - Playwright's own Chromium: `npx playwright install chromium` (once per machine, about 150 MB);
+  - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
+- Internet access for `npm install` (the packages are cached afterwards).
+
+## Quick start
+
+macOS, Linux, Git Bash:
+
+```bash
+npm install
+npx playwright install chromium   # or: export PW_CHANNEL=msedge
+npm run test:smoke
+```
+
+Windows PowerShell:
+
+```powershell
+npm install
+$env:PW_CHANNEL = 'msedge'          # or: npx playwright install chromium
+npm run test:smoke
+```
+
+{{#if project.includeExamples}}
+The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
+only, port 4310) before the tests, and the web and API examples run against it. `npm test` runs every test, not only
+the `@smoke` ones.
+{{else}}
+The project was generated without example tests: `npm test` and `npm run test:smoke` pass with no tests
+(`--pass-with-no-tests`) until you add your own specs under `tests/` (see "Project structure").
+{{/if}}
+
+`npm install` creates `package-lock.json`: commit it. The versions in `package.json` are exact, and the lockfile pins
+the versions of their dependencies too, so every machine and the CI install the same tree (`npm ci` uses it).
+
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
+
+## npm scripts
+
+| Script | Command |
+| --- | --- |
+{{#each scripts}}
+| `npm run {{name}}` | `{{command}}` |
+{{/each}}
+
+Run one file or one test: `npx playwright test tests/{{#if has.playwrightWeb}}web/login.spec.ts{{else}}api/users.spec.ts{{/if}}`, `npx playwright test -g "<title>"`.
+Debug: `npx playwright test --headed`, `npx playwright test --ui`, `npx playwright test --debug`.
+
+## Project structure
+
+```text
+{{project.artifactId}}/
+├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
+├── tsconfig.json          strict TypeScript, checked with npm run typecheck
+├── package.json           dependencies (exact versions) and npm scripts
+{{#if project.includeExamples}}
+├── demo-sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+├── src/
+│   {{#if (or has.playwrightRequest has.playwrightWeb)}}├──{{else}}└──{{/if}} config/env.ts      typed configuration of the selected environment
+{{#if has.playwrightRequest}}
+│   ├── fixtures.ts        test fixtures (apiRequest)
+│   {{#if has.playwrightWeb}}├──{{else}}└──{{/if}} api/               API clients on Playwright's request context
+{{/if}}
+{{#if has.playwrightWeb}}
+│   └── pages/             page objects (locators and actions, no assertions)
+{{/if}}
+└── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
+```
+
+{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+Added by the chosen options (see "Framework modules"):
+
+{{#if has.axios}}
+- `src/api/axios/`: the Axios client{{#if project.includeExamples}}, with `tests/api/users-axios.spec.ts`{{/if}}
+{{/if}}
+{{#if (or has.zod has.ajv)}}
+- `src/schemas/`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
+{{/if}}
+{{#if has.faker}}
+- `src/data/`: the test data factory
+{{/if}}
+{{#if has.pino}}
+- `src/logging/`: the logger
+{{/if}}
+
+{{/if}}
+Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`. Mark the fast, essential checks with
+`{ tag: '@smoke' }`; `npm run test:smoke` runs only those.
+
+## Environments and configuration
+
+`ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
+
+```bash
+ENV={{defaultEnv}} npm run test:smoke
+```
+
+```powershell
+$env:ENV = '{{defaultEnv}}'; npm run test:smoke
+```
+
+`src/config/env.ts` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
+settings from there, never from `process.env`. A value is looked up in this order; the first non-blank value wins:
+
+1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
+{{#if has.dotenv}}
+2. The git-ignored `.env.<env>` file at the project root, loaded with dotenv. One file per environment is generated
+   ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
+3. The default in `src/config/env.ts` (`https://<env>.example.com`).
+{{else}}
+2. The default in `src/config/env.ts` (`https://<env>.example.com`).
+{{/if}}
+
+`.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
+`DEMO_SUT` (`true` by default: the examples use the demo application instead of the two URLs; set `false` once the page
+objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`.
+
+## Reports
+
+Every run writes the Playwright HTML report to `playwright-report/` (open it with `npx playwright show-report`) and a
+trace and screenshot of every failed test to `test-results/` (open a trace with `npx playwright show-trace <zip>`).
+{{#if has.allurePlaywright}}
+
+Allure: the `allure-playwright` reporter writes `allure-results/`; `npm run report:allure` builds the report into
+`allure-report/` with the Allure CLI (downloaded by npx on first use).
+{{/if}}
+{{#if has.monocartReporter}}
+
+Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
+{{/if}}
+
+{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+## Framework modules
+
+{{#if has.axios}}
+- **Axios** (`src/api/axios/axiosClient.ts`): `createApiClient()` returns an Axios instance whose base URL is the API base
+  URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
+  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `tests/api/users-axios.spec.ts`.{{/if}}
+{{/if}}
+{{#if has.zod}}
+- **Zod** (`src/schemas/user.ts`): one schema per response, the TypeScript type derived from it, and
+  `parseWith(schema, body)`, which returns the body typed or fails the test with every field that does not match.
+{{/if}}
+{{#if has.ajv}}
+- **Ajv** (`src/schemas/jsonSchema.ts`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
+  Schema file of `src/schemas/` and fails the test with Ajv's list of errors. Put schema files from the API team there.
+{{/if}}
+{{#if has.faker}}
+- **Faker** (`src/data/users.ts`): `newUser()` creates a user with realistic random data; every id starts with the run
+  id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
+{{/if}}
+{{#if has.pino}}
+- **pino** (`src/logging/logger.ts`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
+  sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
+  `componentLogger`; the `log` fixture of `src/fixtures.ts` is a child logger per test that also logs its start and result.
+{{/if}}
+
+{{/if}}
+{{#if (or has.eslint has.prettier)}}
+## Code quality
+
+{{#if has.eslint}}
+- **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
+  Playwright rules for `tests/` (for example a missing `await` before an assertion, or a forgotten `test.only`).
+  `npm run lint` checks the project; `npx eslint --fix .` fixes what it can.
+{{/if}}
+{{#if has.prettier}}
+- **Prettier** (`.prettierrc.json`, `.prettierignore`): `npm run format` formats the code, `npm run format:check` fails
+  when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
+{{/if}}
+
+{{/if}}
+{{#if has.ci}}
+## Continuous integration
+
+The CI configuration installs Node.js {{runtimeVersion}}, runs `npm ci` when `package-lock.json` is committed (`npm install`
+otherwise), installs Playwright's Chromium, runs `npm run typecheck`{{#if has.eslint}}, `npm run lint`{{/if}}{{#if has.prettier}},
+`npm run format:check`{{/if}} and `npm run test:smoke` on every change, and the full suite (`npm test`) every night. The JUnit
+results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
+`monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
+Chosen CI: {{stepOptions.ci}}.
+
+{{/if}}
+## Technology stack
+
+| Component | What it does | Version |
+| --- | --- | --- |
+{{#each stack}}
+| {{name}} | {{summary}} | {{version}} |
+{{/each}}
+
+All npm packages are pinned to exact versions in `package.json`.
+{{#if caveats.length}}
+
+## Known caveats
+
+{{#each caveats}}
+- {{name}}: {{reason}}
+{{/each}}
+{{/if}}
+
+---
+
+Generated by AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}. The complete selection is
+recorded in `framework-builder.json`.

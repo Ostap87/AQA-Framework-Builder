@@ -266,7 +266,12 @@ describe('fb upgrade with BASE rebuilt from git history', () => {
     const result = await upgrade([dir]);
     expect(result.code, result.err).toBe(0);
     const report = read(dir, 'UPGRADE.md');
-    expect(report).toContain(`git commit ${OLD}`);
+    // The newest commit stamped 2026.12.23 is the merge base: 0bd43e5 on main, or a later branch commit with the same
+    // catalogVersion and the same Java output (e.g. plan 7a before its main merge).
+    const base = /git commit ([0-9a-f]{7,40})/.exec(report)?.[1];
+    expect(base, report).toBeDefined();
+    const stamped = execFileSync('git', ['show', `${base}:catalog/java/catalog.json`], { cwd: REPO, encoding: 'utf8' });
+    expect(JSON.parse(stamped).catalogVersion).toBe('2026.12.23');
     expect(report).toContain('2026.12.23 → ');
     expect(read(dir, 'README.md')).toContain('Our note.');
     expect(read(dir, 'README.md')).not.toContain('catalog 2026.12.23');

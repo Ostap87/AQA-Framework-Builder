@@ -1,0 +1,38 @@
+id: playwright-request
+step: api
+name: Playwright APIRequestContext
+summary:
+  en: >-
+    API tests with the request fixture of Playwright Test: a small API client for the demo service and a GET test
+    tagged @smoke. Built into @playwright/test, so no extra package.
+  uk: >-
+    API-тести з фікстурою request із Playwright Test: невеликий API-клієнт для демо-сервісу і GET-тест з тегом
+    @smoke. Вбудовано в @playwright/test, тож додаткового пакета немає.
+details:
+  en: >-
+    Why chosen: the request fixture shares the base URL, headers and reporting of the browser tests, so API calls
+    appear in the same report and trace, and a web test can prepare data through the API. Apache-2.0. When not: you
+    want an API client that the framework code can use outside Playwright fixtures; add Axios next to it or instead.
+  uk: >-
+    Чому обирають: фікстура request має ту саму базову URL-адресу, заголовки й звітність, що й браузерні тести, тож
+    API-виклики потрапляють у той самий звіт і трасу, а вебтест може підготувати дані через API. Apache-2.0. Коли не
+    підходить: потрібен API-клієнт, яким код фреймворку користується поза фікстурами Playwright; додайте Axios поруч
+    або замість нього.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: api
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts: []
+# No template folder of its own: the API client and specs are part of templates/typescript/core (has.playwrightRequest).
+verifiedAt: "2026-12-12"
+sourceUrls:
+  - https://www.npmjs.com/package/@playwright/test
+  - https://playwright.dev/docs/api-testing
+docsUrl: https://playwright.dev/docs/api-testing

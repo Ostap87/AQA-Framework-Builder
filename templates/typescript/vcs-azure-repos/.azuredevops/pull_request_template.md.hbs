@@ -1,0 +1,17 @@
+## What changed
+
+<!-- One or two sentences: the feature or fix covered, and why. Link the work item (#123 or AB#123). -->
+
+## Checklist
+
+- [ ] The smoke suite passes locally: `npm run test:smoke` (ENV={{defaultEnv}})
+- [ ] The types check: `npm run typecheck`
+{{#if has.eslint}}
+- [ ] The lint passes: `npm run lint`
+{{/if}}
+{{#if has.prettier}}
+- [ ] The code is formatted: `npm run format:check` (`npm run format` fixes it)
+{{/if}}
+- [ ] New tests are tagged (`@smoke` only for fast, critical checks) and create their own data
+- [ ] No secrets, tokens or real user data in code, config or logs
+- [ ] Failure evidence (report, trace, screenshot, log) is attached for a changed or flaky test

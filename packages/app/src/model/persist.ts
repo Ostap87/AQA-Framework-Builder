@@ -1,9 +1,21 @@
-import type { Catalog, Lang } from '@fb/engine';
+import { selectionLanguage } from '@fb/engine';
+import type { Catalog, Lang, Language } from '@fb/engine';
+import { catalogForSelection, catalogList } from './languages.ts';
+import type { Catalogs } from './languages.ts';
 import { sanitize } from './sanitize.ts';
 import { DEFAULT_LANG } from './state.ts';
 import type { AppState } from './state.ts';
 
+/**
+ * The wizard state of the current language (as before plan 7a: a state without `selection.language` is Java, so
+ * progress saved by an older version opens unchanged).
+ */
 export const STORAGE_KEY = 'fb.state.v1';
+/**
+ * Plan 7a (R-T12): the last state of every language the user worked in, `{ "<language>": AppState }`, so switching the
+ * language back brings that language's selection back.
+ */
+export const LANGUAGES_KEY = 'fb.languages.v1';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -15,34 +27,38 @@ const defaultStorage = (): StorageLike | undefined => {
   }
 };
 
-/** Best effort: private mode or a full quota must not break the app. */
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The per-language map as stored, or an empty one when nothing usable is there. */
+function readLanguages(storage: StorageLike | undefined): Record<string, unknown> {
+  try {
+    const text = storage?.getItem(LANGUAGES_KEY);
+    if (text === null || text === undefined) return {};
+    const parsed: unknown = JSON.parse(text);
+    return isRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Saves `state` as the current state and as the last state of its language. Best effort: private mode or a full quota
+ * must not break the app.
+ */
 export function save(state: AppState, storage: StorageLike | undefined = defaultStorage()): void {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(state));
+    const text = JSON.stringify(state);
+    storage?.setItem(STORAGE_KEY, text);
+    const languages = readLanguages(storage);
+    languages[selectionLanguage(state.selection)] = state;
+    storage?.setItem(LANGUAGES_KEY, JSON.stringify(languages));
   } catch {
     // ignore
   }
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/**
- * Like `load`, but also reports what had to be dropped from stale state. `fallbackLang` is used when
- * the saved state has no valid language (the app passes the browser-derived one).
- */
-export function loadState(
-  catalog: Catalog,
-  storage: StorageLike | undefined = defaultStorage(),
-  fallbackLang: Lang = DEFAULT_LANG,
-): { state: AppState; dropped: string[] } | null {
-  let parsed: unknown;
-  try {
-    const text = storage?.getItem(STORAGE_KEY);
-    if (text === null || text === undefined) return null;
-    parsed = JSON.parse(text);
-  } catch {
-    return null;
-  }
+/** A stored state (already parsed) made safe against `catalog`; `null` when its shape is wrong. */
+function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state: AppState; dropped: string[] } | null {
   if (!isRecord(parsed) || !isRecord(parsed['selection'])) return null;
 
   const { selection, dropped } = sanitize(catalog, parsed['selection'] as never);
@@ -58,9 +74,49 @@ export function loadState(
   return { state: { selection, lang, stepIndex, touched, presetAdded }, dropped };
 }
 
+/**
+ * Like `load`, but also reports what had to be dropped from stale state. `fallbackLang` is used when
+ * the saved state has no valid language (the app passes the browser-derived one). The saved selection's programming
+ * language picks the catalog (absent: Java, as in state saved before plan 7a, with nothing reported); a language with
+ * no catalog among `catalogs` counts as nothing stored.
+ */
+export function loadState(
+  catalogs: Catalogs,
+  storage: StorageLike | undefined = defaultStorage(),
+  fallbackLang: Lang = DEFAULT_LANG,
+): { state: AppState; dropped: string[] } | null {
+  let parsed: unknown;
+  try {
+    const text = storage?.getItem(STORAGE_KEY);
+    if (text === null || text === undefined) return null;
+    parsed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || !isRecord(parsed['selection'])) return null;
+  const picked = catalogForSelection(catalogList(catalogs), parsed['selection']);
+  return picked.ok ? restore(picked.catalog, parsed, fallbackLang) : null;
+}
+
 /** The saved state, or `null` when nothing usable is stored (missing, invalid JSON, wrong shape). */
-export function load(catalog: Catalog, storage?: StorageLike): AppState | null {
-  return (storage === undefined ? loadState(catalog) : loadState(catalog, storage))?.state ?? null;
+export function load(catalogs: Catalogs, storage?: StorageLike): AppState | null {
+  return (storage === undefined ? loadState(catalogs) : loadState(catalogs, storage))?.state ?? null;
+}
+
+/**
+ * The last state saved for `catalog`'s language (plan 7a), sanitized against it, or `null` when there is none usable
+ * (a stored entry whose selection belongs to another language is ignored).
+ */
+export function loadLanguageState(
+  catalog: Catalog,
+  storage: StorageLike | undefined = defaultStorage(),
+  fallbackLang: Lang = DEFAULT_LANG,
+): AppState | null {
+  const language: Language = catalog.language;
+  const entry = readLanguages(storage)[language];
+  if (!isRecord(entry) || !isRecord(entry['selection'])) return null;
+  const picked = catalogForSelection(catalog, entry['selection']);
+  return picked.ok ? (restore(catalog, entry, fallbackLang)?.state ?? null) : null;
 }
 
 /**

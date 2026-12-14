@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { navButton, openApp, STEP_TITLES, stepHeading } from './helpers.ts';
+import { navButton, openApp, STEP_TITLES, stepHeading, TS_STEP_TITLES } from './helpers.ts';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -86,3 +86,31 @@ test('learning mode (en and uk): the step explanation and the open option detail
   await expect(page.getByRole('button', { name: 'Режим навчання' })).toHaveAttribute('aria-pressed', 'true');
   expect(await violations(page)).toEqual([]);
 });
+
+test('the language picker and the switch confirmation (en and uk) have no axe violations', async ({ page }) => {
+  await openApp(page);
+  const picker = page.getByRole('group', { name: 'Programming language' });
+  await expect(picker.getByRole('radio')).toHaveCount(2);
+  expect(await violations(page)).toEqual([]);
+  // A changed selection makes the switch ask first: the inline alert dialog is checked too.
+  await navButton(page, 'API client').click();
+  await page.locator('label.card-label', { hasText: /^Gson/ }).click();
+  await picker.getByText('TypeScript', { exact: true }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.getByRole('button', { name: /Українська/ }).click();
+  await expect(page.getByRole('alertdialog', { name: 'Перейти на TypeScript?' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Мова програмування' })).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+});
+
+for (const [index, title] of [...TS_STEP_TITLES, 'Project'].entries()) {
+  test(`TypeScript step ${index + 1} "${title}" (en) has no axe violations`, async ({ page }) => {
+    await openApp(page);
+    await page.getByRole('group', { name: 'Programming language' }).getByText('TypeScript', { exact: true }).click();
+    await navButton(page, title).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    if (title === 'Project') await expect(page.locator('.file-tree')).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+}

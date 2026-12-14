@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+import { createApiClient } from '../../src/api/axios/axiosClient.ts';
+{{#if has.faker}}
+import { newUser } from '../../src/data/users.ts';
+{{/if}}
+{{#if has.pino}}
+import { expect, test } from '../../src/fixtures.ts';
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.ajv}}
+import { expectJsonSchema } from '../../src/schemas/jsonSchema.ts';
+{{/if}}
+{{#if has.zod}}
+import { UserSchema, parseWith } from '../../src/schemas/user.ts';
+{{/if}}
+
+// The same users API as tests/api, called with Axios instead of Playwright's request fixture.
+test.describe('users API (Axios)', () => {
+  const api = createApiClient();
+
+  test('GET users/1 returns the demo user', { tag: '@smoke' }, async () => {
+    const response = await api.get<unknown>('users/1');
+
+    expect(response.status).toBe(200);
+{{#if has.ajv}}
+    expectJsonSchema('user.schema.json', response.data);
+{{/if}}
+{{#if has.zod}}
+    expect(parseWith(UserSchema, response.data)).toMatchObject({ id: 1, username: 'demo-user', active: true });
+{{else}}
+    expect(response.data).toMatchObject({ id: 1, username: 'demo-user', active: true });
+{{/if}}
+  });
+
+  test('a created user is echoed back', async () => {
+{{#if has.faker}}
+    const user = newUser();
+{{else}}
+    const user = { id: 'user-43', username: 'axios-user' };
+{{/if}}
+    const response = await api.post<unknown>('users', user);
+
+    expect(response.status).toBe(201);
+    expect(response.data).toMatchObject(user);
+  });
+});
+{{/if}}

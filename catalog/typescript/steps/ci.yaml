@@ -1,0 +1,14 @@
+id: ci
+order: 12
+title:
+  en: CI/CD
+  uk: CI/CD
+learn:
+  en: >-
+    Continuous integration (CI) runs the tests automatically on a server after every change and keeps the reports. A
+    pipeline file in the repository tells the CI server what to run.
+  uk: >-
+    Безперервна інтеграція (CI) автоматично запускає тести на сервері після кожної зміни й зберігає звіти. Файл
+    конвеєра в репозиторії каже CI-серверу, що запускати.
+select: multi
+required: false

@@ -1,0 +1,139 @@
+// TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
+// Linux agents with Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) run npm. They also need the Linux libraries
+// of Playwright's Chromium: run `sudo npx playwright install-deps chromium` on the agents once.
+// - Tests: every commit (VCS trigger): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite by default; "Run..." chooses the
+//   suite and the environment
+// - Nightly full run: every night at 02:00 (server time), the full suite (npm test)
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
+import jetbrains.buildServer.configs.kotlin.triggers.schedule
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+version = "2026.03"
+
+project {
+    buildType(Tests)
+    buildType(NightlyFull)
+}
+
+// Shared by both build types (an object: build types may not read script values).
+object Npm {
+    // Checks the Node.js major, then installs the dependencies (npm ci once package-lock.json is committed) and Chromium.
+    const val INSTALL = """
+        node -e "process.exit(Number(process.versions.node.split('.')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found:"; node -v; exit 1; }
+        if [ -f package-lock.json ]; then npm ci; else npm install; fi
+        npx playwright install chromium
+    """
+
+    const val REPORTS = """
+        +:playwright-report/** => playwright-report.zip
+        +:test-results/** => test-results.zip
+{{#if has.allurePlaywright}}
+        +:allure-results/** => allure-results.zip
+{{/if}}
+{{#if has.monocartReporter}}
+        +:monocart-report/** => monocart-report.zip
+{{/if}}
+    """
+}
+
+object Tests : BuildType({
+    name = "Tests"
+    description = "Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite against the chosen environment"
+    artifactRules = Npm.REPORTS.trimIndent()
+
+    params {
+        select("env.SUITE", "smoke", label = "Test suite: smoke (npm run test:smoke) or full (npm test)", options = listOf("smoke", "full"))
+        select(
+            "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
+            options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
+        )
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Npm.INSTALL.trimIndent()
+        }
+        script {
+            name = "Checks"
+            scriptContent = """
+                npm run typecheck
+{{#if has.eslint}}
+                npm run lint
+{{/if}}
+{{#if has.prettier}}
+                npm run format:check
+{{/if}}
+            """.trimIndent()
+        }
+        script {
+            name = "Run the tests"
+            scriptContent = """
+                if [ "%env.SUITE%" = full ]; then npm test; else npm run test:smoke; fi
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+
+object NightlyFull : BuildType({
+    name = "Nightly full run"
+    description = "The full suite (npm test) against {{defaultEnv}}, every night"
+    artifactRules = Npm.REPORTS.trimIndent()
+
+    params {
+        param("env.ENV", "{{defaultEnv}}")
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Npm.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the full suite"
+            scriptContent = "npm test"
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 2
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})

@@ -1,0 +1,26 @@
+id: assertions
+order: 5
+title:
+  en: Assertions
+  uk: Assertions
+learn:
+  en: >-
+    An assertion is the check that makes a test pass or fail. Playwright's expect() is always there; a schema library
+    adds one check for the whole shape of a JSON response instead of one assertion per field.
+  uk: >-
+    Assertion (твердження) — це перевірка, через яку тест проходить або падає. expect() із Playwright є завжди;
+    бібліотека схем додає одну перевірку всієї структури JSON-відповіді замість окремого твердження для кожного поля.
+select: multi
+required: false
+defaults:
+  - id: playwright-expect
+    title:
+      en: Playwright expect
+      uk: Playwright expect
+    summary:
+      en: >-
+        expect() from @playwright/test: web-first assertions that wait until a locator matches (toBeVisible,
+        toHaveText, toHaveURL), checks of API responses (toBeOK) and generic value matchers (toEqual, toContain).
+      uk: >-
+        expect() з @playwright/test: web-first твердження, які чекають, доки локатор не збіжеться (toBeVisible,
+        toHaveText, toHaveURL), перевірки API-відповідей (toBeOK) і загальні матчери значень (toEqual, toContain).
