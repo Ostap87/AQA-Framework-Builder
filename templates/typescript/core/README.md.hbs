@@ -473,8 +473,8 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{/if}}
 {{#if has.playwrightVisual}}
 - **Screenshot comparison** (Playwright's `toHaveScreenshot`, no extra package): {{#if project.includeExamples}}the `@visual` tests of
-  `{{pathOf "tests/web/visual.spec.ts"}}` compare{{else}}`@visual` tests compare{{/if}} pages with the baselines committed next to the spec
-  (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
+  `{{pathOf "tests/web/visual.spec.ts"}}` compare{{else}}`@visual` tests compare{{/if}} pages with the baselines
+  committed next to the spec (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
   missing baseline is written and the test fails, so the first run records them: check the images, run again and commit
   them. After an intended change, `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all` rewrites them. Fonts
   render differently on Windows, macOS and Linux: record the CI baselines in the Playwright Docker image
@@ -483,18 +483,20 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{#if has.k6}}
 - **k6** (`{{@root.pm.run}} perf:k6`, `{{pathOf "tests/nonfunctional/k6/"}}`): the scenario is TypeScript that k6 runs itself, typed by
   `@types/k6`. The script runs k6 in its Docker image (`grafana/k6`, the version is pinned in `k6Command.ts`), so only
-  Docker is needed; `K6_BINARY=local` runs a k6 installed on the PATH instead (https://grafana.com/docs/k6/latest/set-up/install-k6/).
+  Docker is needed; `K6_BINARY=local` runs a k6 installed on the PATH instead
+  (https://grafana.com/docs/k6/latest/set-up/install-k6/).
   On Linux the container uses the host network; Docker Desktop reaches this machine as `host.docker.internal`.
 {{/if}}
 {{#if has.gatlingJs}}
 - **Gatling** (`{{@root.pm.run}} perf:gatling`, `{{pathOf "tests/nonfunctional/gatling/"}}`): the Gatling JS CLI bundles the
   simulation and runs it on the Gatling bundle, which it downloads on the first run (about 400 MB, with its own
-  GraalVM, so no JDK is needed) into `~/.gatling`. The HTML report goes to `nonfunctional-reports/gatling/`.
+  GraalVM, so no JDK is needed) into `~/.gatling`, or into `GATLING_HOME` when it is set. The HTML report goes to
+  `nonfunctional-reports/gatling/`.
 {{/if}}
 {{#if has.artillery}}
 - **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
-  a browser scenario (`browser.yml`, Artillery's Playwright engine with the TypeScript flows of `flows.ts`) in the installed
-  browser of `PW_CHANNEL` (default: Edge on Windows, Chrome elsewhere); Artillery's own Chromium download is blocked.
+  a browser scenario (`browser.yml`, Artillery's Playwright engine with the TypeScript flows of `flows.ts`) in the
+  installed browser of `PW_CHANNEL` (default: Edge on Windows, Chrome elsewhere); Artillery's own Chromium download is blocked.
 {{/if}}
 {{#if (or has.k6 has.gatlingJs has.artillery)}}
   `PERF_USERS` (default 5) and `PERF_SECONDS` (default 5) set the load of the load tests; each fails when the error rate
