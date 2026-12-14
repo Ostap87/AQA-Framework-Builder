@@ -1,0 +1,41 @@
+id: data-yaml
+step: data
+name: YAML test data (yaml)
+summary:
+  en: >-
+    yaml 2.9.1 reads test users from testdata/<env>/users.yaml. Adds usersFromYaml in src/data/testData.ts and a
+    data-driven example that runs one test per user.
+  uk: >-
+    yaml 2.9.1 читає тестових користувачів із testdata/<env>/users.yaml. Додає usersFromYaml у src/data/testData.ts і
+    data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: YAML is JSON with comments and without quotes and braces, so long data sets stay readable; the yaml
+    package (ISC, no dependencies, its own types) implements YAML 1.2 and reports the line of a syntax error. One folder
+    per environment (ENV), three demo users in each. When not: the data comes from a spreadsheet (choose CSV or Excel)
+    or the team prefers one strict format (choose JSON).
+  uk: >-
+    Чому обирають: YAML — це JSON із коментарями й без лапок і дужок, тож великі набори даних лишаються читабельними;
+    пакет yaml (ISC, без залежностей, з власними типами) реалізує YAML 1.2 і показує рядок синтаксичної помилки. Окрема
+    тека для кожного середовища (ENV), по три демо-користувачі в кожній. Коли не підходить: дані надходять із таблиці
+    (оберіть CSV або Excel) чи команда надає перевагу одному суворому формату (оберіть JSON).
+status: active
+pricing:
+  model: free
+license:
+  spdx: ISC
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2.9.1
+    artifacts: []
+    packages:
+      - name: yaml
+        version: 2.9.1
+templates: [data-files]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/yaml
+  - https://eemeli.org/yaml/
+docsUrl: https://eemeli.org/yaml/

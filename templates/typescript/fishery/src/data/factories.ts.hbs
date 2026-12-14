@@ -1,0 +1,88 @@
+import { randomUUID } from 'node:crypto';
+import { Factory } from 'fishery';
+import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.faker}}
+import { newUser, type TestUser } from '{{importOf "src/data/users.ts"}}';
+{{/if}}
+
+/**
+ * Test data factories (Fishery): a factory holds the valid default of an entity once; a test overrides only the fields
+ * it checks (`userFactory.build({ email })`), builds lists (`buildList(3)`) and takes related objects from their own
+{{#if has.faker}}
+ * factories (`associations`). Every id carries the run id: a user id has a random part (Faker's uniqueId()), an order
+ * id a prefix of this worker process, so parallel workers never build the same id.
+{{else}}
+ * factories (`associations`). The ids carry the run id and a prefix of this worker process, so parallel workers never
+ * build the same id.
+{{/if}}
+ */
+const PROCESS_PREFIX = `${env.runId}-${randomUUID().slice(0, 8)}`;
+
+{{#if has.faker}}
+/** A user: the TestUser of Faker's newUser(). */
+export type User = TestUser;
+
+/** Users with realistic random data: every build starts from newUser(), then applies the overrides. */
+export const userFactory = Factory.define<User>(() => newUser());
+{{else}}
+/** A user as a test builds it. */
+export type User = {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+};
+
+/** Users with predictable data: user number n is user-n, so a failing test names the user it built. */
+export const userFactory = Factory.define<User>(({ sequence }) => {
+  const id = `${PROCESS_PREFIX}-user-${sequence}`;
+  return { id, username: `user-${sequence}`, displayName: `Test User ${sequence}`, email: `${id}@example.test` };
+});
+{{/if}}
+
+/** A line of an order. */
+export type OrderItem = {
+  sku: string;
+  quantity: number;
+  /** In cents, so the total is exact. */
+  unitPrice: number;
+};
+
+/** An order of a user; total is computed from the items after every build. */
+export type Order = {
+  id: string;
+  user: User;
+  items: OrderItem[];
+  /** In cents: the sum of quantity × unitPrice of the items. */
+  total: number;
+};
+
+/** Transient parameters: inputs of the factory that are not fields of the order. */
+type OrderParams = {
+  /** How many items a default order has (default 1). */
+  itemCount: number;
+};
+
+/**
+ * Orders: the user comes from userFactory unless the test passes one (`associations: { user }`), `transient:
+ * { itemCount }` sets how many default items to create, and afterBuild recomputes the total, also for items a test
+ * overrides.
+ */
+export const orderFactory = Factory.define<Order, OrderParams>(
+  ({ sequence, associations, transientParams, afterBuild }) => {
+    afterBuild((order) => {
+      order.total = order.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    });
+    const itemCount = transientParams.itemCount ?? 1;
+    return {
+      id: `${PROCESS_PREFIX}-order-${sequence}`,
+      user: associations.user ?? userFactory.build(),
+      items: Array.from({ length: itemCount }, (_, index) => ({
+        sku: `SKU-${index + 1}`,
+        quantity: index + 1,
+        unitPrice: 1_000,
+      })),
+      total: 0,
+    };
+  },
+);

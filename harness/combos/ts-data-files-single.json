@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Data Files Single",
+    "artifactId": "ts-data-files-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsdatafilessingle",
+    "version": "0.1.0",
+    "description": "Test data files (JSON, YAML, CSV, Excel) and Fishery factories on Faker, with pino logging",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "faker",
+      "data-json",
+      "data-yaml",
+      "data-csv",
+      "data-excel",
+      "fishery"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 23,
+    "fullTestsMax": 23,
+    "fullRunExceedsSmoke": true
+  }
+}

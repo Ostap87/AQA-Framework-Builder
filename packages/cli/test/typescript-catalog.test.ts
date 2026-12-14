@@ -25,6 +25,8 @@ const WITHOUT_PACKAGES = new Set([
   'chrome', 'edge', 'firefox', 'webkit',
   // node:sqlite is part of Node.js (plan 7d).
   'sqlite',
+  // JSON.parse and node:fs read JSON test data (plan 7e1).
+  'data-json',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

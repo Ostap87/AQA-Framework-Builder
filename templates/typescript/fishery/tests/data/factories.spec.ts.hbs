@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { orderFactory, userFactory } from '{{importOf "src/data/factories.ts"}}';
+
+// Test data factories (Fishery): valid defaults, overrides of the fields a test checks, lists and associations.
+test.describe('Test data factories (Fishery)', () => {
+  test('a built user is complete and overrides win', { tag: '@smoke' }, () => {
+    const user = userFactory.build({ email: 'fixed@example.test' });
+
+    expect(user.id).toMatch(/-user-/);
+    expect(user.displayName).not.toBe('');
+    expect(user.email).toBe('fixed@example.test');
+  });
+
+  test('a list has distinct ids', () => {
+    const users = userFactory.buildList(5);
+
+    expect(new Set(users.map((user) => user.id)).size).toBe(5);
+  });
+
+  test('an order takes its user from the user factory unless one is given', () => {
+    const buyer = userFactory.build();
+
+    expect(orderFactory.build().user.id).not.toBe(buyer.id);
+    expect(orderFactory.build({}, { associations: { user: buyer } }).user).toEqual(buyer);
+  });
+
+  test('afterBuild computes the total, also of overridden items', () => {
+    const order = orderFactory.build({}, { transient: { itemCount: 3 } });
+    const overridden = orderFactory.build({ items: [{ sku: 'SKU-X', quantity: 2, unitPrice: 250 }] });
+
+    expect(order.items).toHaveLength(3);
+    expect(order.total).toBe(6_000);
+    expect(overridden.total).toBe(500);
+  });
+});
+{{/if}}

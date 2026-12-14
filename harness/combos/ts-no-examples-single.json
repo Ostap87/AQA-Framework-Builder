@@ -33,7 +33,12 @@
       "ajv"
     ],
     "data": [
-      "faker"
+      "faker",
+      "data-json",
+      "data-yaml",
+      "data-csv",
+      "data-excel",
+      "fishery"
     ],
     "config": [
       "dotenv"

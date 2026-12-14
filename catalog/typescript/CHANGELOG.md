@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-14
+
+Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen. _(plan 7e1)_
+
+- Every environment has its own testdata/<env>/ folder at the project root, also in a multi-module project; ENV selects the folder. A missing file fails with its path, a user without id, name or email with the file and the row.
+- Excel needs no workbook in the repository: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) writes a one-sheet .xlsx of text cells, and the example writes the workbook it then reads. read-excel-file is pinned to 9.3.26: 9.3.28 is younger than the three-day release-age gate of Yarn and pnpm.
+- Fishery ids start with the run id of src/config/env.ts (RUN_ID) and a random part of the worker process, so parallel workers never build the same id; without Faker the user factory builds its values from the Fishery sequence.
+
+### Added
+
+- **CSV test data (csv-parse)** (`data-csv`), step `data`: 7.0.3.
+- **Excel test data (read-excel-file)** (`data-excel`), step `data`: 9.3.26.
+- **JSON test data** (`data-json`), step `data`: n/a.
+- **YAML test data (yaml)** (`data-yaml`), step `data`: 2.9.1.
+- **Fishery (test data factories)** (`fishery`), step `data`: 2.4.0.
+
 ## 2026.12.10 - 2026-12-14
 
 Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container. _(plan 7d4)_

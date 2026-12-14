@@ -158,6 +158,14 @@ they are and listed in `.prettierignore`. Code must run without a build step und
 Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
 `{{@root.pm.exec}}` with `pathOf` paths.
 
+**Test data (plan 7e1).** Options that share one generated file (`src/data/testData.ts` of the four data-file
+options) share one template folder (`data-files`), and the file shows a part per option with `{{#if has.<id>}}`; an
+import is conditional too, so a project gets no unused import. Data per environment goes to `{{env}}` in a path
+(`testdata/{{env}}/users.json.hbs` writes `testdata/dev/`, `testdata/stage/`, …) and stays at the project root in a
+multi-module project. A binary file the examples need (an Excel workbook) is written by the test itself, not shipped
+as a template. A package version younger than three days fails the install under Yarn 4 and pnpm 12 in the
+generated project: take the newest version at least three days old.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

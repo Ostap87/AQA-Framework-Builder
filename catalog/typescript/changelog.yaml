@@ -4,6 +4,47 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.11
+    date: 2026-12-14
+    source: plan 7e1
+    summary:
+      en: "Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen."
+      uk: "Файли тестових даних і фабрики: читачі користувачів із testdata/<env>/ у форматах JSON, YAML (yaml), CSV (csv-parse) та Excel (read-excel-file) з прикладом, керованим даними, що запускає окремий тест для кожного користувача, і фабрики Fishery (користувачі та замовлення з перевизначеннями, списками, асоціаціями, транзитивними параметрами й хуком afterBuild), які з Faker починають із newUser()."
+    notes:
+      - en: Every environment has its own testdata/<env>/ folder at the project root, also in a multi-module project; ENV selects the folder. A missing file fails with its path, a user without id, name or email with the file and the row.
+        uk: Кожне середовище має власну теку testdata/<env>/ у корені проєкту, також у багатомодульному; ENV вибирає теку. Відсутній файл падає з його шляхом, користувач без id, name чи email — з файлом і рядком.
+      - en: "Excel needs no workbook in the repository: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) writes a one-sheet .xlsx of text cells, and the example writes the workbook it then reads. read-excel-file is pinned to 9.3.26: 9.3.28 is younger than the three-day release-age gate of Yarn and pnpm."
+        uk: "Для Excel не потрібна книга в репозиторії: writeWorkbook (src/data/workbook.ts, fflate 0.8.4) записує однолистовий .xlsx із текстовими клітинками, і приклад сам записує книгу, яку потім читає. read-excel-file закріплено на 9.3.26: 9.3.28 молодша за триденний поріг віку релізу Yarn і pnpm."
+      - en: Fishery ids start with the run id of src/config/env.ts (RUN_ID) and a random part of the worker process, so parallel workers never build the same id; without Faker the user factory builds its values from the Fishery sequence.
+        uk: Id із фабрик Fishery починаються з ідентифікатора запуску з src/config/env.ts (RUN_ID) і випадкової частини процесу воркера, тож паралельні воркери ніколи не створюють однаковий id; без Faker фабрика користувачів будує значення з послідовності Fishery.
+    changes:
+      options:
+        added:
+          - id: data-csv
+            name: CSV test data (csv-parse)
+            step: data
+            status: active
+            versions: [ 7.0.3 ]
+          - id: data-excel
+            name: Excel test data (read-excel-file)
+            step: data
+            status: active
+            versions: [ 9.3.26 ]
+          - id: data-json
+            name: JSON test data
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-yaml
+            name: YAML test data (yaml)
+            step: data
+            status: active
+            versions: [ 2.9.1 ]
+          - id: fishery
+            name: Fishery (test data factories)
+            step: data
+            status: active
+            versions: [ 2.4.0 ]
   - catalogVersion: 2026.12.10
     date: 2026-12-14
     source: plan 7d4

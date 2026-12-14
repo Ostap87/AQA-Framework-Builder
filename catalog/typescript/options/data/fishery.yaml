@@ -1,0 +1,44 @@
+id: fishery
+step: data
+name: Fishery (test data factories)
+summary:
+  en: >-
+    Fishery 2.4.0 builds typed test objects from factories: userFactory and orderFactory in src/data/factories.ts, with
+    overrides, lists, associations, transient parameters and an afterBuild hook. With Faker the user factory starts
+    from newUser().
+  uk: >-
+    Fishery 2.4.0 будує типізовані тестові об'єкти з фабрик: userFactory та orderFactory у src/data/factories.ts, з
+    перевизначеннями, списками, асоціаціями, тимчасовими параметрами й хуком afterBuild. З Faker фабрика користувачів
+    починає з newUser().
+details:
+  en: >-
+    Why chosen: the TypeScript counterpart of Instancio and Object Mother: a factory holds the valid default of an
+    entity once, a test overrides only the fields it checks (build({ email })), and related objects come from their own
+    factories. MIT, one dependency. Ids carry a per-process prefix, so parallel workers never build the same id. When
+    not: the objects are flat enough for a function that returns a literal (Faker's newUser alone).
+  uk: >-
+    Чому обирають: TypeScript-аналог Instancio та Object Mother: фабрика один раз містить коректне значення сутності за
+    замовчуванням, тест перевизначає лише поля, які перевіряє (build({ email })), а пов'язані об'єкти беруться з власних
+    фабрик. MIT, одна залежність. Ідентифікатори мають префікс процесу, тож паралельні воркери ніколи не будують
+    однаковий id. Коли не підходить: об'єкти настільки прості, що вистачає функції, яка повертає літерал (лише newUser
+    з Faker).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.4.0
+    artifacts: []
+    packages:
+      - name: fishery
+        version: 2.4.0
+templates: [fishery]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/fishery
+  - https://github.com/thoughtbot/fishery
+docsUrl: https://github.com/thoughtbot/fishery

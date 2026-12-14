@@ -736,6 +736,109 @@ describe('protocols (plan 7c2)', () => {
   });
 });
 
+describe('test data files and Fishery (plan 7e1)', () => {
+  const FILES = ['data-json', 'data-yaml', 'data-csv', 'data-excel'];
+  const dataPaths = (tree: FileTree): string[] => [...tree.keys()].filter((p) => p.includes('data/') || p.startsWith('testdata/')).sort();
+  const tree = (data: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ data }, project)), TEMPLATES, META);
+
+  it('parsers are dependencies; JSON adds no package; Excel reads with read-excel-file and writes with fflate', () => {
+    expect(pkg(withChoices({ data: [...FILES, 'fishery'] }))['dependencies']).toEqual({
+      'csv-parse': '7.0.3',
+      dotenv: '18.0.10',
+      fflate: '0.8.4',
+      fishery: '2.4.0',
+      'read-excel-file': '9.3.26',
+      yaml: '2.9.1',
+    });
+    expect(pkg(withChoices({ data: ['data-json'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('each option writes only its own files; the data files are per environment', () => {
+    expect(dataPaths(tree(['data-json']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.json', 'testdata/stage/users.json', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-yaml']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.yaml', 'testdata/stage/users.yaml', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-csv']))).toEqual(['src/data/testData.ts', 'testdata/dev/users.csv', 'testdata/stage/users.csv', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['data-excel']))).toEqual(['src/data/testData.ts', 'src/data/workbook.ts', 'tests/data/users-data.spec.ts']);
+    expect(dataPaths(tree(['fishery']))).toEqual(['src/data/factories.ts', 'tests/data/factories.spec.ts']);
+    const all = tree(FILES);
+    expect(text(all, 'testdata/stage/users.csv')).toBe(
+      'id,name,email\nstage-user-1,Ada Lovelace,ada.lovelace@example.test\nstage-user-2,Grace Hopper,grace.hopper@example.test\nstage-user-3,Alan Turing,alan.turing@example.test\n',
+    );
+    expect(JSON.parse(text(all, 'testdata/dev/users.json'))).toEqual(
+      expect.arrayContaining([{ id: 'dev-user-2', name: 'Grace Hopper', email: 'grace.hopper@example.test' }]),
+    );
+  });
+
+  it('without example tests writes the readers, the factories and the data files but no specs', () => {
+    const paths = dataPaths(tree([...FILES, 'fishery'], { includeExamples: false }));
+    expect(paths).toEqual(expect.arrayContaining(['src/data/testData.ts', 'src/data/workbook.ts', 'src/data/factories.ts', 'testdata/dev/users.yaml']));
+    expect(paths.filter((p) => p.startsWith('tests/'))).toEqual([]);
+  });
+
+  it('testData.ts imports only the parsers of the chosen formats', () => {
+    const json = text(tree(['data-json']), 'src/data/testData.ts');
+    expect(json).toContain("import { readFileSync } from 'node:fs';");
+    expect(json).not.toMatch(/csv-parse|read-excel-file|from 'yaml'|usersFromExcel/);
+    const excel = text(tree(['data-excel']), 'src/data/testData.ts');
+    expect(excel).toContain("import { existsSync } from 'node:fs';");
+    expect(excel).toContain("import readXlsxFile from 'read-excel-file/node';");
+    expect(excel).not.toMatch(/readFileSync|function readText|usersFromJson/);
+    const all = text(tree(FILES), 'src/data/testData.ts');
+    for (const reader of ['usersFromJson', 'usersFromYaml', 'usersFromCsv', 'usersFromExcel']) expect(all).toContain(`export ${reader === 'usersFromExcel' ? 'async ' : ''}function ${reader}(`);
+    expect(text(tree(FILES, { includeExamples: true }), 'tests/data/users-data.spec.ts')).toContain('writeWorkbook(path, [');
+  });
+
+  it('Fishery builds on newUser() with Faker, on a sequence without; both share the run id of env.ts', () => {
+    const withFaker = tree(['faker', 'fishery']);
+    expect(text(withFaker, 'src/data/factories.ts')).toContain('Factory.define<User>(() => newUser());');
+    const alone = tree(['fishery']);
+    expect(text(alone, 'src/data/factories.ts')).toContain('Factory.define<User>(({ sequence }) => {');
+    expect(text(alone, 'src/data/factories.ts')).not.toContain('newUser');
+    expect(text(alone, 'src/config/env.ts')).toContain("const runId = read('RUN_ID'");
+    expect(text(tree(['data-json']), 'src/config/env.ts')).not.toContain('runId');
+  });
+
+  it('multi-module: readers and factories in the core module, the data files at the root', () => {
+    const multi = generate(resolveTs({ ...withChoices({ data: [...FILES, 'fishery'] }), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...multi.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        'framework/framework-core/src/data/testData.ts',
+        'framework/framework-core/src/data/workbook.ts',
+        'framework/framework-core/src/data/factories.ts',
+        'framework/framework-core/tests/data/users-data.spec.ts',
+        'framework/framework-core/tests/data/factories.spec.ts',
+        'testdata/dev/users.json',
+        'testdata/stage/users.csv',
+      ]),
+    );
+    expect(text(multi, 'framework/framework-core/src/data/testData.ts')).toContain(
+      "export const TEST_DATA_DIR = resolve(import.meta.dirname, '..', '..', '..', '..', 'testdata', env.name);",
+    );
+    expect(text(tree(FILES), 'src/data/testData.ts')).toContain("export const TEST_DATA_DIR = resolve(import.meta.dirname, '..', '..', 'testdata', env.name);");
+  });
+
+  it('the README describes the readers and the factories', () => {
+    const readme = text(tree([...FILES, 'fishery']), 'README.md');
+    expect(readme).toContain('- **Fishery** (`src/data/factories.ts`)');
+    expect(readme).toContain('- **Test data files** (`src/data/testData.ts`)');
+    expect(readme).toContain("`usersFromJson('users.json')`, `usersFromYaml('users.yaml')`, `usersFromCsv('users.csv')`, `await usersFromExcel('users.xlsx')`");
+    expect(readme).toContain('root (`testdata/dev/`, `testdata/stage/`)');
+    expect(readme).not.toContain('ships no workbook');
+    expect(text(tree(['data-excel']), 'README.md')).toContain('The project ships no workbook: put your `users.xlsx` into these folders.');
+    const pino = generate(resolveTs(withChoices({ data: ['data-json'], logging: ['pino'] })), TEMPLATES, META);
+    expect(text(pino, 'README.md')).toMatch(/data-driven tests\)\.( Example: `[^`]+`\.)?\n- \*\*pino\*\*/);
+  });
+
+  it('the CSV reader ignores the case of the headers; JSON, YAML and CSV drop a byte order mark', () => {
+    const csv = text(tree(['data-csv']), 'src/data/testData.ts');
+    expect(csv).toContain('columns: (header: string[]) => header.map((title) => title.trim().toLowerCase()),');
+    expect(csv).toContain("return readFileSync(path, 'utf8').replace(/^\\uFEFF/, '');");
+    expect(text(tree(['data-csv'], { includeExamples: true }), 'tests/data/users-data.spec.ts')).toContain(
+      "writeFileSync(path, '\\uFEFFId,Name,Email\\n",
+    );
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

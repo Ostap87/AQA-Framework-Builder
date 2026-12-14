@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.pino has.protocols has.db)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -204,6 +204,12 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.faker}}
 - `{{pathOf "src/data/"}}`: the test data factory
+{{/if}}
+{{#if has.fishery}}
+- `{{pathOf "src/data/factories.ts"}}`: the Fishery factories{{#if project.includeExamples}}, with `{{pathOf "tests/data/factories.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+- `{{pathOf "src/data/testData.ts"}}`: the readers of the test data files of `testdata/<env>/`{{#if project.includeExamples}}, with `{{pathOf "tests/data/users-data.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if has.pino}}
 - `{{pathOf "src/logging/"}}`: the logger
@@ -268,7 +274,7 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.pino has.protocols has.db)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -314,6 +320,25 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.faker}}
 - **Faker** (`{{pathOf "src/data/users.ts"}}`): `newUser()` creates a user with realistic random data; every id starts with the run
   id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
+{{/if}}
+{{#if has.fishery}}
+- **Fishery** (`{{pathOf "src/data/factories.ts"}}`): a factory holds the valid default of an entity once; a test overrides only
+  the fields it checks (`userFactory.build({ email })`), builds lists (`userFactory.buildList(3)`) and passes related objects
+  (`orderFactory.build({}, { associations: { user } })`). `transient: { itemCount }` sets inputs that are not fields, and
+  `afterBuild` derives fields (the order total). {{#if has.faker}}The user factory starts from Faker's `newUser()`. Every id
+  carries the run id: a user id has a random part, an order id a prefix of the worker process, so parallel workers
+  never build the same id.{{else}}Ids carry the run id and a prefix of the worker process, so parallel workers never
+  build the same id.{{/if}}{{#if project.includeExamples}} Example: `{{pathOf "tests/data/factories.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
+- **Test data files** (`{{pathOf "src/data/testData.ts"}}`): each environment reads its own folder `testdata/<env>/` at the project
+  root ({{#each environments}}{{#unless @first}}, {{/unless}}`testdata/{{this}}/`{{/each}}); `ENV` selects which one is read.
+  Each reader ({{#if has.dataJson}}`usersFromJson('users.json')`{{/if}}{{#if (or has.dataYaml has.dataCsv has.dataExcel)}}{{#if has.dataJson}}, {{/if}}{{/if}}{{#if has.dataYaml}}`usersFromYaml('users.yaml')`{{#if (or has.dataCsv has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataCsv}}`usersFromCsv('users.csv')`{{#if has.dataExcel}}, {{/if}}{{/if}}{{#if has.dataExcel}}`await usersFromExcel('users.xlsx')`{{/if}})
+  returns the users of a file and fails with the path and the row when a file is missing or a user has no id, name or
+  email; an absolute path is read as it is. Loop over the users to run one test per row (data-driven tests).{{#unless (or has.dataJson has.dataYaml has.dataCsv)}}
+  The project ships no workbook: put your `users.xlsx` into these folders.{{/unless}}{{#if has.dataExcel}}
+  `writeWorkbook(path, rows)` (`{{pathOf "src/data/workbook.ts"}}`) writes a one-sheet .xlsx of text cells, for example the input
+  file of an upload test.{{/if}}{{#if project.includeExamples}} Example: `{{pathOf "tests/data/users-data.spec.ts"}}`.{{/if}}
 {{/if}}
 {{#if has.pino}}
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`

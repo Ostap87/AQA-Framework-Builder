@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Data Files Multi",
+    "artifactId": "ts-yarn-data-files-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarndatafilesmulti",
+    "version": "0.1.0",
+    "description": "Test data files and Fishery factories without Faker in a multi-module Yarn project on Node.js 22",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json",
+      "data-yaml",
+      "data-csv",
+      "data-excel",
+      "fishery"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "yarn"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 24,
+    "fullTestsMax": 24,
+    "fullRunExceedsSmoke": true
+  }
+}
