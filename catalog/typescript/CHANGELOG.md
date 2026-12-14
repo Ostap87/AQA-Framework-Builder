@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.9 - 2026-12-14
+
+Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_
+
+- Vitest needs vite (8.4.2, a required peer that pnpm and Yarn do not install by themselves); Jest runs as native ES modules with Node's type stripping (no ts-jest, which needs TypeScript below 6), so enum, namespace and decorators are not supported. Tests a tag filter leaves out are reported as skipped (Vitest) or pending (Jest); without Docker, Jest's @docker suites fail instead of skipping.
+- The WebDriver engines and Stagehand exclude the Playwright browser projects. Stagehand loads an unpacked extension, which a managed Edge or Chrome may forbid (then set STAGEHAND_BROWSER_PATH); its @ai tests cost LLM tokens and the CI does not run them.
+
+### Added
+
+- **Jest** (`jest`), step `runner`: 30.5.2.
+- **Selenium WebDriver** (`selenium-webdriver`), step `web`: 4.55.0.
+- **Stagehand (AI browser automation)** (`stagehand`), step `web`: 4.5.0.
+- **Playwright-style test API for Vitest and Jest** (`test-adapter`), step `runner`: 1 (hidden companion option).
+- **Vitest** (`vitest`), step `runner`: 5.1.2.
+- **WebdriverIO** (`webdriverio`), step `web`: 10.2.0.
+
 ## 2026.12.8 - 2026-12-14
 
 Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container. _(plan 7d2)_

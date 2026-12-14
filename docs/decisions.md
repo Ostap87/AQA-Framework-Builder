@@ -1047,6 +1047,63 @@
 - 🔵 Ревʼю фахового субагента: одна середня знахідка — задокументована CLI-команда node-pg-migrate падала, бо README теки міграцій сприймався як міграція, а в `multi` шлях `-m` був неправильний. Виправлено: README теки — шаблон з `pathOf`, команда з `--ignore-pattern` і `pm.exec`; перевірено справжнім CLI 9.0.1 на PostgreSQL 17 (без шаблону — помилка, з ним — міграція, повторний запуск — «No migrations to run!»), тест генератора фіксує команду для pnpm `multi`.
 - 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`): 254 комбінації згенеровано й порівняно з 252 попереднього коміту — усі 220 Java ідентичні байт у байт, TS-комбінації відрізняються лише штампом каталогу, крім очікуваних змін db-комбінацій (рефакторинг `sqlContainers.ts` / `usersSuite.ts`, файли Knex/Kysely/Umzug у `ts-db-no-examples-single`), 2 нові; harness 34/34 TS-комбінацій PASS з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` (`ts-db-knex-umzug-single` 11/29/16, `ts-pnpm-db-query-builders-multi` 18/41/45 тестів smoke/full/docker, `ts-db-no-examples-single` 0); `npm test` 2457 тестів (3 тайм-аути під навантаженням, проходять при повторі); typecheck; catalog validate; app build; app e2e 99 тестів.
 
+**Повторна перевірка (2026-12-14, план 7g: паритет TypeScript — раннери Vitest і Jest, рушії WebdriverIO, Selenium і Stagehand)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7g-ts-web-engines.md`, дослідження —
+`docs/research/2026-12-14-plan-7g-ts-web-engines.md`. Раннер `playwright-test` лишається типовим; вивід наявних
+комбінацій не змінюється, крім `catalogVersion`.
+
+- ✅ **Рішення R-T300:** нове поле варіанта `testRunner` (`command`, `tagFilter: grep|tags|title`, `serial`,
+  `passWithNoTests`, `configFile`) описує, як раннер запускає тести; генератор будує з нього скрипти `test`,
+  `test:smoke`, `test:<tag>` — без id опцій у коді. Playwright Test отримав такий самий опис, тож його скрипти не
+  змінилися — ціна помилки: новий раннер без `testRunner` не генерується (перевіряє схема).
+- ✅ **Рішення R-T301:** `vitest` 5.1.2 (з `vite` 8.4.2 — обов'язкова peer-залежність, яку npm ставить сам, а pnpm і
+  Yarn — ні; 8.4.3 вийшла в день перевірки, і Yarn тримає таку версію на карантині) і `jest` 30.5.2 з
+  `@jest/globals` і `jest-junit` 17.0.0 — видимі опції кроку `runner`. Vitest фільтрує нативними тегами
+  (`--tagsFilter`), Jest — регулярним виразом за назвою (`-t`), бо тегів не має — ціна помилки: тест, якого фільтр не
+  обрав, звітується як пропущений (Vitest) або pending (Jest), а не зникає зі звіту.
+- ✅ **Рішення R-T302:** прихована опція `test-adapter` (автоматично з Vitest і Jest) дає `src/fixtures.ts` з
+  підмножиною API Playwright Test: `test(title, { tag }, body)`, `test.describe`, `beforeAll`/`afterAll`,
+  `test.skip(condition, reason)`, `test.setTimeout`, `expect` (з `expect.poll` для Jest). Шаблони прикладів
+  (API, БД, протоколи) імпортують `test`/`expect` з цього файлу, тож один шаблон працює з трьома раннерами — ціна
+  помилки: специфікація, що використовує інший API Playwright Test (фікстури `page`, `request`), з Vitest/Jest не
+  компілюється; такі опції мають `requiresAnyOf [playwright-test]` (R-T304).
+- ✅ **Рішення R-T303:** Jest без `ts-jest` і Babel: власний трансформер `jest.strip-types.mjs` на
+  `module.stripTypeScriptTypes` Node.js і нативні ES-модулі (`node --experimental-vm-modules`) — ціна помилки:
+  `enum`, `namespace`, параметри-властивості й декоратори не підтримуються (так само, як у type stripping Node.js,
+  яким уже користуються шаблони). `ts-jest` відхилено: peer `typescript <6`.
+- ✅ **Рішення R-T304:** опції, яким потрібна фікстура чи конфігурація Playwright Test (`playwright-web`,
+  `playwright-request`, `playwright-websocket`, `allure-playwright`, `monocart-reporter`, `chrome`, `edge`, `firefox`,
+  `webkit`, `tutorial-en`, `tutorial-uk`), мають `requiresAnyOf [playwright-test]` з `fixStep: runner` і причиною en/uk;
+  застосунок показує причину й кнопку «Go to step» — ціна помилки: немає (з Playwright Test нічого не змінилося).
+- ✅ **Рішення R-T305:** рушії `webdriverio` 10.2.0 (standalone `remote()`), `selenium-webdriver` 4.55.0 (з
+  `@types/selenium-webdriver` 4.35.7) і `stagehand` (`@browserbasehq/stagehand` 4.5.0) — видимі опції кроку `web`, що
+  працюють у будь-якому раннері; браузер WebDriver обирає `BROWSER` (`chrome` типово, `edge`, `firefox`), драйвер
+  завантажує сам рушій (Selenium Manager, WebdriverIO); значення `BROWSER` зі шляхом або пробілом (команду запуску браузера
+  туди пишуть VS Code Remote і деякі робочі столи) ігнорується — тоді Chrome, інша невідома назва — помилка. Рушії `conflictsWith` браузерних проєктів Playwright
+  (`chrome`, `edge`, `firefox`, `webkit`), бо ті запускають тести в кожному проєкті — ціна помилки: з Playwright Test і
+  рушієм WebDriver тести йдуть у проєкті `chromium`, але браузер обирає `BROWSER`, а не `PW_CHANNEL`.
+- ✅ **Рішення R-T306:** Stagehand — це AI-фреймворк Browserbase, а не Java-опція `stagehand` (застарілі page objects);
+  це сказано в `details` і README. Сторінки прикладу працюють локаторами, тож `test` і `test:smoke` не звертаються до
+  LLM; тести `@ai` (`stagehand.act`) запускає лише `test:ai` (`taggedRuns [ai]`), без `STAGEHAND_API_KEY` вони падають
+  із зрозумілим повідомленням — ціна помилки: прогін `test:ai` коштує токенів; у CI він не запускається.
+- ✅ **Рішення R-T307:** ESLint з Vitest/Jest — без `eslint-plugin-playwright` у конфігурації; сам пакет лишається в
+  `package.json` (опція `eslint` спільна, а прихована опція для плагіна змінила б таблицю стеку в README всіх наявних
+  комбінацій) — ціна помилки: зайвий dev-пакет у проєктах з Vitest/Jest.
+- ✅ **Рішення R-T308:** у семи CI-шаблонах `playwright install` і артефакт `playwright-report/` — лише з Playwright
+  Test; README генерується з урахуванням раннера (конфігурація, запуск одного тесту, звіти, ESLint, CI) — ціна
+  помилки: немає (вивід з Playwright Test той самий).
+- ✅ **Рішення R-T309:** гарнес обирає раннер і парсер звіту за даними `package.json` (команда скрипта `test`):
+  Playwright — `--reporter=list,json` з `PLAYWRIGHT_JSON_OUTPUT_NAME`, Vitest — `--reporter=json
+  --outputFile.json=<файл>`, Jest — `--json --outputFile=<файл>`; виконаними для Vitest і Jest вважаються пройдені й
+  упалі тести (`numPassedTests + numFailedTests`), бо відфільтровані звітуються як пропущені (юніт-тести в
+  `node-combo.test.ts`) — ціна помилки: новий раннер потребує свого парсера.
+- ✅ **Рішення R-T310:** шість нових комбінацій: `ts-vitest-api-single` (npm, Node 24, PostgreSQL з Testcontainers —
+  `@docker` під Vitest), `ts-jest-db-multi` (pnpm, `multi`, Node 22, Testcontainers), `ts-wdio-vitest-single` (Yarn,
+  Node 26, WebdriverIO і Stagehand — `@ai` під Vitest), `ts-selenium-playwright-test-single` (npm),
+  `ts-stagehand-single` (Playwright Test), `ts-runners-no-examples-single` (0/0/0) — ціна помилки: Jest з Yarn,
+  Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє.
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
@@ -1423,3 +1480,23 @@
 - **Umzug не блокує міграції:** паралельні воркери, що мігрують одну БД, можуть застосувати файл двічі — запускати міграції один раз.
 - **better-sqlite3 — нативний модуль з готовими бінарними файлами** (Windows, Linux, macOS, x64/ARM64): на інших платформах Knex і Kysely з SQLite не запрацюють (збирання з `binding.gyp` заблоковано).
 - **Yarn з Knex або Kysely і SQLite не перевірявся в гарнесі** (npm — Knex, pnpm — Knex і Kysely).
+
+## Відкладені відомі обмеження (план 7g)
+
+- **Тести, яких не обрав фільтр тегів, звітуються як пропущені** (Vitest) або pending (Jest), а не зникають зі звіту,
+  як у Playwright Test.
+- **Jest не пропускає тест під час виконання:** без Docker набори `@docker` падають із зрозумілою причиною, а не
+  пропускаються (`test:docker` запускають лише з Docker; CI їх не запускає).
+- **`eslint-plugin-playwright` лишається в `package.json`** проєктів з Vitest/Jest (R-T307), хоча конфігурація його не
+  використовує.
+- **Stagehand завантажує розпаковане розширення:** Edge або Chrome з груповою політикою, що це забороняє, не
+  запуститься — потрібен Chromium без такої політики (`STAGEHAND_BROWSER_PATH`).
+- **Виклики LLM (`test:ai`) без ключа не перевірені:** перевірено лише, що без `STAGEHAND_API_KEY` тест падає з
+  повідомленням; реальний виклик `act` залежить від моделі й провайдера.
+- **Рушії WebDriver у CI на Docker-образах Node** (GitLab, Bitbucket, CircleCI) не мають браузера: потрібен образ з
+  Chrome або крок його встановлення; GitHub Actions і Azure мають Chrome на агентах.
+- **Згенерований README — лише англійською,** як і для решти TypeScript-опцій.
+- **Jest з Yarn, Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє** (перевірено лише генераторними
+  тестами).
+- **macOS і Linux для рушіїв WebDriver і Stagehand локально не перевірялися;** Windows — з Microsoft Edge і Chromium
+  із кешу Playwright.

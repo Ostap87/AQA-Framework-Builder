@@ -40,6 +40,11 @@ versions:
       - name: vitest
         version: 5.1.2
         dev: true
+      # A required peer dependency of Vitest 5, which npm installs by itself but pnpm and Yarn do not. 8.4.3 was
+      # published on the day the catalog was checked, and Yarn quarantines versions that new.
+      - name: vite
+        version: 8.4.2
+        dev: true
       - name: typescript
         version: 6.0.3
         dev: true
@@ -53,6 +58,7 @@ templates: [runner-vitest]
 verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/vitest
+  - https://www.npmjs.com/package/vite
   - https://www.npmjs.com/package/typescript
   - https://vitest.dev/guide/test-tags
 docsUrl: https://vitest.dev/guide/

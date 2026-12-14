@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+import type { Browser } from 'webdriverio';
+
+/** The start page of the demo app (WebdriverIO). */
+export class HomePage {
+  constructor(private readonly browser: Browser) {}
+
+  async open(): Promise<void> {
+    await this.browser.url('/');
+  }
+
+  async title(): Promise<string> {
+    return this.browser.$('#title').getText();
+  }
+
+  /** Follows the "Log in" link. */
+  async goToLogin(): Promise<void> {
+    await this.browser.$('a=Log in').click();
+  }
+}
+{{/if}}

@@ -68,8 +68,9 @@ function testFn(title: string, detailsOrBody: Details | Body, maybeBody?: Body):
 
 function describeFn(title: string, detailsOrBody: Details | (() => void), maybeBody?: () => void): void {
   const [details, body] = split(detailsOrBody, maybeBody);
+  // Vitest collects a nested describe after its parent's body returned, so take the parent now.
+  const parent = registering;
   describeBlock(title, { tags: tagsOf(details) }, () => {
-    const parent = registering;
     registering = { parent };
     try {
       body();

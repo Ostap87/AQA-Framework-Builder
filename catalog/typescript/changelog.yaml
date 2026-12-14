@@ -4,6 +4,50 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.9
+    date: 2026-12-14
+    source: plan 7g
+    summary:
+      en: "Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason."
+      uk: "Раннери тестів і веб-рушії: Vitest 5 і Jest 30 запускають приклади API, БД, протоколів і Testcontainers через API у стилі Playwright Test (src/fixtures.ts) з тими самими скриптами test, test:smoke і test:docker; WebdriverIO і Selenium WebDriver (BROWSER обирає Chrome, Edge або Firefox) та Stagehand — AI-автоматизація браузера від Browserbase, чиї тести @ai запускає лише test:ai, — працюють у будь-якому раннері. З Vitest або Jest опції, яким потрібен Playwright Test, недоступні з поясненням причини."
+    notes:
+      - en: Vitest needs vite (8.4.2, a required peer that pnpm and Yarn do not install by themselves); Jest runs as native ES modules with Node's type stripping (no ts-jest, which needs TypeScript below 6), so enum, namespace and decorators are not supported. Tests a tag filter leaves out are reported as skipped (Vitest) or pending (Jest); without Docker, Jest's @docker suites fail instead of skipping.
+        uk: Vitest потребує vite (8.4.2 — обов'язкова peer-залежність, яку pnpm і Yarn самі не встановлюють); Jest працює як нативні ES-модулі з type stripping Node.js (без ts-jest, якому потрібен TypeScript нижче 6), тож enum, namespace і декоратори не підтримуються. Тести, яких не обрав фільтр тегів, звітуються як пропущені (Vitest) або pending (Jest); без Docker набори @docker у Jest падають, а не пропускаються.
+      - en: The WebDriver engines and Stagehand exclude the Playwright browser projects. Stagehand loads an unpacked extension, which a managed Edge or Chrome may forbid (then set STAGEHAND_BROWSER_PATH); its @ai tests cost LLM tokens and the CI does not run them.
+        uk: Рушії WebDriver і Stagehand виключають браузерні проєкти Playwright. Stagehand завантажує розпаковане розширення, яке керований Edge або Chrome може заборонити (тоді задайте STAGEHAND_BROWSER_PATH); тести @ai коштують токенів LLM, і CI їх не запускає.
+    changes:
+      options:
+        added:
+          - id: jest
+            name: Jest
+            step: runner
+            status: active
+            versions: [ 30.5.2 ]
+          - id: selenium-webdriver
+            name: Selenium WebDriver
+            step: web
+            status: active
+            versions: [ 4.55.0 ]
+          - id: stagehand
+            name: Stagehand (AI browser automation)
+            step: web
+            status: active
+            versions: [ 4.5.0 ]
+          - id: test-adapter
+            name: Playwright-style test API for Vitest and Jest
+            step: runner
+            status: hidden
+            versions: [ "1" ]
+          - id: vitest
+            name: Vitest
+            step: runner
+            status: active
+            versions: [ 5.1.2 ]
+          - id: webdriverio
+            name: WebdriverIO
+            step: web
+            status: active
+            versions: [ 10.2.0 ]
   - catalogVersion: 2026.12.8
     date: 2026-12-14
     source: plan 7d2

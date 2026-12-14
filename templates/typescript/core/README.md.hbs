@@ -18,6 +18,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - **{{pm.title}} {{pm.version}}**, run through Corepack. Once per machine: `npm install --global corepack@latest`, then
   `corepack enable`. Corepack then runs the version pinned in the `packageManager` field of `package.json` (`{{pm.spec}}`).
 {{/if}}
+{{#if has.playwrightTest}}
 {{#if browsers.projects}}
 - **The browsers of the web tests: {{browsers.title}}.** Each is a Playwright project, so the web tests run once in every
   browser (`{{@root.pm.exec}} playwright test --project=<name>` runs one); the API and configuration tests run once, in the
@@ -36,10 +37,21 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - Playwright's own Chromium: `{{@root.pm.exec}} playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
+{{/if}}
+{{#if (or has.webdriverio has.seleniumWebdriver)}}
+- **A browser for the {{#if has.webdriverio}}WebdriverIO{{#if has.seleniumWebdriver}} and {{/if}}{{/if}}{{#if has.seleniumWebdriver}}Selenium{{/if}} tests**, installed on the machine: Google Chrome
+  (default), Microsoft Edge (`BROWSER=edge`) or Firefox (`BROWSER=firefox`). The matching driver is downloaded on first
+  use{{#if has.seleniumWebdriver}} (Selenium Manager){{/if}}, so that run needs internet access.
+{{/if}}
+{{#if has.stagehand}}
+- **Google Chrome for Stagehand**, or another Chromium in `STAGEHAND_BROWSER_PATH`. Stagehand loads an unpacked
+  extension, which a managed (group policy) Edge or Chrome may forbid; then point `STAGEHAND_BROWSER_PATH` at a Chromium
+  without that policy. The `@ai` tests also need an LLM API key (`STAGEHAND_API_KEY`).
+{{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
 {{#if (or has.kafka has.rabbitmq has.testcontainers)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
-  Testcontainers supports. Without it those tests skip themselves.
+  Testcontainers supports. Without it those tests {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}.
 {{/if}}
 
 ### Installing Node.js
@@ -63,12 +75,14 @@ macOS, Linux, Git Bash:
 
 ```bash
 {{@root.pm.install}}
+{{#if has.playwrightTest}}
 {{#if browsers.projects}}
 {{#if browsers.download}}
 {{@root.pm.exec}} playwright install {{browsers.download}}
 {{/if}}
 {{else}}
 {{@root.pm.exec}} playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
 {{/if}}
 {{@root.pm.run}} test:smoke
 ```
@@ -77,6 +91,7 @@ Windows PowerShell:
 
 ```powershell
 {{@root.pm.install}}
+{{#if has.playwrightTest}}
 {{#if browsers.projects}}
 {{#if browsers.download}}
 {{@root.pm.exec}} playwright install {{browsers.download}}
@@ -84,16 +99,23 @@ Windows PowerShell:
 {{else}}
 $env:PW_CHANNEL = 'msedge'          # or: {{@root.pm.exec}} playwright install chromium
 {{/if}}
+{{/if}}
 {{@root.pm.run}} test:smoke
 ```
 
 {{#if project.includeExamples}}
+{{#if has.testAdapter}}
+The smoke tests need no external system: the global setup of {{runnerName}} starts the offline demo application
+(`demo-sut/server.mjs`, Node.js only, port 4310) before the tests, and the examples run against it. `{{@root.pm.test}}` runs
+every test, not only the `@smoke` ones.
+{{else}}
 The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
 only, port 4310) before the tests, and the web and API examples run against it. `{{@root.pm.test}}` runs every test, not only
 the `@smoke` ones.
+{{/if}}
 {{else}}
 The project was generated without example tests: `{{@root.pm.test}}` and `{{@root.pm.run}} test:smoke` pass with no tests
-(`--pass-with-no-tests`) until you add your own specs {{#if layout.multi}}to the test modules{{else}}under `tests/`{{/if}} (see "Project structure").
+(`{{runnerPassWithNoTests}}`) until you add your own specs {{#if layout.multi}}to the test modules{{else}}under `tests/`{{/if}} (see "Project structure").
 {{/if}}
 
 `{{@root.pm.install}}` creates `{{@root.pm.lockFile}}`: commit it. The versions in `package.json` are exact, and the lockfile pins
@@ -113,21 +135,42 @@ commit already pins the dependency tree.
 
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
-their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), skip themselves
-when Docker is not running, and the CI does not run them{{/if}}.
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), {{#if @root.has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}
+when Docker is not running, and the CI does not run them{{/if}}{{#if (eq this "ai")}}. An LLM performs their steps
+(Stagehand `act`): set `STAGEHAND_API_KEY` (and `STAGEHAND_MODEL`, default `openai/gpt-4.1-mini`) first; every run costs
+tokens, and the CI does not run them{{/if}}.
 {{/each}}
 {{#if taggedRuns.length}}
 
 {{/if}}
+{{#if has.playwrightTest}}
 Run one file or one test: `{{@root.pm.exec}} playwright test {{#if has.playwrightWeb}}{{pathOf "tests/web/login.spec.ts"}}{{else}}{{pathOf "tests/api/users.spec.ts"}}{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
 Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwright test --ui`, `{{@root.pm.exec}} playwright test --debug`.
+{{/if}}
+{{#if has.vitest}}
+Run one file or one test: `{{@root.pm.exec}} vitest run <file>`, `{{@root.pm.exec}} vitest run -t "<title>"`. Watch mode:
+`{{@root.pm.exec}} vitest`; `--tagsFilter <tag>` picks tests by tag.
+{{/if}}
+{{#if has.jest}}
+Run one file or one test: `node --experimental-vm-modules node_modules/jest/bin/jest.js <file>`, the same with
+`-t "<title>"` (a regular expression over the full title, tags included: `-t @smoke`).
+{{/if}}
 
 ## Project structure
 
 {{#if layout.multi}}
 ```text
 {{project.artifactId}}/
+{{#if has.playwrightTest}}
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
+{{/if}}
+{{#if has.vitest}}
+├── vitest.config.ts       test files, tags, timeouts{{#if project.includeExamples}}, demo app (global setup){{/if}}
+{{/if}}
+{{#if has.jest}}
+├── jest.config.ts         test files, timeouts, ES modules{{#if project.includeExamples}}, demo app (global setup and teardown){{/if}}
+├── jest.strip-types.mjs   Jest's TypeScript transform: Node's own type stripping
+{{/if}}
 ├── tsconfig.json          strict TypeScript over every module, checked with {{@root.pm.run}} typecheck
 ├── package.json           the workspaces, the dependencies of every module (exact versions) and npm scripts
 {{#if (eq pm.name "pnpm")}}
@@ -152,11 +195,20 @@ Every module is a workspace package with its own `package.json`:
 A framework module exports its `src/` folder, so a module imports another one by package name and the path under
 `src/` (`import { env } from '{{layout.workspaces.[0].packageName}}/config/env.ts';`), and only the modules listed in its
 `package.json`. Every npm package is in the root `package.json`: one `{{@root.pm.install}}` at the root installs
-everything and links the modules. Playwright and TypeScript run from the root and see every module.
+everything and links the modules. {{#if has.playwrightTest}}Playwright{{else}}{{runnerName}}{{/if}} and TypeScript run from the root and see every module.
 {{else}}
 ```text
 {{project.artifactId}}/
+{{#if has.playwrightTest}}
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
+{{/if}}
+{{#if has.vitest}}
+├── vitest.config.ts       test files, tags, timeouts{{#if project.includeExamples}}, demo app (global setup){{/if}}
+{{/if}}
+{{#if has.jest}}
+├── jest.config.ts         test files, timeouts, ES modules{{#if project.includeExamples}}, demo app (global setup and teardown){{/if}}
+├── jest.strip-types.mjs   Jest's TypeScript transform: Node's own type stripping
+{{/if}}
 ├── tsconfig.json          strict TypeScript, checked with {{@root.pm.run}} typecheck
 ├── package.json           dependencies (exact versions) and npm scripts
 {{#if pnpmSettings}}
@@ -166,6 +218,16 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ├── demo-sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/
+{{#if has.testAdapter}}
+│   ├── config/env.ts      typed configuration of the selected environment
+│   {{#if project.includeExamples}}├──{{else}}└──{{/if}} fixtures.ts        test and expect of the specs: Playwright Test's API on {{runnerName}}
+{{#if project.includeExamples}}
+│   {{#if (or has.webdriverio has.seleniumWebdriver has.stagehand)}}├──{{else}}└──{{/if}} support/           the demo app start of the global setup
+{{#if (or has.webdriverio has.seleniumWebdriver has.stagehand)}}
+│   └── pages/             page objects per browser engine (locators and actions, no assertions)
+{{/if}}
+{{/if}}
+{{else}}
 │   {{#if (or has.playwrightRequest has.playwrightWeb)}}├──{{else}}└──{{/if}} config/env.ts      typed configuration of the selected environment
 {{#if has.playwrightRequest}}
 │   ├── fixtures.ts        test fixtures (apiRequest)
@@ -174,11 +236,12 @@ everything and links the modules. Playwright and TypeScript run from the root an
 {{#if has.playwrightWeb}}
 │   └── pages/             page objects (locators and actions, no assertions)
 {{/if}}
+{{/if}}
 └── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db has.webdriverio has.seleniumWebdriver has.stagehand)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -215,7 +278,16 @@ Added by the chosen options (see "Framework modules"):
 - `{{pathOf "src/db/"}}`: the database clients{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/db/"}}`{{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers)}}
-- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests {{#if has.jest}}fail with a clear reason{{else}}skip themselves{{/if}} when Docker is not running
+{{/if}}
+{{#if has.webdriverio}}
+- `{{pathOf "src/pages/webdriverio/"}}`: the WebdriverIO session and page objects{{#if project.includeExamples}}, with `{{pathOf "tests/web/webdriverio/login.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.seleniumWebdriver}}
+- `{{pathOf "src/pages/selenium/"}}`: the Selenium driver and page objects{{#if project.includeExamples}}, with `{{pathOf "tests/web/selenium/login.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.stagehand}}
+- `{{pathOf "src/pages/stagehand/"}}`: the Stagehand session and page objects{{#if project.includeExamples}}, with `{{pathOf "tests/web/stagehand/login.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if has.playwrightWebsocket}}
 - `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
@@ -237,7 +309,7 @@ ENV={{defaultEnv}} {{@root.pm.run}} test:smoke
 $env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke
 ```
 
-`{{pathOf "src/config/env.ts"}}` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
+`{{pathOf "src/config/env.ts"}}` resolves every setting once and exports it typed (`env`); tests and `{{runnerConfigFile}}` read
 settings from there, never from `process.env`. A value is looked up in this order; the first non-blank value wins:
 
 1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
@@ -251,13 +323,18 @@ settings from there, never from `process.env`. A value is looked up in this orde
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
 `DEMO_SUT` (`true` by default: the examples use the demo application instead of the two URLs; set `false` once the page
-objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}},
+objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`{{#if has.playwrightTest}}, `PW_CHANNEL`{{/if}}{{#if (or has.webdriverio has.seleniumWebdriver)}}, `BROWSER`{{/if}}{{#if has.stagehand}}, `STAGEHAND_*`{{/if}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}},
 `DB_URL` (the SQL database{{#if has.sqlite}}; `sqlite::memory:` by default{{/if}}){{/if}}{{#if has.mongodb}}, `MONGODB_URI`{{/if}}{{#if (or has.ioredis has.nodeRedis)}}, `REDIS_URL`{{/if}}.
 
 ## Reports
 
+{{#if has.playwrightTest}}
 Every run writes the Playwright HTML report to `playwright-report/` (open it with `{{@root.pm.exec}} playwright show-report`) and a
 trace and screenshot of every failed test to `test-results/` (open a trace with `{{@root.pm.exec}} playwright show-trace <zip>`).
+{{else}}
+{{runnerName}} prints the results in the terminal{{#if has.ci}}; on a CI server (`CI` set) it also writes JUnit XML to
+`test-results/junit.xml`{{#if has.jest}} (jest-junit){{/if}}{{/if}}.
+{{/if}}
 {{#if has.allurePlaywright}}
 
 Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.run}} report:allure` builds the report into
@@ -268,7 +345,7 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db has.testAdapter has.webdriverio has.seleniumWebdriver has.stagehand)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -318,7 +395,7 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.pino}}
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
-  `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
+  `componentLogger`; {{#if has.testAdapter}}`{{pathOf "src/fixtures.ts"}}` logs the start and the end of every test with its title{{else}}the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result{{/if}}.
 {{/if}}
 {{#if has.graphqlRequest}}
 - **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
@@ -440,7 +517,7 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.testcontainers}}
 - **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
   database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
-  scripts leave them out, and without Docker they skip themselves. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  scripts leave them out, and without Docker they {{#if has.jest}}fail (Jest cannot skip a test at run time){{else}}skip themselves{{/if}}. The first run pulls the images{{#if (or has.mssql has.oracle)}}
   (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
 {{#if project.includeExamples}}
@@ -449,14 +526,54 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   127.0.0.1, so the protocol specs need no network and run in parallel.
 {{/if}}
 {{/if}}
+{{#if has.testAdapter}}
+- **{{runnerName}}** (`{{runnerConfigFile}}`, `{{pathOf "src/fixtures.ts"}}`): every spec imports `test` and `expect` from
+  `{{pathOf "src/fixtures.ts"}}`, which gives {{#if project.includeExamples}}the API of Playwright Test that the examples use{{else}}a part of Playwright Test's API{{/if}} on top of {{runnerName}}:
+  `test(title, { tag: '@smoke' }, body)`, `test.describe`, `test.beforeAll` / `test.afterAll` (five minutes each) and
+  `test.skip(condition, reason)` in a `beforeAll`. {{#if has.vitest}}A tag becomes a Vitest tag, declared in `vitest.config.ts`
+  (an undeclared tag is an error); the scripts pick tests with `--tagsFilter`.{{/if}}{{#if has.jest}}Jest has no tags, so the
+  tag becomes part of the test title and the scripts pick tests with `-t` (a regular expression). Jest runs as native ES
+  modules (`node --experimental-vm-modules`) and strips the types with Node's `stripTypeScriptTypes`
+  (`jest.strip-types.mjs`): `enum`, `namespace`, parameter properties and decorators are not supported.{{/if}} Tests a tag
+  filter leaves out are reported as {{#if has.jest}}pending{{else}}skipped{{/if}}; they never run.{{#if project.includeExamples}} The global setup
+  (`{{pathOf "src/support/demoSut.ts"}}`) starts the demo app once before the tests.{{/if}}
+{{/if}}
+{{#if has.webdriverio}}
+- **WebdriverIO** (`{{pathOf "src/pages/webdriverio/"}}`): `startBrowser()` opens a headless session of the browser in `BROWSER`
+  (`chrome`, `edge` or `firefox`) in WebdriverIO's standalone mode; the page objects wrap its element calls and the specs
+  run in {{runnerName}}, one session per file. WebdriverIO downloads the matching driver on first use.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/web/webdriverio/login.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.seleniumWebdriver}}
+- **Selenium WebDriver** (`{{pathOf "src/pages/selenium/"}}`): `startDriver()` opens a headless session of the browser in
+  `BROWSER` (`chrome`, `edge` or `firefox`); Selenium Manager downloads the matching driver on first use. The page objects
+  use `By` locators and wait for the result text themselves.{{#if project.includeExamples}} Example: `{{pathOf "tests/web/selenium/login.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.stagehand}}
+- **Stagehand** (`{{pathOf "src/pages/stagehand/"}}`): `startStagehand()` launches a headless local Chrome
+  (`STAGEHAND_BROWSER_PATH` picks another Chromium) and Stagehand on it. The page objects use plain locators, so `{{@root.pm.test}}`
+  and `{{@root.pm.run}} test:smoke` never call an LLM; `logInWithAi()` performs the same steps from plain-language instructions
+  (`stagehand.act`), run by `{{@root.pm.run}} test:ai`.{{#if project.includeExamples}} Example: `{{pathOf "tests/web/stagehand/login.spec.ts"}}`.{{/if}}
+  To run the `@ai` tests, put the key in the git-ignored `.env.<env>` (or the shell) and run the script:
+
+  ```powershell
+  $env:STAGEHAND_API_KEY = '<your key>'; $env:STAGEHAND_MODEL = 'openai/gpt-4.1-mini'; {{@root.pm.run}} test:ai
+  ```
+
+  This is not the Java library of the same name (deprecated page objects): it is Browserbase's AI browser framework.
+{{/if}}
 
 {{/if}}
 {{#if (or has.eslint has.prettier)}}
 ## Code quality
 
 {{#if has.eslint}}
+{{#if has.playwrightTest}}
 - **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
   Playwright rules for {{#if layout.multi}}the specs{{else}}`{{pathOf "tests/"}}`{{/if}} (for example a missing `await` before an assertion, or a forgotten `test.only`).
+{{else}}
+- **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file.
+{{/if}}
   `{{@root.pm.run}} lint` checks the project; `{{@root.pm.exec}} eslint --fix .` fixes what it can.
 {{/if}}
 {{#if has.prettier}}
@@ -469,9 +586,9 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 ## Continuous integration
 
 The CI configuration installs Node.js {{runtimeVersion}}, runs `{{@root.pm.ci}}` when `{{@root.pm.lockFile}}` is committed (`{{@root.pm.install}}`
-otherwise), installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
+otherwise), {{#if has.playwrightTest}}installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, {{/if}}runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
 `{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
-results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
+results (`test-results/junit.xml`) go to the CI's test view, and {{#if has.playwrightTest}}`playwright-report/`, {{/if}}`test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.
 

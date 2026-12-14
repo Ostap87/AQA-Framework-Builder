@@ -1,9 +1,5 @@
 # Plan 7g: TypeScript parity — Vitest and Jest runners, WebdriverIO, selenium-webdriver and Stagehand
 
-> **Resume note (remove at the end).** Branch `plan/7g-ts-web-engines` in `C:\Dev\AQA-X7g`, from `origin/plan/ts-parity`
-> `80ac979`. Done: research (`docs/research/2026-12-14-plan-7g-ts-web-engines.md`), this plan. Next: Task 1.
-> Decisions R-T300 … (range R-T300 – R-T399).
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -63,17 +59,17 @@ Playwright Test. The 34 existing `ts-*` combos and the 220 Java combos keep thei
 `packages/generator/src/typescript/layout.ts`, `catalog/typescript/options/runner/playwright-test.yaml`,
 test `packages/generator/test/generate-typescript-runners-engines.test.ts`.
 
-- [ ] Failing tests: Playwright Test scripts unchanged; a fake runner with `tagFilter: tags` gives
+- [x] Failing tests: Playwright Test scripts unchanged; a fake runner with `tagFilter: tags` gives
   `vitest run --tagsFilter smoke --tagsFilter "!docker"`; `title` gives `-t "^(?!.*@docker).*@smoke"`; tsconfig
   includes `configFile`; validation: a project resolves exactly one `testRunner`.
-- [ ] Implement; `npm test`, typecheck; ts-* identity check.
+- [x] Implement; `npm test`, typecheck; ts-* identity check.
 
 ### Task 2: harness reports of Vitest and Jest
 
 **Files:** `harness/node-combo.mjs`, `harness/run-harness.mjs`, `packages/cli/test/node-combo.test.ts`.
 
-- [ ] Failing tests: `nodeRunnerOf(packageJson)` (from the `test` script); `jestExecutedTests`, `jestTaggedExecuted`.
-- [ ] Implement; Java and Playwright paths unchanged.
+- [x] Failing tests: `nodeRunnerOf(packageJson)` (from the `test` script); `jestExecutedTests`, `jestTaggedExecuted`.
+- [x] Implement; Java and Playwright paths unchanged.
 
 ### Task 3: Vitest and Jest options, adapter, demo app setup
 
@@ -81,11 +77,11 @@ test `packages/generator/test/generate-typescript-runners-engines.test.ts`.
 `templates/typescript/runner-jest/**`, `templates/typescript/test-adapter/**`, core templates (guarded),
 spec templates (import line), `core/README.md.hbs`.
 
-- [ ] Generator tests: scripts per runner, no `@playwright/test` in Vitest/Jest projects, `pm.exec` for pnpm/Yarn,
+- [x] Generator tests: scripts per runner, no `@playwright/test` in Vitest/Jest projects, `pm.exec` for pnpm/Yarn,
   multi layout, no examples.
-- [ ] Constraints `requiresAnyOf: [playwright-test]` on playwright-web, playwright-request, playwright-websocket,
+- [x] Constraints `requiresAnyOf: [playwright-test]` on playwright-web, playwright-request, playwright-websocket,
   allure-playwright, monocart-reporter, tutorial-en/uk (fixStep runner).
-- [ ] CI templates: `playwright install` only with Playwright Test; ESLint Playwright rules only with Playwright Test.
+- [x] CI templates: `playwright install` only with Playwright Test; ESLint Playwright rules only with Playwright Test.
 
 ### Task 4: WebdriverIO, selenium-webdriver, Stagehand
 
@@ -93,13 +89,13 @@ spec templates (import line), `core/README.md.hbs`.
 `templates/typescript/web-{webdriverio,selenium-webdriver,stagehand}/**`, `core/src/config/env.ts.hbs`,
 `.env.example.hbs`, README.
 
-- [ ] Page objects on the demo pages (home, login), a smoke test and full tests per engine; Stagehand `@ai` tests.
-- [ ] Constraints: the WebDriver engines and Stagehand conflict with the Browsers step options (they choose their
+- [x] Page objects on the demo pages (home, login), a smoke test and full tests per engine; Stagehand `@ai` tests.
+- [x] Constraints: the WebDriver engines and Stagehand conflict with the Browsers step options (they choose their
   browser themselves).
 
 ### Task 5: combos, wizard, documentation, verification
 
-- [ ] Combos: `ts-vitest-api-single`, `ts-jest-db-multi`, `ts-wdio-vitest-single`,
+- [x] Combos: `ts-vitest-api-single`, `ts-jest-db-multi`, `ts-wdio-vitest-single`,
   `ts-selenium-playwright-test-single`, `ts-stagehand-single`, `ts-runners-no-examples-single`.
-- [ ] App e2e: choosing Vitest explains why the Playwright options are unavailable.
-- [ ] catalogVersion, changelog, decisions, CONTRIBUTING, review, full checks, draft PR.
+- [x] App e2e: choosing Vitest explains why the Playwright options are unavailable.
+- [x] catalogVersion, changelog, decisions, CONTRIBUTING, review, full checks, draft PR.
