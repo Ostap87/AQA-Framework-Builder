@@ -49,6 +49,9 @@
 - Visual test in `mcr.microsoft.com/playwright:v1.65.2-noble` (Linux): record 2 passed, rerun 2 passed, a11y 2.
 - Logs of the manual runs: `C:\Dev\tmp-7f2-logs\` (remove at the end after quoting in the report).
 - Repo typecheck clean. Expect blocks of all four combos set.
+- Identity (18:2x): `harness/generate-all.mjs` base 254 combos vs branch 258; `compare-trees.mjs` per combo — all 254
+  equal (220 Java byte for byte, 34 ts-* up to catalogVersion); 4 new ts-nf-* combos. Redo after any template change.
+- Harness of the four ts-nf-* combos started (log `C:\Dev\tmp-7f2-logs\harness-nf.log`, out `C:\Dev\tmp-7f2-harness`).
 
 ## Live checks already done on this PC (prototype, 2026-12-14)
 
