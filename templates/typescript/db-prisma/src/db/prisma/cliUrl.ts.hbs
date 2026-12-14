@@ -1,0 +1,57 @@
+{{#if has.sqlite}}
+import { resolve } from 'node:path';
+
+{{/if}}
+/**
+ * The URL the Prisma CLI (prisma migrate) takes for `url`, a URL in the DB_URL format the driver adapters take; the
+ * Prisma configs pass it on.{{#if has.mariadb}} The CLI knows MariaDB as mysql.{{/if}}{{#if has.mssql}} It takes SQL Server as a sqlserver://host:port;key=value string.{{/if}}{{#if has.sqlite}} It takes SQLite as a file: URL.{{/if}}
+ */
+export function prismaCliUrl(url: string): string {
+{{#if has.mariadb}}
+  if (/^mariadb:/i.test(url)) return url.replace(/^mariadb:/i, 'mysql:');
+{{/if}}
+{{#if has.mssql}}
+  if (/^mssql:/i.test(url)) return sqlServerUrl(url);
+{{/if}}
+{{#if has.sqlite}}
+  if (/^sqlite:/i.test(url)) return sqliteFileUrl(url);
+{{/if}}
+  return url;
+}
+{{#if has.mssql}}
+
+/**
+ * mssql://user:password@host:1433/database as Prisma's SQL Server string, with the TLS settings of `mssqlConfig`: TLS is
+ * on unless the URL has encrypt=false; trustServerCertificate=true accepts a self-signed certificate. With
+ * encrypt=false the client (tedious) still encrypts the login but checks no certificate, while the CLI would check it:
+ * the string trusts the certificate then too.
+ */
+function sqlServerUrl(url: string): string {
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.slice(1));
+  const encrypt = parsed.searchParams.get('encrypt') !== 'false';
+  const trust = !encrypt || parsed.searchParams.get('trustServerCertificate') === 'true';
+  const settings = [
+    ...(database === '' ? [] : [`database=${braced(database)}`]),
+    `user=${braced(decodeURIComponent(parsed.username))}`,
+    `password=${braced(decodeURIComponent(parsed.password))}`,
+    `encrypt=${String(encrypt)}`,
+    `trustServerCertificate=${String(trust)}`,
+  ];
+  return `sqlserver://${parsed.hostname}:${parsed.port || '1433'};${settings.join(';')}`;
+}
+
+/** A value in braces, which the string reads literally (; = and the rest); a closing brace in it is doubled. */
+function braced(value: string): string {
+  return `{${value.replaceAll('}', '}}')}}`;
+}
+{{/if}}
+{{#if has.sqlite}}
+
+/** sqlite:path/to/file.db as a file: URL with the absolute path, so the CLI opens the file the client opens. */
+function sqliteFileUrl(url: string): string {
+  const file = url.slice('sqlite:'.length);
+  if (file === ':memory:') throw new Error('prisma migrate needs a SQLite file, not sqlite::memory:');
+  return `file:${resolve(file)}`;
+}
+{{/if}}

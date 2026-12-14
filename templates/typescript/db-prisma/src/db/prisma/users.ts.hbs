@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+import type { PrismaConnection } from './prisma.ts';
+import type { User } from '../users.ts';
+
+// Each provider has its own generated client: the switches pick the one of the connection.
+
+export async function insertUser(connection: PrismaConnection, user: User): Promise<void> {
+  switch (connection.provider) {
+{{#if has.postgresql}}
+    case 'postgresql':
+      await connection.client.user.create({ data: user });
+      break;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql':
+      await connection.client.user.create({ data: user });
+      break;
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      await connection.client.user.create({ data: user });
+      break;
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      await connection.client.user.create({ data: user });
+      break;
+{{/if}}
+  }
+}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(connection: PrismaConnection, username: string): Promise<User | undefined> {
+  switch (connection.provider) {
+{{#if has.postgresql}}
+    case 'postgresql':
+      return (await connection.client.user.findUnique({ where: { username } })) ?? undefined;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql':
+      return (await connection.client.user.findUnique({ where: { username } })) ?? undefined;
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      return (await connection.client.user.findUnique({ where: { username } })) ?? undefined;
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      return (await connection.client.user.findUnique({ where: { username } })) ?? undefined;
+{{/if}}
+  }
+}
+{{/if}}

@@ -4,6 +4,45 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.10
+    date: 2026-12-14
+    source: plan 7d4
+    summary:
+      en: "Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container."
+      uk: "Prisma ORM для PostgreSQL, MySQL, MariaDB, SQL Server і SQLite: schema.prisma і SQL-міграції для кожного провайдера, клієнт, що генерується після кожного встановлення (postinstall, db:generate) і звертається до БД через драйвер-адаптер схеми URL, та prisma migrate deploy для міграцій. З прикладами є модель і міграція users та перевірки users на файлі SQLite і, з Testcontainers, на кожній обраній БД, крім Oracle, у контейнері."
+    notes:
+      - en: "Prisma 7.10.1 (prisma, @prisma/client and the driver adapters) has no Oracle adapter: openPrisma rejects oracle:// URLs and the wizard warns when Oracle is chosen. The generated clients go to src/db/prisma/generated/, which git and ESLint ignore. The SQLite adapter takes the catalog's better-sqlite3 through an override (pinDependencies); @prisma/engines and prisma may run their install scripts."
+        uk: "Prisma 7.10.1 (prisma, @prisma/client і драйвер-адаптери) не має адаптера Oracle: openPrisma відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Згенеровані клієнти записуються в src/db/prisma/generated/, який git і ESLint ігнорують. Адаптер SQLite бере better-sqlite3 з каталогу через override (pinDependencies); @prisma/engines і prisma можуть виконувати свої install-скрипти."
+      - en: "The Prisma CLI takes its own URLs: prismaCliUrl turns mariadb:// into mysql://, mssql:// into a sqlserver:// string (encrypt=false trusts the certificate, as the client does) and sqlite: into a file: URL with the absolute path."
+        uk: "CLI Prisma приймає власні URL: prismaCliUrl перетворює mariadb:// на mysql://, mssql:// на рядок sqlserver:// (з encrypt=false сертифікату довіряють, як і клієнт) і sqlite: на URL file: з абсолютним шляхом."
+    changes:
+      options:
+        added:
+          - id: prisma
+            name: Prisma ORM
+            step: db
+            status: active
+            versions: [ 7.10.1 ]
+          - id: prisma-mssql
+            name: Prisma driver adapter for SQL Server
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-mysql
+            name: Prisma driver adapter for MySQL and MariaDB
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-postgresql
+            name: Prisma driver adapter for PostgreSQL
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
+          - id: prisma-sqlite
+            name: Prisma driver adapter for SQLite
+            step: db
+            status: hidden
+            versions: [ 7.10.1 ]
   - catalogVersion: 2026.12.9
     date: 2026-12-14
     source: plan 7d3

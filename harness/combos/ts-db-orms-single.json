@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsdbormssingle",
     "version": "0.1.0",
-    "description": "Drizzle ORM and TypeORM on PostgreSQL, MySQL and SQLite on npm and Node.js 24 with pino; the @docker tests start the databases with Testcontainers",
+    "description": "Drizzle ORM, TypeORM and Prisma ORM on PostgreSQL, MySQL and SQLite on npm and Node.js 24 with pino; the @docker tests start the databases with Testcontainers",
     "environments": [
       "dev",
       "stage"
@@ -34,6 +34,7 @@
       "sqlite",
       "drizzle",
       "typeorm",
+      "prisma",
       "testcontainers"
     ],
     "assertions": [],
@@ -58,10 +59,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 11,
-    "smokeTestsMax": 11,
-    "fullTestsMin": 31,
-    "fullTestsMax": 31,
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullTestsMin": 38,
+    "fullTestsMax": 38,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

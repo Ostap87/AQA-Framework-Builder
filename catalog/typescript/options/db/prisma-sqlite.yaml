@@ -1,0 +1,41 @@
+id: prisma-sqlite
+step: db
+name: Prisma driver adapter for SQLite
+summary:
+  en: >-
+    @prisma/adapter-better-sqlite3, added automatically when Prisma and SQLite are selected: the Prisma client reaches
+    SQLite through better-sqlite3, as it has no adapter for the built-in node:sqlite.
+  uk: >-
+    @prisma/adapter-better-sqlite3 — додається автоматично, коли обрано Prisma і SQLite: клієнт Prisma працює з SQLite
+    через better-sqlite3, бо не має адаптера для вбудованого node:sqlite.
+details:
+  en: >-
+    Added automatically, not selectable. @prisma/adapter-better-sqlite3 7.10.1 (Apache-2.0), the same release as Prisma.
+    Its own range for better-sqlite3 (^12.6.0) has no prebuilt binary for Node.js 26 and would put a second copy next
+    to the project's, so the project pins it to its better-sqlite3 13.2.0 (overrides on npm and pnpm, resolutions on
+    Yarn).
+  uk: >-
+    Додається автоматично, самостійно не обирається. @prisma/adapter-better-sqlite3 7.10.1 (Apache-2.0), той самий
+    випуск, що й Prisma. Його власний діапазон better-sqlite3 (^12.6.0) не має готового бінарного файлу для Node.js 26 і
+    поклав би другу копію поряд із копією проєкту, тож проєкт закріплює для нього свій better-sqlite3 13.2.0 (overrides
+    у npm і pnpm, resolutions у Yarn).
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 7.10.1
+    artifacts: []
+    packages:
+      - name: "@prisma/adapter-better-sqlite3"
+        version: 7.10.1
+        pinDependencies: [better-sqlite3]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@prisma/adapter-better-sqlite3
+  - https://github.com/prisma/prisma/tree/main/packages/adapter-better-sqlite3
+docsUrl: https://www.prisma.io/docs/orm/overview/databases/sqlite

@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.10 - 2026-12-14
+
+Prisma ORM for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite: a schema.prisma and SQL migrations per provider, a client generated on every install (postinstall, db:generate) that reaches the database through the driver adapter of the URL scheme, and prisma migrate deploy for the migrations. With the examples it comes with a users model and migration and the users checks on a SQLite file and, with Testcontainers, on every chosen database but Oracle in a container. _(plan 7d4)_
+
+- Prisma 7.10.1 (prisma, @prisma/client and the driver adapters) has no Oracle adapter: openPrisma rejects oracle:// URLs and the wizard warns when Oracle is chosen. The generated clients go to src/db/prisma/generated/, which git and ESLint ignore. The SQLite adapter takes the catalog's better-sqlite3 through an override (pinDependencies); @prisma/engines and prisma may run their install scripts.
+- The Prisma CLI takes its own URLs: prismaCliUrl turns mariadb:// into mysql://, mssql:// into a sqlserver:// string (encrypt=false trusts the certificate, as the client does) and sqlite: into a file: URL with the absolute path.
+
+### Added
+
+- **Prisma ORM** (`prisma`), step `db`: 7.10.1.
+- **Prisma driver adapter for SQL Server** (`prisma-mssql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for MySQL and MariaDB** (`prisma-mysql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for PostgreSQL** (`prisma-postgresql`), step `db`: 7.10.1 (hidden companion option).
+- **Prisma driver adapter for SQLite** (`prisma-sqlite`), step `db`: 7.10.1 (hidden companion option).
+
 ## 2026.12.9 - 2026-12-14
 
 ORMs: Drizzle ORM (typed queries on a schema per dialect, SQL migrations written by drizzle-kit) for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite, and TypeORM (EntitySchema entities, migration classes) for every SQL database; the URL scheme selects the driver. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database it supports in a container. _(plan 7d3)_

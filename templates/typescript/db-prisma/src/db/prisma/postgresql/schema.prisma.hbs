@@ -1,0 +1,25 @@
+{{#if has.postgresql}}
+// The Prisma schema on PostgreSQL: its models are what the client generated from it (generated/postgresql) queries, and
+// prisma migrate dev writes the migrations from it (see ../README.md).
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/postgresql"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
+}
+
+// The URL comes from DB_URL, through postgresql.config.ts for the CLI and openPrisma for the client.
+datasource db {
+  provider = "postgresql"
+}
+{{#if project.includeExamples}}
+
+model User {
+  id          Int    @id
+  username    String @unique @db.VarChar(50)
+  displayName String @map("display_name") @db.VarChar(100)
+
+  @@map("users")
+}
+{{/if}}
+{{/if}}

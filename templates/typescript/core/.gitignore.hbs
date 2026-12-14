@@ -14,6 +14,11 @@ monocart-report/
 # The pact files the consumer contract tests write (shared with the provider through a pact broker, not git)
 pacts/
 {{/if}}
+{{#if has.prisma}}
+
+# The Prisma clients prisma generate writes (db:generate, postinstall)
+/{{pathOf "src/db/prisma/generated/"}}
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

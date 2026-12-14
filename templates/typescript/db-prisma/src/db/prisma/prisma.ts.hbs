@@ -1,0 +1,153 @@
+import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+{{#if (or has.mysql has.mariadb)}}
+import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+{{/if}}
+{{#if has.mssql}}
+import { PrismaMssql } from '@prisma/adapter-mssql';
+{{/if}}
+{{#if has.postgresql}}
+import { PrismaPg } from '@prisma/adapter-pg';
+{{/if}}
+{{#if has.sqlite}}
+import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
+{{/if}}
+{{#if has.mssql}}
+import { PrismaClient as MssqlClient } from './generated/mssql/client.ts';
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+import { PrismaClient as MysqlClient } from './generated/mysql/client.ts';
+{{/if}}
+{{#if has.postgresql}}
+import { PrismaClient as PostgresqlClient } from './generated/postgresql/client.ts';
+{{/if}}
+{{#if has.sqlite}}
+import { PrismaClient as SqliteClient } from './generated/sqlite/client.ts';
+{{/if}}
+{{#if has.mssql}}
+import { mssqlConfig } from '../mssql.ts';
+{{/if}}
+{{#if has.sqlite}}
+import { sqlitePath } from '../sqlite.ts';
+{{/if}}
+
+/**
+ * The Prisma client of each provider. The provider also names its folder (its schema.prisma and migrations) and its
+ * config; generate.mjs writes its client to generated/.
+ */
+interface PrismaClients {
+{{#if has.postgresql}}
+  postgresql: PostgresqlClient;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+  mysql: MysqlClient;
+{{/if}}
+{{#if has.mssql}}
+  mssql: MssqlClient;
+{{/if}}
+{{#if has.sqlite}}
+  sqlite: SqliteClient;
+{{/if}}
+}
+
+export type PrismaProvider = keyof PrismaClients;
+
+/** An open Prisma client; `provider` tells which `client` it is, so a query takes the models of that provider's schema. */
+export type PrismaConnection = {
+  [Provider in PrismaProvider]: { provider: Provider; client: PrismaClients[Provider]; close: () => Promise<void> };
+}[PrismaProvider];
+
+/**
+ * The Prisma provider of `url` (`env.dbUrl`, DB_URL, the same URLs as `openDatabase`): its scheme selects it.
+{{#if has.mariadb}}
+ * MariaDB uses the MySQL provider.
+{{/if}}
+ * Prisma has no Oracle driver adapter.
+ */
+export function prismaProvider(url: string): PrismaProvider {
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  switch (scheme) {
+{{#if has.postgresql}}
+    case 'postgres':
+    case 'postgresql':
+      return 'postgresql';
+{{/if}}
+{{#if has.mysql}}
+    case 'mysql':
+{{/if}}
+{{#if has.mariadb}}
+    case 'mariadb':
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+      return 'mysql';
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      return 'mssql';
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      return 'sqlite';
+{{/if}}
+    default:
+      throw new Error(`Prisma has no driver adapter for the URL scheme "${scheme}"`);
+  }
+}
+
+/**
+ * A Prisma client for `url`, see `prismaProvider`: it reaches the database through the driver adapter of the provider
+ * and connects on the first query. Close it when the tests are done.
+ */
+export function openPrisma(url: string): PrismaConnection {
+  const provider = prismaProvider(url);
+  switch (provider) {
+{{#if has.postgresql}}
+    case 'postgresql': {
+      const client = new PostgresqlClient({ adapter: new PrismaPg({ connectionString: url }) });
+      return { provider, client, close: () => client.$disconnect() };
+    }
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql': {
+      // The MariaDB connector also talks to MySQL; it takes the mariadb scheme.
+      const client = new MysqlClient({ adapter: new PrismaMariaDb(url.replace(/^mysql:/i, 'mariadb:')) });
+      return { provider, client, close: () => client.$disconnect() };
+    }
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql': {
+      const client = new MssqlClient({ adapter: new PrismaMssql(mssqlConfig(url)) });
+      return { provider, client, close: () => client.$disconnect() };
+    }
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite': {
+      const client = new SqliteClient({ adapter: new PrismaBetterSqlite3({ url: sqlitePath(url) }) });
+      return { provider, client, close: () => client.$disconnect() };
+    }
+{{/if}}
+  }
+}
+
+const execFileAsync = promisify(execFile);
+const PRISMA_CLI = createRequire(import.meta.url).resolve('prisma/build/index.js');
+
+/**
+ * Applies the migrations of the provider of `url` not applied yet. The Prisma client has no migrator, so this runs
+ * `prisma migrate deploy` with the provider's config and DB_URL=url. Prisma keeps the applied migrations in its
+ * _prisma_migrations table and refuses a database with tables but without that one (P3005): give Prisma a database of
+ * its own.{{#if has.sqlite}} On SQLite it needs a file, not sqlite::memory:.{{/if}}
+ */
+export async function migratePrisma(url: string): Promise<void> {
+  const config = fileURLToPath(new URL(`./${prismaProvider(url)}.config.ts`, import.meta.url));
+  try {
+    await execFileAsync(process.execPath, [PRISMA_CLI, 'migrate', 'deploy', '--config', config], {
+      env: { ...process.env, DB_URL: url, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
+    });
+  } catch (error) {
+    const { stderr, stdout } = error as { stderr?: string; stdout?: string };
+    throw new Error(`prisma migrate deploy failed:\n${stderr || stdout || String(error)}`, { cause: error });
+  }
+}

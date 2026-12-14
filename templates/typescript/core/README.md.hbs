@@ -443,6 +443,17 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   `{{pathOf "tests/db/typeorm.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
   checks on every database in a container{{/if}}{{/if}}.{{/if}}
 {{/if}}
+{{#if has.prisma}}
+- **Prisma ORM** (`{{pathOf "src/db/prisma/prisma.ts"}}`): `openPrisma(env.dbUrl)` returns `{ provider, client, close }`: the Prisma client whose provider the URL
+  scheme selects (`prismaProvider`; Prisma has no Oracle driver adapter); the client reaches the database through a driver
+  adapter. Each provider has a folder in `{{pathOf "src/db/prisma/"}}` with its `schema.prisma` (the models) and its migrations.
+  `{{@root.pm.run}} db:generate` (and every install, through `postinstall`) writes the clients to
+  `{{pathOf "src/db/prisma/generated/"}}`, which is not committed; `prisma migrate dev` writes a migration from a changed schema
+  (see `{{pathOf "src/db/prisma/README.md"}}`), and `migratePrisma(url)` applies them with `prisma migrate deploy`
+  (`_prisma_migrations` keeps the applied ones).{{#if project.includeExamples}} Example: `{{pathOf "src/db/prisma/users.ts"}}` and
+  `{{pathOf "tests/db/prisma.spec.ts"}}`: the providers in smoke, the CLI URLs{{#if has.sqlite}}, the users checks on a SQLite file{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
 {{#if has.mongodb}}
 - **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official
   driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:

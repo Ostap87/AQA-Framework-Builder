@@ -1063,6 +1063,19 @@
 - 🔵 Ревʼю фахового субагента: три знахідки, усі виправлено з тестами генератора. (1, середня) `typeOrmOptions` губив query-параметри URL — PostgreSQL тепер отримує весь `url` (TypeORM 1.1.4 передає його в `connectionString` node-postgres, тож `sslmode` працює), MySQL і MariaDB передають усі параметри в `extra` так, як їх читає mysql2, текст R-T113 виправлено. (2, низька) Drizzle на SQLite потребує Node.js 22.16 (`setReturnArrays`), а не 22.13 — додано `warnWith node-22`. (3, низька) без прикладів конфіги drizzle-kit указували на відсутні файли схем — тепер схема кожного діалекту генерується завжди (без прикладів — порожній модуль з підказкою).
 - 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`): 256 комбінацій згенеровано з `80ac979` (план 7d2) і з гілки — усі 220 Java побайтово ідентичні, 7 комбінацій `ts-*` з БД відрізняються лише очікувано (`usersSuite.ts`, README, нові ORM у no-examples), 2 нові; harness з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` — 36/36 комбінацій `ts-*` PASS, з них `ts-db-orms-single` 11/31/22, `ts-yarn-db-orms-multi` 14/37/29 тестів smoke/full/docker, `ts-db-no-examples-single` 0 (typecheck, lint, format:check — PASS); у згенерованих проєктах команди README `drizzle-kit generate` (npm на Node 24 і Yarn `multi` на Node 22) відповідають «No schema changes», нова міграція drizzle-kit не ламає `format:check`, `typeorm migration:create` створює файл у теці міграцій; better-sqlite3 під Yarn 4 вантажиться (TypeORM на SQLite).
 
+**Повторна перевірка (2026-12-14, план 7d4: паритет TypeScript — Prisma ORM)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7d4-ts-prisma.md`. Дев'ятий етап паритету: крок «Бази даних» TypeScript отримує Prisma ORM (схема `schema.prisma`, типізований клієнт від `prisma generate`, SQL-міграції `prisma migrate`) — останню з популярних ORM, яких бракувало. `catalogVersion` TypeScript — `2026.12.10` (36 комбінацій `ts-*`); каталог Java не змінено, проєкти Java — байт у байт ті самі. Кожне рішення — одним рядком: рішення — чому — ціна помилки.
+
+- ✅ **Рішення R-T115:** видима опція `prisma` 7.10.1 (`@prisma/client` і `prisma` як dev-залежність, обидві закріплені точно — CLI пише клієнт під рантайм того самого випуску) і чотири приховані адаптери драйверів, що додаються `autoInclude` за обраними БД: `prisma-postgresql` (`@prisma/adapter-pg` на pg), `prisma-mysql` (`@prisma/adapter-mariadb` — і для MySQL, і для MariaDB), `prisma-mssql` (`@prisma/adapter-mssql` на mssql) і `prisma-sqlite` (`@prisma/adapter-better-sqlite3`, разом із прихованою `better-sqlite3`); Prisma 7 — це TypeScript-клієнт на драйверах проєкту замість бінарного рушія запитів, тож рушій запитів не завантажується — ціна помилки: немає.
+- ✅ **Рішення R-T116:** без Oracle — `requiresAnyOf` SQL-драйверів без `oracle` і `warnWith [oracle]` (у Prisma немає адаптера Oracle), `prismaProvider` відхиляє `oracle://`, специфікація пропускає контейнер Oracle; Prisma сумісна з Drizzle, TypeORM, Knex, Kysely та інструментами міграцій шару `sql` — облік у власній таблиці `_prisma_migrations`, але `migrate deploy` відмовляє непорожній БД без цієї таблиці (P3005), тож README і JSDoc просять окрему БД для Prisma — ціна помилки: немає.
+- ✅ **Рішення R-T117:** новий механізм каталогу `pinDependencies` (у пакета версії опції): закріплює транзитивну залежність пакета на версії тієї самої назви з каталогу — `overrides` у npm (`{"<пакет>": {"<залежність>": "$<залежність>"}}`), `pnpm.overrides` (`"<пакет>><залежність>"`), `resolutions` у Yarn; перший користувач — `@prisma/adapter-better-sqlite3`, чий діапазон `^12.6.0` не має готового бінарного файлу для Node.js 26 і поклав би другу копію better-sqlite3 поряд із 13.2.0 проєкту — ціна помилки: адаптер працює на мажорній версії, якої не оголошує (перевірено тестами SQLite на npm і Yarn).
+- ✅ **Рішення R-T118:** схема, конфігурація й міграції — окремо для кожного провайдера (`db/prisma/{postgresql,mysql,mssql,sqlite}/schema.prisma` з `migrations/` і `migration_lock.toml`, `<provider>.config.ts` з `defineConfig`; MySQL і MariaDB — один провайдер `mysql`), приклад міграції `20260101000000_create_users` відповідає схемі (`prisma migrate diff` від застосованих міграцій до схеми порожній); клієнти пише `generate.mjs` у `db/prisma/generated/<provider>` (не комітиться — у `.gitignore` і `globalIgnores` ESLint), його запускають скрипти `postinstall` і `db:generate` (без `DB_URL` — `prisma generate` не потребує БД; `PRISMA_HIDE_UPDATE_MESSAGE`); `allowScripts` — лише `prisma` і `@prisma/engines` (рушій схеми для `migrate`) — ціна помилки: без `postinstall` (наприклад, `--ignore-scripts`) typecheck падає, доки не виконано `db:generate` (README).
+- ✅ **Рішення R-T119:** `openPrisma(url)` — провайдер і адаптер за схемою `DB_URL` (ті самі URL, що й `openDatabase`): PostgreSQL — увесь URL у `connectionString`, MySQL — `mysql:` замінюється на `mariadb:` для конектора MariaDB, SQL Server — `mssqlConfig(url)` (ті самі `encrypt`/`trustServerCertificate`), SQLite — `sqlitePath(url)`; повертає розмічене об'єднання `{ provider, client, close }`, тож запит бере моделі схеми саме цього провайдера — ціна помилки: немає.
+- ✅ **Рішення R-T120:** `migratePrisma(url)` виконує `prisma migrate deploy` (у клієнта немає мігратора) з конфігурацією провайдера й `DB_URL`, який `prismaCliUrl` перекладає на URL рушія схеми: `mariadb:` → `mysql:`, SQLite — `file:` з абсолютним шляхом, SQL Server — рядок `sqlserver://host:port;database=…;user=…;password={…}` з `encrypt` і `trustServerCertificate=true`, коли `encrypt=false` (tedious з `encrypt=false` шифрує лише вхід і не перевіряє сертифікат, а tiberius рушія схеми перевіряє й падав з P1011); помилка CLI переноситься в повідомлення (stderr), URL з паролем — лише в оточенні дочірнього процесу — ціна помилки: немає.
+- ✅ **Рішення R-T121:** комбінації `ts-db-orms-single` (npm: PostgreSQL, MySQL, SQLite) і `ts-yarn-db-orms-multi` (Yarn, `multi`: MariaDB, SQL Server, Oracle, SQLite — Oracle без Prisma) отримують Prisma, `ts-db-no-examples-single` — теж; спільний `usersSuite` знає `has.prisma`; `catalogVersion` TypeScript — `2026.12.10`, запис журналу (джерело «plan 7d4») — ціна помилки: немає.
+- 🔵 Ревʼю фахового субагента: помилок у згенерованому коді, правилах каталогу, `pinDependencies` і тестах генератора немає; дві знахідки в документації (обидві низькі), виправлено: (1) README теки `db/prisma` обіцяв, що `prisma migrate dev` перегенеровує клієнт, — Prisma 7.10.1 цього вже не робить, тож README просить `db:generate` після нього; (2) README проєкту казав, що `openPrisma` повертає клієнт (повертає `{ provider, client, close }`), і що URL для CLI перевіряються в smoke (у smoke — лише провайдери; так само виправлено опис опції).
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
@@ -1426,14 +1439,14 @@
 
 ## Відкладені відомі обмеження (план 7d)
 
-- **ORM, конструктори запитів і міграції — у плані 7d2** (зроблено для конструкторів запитів і міграцій: план 7d2, R-T98…R-T106; ORM Drizzle і TypeORM — план 7d3, R-T107…R-T114; Prisma — план 7d4) (Drizzle, Prisma, Kysely, Knex, TypeORM; міграції): цей етап дає лише драйвери й інтерфейс `sql`.
+- **ORM, конструктори запитів і міграції — у плані 7d2** (зроблено для конструкторів запитів і міграцій: план 7d2, R-T98…R-T106; ORM Drizzle і TypeORM — план 7d3, R-T107…R-T114; Prisma — план 7d4, R-T115…R-T121) (Drizzle, Prisma, Kysely, Knex, TypeORM; міграції): цей етап дає лише драйвери й інтерфейс `sql`.
 - **SQL-адаптери не мають транзакцій і пулів з налаштуваннями:** `SqlDatabase` — лише `query` і `close`; транзакції — через API самого драйвера.
 - **Контейнерні тести SQL Server — лише на x86-64:** образ `mssql/server` не має збірки ARM64 (на Apple Silicon — через емуляцію, повільно).
 - **macOS не перевірявся;** Node.js 22 перевірено лише з SQLite (комбінація `ts-node22-sqlite-single`), контейнери — на Node.js 24 і 26.
 
 ## Відкладені відомі обмеження (план 7d2)
 
-- **ORM — у планах 7d3 (Drizzle, TypeORM з EntitySchema) і 7d4 (Prisma):** цей етап дає конструктори запитів (Knex, Kysely) і міграції (Umzug, node-pg-migrate). (Drizzle і TypeORM — зроблено в плані 7d3, R-T107…R-T114.)
+- **ORM — у планах 7d3 (Drizzle, TypeORM з EntitySchema) і 7d4 (Prisma):** цей етап дає конструктори запитів (Knex, Kysely) і міграції (Umzug, node-pg-migrate). (Drizzle і TypeORM — зроблено в плані 7d3, R-T107…R-T114; Prisma — у плані 7d4, R-T115…R-T121.)
 - **Kysely не підтримує Oracle** (R-T100): з Oracle — Knex або шар `sql`.
 - **node-pg-migrate мігрує лише PostgreSQL;** інші обрані БД отримують таблицю з `createUsersTable`, для кількох БД — Umzug.
 - **Umzug не блокує міграції:** паралельні воркери, що мігрують одну БД, можуть застосувати файл двічі — запускати міграції один раз.
@@ -1442,7 +1455,7 @@
 
 ## Відкладені відомі обмеження (план 7d3)
 
-- **Prisma — у плані 7d4:** цей етап дає Drizzle ORM і TypeORM.
+- ~~**Prisma — у плані 7d4:** цей етап дає Drizzle ORM і TypeORM.~~ — зроблено в плані 7d4 (R-T115…R-T121).
 - **Drizzle не підтримує Oracle** (R-T109): з Oracle — TypeORM, Knex або шар `sql`.
 - **Drizzle — кандидат у реліз 1.0.0-rc.6** (R-T108): API може змінитися до 1.0 GA; оновлення — разом із перегенерацією прикладових міграцій.
 - **Drizzle на SQLite потребує Node.js 22.16+:** драйвер node:sqlite Drizzle викликає `StatementSync.setReturnArrays`; з Node 22 майстер попереджає (`warnWith node-22`), `.nvmrc` і CI беруть найновіший 22.x.
@@ -1450,3 +1463,12 @@
 - **Мігратори Drizzle і TypeORM не блокують:** паралельні воркери, що мігрують одну БД, можуть конфліктувати — запускати міграції один раз (globalSetup або `beforeAll`).
 - **Прикладові міграції Drizzle — лише з прикладами:** без них тек `migrations/<dialect>` немає, і `migrateDrizzle` нічого не робить, доки `drizzle-kit generate` не створить першу міграцію.
 - **TypeORM на MongoDB не генерується.**
+
+## Відкладені відомі обмеження (план 7d4)
+
+- **Prisma не підтримує Oracle** (R-T116): з Oracle — TypeORM, Knex або шар `sql`.
+- **Клієнт Prisma генерується при встановленні:** `postinstall` запускає `generate.mjs`; з `--ignore-scripts` або без дозволу скриптів `prisma` і `@prisma/engines` typecheck і тести Prisma падають, доки не виконано `db:generate` (R-T118).
+- **`prisma migrate deploy` — окремий процес:** кожен виклик `migratePrisma` запускає CLI Prisma (кілька секунд), тож мігрувати один раз (globalSetup або `beforeAll`); непорожня БД без `_prisma_migrations` дає P3005 — Prisma потребує окремої БД (або `prisma migrate resolve`).
+- **Дві копії конектора MariaDB:** `@prisma/adapter-mariadb` 7.10.1 приносить mariadb 3.5.4, опція MariaDB — 3.5.5.
+- **better-sqlite3 для адаптера закріплено поза його діапазоном** (R-T117): `^12.6.0` адаптера замінено на 13.2.0 проєкту; після оновлення Prisma перевірити, чи діапазон не змінився.
+- **Дрейф схеми й міграцій перевірено лише на SQLite** (`prisma migrate diff` порожній); на PostgreSQL, MySQL і SQL Server міграції прикладу застосовуються й проходять тести в контейнерах.

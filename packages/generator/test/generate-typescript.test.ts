@@ -84,7 +84,7 @@ describe('buildPackageJson (plan 7a)', () => {
 
   it('every option script comes from a version variant (no script without data)', () => {
     const fromData = new Set(catalog.options.flatMap((o) => o.versions.flatMap((v) => Object.keys(v.scripts ?? {}))));
-    expect([...fromData].sort()).toEqual(['api:types', 'api:types:check', 'format', 'format:check', 'lint', 'report:allure']);
+    expect([...fromData].sort()).toEqual(['api:types', 'api:types:check', 'db:generate', 'format', 'format:check', 'lint', 'postinstall', 'report:allure']);
   });
 
   it('puts runtime libraries into dependencies, sorted by name', () => {
@@ -1115,6 +1115,99 @@ describe('ORMs (plan 7d3)', () => {
     for (const name of ['**Drizzle ORM**', '**TypeORM**']) expect(readme).toContain(name);
     expect(readme).toContain('`npx drizzle-kit generate --config src/db/drizzle/postgresql.config.ts --name');
     expect(readme).toMatch(/Drizzle[^]*on every database but Oracle in a container/);
+  });
+});
+
+describe('Prisma ORM (plan 7d4)', () => {
+  const tree = (db: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ db }, project)), TEMPLATES, META);
+  const paths = (db: string[], project: Partial<Selection['project']> = {}): string[] =>
+    [...tree(db, project).keys()].filter((p) => p.includes('prisma')).sort();
+  const stateOf = (db: string[], id: string) => evaluate(catalog, withChoices({ db }))[id];
+
+  it('pins the client, the CLI and the driver adapter of each chosen database; the adapter of SQLite takes the catalog better-sqlite3', () => {
+    const json = pkg(withChoices({ db: ['postgresql', 'mariadb', 'mssql', 'sqlite', 'prisma'] }));
+    expect(json['dependencies']).toMatchObject({
+      '@prisma/adapter-better-sqlite3': '7.10.1',
+      '@prisma/adapter-mariadb': '7.10.1',
+      '@prisma/adapter-mssql': '7.10.1',
+      '@prisma/adapter-pg': '7.10.1',
+      '@prisma/client': '7.10.1',
+      'better-sqlite3': '13.2.0',
+    });
+    expect(json['devDependencies']).toHaveProperty('prisma', '7.10.1');
+    expect(json['overrides']).toEqual({ '@prisma/adapter-better-sqlite3': { 'better-sqlite3': '$better-sqlite3' } });
+    expect(json['scripts']).toMatchObject({ 'db:generate': 'node src/db/prisma/generate.mjs', postinstall: 'node src/db/prisma/generate.mjs' });
+    expect(json['allowScripts']).toMatchObject({ '@prisma/engines': true, prisma: true, 'better-sqlite3': false });
+    const postgres = JSON.stringify(pkg(withChoices({ db: ['postgresql', 'prisma'] })));
+    expect(postgres).not.toMatch(/adapter-(mariadb|mssql|better-sqlite3)|better-sqlite3/);
+  });
+
+  it('needs a SQL database other than Oracle and warns about Oracle', () => {
+    expect(stateOf([], 'prisma')?.state).toBe('disabled');
+    expect(stateOf(['oracle'], 'prisma')?.state).toBe('disabled');
+    expect(stateOf(['mongodb'], 'prisma')?.state).toBe('disabled');
+    const prisma = stateOf(['postgresql', 'oracle'], 'prisma');
+    expect(prisma?.state === 'hidden' ? [] : prisma?.warnings.map((w) => w.en)).toEqual([expect.stringContaining('Oracle')]);
+  });
+
+  it('writes a schema, a config and a migration folder per provider; the example model and migration come with the examples', () => {
+    const all = ['postgresql', 'mysql', 'mssql', 'oracle', 'sqlite', 'prisma', 'testcontainers'];
+    const providers = ['mssql', 'mysql', 'postgresql', 'sqlite'];
+    const runners = [
+      'src/db/prisma/README.md',
+      'src/db/prisma/cliUrl.ts',
+      'src/db/prisma/generate.mjs',
+      'src/db/prisma/prisma.ts',
+      ...providers.flatMap((p) => [`src/db/prisma/${p}.config.ts`, `src/db/prisma/${p}/migrations/migration_lock.toml`, `src/db/prisma/${p}/schema.prisma`]),
+    ].sort();
+    expect(paths(all, { includeExamples: false })).toEqual(runners);
+    expect(paths(all)).toEqual(
+      [
+        ...runners,
+        ...providers.map((p) => `src/db/prisma/${p}/migrations/20260101000000_create_users/migration.sql`),
+        'src/db/prisma/users.ts',
+        'tests/db/prisma.spec.ts',
+      ].sort(),
+    );
+    // MariaDB uses the MySQL provider.
+    expect(paths(['mariadb', 'prisma'], { includeExamples: false }).filter((p) => p.endsWith('.prisma'))).toEqual(['src/db/prisma/mysql/schema.prisma']);
+    const bare = tree(all, { includeExamples: false });
+    for (const p of providers) expect(text(bare, `src/db/prisma/${p}/schema.prisma`), p).not.toContain('model ');
+    expect(text(bare, 'src/db/prisma/mssql/schema.prisma')).toContain('provider = "sqlserver"');
+    const full = tree(all);
+    expect(text(full, 'src/db/prisma/postgresql/schema.prisma')).toContain('model User {');
+    expect(text(full, 'tests/db/prisma.spec.ts')).toContain('SQL_CONTAINERS.filter((container) => container !== ORACLE)');
+  });
+
+  it('the generated clients are ignored by git and ESLint; the CLI URL converts only the schemes of the chosen databases', () => {
+    const files = generate(resolveTs(withChoices({ db: ['postgresql', 'prisma'], quality: ['eslint'] })), TEMPLATES, META);
+    expect(text(files, '.gitignore')).toContain('/src/db/prisma/generated/');
+    expect(text(files, 'eslint.config.mjs')).toContain("'src/db/prisma/generated/',");
+    expect(text(files, 'src/db/prisma/cliUrl.ts')).toMatch(/export function prismaCliUrl\(url: string\): string \{\n {2}return url;\n\}/);
+    const all = text(tree(['mariadb', 'mssql', 'sqlite', 'prisma']), 'src/db/prisma/cliUrl.ts');
+    for (const fn of ['sqlServerUrl', 'sqliteFileUrl', "replace(/^mariadb:/i, 'mysql:')"]) expect(all).toContain(fn);
+    expect(text(tree(['postgresql']), '.gitignore')).not.toContain('prisma');
+  });
+
+  it('multi-module: in the db module; the root postinstall generates the clients there', () => {
+    const raw = { ...withChoices({ db: ['postgresql', 'prisma', 'testcontainers'], buildtool: ['pnpm'] }), structure: 'multi' as const };
+    const multi = generate(resolveTs(raw), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(
+      expect.arrayContaining([
+        'framework/framework-db/src/db/prisma/prisma.ts',
+        'framework/framework-db/src/db/prisma/postgresql.config.ts',
+        'framework/framework-db/src/db/prisma/postgresql/schema.prisma',
+        'tests/db-tests/prisma.spec.ts',
+      ]),
+    );
+    expect(pkg(raw)['scripts']).toMatchObject({ postinstall: 'node framework/framework-db/src/db/prisma/generate.mjs' });
+    expect(text(multi, 'tests/db-tests/prisma.spec.ts')).toContain("from '@ts-defaults-node24-single/framework-db/db/prisma/prisma.ts'");
+  });
+
+  it('the README describes Prisma', () => {
+    const readme = text(tree(['postgresql', 'oracle', 'prisma', 'testcontainers']), 'README.md');
+    expect(readme).toContain('**Prisma ORM**');
+    expect(readme).toMatch(/Prisma[^]*on every database but Oracle in a container/);
   });
 });
 
