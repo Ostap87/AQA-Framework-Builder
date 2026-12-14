@@ -477,15 +477,19 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   committed next to the spec (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
   missing baseline is written and the test fails, so the first run records them: check the images, run again and commit
   them. After an intended change, `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all` rewrites them. Fonts
-  render differently on Windows, macOS and Linux: record the CI baselines in the Playwright Docker image
-  (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the same image the CI should run them in.
+  render differently on Windows, macOS and Linux, so the CI needs baselines recorded where it runs the comparison:
+  GitHub Actions runs it in the Playwright Docker image
+  (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the other CI systems in the image or on the agent of
+  their non-functional job, always with Playwright's Chromium. A failed CI run keeps the actual images in its
+  `test-results` artifact.
 {{/if}}
 {{#if has.k6}}
 - **k6** (`{{@root.pm.run}} perf:k6`, `{{pathOf "tests/nonfunctional/k6/"}}`): the scenario is TypeScript that k6 runs itself, typed by
   `@types/k6`. The script runs k6 in its Docker image (`grafana/k6`, the version is pinned in `k6Command.ts`), so only
   Docker is needed; `K6_BINARY=local` runs a k6 installed on the PATH instead
   (https://grafana.com/docs/k6/latest/set-up/install-k6/).
-  On Linux the container uses the host network; Docker Desktop reaches this machine as `host.docker.internal`.
+  With Docker Engine on Linux the container uses the host network; Docker Desktop (Windows, macOS) reaches this
+  machine as `host.docker.internal`. Docker Desktop for Linux shares neither: use Docker Engine or `K6_BINARY=local`.
 {{/if}}
 {{#if has.gatlingJs}}
 - **Gatling** (`{{@root.pm.run}} perf:gatling`, `{{pathOf "tests/nonfunctional/gatling/"}}`): the Gatling JS CLI bundles the
@@ -499,8 +503,10 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
   installed browser of `PW_CHANNEL` (default: Edge on Windows, Chrome elsewhere); Artillery's own Chromium download is blocked.
 {{/if}}
 {{#if (or has.k6 has.gatlingJs has.artillery)}}
-  `PERF_USERS` (default 5) and `PERF_SECONDS` (default 5) set the load of the load tests; each fails when the error rate
-  or the 95th percentile response time exceeds the thresholds of its scenario.
+  {{#if (or has.k6 has.gatlingJs)}}`PERF_USERS` (default 5) and `PERF_SECONDS` (default 5) set the load of {{#if has.k6}}k6{{#if has.gatlingJs}} and {{/if}}{{/if}}{{#if has.gatlingJs}}Gatling{{/if}}{{#if has.artillery}};
+  the Artillery scenarios set theirs in the phases of their YAML files{{/if}}. {{else}}The Artillery scenarios set their load in the phases of their YAML
+  files. {{/if}}Each load test fails when the error rate or the 95th percentile response time exceeds the thresholds
+  of its scenario.
 {{/if}}
 {{#if has.lighthouse}}
 - **Lighthouse** (`{{@root.pm.run}} lighthouse`, `{{pathOf "tests/nonfunctional/lighthouse/"}}`): Playwright starts the browser of
@@ -509,7 +515,8 @@ check the configuration of each tool (scenarios, thresholds, commands) without r
 {{/if}}
 {{#if has.zap}}
 - **OWASP ZAP** (`{{@root.pm.run}} security:zap`, `{{pathOf "tests/nonfunctional/zap/"}}`): the passive baseline scan of
-  `zaproxy/zap-stable` in Docker (about 1.5 GB on the first run). It lists the alerts and fails on a High one. For an
+  `zaproxy/zap-stable` in Docker (about 1.5 GB on the first run; host network with Docker Engine on Linux,
+  `host.docker.internal` with Docker Desktop). It lists the alerts and fails on a High one. For an
   API, the image's `zap-api-scan.py` takes an OpenAPI definition instead
   (https://www.zaproxy.org/docs/docker/api-scan/). Scan only applications you are allowed to test.
 {{/if}}

@@ -1112,6 +1112,16 @@
 - ✅ **Рішення R-T517:** комбінації `ts-nf-a11y-visual-single` (npm, Node 24), `ts-nf-load-multi` (pnpm, `multi`,
   Node 22), `ts-nf-security-single` (Yarn, Node 26, PostgreSQL, Testcontainers, `docker: true`),
   `ts-nf-no-examples-single` (усі опції без прикладів, 0/0/0); `catalogVersion` TypeScript — `2026.12.9`.
+- 🔵 Рев'ю незалежним субагентом (диф від `80ac979`, 9 згенерованих проєктів, без запусків): високих знахідок немає;
+  чотири середні виправлено — (1) README і CI розходились щодо еталонів знімків, а `PW_CHANNEL=chrome` задачі
+  перемикав `test:visual` на Chrome: тепер `env -u PW_CHANNEL` для `test:visual` у CI, крім GitHub Actions (окреме
+  завдання в образі Playwright), і README описує середовище кожного CI; (2) Jenkins пропускав стадію нефункціональних
+  перевірок після впалих тестів — `Tests` у `catchError`, коли стадія є; (3) окремі завдання OSV-Scanner (GitLab,
+  CircleCI, Bitbucket) падали без закоміченого lock-файлу — тепер пропускають сканування; (4) README обіцяв, що
+  `PERF_USERS`/`PERF_SECONDS` керують Artillery, — тепер ні. Низькі: `warnWith node-22` (22.18+) для k6, Gatling JS і
+  ZAP; без порожньої задачі в CI без Docker, коли обрано лише k6/ZAP; шапка GitHub Actions за тією ж умовою, що й
+  завдання; у Bitbucket OSV-Scanner — паралельний крок; тест каталогу на рівність версій Playwright (раннер,
+  `playwright-core` для axe, образ знімків); примітка про Docker Desktop для Linux; граматика коментарів, en/uk.
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).

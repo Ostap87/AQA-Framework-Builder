@@ -172,6 +172,20 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       }
     });
 
+    it('keeps Playwright\'s Chromium for test:visual, scans only a committed lock file, and lets Jenkins reach the checks', () => {
+      for (const [ci, { file, vcs }] of Object.entries(CI)) {
+        const content = text(gen(select({ nonfunctional: ALL, vcs: [vcs], ci: [ci] })), file);
+        if (ci !== 'github-actions') expect(content, ci).toContain('env -u PW_CHANNEL npm run test:visual');
+        if (!CI[ci]!.docker) expect(content, ci).toContain('if [ -f package-lock.json ]; then /osv-scanner scan source');
+      }
+      const jenkins = text(gen(select({ nonfunctional: ['k6'], ci: ['jenkins'] })), 'Jenkinsfile');
+      expect(jenkins).toMatch(/catchError\(buildResult: 'FAILURE', stageResult: 'FAILURE'\) \{\n\s+sh 'if \[ "\$SUITE" = full \]/);
+      expect(text(gen(select({ nonfunctional: [], ci: ['jenkins'] })), 'Jenkinsfile')).not.toContain('catchError');
+      // With only Docker tools, a CI without a Docker daemon in its job has no non-functional job at all.
+      const gitlab = text(gen(select({ nonfunctional: ['k6', 'zap'], vcs: ['gitlab'], ci: ['gitlab-ci'] })), '.gitlab-ci.yml');
+      expect(gitlab).not.toContain('nonfunctional');
+    });
+
     it('runs the screenshot comparison in the Playwright image on GitHub Actions', () => {
       const content = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), CI['github-actions']!.file);
       const workflow = parse(content) as { jobs: Record<string, { container?: { image: string } }> };

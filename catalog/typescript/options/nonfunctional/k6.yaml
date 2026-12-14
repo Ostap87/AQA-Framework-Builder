@@ -26,16 +26,16 @@ details:
     paid).
   uk: >-
     Чому обирають: k6 — поширений відкритий інструмент навантаження зі сценаріями на JavaScript чи TypeScript,
-    виконавцями зі сталою частотою прибуття і порогами, що зупиняють запуск. k6 — бінарник на Go, а не npm-пакет:
-    perf:k6 типово запускає закріплений образ grafana/k6, тож кожна машина й CI використовують ту саму версію без
-    встановлення, а K6_BINARY=local запускає k6 із PATH. Що генерується: tests/nonfunctional/k6/demoSut.k6.ts (стала
-    частота PERF_USERS користувачів за секунду протягом PERF_SECONDS секунд, типово 5 і 5; пороги: менше 1 % невдалих
-    запитів і 95-й перцентиль менше 2 с), k6/run.ts (запускає демо-SUT, коли його ввімкнено, монтує сценарій у
-    контейнер, звертається до хоста через host.docker.internal у Windows і macOS та через мережу хоста в Linux, пише
-    підсумок у nonfunctional-reports/k6) і smoke-тест, що сценарій компілюється, а команда Docker правильна. Ліцензія:
-    AGPL-3.0 (k6, запускається як окремий інструмент: проєкт його не підключає), MIT (@types/k6). Коли не підходить:
-    немає ні Docker, ні можливості встановити k6, або навантаження має йти з багатьох машин (Grafana Cloud k6,
-    платний).
+    виконавцями зі сталою частотою прибуття і порогами, за порушення яких запуск завершується з помилкою. k6 — бінарник
+    на Go, а не npm-пакет: perf:k6 типово запускає закріплений образ grafana/k6, тож кожна машина й CI використовують ту
+    саму версію без встановлення, а K6_BINARY=local запускає k6 із PATH. Що генерується:
+    tests/nonfunctional/k6/demoSut.k6.ts (стала частота PERF_USERS користувачів за секунду протягом PERF_SECONDS секунд,
+    типово 5 і 5; пороги: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с), k6/run.ts (запускає демо-SUT, коли
+    його ввімкнено, монтує сценарій у контейнер, звертається до хоста через host.docker.internal у Windows і macOS та
+    через мережу хоста в Linux, пише підсумок у nonfunctional-reports/k6) і smoke-тест, що сценарій компілюється, а
+    команда Docker правильна. Ліцензія: AGPL-3.0 (k6, запускається як окремий інструмент: проєкт його не підключає), MIT
+    (@types/k6). Коли не підходить: немає ні Docker, ні можливості встановити k6, або навантаження має йти з багатьох
+    машин (Grafana Cloud k6, платний).
 status: active
 pricing:
   model: free
@@ -52,6 +52,16 @@ license:
     uk: >-
       Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент (Docker-образ чи бінарник); @types/k6 —
       MIT.
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        The perf:k6 launcher runs as a .ts file with plain node, which needs Node.js 22.18 or newer; an older Node.js 22
+        release fails with ERR_UNKNOWN_FILE_EXTENSION: update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Лаунчер perf:k6 запускається як .ts-файл звичайним node, а це потребує Node.js 22.18 або новішого; старіший
+        випуск Node.js 22 падає з ERR_UNKNOWN_FILE_EXTENSION: оновіть Node.js 22 або оберіть Node.js 24.
 depth: full
 module: tests-nonfunctional
 versions:

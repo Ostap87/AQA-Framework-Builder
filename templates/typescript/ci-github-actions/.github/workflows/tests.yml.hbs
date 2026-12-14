@@ -2,8 +2,8 @@
 # - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - nightly at 02:00 UTC: the full suite ({{@root.pm.test}})
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
-{{#if has.nonfunctional}}
-# - nightly and manually: the non-functional checks (job nonfunctional{{#if has.playwrightVisual}}; the screenshot comparison in job visual{{/if}}), never on pull requests
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+# - nightly and manually: the non-functional checks ({{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}job nonfunctional{{#if has.playwrightVisual}}; {{/if}}{{/if}}{{#if has.playwrightVisual}}the screenshot comparison in job visual{{/if}}), never on pull requests
 {{/if}}name: tests
 
 on:
@@ -105,7 +105,7 @@ jobs:
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
 {{#if (or has.lighthouse has.artillery)}}
-      # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} use the Google Chrome of the runner image.
+      # The Google Chrome of the runner image runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}.
       PW_CHANNEL: chrome
 {{/if}}
     steps:

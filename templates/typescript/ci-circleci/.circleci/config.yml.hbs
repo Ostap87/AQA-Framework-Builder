@@ -2,7 +2,7 @@
 # - every push: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
-{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 #   (the nightly workflow also runs the non-functional checks, job nonfunctional{{#if has.dependencyAudit}}, and osv-scanner{{/if}})
 {{/if}}version: 2.1
 
@@ -88,17 +88,17 @@ jobs:
           path: monocart-report
           destination: monocart-report
 {{/if}}
-{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 
-  # {{#if (or has.k6 has.zap)}}{{#if has.k6}}perf:k6{{/if}}{{#if has.zap}}{{#if has.k6}} and {{/if}}security:zap{{/if}} run their tools in Docker, which the node image job has no daemon for: run
+  # {{#if (or has.k6 has.zap)}}The tools of {{#if has.k6}}perf:k6{{/if}}{{#if has.zap}}{{#if has.k6}} and {{/if}}security:zap{{/if}} run in Docker, which the node image job has no daemon for: run
   # them on a machine with Docker. {{/if}}Each check runs even when an earlier one failed; the job fails if any did.{{#if has.playwrightVisual}}
-  # The screenshot baselines of test:visual must be recorded in this image (see the README).{{/if}}
+  # The screenshot baselines of test:visual must come from this image (see the README).{{/if}}
   nonfunctional:
     executor: node
     environment:
       ENV: {{defaultEnv}}
 {{#if (or has.lighthouse has.artillery)}}
-      # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} use Google Chrome, installed below.
+      # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} run in Google Chrome, installed below{{#if has.playwrightVisual}}; test:visual keeps Playwright's Chromium{{/if}}.
       PW_CHANNEL: chrome
 {{/if}}
     steps:
@@ -114,7 +114,7 @@ jobs:
             status=0
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
-            {{@root.pm.run}} test:{{this}} || status=1
+            {{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}} || status=1
 {{/unless}}
 {{/each}}
 {{#each stepScripts.nonfunctional}}
@@ -144,7 +144,8 @@ jobs:
       - checkout
       - run:
           name: Scan the dependencies
-          command: /osv-scanner scan source --lockfile={{@root.pm.lockFile}}
+          # Nothing to scan until {{@root.pm.lockFile}} is committed.
+          command: if [ -f {{@root.pm.lockFile}} ]; then /osv-scanner scan source --lockfile={{@root.pm.lockFile}}; else echo "{{@root.pm.lockFile}} is not committed"; fi
 {{/if}}
 
 workflows:
@@ -162,7 +163,7 @@ workflows:
       - tests:
           suite: full
           env: {{defaultEnv}}
-{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional
 {{/if}}
 {{#if has.dependencyAudit}}

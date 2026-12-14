@@ -19,7 +19,7 @@
 // The non-functional stage needs Docker on the agent ({{#if has.k6}}k6{{/if}}{{#if has.zap}}{{#if has.k6}}, {{/if}}ZAP{{/if}}{{#if has.dependencyAudit}}{{#if (or has.k6 has.zap)}}, {{/if}}OSV-Scanner{{/if}} run in their images).
 {{/if}}
 {{#if (or has.lighthouse has.artillery)}}
-// {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} use Google Chrome on the agent: run `sudo {{@root.pm.exec}} playwright install chrome` once.
+// Google Chrome on the agent runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}: run `sudo {{@root.pm.exec}} playwright install chrome` once.
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
@@ -76,14 +76,21 @@ pipeline {
 
     stage('Tests') {
       steps {
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+        // A failed test marks the build failed but lets the non-functional stage run.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+        }
+{{else}}
         sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+{{/if}}
       }
     }
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 
     stage('Non-functional') {
       // The non-functional checks run on the nightly build and on manual builds.{{#if has.playwrightVisual}} The screenshot baselines of
-      // test:visual must be recorded on this agent (see the README).{{/if}}
+      // test:visual must come from this agent (see the README).{{/if}}
       when {
         anyOf {
           triggeredBy 'TimerTrigger'
@@ -106,7 +113,7 @@ pipeline {
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{@root.pm.run}} test:{{this}}'
+          sh '{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
         }
 {{/unless}}
 {{/each}}

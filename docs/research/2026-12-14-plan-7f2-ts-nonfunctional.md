@@ -26,7 +26,8 @@ Versions come from `npm view <package> version license engines`, Docker Hub and 
   25 requests, 0 % failed, exit 0; `tsc` with `@types/k6` is clean.
 - Gatling JS 3.16.102: the CLI downloads the bundle into the Gatling home; runs passed on Node 22.24.0, 24.24.0 and
   26.15.0. On Windows the JVM failed with `Unable to establish loopback connection` while its Unix domain socket
-  lived in the user's temp folder; `jdk.net.unixdomain.tmpdir=<folder>` (passed by the CLI as a system property) fixes it.
+  lived in the user's temp folder; `jdk.net.unixdomain.tmpdir=<folder>` (passed by the CLI as a system property)
+  fixes it.
 - Artillery 2.0.34: the HTTP scenario and the Playwright-engine scenario (channel msedge) passed, 0 failed users. Its
   TypeScript processor is bundled as CommonJS, which fails in a `"type": "module"` project unless `dist/package.json`
   says `"type": "commonjs"`. Install scripts: `@playwright/browser-chromium` (downloads Chromium), `unix-dgram`

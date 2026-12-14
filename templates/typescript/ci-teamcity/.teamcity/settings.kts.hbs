@@ -14,10 +14,11 @@
 // - Nightly full run: every night at 02:00 (server time), the full suite ({{@root.pm.test}})
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
 // - Non-functional checks: every night at 03:00 (server time) and on "Run...", each check after a failed one too{{#if (or has.k6 has.zap has.dependencyAudit)}}; the
-//   agents need Docker ({{#if has.k6}}k6{{/if}}{{#if has.zap}}{{#if has.k6}}, {{/if}}ZAP{{/if}}{{#if has.dependencyAudit}}{{#if (or has.k6 has.zap)}}, {{/if}}OSV-Scanner{{/if}} run in their images){{/if}}{{#if (or has.lighthouse has.artillery)}}; {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}
-//   use Google Chrome on the agents: run `sudo {{@root.pm.exec}} playwright install chrome` once{{/if}}{{#if has.playwrightVisual}}; the screenshot baselines of
-//   test:visual must be recorded on the agents (see the README){{/if}}
-{{/if}}import jetbrains.buildServer.configs.kotlin.*
+//   agents need Docker ({{#if has.k6}}k6{{/if}}{{#if has.zap}}{{#if has.k6}}, {{/if}}ZAP{{/if}}{{#if has.dependencyAudit}}{{#if (or has.k6 has.zap)}}, {{/if}}OSV-Scanner{{/if}} run in their images){{/if}}{{#if (or has.lighthouse has.artillery)}}; Google Chrome on the
+//   agents runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}: run `sudo {{@root.pm.exec}} playwright install chrome` once{{/if}}{{#if has.playwrightVisual}}; the screenshot baselines of
+//   test:visual must come from the agents (see the README){{/if}}
+{{/if}}
+import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
 import jetbrains.buildServer.configs.kotlin.buildSteps.script
@@ -192,7 +193,7 @@ object Nonfunctional : BuildType({
 {{/if}}
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
-                {{@root.pm.run}} test:{{this}} || status=1
+                {{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}} || status=1
 {{/unless}}
 {{/each}}
 {{#each stepScripts.nonfunctional}}

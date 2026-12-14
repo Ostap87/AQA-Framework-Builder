@@ -19,7 +19,7 @@ required: false
 groups:
   - id: a11y
     title:
-      en: "Accessibility"
+      en: "Accessibility (a11y)"
       uk: "Доступність (a11y)"
   - id: visual
     title:
