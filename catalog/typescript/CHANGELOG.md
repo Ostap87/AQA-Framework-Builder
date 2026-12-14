@@ -12,6 +12,19 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.15 - 2026-12-15
+
+A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users. _(plan 7f1a)_
+
+- The new options add no package. ADRs and AGENTS.md are on by default; AGENTS.md follows the package manager and the layout and stays under 8 KiB. UserMother builds on Fishery, else on Faker, else on the run id alone.
+
+### Added
+
+- Wizard step `patterns`.
+- **Architecture decision records (ADRs)** (`adr`), step `patterns`: n/a.
+- **AGENTS.md for coding agents** (`agents-md`), step `patterns`: n/a.
+- **Object Mother** (`object-mother`), step `patterns`: n/a.
+
 ## 2026.12.14 - 2026-12-15
 
 Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set. _(plan 7e4)_

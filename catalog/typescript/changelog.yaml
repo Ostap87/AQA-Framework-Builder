@@ -4,6 +4,35 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.15
+    date: 2026-12-15
+    source: plan 7f1a
+    summary:
+      en: "A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users."
+      uk: "Крок «Патерни»: описує патерни, які використовує кожен проєкт (Page Object, фікстури, Service Object, ізоляція тестів, один модуль конфігурації, репортери), і пропонує записи архітектурних рішень у docs/adr/, AGENTS.md (з CLAUDE.md) для ШІ-агентів, що пишуть код, та Object Mother (UserMother) для іменованих тестових користувачів."
+    notes:
+      - en: The new options add no package. ADRs and AGENTS.md are on by default; AGENTS.md follows the package manager and the layout and stays under 8 KiB. UserMother builds on Fishery, else on Faker, else on the run id alone.
+        uk: Нові опції не додають пакетів. ADR і AGENTS.md увімкнено за замовчуванням; AGENTS.md враховує менеджер пакетів і структуру та має менше ніж 8 КіБ. UserMother будується на Fishery, інакше на Faker, інакше лише на ідентифікаторі прогону.
+    changes:
+      steps:
+        added: [ patterns ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: agents-md
+            name: AGENTS.md for coding agents
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.14
     date: 2026-12-15
     source: plan 7e4
