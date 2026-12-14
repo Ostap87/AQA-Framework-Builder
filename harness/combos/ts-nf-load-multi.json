@@ -57,11 +57,16 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 0,
-    "smokeTestsMax": 0,
-    "fullTestsMin": 0,
-    "fullTestsMax": 0,
-    "fullRunExceedsSmoke": false,
-    "docker": false
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true,
+    "docker": false,
+    "scripts": [
+      "perf:k6",
+      "perf:gatling",
+      "perf:artillery"
+    ]
   }
 }
