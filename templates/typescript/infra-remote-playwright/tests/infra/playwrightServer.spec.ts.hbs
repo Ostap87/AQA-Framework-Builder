@@ -1,0 +1,59 @@
+{{#if project.includeExamples}}
+import { chromium } from '@playwright/test';
+import { GenericContainer, Wait } from 'testcontainers';
+import type { StartedTestContainer } from 'testcontainers';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+import { PLAYWRIGHT_IMAGE, PLAYWRIGHT_VERSION, remoteConnectOptions } from '{{importOf "src/infra/remoteBrowser.ts"}}';
+
+test.describe('Remote browser settings', () => {
+  test('a Playwright server URL becomes the connect options; none means local browsers', { tag: '@smoke' }, () => {
+    expect(remoteConnectOptions('ws://localhost:3000/')).toEqual({
+      wsEndpoint: 'ws://localhost:3000/',
+      exposeNetwork: '<loopback>',
+    });
+    expect(remoteConnectOptions('')).toBeUndefined();
+    expect(() => remoteConnectOptions('http://localhost:3000/')).toThrow('must be a ws:// or wss:// URL');
+  });
+});
+
+// The browser runs in the official Playwright image, started by Testcontainers the way compose.yaml starts it, and
+// opens the demo app of this machine through the connection. Runs with `{{@root.pm.run}} test:docker`.
+test.describe('Playwright server (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one container.
+  test.describe.configure({ mode: 'default' });
+  let server: StartedTestContainer | undefined;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // The first run pulls the image (about 2 GB) and the server downloads the playwright package from npm.
+    test.setTimeout(600_000);
+    server = await new GenericContainer(PLAYWRIGHT_IMAGE)
+      .withCommand(['/bin/sh', '-c', `npx -y playwright@${PLAYWRIGHT_VERSION} run-server --port 3000 --host 0.0.0.0`])
+      .withUser('pwuser')
+      .withWorkingDir('/home/pwuser')
+      .withExposedPorts(3000)
+      .withWaitStrategy(Wait.forLogMessage(/Listening on/).withStartupTimeout(300_000))
+      .start();
+  });
+
+  test.afterAll(async () => {
+    await server?.stop();
+  });
+
+  test('a remote Chromium opens the demo app of this machine', async () => {
+    const options = remoteConnectOptions(`ws://${server!.getHost()}:${server!.getMappedPort(3000)}/`)!;
+    const browser = await chromium.connect(options.wsEndpoint, { exposeNetwork: options.exposeNetwork });
+    const page = await browser.newPage();
+
+    await page.goto(`${env.baseUrl}/login.html`);
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    await browser.close();
+  });
+});
+{{/if}}

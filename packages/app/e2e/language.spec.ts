@@ -7,6 +7,7 @@ import {
   download,
   downloadBytes,
   exportSelection,
+  navButton,
   nextButton,
   openApp,
   STEP_TITLES,
@@ -162,6 +163,42 @@ test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the Z
 
   const exported = await exportSelection(page);
   expect((exported.selection as { structure?: string }).structure).toBe('multi');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7h): the Infrastructure step adds Docker and Keycloak, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  expect(TS_STEP_TITLES.indexOf('Infrastructure')).toBe(TS_STEP_TITLES.indexOf('Tutorial') - 1);
+  await navButton(page, 'Infrastructure').click();
+  await expect(stepHeading(page)).toHaveText('Infrastructure');
+  // An optional step: nothing is chosen by default.
+  await expect(page.locator('label.card-label input:checked')).toHaveCount(0);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  for (const option of [/^Docker \(Dockerfile \+ Compose\)/, /^Keycloak/]) {
+    await card(option).click();
+    await expect(card(option).locator('input')).toBeChecked();
+  }
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(page.locator('.file-tree')).toContainText('Dockerfile');
+
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as {
+    scripts: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  expect(zipTexts(uiBytes, '/Dockerfile')).toContain(`FROM mcr.microsoft.com/playwright:v${pkg.devDependencies['@playwright/test']}-noble`);
+  expect(zipTexts(uiBytes, '/compose.yaml')).toContain('image: quay.io/keycloak/keycloak:');
+  expect(zipTexts(uiBytes, '/infra/keycloak/aqa-realm.json')).toContain('"realm": "aqa"');
+  expect(zipTexts(uiBytes, '/src/auth/authClient.ts')).toContain('export class AuthClient');
+  expect(pkg.scripts['test:docker']).toContain('--grep @docker');
+  expect(pkg.devDependencies['testcontainers']).toMatch(/^\d+\.\d+\.\d+$/);
+
+  const exported = await exportSelection(page);
+  const choices = (exported.selection as { choices: Record<string, string[]> }).choices;
+  expect(choices['infrastructure']).toEqual(['docker', 'keycloak']);
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

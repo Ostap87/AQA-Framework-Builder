@@ -1,0 +1,21 @@
+# The tests in a container: docker compose run --rm tests (the smoke tests on the {{defaultEnv}} environment), or
+#   docker build -t {{project.artifactId}} . && docker run --rm --ipc=host {{project.artifactId}}
+# Another command: docker compose run --rm tests {{pm.run}} test{{#if has.podman}} (Podman: podman compose run --rm tests ...){{/if}}
+# The Playwright image has the browsers of exactly this Playwright version ({{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}); keep the tag in step with
+# @playwright/test in package.json. Node.js {{runtimeVersion}} of the project is copied in from the official Node.js image.
+FROM node:{{#if (eq runtimeVersion 22)}}22.24.0{{else if (eq runtimeVersion 26)}}26.15.0{{else}}24.24.0{{/if}}-trixie-slim AS node
+
+FROM mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}-noble
+COPY --from=node /usr/local/ /usr/local/
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+WORKDIR /tests
+COPY . .
+{{#if pm.setup}}
+# {{pm.title}} through Corepack, at the version of the packageManager field of package.json.
+{{/if}}
+RUN {{pm.installCi}}
+{{#if browsers.edge}}
+# Microsoft Edge is not part of the Playwright image.
+RUN {{pm.exec}} playwright install msedge
+{{/if}}
+CMD {{pm.run}} test:smoke

@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+// The saucectl settings (.sauce/config.yml), checked without an account: `saucectl run` runs the tests in the cloud.
+const settings = readFileSync(resolve(import.meta.dirname, {{upToRoot}}, '.sauce', 'config.yml'), 'utf8');
+
+test.describe('Sauce Labs settings', () => {
+  test('.sauce/config.yml runs the Playwright of package.json without credentials', { tag: '@smoke' }, () => {
+    expect(settings).toMatch(/^kind: playwright$/m);
+    expect(settings).toMatch(/^ {2}version: package\.json$/m);
+    expect(settings).toMatch(/^ {2}configFile: playwright\.config\.ts$/m);
+    expect(settings).not.toMatch(/(username|accessKey|access_key):/i);
+  });
+});
+{{/if}}

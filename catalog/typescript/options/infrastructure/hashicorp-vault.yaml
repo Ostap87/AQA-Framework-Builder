@@ -1,0 +1,86 @@
+id: hashicorp-vault
+step: infrastructure
+group: secrets
+name: HashiCorp Vault
+summary:
+  en: >-
+    Tests read secrets from HashiCorp Vault through a generated SecretStore (KV version 2 over fetch, no library), with
+    the address and token from VAULT_ADDR and VAULT_TOKEN. compose.yaml gets a Vault 2.2.2 dev server; a smoke test
+    reads from an in-process API stub and a Docker check (@testcontainers/vault 12.2.2) from a real dev server.
+  uk: >-
+    Тести читають секрети з HashiCorp Vault через згенерований SecretStore (KV версії 2 поверх fetch, без бібліотеки),
+    з адресою й токеном з VAULT_ADDR і VAULT_TOKEN. compose.yaml отримує dev-сервер Vault 2.2.2; smoke-тест читає із
+    заглушки API в тому ж процесі, а Docker-перевірка (@testcontainers/vault 12.2.2) — зі справжнього dev-сервера.
+details:
+  en: >-
+    Why chosen: Vault is the most used self-hosted secret store, and tests that read their passwords and keys from it
+    keep them out of the repository and the CI configuration. What is generated: src/secrets/secretStore.ts (the
+    SecretStore interface: get(path, key)), src/secrets/vaultSecretStore.ts (GET {addr}/v1/{mount}/data/{path} with the
+    X-Vault-Token header, the value from data.data.{key}, put for test setup, optional VAULT_NAMESPACE for Vault
+    Enterprise / HCP; vaultSecretStore() reads the VAULT_* settings), the VAULT_* keys in .env.example, the secrets
+    profile of compose.yaml (hashicorp/vault:2.2.2 in dev mode with a local-only root token) and
+    tests/infra/vaultSecretStore.spec.ts (smoke: an in-process KV v2 stub; @docker: writes a secret to a dev server and
+    reads it back, run with test:docker). The token is read only from VAULT_TOKEN. node-vault is not used: it brings
+    axios and other dependencies for what one fetch does. Vault is BUSL-1.1 (free to self-host for internal use and
+    testing; OpenBao is the MPL-2.0 fork with the same API); HCP Vault is paid. When not: your secrets live in a cloud
+    secret manager or in the CI system's own secret store.
+  uk: >-
+    Чому обирають: Vault — найпоширеніше самостійно розгорнуте сховище секретів, і тести, що читають свої паролі й
+    ключі з нього, не тримають їх у репозиторії та конфігурації CI. Що генерується: src/secrets/secretStore.ts
+    (інтерфейс SecretStore: get(path, key)), src/secrets/vaultSecretStore.ts (GET {addr}/v1/{mount}/data/{path} із
+    заголовком X-Vault-Token, значення з data.data.{key}, put для підготовки тестів, необов'язковий VAULT_NAMESPACE для
+    Vault Enterprise / HCP; vaultSecretStore() читає налаштування VAULT_*), ключі VAULT_* у .env.example, профіль
+    secrets у compose.yaml (hashicorp/vault:2.2.2 у dev-режимі з root-токеном лише для локального запуску) і
+    tests/infra/vaultSecretStore.spec.ts (smoke: заглушка KV v2 у тому ж процесі; @docker: записує секрет на
+    dev-сервер і читає його назад, запуск — test:docker). Токен читається лише з VAULT_TOKEN. node-vault не
+    використовується: він приносить axios та інші залежності заради того, що робить один fetch. Vault має ліцензію
+    BUSL-1.1 (безкоштовний для самостійного розгортання для внутрішнього використання й тестування; OpenBao — форк під
+    MPL-2.0 з тим самим API); HCP Vault платний. Коли не підходить: ваші секрети зберігаються в хмарному менеджері
+    секретів або у сховищі секретів самої CI-системи.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free to self-host; HCP Vault (managed) is paid.
+    uk: Безкоштовний для самостійного розгортання; HCP Vault (керований) платний.
+license:
+  spdx: BUSL-1.1
+  restrictive: true
+  note:
+    en: Business Source License 1.1; using it to test your own systems is allowed, offering Vault as a competing service is not.
+    uk: Business Source License 1.1; використовувати його для тестування власних систем можна, пропонувати Vault як конкурентний сервіс — ні.
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.2.2
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+      - name: "@testcontainers/vault"
+        version: 12.2.2
+        dev: true
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [docker-tests, infra-secrets, infra-vault]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/testcontainers
+  - https://www.npmjs.com/package/@testcontainers/vault
+  - https://hub.docker.com/r/hashicorp/vault/tags
+  - https://developer.hashicorp.com/vault/api-docs/secret/kv/kv-v2
+  - https://github.com/hashicorp/vault/blob/main/LICENSE
+docsUrl: https://developer.hashicorp.com/vault/docs
+githubRepo: hashicorp/vault

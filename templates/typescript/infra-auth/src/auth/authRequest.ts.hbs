@@ -1,0 +1,12 @@
+import { request } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import type { AuthClient } from './authClient.ts';
+
+/**
+ * A Playwright request context that sends the client's bearer token with every request (extraHTTPHeaders), for API
+ * tests of a protected service. Dispose it after the test. A token outlives a test run rarely; for a longer run create
+ * a new context, which gets a fresh token from the client's cache.
+ */
+export async function authorizedRequest(client: AuthClient, baseURL: string): Promise<APIRequestContext> {
+  return request.newContext({ baseURL, extraHTTPHeaders: { authorization: await client.authorization() } });
+}

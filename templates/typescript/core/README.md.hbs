@@ -114,7 +114,9 @@ commit already pins the dependency tree.
 {{#each taggedRuns}}
 Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
 their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), skip themselves
-when Docker is not running, and the CI does not run them{{/if}}.
+when Docker is not running, and the CI does not run them{{/if}}{{#if (eq this "cloud")}}. They use paid or external services
+(cloud browsers, identity providers, AWS), skip themselves without the credentials of `.env.example`, and the CI does not
+run them{{/if}}.
 {{/each}}
 {{#if taggedRuns.length}}
 
@@ -469,6 +471,179 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{/if}}
 {{/if}}
 
+{{/if}}
+{{#if has.infrastructure}}
+## Infrastructure
+
+{{#if (or has.docker has.podman)}}
+### Tests in a container
+
+`Dockerfile` builds an image on the official Playwright image `mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}-noble`
+(the browsers of exactly this Playwright version) with Node.js {{runtimeVersion}} copied in from the official Node.js image;
+the image runs `{{pm.run}} test:smoke`. Keep the image tag in step with `@playwright/test` in `package.json`.
+`compose.yaml` runs the same image as the `tests` service and keeps the servers of the project in profiles that start
+only on request.
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} build -t {{project.artifactId}} .
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --init --ipc=host {{project.artifactId}}
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test
+{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> up -d
+{{#if has.podman}}podman{{else}}docker{{/if}} compose down -v
+```
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis has.kafka has.rabbitmq has.playwrightServer has.keycloak has.hashicorpVault has.awsSecretsManager)}}
+The servers of this project start with `--profile <name>`; each service comment in `compose.yaml` gives its address from
+the host and from the `tests` service:
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}
+- `db`: the databases
+{{/if}}
+{{#if has.kafka}}
+- `kafka`: Apache Kafka
+{{/if}}
+{{#if has.rabbitmq}}
+- `rabbitmq`: RabbitMQ
+{{/if}}
+{{#if has.playwrightServer}}
+- `playwright`: a Playwright server
+{{/if}}
+{{#if has.keycloak}}
+- `auth`: Keycloak
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+- `secrets`: {{#if has.hashicorpVault}}HashiCorp Vault{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack (AWS Secrets Manager){{/if}}
+{{/if}}
+
+{{/if}}
+The `@docker` tests (Testcontainers) run on the host with `{{pm.run}} test:docker`, not in the `tests` container: it has
+no container runtime of its own.
+{{#if has.podman}}
+
+Podman: `podman compose` needs a compose provider (`podman-compose` or Docker Compose). For the Testcontainers tests on
+the host, point `DOCKER_HOST` at the Podman socket (`podman machine inspect` shows it on Windows and macOS) and set
+`TESTCONTAINERS_RYUK_DISABLED=true` when the rootless socket refuses the Ryuk container.
+{{/if}}
+
+{{/if}}
+{{#if has.playwrightServer}}
+### Playwright server
+
+`{{pathOf "src/infra/remoteBrowser.ts"}}` connects the browser tests to a Playwright server when `PW_TEST_CONNECT_WS_ENDPOINT` is
+set (for example `ws://localhost:3000/`); unset, the browsers start on this machine. The server must run the same
+Playwright version as `@playwright/test`; `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright up -d` starts one. The browsers reach the
+demo app and other local servers of this machine through `exposeNetwork: '<loopback>'`.{{#if project.includeExamples}} The `@docker` test
+`{{pathOf "tests/infra/playwrightServer.spec.ts"}}` starts the server with Testcontainers and opens the login page through it
+(the first run pulls the Playwright image, about 2 GB).{{/if}}
+
+{{/if}}
+{{#if (or has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb has.azurePlaywright)}}
+### Cloud browsers
+
+The cloud runs are paid services and need an account; the credentials come from environment variables (see
+`.env.example`), never from a file of the project. The smoke tests only check the configuration, and the CI of this
+project does not start a cloud run.
+
+| Service | Run | Credentials |
+| --- | --- | --- |
+{{#if has.browserstackWeb}}
+| BrowserStack (`browserstack.yml`, BrowserStack Node SDK) | `{{pm.run}} test:browserstack` | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` |
+{{/if}}
+{{#if has.sauceLabsWeb}}
+| Sauce Labs (`.sauce/config.yml`, saucectl) | `{{pm.run}} test:sauce` | `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY` |
+{{/if}}
+{{#if has.testmuAiWeb}}
+| TestMu AI, formerly LambdaTest (`{{pathOf "src/infra/testmuAi.ts"}}`) | `CLOUD_BROWSER=testmu-ai` + `{{pm.run}} test` | `LT_USERNAME`, `LT_ACCESS_KEY` |
+{{/if}}
+{{#if has.azurePlaywright}}
+| Azure Playwright Workspaces (`playwright.service.config.ts`) | `{{pm.run}} test:azure` | `PLAYWRIGHT_SERVICE_URL` + Microsoft Entra ID (`az login`) |
+{{/if}}
+
+{{#if has.sauceLabsWeb}}
+saucectl is not a dependency of the project: install it once (`npm install --global saucectl`, see the Sauce Labs
+documentation for other ways). Sauce Labs lists the Playwright versions it supports; check that it supports the
+version of `@playwright/test` before the first run.
+{{/if}}
+{{#if has.browserstackWeb}}
+The BrowserStack SDK starts BrowserStack Local itself (`browserstackLocal: true`), so the cloud browsers reach the demo
+app on this machine.
+{{/if}}
+
+PowerShell:
+
+```powershell
+{{#if has.browserstackWeb}}
+$env:BROWSERSTACK_USERNAME = '<user>'; $env:BROWSERSTACK_ACCESS_KEY = '<key>'
+{{/if}}
+{{#if has.sauceLabsWeb}}
+$env:SAUCE_USERNAME = '<user>'; $env:SAUCE_ACCESS_KEY = '<key>'
+{{/if}}
+{{#if has.testmuAiWeb}}
+$env:LT_USERNAME = '<user>'; $env:LT_ACCESS_KEY = '<key>'; $env:CLOUD_BROWSER = 'testmu-ai'
+{{/if}}
+{{#if has.azurePlaywright}}
+$env:PLAYWRIGHT_SERVICE_URL = 'wss://<region>.api.playwright.microsoft.com/playwrightworkspaces/<id>/browsers'
+{{/if}}
+```
+
+bash:
+
+```bash
+{{#if has.browserstackWeb}}
+export BROWSERSTACK_USERNAME='<user>' BROWSERSTACK_ACCESS_KEY='<key>'
+{{/if}}
+{{#if has.sauceLabsWeb}}
+export SAUCE_USERNAME='<user>' SAUCE_ACCESS_KEY='<key>'
+{{/if}}
+{{#if has.testmuAiWeb}}
+export LT_USERNAME='<user>' LT_ACCESS_KEY='<key>' CLOUD_BROWSER='testmu-ai'
+{{/if}}
+{{#if has.azurePlaywright}}
+export PLAYWRIGHT_SERVICE_URL='wss://<region>.api.playwright.microsoft.com/playwrightworkspaces/<id>/browsers'
+{{/if}}
+```
+
+{{/if}}
+{{#if has.authClient}}
+### Identity providers
+
+`{{pathOf "src/auth/authClient.ts"}}` gets OAuth 2.0 access tokens from an OpenID Connect provider (discovery, then the client
+credentials grant, or the password grant when `AUTH_USERNAME` is set) and keeps a token until 30 seconds before it
+expires; `{{pathOf "src/auth/authRequest.ts"}}` makes an API context that sends it as a bearer token. `{{pathOf "src/auth/authProviders.ts"}}`
+holds a preset per provider; `AUTH_PROVIDER` picks one ({{#if has.keycloak}}`keycloak`{{else if has.entraId}}`entra-id`{{else if has.okta}}`okta`{{else if has.auth0}}`auth0`{{else}}`generic-oidc`{{/if}} by default), and `AUTH_ISSUER`, `AUTH_CLIENT_ID`,
+`AUTH_CLIENT_SECRET`, `AUTH_SCOPE` and `AUTH_AUDIENCE` override its values.
+{{#if has.keycloak}}
+Keycloak: `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile auth up -d` starts it on `http://localhost:8180` with the realm
+`infra/keycloak/aqa-realm.json` (client `aqa-tests`, user `tester`; their passwords are for this local container
+only).{{#if project.includeExamples}} The `@docker` test `{{pathOf "tests/infra/keycloak.spec.ts"}}` starts it with Testcontainers (20 to 60 seconds).{{/if}}
+{{/if}}
+{{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
+The hosted providers need a tenant and an application of your own (the `AUTH_*` values of `.env.example`).{{#if project.includeExamples}}
+`{{pathOf "tests/infra/authProvider.cloud.spec.ts"}}` (tagged `@cloud`, `{{pm.run}} test:cloud`) gets a token from the provider of
+`AUTH_PROVIDER` and skips itself while `AUTH_CLIENT_SECRET` is not set.{{/if}}
+{{/if}}
+
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+### Secrets
+
+`{{pathOf "src/secrets/secretStore.ts"}}` is the interface of the tests: `get(path, key)` returns one value of a secret.
+
+{{#if has.hashicorpVault}}
+- **HashiCorp Vault** (`{{pathOf "src/secrets/vaultSecretStore.ts"}}`): the KV version 2 engine over its HTTP API, with `VAULT_ADDR`,
+  `VAULT_TOKEN` (and `VAULT_MOUNT`, `VAULT_NAMESPACE`). `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile secrets up -d` starts a dev server.
+{{/if}}
+{{#if has.awsSecretsManager}}
+- **AWS Secrets Manager** (`{{pathOf "src/secrets/awsSecretStore.ts"}}`): the AWS SDK with the default credential chain and
+  `AWS_REGION`; `AWS_SECRETS_ENDPOINT` points it at LocalStack (`http://localhost:4566`).{{#if project.includeExamples}} The `@cloud` test reads
+  `AWS_SECRET_ID` from your account and skips itself while it is not set.{{/if}}
+{{/if}}
+{{#if project.includeExamples}}
+The smoke tests use an in-process stub; the `@docker` tests start {{#if has.hashicorpVault}}Vault{{/if}}{{#if has.hashicorpVault}}{{#if has.awsSecretsManager}} and {{/if}}{{/if}}{{#if has.awsSecretsManager}}LocalStack{{/if}} with Testcontainers.
+{{/if}}
+
+{{/if}}
 {{/if}}
 {{#if (or has.eslint has.prettier)}}
 ## Code quality

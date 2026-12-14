@@ -2,11 +2,21 @@
 // run-harness.mjs (`runNodeCombo`) and tested in packages/cli/test/node-combo.test.ts. No file system, no processes.
 
 /**
- * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), and `docker` (plan
- * 7c3: the project has tests tagged @docker, run by `test:docker`).
+ * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), `docker` (plan
+ * 7c3: the project has tests tagged @docker, run by `test:docker`), `cloud` (plan 7h: tests tagged @cloud, run by
+ * `test:cloud`) and `container` (plan 7h: a Dockerfile and a compose file).
  */
-export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker'];
+export const NODE_EXPECT_KEYS = [
+  'smokeTestsMin',
+  'smokeTestsMax',
+  'fullTestsMin',
+  'fullTestsMax',
+  'fullRunExceedsSmoke',
+  'docker',
+  'cloud',
+  'container',
+];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'cloud', 'container'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */

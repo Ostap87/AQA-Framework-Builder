@@ -1,0 +1,38 @@
+id: auth-client
+step: infrastructure
+group: auth
+name: OIDC token client
+summary:
+  en: >-
+    The AuthClient of the identity provider options (OIDC discovery, client credentials or password grant, a token
+    cache) with the presets of the selected providers; added automatically, not selectable.
+  uk: >-
+    AuthClient опцій постачальників ідентичності (OIDC discovery, client credentials або password grant, кеш токена)
+    з наборами обраних постачальників; додається автоматично, самостійно не обирається.
+details:
+  en: >-
+    Added automatically by Keycloak, Microsoft Entra ID, Okta, Auth0 and the generic OIDC provider: src/auth/ and the
+    smoke tests of tests/infra/authClient.spec.ts and authProviders.spec.ts. Plain fetch, no library.
+  uk: >-
+    Додається автоматично опціями Keycloak, Microsoft Entra ID, Okta, Auth0 і загального постачальника OIDC: src/auth/ і
+    smoke-тести tests/infra/authClient.spec.ts та authProviders.spec.ts. Звичайний fetch, без бібліотеки.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the generated AuthClient uses fetch and belongs to your project.
+    uk: Жодна бібліотека не додається; згенерований AuthClient використовує fetch і належить вашому проєкту.
+depth: dependency
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [infra-auth]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://openid.net/specs/openid-connect-discovery-1_0.html
+  - https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
+docsUrl: https://openid.net/developers/how-connect-works/

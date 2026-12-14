@@ -1,0 +1,69 @@
+id: docker
+step: infrastructure
+group: containers
+name: Docker (Dockerfile + Compose)
+summary:
+  en: >-
+    A Dockerfile whose image runs the smoke tests on the official Playwright image of the project's Playwright version
+    (the browsers preinstalled) with the project's Node.js, and a compose.yaml with the tests service and, behind
+    profiles, the services of your selection (databases, Kafka, RabbitMQ, Playwright server, Keycloak, Vault,
+    LocalStack). Every image tag is pinned.
+  uk: >-
+    Dockerfile, образ якого запускає smoke-тести на офіційному образі Playwright тієї ж версії, що й у проєкті (з
+    попередньо встановленими браузерами), з Node.js проєкту, і compose.yaml із сервісом tests та, за профілями,
+    сервісами вашого вибору (бази даних, Kafka, RabbitMQ, Playwright-сервер, Keycloak, Vault, LocalStack). Кожен тег
+    образу зафіксовано.
+details:
+  en: >-
+    Why chosen: the same image runs the tests on a laptop and in any CI, and Compose starts the services the tests need
+    with one command. What is generated: Dockerfile (FROM mcr.microsoft.com/playwright:v<the @playwright/test
+    version>-noble, the Node.js of the build step copied in from the official node image, the package manager through
+    Corepack, the dependencies installed while the image is built, the smoke run by default), .dockerignore (no
+    node_modules, reports or .env files in the image), compose.yaml (docker compose run --rm tests; docker compose
+    --profile db up -d and so on; the database and broker images are the ones of the @docker tests) and a README
+    section. The @docker tests (Testcontainers) run on the host: the tests container has no container runtime of its
+    own. The Playwright image is published for amd64 and arm64. Docker Engine is Apache-2.0; Docker Desktop needs a paid
+    subscription in larger companies. When not: the tests run only on build agents that already have Node.js and the
+    browsers, or containers are not allowed.
+  uk: >-
+    Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI, а Compose однією командою піднімає
+    сервіси, потрібні тестам. Що генерується: Dockerfile (FROM mcr.microsoft.com/playwright:v<версія
+    @playwright/test>-noble, Node.js кроку збирання, скопійований з офіційного образу node, менеджер пакетів через
+    Corepack, залежності встановлюються під час збирання образу, за замовчуванням — smoke-запуск), .dockerignore (без
+    node_modules, звітів і файлів .env в образі), compose.yaml (docker compose run --rm tests; docker compose --profile
+    db up -d тощо; образи баз даних і брокерів ті самі, що в тестах @docker) і розділ README. Тести @docker
+    (Testcontainers) запускаються на хості: контейнер тестів не має власного середовища контейнерів. Образ Playwright
+    публікується для amd64 і arm64. Docker Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної
+    підписки. Коли не підходить: тести запускаються лише на агентах збирання, де вже є Node.js і браузери, або
+    контейнери заборонені.
+status: active
+pricing:
+  model: free
+  note:
+    en: Docker Engine is free; Docker Desktop is paid for companies with more than 250 employees or $10M revenue.
+    uk: Docker Engine безкоштовний; Docker Desktop платний для компаній з понад 250 працівниками або $10 млн доходу.
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [podman]
+    reason:
+      en: The container files are the same for Docker and Podman; choose the tool the README describes.
+      uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
+    fixStep: infrastructure
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [infra-containers]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
+  - https://hub.docker.com/_/node/tags
+  - https://playwright.dev/docs/docker
+  - https://docs.docker.com/reference/compose-file/
+  - https://www.docker.com/pricing/
+docsUrl: https://docs.docker.com/compose/
+githubRepo: moby/moby

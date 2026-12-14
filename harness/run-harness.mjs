@@ -82,6 +82,12 @@
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
 //   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
 //   docker run was skipped.
+//   Plan 7h: likewise `cloud` must be set exactly when package.json has a test:cloud script (tests tagged @cloud: browser
+//   farms, identity providers, AWS); the smoke and full reports must hold no @cloud test, and a further `test:cloud` run
+//   must pass, list at least one @cloud test (none without examples) and execute none: without credentials every cloud
+//   test is skipped. `container` must be set exactly when the project has a Dockerfile; with HARNESS_DOCKER=1
+//   `docker compose config -q` (when there is a compose.yaml), `docker build` and `docker run --rm` of the image (the
+//   smoke tests inside the container) must pass, and the image is removed afterwards.
 //   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
 //   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
 //   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
@@ -715,12 +721,22 @@ async function runNodeCombo(name) {
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
   };
   const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
-  const hasDockerRun = typeof packageJson.scripts?.['test:docker'] === 'string';
-  if (Boolean(expect?.docker) !== hasDockerRun) {
+  for (const tag of ['docker', 'cloud']) {
+    const hasRun = typeof packageJson.scripts?.[`test:${tag}`] === 'string';
+    if (Boolean(expect?.[tag]) !== hasRun) {
+      return fail(
+        hasRun
+          ? `package.json has a test:${tag} script: set "expect.${tag}": true`
+          : `"expect.${tag}" is set, but package.json has no test:${tag} script`,
+      );
+    }
+  }
+  const hasDockerfile = existsSync(join(projectDir, 'Dockerfile'));
+  if (Boolean(expect?.container) !== hasDockerfile) {
     return fail(
-      hasDockerRun
-        ? 'package.json has a test:docker script: set "expect.docker": true'
-        : '"expect.docker" is set, but package.json has no test:docker script',
+      hasDockerfile
+        ? 'the project has a Dockerfile: set "expect.container": true'
+        : '"expect.container" is set, but the project has no Dockerfile',
     );
   }
   let pm;
@@ -768,7 +784,11 @@ async function runNodeCombo(name) {
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
     try {
       const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-      return { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') };
+      return {
+        executed: playwrightExecutedTests(report),
+        docker: playwrightTaggedTests(report, 'docker'),
+        cloud: playwrightTaggedTests(report, 'cloud'),
+      };
     } catch (error) {
       return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -785,6 +805,9 @@ async function runNodeCombo(name) {
   // Tests tagged @docker never run in the smoke run or in the full run, not even as skipped tests.
   if (smoke.docker > 0) return fail(`the smoke run ran ${smoke.docker} container tests (tagged @docker)`);
   if (full.docker > 0) return fail(`the full run ran ${full.docker} container tests (tagged @docker)`);
+  // Likewise tests tagged @cloud (plan 7h: paid or external services).
+  if (smoke.cloud > 0) return fail(`the smoke run ran ${smoke.cloud} cloud tests (tagged @cloud)`);
+  if (full.cloud > 0) return fail(`the full run ran ${full.cloud} cloud tests (tagged @cloud)`);
 
   // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
   const reportersFailed = await npm(pm.run('test'), 'run with the configured reporters');
@@ -802,6 +825,34 @@ async function runNodeCombo(name) {
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
+    }
+  }
+  if (expect?.cloud) {
+    // Without credentials every cloud test skips itself: the run passes, lists the @cloud tests and executes none.
+    const cloud = await countedRun('test:cloud', 'cloud');
+    if (cloud.failed) return cloud.failed;
+    counts.push(`cloud: ${cloud.cloud} tests listed, ${cloud.executed} executed`);
+    const examples = selection.project?.includeExamples !== false;
+    if (examples && cloud.cloud < 1) return fail('the cloud run listed no test tagged @cloud');
+    if (cloud.executed !== 0) return fail(`the cloud run executed ${cloud.executed} tests; without credentials every cloud test must be skipped`);
+  }
+  if (expect?.container) {
+    if (RUN_DOCKER) {
+      const docker = (args) => runLogged('docker', args, { cwd: projectDir }, logPath);
+      const image = `fb-harness-${name}`;
+      if (existsSync(join(projectDir, 'compose.yaml'))) {
+        const config = await docker(['compose', 'config', '-q']);
+        if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
+      }
+      const build = await docker(['build', '-q', '-t', image, '.']);
+      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
+      const run = await docker(['run', '--rm', '--init', '--ipc=host', image]);
+      await docker(['image', 'rm', '-f', image]);
+      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      counts.push('container: compose valid, image built, smoke passed inside');
+    } else {
+      console.log('  container check skipped (HARNESS_DOCKER not set)');
+      counts.push('container check skipped');
     }
   }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };

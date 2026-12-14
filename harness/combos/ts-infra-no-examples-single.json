@@ -1,0 +1,75 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Infra No Examples Single",
+    "artifactId": "ts-infra-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsinfranoexamplessingle",
+    "version": "0.1.0",
+    "description": "Every infrastructure option without the example tests on npm and Node.js 24",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "azure-playwright",
+      "browserstack-web",
+      "sauce-labs-web",
+      "testmu-ai-web",
+      "keycloak",
+      "auth0",
+      "okta",
+      "entra-id",
+      "generic-oidc",
+      "hashicorp-vault",
+      "aws-secrets-manager"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "docker": true,
+    "cloud": true,
+    "container": true
+  }
+}

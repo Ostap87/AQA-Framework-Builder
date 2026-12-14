@@ -1,0 +1,49 @@
+import type { PlaywrightWorkerOptions } from '@playwright/test';
+
+/** The `use.connectOptions` of playwright.config.ts: a browser server to connect to instead of a local browser. */
+export type ConnectOptions = NonNullable<PlaywrightWorkerOptions['connectOptions']>;
+
+/** The CDP endpoint of TestMu AI (formerly LambdaTest) for Playwright; the brand changed, the host did not. */
+export const TESTMU_ENDPOINT = 'wss://cdp.lambdatest.com/playwright';
+
+export interface TestmuSettings {
+  /** LT_USERNAME and LT_ACCESS_KEY: the credentials of the TestMu AI account; never commit them. */
+  username: string;
+  accessKey: string;
+  /** Chrome, MicrosoftEdge, pw-chromium, pw-firefox or pw-webkit (TESTMU_BROWSER, default Chrome). */
+  browserName: string;
+  /** Platform of the cloud machine (TESTMU_PLATFORM, default Windows 11). */
+  platform: string;
+  /** Build name shown in the TestMu AI dashboard. */
+  build: string;
+  /** The Playwright version of this project, sent so the cloud runs a matching one. */
+  playwrightVersion: string;
+}
+
+/**
+ * The connect options of a Playwright session on TestMu AI: the capabilities (browserName, browserVersion and the
+ * LT:Options block with the credentials) go URL-encoded into the endpoint, as TestMu AI documents it. `tunnel: false`:
+ * the cloud browser opens public addresses only; for a local application start the TestMu AI tunnel and set
+ * TESTMU_TUNNEL=true.
+ */
+export function testmuConnectOptions(settings: TestmuSettings, tunnel = false): ConnectOptions {
+  if (settings.username === '' || settings.accessKey === '') {
+    throw new Error('TestMu AI needs LT_USERNAME and LT_ACCESS_KEY.');
+  }
+  const capabilities = {
+    browserName: settings.browserName,
+    browserVersion: 'latest',
+    'LT:Options': {
+      platform: settings.platform,
+      build: settings.build,
+      user: settings.username,
+      accessKey: settings.accessKey,
+      tunnel,
+      network: false,
+      video: true,
+      console: true,
+      playwrightClientVersion: settings.playwrightVersion,
+    },
+  };
+  return { wsEndpoint: `${TESTMU_ENDPOINT}?capabilities=${encodeURIComponent(JSON.stringify(capabilities))}` };
+}

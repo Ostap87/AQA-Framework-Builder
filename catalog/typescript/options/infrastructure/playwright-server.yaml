@@ -1,0 +1,78 @@
+id: playwright-server
+step: infrastructure
+group: remote-browsers
+name: Playwright server (Docker)
+summary:
+  en: >-
+    The browsers run in a Playwright server in Docker when PW_TEST_CONNECT_WS_ENDPOINT is set (connectOptions of
+    playwright.config.ts, with the addresses of this machine exposed to the remote browser), and on this machine when it
+    is empty, so the smoke run needs no server. The compose file gets the server; a Docker check starts it through
+    Testcontainers 12.2.2.
+  uk: >-
+    Браузери працюють на Playwright-сервері в Docker, коли задано PW_TEST_CONNECT_WS_ENDPOINT (connectOptions у
+    playwright.config.ts, адреси цієї машини відкриті віддаленому браузеру), і на цій машині, коли значення порожнє, тож
+    smoke-запуску сервер не потрібен. Compose-файл отримує сервер; Docker-перевірка запускає його через Testcontainers
+    12.2.2.
+details:
+  en: >-
+    Why chosen: the browsers run in the official Playwright image, so the test machine needs no browser install and
+    every run uses the same browser builds. What is generated: src/infra/remoteBrowser.ts (remoteConnectOptions:
+    wsEndpoint plus exposeNetwork <loopback>, so the remote browser opens the demo app and other localhost addresses
+    through the connection), the connectOptions line of playwright.config.ts, PW_TEST_CONNECT_WS_ENDPOINT in .env.example,
+    the playwright profile of compose.yaml (mcr.microsoft.com/playwright with the project's version running playwright
+    run-server on port 3000), tests/infra/playwrightServer.spec.ts (smoke: the connect options; @docker: a server
+    started by Testcontainers opens the demo app). The client and the server must have the same Playwright version; the
+    server downloads the playwright package from npm on its first start. PW_CHANNEL does not apply to remote browsers.
+    Apache-2.0. When not: the browsers of the test machine are enough, or a cloud service runs them.
+  uk: >-
+    Чому обирають: браузери працюють в офіційному образі Playwright, тож тестовій машині не потрібно встановлювати
+    браузери, а кожен запуск використовує ті самі збірки. Що генерується: src/infra/remoteBrowser.ts
+    (remoteConnectOptions: wsEndpoint і exposeNetwork <loopback>, тож віддалений браузер відкриває демо-застосунок та
+    інші адреси localhost через з'єднання), рядок connectOptions у playwright.config.ts, PW_TEST_CONNECT_WS_ENDPOINT у
+    .env.example, профіль playwright у compose.yaml (mcr.microsoft.com/playwright версії проєкту, що запускає playwright
+    run-server на порту 3000), tests/infra/playwrightServer.spec.ts (smoke: параметри з'єднання; @docker: сервер,
+    запущений через Testcontainers, відкриває демо-застосунок). Версії Playwright клієнта й сервера мають збігатися;
+    під час першого запуску сервер завантажує пакет playwright з npm. PW_CHANNEL на віддалені браузери не впливає.
+    Apache-2.0. Коли не підходить: достатньо браузерів тестової машини, або браузери запускає хмарний сервіс.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The Playwright server serves the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Playwright-сервер обслуговує браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.65.2
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [docker-tests, infra-remote-playwright]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/testcontainers
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/tags
+  - https://playwright.dev/docs/docker#remote-connection
+  - https://playwright.dev/docs/api/class-testoptions#test-options-connect-options
+docsUrl: https://playwright.dev/docs/docker
+githubRepo: microsoft/playwright

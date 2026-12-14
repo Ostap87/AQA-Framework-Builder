@@ -1,0 +1,51 @@
+{{#if project.includeExamples}}
+import type { TokenCredential } from '@azure/identity';
+import { createAzurePlaywrightConfig, ServiceOS } from '@azure/playwright';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { azureServiceUrl } from '{{importOf "src/infra/azurePlaywright.ts"}}';
+
+// The Azure Playwright Workspaces settings, built with a made-up workspace and a fake credential: no Azure account and no
+// network. `{{@root.pm.run}} test:azure` runs the tests in the cloud.
+const WORKSPACE =
+  'wss://eastus.api.playwright.microsoft.com/playwrightworkspaces/00000000-0000-0000-0000-000000000000/browsers';
+const FAKE_CREDENTIAL: TokenCredential = {
+  getToken: () => Promise.resolve({ token: 'fake', expiresOnTimestamp: Date.now() + 3_600_000 }),
+};
+
+/** Runs `action` with PLAYWRIGHT_SERVICE_URL set to `url`, then restores the variable. */
+function withServiceUrl<T>(url: string, action: () => T): T {
+  const saved = process.env['PLAYWRIGHT_SERVICE_URL'];
+  process.env['PLAYWRIGHT_SERVICE_URL'] = url;
+  try {
+    return action();
+  } finally {
+    if (saved === undefined) delete process.env['PLAYWRIGHT_SERVICE_URL'];
+    else process.env['PLAYWRIGHT_SERVICE_URL'] = saved;
+  }
+}
+
+test.describe('Azure Playwright Workspaces settings', () => {
+  test('PLAYWRIGHT_SERVICE_URL is checked before the service starts', { tag: '@smoke' }, () => {
+    expect(azureServiceUrl(WORKSPACE)).toBe(WORKSPACE);
+    expect(() => azureServiceUrl(undefined)).toThrow('Set PLAYWRIGHT_SERVICE_URL');
+    expect(() => azureServiceUrl('https://example.com/browsers')).toThrow('Set PLAYWRIGHT_SERVICE_URL');
+  });
+
+  test('the service connects every browser to the workspace and exposes this machine', { tag: '@smoke' }, () => {
+    const config = withServiceUrl(WORKSPACE, () =>
+      createAzurePlaywrightConfig(
+        {},
+        { os: ServiceOS.LINUX, exposeNetwork: '<loopback>', connectTimeout: 30_000, credential: FAKE_CREDENTIAL },
+      ),
+    );
+    const connect = config.use?.connectOptions;
+    expect(connect?.wsEndpoint.startsWith(`${WORKSPACE}?`)).toBe(true);
+    expect(new URL(connect!.wsEndpoint).searchParams.get('os')).toBe('linux');
+    expect(connect?.exposeNetwork).toBe('<loopback>');
+  });
+});
+{{/if}}

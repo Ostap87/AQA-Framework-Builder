@@ -1,0 +1,76 @@
+{{#if project.includeExamples}}
+import { resolve } from 'node:path';
+import { GenericContainer, Wait } from 'testcontainers';
+import type { StartedTestContainer } from 'testcontainers';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { AuthClient } from '{{importOf "src/auth/authClient.ts"}}';
+import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+
+// The AuthClient against a real Keycloak: Testcontainers starts Keycloak in development mode with the realm of
+// infra/keycloak/aqa-realm.json (the file compose.yaml mounts too). The client secret and the password are local
+// fixtures of that realm, not credentials: never import it into a shared Keycloak. Runs with `{{@root.pm.run}} test:docker`.
+const IMAGE = 'quay.io/keycloak/keycloak:26.8.2';
+const REALM = resolve(import.meta.dirname, {{upToRoot}}, 'infra', 'keycloak', 'aqa-realm.json');
+
+let keycloak: StartedTestContainer | undefined;
+let issuer = '';
+
+const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
+  issuer,
+  tokenUrl: '',
+  clientId: 'aqa-tests',
+  clientSecret: 'aqa-tests-local-only-secret',
+  scope: '',
+  audience: '',
+  username: '',
+  password: '',
+  ...overrides,
+});
+
+test.describe('Keycloak (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one container.
+  test.describe.configure({ mode: 'default' });
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // Keycloak needs 20-60 s to start and import the realm; the first run also pulls the image.
+    test.setTimeout(300_000);
+    keycloak = await new GenericContainer(IMAGE)
+      .withEnvironment({ KC_BOOTSTRAP_ADMIN_USERNAME: 'admin', KC_BOOTSTRAP_ADMIN_PASSWORD: 'admin' })
+      .withCopyFilesToContainer([{ source: REALM, target: '/opt/keycloak/data/import/aqa-realm.json' }])
+      .withCommand(['start-dev', '--import-realm'])
+      .withExposedPorts(8080)
+      .withWaitStrategy(Wait.forHttp('/realms/aqa/.well-known/openid-configuration', 8080).withStartupTimeout(240_000))
+      .start();
+    issuer = `http://${keycloak.getHost()}:${keycloak.getMappedPort(8080)}/realms/aqa`;
+  });
+
+  test.afterAll(async () => {
+    await keycloak?.stop();
+  });
+
+  test('client credentials: Keycloak issues a JWT and the client caches it', async () => {
+    const client = new AuthClient(settings());
+
+    const token = await client.accessToken();
+    expect(token.split('.')).toHaveLength(3);
+    expect(await client.accessToken()).toBe(token);
+    expect(await client.tokenEndpoint()).toBe(`${issuer}/protocol/openid-connect/token`);
+  });
+
+  test('password grant: the test user calls the protected userinfo endpoint', async () => {
+    const client = new AuthClient(settings({ scope: 'openid', username: 'tester', password: 'tester-local-only-password' }));
+    const { userinfo_endpoint: userinfo } = await client.discovery();
+
+    const response = await fetch(userinfo!, { headers: { authorization: await client.authorization() } });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ preferred_username: 'tester', email: 'tester@example.com' });
+    const anonymous = await fetch(userinfo!);
+    expect(anonymous.status).toBe(401);
+  });
+});
+{{/if}}

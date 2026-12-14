@@ -1,0 +1,66 @@
+{{#if project.includeExamples}}
+import { chromium } from '@playwright/test';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { cloudConnectOptions } from '{{importOf "src/infra/cloudBrowser.ts"}}';
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { TESTMU_ENDPOINT, testmuConnectOptions } from '{{importOf "src/infra/testmuAi.ts"}}';
+
+const FAKE = {
+  username: 'fake-user',
+  accessKey: 'fake-key',
+  browserName: 'Chrome',
+  platform: 'Windows 11',
+  build: 'smoke',
+  playwrightVersion: '1.0.0',
+};
+
+// The TestMu AI session settings, built with fake credentials and no network.
+test.describe('TestMu AI settings', () => {
+  test('the capabilities go URL-encoded into the CDP endpoint', { tag: '@smoke' }, () => {
+    const { wsEndpoint } = testmuConnectOptions(FAKE);
+
+    const url = new URL(wsEndpoint);
+    expect(`${url.protocol}//${url.host}${url.pathname}`).toBe(TESTMU_ENDPOINT);
+    expect(JSON.parse(url.searchParams.get('capabilities')!)).toEqual({
+      browserName: 'Chrome',
+      browserVersion: 'latest',
+      'LT:Options': {
+        platform: 'Windows 11',
+        build: 'smoke',
+        user: 'fake-user',
+        accessKey: 'fake-key',
+        tunnel: false,
+        network: false,
+        video: true,
+        console: true,
+        playwrightClientVersion: '1.0.0',
+      },
+    });
+  });
+
+  test('missing credentials and an unknown CLOUD_BROWSER are clear errors', { tag: '@smoke' }, () => {
+    expect(() => testmuConnectOptions({ ...FAKE, accessKey: '' })).toThrow('TestMu AI needs LT_USERNAME');
+    expect(cloudConnectOptions('')).toBeUndefined();
+    expect(() => cloudConnectOptions('another-cloud')).toThrow('Unknown CLOUD_BROWSER "another-cloud"');
+  });
+});
+
+// A real browser session on TestMu AI with the LT_* credentials. Runs with `{{@root.pm.run}} test:cloud`; skipped until
+// LT_USERNAME and LT_ACCESS_KEY are set. The page is written in place, so it needs no tunnel.
+test.describe('TestMu AI (cloud)', { tag: '@cloud' }, () => {
+  test('a cloud browser opens a page', async () => {
+    test.skip(env.testmu.username === '' || env.testmu.accessKey === '', 'LT_USERNAME and LT_ACCESS_KEY are not set');
+    const options = cloudConnectOptions('testmu-ai')!;
+    const browser = await chromium.connect(options.wsEndpoint);
+    const page = await browser.newPage();
+
+    await page.setContent('<title>cloud check</title><h1>TestMu AI</h1>');
+    await expect(page.getByRole('heading', { name: 'TestMu AI' })).toBeVisible();
+    await browser.close();
+  });
+});
+{{/if}}

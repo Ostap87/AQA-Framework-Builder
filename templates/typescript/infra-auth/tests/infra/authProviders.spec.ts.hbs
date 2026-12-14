@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { AUTH_PROVIDERS, authSettings } from '{{importOf "src/auth/authProviders.ts"}}';
+
+// The provider presets of the project: the selected identity providers, and AUTH_PROVIDER checked by name.
+test.describe('Identity provider settings', () => {
+  test('the presets of the selected providers', { tag: '@smoke' }, () => {
+    expect(Object.keys(AUTH_PROVIDERS)).toEqual([
+{{#if has.keycloak}}
+      'keycloak',
+{{/if}}
+{{#if has.entraId}}
+      'entra-id',
+{{/if}}
+{{#if has.okta}}
+      'okta',
+{{/if}}
+{{#if has.auth0}}
+      'auth0',
+{{/if}}
+{{#if has.genericOidc}}
+      'generic-oidc',
+{{/if}}
+    ]);
+    for (const preset of Object.values(AUTH_PROVIDERS)) {
+      if (preset.issuer !== '') expect(() => new URL(preset.issuer)).not.toThrow();
+    }
+  });
+
+  test('an unknown AUTH_PROVIDER is rejected with the known names', { tag: '@smoke' }, () => {
+    expect(() => authSettings('no-such-provider')).toThrow(/Unknown AUTH_PROVIDER "no-such-provider"; expected one of: /);
+  });
+});
+{{/if}}

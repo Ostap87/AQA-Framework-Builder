@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Infra Auth Multi",
+    "artifactId": "ts-infra-auth-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsinfraauthmulti",
+    "version": "0.1.0",
+    "description": "Keycloak, Auth0, Microsoft Entra ID, Okta and a generic OIDC provider as pnpm workspaces on Node.js 22; the @docker tests start Keycloak with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "keycloak",
+      "auth0",
+      "entra-id",
+      "generic-oidc",
+      "okta"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 999,
+    "fullTestsMin": 0,
+    "fullTestsMax": 999,
+    "docker": true,
+    "cloud": true
+  }
+}
