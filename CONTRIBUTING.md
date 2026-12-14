@@ -172,6 +172,12 @@ option, when two options of a step offer the same API (pino and winston). An opt
 `convict` with `config/{{env}}.json`) share one folder and exclude each other with `conflictsWith`. A setting is read
 from the environment variable first, so a config file never stops CI from overriding a value.
 
+**Reports and test management (plan 7e3).** A reporter that talks to a server (ReportPortal, Qase) is added to
+`playwright.config.ts` only when its switch is on (`RP_ENABLE=true`, `QASE_MODE` not `off`), so the generated tests
+run green without the service. Secrets (API keys, tokens) are read from the environment only, never from a
+config file, and the GitHub Actions workflow turns an integration on only when its secret exists. An integration that
+needs another option declares it with `requiresAnyOf` (Allure TestOps needs allure-playwright).
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

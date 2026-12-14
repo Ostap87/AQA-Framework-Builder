@@ -4,12 +4,12 @@ name: Qase
 summary:
   en: >-
     The Qase reporter for Playwright (playwright-qase-reporter 2.10.0) and an example test linked to a Qase case with
-    the QaseID annotation. The reporter is added only when QASE_MODE is testops or report, so by default every test
+    the QaseID annotation. The reporter is added only when QASE_MODE is not off (testops, testops_multi or report), so by default every test
     runs without Qase; set QASE_MODE=testops, QASE_TESTOPS_PROJECT and QASE_TESTOPS_API_TOKEN to send results to your
     Qase project.
   uk: >-
     Репортер Qase для Playwright (playwright-qase-reporter 2.10.0) і приклад тесту, пов'язаного з кейсом Qase через
-    анотацію QaseID. Репортер додається лише за QASE_MODE testops або report, тож за замовчуванням тести працюють без
+    анотацію QaseID. Репортер додається лише за QASE_MODE, відмінного від off (testops, testops_multi або report), тож за замовчуванням тести працюють без
     Qase; щоб надсилати результати у ваш проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і
     QASE_TESTOPS_API_TOKEN.
 details:
@@ -18,8 +18,8 @@ details:
     the tests execute, and creates missing cases from the test titles. The project holds playwright-qase-reporter
     2.10.0 as a dev dependency (Apache-2.0); 2.11.0 is not used because it needs qase-javascript-commons 2.13, which
     is not published. The reporter reads the QASE_* environment variables itself, so no configuration file is
-    generated and no secret is stored in the project; playwright.config.ts adds it only when QASE_MODE is testops or
-    report, because in mode off it still prints a line for every test. A test is linked to its case with the
+    generated and no secret is stored in the project; playwright.config.ts adds it only when QASE_MODE is not off,
+    because in mode off it still prints a line for every test. A test is linked to its case with the
     Playwright annotation { type: 'QaseID', description: '<case id>' }, so the tests do not import the reporter. With
     GitHub Actions the workflow sets QASE_MODE=testops once the QASE_TESTOPS_API_TOKEN secret exists. Pricing: the
     reporter is free; the Qase service has a free plan for small teams and paid plans per user. When not: your team
@@ -29,7 +29,7 @@ details:
     запуск під час виконання й створює відсутні кейси за назвами тестів. Проєкт містить playwright-qase-reporter
     2.10.0 як dev-залежність (Apache-2.0); 2.11.0 не використано, бо він потребує qase-javascript-commons 2.13, якого
     не опубліковано. Репортер сам читає змінні середовища QASE_*, тож файл конфігурації не генерується й жоден
-    секрет не зберігається в проєкті; playwright.config.ts додає його лише за QASE_MODE testops або report, бо в
+    секрет не зберігається в проєкті; playwright.config.ts додає його лише за QASE_MODE, відмінного від off, бо в
     режимі off він однаково друкує рядок для кожного тесту. Тест пов'язується з кейсом анотацією Playwright
     { type: 'QaseID', description: '<id кейсу>' }, тож тести не імпортують репортер. З GitHub Actions workflow
     вмикає QASE_MODE=testops, щойно з'явиться секрет QASE_TESTOPS_API_TOKEN. Ціна: репортер безкоштовний; сервіс

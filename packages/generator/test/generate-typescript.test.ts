@@ -925,6 +925,80 @@ describe('winston and the configuration layers (plan 7e2)', () => {
   });
 });
 
+describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const stateOf = (choices: Record<string, string[]>, id: string) => evaluate(catalog, withChoices(choices))[id];
+
+  it('ReportPortal: a dev dependency, a reporter only with RP_ENABLE=true, the settings in env.ts', () => {
+    expect(pkg(withChoices({ reports: ['reportportal'] }))['devDependencies']).toHaveProperty('@reportportal/agent-js-playwright', '5.5.0');
+    const files = tree({ reports: ['reportportal'] });
+    const config = text(files, 'playwright.config.ts');
+    expect(config).toContain("import { reportPortalReporter } from './src/reporting/reportPortal.ts';");
+    expect(config).toContain('...reportPortalReporter(env.reportPortal, env.name),');
+    const reporter = text(files, 'src/reporting/reportPortal.ts');
+    expect(reporter).toContain('if (!settings.enabled) return [];');
+    expect(reporter).toContain("'@reportportal/agent-js-playwright',");
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("enabled: read('RP_ENABLE', 'false') === 'true',");
+    expect(env).toContain("launch: read('RP_LAUNCH', 'ts-defaults-node24-single'),");
+    expect(env).not.toContain('qaseMode');
+    expect(text(files, '.env.example')).toContain('REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=');
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("RP_ENABLE: ${{ secrets.RP_API_KEY != '' && 'true' || 'false' }}");
+    expect(workflow).not.toMatch(/QASE_|ALLURE_/);
+    expect(text(files, 'README.md')).toContain('ReportPortal: with `RP_ENABLE=true`');
+    expect(text(files, 'tests/reporting/reportportal.spec.ts')).toContain("from '../../src/reporting/reportPortal.ts';");
+  });
+
+  it('Qase: the reporter only when QASE_MODE is not off, a linked example test, the local report ignored', () => {
+    expect(pkg(withChoices({ tms: ['qase'] }))['devDependencies']).toHaveProperty('playwright-qase-reporter', '2.10.0');
+    const files = tree({ tms: ['qase'] });
+    expect(text(files, 'playwright.config.ts')).toContain(
+      "...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),",
+    );
+    expect(text(files, 'src/config/env.ts')).toContain("qaseMode: process.env['QASE_MODE']?.trim() || 'off',");
+    expect(text(files, 'tests/tms/qase.spec.ts')).toContain("annotation: { type: 'QaseID', description: '1' }");
+    expect(text(files, '.gitignore')).toContain('build/qase-report/');
+    expect(text(files, '.github/workflows/tests.yml')).toContain(
+      "QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}",
+    );
+    expect(text(files, 'README.md')).toContain('## Test management');
+    const noExamples = tree({ tms: ['qase'] }, { includeExamples: false });
+    expect(noExamples.has('tests/tms/qase.spec.ts')).toBe(false);
+    expect(text(noExamples, 'README.md')).not.toContain('tests/tms/qase.spec.ts');
+  });
+
+  it('envalid checks RP_ENABLE, RP_ENDPOINT and QASE_MODE only when they are chosen', () => {
+    const both = text(tree({ config: ['envalid'], reports: ['reportportal'], tms: ['qase'] }), 'src/config/env.ts');
+    expect(both).toContain("RP_ENDPOINT: url({ default: undefined, desc: 'API URL of the ReportPortal server' }),");
+    expect(both).toContain("choices: ['off', 'report', 'testops', 'testops_multi'],");
+    const none = text(tree({ config: ['envalid'] }), 'src/config/env.ts');
+    expect(none).not.toMatch(/RP_|QASE_/);
+  });
+
+  it('convict reads the non-secret ReportPortal settings from config/<env>.json, never the API key', () => {
+    const env = text(tree({ config: ['convict'], reports: ['reportportal'] }), 'src/config/env.ts');
+    expect(env).toContain("rpEnable: setting('Send the results to ReportPortal (RP_ENABLE).', Boolean),");
+    expect(env).toContain("rpProject: setting('ReportPortal project (RP_PROJECT).'),");
+    expect(env).not.toMatch(/rpApiKey/);
+    expect(env).toContain("apiKey: process.env['RP_API_KEY']?.trim() || '',");
+  });
+
+  it('Allure TestOps needs allure-playwright and wraps the CI run in allurectl watch', () => {
+    expect(stateOf({}, 'allure-testops')?.state).toBe('disabled');
+    expect(stateOf({ reports: ['allure-playwright'] }, 'allure-testops')?.state).toBe('enabled');
+    const files = tree({ reports: ['allure-playwright'], tms: ['allure-testops'] });
+    expect(pkg(withChoices({ reports: ['allure-playwright'], tms: ['allure-testops'] }))['devDependencies']).not.toHaveProperty('allurectl');
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain('https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64');
+    expect(workflow).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
+    expect(workflow).toContain('ALLURE_RESULTS: allure-results');
+    expect(text(files, 'README.md')).toContain('allurectl watch -- npm test');
+    expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];
