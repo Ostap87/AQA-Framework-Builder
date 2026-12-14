@@ -1047,6 +1047,72 @@
 - 🔵 Ревʼю фахового субагента: одна середня знахідка — задокументована CLI-команда node-pg-migrate падала, бо README теки міграцій сприймався як міграція, а в `multi` шлях `-m` був неправильний. Виправлено: README теки — шаблон з `pathOf`, команда з `--ignore-pattern` і `pm.exec`; перевірено справжнім CLI 9.0.1 на PostgreSQL 17 (без шаблону — помилка, з ним — міграція, повторний запуск — «No migrations to run!»), тест генератора фіксує команду для pnpm `multi`.
 - 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`): 254 комбінації згенеровано й порівняно з 252 попереднього коміту — усі 220 Java ідентичні байт у байт, TS-комбінації відрізняються лише штампом каталогу, крім очікуваних змін db-комбінацій (рефакторинг `sqlContainers.ts` / `usersSuite.ts`, файли Knex/Kysely/Umzug у `ts-db-no-examples-single`), 2 нові; harness 34/34 TS-комбінацій PASS з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` (`ts-db-knex-umzug-single` 11/29/16, `ts-pnpm-db-query-builders-multi` 18/41/45 тестів smoke/full/docker, `ts-db-no-examples-single` 0); `npm test` 2457 тестів (3 тайм-аути під навантаженням, проходять при повторі); typecheck; catalog validate; app build; app e2e 99 тестів.
 
+**Повторна перевірка (2026-12-14, план 7f2: паритет TypeScript — нефункціональні перевірки)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7f2-ts-nonfunctional.md`, дослідження —
+`docs/research/2026-12-14-plan-7f2-ts-nonfunctional.md`. Аналог кроку Java `nonfunctional` (план 3j).
+
+- ✅ **Рішення R-T500:** крок `nonfunctional` (order 14, після `reports`, перед `quality`; `select: multi`, як у
+  Java) з дев'ятьма опціями: `axe-playwright`, `playwright-visual`, `k6`, `gatling-js`, `artillery`, `lighthouse`,
+  `zap`, `dependency-audit`, `toxiproxy`; опції кроків `quality`…`learning` зсунуто на 15…18. axe-selenium не зроблено
+  (залежить від плану 7g) — ціна помилки: низька.
+- ✅ **Рішення R-T501:** axe і порівняння знімків — запуски за тегами (`taggedRuns: [a11y]`, `[visual]`): скрипти
+  `test:a11y`, `test:visual`, а `test` і `test:smoke` їх виключають (аналог профілів Java `-Pa11y`/`-Pvisual`, R-P4).
+  У smoke лишається одна перевірка axe — сторінка входу без порушень critical/serious; знімки в smoke не входять.
+- ✅ **Рішення R-T502:** кожен інструмент — окремий скрипт package.json (`perf:k6`, `perf:gatling`, `perf:artillery`,
+  `lighthouse`, `security:zap`, `audit`), не в `test`/`test:smoke`; лаунчери `tests/nonfunctional/<tool>/run.ts`
+  виконуються `node` напряму (Node.js 22.18+/24/26 прибирає типи), тож без tsx і без npx. Чисті функції (команди
+  Docker, пороги) — в окремих модулях, які перевіряють `@smoke`-специфікації конфігурації, не запускаючи інструмент.
+- ✅ **Рішення R-T503:** з прикладами лаунчер сам запускає демо-SUT (`DEMO_SUT=true`), якщо той ще не відповідає на
+  `/health`, і зупиняє його; з `DEMO_SUT=false` або без прикладів перевіряє `BASE_URL`. Звіти —
+  `nonfunctional-reports/<tool>/` (у `.gitignore`, `.prettierignore` і ігноруваннях ESLint).
+- ✅ **Рішення R-T504:** k6 за замовчуванням працює в Docker-образі `grafana/k6:<version опції>` (нічого не
+  встановлювати); `K6_BINARY=local` запускає k6 з PATH. Linux — `--network host`, Docker Desktop (Windows, macOS) —
+  `host.docker.internal`. Сценарій — TypeScript, який k6 2.x виконує сам; типи — `@types/k6`.
+- ✅ **Рішення R-T505:** версії Docker-образів (k6, ZAP, Toxiproxy, OSV-Scanner, образ Playwright для знімків)
+  закріплено полем `version` опції, яке читають шаблони (прецедент Kafka), без розширення `option.schema.json` — схема
+  спільна з Java і не змінювалась.
+- ✅ **Рішення R-T506:** Gatling JS 3.16.102 (`@gatling.io/core`, `http`, `cli`): CLI завантажує бандл із власною
+  GraalVM (~400 МБ) у `~/.gatling` або в `GATLING_HOME` (лаунчер передає `--gatling-home`), JDK не потрібен. На Windows
+  JVM відмовлялась відкривати Unix-сокет у теці temp користувача — лаунчер передає
+  `jdk.net.unixdomain.tmpdir=<тека звітів>`. Перевірено на Node 22.24.0, 24.24.0, 26.15.0 — `warnWith` не потрібен.
+- ✅ **Рішення R-T507:** Artillery 2.0.34: HTTP-сценарій (YAML) і сценарій браузера (рушій Playwright, флоу в
+  `flows.ts`) у встановленому Edge/Chrome (`PW_CHANNEL`). Скрипти встановлення `@playwright/browser-chromium`
+  (завантаження Chromium), `unix-dgram`, `fsevents`, `protobufjs` заблоковано (`blockedScripts`). Процесор Artillery
+  бандлить у CommonJS — лаунчер пише `dist/package.json` з `"type": "commonjs"`.
+- ✅ **Рішення R-T508:** Lighthouse 13.8.0 підключається до браузера, який запускає Playwright з
+  `--remote-debugging-port` (Edge/Chrome через `PW_CHANNEL` або Chromium Playwright) — chrome-launcher і завантаження
+  браузерів не потрібні; поріг категорій — у `lighthouseConfig.ts`.
+- ✅ **Рішення R-T509:** ZAP — базове (пасивне) сканування `zaproxy/zap-stable` у Docker (`zap-baseline.py -I`);
+  лаунчер друкує попередження за ризиком і падає на High; код виходу ≥ 2 або відсутній звіт — помилка сканування.
+- ✅ **Рішення R-T510:** `dependency-audit` — скрипт `audit` через новий заповнювач `{{pm:audit}}` (поле
+  `PackageManager.audit`): npm `npm audit --audit-level=high`, pnpm `pnpm audit --audit-level high`, Yarn 4
+  `yarn npm audit --all --recursive --severity high`. Валідатор каталогу приймає лише `{{path:…}}` і `{{pm:audit}}`.
+  У CI — OSV-Scanner v2.7.1: GitHub Actions — `google/osv-scanner-action/osv-scanner-action@v2.7.1`, інші — образ
+  `ghcr.io/google/osv-scanner:v2.7.1` (`scan source --lockfile=<lock-файл>`; падає на будь-якій вразливості).
+- ✅ **Рішення R-T511:** Toxiproxy 2.13.0 через `@testcontainers/toxiproxy` 12.2.2 і `toxiproxy-node-client` 4.1.0:
+  тег `@docker` (`test:docker`), сервіс — HTTP-сервер у процесі тесту, доступний з контейнера через
+  `TestContainers.exposeHostPorts`.
+- ✅ **Рішення R-T512:** відсутній еталон знімка: звичайний прогін записує його й падає; harness запускає кожен
+  `test:<tag>` (крім docker) двічі — спершу з `--update-snapshots=all`, потім із точною кількістю тестів
+  (`expect.taggedRuns`). Скрипта `visual:update` немає: README дає `<pm exec> playwright test --grep @visual
+  --update-snapshots=all`. Еталони CI записуються в образі `mcr.microsoft.com/playwright:v1.65.2-noble`.
+- ✅ **Рішення R-T513:** `HARNESS_NONFUNCTIONAL=1` запускає скрипти з `expect.scripts` комбінації; без змінної
+  harness друкує, що їх пропущено (результат комбінації — не SKIP). Без змінної поведінка harness не змінюється.
+- ✅ **Рішення R-T514:** CI — окреме завдання `nonfunctional` (нічне й ручне, не на PR), кожна перевірка після
+  невдалої теж (`if: '!cancelled()'` або `|| status=1`). GitHub Actions: Chrome образу раннера (`PW_CHANNEL=chrome`),
+  окреме завдання `visual` у контейнері образу Playwright. Azure Pipelines, Jenkins, TeamCity — з Docker на агенті.
+  GitLab, CircleCI, Bitbucket (завдання в образі node без демона Docker) — без `perf:k6` і `security:zap`
+  (коментар у файлі), OSV-Scanner — окремим завданням в його образі; Chrome встановлює `playwright install chrome`.
+- ✅ **Рішення R-T515:** `axe-playwright` закріплює й `playwright-core` 1.65.2 (peer-залежність `@axe-core/playwright`):
+  інакше npm ставить останній `playwright-core` поруч із власним Playwright, і типи `Page` не збігаються.
+- ✅ **Рішення R-T516:** контекст генератора `stepScripts` — імена скриптів опцій за кроками (порожній список для
+  кроку без скриптів: шаблони компілюються в strict-режимі); у `multi` `tests/nonfunctional/**` → модуль
+  `tests-nonfunctional` (тека `tests/nonfunctional-tests`).
+- ✅ **Рішення R-T517:** комбінації `ts-nf-a11y-visual-single` (npm, Node 24), `ts-nf-load-multi` (pnpm, `multi`,
+  Node 22), `ts-nf-security-single` (Yarn, Node 26, PostgreSQL, Testcontainers, `docker: true`),
+  `ts-nf-no-examples-single` (усі опції без прикладів, 0/0/0); `catalogVersion` TypeScript — `2026.12.9`.
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
@@ -1423,3 +1489,19 @@
 - **Umzug не блокує міграції:** паралельні воркери, що мігрують одну БД, можуть застосувати файл двічі — запускати міграції один раз.
 - **better-sqlite3 — нативний модуль з готовими бінарними файлами** (Windows, Linux, macOS, x64/ARM64): на інших платформах Knex і Kysely з SQLite не запрацюють (збирання з `binding.gyp` заблоковано).
 - **Yarn з Knex або Kysely і SQLite не перевірявся в гарнесі** (npm — Knex, pnpm — Knex і Kysely).
+
+## Відкладені відомі обмеження (план 7f2)
+
+- **axe-selenium не зроблено** — залежить від плану 7g (рушії Selenium/WebdriverIO для TypeScript).
+- **Ліцензія GraalVM у бандлі Gatling JS — НЕ ПЕРЕВІРЕНО:** бандл містить Oracle GraalVM 25; умови її ліцензії для
+  комерційного використання не перевірено, опис опції так і каже.
+- **k6 — AGPL-3.0-only:** бінарник і образ запускаються як окремий процес, код проєкту не лінкується; юридичну оцінку
+  не робили.
+- **Знімки еталонів залежать від ОС і шрифтів:** еталони Windows не підходять для Linux; CI-еталони треба записати в
+  образі Playwright (GitHub Actions) або в образі завдання іншого CI.
+- **У GitLab CI, CircleCI і Bitbucket Pipelines `perf:k6` і `security:zap` не запускаються** — немає демона Docker у
+  завданні образу node; потрібен Docker-in-Docker або машина з Docker.
+- **OSV-Scanner падає на будь-якій відомій вразливості** (без порога важливості); `audit` — лише high і critical.
+- **Під час прототипування випадково запущено сторонній npm-пакет `gatling@2.0.0`** (`npx gatling` у теці без
+  `@gatling.io/cli`, MIT, nfriedly/node-gatling); процеси зупинено, кеш npx у профілі користувача не чистили (правило
+  «не чіпати глобальні кеші»).
