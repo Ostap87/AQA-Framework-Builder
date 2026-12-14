@@ -58,11 +58,18 @@ jobs:
           node packages/cli/src/main.ts freshness --apply
           --json "$RUNNER_TEMP/freshness.json" --markdown "$RUNNER_TEMP/freshness.md"
 
-      # Plan 7i2: the TypeScript catalog against the npm registry.
+      # Plan 7i2: the TypeScript catalog against the npm registry. A failure does not block the Java bumps: the
+      # TypeScript catalog is restored and the pull request body names the outcome.
       - name: Check the npm registry and apply the TypeScript bumps
+        id: freshness_ts
+        continue-on-error: true
         run: >-
           node packages/cli/src/main.ts freshness --apply --catalog catalog/typescript
           --json "$RUNNER_TEMP/freshness-ts.json" --markdown "$RUNNER_TEMP/freshness-ts.md"
+
+      - name: Restore the TypeScript catalog after a failed check
+        if: steps.freshness_ts.outcome == 'failure'
+        run: git checkout -- catalog/typescript
 
       # A failed refresh keeps the old metrics.json and does not block the version bumps (plan 4b).
       - name: Refresh GitHub metrics (every 28 days)
@@ -199,6 +206,7 @@ jobs:
           METRICS_TS: ${{ steps.metrics_ts.outcome }}
           STATUS: ${{ steps.status.outcome }}
           STATUS_TS: ${{ steps.status_ts.outcome }}
+          FRESHNESS_TS: ${{ steps.freshness_ts.outcome }}
           JAVA: ${{ steps.diff.outputs.java }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -228,6 +236,10 @@ jobs:
             echo "Gates on this branch ([run]($RUN_URL)): typecheck **$TYPECHECK**, unit tests **$UNIT**, harness (Linux, all combos, Docker) **$HARNESS**."
             echo
             echo "GitHub metrics (metrics.json, plan 4b): $metrics_line. Upstream status (plan 4b): $status_line."
+            if [ "$FRESHNESS_TS" != "success" ]; then
+              echo
+              echo "The npm registry check of the TypeScript catalog did not finish (**$FRESHNESS_TS**); catalog/typescript was left unchanged, see the run's log."
+            fi
             for language in java typescript; do
               if ! git diff --quiet -- "catalog/$language/changelog.yaml"; then
                 echo
@@ -306,7 +318,8 @@ jobs:
             else
               gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
             fi
-          elif [ -n "$number" ]; then
+          elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ]; then
+            # An issue is closed only when both catalogs were checked: a failed TypeScript check keeps its old findings.
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
           fi
 

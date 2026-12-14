@@ -97,6 +97,15 @@ describe('checkFreshness on the npm registry (plan 7i2)', () => {
     expect(groupOf((await run(files, npm)).groups, 'lib')).toMatchObject({ status: 'bump', proposed: '2.1.0' });
   });
 
+  it('stays on the latest dist-tag when the catalog is on it and a newer stable is tagged otherwise', async () => {
+    const files = [option('lib', `  - label: current\n    version: 2.1.0\n    artifacts: []\n    packages:\n      - { name: lib, version: 2.1.0 }\n`)];
+    const npm = fakeNpm({ '@types/node': TYPES_NODE, lib: { versions: { '2.1.0': OLD, '2.2.0': OLD, '3.0.0': OLD }, tags: { latest: '2.1.0', next: '2.2.0' } } });
+    const lib = groupOf((await run(files, npm)).groups, 'lib');
+    expect(lib.status).toBe('up-to-date');
+    expect(lib.proposed).toBeUndefined();
+    expect(lib.newLine).toBeUndefined();
+  });
+
   it('moves a pre-release pin to a later candidate or the stable release, never down to the older stable line', async () => {
     const files = [
       option(

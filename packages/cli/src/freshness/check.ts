@@ -251,7 +251,7 @@ async function evaluateNpm(
     if (deprecated !== undefined) return false;
     if (isNpmPreRelease(v)) return pinned && continuesPreRelease(version, v);
     const latest = packuments.get(c)!.distTags['latest'];
-    return latest === undefined || compareNpmVersions(v, latest) <= 0 || compareNpmVersions(version, latest) >= 0;
+    return latest === undefined || compareNpmVersions(v, latest) <= 0 || compareNpmVersions(version, latest) > 0;
   };
   const perCoordinate = new Map<string, string[]>();
   let common: Set<string> | undefined;

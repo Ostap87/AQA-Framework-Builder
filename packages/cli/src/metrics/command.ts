@@ -8,7 +8,7 @@ import type { NpmDownloadsClient, NpmManifestClient } from '../freshness/npm.ts'
 import { compareNpmVersions } from '../freshness/semver.ts';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
 import { UsageError } from '../usage-error.ts';
-import { httpGithubClient } from './github.ts';
+import { GithubNotFoundError, httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
 
 export const METRICS_USAGE = `Usage: fb metrics [--write] [--older-than-days <n>] [--catalog <dir>] [--today YYYY-MM-DD]
@@ -149,6 +149,9 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   for (const e of packageEntries) if (e !== undefined && e[1].repository !== null) e[1].repository = known.get(e[1].repository.toLowerCase())!;
   const repos = [...new Set([...optionRepos, ...known.values()])].sort();
   const renamed: string[] = [];
+  // A repository only a package manifest names (third-party data) that GitHub does not know is dropped, not fatal.
+  const optionRepoKeys = new Set(optionRepos.map((r) => r.toLowerCase()));
+  const missing: string[] = [];
   const entries = await Promise.all(
     repos.map(async (name): Promise<[string, RepoMetrics] | undefined> => {
       try {
@@ -156,11 +159,13 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
         if (repo.fullName !== name) renamed.push(`${name} -> ${repo.fullName}`);
         return [name, { url: repo.url, stars: repo.stars, archived: repo.archived, pushedAt: repo.pushedAt, latestRelease }];
       } catch (error) {
-        failures.push(`${name}: ${(error as Error).message}`);
+        if (error instanceof GithubNotFoundError && !optionRepoKeys.has(name.toLowerCase())) missing.push(name);
+        else failures.push(`${name}: ${(error as Error).message}`);
         return undefined;
       }
     }),
   );
+  for (const e of packageEntries) if (e !== undefined && e[1].repository !== null && missing.includes(e[1].repository)) e[1].repository = null;
   if (failures.length > 0) {
     throw new Error(`GitHub metrics failed; nothing was written:\n${failures.sort().map((f) => `  ${f}`).join('\n')}`);
   }
@@ -174,9 +179,10 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
       : { downloadsSource: DOWNLOADS_SOURCE, packages: Object.fromEntries(packageEntries.filter((e) => e !== undefined)) }),
   };
   const archived = repos.filter((name) => metrics.repositories[name]?.archived === true);
-  const lines = [`metrics ${today}: ${repos.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} npm packages`}`];
+  const lines = [`metrics ${today}: ${repos.length - missing.length} repositories${packageVersions.size === 0 ? '' : `, ${packageVersions.size} npm packages`}`];
   for (const r of renamed.sort()) lines.push(`  renamed (update githubRepo): ${r}`);
   for (const a of archived) lines.push(`  archived: ${a}`);
+  for (const m of missing.sort()) lines.push(`  not found on GitHub (a package's repository, left out): ${m}`);
 
   if (values.write) {
     const issues = validateCatalog({ ...catalog, metrics }, await loadSchemas(dir));

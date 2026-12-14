@@ -7,6 +7,7 @@ import type { CatalogMetrics } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
 import { catalogPackages, renderMetrics } from '../src/metrics/command.ts';
+import { GithubNotFoundError } from '../src/metrics/github.ts';
 import type { GithubClient } from '../src/metrics/github.ts';
 import { fakeNpm } from './npm-fake.ts';
 import type { FakePackage } from './npm-fake.ts';
@@ -70,6 +71,31 @@ describe('fb metrics with npm packages (plan 7i2)', () => {
     const catalog = await loadCatalogFromDir(dir);
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     expect(out.join('')).toMatch(/^metrics 2026-12-14: \d+ repositories, \d+ npm packages/);
+  });
+
+  it('leaves out a repository only a package manifest names when GitHub does not know it; an option repository still fails', async () => {
+    const dir = copyCatalog();
+    const npm = await npmFor(dir);
+    const gone = (missing: string): GithubClient => ({
+      ...github,
+      async repository(name) {
+        if (name === missing) throw new GithubNotFoundError(name);
+        return github.repository(name);
+      },
+    });
+    const out: string[] = [];
+    const io = { stdout: (s: string) => out.push(s), stderr: (s: string) => out.push(s) };
+    const args = ['metrics', '--write', '--catalog', dir, '--today', '2026-12-14'];
+    expect(await run(args, io, { githubClient: gone('npm-pino/repo'), npmClient: npm, env: {} }), out.join('')).toBe(0);
+    const written = JSON.parse(readFileSync(join(dir, 'metrics.json'), 'utf8')) as CatalogMetrics;
+    expect(written.packages!['pino']).toEqual({ weeklyDownloads: 1000, repository: null });
+    expect(written.repositories['npm-pino/repo']).toBeUndefined();
+    expect(out.join('')).toContain("not found on GitHub (a package's repository, left out): npm-pino/repo");
+    expect(validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir))).toEqual([]);
+
+    out.splice(0);
+    expect(await run(args, io, { githubClient: gone('pnpm/pnpm'), npmClient: npm, env: {} })).toBe(1);
+    expect(out.join('')).toContain('GitHub metrics failed; nothing was written');
   });
 
   it('accepts a package without an entry, flags a package repository without metrics', async () => {

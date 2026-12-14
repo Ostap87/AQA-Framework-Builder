@@ -596,6 +596,8 @@ does not run for a metrics-only change).
 With `--catalog catalog/typescript` (plan 7i2) it also reads the repository of every npm package from its registry
 manifest and the weekly downloads from `api.npmjs.org`, and writes `catalog/typescript/metrics.json` with
 `packages` (weekly downloads and repository per package); the wizard's comparison shows them next to the stars.
+A repository that only a package manifest names and GitHub does not know is left out (the package keeps
+`repository: null`); any other failed request still writes nothing.
 
 ### Upstream status
 
