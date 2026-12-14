@@ -23,6 +23,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Plan 7i2: the ts-* cases run on the Node.js major of their build option; Node.js 22 comes from HARNESS_NODE_22,
+      # the last setup-node (24) stays the default. Their smoke run uses the runner's Edge (Windows) or Chrome (Linux).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Record Node.js 22 for the upgrade check
+        shell: bash
+        run: echo "HARNESS_NODE_22=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -52,7 +61,8 @@ jobs:
 
       - run: npm ci
 
-      # The cases use API-only selections: no browsers are needed.
+      # The Java cases use API-only selections: no browsers are needed; ts-single runs its web smoke tests on the
+      # runner's installed browser (PW_CHANNEL: msedge on Windows, chrome on Linux), nothing is downloaded.
       - run: npm run harness:upgrade
 
       - name: Upload the upgrade check logs
