@@ -4,8 +4,8 @@
  * - `name` = `project.artifactId`, `version`, `description`, `private: true`, `type: module`,
  *   `engines.node` = `>=<runtimeVersion>` (the Node.js major of the `build` option), `packageManager` = `pnpm@<version>` or
  *   `yarn@<version>` when the project is not built with npm (plan 7b, `package-manager.ts`).
- * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
- *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags with `--grep-invert`), `typecheck`, then
+ * - `scripts`: `test`, `test:smoke` (only `@smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
+ *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags), `typecheck`, then
  *   the `scripts` of the resolved options' version variants in resolution order (data, never option ids). Without
  *   example tests (`includeExamples: false`) the test scripts pass with no tests.
  *   A script names a file of the single layout as `{{path:<path>}}`; it becomes the placed path (plan 7c), so the
@@ -20,24 +20,46 @@
  *   `dependenciesMeta` marks it `built` (every `allowedScripts` name, last).
  * - Two spaces, trailing newline.
  */
-import type { ResolvedProject } from '@fb/engine';
+import type { ResolvedProject, TestRunner } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
+import { testRunnerOf } from './test-runner.ts';
 
 /**
- * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). Several tags
- * form one quoted regular expression, which cmd.exe and the POSIX shells both pass to Playwright as one argument. A
- * tagged run uses one worker: its tests start shared resources (Docker containers), one at a time, and parallel
- * Testcontainers workers race on the lock file of its reaper on Windows (EBUSY).
+ * The arguments that pick the tests tagged `only` (none: every test) without the tests tagged `skip`, in the runner's
+ * tag syntax (see `TestRunner`). Several tags form one quoted expression or regular expression, which cmd.exe and the
+ * POSIX shells both pass on as one argument.
  */
-function baseScripts(includeExamples: boolean, tags: string[]): Record<string, string> {
-  const noTests = includeExamples ? '' : ' --pass-with-no-tests';
-  const alternatives = tags.map((tag) => `@${tag}`).join('|');
-  const skip = tags.length === 0 ? '' : tags.length === 1 ? ` --grep-invert ${alternatives}` : ` --grep-invert "${alternatives}"`;
+function tagArguments(syntax: TestRunner['tagFilter'], only: string | undefined, skip: string[]): string {
+  const alternatives = skip.map((tag) => `@${tag}`).join('|');
+  switch (syntax) {
+    case 'grep': {
+      const invert = skip.length === 0 ? '' : skip.length === 1 ? ` --grep-invert ${alternatives}` : ` --grep-invert "${alternatives}"`;
+      return `${only === undefined ? '' : ` --grep @${only}`}${invert}`;
+    }
+    case 'tags':
+      return `${only === undefined ? '' : ` --tagsFilter ${only}`}${skip.map((tag) => ` --tagsFilter "!${tag}"`).join('')}`;
+    case 'title': {
+      if (skip.length === 0) return only === undefined ? '' : ` -t @${only}`;
+      const lookahead = skip.length === 1 ? `(?!.*${alternatives})` : `(?!.*(?:${alternatives}))`;
+      return ` -t "^${lookahead}${only === undefined ? '' : `.*@${only}`}"`;
+    }
+  }
+}
+
+/**
+ * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). The commands
+ * come from the project's test runner (plan 7g). A tagged run uses one worker: its tests start shared resources (Docker
+ * containers), one at a time, and parallel Testcontainers workers race on the lock file of its reaper on Windows (EBUSY).
+ */
+function baseScripts(runner: TestRunner, includeExamples: boolean, tags: string[]): Record<string, string> {
+  const noTests = includeExamples ? '' : ` ${runner.passWithNoTests}`;
+  const run = (only: string | undefined, skip: string[], serial = ''): string =>
+    `${runner.command}${tagArguments(runner.tagFilter, only, skip)}${serial}${noTests}`;
   return {
-    test: `playwright test${skip}${noTests}`,
-    'test:smoke': `playwright test --grep @smoke${skip}${noTests}`,
-    ...Object.fromEntries(tags.map((tag) => [`test:${tag}`, `playwright test --grep @${tag} --workers=1${noTests}`])),
+    test: run(undefined, tags),
+    'test:smoke': run('smoke', tags),
+    ...Object.fromEntries(tags.map((tag) => [`test:${tag}`, run(tag, [], ` ${runner.serial}`)])),
     typecheck: 'tsc --noEmit',
   };
 }
@@ -61,7 +83,7 @@ export function taggedRunsOf(resolved: ResolvedProject): string[] {
 }
 
 function collect(resolved: ResolvedProject): Collected {
-  const scripts = baseScripts(resolved.project.includeExamples, taggedRunsOf(resolved));
+  const scripts = baseScripts(testRunnerOf(resolved), resolved.project.includeExamples, taggedRunsOf(resolved));
   const scriptOwner = new Map<string, string>(Object.keys(scripts).map((name) => [name, 'the generator']));
   const packages: Collected['packages'] = new Map();
   const peers: Collected['peers'] = new Map();

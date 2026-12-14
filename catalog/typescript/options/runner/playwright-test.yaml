@@ -42,6 +42,12 @@ versions:
       - name: typescript
         version: 6.0.3
         dev: true
+    testRunner:
+      command: playwright test
+      tagFilter: grep
+      serial: --workers=1
+      passWithNoTests: --pass-with-no-tests
+      configFile: playwright.config.ts
 # No template folder of its own: playwright.config.ts and the base specs are part of templates/typescript/core.
 verifiedAt: "2026-12-12"
 sourceUrls:

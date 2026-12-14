@@ -74,6 +74,25 @@ export interface NpmPackage {
   acceptPeers?: string[];
 }
 
+/**
+ * How the generated `test`, `test:smoke` and `test:<tag>` scripts run a test runner (plan 7g). The tag syntax is a
+ * property of the runner's command line, not of a catalog option:
+ * - `grep`: `--grep @smoke`, `--grep-invert @docker` (Playwright Test);
+ * - `tags`: `--tagsFilter smoke`, `--tagsFilter "!docker"`, repeated flags are ANDed (Vitest's native tags);
+ * - `title`: the tag is part of the test title, and one `-t` regular expression picks the tests (Jest).
+ */
+export interface TestRunner {
+  /** Runs every test: `playwright test`, `vitest run`. */
+  command: string;
+  tagFilter: 'grep' | 'tags' | 'title';
+  /** The argument of a one-worker run: `--workers=1`. */
+  serial: string;
+  /** The argument that passes a run without tests: `--pass-with-no-tests`. */
+  passWithNoTests: string;
+  /** The runner's configuration file at the project root (`playwright.config.ts`); `tsconfig.json` includes it. */
+  configFile: string;
+}
+
 export interface VersionVariant {
   label: 'current' | 'previous' | 'newer';
   version: string;
@@ -117,6 +136,8 @@ export interface VersionVariant {
    * `lint: eslint .`; absent for Java options. A script name is defined by one option only.
    */
   scripts?: Record<string, string>;
+  /** The test runner the variant provides (TypeScript catalog, plan 7g); exactly one per TypeScript project. */
+  testRunner?: TestRunner;
   /**
    * The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), `<name>@<version>`
    * as in the `packageManager` field of package.json, e.g. `pnpm@12.29.0`; npm, the default, needs no option. Absent for
