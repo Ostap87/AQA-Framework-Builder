@@ -26,6 +26,22 @@
 - The six other CI templates have their nonfunctional job (Azure, Jenkins, TeamCity with Docker; GitLab, CircleCI,
   Bitbucket without perf:k6 and security:zap, OSV-Scanner as a job image). Generated YAML parses.
 
+## State at 18:10 (2026-12-14, before a possible power cut)
+
+- Generated combos checked by hand: Yarn/Node 26 security combo — install, typecheck, lint, smoke 8, full 14,
+  test:docker 6, `yarn run audit` (no suggestions), `security:zap` exit 0. pnpm/Node 22 multi load combo — typecheck,
+  lint, smoke 7, full 11; its install failed on `protobufjs` (now in artillery blockedScripts) and two files needed
+  Prettier fixes (done); a rerun with perf:k6/gatling/artillery was in progress (`GATLING_HOME` →
+  `C:\Dev\tmp-7f2-gatling-home`, logs `C:\Dev\tmp-7f2-gen\load-*.log`).
+- Harness: `expect.taggedRuns` / `expect.scripts`, `HARNESS_NONFUNCTIONAL=1`, unit tests (14 pass); combo `expect`
+  set for a11y-visual, security, no-examples; ts-nf-load-multi still has placeholders (smoke 7, full 11 measured).
+- Generator test `generate-typescript-nonfunctional.test.ts` 8/8; e2e test added to `packages/app/e2e/language.spec.ts`
+  (not run yet). `npm test` had 3 real failures (fixed) and timeouts under load: rerun when the PC is idle.
+- Docs: decisions R-T500…R-T517 and limitations written; research written.
+- Identity check started: worktree `C:\Dev\tmp-7f2-base` (base commit), outputs `C:\Dev\tmp-7f2-out-base` and
+  `C:\Dev\tmp-7f2-out-branch`; then `node harness/compare-trees.mjs` per combo. Remove the worktree with
+  `git worktree remove C:\Dev\tmp-7f2-base` at the end.
+
 ## Live checks already done on this PC (prototype, 2026-12-14)
 
 axe 0 violations (Edge); Lighthouse 13.8.0 via Playwright CDP port on Edge; k6 2.4.0 in Docker (TS scenario, 0% fail);
