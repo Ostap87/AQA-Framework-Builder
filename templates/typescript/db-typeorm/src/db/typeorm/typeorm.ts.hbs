@@ -1,0 +1,132 @@
+import { DataSource } from 'typeorm';
+import type { DataSourceOptions } from 'typeorm';
+{{#if has.sqlite}}
+import { sqlitePath } from '../sqlite.ts';
+{{/if}}
+{{#if project.includeExamples}}
+import { CreateUsers1767225600000 } from './migrations/1767225600000-CreateUsers.ts';
+import { UserEntity } from './users.ts';
+{{/if}}
+{{#if (or has.mysql has.mariadb has.mssql has.oracle)}}
+
+/** The parts of a server URL: scheme://user:password@host:port/database?settings. */
+interface ServerUrl {
+  host: string;
+  port: number;
+  username: string;
+  password: string;
+  database: string;
+  settings: URLSearchParams;
+}
+
+function serverUrl(url: string, defaultPort: number): ServerUrl {
+  const parsed = new URL(url);
+  return {
+    host: parsed.hostname,
+    port: Number(parsed.port || defaultPort),
+    username: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: decodeURIComponent(parsed.pathname.slice(1)),
+    settings: parsed.searchParams,
+  };
+}
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+
+/** The query settings of a URL as mysql2 reads them from its own URLs: JSON values (true, 3000) or plain strings. */
+function mysqlSettings(settings: URLSearchParams): Record<string, unknown> {
+  const extra: Record<string, unknown> = {};
+  for (const [key, value] of settings) {
+    try {
+      extra[key] = JSON.parse(value);
+    } catch {
+      extra[key] = value;
+    }
+  }
+  return extra;
+}
+{{/if}}
+
+/** What every database gets: the entities, the migrations (TypeORM runs the classes listed here) and their table. */
+const COMMON = {
+{{#if project.includeExamples}}
+  entities: [UserEntity],
+  migrations: [CreateUsers1767225600000],
+{{else}}
+  entities: [],
+  migrations: [],
+{{/if}}
+  migrationsTableName: 'typeorm_migrations',
+  // The migrations create the tables, not the entities.
+  synchronize: false,
+  logging: false,
+};
+
+/**
+ * The TypeORM settings of `url` (`env.dbUrl`, DB_URL, the same URLs as `openDatabase`): its scheme selects the
+ * driver. PostgreSQL gets the whole URL (its driver reads sslmode and the other settings from it). For the
+ * other databases TypeORM keeps only the host, port, user, password and database of a URL, so the URL is taken
+ * apart here and its query settings are passed on the way `openDatabase` reads them.
+ */
+export function typeOrmOptions(url: string): DataSourceOptions {
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  switch (scheme) {
+{{#if has.postgresql}}
+    case 'postgres':
+    case 'postgresql': {
+      return { ...COMMON, type: 'postgres', url };
+    }
+{{/if}}
+{{#if has.mysql}}
+    case 'mysql': {
+      const { host, port, username, password, database, settings } = serverUrl(url, 3306);
+      // TypeORM passes `extra` to mysql2, e.g. allowPublicKeyRetrieval=true for MySQL 8 without TLS.
+      return { ...COMMON, type: 'mysql', host, port, username, password, database, extra: mysqlSettings(settings) };
+    }
+{{/if}}
+{{#if has.mariadb}}
+    case 'mariadb': {
+      const { host, port, username, password, database, settings } = serverUrl(url, 3306);
+      // TypeORM talks to MariaDB with mysql2 too: the settings are mysql2's.
+      return { ...COMMON, type: 'mariadb', host, port, username, password, database, extra: mysqlSettings(settings) };
+    }
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql': {
+      const { host, port, username, password, database, settings } = serverUrl(url, 1433);
+      // The same two settings as `openDatabase`: TLS is on unless the URL has encrypt=false.
+      const options = {
+        encrypt: settings.get('encrypt') !== 'false',
+        trustServerCertificate: settings.get('trustServerCertificate') === 'true',
+      };
+      return { ...COMMON, type: 'mssql', host, port, username, password, database, options };
+    }
+{{/if}}
+{{#if has.oracle}}
+    case 'oracle': {
+      const { host, port, username, password, database } = serverUrl(url, 1521);
+      return { ...COMMON, type: 'oracle', username, password, connectString: `${host}:${port}/${database}` };
+    }
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      // TypeORM has no node:sqlite driver; better-sqlite3 opens the same files (or :memory:).
+      return { ...COMMON, type: 'better-sqlite3', database: sqlitePath(url) };
+{{/if}}
+    default:
+      throw new Error(`TypeORM has no driver for the URL scheme "${scheme}"`);
+  }
+}
+
+/** A connected TypeORM data source for `url`, see `typeOrmOptions`. Destroy it when the tests are done. */
+export function openTypeOrm(url: string): Promise<DataSource> {
+  return new DataSource(typeOrmOptions(url)).initialize();
+}
+
+/**
+ * Applies the migrations not applied yet, each in its own transaction; TypeORM keeps the applied ones in
+ * typeorm_migrations. It takes no lock: migrate a shared database once, before the tests.
+ */
+export async function migrateTypeOrm(dataSource: DataSource): Promise<void> {
+  await dataSource.runMigrations({ transaction: 'each' });
+}

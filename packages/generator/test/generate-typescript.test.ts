@@ -927,6 +927,158 @@ describe('query builders and migrations (plan 7d2)', () => {
   });
 });
 
+describe('ORMs (plan 7d3)', () => {
+  const tree = (db: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ db }, project)), TEMPLATES, META);
+  const paths = (db: string[], project: Partial<Selection['project']> = {}): string[] =>
+    [...tree(db, project).keys()].filter((p) => /drizzle|typeorm/.test(p)).sort();
+  const stateOf = (db: string[], id: string) => evaluate(catalog, withChoices({ db }))[id];
+  const deps = (db: string[]): Record<string, string> => pkg(withChoices({ db }))['dependencies'] as Record<string, string>;
+
+  it('Drizzle pins drizzle-orm and drizzle-kit; both bring mysql2 for MariaDB, TypeORM better-sqlite3 for SQLite, nothing reflect-metadata', () => {
+    expect(deps(['postgresql', 'mariadb', 'drizzle'])).toEqual({ dotenv: '18.0.10', 'drizzle-orm': '1.0.0-rc.6', mariadb: '3.5.5', mysql2: '3.26.6', pg: '8.23.1' });
+    expect(pkg(withChoices({ db: ['postgresql', 'drizzle'] }))['devDependencies']).toHaveProperty('drizzle-kit', '1.0.0-rc.6');
+    // Drizzle drives the built-in node:sqlite.
+    expect(deps(['sqlite', 'drizzle'])).toEqual({ dotenv: '18.0.10', 'drizzle-orm': '1.0.0-rc.6' });
+    expect(deps(['mariadb', 'oracle', 'sqlite', 'typeorm'])).toEqual({
+      'better-sqlite3': '13.2.0',
+      dotenv: '18.0.10',
+      mariadb: '3.5.5',
+      mysql2: '3.26.6',
+      oracledb: '26.1.0',
+      typeorm: '1.1.4',
+    });
+    const typeorm = pkg(withChoices({ db: ['sqlite', 'typeorm'] }));
+    expect(typeorm['allowScripts']).toEqual({ 'better-sqlite3': false });
+    expect(JSON.stringify(typeorm)).not.toContain('reflect-metadata');
+  });
+
+  it('Drizzle needs a SQL database other than Oracle and warns about Oracle; TypeORM drives all six', () => {
+    for (const id of ['drizzle', 'typeorm']) expect(stateOf([], id)?.state, id).toBe('disabled');
+    expect(stateOf(['oracle'], 'drizzle')?.state).toBe('disabled');
+    const drizzle = stateOf(['postgresql', 'oracle'], 'drizzle');
+    expect(drizzle?.state === 'hidden' ? [] : drizzle?.warnings.map((w) => w.en)).toEqual([expect.stringContaining('no Oracle')]);
+    expect(stateOf(['oracle'], 'typeorm')?.state).toBe('enabled');
+    expect(stateOf(['mongodb'], 'typeorm')?.state).toBe('disabled');
+    // Drizzle's node:sqlite driver needs StatementSync.setReturnArrays (Node.js 22.16).
+    const onNode22 = evaluate(catalog, withChoices({ db: ['sqlite', 'drizzle'], build: ['node-22'] }))['drizzle'];
+    expect(onNode22?.state === 'hidden' ? [] : onNode22?.warnings.map((w) => w.en)).toEqual([expect.stringContaining('Node.js 22.16')]);
+    expect(evaluate(catalog, withChoices({ db: ['sqlite', 'drizzle'], build: ['node-24'] }))['drizzle']).toEqual({ state: 'enabled', warnings: [] });
+  });
+
+  it('writes the runners, the drizzle-kit configs, their schemas and the migration folders always; example migrations and specs with the examples', () => {
+    const all = ['postgresql', 'mysql', 'mssql', 'oracle', 'sqlite', 'drizzle', 'typeorm', 'testcontainers'];
+    const runners = [
+      'src/db/drizzle/drizzle.ts',
+      'src/db/drizzle/migrations/README.md',
+      'src/db/drizzle/mssql.config.ts',
+      'src/db/drizzle/mysql.config.ts',
+      'src/db/drizzle/postgresql.config.ts',
+      'src/db/drizzle/schema/mssql.ts',
+      'src/db/drizzle/schema/mysql.ts',
+      'src/db/drizzle/schema/postgresql.ts',
+      'src/db/drizzle/schema/sqlite.ts',
+      'src/db/drizzle/sqlite.config.ts',
+      'src/db/typeorm/migrations/README.md',
+      'src/db/typeorm/typeorm.ts',
+    ];
+    expect(paths(all, { includeExamples: false })).toEqual(runners);
+    expect(paths(all)).toEqual(
+      [
+        ...runners,
+        ...['mssql', 'mysql', 'postgresql', 'sqlite'].flatMap((dialect) => [
+          `src/db/drizzle/migrations/${dialect}/20260101000000_create_users/migration.sql`,
+          `src/db/drizzle/migrations/${dialect}/20260101000000_create_users/snapshot.json`,
+        ]),
+        'src/db/drizzle/users.ts',
+        'src/db/typeorm/migrations/1767225600000-CreateUsers.ts',
+        'src/db/typeorm/users.ts',
+        'tests/db/drizzle.spec.ts',
+        'tests/db/typeorm.spec.ts',
+      ].sort(),
+    );
+    // MariaDB shares the MySQL schema and migrations of Drizzle.
+    expect(paths(['mariadb', 'drizzle']).filter((p) => p.includes('config') || p.includes('schema'))).toEqual([
+      'src/db/drizzle/mysql.config.ts',
+      'src/db/drizzle/schema/mysql.ts',
+    ]);
+    // Without the examples each drizzle-kit config still finds its schema: an empty module to add the tables to.
+    const bare = tree(all, { includeExamples: false });
+    for (const dialect of ['mssql', 'mysql', 'postgresql', 'sqlite']) {
+      expect(text(bare, `src/db/drizzle/${dialect}.config.ts`)).toContain(`schema: 'src/db/drizzle/schema/${dialect}.ts',`);
+      expect(text(bare, `src/db/drizzle/schema/${dialect}.ts`), dialect).toMatch(/^\/\*\*[^]*\*\/\nexport \{\};\n$/);
+    }
+    expect(text(tree(['postgresql', 'drizzle']), 'src/db/drizzle/schema/postgresql.ts')).toContain("export const users = pgTable('users', {");
+    const full = tree(all);
+    expect(text(full, 'tests/db/usersSuite.ts')).toContain('applying the migrations again changes nothing');
+    expect(text(full, 'tests/db/drizzle.spec.ts')).toContain('SQL_CONTAINERS.filter((container) => container !== ORACLE)');
+    expect(text(full, 'tests/db/typeorm.spec.ts')).toContain('for (const container of SQL_CONTAINERS) {');
+    expect(text(tree(['sqlite', 'typeorm']), 'tests/db/typeorm.spec.ts')).toContain("usersSuite('TypeORM on SQLite (in memory)'");
+  });
+
+  it('the URL scheme selects only the chosen drivers', () => {
+    const drizzle = text(tree(['postgresql', 'sqlite', 'drizzle']), 'src/db/drizzle/drizzle.ts');
+    expect(drizzle).toContain("from 'drizzle-orm/node-postgres'");
+    expect(drizzle).toContain("from 'drizzle-orm/node-sqlite'");
+    expect(drizzle).not.toMatch(/mysql|mssql/);
+    const typeorm = text(tree(['mssql', 'typeorm']), 'src/db/typeorm/typeorm.ts');
+    expect(typeorm).toContain("type: 'mssql'");
+    expect(typeorm).not.toMatch(/postgres|better-sqlite3|oracle|mysql|mariadb/);
+  });
+
+  it('TypeORM keeps the query settings of the URL: the whole URL for PostgreSQL, all of them as mysql2 settings', () => {
+    const postgres = text(tree(['postgresql', 'typeorm']), 'src/db/typeorm/typeorm.ts');
+    expect(postgres).toContain("return { ...COMMON, type: 'postgres', url };");
+    expect(postgres).not.toContain('serverUrl');
+    const mysql = text(tree(['mysql', 'mariadb', 'typeorm']), 'src/db/typeorm/typeorm.ts');
+    expect(mysql).toContain('extra[key] = JSON.parse(value);');
+    expect(mysql).toContain("type: 'mysql', host, port, username, password, database, extra: mysqlSettings(settings) };");
+    expect(mysql).toContain("type: 'mariadb', host, port, username, password, database, extra: mysqlSettings(settings) };");
+    expect(text(tree(['mssql', 'typeorm']), 'src/db/typeorm/typeorm.ts')).not.toContain('mysqlSettings');
+  });
+
+  it('Drizzle surfaces the driver error; TypeORM maps entities with EntitySchema, without decorators', () => {
+    expect(text(tree(['sqlite', 'drizzle']), 'src/db/drizzle/users.ts')).toContain(
+      'throw error instanceof DrizzleQueryError && error.cause instanceof Error ? error.cause : error;',
+    );
+    const typeorm = tree(['postgresql', 'sqlite', 'typeorm', 'testcontainers']);
+    const files = [...typeorm.keys()].filter((p) => p.includes('typeorm'));
+    for (const file of files) expect(text(typeorm, file), file).not.toMatch(/@Entity|@Column|reflect-metadata|experimentalDecorators/);
+    expect(text(typeorm, 'src/db/typeorm/users.ts')).toContain('new EntitySchema<User>({');
+    expect(text(typeorm, 'src/db/typeorm/typeorm.ts')).toContain("migrationsTableName: 'typeorm_migrations',");
+    expect(text(typeorm, 'src/db/typeorm/typeorm.ts')).toContain('migrations: [CreateUsers1767225600000],');
+    expect(text(tree(['postgresql', 'typeorm'], { includeExamples: false }), 'src/db/typeorm/typeorm.ts')).toContain('migrations: [],');
+  });
+
+  it('multi-module: in the db module; drizzle-kit runs from the root through the package manager', () => {
+    const multi = generate(resolveTs({ ...withChoices({ db: ['postgresql', 'drizzle', 'typeorm', 'testcontainers'], buildtool: ['pnpm'] }), structure: 'multi' }), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(
+      expect.arrayContaining([
+        'framework/framework-db/src/db/drizzle/drizzle.ts',
+        'framework/framework-db/src/db/drizzle/postgresql.config.ts',
+        'framework/framework-db/src/db/drizzle/schema/postgresql.ts',
+        'framework/framework-db/src/db/typeorm/typeorm.ts',
+        'tests/db-tests/drizzle.spec.ts',
+        'tests/db-tests/typeorm.spec.ts',
+      ]),
+    );
+    const cli = 'pnpm exec drizzle-kit generate --config framework/framework-db/src/db/drizzle/postgresql.config.ts --name';
+    expect(text(multi, 'framework/framework-db/src/db/drizzle/migrations/README.md')).toContain(cli);
+    expect(text(multi, 'README.md')).toContain(cli);
+    expect(text(multi, 'framework/framework-db/src/db/drizzle/postgresql.config.ts')).toContain(
+      "schema: 'framework/framework-db/src/db/drizzle/schema/postgresql.ts',",
+    );
+    expect(text(multi, 'tests/db-tests/drizzle.spec.ts')).toContain("from '@ts-defaults-node24-single/framework-db/db/drizzle/drizzle.ts'");
+    for (const file of ['README.md', 'framework/framework-db/src/db/drizzle/migrations/README.md']) expect(text(multi, file)).not.toContain('npx');
+  });
+
+  it('the README describes the ORMs', () => {
+    const readme = text(tree(['postgresql', 'oracle', 'drizzle', 'typeorm', 'testcontainers']), 'README.md');
+    for (const name of ['**Drizzle ORM**', '**TypeORM**']) expect(readme).toContain(name);
+    expect(readme).toContain('`npx drizzle-kit generate --config src/db/drizzle/postgresql.config.ts --name');
+    expect(readme).toMatch(/Drizzle[^]*on every database but Oracle in a container/);
+  });
+});
+
 describe('package manager (plan 7b)', () => {
   // A command of npm that must not appear in a pnpm or Yarn project (npm itself only installs Corepack there).
   const NPM_COMMAND = /\bnpm (?:run|test|ci)\b|\bnpx\b|package-lock\.json|\bnpm install(?! --global corepack@latest)/;

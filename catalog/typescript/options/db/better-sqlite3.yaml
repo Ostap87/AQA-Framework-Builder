@@ -3,11 +3,11 @@ step: db
 name: better-sqlite3
 summary:
   en: >-
-    The SQLite driver of Knex and Kysely, added automatically when one of them and SQLite are both selected: neither
-    has a client for the built-in node:sqlite.
+    The SQLite driver of Knex, Kysely and TypeORM, added automatically when one of them and SQLite are both selected:
+    none has a client for the built-in node:sqlite.
   uk: >-
-    Драйвер SQLite для Knex і Kysely — додається автоматично, коли обрано один із них і SQLite: жоден не має клієнта
-    для вбудованого node:sqlite.
+    Драйвер SQLite для Knex, Kysely і TypeORM — додається автоматично, коли обрано один із них і SQLite: жоден не має
+    клієнта для вбудованого node:sqlite.
 details:
   en: >-
     Added automatically, not selectable. better-sqlite3 13.2.0 (MIT, types from @types/better-sqlite3 9.6.0) ships

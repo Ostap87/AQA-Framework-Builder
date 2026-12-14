@@ -1,0 +1,11 @@
+{{#if (or has.mysql has.mariadb)}}
+import { defineConfig } from 'drizzle-kit';
+
+// drizzle-kit on MySQL and MariaDB, from the project root (see migrations/README.md):
+// {{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/mysql.config.ts"}} --name <what_changed>
+export default defineConfig({
+  dialect: 'mysql',
+  schema: '{{pathOf "src/db/drizzle/schema/mysql.ts"}}',
+  out: '{{pathOf "src/db/drizzle/migrations/mysql"}}',
+});
+{{/if}}

@@ -1,0 +1,28 @@
+{{#if project.includeExamples}}
+import { EntitySchema } from 'typeorm';
+import type { DataSource } from 'typeorm';
+import type { User } from '../users.ts';
+
+/**
+ * The users table as TypeORM maps it (the table itself comes from migrations/). An EntitySchema rather than entity
+ * decorators: plain objects, which Node.js type stripping runs as they are.
+ */
+export const UserEntity = new EntitySchema<User>({
+  name: 'User',
+  tableName: 'users',
+  columns: {
+    id: { type: 'int', primary: true },
+    username: { type: 'varchar', length: 50, unique: true },
+    displayName: { name: 'display_name', type: 'varchar', length: 100 },
+  },
+});
+
+export async function insertUser(dataSource: DataSource, user: User): Promise<void> {
+  await dataSource.getRepository(UserEntity).insert(user);
+}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(dataSource: DataSource, username: string): Promise<User | undefined> {
+  return (await dataSource.getRepository(UserEntity).findOneBy({ username })) ?? undefined;
+}
+{{/if}}

@@ -1,0 +1,11 @@
+{{#if has.sqlite}}
+import { defineConfig } from 'drizzle-kit';
+
+// drizzle-kit on SQLite, from the project root (see migrations/README.md):
+// {{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/sqlite.config.ts"}} --name <what_changed>
+export default defineConfig({
+  dialect: 'sqlite',
+  schema: '{{pathOf "src/db/drizzle/schema/sqlite.ts"}}',
+  out: '{{pathOf "src/db/drizzle/migrations/sqlite"}}',
+});
+{{/if}}

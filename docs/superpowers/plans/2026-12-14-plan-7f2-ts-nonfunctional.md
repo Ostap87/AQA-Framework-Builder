@@ -10,7 +10,7 @@
 
 - Step `nonfunctional` (order 14, after reports; quality…learning moved to 15…18) and nine options in
   `catalog/typescript/options/nonfunctional/` (axe-playwright, playwright-visual, k6, gatling-js, artillery, lighthouse,
-  zap, dependency-audit, toxiproxy); catalogVersion 2026.12.9 with a changelog entry (amend it when options change:
+  zap, dependency-audit, toxiproxy); catalogVersion 2026.12.10 (7d3 took 2026.12.9) with a changelog entry (amend it when options change:
   `npm run fb -- changelog add --catalog catalog/typescript --amend …`).
 - Generator: `PackageManager.audit` and the `{{pm:audit}}` script placeholder (validated in catalog-validate),
   `stepScripts` context, `tests/nonfunctional` → module `tests-nonfunctional` in multi.
