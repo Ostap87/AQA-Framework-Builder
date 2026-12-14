@@ -28,6 +28,8 @@ export function harnessPackageManager(packageJson: unknown): {
   name: 'npm' | 'pnpm' | 'yarn';
   corepack: boolean;
   install: string[];
+  /** A file created empty before the install when missing, so the project is its own root (Yarn: yarn.lock). */
+  projectRootFile?: string;
   run: (script: string, extra?: string[]) => string[];
   exec: (args: string[]) => string[];
 };

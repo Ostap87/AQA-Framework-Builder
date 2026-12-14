@@ -124,7 +124,10 @@ export function nodeHomeVar(major) {
  * package.json: npm without one; pnpm and Yarn through Corepack (`corepack: true`), which runs the pinned version.
  * `install` creates the lockfile (none is generated, and CI servers would otherwise demand a frozen one); `run` runs a
  * script with extra arguments for Playwright (npm needs `--` before them, pnpm and Yarn pass them on as they are); `exec`
- * runs a binary of an installed package (`playwright install`). Throws on another package manager.
+ * runs a binary of an installed package (`playwright install`). `projectRootFile` (Yarn: `yarn.lock`) is created empty
+ * before the install when missing: Yarn otherwise treats a project generated below another package.json (CI writes to
+ * harness/.out inside this repository) as an unlisted workspace of that project and refuses to install. Throws on
+ * another package manager.
  */
 export function harnessPackageManager(packageJson) {
   const spec = packageJson?.packageManager;
@@ -143,6 +146,7 @@ export function harnessPackageManager(packageJson) {
     name,
     corepack: true,
     install: name === 'pnpm' ? ['install', '--no-frozen-lockfile'] : ['install', '--no-immutable'],
+    projectRootFile: name === 'yarn' ? 'yarn.lock' : undefined,
     run: (script, extra = []) => ['run', script, ...extra],
     exec: (args) => (name === 'pnpm' ? ['exec', ...args] : ['run', ...args]),
   };

@@ -741,6 +741,9 @@ async function runNodeCombo(name) {
     return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `${pm.name} exit code ${outcome.code} (${run})`);
   };
 
+  if (pm.projectRootFile !== undefined && !existsSync(join(projectDir, pm.projectRootFile))) {
+    writeFileSync(join(projectDir, pm.projectRootFile), '');
+  }
   const installFailed = await npm(pm.install, `${pm.name} install`);
   if (installFailed) return installFailed;
   const counts = [`Node.js ${needed}`, pm.name];
