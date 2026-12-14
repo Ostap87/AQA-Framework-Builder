@@ -1,0 +1,40 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page, TestInfo } from '@playwright/test';
+
+/** The WCAG 2.0, 2.1 and 2.2 rules of levels A and AA. */
+export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+
+/** One axe violation, shortened for the report. */
+export interface Violation {
+  id: string;
+  impact: string;
+  help: string;
+  helpUrl: string;
+  targets: string[];
+}
+
+/**
+ * Scans the page that is open with axe-core and attaches the violations to the test report as JSON
+ * (`accessibility-<name>.json`). Automatic rules find about half of the WCAG issues: keyboard use and screen readers
+ * still need a manual check.
+ */
+export async function scanAccessibility(page: Page, testInfo: TestInfo, name: string): Promise<Violation[]> {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const violations = results.violations.map((v) => ({
+    id: v.id,
+    impact: v.impact ?? 'unknown',
+    help: v.help,
+    helpUrl: v.helpUrl,
+    targets: v.nodes.map((node) => node.target.join(' ')),
+  }));
+  await testInfo.attach(`accessibility-${name}.json`, {
+    body: JSON.stringify(violations, null, 2),
+    contentType: 'application/json',
+  });
+  return violations;
+}
+
+/** The violations that block users: impact critical or serious. */
+export function blocking(violations: Violation[]): Violation[] {
+  return violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+}

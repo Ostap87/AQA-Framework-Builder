@@ -9,7 +9,8 @@
  *   the `scripts` of the resolved options' version variants in resolution order (data, never option ids). Without
  *   example tests (`includeExamples: false`) the test scripts pass with no tests.
  *   A script names a file of the single layout as `{{path:<path>}}`; it becomes the placed path (plan 7c), so the
- *   command also fits a multi-module project.
+ *   command also fits a multi-module project. `{{pm:<command>}}` becomes that command of the project's package manager
+ *   (plan 7f2: `{{pm:audit}}`, see `package-manager.ts`), so one catalog script fits npm, pnpm and Yarn.
  * - `dependencies` / `devDependencies`: the `packages` of the resolved variants (`dev: true` → devDependencies), sorted by
  *   name, exact versions. The same name and version from two options is one entry; two versions of one name throw
  *   (`fb validate` reports it as `packageVersionConflict` first).
@@ -22,7 +23,11 @@
  */
 import type { ResolvedProject } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
+import type { PackageManager } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
+
+/** The commands of the package manager a catalog script may name as `{{pm:<command>}}` (plan 7f2). */
+const PM_COMMANDS = ['audit'] as const satisfies readonly (keyof PackageManager)[];
 
 /**
  * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). Several tags
@@ -68,6 +73,7 @@ function collect(resolved: ResolvedProject): Collected {
   const blocked = new Set<string>();
   const allowed = new Set<string>();
   const layout = tsLayoutOf(resolved);
+  const pm = packageManagerOf(resolved);
 
   for (const { option, variant } of resolved.options) {
     for (const [name, command] of Object.entries(variant.scripts ?? {})) {
@@ -76,7 +82,11 @@ function collect(resolved: ResolvedProject): Collected {
         throw new Error(`npm script "${name}" is defined by both ${owner} and option "${option.id}".`);
       }
       scriptOwner.set(name, `option "${option.id}"`);
-      const placed = command.replace(/\{\{path:([^{}]+)\}\}/g, (_, path: string) => layout.place(path));
+      const placed = command
+        .replace(/\{\{path:([^{}]+)\}\}/g, (_, path: string) => layout.place(path))
+        .replace(/\{\{pm:([a-z]+)\}\}/g, (match, key: string) =>
+          (PM_COMMANDS as readonly string[]).includes(key) ? pm[key as (typeof PM_COMMANDS)[number]] : match,
+        );
       const unknown = /\{\{.*?\}\}/.exec(placed);
       if (unknown !== null) {
         throw new Error(`npm script "${name}" of option "${option.id}" has an unknown placeholder: ${unknown[0]}`);

@@ -1,0 +1,28 @@
+// `{{@root.pm.run}} perf:artillery`: runs the HTTP scenario (demo-sut.yml), then the browser scenario (browser.yml) against
+// {{#if project.includeExamples}}the demo SUT (started when DEMO_SUT is true) or {{/if}}BASE_URL; the JSON results go to nonfunctional-reports/artillery. The browser
+// scenario uses Artillery's own Playwright with the installed browser of PW_CHANNEL (default: msedge on Windows, chrome
+// elsewhere), so no browser is downloaded.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { binOf, reportsDir, runTool, withTarget } from '../support/tools.ts';
+
+const reports = reportsDir('artillery');
+const channel = process.env['PW_CHANNEL'] || (process.platform === 'win32' ? 'msedge' : 'chrome');
+
+// Artillery bundles flows.ts into dist/flows.js as CommonJS; this project is an ES module package, so that folder says so.
+const dist = join(import.meta.dirname, 'dist');
+mkdirSync(dist, { recursive: true });
+writeFileSync(join(dist, 'package.json'), '{ "type": "commonjs" }\n');
+
+process.exitCode = await withTarget(async (baseUrl) => {
+  let failed = 0;
+  for (const scenario of ['demo-sut', 'browser']) {
+    const code = await runTool(
+      process.execPath,
+      [binOf('artillery', 'artillery'), 'run', '--output', join(reports, `${scenario}.json`), join(import.meta.dirname, `${scenario}.yml`)],
+      { BASE_URL: baseUrl, PW_CHANNEL: channel, ARTILLERY_DISABLE_TELEMETRY: 'true' },
+    );
+    if (code !== 0) failed = code;
+  }
+  return failed;
+});

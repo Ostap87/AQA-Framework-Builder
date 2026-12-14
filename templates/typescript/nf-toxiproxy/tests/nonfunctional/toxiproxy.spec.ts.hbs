@@ -1,0 +1,79 @@
+{{#if project.includeExamples}}
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { ToxiProxyContainer } from '@testcontainers/toxiproxy';
+import type { CreatedProxy, StartedToxiProxyContainer } from '@testcontainers/toxiproxy';
+import { TestContainers } from 'testcontainers';
+import type { ICreateToxicBody, Latency } from 'toxiproxy-node-client';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+
+const TOXIPROXY_IMAGE = 'ghcr.io/shopify/toxiproxy:{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}';
+
+// Resilience with Toxiproxy: a proxy in a container in front of a service adds faults, and the client must notice them.
+// The service here is an HTTP server in the test process; the same proxy fits a database, a broker or an API the
+// project calls (point createProxy's upstream at it). The tests run through `{{@root.pm.run}} test:docker`.
+test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
+  test.describe.configure({ mode: 'default' });
+
+  let service: Server | undefined;
+  let toxiproxy: StartedToxiProxyContainer | undefined;
+  let proxy: CreatedProxy;
+  let proxyUrl: string;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    test.setTimeout(300_000);
+    const server = createServer((_, response) => response.end('pong'));
+    service = server;
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = (server.address() as AddressInfo).port;
+    // The container reaches the service on this machine as host.testcontainers.internal.
+    await TestContainers.exposeHostPorts(port);
+    toxiproxy = await new ToxiProxyContainer(TOXIPROXY_IMAGE).start();
+    proxy = await toxiproxy.createProxy({ name: 'service', upstream: `host.testcontainers.internal:${port}` });
+    proxyUrl = `http://${proxy.host}:${proxy.port}/`;
+  });
+
+  test.afterAll(async () => {
+    await toxiproxy?.stop();
+    service?.close();
+  });
+
+  test('a request through the proxy reaches the service', async ({ request }) => {
+    const response = await request.get(proxyUrl);
+
+    expect(await response.text()).toBe('pong');
+  });
+
+  test('added latency makes a request with a short timeout fail', async ({ request }) => {
+    const latency: ICreateToxicBody<Latency> = {
+      name: 'slow-service',
+      type: 'latency',
+      stream: 'downstream',
+      toxicity: 1,
+      attributes: { latency: 1_500, jitter: 0 },
+    };
+    const toxic = await proxy.instance.addToxic(latency);
+    try {
+      await expect(request.get(proxyUrl, { timeout: 500 })).rejects.toThrow(/timeout/i);
+    } finally {
+      await toxic.remove();
+    }
+  });
+
+  test('a cut connection makes the request fail', async ({ request }) => {
+    await proxy.setEnabled(false);
+    try {
+      await expect(request.get(proxyUrl, { timeout: 2_000 })).rejects.toThrow();
+    } finally {
+      await proxy.setEnabled(true);
+    }
+  });
+});
+{{/if}}

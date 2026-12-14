@@ -37,9 +37,12 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
-{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.toxiproxy)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
   Testcontainers supports. Without it those tests skip themselves.
+{{/if}}
+{{#if (or has.k6 has.zap)}}
+- **Docker**, for {{#if has.k6}}`{{@root.pm.run}} perf:k6`{{#if has.zap}} and {{/if}}{{/if}}{{#if has.zap}}`{{@root.pm.run}} security:zap`{{/if}} (the tools run in their Docker images).
 {{/if}}
 
 ### Installing Node.js
@@ -448,6 +451,75 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 - The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
   127.0.0.1, so the protocol specs need no network and run in parallel.
 {{/if}}
+{{/if}}
+
+{{/if}}
+{{#if has.nonfunctional}}
+## Non-functional checks
+
+{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}
+Each tool has its own script (see the scripts above); none of them is part of `test`, `test:smoke` or the per-change
+CI. {{#if project.includeExamples}}With `DEMO_SUT=true` (the default) a script starts the demo SUT when it is not already running and stops
+it afterwards; with `DEMO_SUT=false` it checks `BASE_URL`{{else}}A script checks `BASE_URL` of the environment{{/if}}. The reports go to `nonfunctional-reports/<tool>/`
+(git-ignored). A script exits with 1 when a threshold or a check fails.{{#if project.includeExamples}} The `@smoke` specs of `{{pathOf "tests/nonfunctional/"}}`
+check the configuration of each tool (scenarios, thresholds, commands) without running it.{{/if}}
+
+{{/if}}
+{{#if has.axePlaywright}}
+- **axe** (`{{pathOf "src/pages/a11y/AccessibilityChecker.ts"}}`): `scanAccessibility(page, testInfo, name)` scans a page for
+  the WCAG 2.x A and AA rules, attaches the violations to the report and returns the critical and serious ones.{{#if project.includeExamples}}
+  `{{pathOf "tests/web/accessibility.spec.ts"}}` checks the login page in `test:smoke`; the `@a11y` scans run through
+  `{{@root.pm.run}} test:a11y`.{{/if}}
+{{/if}}
+{{#if has.playwrightVisual}}
+- **Screenshot comparison** (Playwright's `toHaveScreenshot`, no extra package): {{#if project.includeExamples}}the `@visual` tests of
+  `{{pathOf "tests/web/visual.spec.ts"}}` compare{{else}}`@visual` tests compare{{/if}} pages with the baselines committed next to the spec
+  (`*-snapshots/`, one file per test, browser project and operating system). `{{@root.pm.run}} test:visual` runs them. A
+  missing baseline is written and the test fails, so the first run records them: check the images, run again and commit
+  them. After an intended change, `{{@root.pm.exec}} playwright test --grep @visual --update-snapshots=all` rewrites them. Fonts
+  render differently on Windows, macOS and Linux: record the CI baselines in the Playwright Docker image
+  (`mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble`), the same image the CI should run them in.
+{{/if}}
+{{#if has.k6}}
+- **k6** (`{{@root.pm.run}} perf:k6`, `{{pathOf "tests/nonfunctional/k6/"}}`): the scenario is TypeScript that k6 runs itself, typed by
+  `@types/k6`. The script runs k6 in its Docker image (`grafana/k6`, the version is pinned in `k6Command.ts`), so only
+  Docker is needed; `K6_BINARY=local` runs a k6 installed on the PATH instead (https://grafana.com/docs/k6/latest/set-up/install-k6/).
+  On Linux the container uses the host network; Docker Desktop reaches this machine as `host.docker.internal`.
+{{/if}}
+{{#if has.gatlingJs}}
+- **Gatling** (`{{@root.pm.run}} perf:gatling`, `{{pathOf "tests/nonfunctional/gatling/"}}`): the Gatling JS CLI bundles the
+  simulation and runs it on the Gatling bundle, which it downloads on the first run (about 400 MB, with its own
+  GraalVM, so no JDK is needed) into `~/.gatling`. The HTML report goes to `nonfunctional-reports/gatling/`.
+{{/if}}
+{{#if has.artillery}}
+- **Artillery** (`{{@root.pm.run}} perf:artillery`, `{{pathOf "tests/nonfunctional/artillery/"}}`): an HTTP scenario (`demo-sut.yml`) and
+  a browser scenario (`browser.yml`, Artillery's Playwright engine with the TypeScript flows of `flows.ts`) in the installed
+  browser of `PW_CHANNEL` (default: Edge on Windows, Chrome elsewhere); Artillery's own Chromium download is blocked.
+{{/if}}
+{{#if (or has.k6 has.gatlingJs has.artillery)}}
+  `PERF_USERS` (default 5) and `PERF_SECONDS` (default 5) set the load of the load tests; each fails when the error rate
+  or the 95th percentile response time exceeds the thresholds of its scenario.
+{{/if}}
+{{#if has.lighthouse}}
+- **Lighthouse** (`{{@root.pm.run}} lighthouse`, `{{pathOf "tests/nonfunctional/lighthouse/"}}`): Playwright starts the browser of
+  `PW_CHANNEL` (an installed Edge or Chrome; unset: Playwright's Chromium) with a debugging port and Lighthouse audits
+  the pages of `lighthouseConfig.ts`; the script fails when a category scores below its threshold there.
+{{/if}}
+{{#if has.zap}}
+- **OWASP ZAP** (`{{@root.pm.run}} security:zap`, `{{pathOf "tests/nonfunctional/zap/"}}`): the passive baseline scan of
+  `zaproxy/zap-stable` in Docker (about 1.5 GB on the first run). It lists the alerts and fails on a High one. For an
+  API, the image's `zap-api-scan.py` takes an OpenAPI definition instead
+  (https://www.zaproxy.org/docs/docker/api-scan/). Scan only applications you are allowed to test.
+{{/if}}
+{{#if has.dependencyAudit}}
+- **Dependency audit** (`{{@root.pm.run}} audit`: `{{@root.pm.audit}}`): fails on a known vulnerability of high or
+  critical severity in the installed packages. {{#if has.ci}}The CI also runs OSV-Scanner on `{{@root.pm.lockFile}}`.{{else}}OSV-Scanner
+  (https://google.github.io/osv-scanner/) checks the lock file against the OSV database in a CI.{{/if}}
+{{/if}}
+{{#if has.toxiproxy}}
+- **Toxiproxy** (`{{@root.pm.run}} test:docker`{{#if project.includeExamples}}, `{{pathOf "tests/nonfunctional/toxiproxy.spec.ts"}}`{{/if}}): Testcontainers starts
+  `ghcr.io/shopify/toxiproxy` and `toxiproxy-node-client` adds latency or cuts the connection between a client and its
+  server, to check timeouts and error handling. Without Docker the tests skip themselves.
 {{/if}}
 
 {{/if}}

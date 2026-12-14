@@ -1,0 +1,22 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { logIn } from './artillery/flows.ts';
+
+// Artillery runs the scenarios in `{{@root.pm.run}} perf:artillery`; the smoke test checks that they name the processor and the
+// function it exports, and that the HTTP scenario fails on errors and slow responses.
+test.describe('Artillery scenarios', () => {
+  test('the scenarios use the browser flow and set thresholds', { tag: '@smoke' }, () => {
+    const read = (file: string): string => readFileSync(join(import.meta.dirname, 'artillery', file), 'utf8');
+    expect(read('browser.yml')).toContain('processor: ./flows.ts');
+    expect(read('browser.yml')).toContain('testFunction: logIn');
+    expect(typeof logIn).toBe('function');
+    expect(read('demo-sut.yml')).toContain('http.response_time.p95: 2000');
+  });
+});
+{{/if}}

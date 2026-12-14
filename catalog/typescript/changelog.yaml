@@ -4,6 +4,62 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.9
+    date: 2026-12-14
+    source: plan 7f2
+    summary:
+      en: "Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen."
+      uk: "Нефункціональні перевірки: сканування доступності axe і порівняння знімків екрана Playwright як запуски за тегами; навантажувальні тести k6, Gatling JS та Artillery; аудити Lighthouse через встановлений браузер; базове сканування ZAP у Docker; аудит менеджера пакетів з OSV-Scanner у CI; внесення збоїв Toxiproxy з Testcontainers. Кожен інструмент запускається власним скриптом package.json, а з прикладами — демо-сценарієм проти демо-застосунку."
+    changes:
+      steps:
+        added: [ nonfunctional ]
+      options:
+        added:
+          - id: artillery
+            name: Artillery
+            step: nonfunctional
+            status: active
+            versions: [ 2.0.34 ]
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.1 ]
+          - id: dependency-audit
+            name: Dependency audit (package manager and OSV-Scanner)
+            step: nonfunctional
+            status: active
+            versions: [ 2.7.1 ]
+          - id: gatling-js
+            name: Gatling JS
+            step: nonfunctional
+            status: active
+            versions: [ 3.16.102 ]
+          - id: k6
+            name: Grafana k6
+            step: nonfunctional
+            status: active
+            versions: [ 2.4.0 ]
+          - id: lighthouse
+            name: Lighthouse
+            step: nonfunctional
+            status: active
+            versions: [ 13.8.0 ]
+          - id: playwright-visual
+            name: Playwright screenshot comparison
+            step: nonfunctional
+            status: active
+            versions: [ 1.65.2 ]
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            step: nonfunctional
+            status: active
+            versions: [ 2.13.0 ]
+          - id: zap
+            name: ZAP (dynamic security scan)
+            step: nonfunctional
+            status: active
+            versions: [ 2.17.1 ]
   - catalogVersion: 2026.12.8
     date: 2026-12-14
     source: plan 7d2

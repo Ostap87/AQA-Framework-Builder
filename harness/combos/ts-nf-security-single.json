@@ -1,0 +1,70 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF Security Single",
+    "artifactId": "ts-nf-security-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfsecuritysingle",
+    "version": "0.1.0",
+    "description": "ZAP, the dependency audit and Toxiproxy with PostgreSQL and Testcontainers on Yarn and Node.js 26, with ESLint, Prettier and Bitbucket Pipelines",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "zap",
+      "dependency-audit",
+      "toxiproxy"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "bitbucket"
+    ],
+    "ci": [
+      "bitbucket-pipelines"
+    ],
+    "learning": [],
+    "buildtool": [
+      "yarn"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": false,
+    "docker": true
+  }
+}

@@ -1,0 +1,40 @@
+import { dockerTarget, dockerVolume } from '../support/tools.ts';
+
+/** The pinned k6 image: k6 is a binary, not an npm package. */
+export const K6_IMAGE = 'grafana/k6:{{#each options}}{{#if (eq id "k6")}}{{version}}{{/if}}{{/each}}';
+export const K6_SCRIPT = 'demoSut.k6.ts';
+
+export interface K6Run {
+  /** The application under test, as this machine reaches it. */
+  baseUrl: string;
+  /** The folder of the scenario and the folder the summary goes to, on this machine. */
+  scriptDir: string;
+  reportDir: string;
+  users: string;
+  seconds: string;
+}
+
+/** The docker arguments that run the scenario, reaching `baseUrl` of this machine (see dockerTarget). */
+export function k6DockerCommand(run: K6Run, platform: string = process.platform): string[] {
+  const target = dockerTarget(run.baseUrl, platform);
+  return [
+    'run',
+    '--rm',
+    ...target.args,
+    '-v',
+    dockerVolume(run.scriptDir, '/scripts', 'ro'),
+    '-v',
+    dockerVolume(run.reportDir, '/reports', 'rw'),
+    '-e',
+    `BASE_URL=${target.url}`,
+    '-e',
+    `PERF_USERS=${run.users}`,
+    '-e',
+    `PERF_SECONDS=${run.seconds}`,
+    K6_IMAGE,
+    'run',
+    '--summary-export',
+    '/reports/summary.json',
+    `/scripts/${K6_SCRIPT}`,
+  ];
+}

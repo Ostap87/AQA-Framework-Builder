@@ -1,0 +1,77 @@
+id: artillery
+step: nonfunctional
+group: perf
+name: Artillery
+summary:
+  en: >-
+    Load testing with Artillery 2.0.34: a YAML scenario of the demo SUT pages and API with thresholds on errors and the
+    95th percentile, and a browser scenario on Artillery's Playwright engine whose steps are a TypeScript function; both
+    run by perf:artillery.
+  uk: >-
+    Навантажувальне тестування з Artillery 2.0.34: YAML-сценарій сторінок і API демо-SUT з порогами помилок і 95-го
+    перцентиля та браузерний сценарій на рушії Playwright від Artillery, кроки якого — функція на TypeScript; обидва
+    запускає perf:artillery.
+details:
+  en: >-
+    Why chosen: Artillery describes load in YAML, runs HTTP and real-browser scenarios from one tool and reports Web
+    Vitals of the browser pages; the browser steps reuse the Playwright API the tests already use. What is generated:
+    tests/nonfunctional/artillery/demo-sut.yml (2 arrivals per second for 5 seconds; ensure: a 95th percentile under 2 s
+    and under 1 % errors), browser.yml with flows.ts (logs in through the login page), artillery/run.ts (starts the demo
+    SUT when it is on, runs both scenarios with the base URL and the browser channel) and a smoke test of the scenario
+    files. Artillery brings its own Playwright 1.62.1, which runs the installed Edge or Chrome (PW_CHANNEL; msedge on
+    Windows, chrome elsewhere by default), so no browser is downloaded: the install scripts of its Chromium download and
+    of a native StatsD socket are blocked. Licence: MPL-2.0. Artillery Cloud (paid) is not used. When not: the load
+    must come from many machines (Artillery on AWS or Azure, billed by the cloud), or the team prefers k6 or Gatling.
+  uk: >-
+    Чому обирають: Artillery описує навантаження в YAML, запускає HTTP- і справжні браузерні сценарії одним
+    інструментом і звітує Web Vitals браузерних сторінок; браузерні кроки використовують той самий API Playwright, що й
+    тести. Що генерується: tests/nonfunctional/artillery/demo-sut.yml (2 прибуття за секунду протягом 5 секунд; ensure:
+    95-й перцентиль менше 2 с і менше 1 % помилок), browser.yml із flows.ts (вхід через сторінку входу),
+    artillery/run.ts (запускає демо-SUT, коли його ввімкнено, обидва сценарії з базовою адресою й каналом браузера) і
+    smoke-тест файлів сценаріїв. Artillery має власний Playwright 1.62.1, що запускає встановлений Edge чи Chrome
+    (PW_CHANNEL; типово msedge у Windows і chrome в інших ОС), тож браузер не завантажується: install-скрипти
+    завантаження його Chromium і нативного сокета StatsD заблоковано. Ліцензія: MPL-2.0. Artillery Cloud (платний) не
+    використовується. Коли не підходить: навантаження має йти з багатьох машин (Artillery на AWS чи Azure, оплата
+    хмари) або команда віддає перевагу k6 чи Gatling.
+status: active
+pricing:
+  model: free
+  note:
+    en: Artillery is free; Artillery Cloud (dashboards) is a paid service the generated project does not use.
+    uk: Artillery безкоштовний; Artillery Cloud (дашборди) — платний сервіс, який згенерований проєкт не використовує.
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Artillery 2.0.34 asks for Node.js 22.18 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail to load the TypeScript flows; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Artillery 2.0.34 потребує Node.js 22.18 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може не завантажити кроки на TypeScript; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.0.34
+    artifacts: []
+    packages:
+      - name: artillery
+        version: 2.0.34
+        dev: true
+    # Artillery's Playwright engine would download its own Chromium (the installed Edge or Chrome is used), hot-shots
+    # would build an optional native socket, fsevents is macOS-only and optional.
+    blockedScripts: ["@playwright/browser-chromium", fsevents, unix-dgram]
+    scripts:
+      "perf:artillery": node {{path:tests/nonfunctional/artillery/run.ts}}
+templates: [nf-support, nf-artillery]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/artillery
+  - https://www.artillery.io/docs/reference/engines/playwright
+  - https://www.artillery.io/docs/reference/test-script
+  - https://github.com/artilleryio/artillery/blob/main/LICENSE.txt
+docsUrl: https://www.artillery.io/docs
+githubRepo: artilleryio/artillery

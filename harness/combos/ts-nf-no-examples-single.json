@@ -1,0 +1,74 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF No Examples Single",
+    "artifactId": "ts-nf-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfnoexamplessingle",
+    "version": "0.1.0",
+    "description": "Every non-functional option without examples on npm and Node.js 24, with the CI systems of GitHub: only the tools, launchers and scripts, no specs",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "playwright-visual",
+      "k6",
+      "gatling-js",
+      "artillery",
+      "lighthouse",
+      "zap",
+      "dependency-audit",
+      "toxiproxy"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions",
+      "jenkins",
+      "azure-pipelines",
+      "circleci",
+      "teamcity"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": false,
+    "docker": true
+  }
+}

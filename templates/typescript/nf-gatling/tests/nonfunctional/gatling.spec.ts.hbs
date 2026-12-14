@@ -1,0 +1,22 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import ts from 'typescript';
+
+// The simulation runs on Gatling's JVM in `{{@root.pm.run}} perf:gatling`; the smoke test checks that it compiles and asserts on the
+// results.
+test.describe('Gatling simulation', () => {
+  test('compiles and asserts on failed requests and the 95th percentile', { tag: '@smoke' }, () => {
+    const source = readFileSync(join(import.meta.dirname, 'gatling', 'demoSut.gatling.ts'), 'utf8');
+    const compiled = ts.transpileModule(source, { reportDiagnostics: true });
+    expect(compiled.diagnostics ?? []).toEqual([]);
+    expect(source).toContain('failedRequests()');
+    expect(source).toContain('percentile(95)');
+  });
+});
+{{/if}}

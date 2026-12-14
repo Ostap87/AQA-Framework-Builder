@@ -12,6 +12,23 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.9 - 2026-12-14
+
+Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
+
+### Added
+
+- Wizard step `nonfunctional`.
+- **Artillery** (`artillery`), step `nonfunctional`: 2.0.34.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.1.
+- **Dependency audit (package manager and OSV-Scanner)** (`dependency-audit`), step `nonfunctional`: 2.7.1.
+- **Gatling JS** (`gatling-js`), step `nonfunctional`: 3.16.102.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Lighthouse** (`lighthouse`), step `nonfunctional`: 13.8.0.
+- **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
+- **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
 ## 2026.12.8 - 2026-12-14
 
 Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container. _(plan 7d2)_

@@ -1,0 +1,18 @@
+// The steps of the browser scenario (browser.yml): Artillery calls the function with a Playwright page whose baseURL is
+// the target. Artillery bundles this file itself, with its own Playwright: import only types from @playwright/test.
+import type { Page } from '@playwright/test';
+{{#if project.includeExamples}}
+
+export async function logIn(page: Page): Promise<void> {
+  await page.goto('/login.html');
+  await page.getByLabel('Username').fill('demo-user');
+  await page.getByLabel('Password').fill('demo-password');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await page.getByText('Welcome, demo-user!').waitFor();
+}
+{{else}}
+
+export async function openHome(page: Page): Promise<void> {
+  await page.goto('/');
+}
+{{/if}}

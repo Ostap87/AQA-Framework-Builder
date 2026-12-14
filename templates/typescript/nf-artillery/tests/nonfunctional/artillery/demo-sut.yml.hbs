@@ -1,0 +1,27 @@
+# An Artillery load scenario over HTTP: `{{@root.pm.run}} perf:artillery` (run.ts) sets BASE_URL.
+config:
+  target: '\{{ $env.BASE_URL }}'
+  phases:
+    - duration: 5
+      arrivalRate: 2
+  # The run fails when the 95th percentile exceeds 2 s or more than 1 % of the requests fail.
+  ensure:
+    thresholds:
+      - http.response_time.p95: 2000
+    maxErrorRate: 1
+scenarios:
+  - name: Pages
+    flow:
+      - get:
+          url: /
+{{#if project.includeExamples}}
+      - get:
+          url: /login.html
+      - post:
+          url: /api/login
+          json:
+            username: demo-user
+            password: demo-password
+          expect:
+            - statusCode: 200
+{{/if}}

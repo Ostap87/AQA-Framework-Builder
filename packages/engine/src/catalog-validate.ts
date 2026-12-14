@@ -410,15 +410,16 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
-  // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c); the generator replaces it.
+  // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c) and a command of the package
+  // manager only as {{pm:audit}} (plan 7f2); the generator replaces both.
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
       for (const [name, command] of Object.entries(variant.scripts ?? {})) {
         for (const match of command.matchAll(/\{\{.*?\}\}/g)) {
-          if (/^\{\{path:[^{}]+\}\}$/.test(match[0])) continue;
+          if (/^\{\{path:[^{}]+\}\}$/.test(match[0]) || match[0] === '{{pm:audit}}') continue;
           issues.push({
             optionId: option.id,
-            message: `npm script ${name} has an unknown placeholder ${match[0]}; only {{path:<file of the single-module layout>}} is replaced`,
+            message: `npm script ${name} has an unknown placeholder ${match[0]}; only {{path:<file of the single-module layout>}} and {{pm:audit}} are replaced`,
             ...at('option', option.id, jsonPointer('versions', vi, 'scripts', name)),
           });
         }
