@@ -47,5 +47,5 @@ only by the catalog stamp.
 - [x] Combos `ts-patterns-single` and `ts-pnpm-patterns-multi`; generated projects: install, typecheck, lint,
       `format:check`, `test`, `test:smoke`.
 - [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
-- [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
+- [x] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
 - [x] Expert subagent review; findings fixed.
