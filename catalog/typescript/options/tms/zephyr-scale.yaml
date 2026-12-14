@@ -1,0 +1,51 @@
+id: zephyr-scale
+step: tms
+name: Zephyr Scale
+summary:
+  en: >-
+    Sends the JUnit XML report of every run to Zephyr Scale Cloud through its REST API. A test is linked to a Zephyr
+    test case by the case key at the start of its title (for example PROJ_T12_user can log in); the project gets no
+    extra dependency, and with GitHub Actions the workflow sends the report once the ZEPHYR_TOKEN secret exists.
+  uk: >-
+    Надсилає звіт JUnit XML кожного запуску в Zephyr Scale Cloud через його REST API. Тест пов'язується з тест-кейсом
+    Zephyr ключем кейсу на початку назви (наприклад, PROJ_T12_user can log in); проєкт не отримує додаткових
+    залежностей, а з GitHub Actions workflow надсилає звіт, щойно з'явиться секрет ZEPHYR_TOKEN.
+details:
+  en: >-
+    Why chosen: Zephyr Scale is a widely used test management app of Jira, and its automation API takes a zip of
+    JUnit XML files (POST /v2/automations/executions/junit with a Bearer API access token), which Playwright's JUnit
+    reporter already writes to test-results/junit.xml. As in the Java catalog, a result is linked to a test case by
+    the case key at the start of the test name, and autoCreateTestCases=true turns the other tests into new cases.
+    Pricing: Zephyr is a paid Jira app, priced by the number of Jira users. When not: your team does not use Jira, or
+    uses Zephyr Squad (another product and API).
+  uk: >-
+    Чому обирають: Zephyr Scale — поширений застосунок керування тестами в Jira, а його API автоматизації приймає
+    zip-архів файлів JUnit XML (POST /v2/automations/executions/junit з Bearer-токеном доступу до API), який
+    JUnit-репортер Playwright уже пише в test-results/junit.xml. Як і в каталозі Java, результат пов'язується з
+    тест-кейсом ключем кейсу на початку назви тесту, а autoCreateTestCases=true робить інші тести новими кейсами.
+    Ціна: Zephyr — платний застосунок Jira, ціна залежить від кількості користувачів Jira. Коли не підходить: команда
+    не працює з Jira або використовує Zephyr Squad (інший продукт і API).
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid Jira app, priced by the number of Jira users; the generated upload step is part of your project.
+    uk: Платний застосунок Jira, ціна залежить від кількості користувачів Jira; згенерований крок завантаження належить вашому проєкту.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted SmartBear service; the project only calls its REST API.
+    uk: Хмарний сервіс SmartBear; проєкт лише викликає його REST API.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# No template folder of its own: the upload step is in the GitHub Actions workflow (has.zephyrScale) and the README.
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://support.smartbear.com/zephyr-scale-cloud/api-docs/
+  - https://support.smartbear.com/zephyr-scale-cloud/docs/en/test-automation/test-automation-with-junit.html
+  - https://playwright.dev/docs/test-reporters#junit-reporter
+docsUrl: https://support.smartbear.com/zephyr-scale-cloud/api-docs/

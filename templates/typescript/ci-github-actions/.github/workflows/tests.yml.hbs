@@ -39,6 +39,18 @@ jobs:
       # Only whether the secret exists; the token itself reaches the test step alone.
       HAS_ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN != '' }}
 {{/if}}
+{{#if (or has.xray has.zephyrScale has.testrail)}}
+      # Only whether the secrets of the test management tools exist; each secret reaches its own upload step alone.
+{{/if}}
+{{#if has.xray}}
+      HAS_XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID != '' }}
+{{/if}}
+{{#if has.zephyrScale}}
+      HAS_ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN != '' }}
+{{/if}}
+{{#if has.testrail}}
+      HAS_TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY != '' }}
+{{/if}}
     steps:
       - uses: actions/checkout@v7
 
@@ -89,11 +101,11 @@ jobs:
           echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
 
 {{/if}}
-{{#if (or has.reportportal has.qase has.allureTestops)}}
+{{#if (or has.reportportal has.qase has.allureTestops has.azureTestPlans)}}
       # The secrets of the reporting services reach only this step, not the install, lint or format steps.
 {{/if}}
       - name: Run the $\{{ env.SUITE }} suite
-{{#if (or has.reportportal has.qase has.allureTestops)}}
+{{#if (or has.reportportal has.qase has.allureTestops has.azureTestPlans)}}
         env:
 {{#if has.reportportal}}
           # ReportPortal stays off until the RP_API_KEY secret exists (Settings > Secrets and variables > Actions); the
@@ -118,6 +130,14 @@ jobs:
           ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
           ALLURE_RESULTS: allure-results
 {{/if}}
+{{#if has.azureTestPlans}}
+          # Azure Test Plans receives the results only when the repository variable AZURE_TEST_PLAN_ID is set; the
+          # AZURE_DEVOPS_TOKEN secret is a personal access token with the Test Management (read and write) scope.
+          AZURE_DEVOPS_ORG_URL: $\{{ vars.AZURE_DEVOPS_ORG_URL }}
+          AZURE_DEVOPS_PROJECT: $\{{ vars.AZURE_DEVOPS_PROJECT }}
+          AZURE_TEST_PLAN_ID: $\{{ vars.AZURE_TEST_PLAN_ID }}
+          AZURE_DEVOPS_TOKEN: $\{{ secrets.AZURE_DEVOPS_TOKEN }}
+{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
         # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams allure-results to Allure TestOps.
@@ -126,6 +146,62 @@ jobs:
           if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi
 {{else}}
         run: if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{/if}}
+{{#if has.xray}}
+
+      # Imports test-results/junit.xml into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a
+      # repository variable); the test_key and requirements annotations link the results to Xray tests and stories.
+      - name: Import the results into Xray
+        if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''
+        env:
+          XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
+          XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
+        run: |
+          token=$(jq -n --arg id "$XRAY_CLIENT_ID" --arg secret "$XRAY_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate | tr -d '"')
+          echo "::add-mask::$token"
+          curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
+            "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+          echo
+{{/if}}
+{{#if has.zephyrScale}}
+
+      # Zephyr Scale Cloud links a result to a test case by the case key at the start of the test name (PROJ_T12_...)
+      # and creates the missing cases; ZEPHYR_PROJECT_KEY is a repository variable.
+      - name: Send the results to Zephyr Scale
+        if: always() && env.HAS_ZEPHYR_TOKEN == 'true' && hashFiles('test-results/junit.xml') != ''
+        env:
+          ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
+          ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
+        run: |
+          zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/junit.xml
+          curl --fail-with-body -sS -H "Authorization: Bearer $ZEPHYR_TOKEN" \
+            -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
+            "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
+{{/if}}
+{{#if has.testrail}}
+
+      - uses: actions/setup-python@v7
+        if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
+        with:
+          python-version: '3.13'
+
+      # trcli adds a test run with test-results/junit.xml; a result is matched to a case by the test_id annotation (a
+      # property of the test case in the report). TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are repository
+      # variables.
+      - name: Send the results to TestRail
+        if: always() && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('test-results/junit.xml') != ''
+        env:
+          TESTRAIL_URL: $\{{ vars.TESTRAIL_URL }}
+          TESTRAIL_USER: $\{{ vars.TESTRAIL_USER }}
+          TESTRAIL_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+          TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+        run: |
+          pip install trcli==1.16.1
+          trcli -y -h "$TESTRAIL_URL" --project "$TESTRAIL_PROJECT" -u "$TESTRAIL_USER" -k "$TESTRAIL_API_KEY" \
+            parse_junit -f test-results/junit.xml --case-matcher property \
+            --title "{{project.name}} $\{{ env.SUITE }} run $\{{ github.run_number }}"
 {{/if}}
 
       - name: Upload the reports

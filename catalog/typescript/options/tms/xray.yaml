@@ -1,0 +1,56 @@
+id: xray
+step: tms
+name: Xray
+summary:
+  en: >-
+    Imports the JUnit XML report of every run into Xray Cloud. Playwright's own JUnit reporter writes the annotations
+    of a test as properties, so the annotation test_key links a test to its Xray test issue; the project gets no extra
+    dependency, and with GitHub Actions the workflow imports the report once the XRAY_CLIENT_ID secret exists.
+  uk: >-
+    Імпортує звіт JUnit XML кожного запуску в Xray Cloud. Вбудований JUnit-репортер Playwright записує анотації тесту
+    як властивості, тож анотація test_key пов'язує тест із його задачею-тестом у Xray; проєкт не отримує додаткових
+    залежностей, а з GitHub Actions workflow імпортує звіт, щойно з'явиться секрет XRAY_CLIENT_ID.
+details:
+  en: >-
+    Why chosen: Xray is the most used test management app of Jira. Its JUnit import reads the properties test_key
+    (the Xray test), requirements (the stories the test covers), test_summary and test_description of a test case,
+    and Playwright's JUnit reporter writes every annotation of a test as such a property, so a test is linked with
+    { type: 'test_key', description: 'PROJ-1' } and no Xray library is needed. The report is
+    test-results/junit.xml; the README shows the two Xray Cloud REST API calls (authenticate with a client id and
+    secret, then POST the report to import/execution/junit), and the GitHub Actions workflow runs them after the tests
+    with the secrets in that step only. Pricing: Xray is a paid Jira app, priced by the number of Jira users. When
+    not: your team does not use Jira, or uses Xray Server/Data Center (other endpoints).
+  uk: >-
+    Чому обирають: Xray — найпоширеніший застосунок керування тестами в Jira. Його імпорт JUnit читає властивості
+    test_key (тест Xray), requirements (історії, які покриває тест), test_summary і test_description тест-кейсу, а
+    JUnit-репортер Playwright записує кожну анотацію тесту як таку властивість, тож тест пов'язується анотацією
+    { type: 'test_key', description: 'PROJ-1' } і бібліотека Xray не потрібна. Звіт — test-results/junit.xml;
+    README показує два виклики REST API Xray Cloud (автентифікація через client id і secret, потім POST звіту на
+    import/execution/junit), а workflow GitHub Actions виконує їх після тестів, і секрети доступні лише цьому кроку.
+    Ціна: Xray — платний застосунок Jira, ціна залежить від кількості користувачів Jira. Коли не підходить: команда
+    не працює з Jira або використовує Xray Server/Data Center (інші адреси API).
+status: active
+pricing:
+  model: paid
+  note:
+    en: Xray is a paid Jira app, priced by the number of Jira users; the project only calls its REST API.
+    uk: Xray — платний застосунок Jira, ціна залежить від кількості користувачів Jira; проєкт лише викликає його REST API.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Xray Cloud by Idera; the JUnit report comes from Playwright (Apache-2.0).
+    uk: Хмарний Xray Cloud від Idera; звіт JUnit пише Playwright (Apache-2.0).
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [tms-xray]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://docs.getxray.app/display/XRAYCLOUD/Testing+web+applications+using+Playwright
+  - https://docs.getxray.app/display/XRAYCLOUD/Import+Execution+Results+-+REST+v2
+  - https://playwright.dev/docs/test-reporters#junit-reporter
+  - https://www.getxray.app/pricing
+docsUrl: https://docs.getxray.app/display/XRAYCLOUD/Testing+web+applications+using+Playwright

@@ -1,0 +1,67 @@
+id: azure-test-plans
+step: tms
+name: Azure Test Plans
+summary:
+  en: >-
+    The Azure DevOps reporter for Playwright (@alex_neo/playwright-azure-reporter 1.23.0) publishes the result of
+    every test linked to a test case to the test points of an Azure Test Plans plan. It is added only when
+    AZURE_TEST_PLAN_ID is set, so by default every test runs without Azure DevOps; Azure Pipelines passes the job
+    access token, any other CI a personal access token.
+  uk: >-
+    Репортер Azure DevOps для Playwright (@alex_neo/playwright-azure-reporter 1.23.0) публікує результат кожного
+    тесту, пов'язаного з тест-кейсом, у тестові точки плану Azure Test Plans. Він додається лише за заданого
+    AZURE_TEST_PLAN_ID, тож за замовчуванням тести працюють без Azure DevOps; Azure Pipelines передає токен доступу
+    задачі, будь-який інший CI — персональний токен доступу.
+details:
+  en: >-
+    Why chosen: Azure Test Plans is the test management of Azure DevOps. The AzureTestPlan task that the Java catalog
+    uses runs only Maven, Gradle, Python and Jest tests, not Playwright, so the TypeScript project uses
+    @alex_neo/playwright-azure-reporter 1.23.0 (ISC, about 100 thousand downloads a week): it creates a test run in
+    the plan and sets the outcome of the test points of every test linked with the annotation
+    { type: 'TestCase', description: '<test case id>' }. Its settings come from src/config/env.ts
+    (AZURE_DEVOPS_ORG_URL, AZURE_DEVOPS_PROJECT, AZURE_TEST_PLAN_ID, AZURE_DEVOPS_TOKEN and AZURE_DEVOPS_AUTH_TYPE);
+    with Azure Pipelines the pipeline passes $(System.AccessToken), elsewhere a personal access token with the Test
+    Management scope. Pricing: the reporter is free; managing test plans needs Basic + Test Plans (about $52 per user
+    a month) or a Visual Studio Enterprise or Test Professional subscription. When not: your team does not use Azure
+    DevOps.
+  uk: >-
+    Чому обирають: Azure Test Plans — керування тестами в Azure DevOps. Задача AzureTestPlan, яку використовує
+    каталог Java, запускає лише тести Maven, Gradle, Python і Jest, але не Playwright, тож проєкт TypeScript
+    використовує @alex_neo/playwright-azure-reporter 1.23.0 (ISC, близько 100 тисяч завантажень на тиждень): він
+    створює тестовий прогін у плані й задає результат тестових точок кожного тесту, пов'язаного анотацією
+    { type: 'TestCase', description: '<id тест-кейсу>' }. Його налаштування беруться з src/config/env.ts
+    (AZURE_DEVOPS_ORG_URL, AZURE_DEVOPS_PROJECT, AZURE_TEST_PLAN_ID, AZURE_DEVOPS_TOKEN і AZURE_DEVOPS_AUTH_TYPE);
+    з Azure Pipelines конвеєр передає $(System.AccessToken), з інших CI — персональний токен доступу з правом Test
+    Management. Ціна: репортер безкоштовний; для керування тест-планами потрібна ліцензія Basic + Test Plans (близько
+    $52 за користувача на місяць) або передплата Visual Studio Enterprise чи Test Professional. Коли не підходить:
+    команда не працює з Azure DevOps.
+status: active
+pricing:
+  model: paid
+  note:
+    en: The reporter is free (ISC); managing test plans needs Basic + Test Plans (about $52 per user a month) or a Visual Studio Enterprise or Test Professional subscription.
+    uk: Репортер безкоштовний (ISC); для керування тест-планами потрібна ліцензія Basic + Test Plans (близько $52 за користувача на місяць) або передплата Visual Studio Enterprise чи Test Professional.
+license:
+  spdx: ISC
+  note:
+    en: Licence of the reporter library; Azure Test Plans itself is a hosted Microsoft service.
+    uk: Ліцензія бібліотеки-репортера; сам Azure Test Plans — хмарний сервіс Microsoft.
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.23.0
+    artifacts: []
+    packages:
+      - name: "@alex_neo/playwright-azure-reporter"
+        version: 1.23.0
+        dev: true
+templates: [tms-azure-test-plans]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@alex_neo/playwright-azure-reporter
+  - https://github.com/alexneo2003/playwright-azure-reporter
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-test-plan-v0
+  - https://azure.microsoft.com/en-us/pricing/details/devops/azure-devops-services/
+docsUrl: https://github.com/alexneo2003/playwright-azure-reporter
+githubRepo: alexneo2003/playwright-azure-reporter

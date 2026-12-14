@@ -29,6 +29,8 @@ const WITHOUT_PACKAGES = new Set([
   'data-json',
   // allurectl in the CI streams allure-results/ to Allure TestOps; nothing is installed in the project (plan 7e3).
   'allure-testops',
+  // Playwright's JUnit reporter writes the report; the CI step sends it with curl or trcli (plan 7e4).
+  'xray', 'zephyr-scale', 'testrail',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

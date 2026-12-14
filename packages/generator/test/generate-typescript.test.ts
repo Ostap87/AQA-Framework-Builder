@@ -1024,6 +1024,131 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
   });
 });
 
+describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const junit = "['junit', { outputFile: 'test-results/junit.xml' }],";
+  /** The text of the workflow step named `name`, up to the next step. */
+  const step = (workflow: string, name: string): string => {
+    const start = workflow.indexOf(`      - name: ${name}`);
+    expect(start, name).toBeGreaterThan(0);
+    const next = workflow.indexOf('\n      - ', start + 1);
+    return workflow.slice(start, next === -1 ? undefined : next);
+  };
+  /** Every `${{ secrets.X }}` of the workflow is in the env of the step `name`, and nowhere else. */
+  const secretsOnlyIn = (workflow: string, name: string, secrets: string[]) => {
+    const env = step(workflow, name);
+    for (const secret of secrets) expect(env).toContain(`          ${secret}: \${{ secrets.${secret} }}`);
+    expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(secrets.length);
+  };
+
+  it('Xray, Zephyr Scale and TestRail add no package; their JUnit report is written even without a CI', () => {
+    const base = pkg(withChoices({}))['devDependencies'];
+    for (const id of ['xray', 'zephyr-scale', 'testrail']) {
+      expect(pkg(withChoices({ tms: [id] }))['devDependencies'], id).toEqual(base);
+      expect(text(tree({ tms: [id], ci: [] }), 'playwright.config.ts'), id).toContain(junit);
+    }
+    expect(text(tree({ ci: [] }), 'playwright.config.ts')).not.toContain("'junit'");
+    expect(text(tree({}), 'playwright.config.ts')).toContain(junit);
+  });
+
+  it('Xray: an example test with test_key and requirements; the workflow imports the report after the tests', () => {
+    const files = tree({ tms: ['xray'] });
+    const example = text(files, 'tests/tms/xray.spec.ts');
+    expect(example).toContain("{ type: 'test_key', description: 'DEMO-1' }");
+    expect(example).toContain("{ type: 'requirements', description: 'DEMO-2' }");
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
+    const upload = step(workflow, 'Import the results into Xray');
+    expect(upload).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
+    expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
+    expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
+    secretsOnlyIn(workflow, 'Import the results into Xray', ['XRAY_CLIENT_ID', 'XRAY_CLIENT_SECRET']);
+    const readme = text(files, 'README.md');
+    expect(readme).toContain('## Test management');
+    expect(readme).toContain('tests/tms/xray.spec.ts');
+    const noExamples = tree({ tms: ['xray'] }, { includeExamples: false });
+    expect(noExamples.has('tests/tms/xray.spec.ts')).toBe(false);
+    expect(text(noExamples, 'README.md')).not.toContain('tests/tms/xray.spec.ts');
+  });
+
+  it('Zephyr Scale: no files of its own; the workflow sends the zipped report with autoCreateTestCases', () => {
+    const files = tree({ tms: ['zephyr-scale'] });
+    expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_ZEPHYR_TOKEN: ${{ secrets.ZEPHYR_TOKEN != '' }}");
+    const upload = step(workflow, 'Send the results to Zephyr Scale');
+    expect(upload).toContain('zip -j');
+    expect(upload).toContain('/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true');
+    secretsOnlyIn(workflow, 'Send the results to Zephyr Scale', ['ZEPHYR_TOKEN']);
+    expect(text(files, 'README.md')).toContain('PROJ_T12_');
+  });
+
+  it('TestRail: an example test with test_id; trcli 1.16.1 matches the case by that property', () => {
+    const files = tree({ tms: ['testrail'] });
+    expect(text(files, 'tests/tms/testrail.spec.ts')).toContain("annotation: { type: 'test_id', description: 'C1' }");
+    const workflow = text(files, '.github/workflows/tests.yml');
+    expect(workflow).toContain("HAS_TESTRAIL_API_KEY: ${{ secrets.TESTRAIL_API_KEY != '' }}");
+    expect(workflow).toContain('uses: actions/setup-python@v7');
+    const upload = step(workflow, 'Send the results to TestRail');
+    expect(upload).toContain('pip install trcli==1.16.1');
+    expect(upload).toContain('parse_junit -f test-results/junit.xml --case-matcher property');
+    secretsOnlyIn(workflow, 'Send the results to TestRail', ['TESTRAIL_API_KEY']);
+    expect(text(files, 'README.md')).toContain('--case-matcher property');
+  });
+
+  it('Azure Test Plans: a dev dependency, a reporter only with AZURE_TEST_PLAN_ID, the settings in env.ts', () => {
+    expect(pkg(withChoices({ tms: ['azure-test-plans'] }))['devDependencies']).toHaveProperty(
+      '@alex_neo/playwright-azure-reporter',
+      '1.23.0',
+    );
+    const files = tree({ tms: ['azure-test-plans'] });
+    const config = text(files, 'playwright.config.ts');
+    expect(config).toContain("import { azureTestPlansReporter } from './src/reporting/azureTestPlans.ts';");
+    expect(config).toContain('...azureTestPlansReporter(env.azureTestPlans, env.name),');
+    const reporter = text(files, 'src/reporting/azureTestPlans.ts');
+    expect(reporter).toContain("if (settings.planId === '') return [];");
+    expect(reporter).toContain("testCaseIdZone: 'annotation',");
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', ''),");
+    expect(env).toContain("token: process.env['AZURE_DEVOPS_TOKEN']?.trim() || '',");
+    expect(text(files, '.env.example')).toContain('AZURE_TEST_PLAN_ID=');
+    expect(text(files, 'tests/tms/azureTestPlans.spec.ts')).toContain("annotation: { type: 'TestCase', description: '1' }");
+    secretsOnlyIn(text(files, '.github/workflows/tests.yml'), 'Run the ${{ env.SUITE }} suite', ['AZURE_DEVOPS_TOKEN']);
+    expect(text(files, 'README.md')).toContain('AZURE_TEST_PLAN_ID');
+    expect(tree({ tms: ['azure-test-plans'] }, { includeExamples: false }).has('tests/tms/azureTestPlans.spec.ts')).toBe(false);
+  });
+
+  it('Azure Pipelines passes the job access token and the test plan of the run to the reporter', () => {
+    const pipeline = text(tree({ tms: ['azure-test-plans'], ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
+    expect(pipeline).toContain('  - name: testPlan');
+    expect(pipeline).toContain('AZURE_DEVOPS_TOKEN: $(System.AccessToken)');
+    expect(pipeline).toContain('AZURE_DEVOPS_AUTH_TYPE: accessToken');
+    expect(pipeline).toContain("${{ if ne(parameters.testPlan, 'none') }}:");
+    expect(text(tree({ ci: ['azure-pipelines'] }), 'azure-pipelines.yml')).not.toMatch(/AZURE_DEVOPS|testPlan/);
+  });
+
+  it('envalid and convict know the Azure DevOps settings; the token stays in the environment', () => {
+    const envalid = text(tree({ config: ['envalid'], tms: ['azure-test-plans'] }), 'src/config/env.ts');
+    expect(envalid).toContain("AZURE_DEVOPS_ORG_URL: url({ default: undefined, desc: 'URL of the Azure DevOps organization' }),");
+    expect(envalid).toContain("choices: ['pat', 'accessToken'],");
+    expect(text(tree({ config: ['envalid'] }), 'src/config/env.ts')).not.toContain('AZURE_');
+    const convict = text(tree({ config: ['convict'], tms: ['azure-test-plans'] }), 'src/config/env.ts');
+    expect(convict).toContain("azureTestPlanId: setting('Azure Test Plans plan that receives the results (AZURE_TEST_PLAN_ID).'),");
+    expect(convict).not.toMatch(/azureDevopsToken/);
+  });
+
+  it('README has no triple blank lines with each of them and a CI other than GitHub Actions', () => {
+    for (const id of ['xray', 'zephyr-scale', 'testrail', 'azure-test-plans']) {
+      const readme = text(tree({ tms: [id], ci: ['jenkins'] }), 'README.md');
+      expect(readme, id).toContain('## Test management');
+      expect(readme, id).not.toMatch(/\n\n\n/);
+      expect(text(tree({ tms: [id], ci: ['jenkins'] }), 'playwright.config.ts'), id).toContain(junit);
+    }
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

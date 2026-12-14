@@ -1,0 +1,10 @@
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+
+// A test linked to a TestRail case: Playwright's JUnit reporter writes every annotation of a test as a <property> of
+// its test case in test-results/junit.xml, and trcli parse_junit --case-matcher property reads the case id from
+// test_id (replace C1 with your case). Without trcli the annotation does nothing.
+test('is linked to its TestRail case', { tag: '@smoke', annotation: { type: 'test_id', description: 'C1' } }, () => {
+  expect(test.info().annotations.map(({ type, description }) => `${type}=${description}`)).toEqual(['test_id=C1']);
+});
+{{/if}}

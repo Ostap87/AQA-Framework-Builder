@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase has.azureTestPlans)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -221,6 +221,9 @@ Added by the chosen options (see "Framework modules"):
 {{#if project.includeExamples}}
 - `{{pathOf "tests/tms/qase.spec.ts"}}`: a test linked to a Qase case
 {{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+- `{{pathOf "src/reporting/azureTestPlans.ts"}}`: the Azure Test Plans reporter, added when `AZURE_TEST_PLAN_ID` is set{{#if project.includeExamples}}, with `{{pathOf "tests/tms/azureTestPlans.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
 - `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
@@ -289,7 +292,7 @@ before you use it in a file. Keep secrets (`APP_PASSWORD`) out of these files: t
 
 [envalid](https://github.com/af/envalid) checks the format of the variables that are set when the tests start: a
 `BASE_URL` or `API_BASE_URL` that is not a URL{{#if project.includeExamples}}, a `DEMO_SUT` other than `true` or `false`, a `DEMO_SUT_PORT` that is not a
-port{{/if}}{{#if has.logging}}, an unknown `LOG_LEVEL`{{/if}}{{#if has.reportportal}}, an `RP_ENABLE` other than `true` or `false`, an `RP_ENDPOINT` that is not a URL{{/if}}{{#if has.qase}}, an unknown `QASE_MODE`{{/if}} stops the run with one message that lists every invalid variable.
+port{{/if}}{{#if has.logging}}, an unknown `LOG_LEVEL`{{/if}}{{#if has.reportportal}}, an `RP_ENABLE` other than `true` or `false`, an `RP_ENDPOINT` that is not a URL{{/if}}{{#if has.qase}}, an unknown `QASE_MODE`{{/if}}{{#if has.azureTestPlans}}, an `AZURE_DEVOPS_ORG_URL` that is not a URL, an `AZURE_DEVOPS_AUTH_TYPE` other than `pat` or `accessToken`{{/if}} stops the run with one message that lists every invalid variable.
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
@@ -323,7 +326,7 @@ sends the agent name and version and the Node.js version to Google Analytics whe
 `REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true` to switch that off.
 {{/if}}
 
-{{#if (or has.qase has.allureTestops)}}
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale has.testrail has.azureTestPlans)}}
 ## Test management
 
 {{#if has.qase}}
@@ -353,6 +356,87 @@ Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its ti
 {{#if has.githubActions}}
 The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
 once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
+{{/if}}
+{{#if has.xray}}
+{{#if (or has.qase has.allureTestops)}}
+
+{{/if}}
+Xray: Playwright writes `test-results/junit.xml`, with the annotations of a test as properties of its test case. Link a
+test to an Xray test with the annotation `{ type: 'test_key', description: '<issue key>' }` and to a story with
+`{ type: 'requirements', description: '<issue key>' }`{{#if project.includeExamples}}, as in `{{pathOf "tests/tms/xray.spec.ts"}}`{{/if}}; a test without
+`test_key` becomes a new Xray test. Import the report into Xray Cloud through its REST API:
+
+```bash
+token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
+  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
+curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
+  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
+workflow imports the report after the tests.
+{{/if}}
+{{/if}}
+{{#if has.zephyrScale}}
+{{#if (or has.qase has.allureTestops has.xray)}}
+
+{{/if}}
+Zephyr Scale: Zephyr Scale Cloud receives `test-results/junit.xml` through its REST API; nothing is added to the
+project. A result is linked to a test case by the case key at the start of the test name in the report, which is the
+titles of the `describe` blocks and of the test joined by ` › `: write the key first in a test outside any `describe`
+(for example `test('PROJ_T12_user can log in', ...)`). With `autoCreateTestCases=true` other tests become new cases.
+
+```bash
+zip -j zephyr-results.zip test-results/junit.xml
+curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
+  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the report
+after the tests.
+{{/if}}
+{{/if}}
+{{#if has.testrail}}
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale)}}
+
+{{/if}}
+TestRail: the TestRail CLI (`trcli`, Python) adds a test run with `test-results/junit.xml`; nothing is added to the
+project. A result is matched to a case by the annotation `{ type: 'test_id', description: 'C<case id>' }`{{#if project.includeExamples}}, as in
+`{{pathOf "tests/tms/testrail.spec.ts"}}`{{/if}} (a property of the test case in the report):
+
+```bash
+pip install trcli==1.16.1
+trcli -y -h https://<your>.testrail.io --project "<project>" -u <user> -k <api key> \
+  parse_junit -f test-results/junit.xml --case-matcher property --title "Smoke run"
+```
+{{#if has.githubActions}}
+
+In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
+variables; the workflow sends the results after the tests.
+{{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+{{#if (or has.qase has.allureTestops has.xray has.zephyrScale has.testrail)}}
+
+{{/if}}
+Azure Test Plans: [`@alex_neo/playwright-azure-reporter`](https://github.com/alex-neo-projects/playwright-azure-reporter)
+creates a test run in a test plan and publishes the results of the test cases linked to the tests. It is added only
+when `AZURE_TEST_PLAN_ID` is set; set also `AZURE_DEVOPS_ORG_URL` (`https://dev.azure.com/<organization>`),
+`AZURE_DEVOPS_PROJECT` and `AZURE_DEVOPS_TOKEN`, a personal access token with the Test Management (read and write)
+scope; keep it in a secret. Link a test to a test case with the annotation `{ type: 'TestCase', description: '<test case id>' }`{{#if project.includeExamples}},
+as in `{{pathOf "tests/tms/azureTestPlans.spec.ts"}}`{{/if}}; the other tests are not published. The run is named
+`[<env>]: {{project.name}}`.
+{{#if has.azurePipelines}}
+The Azure Pipelines pipeline signs in with the job access token (`System.AccessToken`, `AZURE_DEVOPS_AUTH_TYPE=accessToken`)
+and takes the organization and the project of the pipeline; choose the test plan with the `testPlan` parameter of the
+run. Allow the build service of the project to manage test runs (Test Plans, Security).
+{{/if}}
+{{#if has.githubActions}}
+In GitHub Actions add the `AZURE_DEVOPS_TOKEN` secret and the `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT` and
+`AZURE_TEST_PLAN_ID` variables.
 {{/if}}
 {{/if}}
 

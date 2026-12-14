@@ -34,6 +34,12 @@ parameters:
     values:
       - smoke
       - full
+{{#if has.azureTestPlans}}
+  - name: testPlan
+    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: not sent'
+    type: string
+    default: none
+{{/if}}
 
 pool:
   vmImage: ubuntu-latest
@@ -74,6 +80,17 @@ jobs:
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         displayName: Run the tests
+{{#if has.azureTestPlans}}
+        # The Azure Test Plans reporter signs in with the job access token (the build service identity needs Test
+        # Management read and write on the project) and creates a test run only when the run names a test plan.
+        env:
+          AZURE_DEVOPS_ORG_URL: $(System.CollectionUri)
+          AZURE_DEVOPS_PROJECT: $(System.TeamProject)
+          AZURE_DEVOPS_TOKEN: $(System.AccessToken)
+          AZURE_DEVOPS_AUTH_TYPE: accessToken
+          $\{{ if ne(parameters.testPlan, 'none') }}:
+            AZURE_TEST_PLAN_ID: $\{{ parameters.testPlan }}
+{{/if}}
 
       - task: PublishTestResults@2
         displayName: Publish the test results

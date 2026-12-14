@@ -1,0 +1,53 @@
+id: testrail
+step: tms
+name: TestRail
+summary:
+  en: >-
+    Adds a TestRail test run with the JUnit XML report of every run, through the TestRail CLI (trcli 1.16.1). The
+    annotation test_id links a test to its TestRail case (for example C123); the project gets no extra dependency, and
+    with GitHub Actions the workflow sends the results once the TESTRAIL_API_KEY secret exists.
+  uk: >-
+    Додає тестовий прогін TestRail зі звітом JUnit XML кожного запуску через TestRail CLI (trcli 1.16.1). Анотація
+    test_id пов'язує тест із кейсом TestRail (наприклад, C123); проєкт не отримує додаткових залежностей, а з GitHub
+    Actions workflow надсилає результати, щойно з'явиться секрет TESTRAIL_API_KEY.
+details:
+  en: >-
+    Why chosen: TestRail is a widely used test management system, cloud or on-premises, and its official CLI trcli
+    (Python, MPL-2.0) parses JUnit XML into a test run. Playwright's JUnit reporter writes every annotation of a test
+    as a property, and trcli --case-matcher property reads the case id from the property test_id, so a test is linked
+    with { type: 'test_id', description: 'C123' } and keeps a readable title (the Java catalog, without annotations,
+    puts C123_ in the method name). trcli 1.16.1 runs in the CI with Python, not in the project. Pricing: TestRail is
+    paid per user; trcli is free. When not: your team uses another test management system.
+  uk: >-
+    Чому обирають: TestRail — поширена система керування тестами, хмарна або власного розгортання, а її офіційний CLI
+    trcli (Python, MPL-2.0) перетворює JUnit XML на тестовий прогін. JUnit-репортер Playwright записує кожну анотацію
+    тесту як властивість, а trcli --case-matcher property читає id кейсу з властивості test_id, тож тест пов'язується
+    анотацією { type: 'test_id', description: 'C123' } і зберігає зрозумілу назву (каталог Java, без анотацій, додає
+    C123_ до назви методу). trcli 1.16.1 працює в CI з Python, а не в проєкті. Ціна: TestRail платний за
+    користувача; trcli безкоштовний. Коли не підходить: команда працює з іншою системою керування тестами.
+status: active
+pricing:
+  model: paid
+  note:
+    en: TestRail is paid per user; the trcli upload tool is free (MPL-2.0).
+    uk: TestRail платний за користувача; інструмент завантаження trcli безкоштовний (MPL-2.0).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted or on-premises TestRail; the CI step runs the free trcli (MPL-2.0).
+    uk: TestRail хмарний або власного розгортання; крок CI запускає безкоштовний trcli (MPL-2.0).
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [tms-testrail]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/trcli/
+  - https://github.com/gurock/trcli
+  - https://playwright.dev/docs/test-reporters#junit-reporter
+  - https://www.testrail.com/pricing/
+docsUrl: https://github.com/gurock/trcli
+githubRepo: gurock/trcli
