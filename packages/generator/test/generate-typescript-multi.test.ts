@@ -100,6 +100,41 @@ describe('TypeScript layout (plan 7b2)', () => {
     expect(layoutOf(multi()).place(single)).toBe(out);
   });
 
+  it('multi with a protocol option: a protocols framework module and its test module (plan 7c2)', () => {
+    const layout = layoutOf(multi({ protocols: ['graphql-request'] }));
+    expect(layout.workspaces.filter((w) => w.kind.includes('protocols')).map((w) => [w.dir, w.library, w.dependencies])).toEqual([
+      ['framework/framework-protocols', true, [`${SCOPE}/framework-core`]],
+      ['tests/protocols-tests', false, [`${SCOPE}/framework-core`, `${SCOPE}/framework-protocols`]],
+    ]);
+    expect(layout.place('src/protocols/graphql/graphqlClient.ts')).toBe(
+      'framework/framework-protocols/src/protocols/graphql/graphqlClient.ts',
+    );
+    expect(layout.place('tests/protocols/graphql.spec.ts')).toBe('tests/protocols-tests/graphql.spec.ts');
+    expect(layout.place('tests/protocols/fixtures/streaming/media.m3u8')).toBe('tests/protocols-tests/fixtures/streaming/media.m3u8');
+    expect(layout.specifier('tests/protocols-tests/graphql.spec.ts', 'src/protocols/graphql/graphqlClient.ts')).toBe(
+      `${SCOPE}/framework-protocols/protocols/graphql/graphqlClient.ts`,
+    );
+    expect(layout.browserTestDirs).toEqual(['tests/ui-tests', 'tests/e2e-tests']);
+    // Without a protocol option the paths fall back to the core module, as for any other missing module.
+    expect(layoutOf(multi()).place('src/protocols/x.ts')).toBe('framework/framework-core/src/protocols/x.ts');
+  });
+
+  it('a multi-name import that outgrows 120 characters wraps one name per line, as Prettier prints it (plan 7c2)', () => {
+    const tree = generateTs(multi({ protocols: ['graphql-request', 'soap'] }));
+    for (const path of ['tests/protocols-tests/graphql.spec.ts', 'tests/protocols-tests/soap.spec.ts']) {
+      const long = text(tree, path)
+        .split('\n')
+        .filter((line) => line.length > 120 && !/^(import|import type) \{ \w+ \} from /.test(line));
+      expect(long, path).toEqual([]);
+    }
+    expect(text(tree, 'tests/protocols-tests/soap.spec.ts')).toMatch(
+      /^import \{\n(?: {2}\w+,\n){2,}\} from '@ts-defaults-node24-single\/framework-protocols\/protocols\/soap\/\w+\.ts';$/m,
+    );
+    // A specifier that fits keeps the import on one line, as in the single layout.
+    const single = { ...defaults, choices: { ...defaults.choices, protocols: ['soap'] } };
+    expect(text(generateTs(single), 'tests/protocols/soap.spec.ts')).not.toMatch(/^import \{$/m);
+  });
+
   it('multi imports: relative inside a module and from the root, the package name across modules', () => {
     const layout = layoutOf(multi());
     expect(layout.specifier('tests/ui-tests/login.spec.ts', 'src/fixtures.ts')).toBe(

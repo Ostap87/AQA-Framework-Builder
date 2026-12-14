@@ -12,6 +12,26 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.5 - 2026-12-15
+
+Protocols as in Java, without Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws and Playwright's routeWebSocket in the browser), SOAP (node-soap), FHIR (fhir-kit-client) and HLS/DASH manifests (m3u8-parser, mpd-parser), in a new step protocols; each example test runs against an in-process server or a local file, so no network is needed. _(plan 7c2)_
+
+- Multi-module projects get the modules framework-protocols (src/protocols) and protocols-tests; the browser WebSocket mock goes to the UI module and needs Playwright for the web.
+- The install script of protobufjs that @grpc/proto-loader pulls in never runs (npm allowScripts, pnpm allowBuilds). Kafka and RabbitMQ follow with Testcontainers in plan 7c3.
+
+### Added
+
+- Wizard step `protocols`.
+- **Avro (avsc)** (`avsc`), step `protocols`: 5.7.9.
+- **FHIR (fhir-kit-client)** (`fhir-kit-client`), step `protocols`: 2.0.3.
+- **GraphQL (graphql-request)** (`graphql-request`), step `protocols`: 7.4.0.
+- **gRPC (grpc-js)** (`grpc-js`), step `protocols`: 1.14.7.
+- **WebSocket in the browser (Playwright)** (`playwright-websocket`), step `protocols`: n/a.
+- **Protobuf (protobufjs)** (`protobufjs`), step `protocols`: 8.8.1.
+- **SOAP (soap)** (`soap`), step `protocols`: 1.14.2.
+- **Streaming manifests (m3u8-parser, mpd-parser)** (`streaming-manifests`), step `protocols`: 7.2.1.
+- **WebSocket (ws)** (`ws`), step `protocols`: 8.23.2.
+
 ## 2026.12.4 - 2026-12-14
 
 API clients as in Java: fetch (built into Node.js), SuperTest, PactumJS, Pact consumer contracts and a typed OpenAPI client (openapi-typescript and openapi-fetch) with the api:types scripts, each with an example test against the demo API. _(plan 7c)_

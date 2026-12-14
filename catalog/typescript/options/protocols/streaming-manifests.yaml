@@ -1,0 +1,56 @@
+id: streaming-manifests
+step: protocols
+group: industry
+name: Streaming manifests (m3u8-parser, mpd-parser)
+summary:
+  en: >-
+    m3u8-parser 7.2.1 and mpd-parser 1.4.1 for HLS playlists and MPEG-DASH manifests: parse both into one manifest
+    shape, collect the parser warnings, type declarations for mpd-parser, and example tests on text fixtures (no
+    media server needed).
+  uk: >-
+    m3u8-parser 7.2.1 і mpd-parser 1.4.1 для HLS-плейлистів і MPEG-DASH-маніфестів: розбір обох в одну форму
+    маніфесту, збір попереджень парсера, оголошення типів для mpd-parser та приклади тестів на текстових фікстурах
+    (медіасервер не потрібен).
+details:
+  en: >-
+    Why chosen: the parsers of Video.js (the HTTP streaming engine of the Video.js player): what a test asserts
+    (variants, bandwidths, resolutions, audio groups, segments and their resolved URLs) is what that player reads. A
+    malformed tag is a warning rather than an error, so a test can require no warnings. mpd-parser ships no types:
+    the project declares the part it uses in mpd-parser.d.ts. When not: you check the media itself (bitrate, codecs,
+    DRM; use ffprobe or the player), or the manifests are smooth streaming or CMAF-only formats these parsers do not
+    read. Apache-2.0.
+  uk: >-
+    Чому обирають: парсери Video.js (рушія HTTP-стрімінгу плеєра Video.js): те, що перевіряє тест (варіанти,
+    бітрейти, роздільності, аудіогрупи, сегменти та їхні розв'язані URL), - це саме те, що читає цей плеєр.
+    Некоректний тег - попередження, а не помилка, тож тест може вимагати відсутності попереджень. mpd-parser не має
+    типів: проєкт оголошує потрібну частину в mpd-parser.d.ts. Коли не підходить: ви перевіряєте саме медіа
+    (бітрейт, кодеки, DRM; беріть ffprobe чи плеєр), або маніфести у форматах Smooth Streaming чи лише CMAF, які ці
+    парсери не читають. Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 7.2.1
+    artifacts: []
+    packages:
+      - name: m3u8-parser
+        version: 7.2.1
+      - name: mpd-parser
+        version: 1.4.1
+      - name: "@types/m3u8-parser"
+        version: 7.2.6
+        dev: true
+templates: [streaming-manifests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/m3u8-parser
+  - https://www.npmjs.com/package/mpd-parser
+  - https://www.npmjs.com/package/@types/m3u8-parser
+  - https://github.com/videojs/m3u8-parser
+  - https://github.com/videojs/mpd-parser
+docsUrl: https://github.com/videojs/m3u8-parser#readme

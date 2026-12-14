@@ -1,0 +1,63 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "MessageQueue, WsConnection" "src/protocols/websocket/wsClient.ts"}}
+import { startWsEchoServer } from '{{importOf "src/protocols/websocket/wsEchoServer.ts"}}';
+import type { WsStub } from '{{importOf "src/protocols/websocket/wsEchoServer.ts"}}';
+
+// WebSocket from Node with ws, against an in-process echo server (wsEchoServer.ts).
+test.describe('WebSocket echo (ws)', () => {
+  let stub: WsStub;
+
+  test.beforeAll(async () => {
+    stub = await startWsEchoServer();
+  });
+
+  test.afterAll(async () => {
+    await stub.close();
+  });
+
+  test('a sent message is echoed back', { tag: '@smoke' }, async () => {
+    const connection = await WsConnection.open(stub.url);
+    try {
+      connection.send(JSON.stringify({ type: 'ping', id: 1 }));
+      connection.send('second');
+
+      expect(JSON.parse(await connection.nextMessage())).toEqual({ type: 'ping', id: 1 });
+      expect(await connection.nextMessage()).toBe('second');
+    } finally {
+      await connection.close();
+    }
+  });
+
+  test('waiting for a message that never comes times out', async () => {
+    const connection = await WsConnection.open(stub.url);
+    try {
+      await expect(connection.nextMessage(200)).rejects.toThrow('No WebSocket message within 200 ms');
+    } finally {
+      await connection.close();
+    }
+  });
+
+  test('the WebSocket client built into Node talks to the same server', async () => {
+    // Node 22+ has a global, browser-compatible WebSocket client (no ws needed for the client side).
+    const socket = new WebSocket(stub.url);
+    const received = new MessageQueue();
+    socket.addEventListener('message', (event) => received.push(String(event.data)));
+    await new Promise((resolve, reject) => {
+      socket.addEventListener('open', resolve, { once: true });
+      socket.addEventListener('error', reject, { once: true });
+    });
+    try {
+      socket.send('hello');
+
+      expect(await received.next()).toBe('hello');
+    } finally {
+      socket.close();
+    }
+  });
+});
+{{/if}}

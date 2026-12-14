@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+import * as grpc from '@grpc/grpc-js';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { unaryCall } from '{{importOf "src/protocols/grpc/grpcClient.ts"}}';
+import { createUserServiceClient } from '{{importOf "src/protocols/grpc/usersGrpc.ts"}}';
+import type { UserServiceClient } from '{{importOf "src/protocols/grpc/usersGrpc.ts"}}';
+import { startUsersGrpcStub } from '{{importOf "src/protocols/grpc/usersGrpcStub.ts"}}';
+import type { GrpcStub } from '{{importOf "src/protocols/grpc/usersGrpcStub.ts"}}';
+
+// gRPC with @grpc/grpc-js and the users.proto loaded at run time, against an in-process server (usersGrpcStub.ts).
+test.describe('users gRPC service (grpc-js)', () => {
+  let stub: GrpcStub;
+  let client: UserServiceClient;
+
+  test.beforeAll(async () => {
+    stub = await startUsersGrpcStub();
+    client = createUserServiceClient(stub.address);
+  });
+
+  test.afterAll(async () => {
+    client.close();
+    await stub.close();
+  });
+
+  test('GetUser returns the user', { tag: '@smoke' }, async () => {
+    const user = await unaryCall(client.getUser.bind(client), { id: 1 });
+
+    expect(user).toEqual({
+      id: 1,
+      username: 'demo-user',
+      email: 'demo-user@example.com',
+      active: true,
+      roles: ['admin', 'tester'],
+    });
+  });
+
+  test('GetUser of an unknown id fails with NOT_FOUND', async () => {
+    const call = unaryCall(client.getUser.bind(client), { id: 99 });
+
+    await expect(call).rejects.toMatchObject({ code: grpc.status.NOT_FOUND, details: 'user 99 not found' });
+  });
+});
+{{/if}}

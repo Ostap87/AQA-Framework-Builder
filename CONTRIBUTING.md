@@ -109,6 +109,17 @@ as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the gene
 A runtime library the framework code imports (an API client) is a dependency; a tool, a test runner or `@types/*` is
 `dev: true`.
 
+**Protocols (plan 7c2).** A protocol option belongs to the step `protocols` and the module `protocols`
+(`framework-protocols` and `protocols-tests` in a multi-module project); `playwright-websocket` needs `page`, so it
+belongs to the module `ui`. Its client goes to `src/protocols/<area>/` (`graphql`, `grpc`, `soap`, …, not the option
+id), its spec to `tests/protocols/`. The stub servers are examples only: they listen on `127.0.0.1` port 0 inside the test
+process, never on a fixed port or in Docker. A template folder that several options share (the HTTP stub helper
+`protocols-http`) is listed in each option's `templates` (`templates: [protocols-http, soap]`) and rendered once. Files
+without `.hbs` (`.proto`, `.wsdl`, `.avsc`) are copied as they are, and the code finds them with
+`import.meta.dirname`, never with a path from the project root. An import of several names from another project file
+is written `{{fitImport "a, b" "src/protocols/soap/soapClient.ts"}}`, so it is printed as Prettier prints it once the
+multi-module specifier grows past 120 characters.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

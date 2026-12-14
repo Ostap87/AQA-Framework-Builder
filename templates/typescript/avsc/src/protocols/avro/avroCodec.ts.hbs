@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+// avsc is CommonJS without named exports that Node can detect: import the default export for values (a named
+// `import { Type } from 'avsc'` compiles but is undefined at run time) and the types with `import type`.
+import avro from 'avsc';
+import type { Schema, Type } from 'avsc';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('avro');
+{{/if}}
+
+/** The Avro type of a schema file (.avsc, JSON); a relative `schemaFile` is resolved against this folder. */
+export function loadAvroType(schemaFile: string): Type {
+  return avro.Type.forSchema(JSON.parse(readFileSync(resolve(import.meta.dirname, schemaFile), 'utf8')) as Schema);
+}
+
+/** Why `value` is not a valid `type`: one `<field path>: <value> is not <type>` line per invalid field; empty if valid. */
+export function avroErrors(type: Type, value: unknown): string[] {
+  const errors: string[] = [];
+  type.isValid(value, {
+    errorHook: (path, invalid, invalidType) => {
+      errors.push(`${path.join('.')}: ${JSON.stringify(invalid)} is not ${JSON.stringify(invalidType.schema())}`);
+    },
+  });
+  return errors;
+}
+
+/** Encodes `value` to Avro binary (no container header or schema id); throws when it is not a valid `type`. */
+export function encodeAvro(type: Type, value: unknown): Buffer {
+  const bytes = type.toBuffer(value);
+{{#if has.pino}}
+  log.debug({ type: type.name, bytes: bytes.length }, 'Avro encode');
+{{/if}}
+  return bytes;
+}
+
+/** Decodes Avro binary written with the same schema. */
+export function decodeAvro<T>(type: Type, bytes: Buffer): T {
+  const value = type.fromBuffer(bytes) as T;
+{{#if has.pino}}
+  log.debug({ type: type.name, bytes: bytes.length }, 'Avro decode');
+{{/if}}
+  return value;
+}

@@ -1,0 +1,12 @@
+# A sample schema (the example stub graphqlStub.ts serves it); replace it with the schema of the API under test.
+type User {
+  id: ID!
+  username: String!
+  email: String!
+  active: Boolean!
+}
+
+type Query {
+  user(id: ID!): User
+  users(active: Boolean): [User!]!
+}

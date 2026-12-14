@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { parseSelectionDocument, resolve } from '@fb/engine';
+import { evaluate, parseSelectionDocument, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -453,6 +453,154 @@ describe('API clients (plan 7c)', () => {
     const plain = generate(resolveTs(withChoices(clients)), TEMPLATES, META);
     for (const file of ['src/api/supertest/supertestClient.ts', 'src/api/pactum/pactumClient.ts']) expect(text(plain, file), file).not.toContain('componentLogger');
     expect(text(plain, 'src/api/fetch/fetchClient.ts')).toContain("if (!/\\bjson\\b/i.test(headers.get('Content-Type') ?? '')) return text;");
+  });
+});
+
+describe('protocols (plan 7c2)', () => {
+  const ALL = [
+    'graphql-request',
+    'grpc-js',
+    'protobufjs',
+    'avsc',
+    'ws',
+    'playwright-websocket',
+    'soap',
+    'fhir-kit-client',
+    'streaming-manifests',
+  ];
+  const protocols = { protocols: ALL };
+  // Generic clients, codecs and the sample schemas: written with or without the examples.
+  const HELPERS = [
+    'src/protocols/graphql/graphqlClient.ts',
+    'src/protocols/graphql/users.graphql',
+    'src/protocols/grpc/grpcClient.ts',
+    'src/protocols/grpc/users.proto',
+    'src/protocols/grpc/usersGrpc.ts',
+    'src/protocols/protobuf/protobufCodec.ts',
+    'src/protocols/protobuf/events.proto',
+    'src/protocols/avro/avroCodec.ts',
+    'src/protocols/avro/user-event.avsc',
+    'src/protocols/websocket/wsClient.ts',
+    'src/pages/websocket/routeWebSocket.ts',
+    'src/protocols/soap/soapClient.ts',
+    'src/protocols/soap/users.wsdl',
+    'src/protocols/fhir/fhirClient.ts',
+    'src/protocols/streaming/manifests.ts',
+    'src/protocols/streaming/mpd-parser.d.ts',
+  ];
+  // In-process stub servers, specs and fixtures: only with the examples.
+  const EXAMPLES = [
+    'src/protocols/httpStub.ts',
+    'src/protocols/graphql/graphqlStub.ts',
+    'src/protocols/grpc/usersGrpcStub.ts',
+    'src/protocols/websocket/wsEchoServer.ts',
+    'src/protocols/soap/soapStub.ts',
+    'src/protocols/fhir/fhirStub.ts',
+    ...['graphql', 'grpc', 'protobuf', 'avro', 'websocket', 'soap', 'fhir', 'streaming'].map((name) => `tests/protocols/${name}.spec.ts`),
+    'tests/protocols/fixtures/streaming/master.m3u8',
+    'tests/protocols/fixtures/streaming/media.m3u8',
+    'tests/protocols/fixtures/streaming/manifest.mpd',
+    'tests/web/websocket-route.spec.ts',
+  ];
+
+  it('runtime libraries are dependencies, type packages devDependencies; Playwright WebSocket adds no package', () => {
+    const manifest = pkg(withChoices(protocols));
+    expect(manifest['dependencies']).toEqual({
+      '@grpc/grpc-js': '1.14.7',
+      '@grpc/proto-loader': '0.8.1',
+      avsc: '5.7.9',
+      dotenv: '18.0.10',
+      'fhir-kit-client': '2.0.3',
+      graphql: '16.15.0',
+      'graphql-request': '7.4.0',
+      'm3u8-parser': '7.2.1',
+      'mpd-parser': '1.4.1',
+      protobufjs: '8.8.1',
+      soap: '1.14.2',
+      ws: '8.23.2',
+    });
+    expect(manifest['devDependencies']).toMatchObject({ '@types/fhir': '0.0.44', '@types/m3u8-parser': '7.2.6', '@types/ws': '8.18.2' });
+    expect(pkg(withChoices({ protocols: ['playwright-websocket'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('gRPC never runs the install script of the protobufjs copy it pulls in (npm and pnpm)', () => {
+    expect(pkg(withChoices({ protocols: ['grpc-js'] }))['allowScripts']).toEqual({ protobufjs: false });
+    const pnpm = generate(resolveTs(withChoices({ protocols: ['grpc-js'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("allowBuilds:\n  'protobufjs': false\n");
+    expect(pkg(withChoices({ protocols: ['protobufjs'] }))).not.toHaveProperty('allowScripts');
+  });
+
+  it('writes the helpers with the stubs and specs, and only the helpers without examples', () => {
+    const paths = [...generate(resolveTs(withChoices(protocols)), TEMPLATES, META).keys()];
+    expect(paths).toEqual(expect.arrayContaining([...HELPERS, ...EXAMPLES]));
+    const bare = [...generate(resolveTs(withChoices(protocols, { includeExamples: false })), TEMPLATES, META).keys()];
+    expect(bare).toEqual(expect.arrayContaining(HELPERS));
+    expect(bare.filter((p) => p.startsWith('tests/') || EXAMPLES.includes(p))).toEqual([]);
+  });
+
+  it('each option writes only its own files; the HTTP stub comes with the first HTTP-based protocol', () => {
+    const paths = (ids: string[]): string[] => [...generate(resolveTs(withChoices({ protocols: ids })), TEMPLATES, META).keys()].filter((p) => p.includes('protocols/') || p.includes('websocket'));
+    expect(paths(['protobufjs'])).toEqual(['src/protocols/protobuf/events.proto', 'src/protocols/protobuf/protobufCodec.ts', 'tests/protocols/protobuf.spec.ts']);
+    for (const id of ['graphql-request', 'soap', 'fhir-kit-client']) expect(paths([id]), id).toContain('src/protocols/httpStub.ts');
+    expect(paths(['graphql-request', 'soap'])).toContain('src/protocols/httpStub.ts');
+    expect(paths(['ws', 'grpc-js'])).not.toContain('src/protocols/httpStub.ts');
+    expect(paths(['playwright-websocket'])).toEqual(['src/pages/websocket/routeWebSocket.ts', 'tests/web/websocket-route.spec.ts']);
+  });
+
+  it('Playwright WebSocket needs the browser tests of the Web UI step', () => {
+    const state = evaluate(catalog, withChoices({ web: [], protocols: ['playwright-websocket'] }))['playwright-websocket'];
+    expect(state?.state).toBe('disabled');
+    expect(state?.state === 'disabled' && state.reasons.map((r) => r.fixStep)).toEqual(['web']);
+    expect(evaluate(catalog, withChoices(protocols))['playwright-websocket']?.state).toBe('enabled');
+  });
+
+  it('with pino every client logs its calls; without pino no client imports the logger', () => {
+    const logged = generate(resolveTs(withChoices({ ...protocols, logging: ['pino'] })), TEMPLATES, META);
+    const messages: [string, string][] = [
+      ['src/protocols/graphql/graphqlClient.ts', "'GraphQL call'"],
+      ['src/protocols/grpc/grpcClient.ts', "'gRPC call'"],
+      ['src/protocols/protobuf/protobufCodec.ts', "'protobuf encode'"],
+      ['src/protocols/avro/avroCodec.ts', "'Avro encode'"],
+      ['src/protocols/websocket/wsClient.ts', "'WebSocket send'"],
+      ['src/pages/websocket/routeWebSocket.ts', "'WebSocket message mocked'"],
+      ['src/protocols/soap/soapClient.ts', "'SOAP call'"],
+      ['src/protocols/fhir/fhirClient.ts', "'FHIR read'"],
+      ['src/protocols/streaming/manifests.ts', "'HLS playlist parsed'"],
+    ];
+    for (const [file, message] of messages) expect(text(logged, file), file).toContain(message);
+    expect(text(logged, 'tests/protocols/graphql.spec.ts')).toContain("from '../../src/fixtures.ts';");
+    const plain = generate(resolveTs(withChoices(protocols)), TEMPLATES, META);
+    for (const [file] of messages) expect(text(plain, file), file).not.toMatch(/componentLogger|log\./);
+    expect(text(plain, 'tests/protocols/graphql.spec.ts')).toContain("import { expect, test } from '@playwright/test';");
+  });
+
+  it('multi-module: helpers in the protocols module, specs in its test module, the browser spec in the UI tests', () => {
+    const tree = generate(resolveTs({ ...withChoices(protocols), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...tree.keys()];
+    const placed = (path: string): string =>
+      path.startsWith('src/pages/')
+        ? `framework/framework-ui/${path}`
+        : path.startsWith('src/')
+          ? `framework/framework-protocols/${path}`
+          : path.replace('tests/protocols/', 'tests/protocols-tests/').replace('tests/web/', 'tests/ui-tests/');
+    expect(paths).toEqual(expect.arrayContaining([...HELPERS, ...EXAMPLES].map(placed)));
+    expect(text(tree, 'tests/protocols-tests/protobuf.spec.ts')).toContain(
+      "from '@ts-defaults-node24-single/framework-protocols/protocols/protobuf/protobufCodec.ts';",
+    );
+    expect(text(tree, 'tests/ui-tests/websocket-route.spec.ts')).toContain(
+      "from '@ts-defaults-node24-single/framework-ui/pages/websocket/routeWebSocket.ts';",
+    );
+  });
+
+  it('the README describes the protocol modules', () => {
+    const readme = text(generate(resolveTs(withChoices(protocols)), TEMPLATES, META), 'README.md');
+    for (const name of ['**GraphQL**', '**gRPC**', '**Protobuf**', '**Avro**', '**WebSocket**', '**WebSocket in the browser**', '**SOAP**', '**FHIR**', '**Streaming manifests**']) {
+      expect(readme).toContain(name);
+    }
+    expect(readme).toContain('`src/protocols/`');
+    const multiReadme = text(generate(resolveTs({ ...withChoices(protocols), structure: 'multi' }), TEMPLATES, META), 'README.md');
+    expect(multiReadme).toContain('| `framework/framework-protocols/` | `@ts-defaults-node24-single/framework-protocols` | protocol clients (`src/protocols/`) |');
+    expect(multiReadme).toContain('| `tests/protocols-tests/` | `@ts-defaults-node24-single/protocols-tests` | protocol specs |');
   });
 });
 

@@ -246,6 +246,18 @@ hbs.registerHelper('fitList', (prefix: unknown, items: unknown, suffix: unknown,
   const rows = quoted.map((q, i) => `${indent}  ${q}${json && i === quoted.length - 1 ? '' : ','}`);
   return [String(prefix), ...rows, `${indent}${String(suffix)}`].join('\n');
 });
+// `{{fitImport "a, b" "src/x.ts"}}` (plan 7c2): `import { a, b } from '<importOf src/x.ts>';` as Prettier prints it: on
+// one line when it fits in 120 characters or names one binding, otherwise one name per line with a trailing comma (a
+// multi-module specifier grows with the artifactId); `type=true` writes `import type`.
+hbs.registerHelper('fitImport', (names: unknown, target: unknown, options: Handlebars.HelperOptions) => {
+  const { layout, file } = pathContext(options, 'fitImport');
+  const keyword = options.hash['type'] === true ? 'import type' : 'import';
+  const bindings = String(names).split(',').map((name) => name.trim());
+  const from = `} from ${jsString(layout.specifier(file, String(target)))};`;
+  const line = `${keyword} { ${bindings.join(', ')} ${from}`;
+  if (line.length <= PRINT_WIDTH || bindings.length === 1) return line;
+  return [`${keyword} {`, ...bindings.map((name) => `  ${name},`), from].join('\n');
+});
 
 /**
  * Renders a Handlebars template. Strict mode: a missing variable throws. No automatic escaping:

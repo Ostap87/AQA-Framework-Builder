@@ -1,0 +1,44 @@
+import type { Page } from '@playwright/test';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('websocket-route');
+{{/if}}
+
+/** What a mocked WebSocket does in place of the server. */
+export interface WebSocketMock {
+  /** Messages sent to the page as soon as it connects, in order (a greeting, the current state, ...). */
+  onConnect?: string[];
+  /** The messages to send back for each message of the page (none for undefined). */
+  reply?: (message: string) => string | string[] | undefined;
+}
+
+/** The text of a WebSocket message (binary messages as UTF-8). */
+function text(message: string | Buffer): string {
+  return typeof message === 'string' ? message : message.toString('utf8');
+}
+
+/**
+ * Answers every WebSocket the page opens to `url` (a URL, glob or RegExp) without a server. Call it before the page
+ * opens the socket (before `goto`). To let the socket reach the real server instead and inspect or change its
+ * messages, call `route.connectToServer()` in your own `page.routeWebSocket` handler.
+ */
+export async function mockWebSocket(
+  page: Page,
+  url: string | RegExp,
+  { onConnect = [], reply = () => undefined }: WebSocketMock,
+): Promise<void> {
+  await page.routeWebSocket(url, (route) => {
+{{#if has.pino}}
+    log.debug({ url: route.url(), onConnect }, 'WebSocket mocked');
+{{/if}}
+    for (const message of onConnect) route.send(message);
+    route.onMessage((message) => {
+      const answers = [reply(text(message)) ?? []].flat();
+{{#if has.pino}}
+      log.debug({ url: route.url(), message: text(message), answers }, 'WebSocket message mocked');
+{{/if}}
+      for (const answer of answers) route.send(answer);
+    });
+  });
+}

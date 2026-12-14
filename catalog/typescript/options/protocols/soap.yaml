@@ -1,0 +1,46 @@
+id: soap
+step: protocols
+group: soap
+name: SOAP (soap)
+summary:
+  en: >-
+    soap 1.14.2 (node-soap) as a SOAP client built from a WSDL: a promise helper per operation, a helper that reads
+    the SOAP Fault of a failed call, a sample WSDL, and example tests against an in-process SOAP service of that
+    WSDL.
+  uk: >-
+    soap 1.14.2 (node-soap) як SOAP-клієнт, побудований із WSDL: помічник-обіцянка для кожної операції, помічник, що
+    читає SOAP Fault невдалого виклику, зразок WSDL та приклади тестів проти SOAP-сервісу цього WSDL у процесі
+    тестів.
+details:
+  en: >-
+    Why chosen: the SOAP library of Node.js, client and server, with its own types: the client reads the WSDL (from
+    the service or a local file) and turns each operation into a method, so a test passes and receives objects
+    instead of building XML envelopes. The same package serves the stub from the same WSDL. When not: you only need
+    to post a fixed envelope and check the XML (the request fixture is enough), or the service needs WS-Security
+    beyond the basic and X.509 schemes that node-soap supports. MIT.
+  uk: >-
+    Чому обирають: SOAP-бібліотека Node.js, клієнт і сервер, із власними типами: клієнт читає WSDL (із сервісу чи
+    локального файлу) і перетворює кожну операцію на метод, тож тест передає й отримує об'єкти замість складання
+    XML-конвертів. Той самий пакет обслуговує заглушку з того ж WSDL. Коли не підходить: потрібно лише надіслати
+    фіксований конверт і перевірити XML (достатньо фікстури request), або сервіс вимагає WS-Security понад базову й
+    X.509-схеми, які підтримує node-soap. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.14.2
+    artifacts: []
+    packages:
+      - name: soap
+        version: 1.14.2
+templates: [protocols-http, soap]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/soap
+  - https://github.com/vpulim/node-soap
+docsUrl: https://github.com/vpulim/node-soap#readme

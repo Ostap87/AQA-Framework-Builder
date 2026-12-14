@@ -1,0 +1,45 @@
+import { createClientAsync } from 'soap';
+import type { Client } from 'soap';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('soap');
+{{/if}}
+
+/**
+ * A SOAP client of the WSDL `wsdl` (a URL such as `${env.apiBaseUrl}/users?wsdl`, or a local .wsdl file), sending to
+ * `endpoint` instead of the address in the WSDL when given{{#if has.pino}}, logging every call{{/if}}. Call the operations with `soapCall`.
+ */
+export async function createSoapClient(wsdl: string, endpoint?: string): Promise<Client> {
+  const client = await createClientAsync(wsdl, {}, endpoint);
+{{#if has.pino}}
+  client.on('response', (_body: unknown, response: { status?: number; config?: { url?: string } } | undefined) => {
+    log.debug({ url: response?.config?.url, status: response?.status }, 'SOAP call');
+  });
+{{/if}}
+  return client;
+}
+
+/**
+ * Calls the operation `operation` of the WSDL with `args` (the request element as an object) and resolves with the
+ * response element as an object. A SOAP Fault rejects; read it with `soapFault`.
+ */
+export async function soapCall<T>(client: Client, operation: string, args: Record<string, unknown>): Promise<T> {
+  // node-soap adds a `<operation>Async` method per operation, resolving with [result, rawResponse, header, rawRequest].
+  const [result] = (await client[`${operation}Async`](args)) as [T];
+  return result;
+}
+
+/** A SOAP 1.1 Fault (faultcode, faultstring, detail). */
+export interface SoapFault {
+  faultcode: string;
+  faultstring: string;
+  detail?: unknown;
+}
+
+/** The SOAP Fault of a rejected `soapCall`; rethrows any other error. */
+export function soapFault(error: unknown): SoapFault {
+  const fault = (error as { root?: { Envelope?: { Body?: { Fault?: SoapFault } } } }).root?.Envelope?.Body?.Fault;
+  if (!fault) throw error;
+  return fault;
+}

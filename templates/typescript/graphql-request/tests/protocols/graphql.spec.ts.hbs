@@ -1,0 +1,78 @@
+{{#if project.includeExamples}}
+import { ClientError, gql } from 'graphql-request';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "createGraphqlClient, graphqlErrors" "src/protocols/graphql/graphqlClient.ts"}}
+import { startGraphqlStub } from '{{importOf "src/protocols/graphql/graphqlStub.ts"}}';
+import type { GraphqlUser } from '{{importOf "src/protocols/graphql/graphqlStub.ts"}}';
+import type { HttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+
+// GraphQL over HTTP with graphql-request, against an in-process server that executes a real schema (graphqlStub.ts).
+test.describe('users GraphQL API (graphql-request)', () => {
+  let stub: HttpStub;
+
+  test.beforeAll(async () => {
+    stub = await startGraphqlStub();
+  });
+
+  test.afterAll(async () => {
+    await stub.close();
+  });
+
+  test('a query with variables returns the user', { tag: '@smoke' }, async () => {
+    const client = createGraphqlClient(`${stub.url}/graphql`);
+
+    const data = await client.request<{ user: GraphqlUser | null }>(
+      gql`
+        query User($id: ID!) {
+          user(id: $id) {
+            id
+            username
+            active
+          }
+        }
+      `,
+      { id: '1' },
+    );
+
+    expect(data.user).toEqual({ id: '1', username: 'demo-user', active: true });
+  });
+
+  test('an unknown field is a GraphQL validation error', async () => {
+    const client = createGraphqlClient(`${stub.url}/graphql`);
+
+    const request = client.request(gql`
+      query {
+        user(id: "1") {
+          salary
+        }
+      }
+    `);
+
+    // graphql-request rejects with a ClientError when the response has `errors`.
+    await expect(request).rejects.toThrow(ClientError);
+    const messages = await request.then(() => [], graphqlErrors);
+    expect(messages).toEqual(['Cannot query field "salary" on type "User".']);
+  });
+
+  test('a list query filters by a Boolean variable', async () => {
+    const client = createGraphqlClient(`${stub.url}/graphql`);
+
+    const data = await client.request<{ users: Pick<GraphqlUser, 'username'>[] }>(
+      gql`
+        query Users($active: Boolean) {
+          users(active: $active) {
+            username
+          }
+        }
+      `,
+      { active: false },
+    );
+
+    expect(data.users).toEqual([{ username: 'inactive-user' }]);
+  });
+});
+{{/if}}

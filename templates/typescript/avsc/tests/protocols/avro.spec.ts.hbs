@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "avroErrors, decodeAvro, encodeAvro, loadAvroType" "src/protocols/avro/avroCodec.ts"}}
+
+/** com.example.events.UserEvent of user-event.avsc. */
+interface UserEvent {
+  userId: string;
+  kind: 'CREATED' | 'DELETED';
+  timestampMs: number;
+  email: string | null;
+}
+
+// Avro payloads with avsc: the schema is the .avsc file, read at run time.
+test.describe('Avro payloads (avsc)', () => {
+  const UserEvent = loadAvroType('user-event.avsc');
+
+  test('a record survives an encode/decode round trip', { tag: '@smoke' }, () => {
+    const event: UserEvent = { userId: 'user-1', kind: 'CREATED', timestampMs: 1_767_225_600_000, email: null };
+
+    const bytes = encodeAvro(UserEvent, event);
+
+    expect(avroErrors(UserEvent, event)).toEqual([]);
+    expect(decodeAvro<UserEvent>(UserEvent, bytes)).toEqual(event);
+  });
+
+  test('isValid reports every invalid field', () => {
+    const errors = avroErrors(UserEvent, { userId: 'user-1', kind: 'UPDATED', timestampMs: '1', email: null });
+
+    expect(errors).toEqual([
+      'kind: "UPDATED" is not {"name":"com.example.events.Kind","type":"enum","symbols":["CREATED","DELETED"]}',
+      'timestampMs: "1" is not "long"',
+    ]);
+    expect(() => encodeAvro(UserEvent, { userId: 'user-1' })).toThrow(/invalid/);
+  });
+});
+{{/if}}

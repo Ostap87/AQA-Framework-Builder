@@ -1,0 +1,50 @@
+id: ws
+step: protocols
+group: websocket
+name: WebSocket (ws)
+summary:
+  en: >-
+    ws 8.23.2 as a WebSocket client and test server: a connection that queues every received message so none is lost
+    before the test awaits it, a timeout per message, and example tests against an in-process echo server.
+  uk: >-
+    ws 8.23.2 як WebSocket-клієнт і тестовий сервер: з'єднання, що ставить кожне отримане повідомлення в чергу, щоб
+    жодне не загубилося до того, як тест на нього чекає, тайм-аут на кожне повідомлення та приклади тестів проти
+    ехо-сервера в процесі тестів.
+details:
+  en: >-
+    Why chosen: the WebSocket library of Node.js (the server inside most Node.js WebSocket stacks), with types from
+    @types/ws; Node.js 22 and newer also have a browser-compatible WebSocket client built in (one example test uses
+    it), but no server, so the stub needs ws. When not: the socket is opened by a web page (choose WebSocket in the
+    browser, which works through Playwright), or the service speaks Socket.IO or STOMP on top of WebSocket (add
+    their clients). MIT.
+  uk: >-
+    Чому обирають: бібліотека WebSocket для Node.js (сервер усередині більшості WebSocket-стеків Node.js) із типами
+    з @types/ws; Node.js 22 і новіші також мають вбудований WebSocket-клієнт, сумісний із браузерним (його
+    використовує один приклад тесту), але не сервер, тож заглушці потрібен ws. Коли не підходить: сокет відкриває
+    вебсторінка (оберіть WebSocket у браузері, що працює через Playwright), або сервіс говорить Socket.IO чи STOMP
+    поверх WebSocket (додайте їхні клієнти). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 8.23.2
+    artifacts: []
+    packages:
+      - name: ws
+        version: 8.23.2
+      - name: "@types/ws"
+        version: 8.18.2
+        dev: true
+templates: [ws]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/ws
+  - https://www.npmjs.com/package/@types/ws
+  - https://github.com/websockets/ws
+  - https://nodejs.org/api/globals.html#websocket
+docsUrl: https://github.com/websockets/ws/blob/master/doc/ws.md

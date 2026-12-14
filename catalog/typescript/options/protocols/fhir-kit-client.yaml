@@ -1,0 +1,52 @@
+id: fhir-kit-client
+step: protocols
+group: industry
+name: FHIR (fhir-kit-client)
+summary:
+  en: >-
+    fhir-kit-client 2.0.3 as an HL7 FHIR R4 client with the FHIR types of @types/fhir: typed read and search helpers
+    that log every call when pino is selected, and example tests against an in-process FHIR server of Patient
+    resources.
+  uk: >-
+    fhir-kit-client 2.0.3 як клієнт HL7 FHIR R4 з FHIR-типами з @types/fhir: типізовані помічники читання й пошуку,
+    що журналюють кожен виклик, якщо обрано pino, та приклади тестів проти FHIR-сервера ресурсів Patient у процесі
+    тестів.
+details:
+  en: >-
+    Why chosen: a maintained FHIR REST client for Node.js (read, search, create, update, transactions, paging, SMART
+    on FHIR discovery) that sends application/fhir+json; @types/fhir types every R4 resource, so a test reads
+    patient.name or bundle.entry with the compiler checking the fields. A 4xx or 5xx rejects with the status and the
+    OperationOutcome of the server. When not: the system is not a FHIR server (HL7 v2 messages need another
+    library), or you test a FHIR server with its own validator rules (add the HL7 FHIR validator). MIT.
+  uk: >-
+    Чому обирають: підтримуваний FHIR REST-клієнт для Node.js (читання, пошук, створення, оновлення, транзакції,
+    посторінковість, виявлення SMART on FHIR), що надсилає application/fhir+json; @types/fhir типізує кожен ресурс
+    R4, тож тест читає patient.name чи bundle.entry, а компілятор перевіряє поля. Статус 4xx чи 5xx завершується
+    помилкою зі статусом і OperationOutcome сервера. Коли не підходить: система не є FHIR-сервером (повідомлення HL7
+    v2 потребують іншої бібліотеки), або ви тестуєте FHIR-сервер його власними правилами валідації (додайте
+    валідатор HL7 FHIR). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 2.0.3
+    artifacts: []
+    packages:
+      - name: fhir-kit-client
+        version: 2.0.3
+      - name: "@types/fhir"
+        version: 0.0.44
+        dev: true
+templates: [protocols-http, fhir-kit-client]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/fhir-kit-client
+  - https://github.com/Vermonster/fhir-kit-client
+  - https://www.npmjs.com/package/@types/fhir
+  - https://hl7.org/fhir/R4/
+docsUrl: https://github.com/Vermonster/fhir-kit-client#readme

@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+import { createServer } from 'node:http';
+import type { IncomingMessage, RequestListener, Server, ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+/** An in-process HTTP server of a test: its base URL (no trailing slash) and how to stop it. */
+export interface HttpStub {
+  url: string;
+  server: Server;
+  close(): Promise<void>;
+}
+
+/**
+ * Starts `handler` on a free port of 127.0.0.1 (port 0), so the protocol specs run offline and in parallel. Start it in
+ * `beforeAll` and close it in `afterAll`.
+ */
+export async function startHttpStub(handler?: RequestListener): Promise<HttpStub> {
+  const server = createServer(handler);
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve());
+  });
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}`,
+    server,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        // Keep-alive connections would keep close() waiting.
+        server.closeAllConnections();
+        server.close((error) => (error ? reject(error) : resolve()));
+      }),
+  };
+}
+
+/** The body of a request, as text. */
+export async function readBody(request: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+/** Writes `body` as JSON with the given status and content type. */
+export function sendJson(response: ServerResponse, status: number, body: unknown, contentType = 'application/json') {
+  response.writeHead(status, { 'Content-Type': contentType });
+  response.end(JSON.stringify(body));
+}
+{{/if}}

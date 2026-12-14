@@ -1,0 +1,46 @@
+id: protobufjs
+step: protocols
+group: formats
+name: Protobuf (protobufjs)
+summary:
+  en: >-
+    protobufjs 8.8.1 for Protocol Buffers payloads: load a message type from a .proto at run time, verify, encode
+    and decode it, a sample .proto, and example tests of a round trip and of invalid bytes.
+  uk: >-
+    protobufjs 8.8.1 для корисного навантаження Protocol Buffers: завантаження типу повідомлення з .proto під час
+    виконання, перевірка, кодування й декодування, зразок .proto та приклади тестів повного циклу
+    кодування-декодування й некоректних байтів.
+details:
+  en: >-
+    Why chosen: the most used Protocol Buffers library for JavaScript, with its own types; it reads .proto files at
+    run time, so a test of a message queue or an HTTP API with protobuf bodies needs no compiler. Decoded objects
+    use camelCase field names, enum names and 64-bit integers as strings (a JavaScript number loses precision above
+    2^53). When not: the payloads belong to a gRPC service (choose gRPC, which loads the .proto itself), or you want
+    generated classes (ts-proto, protobuf-ts, protobuf-es). BSD-3-Clause.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека Protocol Buffers для JavaScript із власними типами; вона читає файли
+    .proto під час виконання, тож тест черги повідомлень чи HTTP API з protobuf-тілами не потребує компілятора.
+    Декодовані об'єкти мають назви полів у camelCase, назви значень enum і 64-бітні цілі як рядки (число JavaScript
+    втрачає точність понад 2^53). Коли не підходить: повідомлення належать gRPC-сервісу (оберіть gRPC, що сам
+    завантажує .proto), або вам потрібні згенеровані класи (ts-proto, protobuf-ts, protobuf-es). BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 8.8.1
+    artifacts: []
+    packages:
+      - name: protobufjs
+        version: 8.8.1
+templates: [protobufjs]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/protobufjs
+  - https://github.com/protobufjs/protobuf.js
+  - https://protobuf.dev/programming-guides/proto3/
+docsUrl: https://github.com/protobufjs/protobuf.js

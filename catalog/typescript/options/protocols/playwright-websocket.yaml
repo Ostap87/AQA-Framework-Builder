@@ -1,0 +1,50 @@
+id: playwright-websocket
+step: protocols
+group: websocket
+name: WebSocket in the browser (Playwright)
+summary:
+  en: >-
+    The WebSocket traffic of a web page, mocked with Playwright's page.routeWebSocket: a helper that answers every
+    message the page sends without a server, and example browser tests of a mocked reply and of a message the mock
+    pushes first.
+  uk: >-
+    WebSocket-трафік вебсторінки, імітований через page.routeWebSocket з Playwright: помічник, що відповідає на
+    кожне повідомлення сторінки без сервера, та приклади браузерних тестів імітованої відповіді й повідомлення, яке
+    імітація надсилає першою.
+details:
+  en: >-
+    Why chosen: built into Playwright (1.48 and newer), so the browser side of a live feature (chat, notifications,
+    prices) is tested without its backend, and the mock lives in the same test as the page actions. In the handler,
+    connectToServer() forwards the frames to the real server instead, to inspect or change them. When not: the
+    WebSocket client is a service rather than a page (choose WebSocket with ws). Apache-2.0 (Playwright).
+  uk: >-
+    Чому обирають: вбудовано в Playwright (1.48 і новіші), тож браузерну частину живої функції (чат, сповіщення,
+    ціни) можна тестувати без її бекенду, а імітація живе в тому ж тесті, що й дії на сторінці. В обробнику
+    connectToServer() натомість пересилає кадри справжньому серверу, щоб їх перевірити чи змінити. Коли не
+    підходить: WebSocket-клієнт - це сервіс, а не сторінка (оберіть WebSocket з ws). Apache-2.0 (Playwright).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The helper uses Playwright's page.routeWebSocket; choose Playwright browser tests in the Web UI step.
+      uk: Помічник використовує page.routeWebSocket з Playwright; оберіть Playwright browser tests на кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# Part of Playwright (page.routeWebSocket, Playwright 1.48+): no npm package.
+templates: [playwright-websocket]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://playwright.dev/docs/api/class-page#page-route-web-socket
+  - https://playwright.dev/docs/api/class-websocketroute
+docsUrl: https://playwright.dev/docs/api/class-websocketroute

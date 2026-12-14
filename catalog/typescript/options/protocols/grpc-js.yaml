@@ -1,0 +1,55 @@
+id: grpc-js
+step: protocols
+group: rpc
+name: gRPC (grpc-js)
+summary:
+  en: >-
+    @grpc/grpc-js 1.14.7 with @grpc/proto-loader 0.8.1: the .proto is loaded at run time (no code generation), a
+    promise helper for unary calls with a deadline, an interceptor that logs every call when pino is selected, a
+    typed client of a sample service, and example tests against an in-process gRPC server.
+  uk: >-
+    @grpc/grpc-js 1.14.7 з @grpc/proto-loader 0.8.1: файл .proto завантажується під час виконання (без генерації
+    коду), помічник-обіцянка для унарних викликів із дедлайном, перехоплювач, що журналює кожен виклик, якщо обрано
+    pino, типізований клієнт зразкового сервісу та приклади тестів проти gRPC-сервера в процесі тестів.
+details:
+  en: >-
+    Why chosen: the official pure-JavaScript gRPC implementation of the gRPC project (no native build), the one
+    every Node.js gRPC library builds on; proto-loader reads the .proto when the tests start, so changing the
+    contract needs no generation step. The message interfaces are written by hand next to the .proto; for many
+    services generate them with proto-loader-gen-types. proto-loader pulls in an older protobufjs with an install
+    script that only checks the version; it is blocked in package.json (npm) or pnpm-workspace.yaml (pnpm). When
+    not: you want generated, fully typed stubs (ts-proto, protobuf-ts or Connect), or the service is reachable only
+    through gRPC-Web from a browser. Apache-2.0.
+  uk: >-
+    Чому обирають: офіційна реалізація gRPC на чистому JavaScript від проєкту gRPC (без нативної збірки), на якій
+    побудовані всі gRPC-бібліотеки Node.js; proto-loader читає .proto під час запуску тестів, тож зміна контракту не
+    потребує кроку генерації. Інтерфейси повідомлень написані вручну поруч із .proto; для багатьох сервісів
+    генеруйте їх командою proto-loader-gen-types. proto-loader підтягує старішу protobufjs зі скриптом встановлення,
+    який лише перевіряє версію; його заблоковано в package.json (npm) або pnpm-workspace.yaml (pnpm). Коли не
+    підходить: вам потрібні згенеровані повністю типізовані стаби (ts-proto, protobuf-ts чи Connect), або сервіс
+    доступний лише через gRPC-Web із браузера. Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.14.7
+    artifacts: []
+    packages:
+      - name: "@grpc/grpc-js"
+        version: 1.14.7
+      - name: "@grpc/proto-loader"
+        version: 0.8.1
+    blockedScripts: [protobufjs]
+templates: [grpc-js]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@grpc/grpc-js
+  - https://www.npmjs.com/package/@grpc/proto-loader
+  - https://grpc.io/docs/languages/node/
+  - https://github.com/grpc/grpc-node
+docsUrl: https://grpc.io/docs/languages/node/

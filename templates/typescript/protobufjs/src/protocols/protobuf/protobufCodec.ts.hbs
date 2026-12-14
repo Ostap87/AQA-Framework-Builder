@@ -1,0 +1,49 @@
+import { resolve } from 'node:path';
+import { loadSync } from 'protobufjs';
+import type { IConversionOptions, Type } from 'protobufjs';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('protobuf');
+{{/if}}
+
+/**
+ * How decoded messages become plain objects: enums by name, 64-bit integers as strings (a JavaScript number loses
+ * precision above 2^53), and every field present (proto3 defaults, empty maps and lists).
+ */
+const TO_OBJECT: IConversionOptions = { enums: String, longs: String, defaults: true };
+
+/**
+ * The message type `typeName` (fully qualified, e.g. `events.v1.UserEvent`) of a .proto file, loaded at run time;
+ * a relative `protoFile` is resolved against this folder (`loadMessageType('events.proto', ...)`).
+ * protobufjs turns the snake_case field names of the .proto into camelCase (`user_id` becomes `userId`).
+ */
+export function loadMessageType(protoFile: string, typeName: string): Type {
+  return loadSync(resolve(import.meta.dirname, protoFile)).lookupType(typeName);
+}
+
+/**
+ * Why `message` is not a valid `type` (e.g. `userId: string expected`), or null. Checks the JavaScript types of the
+ * fields; enums are numbers here, use `encodeMessage` to encode enum names.
+ */
+export function verifyMessage(type: Type, message: Record<string, unknown>): string | null {
+  return type.verify(message);
+}
+
+/** Encodes a plain object (enums by name or number, 64-bit integers as numbers or strings) to protobuf bytes. */
+export function encodeMessage(type: Type, message: Record<string, unknown>): Uint8Array {
+  const bytes = type.encode(type.fromObject(message)).finish();
+{{#if has.pino}}
+  log.debug({ type: type.fullName, bytes: bytes.length }, 'protobuf encode');
+{{/if}}
+  return bytes;
+}
+
+/** Decodes protobuf bytes to a plain object (see TO_OBJECT); throws when the bytes are not a valid `type`. */
+export function decodeMessage<T>(type: Type, bytes: Uint8Array): T {
+  const message = type.toObject(type.decode(bytes), TO_OBJECT) as T;
+{{#if has.pino}}
+  log.debug({ type: type.fullName, bytes: bytes.length }, 'protobuf decode');
+{{/if}}
+  return message;
+}

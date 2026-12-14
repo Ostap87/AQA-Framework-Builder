@@ -4,6 +4,67 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.5
+    date: 2026-12-15
+    source: plan 7c2
+    summary:
+      en: "Protocols as in Java, without Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws and Playwright's routeWebSocket in the browser), SOAP (node-soap), FHIR (fhir-kit-client) and HLS/DASH manifests (m3u8-parser, mpd-parser), in a new step protocols; each example test runs against an in-process server or a local file, so no network is needed."
+      uk: "Протоколи, як у Java, без Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws і routeWebSocket Playwright у браузері), SOAP (node-soap), FHIR (fhir-kit-client) і маніфести HLS/DASH (m3u8-parser, mpd-parser) у новому кроці protocols; кожен приклад тесту працює проти сервера в тому ж процесі або локального файлу, тож мережа не потрібна."
+    notes:
+      - en: Multi-module projects get the modules framework-protocols (src/protocols) and protocols-tests; the browser WebSocket mock goes to the UI module and needs Playwright for the web.
+        uk: Багатомодульні проєкти отримують модулі framework-protocols (src/protocols) і protocols-tests; мок WebSocket у браузері йде в UI-модуль і потребує Playwright для вебу.
+      - en: The install script of protobufjs that @grpc/proto-loader pulls in never runs (npm allowScripts, pnpm allowBuilds). Kafka and RabbitMQ follow with Testcontainers in plan 7c3.
+        uk: Скрипт встановлення protobufjs, який тягне @grpc/proto-loader, не запускається (allowScripts npm, allowBuilds pnpm). Kafka і RabbitMQ з Testcontainers — у плані 7c3.
+    changes:
+      steps:
+        added: [ protocols ]
+      options:
+        added:
+          - id: avsc
+            name: Avro (avsc)
+            step: protocols
+            status: active
+            versions: [ 5.7.9 ]
+          - id: fhir-kit-client
+            name: FHIR (fhir-kit-client)
+            step: protocols
+            status: active
+            versions: [ 2.0.3 ]
+          - id: graphql-request
+            name: GraphQL (graphql-request)
+            step: protocols
+            status: active
+            versions: [ 7.4.0 ]
+          - id: grpc-js
+            name: gRPC (grpc-js)
+            step: protocols
+            status: active
+            versions: [ 1.14.7 ]
+          - id: playwright-websocket
+            name: WebSocket in the browser (Playwright)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: protobufjs
+            name: Protobuf (protobufjs)
+            step: protocols
+            status: active
+            versions: [ 8.8.1 ]
+          - id: soap
+            name: SOAP (soap)
+            step: protocols
+            status: active
+            versions: [ 1.14.2 ]
+          - id: streaming-manifests
+            name: Streaming manifests (m3u8-parser, mpd-parser)
+            step: protocols
+            status: active
+            versions: [ 7.2.1 ]
+          - id: ws
+            name: WebSocket (ws)
+            step: protocols
+            status: active
+            versions: [ 8.23.2 ]
   - catalogVersion: 2026.12.4
     date: 2026-12-14
     source: plan 7c

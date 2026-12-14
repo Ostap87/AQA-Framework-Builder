@@ -1,0 +1,21 @@
+// A sample service (the example stub usersGrpcStub.ts serves it); replace it with the .proto of the service under test.
+syntax = "proto3";
+
+package users.v1;
+
+service UserService {
+  // Returns the user with the id; NOT_FOUND when there is none.
+  rpc GetUser (GetUserRequest) returns (User);
+}
+
+message GetUserRequest {
+  int32 id = 1;
+}
+
+message User {
+  int32 id = 1;
+  string username = 2;
+  string email = 3;
+  bool active = 4;
+  repeated string roles = 5;
+}

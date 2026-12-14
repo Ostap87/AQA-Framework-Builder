@@ -134,7 +134,7 @@ Every module is a workspace package with its own `package.json`:
 | Module | Package | Contents | Depends on |
 | --- | --- | --- | --- |
 {{#each layout.workspaces}}
-| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
 {{/each}}
 
 A framework module exports its `src/` folder, so a module imports another one by package name and the path under
@@ -166,7 +166,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -195,6 +195,12 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.pino}}
 - `{{pathOf "src/logging/"}}`: the logger
+{{/if}}
+{{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests)}}
+- `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
 {{/if}}
 
 {{/if}}
@@ -243,7 +249,7 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -294,6 +300,66 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
   `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
+{{/if}}
+{{#if has.graphqlRequest}}
+- **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
+  `client.request<Data>(query, variables)` resolves with `data`, and a response with `errors` rejects (`graphqlErrors(error)`
+  lists their messages). `users.graphql` is a sample schema.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/graphql.spec.ts"}}`, against
+  `graphqlStub.ts`, an in-process server that executes the schema with graphql-js.{{/if}}
+{{/if}}
+{{#if has.grpcJs}}
+- **gRPC** (`{{pathOf "src/protocols/grpc/"}}`): `loadProto(file)` loads a .proto at run time (no generation step),
+  `grpcService(proto, name)` finds a service in it and `unaryCall(method, request)` calls a unary method as a promise with
+  a 10-second deadline{{#if has.pino}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
+  message interfaces are written by hand (generate them with `proto-loader-gen-types` for large contracts).{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/grpc.spec.ts"}}`, against the in-process server `usersGrpcStub.ts`.{{/if}}
+{{/if}}
+{{#if has.protobufjs}}
+- **Protobuf** (`{{pathOf "src/protocols/protobuf/protobufCodec.ts"}}`): `loadMessageType('events.proto', 'events.v1.UserEvent')` loads a
+  message type at run time (a relative path is resolved against that folder), `verifyMessage` checks the field types,
+  `encodeMessage` and `decodeMessage` convert between plain objects and bytes (enum names and 64-bit integers as
+  strings).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/protobuf.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.avsc}}
+- **Avro** (`{{pathOf "src/protocols/avro/avroCodec.ts"}}`): `loadAvroType('user-event.avsc')` loads a schema (a relative path is
+  resolved against that folder), `avroErrors(type, value)` lists every invalid field, `encodeAvro` and `decodeAvro`
+  convert plain Avro binary (without the 5-byte header of a schema registry).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/avro.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.ws}}
+- **WebSocket** (`{{pathOf "src/protocols/websocket/wsClient.ts"}}`): `WsConnection.open(url)` opens a ws connection whose received
+  messages queue up, so none is lost before the test reads it; `nextMessage(timeoutMs)` returns the next one or fails
+  after the timeout. `MessageQueue` keeps the order for any client: push every message from its message event.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/websocket.spec.ts"}}`, against the in-process echo server `wsEchoServer.ts`.{{/if}}
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- **WebSocket in the browser** (`{{pathOf "src/pages/websocket/routeWebSocket.ts"}}`): `mockWebSocket(page, url, { onConnect, reply })`
+  answers the WebSockets a page opens through Playwright's `page.routeWebSocket`, without a server; call it before the page
+  connects.{{#if project.includeExamples}} Example: `{{pathOf "tests/web/websocket-route.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.soap}}
+- **SOAP** (`{{pathOf "src/protocols/soap/soapClient.ts"}}`): `createSoapClient(wsdl, endpoint)` builds a node-soap client from a WSDL
+  (a URL or a file), `soapCall(client, 'GetUser', args)` calls an operation and resolves with the response object, and
+  `soapFault(error)` reads the SOAP Fault of a rejected call. `users.wsdl` is a sample.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/soap.spec.ts"}}`, against the in-process service `soapStub.ts`.{{/if}}
+{{/if}}
+{{#if has.fhirKitClient}}
+- **FHIR** (`{{pathOf "src/protocols/fhir/fhirClient.ts"}}`): `createFhirClient(baseUrl)`, `readResource<Patient>(client, 'Patient', id)`
+  and `searchResources<Patient>(client, 'Patient', params)` (resolves with the searchset Bundle), typed with the FHIR R4
+  types of @types/fhir; a 4xx/5xx rejects with an error whose `response` holds the status and the body (usually an
+  OperationOutcome).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/fhir.spec.ts"}}`, against
+  the in-process server `fhirStub.ts`.{{/if}}
+{{/if}}
+{{#if has.streamingManifests}}
+- **Streaming manifests** (`{{pathOf "src/protocols/streaming/manifests.ts"}}`): `parseHls(text)` parses an HLS playlist and returns
+  the warnings of the parser, `parseDash(mpd, manifestUri)` parses a DASH MPD into the same shape with resolved segment
+  URIs; `mpd-parser.d.ts` declares the types mpd-parser does not ship.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/streaming.spec.ts"}}`,
+  with the manifests in `{{pathOf "tests/protocols/fixtures/streaming/"}}`.{{/if}}
+{{/if}}
+{{#if project.includeExamples}}
+{{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}
+- The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
+  127.0.0.1, so the protocol specs need no network and run in parallel.
+{{/if}}
 {{/if}}
 
 {{/if}}

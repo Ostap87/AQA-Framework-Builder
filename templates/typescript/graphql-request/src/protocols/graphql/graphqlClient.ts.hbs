@@ -1,0 +1,40 @@
+import { ClientError, GraphQLClient } from 'graphql-request';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('graphql');
+{{/if}}
+
+/**
+ * A graphql-request client for the GraphQL endpoint `endpoint` (e.g. `${env.apiBaseUrl}/graphql`). A response with
+ * `errors` rejects with a ClientError (see graphqlErrors); `client.request<Data>(query, variables)` returns `data`.
+{{#if has.pino}}
+ * Every call is logged (debug level).
+{{/if}}
+ */
+export function createGraphqlClient(endpoint: string): GraphQLClient {
+{{#if has.pino}}
+  return new GraphQLClient(endpoint, {
+    responseMiddleware: (response, request) => {
+      const result = response instanceof ClientError ? response.response : response instanceof Error ? null : response;
+      log.debug(
+        {
+          url: request.url,
+          operationName: request.operationName,
+          status: result?.status,
+          errors: result?.errors?.length,
+        },
+        'GraphQL call',
+      );
+    },
+  });
+{{else}}
+  return new GraphQLClient(endpoint);
+{{/if}}
+}
+
+/** The messages of the GraphQL errors of a rejected request; rethrows anything that is not a GraphQL error response. */
+export function graphqlErrors(error: unknown): string[] {
+  if (!(error instanceof ClientError)) throw error;
+  return (error.response.errors ?? []).map((graphqlError) => graphqlError.message);
+}

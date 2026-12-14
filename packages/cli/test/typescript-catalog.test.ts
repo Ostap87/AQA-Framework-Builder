@@ -11,11 +11,11 @@ const TS_DIR = join(REPO, 'catalog', 'typescript');
 const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
-/** The steps of ruling R-T11 and the package manager and browsers of plan 7b, in wizard order. */
-const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+/** The steps of ruling R-T11, the package manager and browsers of plan 7b and the protocols of plan 7c2, in wizard order. */
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
-  'playwright-web', 'playwright-request', 'fetch',
+  'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
   'github', 'gitlab', 'bitbucket', 'azure-repos',
   'github-actions', 'gitlab-ci', 'jenkins', 'azure-pipelines', 'circleci', 'teamcity', 'bitbucket-pipelines',
   'tutorial-en', 'tutorial-uk',

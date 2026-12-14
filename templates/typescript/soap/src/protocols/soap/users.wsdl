@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The users SOAP 1.1 service (document/literal) (the example stub soapStub.ts serves it); replace it with the WSDL of the
+     service under test. The address below is a placeholder: the client sets the real endpoint. -->
+<definitions name="UserService"
+             targetNamespace="http://example.com/users"
+             xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:tns="http://example.com/users"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <types>
+    <xsd:schema targetNamespace="http://example.com/users" elementFormDefault="qualified">
+      <xsd:element name="GetUserRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="id" type="xsd:int"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <xsd:element name="GetUserResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="id" type="xsd:int"/>
+            <xsd:element name="username" type="xsd:string"/>
+            <xsd:element name="active" type="xsd:boolean"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </types>
+
+  <message name="GetUserInput">
+    <part name="parameters" element="tns:GetUserRequest"/>
+  </message>
+  <message name="GetUserOutput">
+    <part name="parameters" element="tns:GetUserResponse"/>
+  </message>
+
+  <portType name="UserPortType">
+    <operation name="GetUser">
+      <input message="tns:GetUserInput"/>
+      <output message="tns:GetUserOutput"/>
+    </operation>
+  </portType>
+
+  <binding name="UserBinding" type="tns:UserPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GetUser">
+      <soap:operation soapAction="http://example.com/users/GetUser"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+  </binding>
+
+  <service name="UserService">
+    <port name="UserPort" binding="tns:UserBinding">
+      <soap:address location="http://localhost/users"/>
+    </port>
+  </service>
+</definitions>

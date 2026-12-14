@@ -6,9 +6,11 @@
  * path to the output path. In `multi`:
  *
  * - `src/api/**` → the API framework module (`framework/framework-api/src/api/**`), `src/pages/**` → the UI framework
- *   module, any other `src/**` (configuration, fixtures, data, schemas, logging) → the core module;
- * - `tests/api/**`, `tests/web/**`, `tests/e2e/**` → the API, UI and end-to-end test modules, without the prefix
- *   (`tests/ui-tests/login.spec.ts`); any other `tests/**` (the configuration test) → the core module's `tests/`;
+ *   module, `src/protocols/**` → the protocols framework module (plan 7c2), any other `src/**` (configuration,
+ *   fixtures, data, schemas, logging) → the core module;
+ * - `tests/api/**`, `tests/web/**`, `tests/e2e/**`, `tests/protocols/**` → the API, UI, end-to-end and protocols test
+ *   modules, without the prefix (`tests/ui-tests/login.spec.ts`); any other `tests/**` (the configuration test) → the
+ *   core module's `tests/`;
  * - a module that does not exist (no API tool, so no API module) falls back to the core module; everything else stays at
  *   the project root (playwright.config.ts, tsconfig.json, demo-sut/, CI files, documentation).
  *
@@ -54,17 +56,19 @@ export interface TsLayout {
   tsconfigInclude: string[];
 }
 
-const LIBRARY_KINDS = new Set(['core', 'ui', 'api']);
+const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'protocols']);
 
 /** Single-layout prefix → the module kind it goes to; the prefix is dropped for test modules. */
 const SOURCE_KINDS: [prefix: string, kind: string][] = [
   ['src/api', 'api'],
   ['src/pages', 'ui'],
+  ['src/protocols', 'protocols'],
 ];
 const TEST_KINDS: [prefix: string, kind: string][] = [
   ['tests/api', 'tests-api'],
   ['tests/web', 'tests-ui'],
   ['tests/e2e', 'tests-e2e'],
+  ['tests/protocols', 'tests-protocols'],
 ];
 
 const under = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
