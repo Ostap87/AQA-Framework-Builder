@@ -82,4 +82,4 @@ quay.io/keycloak/keycloak:26.8.2, hashicorp/vault:2.2.2, localstack/localstack:4
 ### Task 8: review and checks
 
 - [ ] Expert review, `npm test`, `typecheck`, `catalog:validate`, `app:build`, `app:e2e`, Java identity.
-- [ ] Manual `docker build` + `docker compose run` of `ts-infra-docker-single`.
+- [x] Manual `docker build` + `docker compose run` of `ts-infra-docker-single`.
