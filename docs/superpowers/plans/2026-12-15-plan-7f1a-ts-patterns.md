@@ -48,4 +48,4 @@ only by the catalog stamp.
       `format:check`, `test`, `test:smoke`.
 - [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
 - [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
-- [ ] Expert subagent review; findings fixed.
+- [x] Expert subagent review; findings fixed.

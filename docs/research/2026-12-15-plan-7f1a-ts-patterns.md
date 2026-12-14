@@ -19,8 +19,10 @@ pnpm `multi` with API tests only, AGENTS.md and an Object Mother without a data 
 ## AGENTS.md
 
 - AGENTS.md (agents.md, stewarded by the Agentic AI Foundation of the Linux Foundation) is read by GitHub Copilot
-  coding agent, OpenAI Codex, Cursor, Gemini CLI, Jules, Aider and others. Claude Code reads `CLAUDE.md`, which can
-  import another file with an `@path` line, so `CLAUDE.md` holds `@AGENTS.md` and nothing has to be kept in sync.
+  coding agent, OpenAI Codex, Cursor, Gemini CLI, Jules, Aider and others. Claude Code reads `AGENTS.md` itself only
+  from v2.1.277 and only when there is no `CLAUDE.md`; older versions and some sessions read `CLAUDE.md` alone. A
+  `CLAUDE.md` can import another file with an `@path` line, so `CLAUDE.md` holds `@AGENTS.md` and nothing has to be
+  kept in sync (the import does not load the file twice).
 - Codex stops reading at 32 KiB (`project_doc_max_bytes`) and every agent pays for the file in its context on every
   task, so the generated file stays under 8 KiB (a generator test checks the largest selection).
 - Content follows the guidance of agents.md: commands first (install, smoke, all tests, one test, environments,

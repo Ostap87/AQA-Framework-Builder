@@ -701,8 +701,13 @@ Every project uses these patterns; they are not options.
 - **Fixtures (dependency injection)**: a test names what it needs (`page`{{#if has.playwrightRequest}}, `apiRequest`{{/if}}{{#if has.logging}}, `log`{{/if}}) and Playwright Test
   sets it up before the test and tears it down after it{{#if (or has.playwrightRequest has.logging)}}; the project's fixtures are in `{{pathOf "src/fixtures.ts"}}`{{/if}}.
 {{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
 - **Service Object**: `UsersApi` (`{{pathOf "src/api/"}}`) wraps the endpoints, so tests call methods instead of building
   requests.
+{{else}}
+- **Service Object**: one class per resource in `{{pathOf "src/api/"}}`, built on `ApiClient`, wraps its endpoints, so tests call
+  methods instead of building requests.
+{{/if}}
 {{/if}}
 - **Test isolation**: every test gets {{#if has.playwrightWeb}}a fresh browser context{{else}}its own fixtures{{/if}}, and the test files run in parallel worker processes;
   tests share no state.

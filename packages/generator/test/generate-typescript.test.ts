@@ -1235,6 +1235,10 @@ describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
       "import { userFactory, type User } from './factories.ts';",
     );
     expect(tree({ patterns: ['object-mother'] }, { includeExamples: false }).has('tests/data/userMother.spec.ts')).toBe(false);
+    expect(text(tree({ patterns: ['object-mother'] }), 'README.md')).toContain('- **Service Object**: `UsersApi`');
+    const bareReadme = text(tree({ patterns: ['object-mother'] }, { includeExamples: false }), 'README.md');
+    expect(bareReadme).not.toContain('UsersApi');
+    expect(bareReadme).toContain('built on `ApiClient`');
     const multi = tree({ patterns: ['object-mother'] }, {}, 'multi');
     expect(multi.has('framework/framework-core/src/data/userMother.ts')).toBe(true);
     expect(multi.has('framework/framework-core/tests/data/userMother.spec.ts')).toBe(true);
