@@ -1,0 +1,39 @@
+import oracledb from 'oracledb';
+import { toStatement } from './sql.ts';
+import type { Row, Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for Oracle Database: the placeholders are :1, :2, ... */
+export function toOracleStatement(query: Sql): Statement {
+  return toStatement(query, (n) => `:${n}`);
+}
+
+/** The connection settings of `url`: oracle://user:password@host:1521/service (for example FREEPDB1). */
+export function oracleConfig(url: string): oracledb.ConnectionAttributes {
+  const parsed = new URL(url);
+  return {
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    connectString: `${parsed.hostname}:${parsed.port || 1521}${parsed.pathname}`,
+  };
+}
+
+/** Oracle returns unquoted column names in upper case; the rows use lower case like the other databases. */
+function lowerCaseKeys(row: Row): Row {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key.toLowerCase(), value]));
+}
+
+/** A connection to Oracle Database (node-oracledb in Thin mode, no Oracle Client needed) for `url`, see `oracleConfig`. */
+export async function openOracle(url: string): Promise<SqlDatabase> {
+  const connection = await oracledb.getConnection(oracleConfig(url));
+  return {
+    async query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toOracleStatement(query);
+      const result = await connection.execute<Row>(text, values, {
+        outFormat: oracledb.OUT_FORMAT_OBJECT,
+        autoCommit: true,
+      });
+      return (result.rows ?? []).map(lowerCaseKeys) as T[];
+    },
+    close: () => connection.close(),
+  };
+}

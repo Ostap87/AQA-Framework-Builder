@@ -12,6 +12,35 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.7 - 2026-12-14
+
+Databases as in Java, in a new db step: SQL through openDatabase(DB_URL), whose URL scheme selects the driver (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb in Thin mode, SQLite with the built-in node:sqlite), and the sql tag that turns every value into a bind parameter; MongoDB with the official driver; Redis behind one KeyValueStore with ioredis or node-redis; Testcontainers starts each chosen database in a container in the @docker tests. _(plan 7d)_
+
+- The settings DB_URL, MONGODB_URI and REDIS_URL come with the chosen clients; with SQLite, DB_URL defaults to sqlite::memory:, so the example suite runs in every test run without Docker. The error for an unknown URL scheme masks the password.
+- The container images are postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and redis:7-alpine; the SQL Server and Oracle images are about 1 GB each. SQLite on Node.js 22 needs 22.13 or later and prints an ExperimentalWarning for node:sqlite.
+- The wizard steps after protocols move one place down (assertions is now step 9).
+
+### Added
+
+- Wizard step `db`.
+- **Redis (ioredis)** (`ioredis`), step `db`: 6.1.1.
+- **MariaDB (MariaDB Connector/Node.js)** (`mariadb`), step `db`: 3.5.5.
+- **MongoDB (Node.js driver)** (`mongodb`), step `db`: 7.10.0.
+- **SQL Server (node-mssql)** (`mssql`), step `db`: 12.8.4.
+- **MySQL (mysql2)** (`mysql`), step `db`: 3.26.6.
+- **Redis (node-redis)** (`node-redis`), step `db`: 6.4.0.
+- **Oracle Database (node-oracledb)** (`oracle`), step `db`: 26.1.0.
+- **PostgreSQL (node-postgres)** (`postgresql`), step `db`: 8.23.1.
+- **SQLite (node:sqlite)** (`sqlite`), step `db`: n/a.
+- **Testcontainers** (`testcontainers`), step `db`: 12.2.2.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers Oracle Database Free module** (`testcontainers-oracle`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 12.2.2 (hidden companion option).
+
 ## 2026.12.6 - 2026-12-14
 
 Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-javascript) and RabbitMQ (amqplib) in a new group of the protocols step; smoke tests check the message mapping without a broker, and the @docker tests start a real broker with Testcontainers through the new script test:docker. _(plan 7c3)_

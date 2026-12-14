@@ -1,0 +1,22 @@
+import mariadb from 'mariadb';
+import { toStatement } from './sql.ts';
+import type { Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for MariaDB: every placeholder is ?. */
+export function toMariadbStatement(query: Sql): Statement {
+  return toStatement(query, () => '?');
+}
+
+/** A connection to MariaDB (MariaDB Connector/Node.js) for `url`: mariadb://user:password@host:3306/database. */
+export async function openMariadb(url: string): Promise<SqlDatabase> {
+  const connection = await mariadb.createConnection(url);
+  return {
+    async query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toMariadbStatement(query);
+      const rows: unknown = await connection.query(text, values);
+      // The rows array also carries the column metadata (meta); a statement that is not a query returns an OK packet.
+      return Array.isArray(rows) ? (rows.map((row) => ({ ...row })) as T[]) : [];
+    },
+    close: () => connection.end(),
+  };
+}

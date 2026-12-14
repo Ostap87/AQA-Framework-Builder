@@ -694,6 +694,123 @@ describe('protocols (plan 7c2)', () => {
   });
 });
 
+describe('databases (plan 7d)', () => {
+  const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
+  const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];
+  const tree = (db: string[], project: Partial<Selection['project']> = {}): FileTree => generate(resolveTs(withChoices({ db }, project)), TEMPLATES, META);
+
+  it('drivers are dependencies; types and the Testcontainers modules of the chosen databases devDependencies; SQLite adds no package', () => {
+    const manifest = pkg(withChoices({ db: ALL }));
+    expect(manifest['dependencies']).toEqual({
+      dotenv: '18.0.10',
+      ioredis: '6.1.1',
+      mariadb: '3.5.5',
+      mongodb: '7.10.0',
+      mssql: '12.8.4',
+      mysql2: '3.26.6',
+      oracledb: '26.1.0',
+      pg: '8.23.1',
+      redis: '6.4.0',
+    });
+    expect(manifest['devDependencies']).toMatchObject({
+      '@testcontainers/mariadb': '12.2.2',
+      '@testcontainers/mongodb': '12.2.2',
+      '@testcontainers/mssqlserver': '12.2.2',
+      '@testcontainers/mysql': '12.2.2',
+      '@testcontainers/oraclefree': '12.2.2',
+      '@testcontainers/postgresql': '12.2.2',
+      '@testcontainers/redis': '12.2.2',
+      '@types/mssql': '12.3.2',
+      '@types/oracledb': '26.0.1',
+      '@types/pg': '8.23.1',
+      testcontainers: '12.2.2',
+    });
+    const devOf = (db: string[]): string[] => Object.keys(pkg(withChoices({ db }))['devDependencies'] as object).filter((name) => name.includes('testcontainers'));
+    expect(devOf(['mysql', 'testcontainers'])).toEqual(['@testcontainers/mysql', 'testcontainers']);
+    expect(devOf(['ioredis', 'node-redis', 'testcontainers'])).toEqual(['@testcontainers/redis', 'testcontainers']);
+    expect(pkg(withChoices({ db: ['sqlite'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('Testcontainers needs a database whose container it can start', () => {
+    const state = evaluate(catalog, withChoices({ db: ['sqlite', 'testcontainers'] }))['testcontainers'];
+    expect(state?.state).toBe('disabled');
+    expect(state?.state === 'disabled' && state.reasons.map((r) => r.fixStep)).toEqual(['db']);
+    expect(evaluate(catalog, withChoices({ db: ['postgresql', 'testcontainers'] }))['testcontainers']?.state).toBe('enabled');
+  });
+
+  it('openDatabase registers only the chosen drivers', () => {
+    const database = text(tree(['postgresql', 'sqlite']), 'src/db/database.ts');
+    expect(database).toContain("import { openPostgres } from './postgresql.ts';");
+    expect(database).toContain("import { openSqlite } from './sqlite.ts';");
+    expect(database).toMatch(/postgresql: openPostgres,\s+postgres: openPostgres,\s+sqlite: openSqlite,\s+};/);
+    expect(database).not.toMatch(/mysql|mariadb|mssql|oracle/i);
+  });
+
+  it('the settings come with their clients; with SQLite, DB_URL defaults to an in-memory database', () => {
+    const env = (db: string[]): string => text(tree(db), 'src/config/env.ts');
+    expect(env(['sqlite'])).toContain("dbUrl: read('DB_URL', 'sqlite::memory:'),");
+    expect(env(['postgresql'])).toContain("dbUrl: read('DB_URL', ''),");
+    expect(env(['mongodb', 'node-redis'])).toContain("mongodbUri: read('MONGODB_URI', 'mongodb://localhost:27017/tests'),");
+    expect(env(['mongodb', 'node-redis'])).toContain("redisUrl: read('REDIS_URL', 'redis://localhost:6379'),");
+    expect(env(['mongodb'])).not.toMatch(/dbUrl|redisUrl/);
+    expect(env([])).not.toMatch(/dbUrl|mongodbUri|redisUrl/);
+    const example = text(tree(['mssql', 'ioredis']), '.env.example');
+    expect(example).toContain('#   mssql://user:password@host:1433/database');
+    expect(example).not.toContain('postgresql://');
+    expect(example).toMatch(/\nDB_URL=\n/);
+    expect(example).toMatch(/\nREDIS_URL=\n/);
+  });
+
+  it('writes the clients always, the specs with the examples; the container suites only with Testcontainers', () => {
+    const paths = [...tree(ALL).keys()].filter((p) => p.includes('/db/') || p.includes('docker'));
+    expect(paths).toEqual(expect.arrayContaining(['src/docker/dockerRuntime.ts', 'tests/db/usersSuite.ts', 'tests/db/keyValueSuite.ts', 'tests/db/mongodb.spec.ts', 'tests/db/ioredis.spec.ts']));
+    const bare = [...tree(ALL, { includeExamples: false }).keys()].filter((p) => p.includes('/db/')).sort();
+    expect(bare).toEqual([
+      'src/db/database.ts',
+      'src/db/ioredis.ts',
+      'src/db/keyValueStore.ts',
+      'src/db/mariadb.ts',
+      'src/db/mongodb.ts',
+      'src/db/mssql.ts',
+      'src/db/mysql.ts',
+      'src/db/nodeRedis.ts',
+      'src/db/oracle.ts',
+      'src/db/postgresql.ts',
+      'src/db/sql.ts',
+      'src/db/sqlite.ts',
+    ]);
+    const plain = tree(['postgresql', 'sqlite', 'ioredis']);
+    expect([...plain.keys()].filter((p) => p.startsWith('tests/db/')).sort()).toEqual([
+      'tests/db/keyValueStore.spec.ts',
+      'tests/db/postgresql.spec.ts',
+      'tests/db/sql.spec.ts',
+      'tests/db/sqlite.spec.ts',
+      'tests/db/usersSuite.ts',
+    ]);
+    expect(text(plain, 'tests/db/sqlite.spec.ts')).toContain("usersSuite('SQLite (in memory)'");
+    expect(pkg(withChoices({ db: ['postgresql'] }))['scripts']).not.toHaveProperty('test:docker');
+    expect(text(tree(['postgresql', 'testcontainers']), 'tests/db/postgresql.spec.ts')).toContain("usersSuite('PostgreSQL (container)', {");
+  });
+
+  it('multi-module: clients in the db module, specs in its test module, the Docker helper in core', () => {
+    const multi = generate(resolveTs({ ...withChoices({ db: ['postgresql', 'testcontainers'] }), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...multi.keys()];
+    expect(paths).toEqual(expect.arrayContaining(['framework/framework-db/src/db/postgresql.ts', 'tests/db-tests/postgresql.spec.ts', 'framework/framework-core/src/docker/dockerRuntime.ts']));
+    const readme = text(multi, 'README.md');
+    expect(readme).toContain('| `framework/framework-db/` | `@ts-defaults-node24-single/framework-db` | database clients (`src/db/`) |');
+    expect(readme).toContain('| `tests/db-tests/` | `@ts-defaults-node24-single/db-tests` | database specs |');
+  });
+
+  it('the README describes the database modules and their settings', () => {
+    const readme = text(tree(ALL), 'README.md');
+    for (const name of ['**SQL**', '**MongoDB**', '**Redis**', '**Testcontainers**']) expect(readme).toContain(name);
+    expect(readme).toContain('`openIoredis(env.redisUrl)` (ioredis) or `openNodeRedis(env.redisUrl)`');
+    expect(readme).toContain('`DB_URL` (the SQL database; `sqlite::memory:` by default), `MONGODB_URI`, `REDIS_URL`.');
+    const sqliteOnly = text(tree(['sqlite']), 'README.md');
+    expect(sqliteOnly).not.toMatch(/\*\*(MongoDB|Redis|Testcontainers)\*\*|Docker\*\* \(optional\)/);
+  });
+});
+
 describe('package manager (plan 7b)', () => {
   // A command of npm that must not appear in a pnpm or Yarn project (npm itself only installs Corepack there).
   const NPM_COMMAND = /\bnpm (?:run|test|ci)\b|\bnpx\b|package-lock\.json|\bnpm install(?! --global corepack@latest)/;

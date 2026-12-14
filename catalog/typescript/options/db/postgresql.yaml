@@ -1,0 +1,56 @@
+id: postgresql
+step: db
+name: PostgreSQL (node-postgres)
+summary:
+  en: >-
+    node-postgres (pg) 8.23.1 with a small SQL layer: the sql tag builds parameterised statements, openDatabase(url)
+    connects by the URL scheme (DB_URL), and a users example shows creating a table, inserting and reading rows. Smoke
+    tests check the statements without a server; with Testcontainers the example runs against a real PostgreSQL.
+  uk: >-
+    node-postgres (pg) 8.23.1 з невеликим SQL-шаром: тег sql будує параметризовані запити, openDatabase(url)
+    підключається за схемою URL (DB_URL), а приклад users показує створення таблиці, вставлення й читання рядків.
+    Smoke-тести перевіряють запити без сервера; з Testcontainers приклад виконується на справжньому PostgreSQL.
+details:
+  en: >-
+    Why chosen: pg is the standard PostgreSQL client for Node.js (MIT, types from @types/pg 8.23.1), pure JavaScript,
+    with no native build step. What is generated: db/sql.ts (the sql tag: every ${value} becomes a bind parameter,
+    never text in the statement), db/postgresql.ts (openPostgres, $1, $2 placeholders), db/database.ts (openDatabase
+    picks the driver of every selected database by the URL scheme and masks the password in its errors),
+    db/users.ts and tests/db/postgresql.spec.ts (smoke: the statement text and its values). The examples use portable
+    SQL, so the same users table works on every supported database. Set DB_URL to
+    postgresql://user:password@host:5432/database. With Testcontainers the @docker tests start postgres:17-alpine.
+    When not: the tests reach the data only through the product's API, or you want a query builder or an ORM rather
+    than plain SQL.
+  uk: >-
+    Чому обирають: pg — стандартний клієнт PostgreSQL для Node.js (MIT, типи з @types/pg 8.23.1), написаний на чистому
+    JavaScript, без нативної збірки. Що генерується: db/sql.ts (тег sql: кожне ${value} стає параметром прив'язки, а не
+    текстом запиту), db/postgresql.ts (openPostgres, заповнювачі $1, $2), db/database.ts (openDatabase обирає драйвер
+    кожної обраної БД за схемою URL і приховує пароль у своїх помилках), db/users.ts і tests/db/postgresql.spec.ts
+    (smoke: текст запиту та його значення). Приклади використовують переносимий SQL, тож та сама таблиця users працює
+    в кожній підтримуваній БД. Задайте DB_URL як postgresql://user:password@host:5432/database. З Testcontainers тести
+    @docker запускають postgres:17-alpine. Коли не підходить: тести звертаються до даних лише через API продукту або
+    вам потрібен конструктор запитів чи ORM замість звичайного SQL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 8.23.1
+    artifacts: []
+    packages:
+      - name: pg
+        version: 8.23.1
+      - name: "@types/pg"
+        version: 8.23.1
+        dev: true
+templates: [db-sql, db-postgresql]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/pg
+  - https://www.npmjs.com/package/@types/pg
+  - https://github.com/brianc/node-postgres
+docsUrl: https://node-postgres.com/

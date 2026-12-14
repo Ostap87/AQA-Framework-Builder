@@ -1,0 +1,75 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{/if}}
+import type { SqlDatabase } from '{{importOf "src/db/sql.ts"}}';
+{{fitImport "createUsers, DEMO_USER, findUserByUsername, insertUser" "src/db/users.ts"}}
+
+/** A database the suite started; `stop` removes what `start` created (a container). */
+export interface StartedDatabase {
+  database: SqlDatabase;
+  stop?: () => Promise<void>;
+}
+
+export interface UsersSuiteOptions {
+  /** Starts the database once for the suite. */
+  start: () => Promise<StartedDatabase>;
+  /** The error this database reports for a duplicate unique key. */
+  duplicateError: RegExp;
+{{#if has.testcontainers}}
+  /** The database runs in a container: the tests are tagged @docker and skip themselves without Docker. */
+  docker?: boolean;
+{{/if}}
+}
+
+/** The example tests of the users table (users.ts), the same for every SQL database; each spec calls it once. */
+export function usersSuite(title: string, options: UsersSuiteOptions): void {
+  test.describe(title, {{#if has.testcontainers}}options.docker ? { tag: '@docker' } : {}{{else}}{}{{/if}}, () => {
+    // One worker runs these tests in order, so they share one database.
+    test.describe.configure({ mode: 'default' });
+    let started: StartedDatabase | undefined;
+    const database = (): SqlDatabase => {
+      if (started === undefined) throw new Error(`${title}: the database did not start`);
+      return started.database;
+    };
+
+    test.beforeAll(async () => {
+{{#if has.testcontainers}}
+      if (options.docker) {
+        test.skip(!(await dockerAvailable()), 'Docker is not available');
+        // The first run pulls the image.
+        test.setTimeout(300_000);
+      }
+{{/if}}
+      started = await options.start();
+      await createUsers(started.database);
+    });
+
+    test.afterAll(async () => {
+      await started?.database.close();
+      await started?.stop?.();
+    });
+
+    test('a user is found by username', async () => {
+      expect(await findUserByUsername(database(), DEMO_USER.username)).toEqual(DEMO_USER);
+    });
+
+    test('an unknown username finds no user', async () => {
+      expect(await findUserByUsername(database(), 'nobody')).toBeUndefined();
+    });
+
+    test('a duplicate username is rejected by the unique key', async () => {
+      const duplicate = { id: 2, username: DEMO_USER.username, displayName: 'Another User' };
+
+      await expect(insertUser(database(), duplicate)).rejects.toThrow(options.duplicateError);
+    });
+  });
+}
+{{/if}}
+{{/if}}

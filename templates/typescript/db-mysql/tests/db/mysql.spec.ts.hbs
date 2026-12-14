@@ -1,0 +1,50 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { MySqlContainer } from '@testcontainers/mysql';
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+{{/if}}
+import { toMysqlStatement } from '{{importOf "src/db/mysql.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+
+const MYSQL_IMAGE = 'mysql:8.4';
+{{/if}}
+
+{{#if has.testcontainers}}
+// MySQL through mysql2 (mysql.ts): the statement needs no server; the @docker tests start one in a container and run
+// through `test:docker`.
+{{else}}
+// MySQL through mysql2 (mysql.ts): the statement needs no server.
+{{/if}}
+test.describe('MySQL statements', () => {
+  test('every placeholder is ?', { tag: '@smoke' }, () => {
+    const statement = toMysqlStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = ? AND username = ?', values: [7, 'demo-user'] });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('MySQL (container)', {
+  docker: true,
+  duplicateError: /Duplicate entry/,
+  start: async () => {
+    const container = await new MySqlContainer(MYSQL_IMAGE).start();
+    // MySQL 8 authenticates with caching_sha2_password; without TLS the client needs the server's public key.
+    const url = `${container.getConnectionUri()}?allowPublicKeyRetrieval=true`;
+    return {
+      database: await openDatabase(url),
+      stop: async () => {
+        await container.stop();
+      },
+    };
+  },
+});
+{{/if}}
+{{/if}}

@@ -1,0 +1,55 @@
+id: oracle
+step: db
+name: Oracle Database (node-oracledb)
+summary:
+  en: >-
+    node-oracledb 26.1.0 in Thin mode (no Oracle Client to install) with the shared SQL layer: the sql tag,
+    openDatabase(url) by the URL scheme (DB_URL) and the users example. Smoke tests check the statements and the URL
+    parsing without a server; with Testcontainers the example runs against Oracle Database Free.
+  uk: >-
+    node-oracledb 26.1.0 у режимі Thin (без встановлення Oracle Client) зі спільним SQL-шаром: тег sql,
+    openDatabase(url) за схемою URL (DB_URL) і приклад users. Smoke-тести перевіряють запити й розбір URL без сервера;
+    з Testcontainers приклад виконується на Oracle Database Free.
+details:
+  en: >-
+    Why chosen: Oracle's own driver; its default Thin mode is pure JavaScript, so neither Instant Client nor an install
+    script is needed (types from @types/oracledb 26.0.1). What is generated: db/oracle.ts (oracleConfig parses
+    oracle://user:password@host:1521/service, openOracle binds :1, :2 parameters, commits every statement and returns
+    the column names in lower case like the other databases) and tests/db/oracle.spec.ts, plus the shared db/sql.ts,
+    db/database.ts and db/users.ts. With Testcontainers the @docker tests start gvenzl/oracle-free:23-slim-faststart
+    (service FREEPDB1); the first run pulls about 1 GB. License Apache-2.0 or UPL-1.0, at your choice; the Oracle
+    Database Free image has its own Oracle terms. When not: you need features of the Thick mode (for example some
+    advanced authentication methods), or the tests reach the data only through the product's API.
+  uk: >-
+    Чому обирають: власний драйвер Oracle; його типовий режим Thin написаний на чистому JavaScript, тож не потрібні ні
+    Instant Client, ні скрипт встановлення (типи з @types/oracledb 26.0.1). Що генерується: db/oracle.ts (oracleConfig
+    розбирає oracle://user:password@host:1521/service, openOracle прив'язує параметри :1, :2, фіксує кожен запит і
+    повертає назви стовпців малими літерами, як інші БД) і tests/db/oracle.spec.ts, а також спільні db/sql.ts,
+    db/database.ts і db/users.ts. З Testcontainers тести @docker запускають gvenzl/oracle-free:23-slim-faststart
+    (сервіс FREEPDB1); перший запуск завантажує близько 1 ГБ. Ліцензія Apache-2.0 або UPL-1.0 на ваш вибір; образ
+    Oracle Database Free має власні умови Oracle. Коли не підходить: потрібні можливості режиму Thick (наприклад, деякі
+    розширені методи автентифікації) або тести звертаються до даних лише через API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0 OR UPL-1.0
+depth: full
+module: db
+versions:
+  - label: current
+    version: 26.1.0
+    artifacts: []
+    packages:
+      - name: oracledb
+        version: 26.1.0
+      - name: "@types/oracledb"
+        version: 26.0.1
+        dev: true
+templates: [db-sql, db-oracle]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/oracledb
+  - https://www.npmjs.com/package/@types/oracledb
+  - https://github.com/oracle/node-oracledb
+docsUrl: https://node-oracledb.readthedocs.io/en/latest/

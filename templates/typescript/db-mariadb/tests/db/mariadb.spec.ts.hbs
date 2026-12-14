@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { MariaDbContainer } from '@testcontainers/mariadb';
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+{{/if}}
+import { toMariadbStatement } from '{{importOf "src/db/mariadb.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+
+const MARIADB_IMAGE = 'mariadb:11.4';
+{{/if}}
+
+{{#if has.testcontainers}}
+// MariaDB through MariaDB Connector/Node.js (mariadb.ts): the statement needs no server; the @docker tests start one in
+// a container and run through `test:docker`.
+{{else}}
+// MariaDB through MariaDB Connector/Node.js (mariadb.ts): the statement needs no server.
+{{/if}}
+test.describe('MariaDB statements', () => {
+  test('every placeholder is ?', { tag: '@smoke' }, () => {
+    const statement = toMariadbStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = ? AND username = ?', values: [7, 'demo-user'] });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('MariaDB (container)', {
+  docker: true,
+  duplicateError: /Duplicate entry/,
+  start: async () => {
+    const container = await new MariaDbContainer(MARIADB_IMAGE).start();
+    return {
+      database: await openDatabase(container.getConnectionUri()),
+      stop: async () => {
+        await container.stop();
+      },
+    };
+  },
+});
+{{/if}}
+{{/if}}

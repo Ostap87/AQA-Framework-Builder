@@ -1,0 +1,56 @@
+id: mssql
+step: db
+name: SQL Server (node-mssql)
+summary:
+  en: >-
+    node-mssql 12.8.4 (on the tedious driver) with the shared SQL layer: the sql tag, openDatabase(url) by the URL
+    scheme (DB_URL) and the users example. Smoke tests check the statements and the URL parsing without a server; with
+    Testcontainers the example runs against a real SQL Server.
+  uk: >-
+    node-mssql 12.8.4 (на драйвері tedious) зі спільним SQL-шаром: тег sql, openDatabase(url) за схемою URL (DB_URL) і
+    приклад users. Smoke-тести перевіряють запити й розбір URL без сервера; з Testcontainers приклад виконується на
+    справжньому SQL Server.
+details:
+  en: >-
+    Why chosen: the usual SQL Server client for Node.js (MIT, types from @types/mssql 12.3.2), pure JavaScript through
+    tedious, so no ODBC driver is needed. What is generated: db/mssql.ts (mssqlConfig parses
+    mssql://user:password@host:1433/database; TLS is on unless the URL has encrypt=false, and
+    trustServerCertificate=true accepts a self-signed certificate; openMssql opens a connection pool and binds @p1, @p2
+    parameters) and tests/db/mssql.spec.ts, plus the shared db/sql.ts, db/database.ts and db/users.ts. With
+    Testcontainers the @docker tests start mcr.microsoft.com/mssql/server:2022-latest, which accepts the SQL Server
+    Developer Edition license for you (tests only) and needs about 2 GB of memory. When not: the tests reach the data
+    only through the product's API, or you need Windows authentication (it needs the msnodesqlv8 driver).
+  uk: >-
+    Чому обирають: звичний клієнт SQL Server для Node.js (MIT, типи з @types/mssql 12.3.2), на чистому JavaScript через
+    tedious, тож драйвер ODBC не потрібен. Що генерується: db/mssql.ts (mssqlConfig розбирає
+    mssql://user:password@host:1433/database; TLS увімкнено, якщо в URL немає encrypt=false, а
+    trustServerCertificate=true приймає самопідписаний сертифікат; openMssql відкриває пул з'єднань і прив'язує
+    параметри @p1, @p2) і tests/db/mssql.spec.ts, а також спільні db/sql.ts, db/database.ts і db/users.ts. З
+    Testcontainers тести @docker запускають mcr.microsoft.com/mssql/server:2022-latest, приймаючи за вас ліцензію SQL
+    Server Developer Edition (лише для тестів); контейнеру потрібно близько 2 ГБ пам'яті. Коли не підходить: тести
+    звертаються до даних лише через API продукту або потрібна автентифікація Windows (для неї потрібен драйвер
+    msnodesqlv8).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 12.8.4
+    artifacts: []
+    packages:
+      - name: mssql
+        version: 12.8.4
+      - name: "@types/mssql"
+        version: 12.3.2
+        dev: true
+templates: [db-sql, db-mssql]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/mssql
+  - https://www.npmjs.com/package/@types/mssql
+  - https://github.com/tediousjs/node-mssql
+docsUrl: https://github.com/tediousjs/node-mssql#readme

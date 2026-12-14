@@ -1,0 +1,22 @@
+import mysql from 'mysql2/promise';
+import { toStatement } from './sql.ts';
+import type { Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for MySQL: every placeholder is ?. */
+export function toMysqlStatement(query: Sql): Statement {
+  return toStatement(query, () => '?');
+}
+
+/** A connection to MySQL (mysql2) for `url`: mysql://user:password@host:3306/database. */
+export async function openMysql(url: string): Promise<SqlDatabase> {
+  const connection = await mysql.createConnection(url);
+  return {
+    async query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toMysqlStatement(query);
+      const [rows] = await connection.query(text, values);
+      // A statement that is not a query returns a result header (affected rows, insert id) instead of rows.
+      return Array.isArray(rows) ? (rows as T[]) : [];
+    },
+    close: () => connection.end(),
+  };
+}

@@ -1,0 +1,22 @@
+import pg from 'pg';
+import { toStatement } from './sql.ts';
+import type { Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for PostgreSQL: the placeholders are $1, $2, ... */
+export function toPostgresStatement(query: Sql): Statement {
+  return toStatement(query, (n) => `$${n}`);
+}
+
+/** A connection to PostgreSQL (node-postgres) for `url`: postgresql://user:password@host:5432/database. */
+export async function openPostgres(url: string): Promise<SqlDatabase> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  return {
+    async query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toPostgresStatement(query);
+      const result = await client.query(text, values);
+      return result.rows as T[];
+    },
+    close: () => client.end(),
+  };
+}

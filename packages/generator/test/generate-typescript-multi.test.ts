@@ -119,6 +119,22 @@ describe('TypeScript layout (plan 7b2)', () => {
     expect(layoutOf(multi()).place('src/protocols/x.ts')).toBe('framework/framework-core/src/protocols/x.ts');
   });
 
+  it('multi with a database option: a db framework module and its test module (plan 7d)', () => {
+    const layout = layoutOf(multi({ db: ['postgresql', 'testcontainers'] }));
+    expect(layout.workspaces.filter((w) => w.kind.includes('db')).map((w) => [w.dir, w.library, w.dependencies])).toEqual([
+      ['framework/framework-db', true, [`${SCOPE}/framework-core`]],
+      ['tests/db-tests', false, [`${SCOPE}/framework-core`, `${SCOPE}/framework-db`]],
+    ]);
+    expect(layout.place('src/db/postgresql.ts')).toBe('framework/framework-db/src/db/postgresql.ts');
+    expect(layout.place('tests/db/postgresql.spec.ts')).toBe('tests/db-tests/postgresql.spec.ts');
+    expect(layout.specifier('tests/db-tests/postgresql.spec.ts', 'src/db/database.ts')).toBe(
+      `${SCOPE}/framework-db/db/database.ts`,
+    );
+    // The shared Docker check stays in the core module, which the protocols and the db modules both reach.
+    expect(layout.place('src/docker/dockerRuntime.ts')).toBe('framework/framework-core/src/docker/dockerRuntime.ts');
+    expect(layoutOf(multi()).place('src/db/x.ts')).toBe('framework/framework-core/src/db/x.ts');
+  });
+
   it('a multi-name import that outgrows 120 characters wraps one name per line, as Prettier prints it (plan 7c2)', () => {
     const tree = generateTs(multi({ protocols: ['graphql-request', 'soap'] }));
     for (const path of ['tests/protocols-tests/graphql.spec.ts', 'tests/protocols-tests/soap.spec.ts']) {

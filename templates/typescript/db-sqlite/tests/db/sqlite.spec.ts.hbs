@@ -1,0 +1,30 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+import { sqlitePath, toSqliteStatement } from '{{importOf "src/db/sqlite.ts"}}';
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+
+// SQLite through node:sqlite (sqlite.ts), built into Node.js: the example runs in memory, with no server and no Docker.
+test.describe('SQLite statements', () => {
+  test('every placeholder is ?', { tag: '@smoke' }, () => {
+    const statement = toSqliteStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = ? AND username = ?', values: [7, 'demo-user'] });
+  });
+
+  test('the URL names a file or the memory', () => {
+    expect(sqlitePath('sqlite::memory:')).toBe(':memory:');
+    expect(sqlitePath('sqlite:data/tests.db')).toBe('data/tests.db');
+  });
+});
+
+usersSuite('SQLite (in memory)', {
+  duplicateError: /UNIQUE constraint failed: users.username/,
+  start: async () => ({ database: await openDatabase('sqlite::memory:') }),
+});
+{{/if}}

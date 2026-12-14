@@ -1,0 +1,49 @@
+id: node-redis
+step: db
+name: Redis (node-redis)
+summary:
+  en: >-
+    node-redis (redis) 6.4.0, the client Redis maintains, behind a small KeyValueStore (JSON values, an optional time
+    to live) for REDIS_URL. Smoke tests check the value encoding without a server; with Testcontainers the store runs
+    against a real Redis.
+  uk: >-
+    node-redis (redis) 6.4.0 — клієнт, який підтримує Redis, — за невеликим KeyValueStore (значення в JSON,
+    необов'язковий час життя) для REDIS_URL. Smoke-тести перевіряють кодування значень без сервера; з Testcontainers
+    сховище працює на справжньому Redis.
+details:
+  en: >-
+    Why chosen: the client Redis itself maintains and recommends for new projects, with its own types (MIT) and
+    support for the newer Redis features. What is generated: db/keyValueStore.ts (the KeyValueStore interface and its
+    JSON encoding), db/nodeRedis.ts (openNodeRedis connects to redis://[:password@]host:6379[/db], rediss:// for TLS)
+    and tests/db/keyValueStore.spec.ts (smoke: the encoding); with Testcontainers also tests/db/nodeRedis.spec.ts
+    (@docker: redis:7-alpine, a value read back, a time to live that expires, a missing key). The tests use the
+    interface, so switching to ioredis changes one file. When not: the product's code already uses ioredis and the
+    tests should share its setup, or the tests reach the data only through the product's API.
+  uk: >-
+    Чому обирають: клієнт, який сам Redis підтримує й рекомендує для нових проєктів, із власними типами (MIT) і
+    підтримкою новіших можливостей Redis. Що генерується: db/keyValueStore.ts (інтерфейс KeyValueStore і його
+    кодування в JSON), db/nodeRedis.ts (openNodeRedis підключається до redis://[:password@]host:6379[/db], rediss://
+    для TLS) і tests/db/keyValueStore.spec.ts (smoke: кодування); з Testcontainers також tests/db/nodeRedis.spec.ts
+    (@docker: redis:7-alpine, значення читається назад, час життя спливає, відсутній ключ). Тести працюють через
+    інтерфейс, тож перехід на ioredis змінює один файл. Коли не підходить: код продукту вже використовує ioredis і
+    тести мають ділити його налаштування, або тести звертаються до даних лише через API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 6.4.0
+    artifacts: []
+    packages:
+      - name: redis
+        version: 6.4.0
+templates: [db-key-value, db-node-redis]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/redis
+  - https://github.com/redis/node-redis
+docsUrl: https://redis.io/docs/latest/develop/clients/nodejs/

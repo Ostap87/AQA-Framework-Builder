@@ -37,7 +37,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
-{{#if (or has.kafka has.rabbitmq)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
   Testcontainers supports. Without it those tests skip themselves.
 {{/if}}
@@ -146,7 +146,7 @@ Every module is a workspace package with its own `package.json`:
 | Module | Package | Contents | Depends on |
 | --- | --- | --- | --- |
 {{#each layout.workspaces}}
-| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
 {{/each}}
 
 A framework module exports its `src/` folder, so a module imports another one by package name and the path under
@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -211,7 +211,10 @@ Added by the chosen options (see "Framework modules"):
 {{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
 - `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
 {{/if}}
-{{#if (or has.kafka has.rabbitmq)}}
+{{#if has.db}}
+- `{{pathOf "src/db/"}}`: the database clients{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/db/"}}`{{/if}}
+{{/if}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
 {{/if}}
 {{#if has.playwrightWebsocket}}
@@ -248,7 +251,8 @@ settings from there, never from `process.env`. A value is looked up in this orde
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
 `DEMO_SUT` (`true` by default: the examples use the demo application instead of the two URLs; set `false` once the page
-objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`.
+objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}},
+`DB_URL` (the SQL database{{#if has.sqlite}}; `sqlite::memory:` by default{{/if}}){{/if}}{{#if has.mongodb}}, `MONGODB_URI`{{/if}}{{#if (or has.ioredis has.nodeRedis)}}, `REDIS_URL`{{/if}}.
 
 ## Reports
 
@@ -264,7 +268,7 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -383,6 +387,34 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
   sends a JSON body with text headers and `nextEvents(queue, count)` acknowledges the next messages or fails after the
   timeout.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/rabbitmq.spec.ts"}}`: the mapping in smoke, and a broker
   (`rabbitmq:4.4.1-management-alpine`) in a container in the `@docker` tests.{{/if}}
+{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
+- **SQL** (`{{pathOf "src/db/database.ts"}}`): `openDatabase(env.dbUrl)` opens a connection whose driver the URL scheme selects
+  ({{#if has.postgresql}}`postgresql://` node-postgres, {{/if}}{{#if has.mysql}}`mysql://` mysql2, {{/if}}{{#if has.mariadb}}`mariadb://` MariaDB Connector, {{/if}}{{#if has.mssql}}`mssql://` node-mssql, {{/if}}{{#if has.oracle}}`oracle://` node-oracledb in Thin mode, {{/if}}{{#if has.sqlite}}`sqlite:` the
+  built-in `node:sqlite`, {{/if}}one file each in `{{pathOf "src/db/"}}`); a URL of another scheme is rejected with the password masked. Write
+  statements with the `sql` tag (`sql.ts`): every `${value}` becomes a bind parameter, never text in the SQL.
+  `query<T>(statement)` returns the rows and `close()` ends the connection.{{#if project.includeExamples}} Example: `users.ts`
+  (create, insert, find) and the specs in `{{pathOf "tests/db/"}}`; `usersSuite.ts` runs the same checks on every
+  database{{#if has.sqlite}} (SQLite in memory with `{{@root.pm.run}} test`){{/if}}{{#if has.testcontainers}} (in a container with `{{@root.pm.run}} test:docker`){{/if}}.{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+- **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official
+  driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/db/mongodb.spec.ts"}}`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique index,
+  a find, a rejected duplicate) in the `@docker` tests{{/if}}.{{/if}}
+{{/if}}
+{{#if (or has.ioredis has.nodeRedis)}}
+- **Redis** (`{{pathOf "src/db/keyValueStore.ts"}}`): a `KeyValueStore` with JSON values and an optional time to live
+  (`set`, `get`, `ttl`, `delete`, `close`), opened with {{#if has.ioredis}}`openIoredis(env.redisUrl)` (ioredis){{/if}}{{#if (eq has.ioredis has.nodeRedis)}} or {{/if}}{{#if has.nodeRedis}}`openNodeRedis(env.redisUrl)`
+  (node-redis){{/if}}; tests use the interface, so the client can change in one file.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/db/keyValueStore.spec.ts"}}` (the encoding){{#if has.testcontainers}}, and `redis:7-alpine` in a container in the `@docker`
+  tests (`keyValueSuite.ts`){{/if}}.{{/if}}
+{{/if}}
+{{#if has.testcontainers}}
+- **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
+  database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
+  scripts leave them out, and without Docker they skip themselves. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  (SQL Server and Oracle about 1 GB each){{/if}}.
 {{/if}}
 {{#if project.includeExamples}}
 {{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}

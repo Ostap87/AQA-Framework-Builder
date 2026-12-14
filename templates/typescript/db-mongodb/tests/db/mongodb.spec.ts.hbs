@@ -1,0 +1,80 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { MongoDBContainer } from '@testcontainers/mongodb';
+import type { StartedMongoDBContainer } from '@testcontainers/mongodb';
+import type { Collection, MongoClient } from 'mongodb';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+import { fromDocument, openMongo, toDocument } from '{{importOf "src/db/mongodb.ts"}}';
+
+const MONGO_IMAGE = 'mongo:8.0';
+const DEMO_USER = { id: 1, username: 'demo-user', displayName: 'Demo User' };
+{{else}}
+import { fromDocument, toDocument } from '{{importOf "src/db/mongodb.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// MongoDB with the official driver (mongodb.ts): the mapping between id and _id needs no server; the @docker tests
+// start one in a container and run through `test:docker`.
+{{else}}
+// MongoDB with the official driver (mongodb.ts): the mapping between id and _id needs no server.
+{{/if}}
+test.describe('MongoDB documents', () => {
+  test('the id of an entity becomes the _id of its document', { tag: '@smoke' }, () => {
+    expect(toDocument({ id: 1, username: 'demo-user' })).toEqual({ _id: 1, username: 'demo-user' });
+  });
+
+  test('a stored document becomes an entity with an id', { tag: '@smoke' }, () => {
+    expect(fromDocument({ _id: 'u-1', username: 'demo-user' })).toEqual({ id: 'u-1', username: 'demo-user' });
+  });
+});
+{{#if has.testcontainers}}
+
+test.describe('MongoDB (container)', { tag: '@docker' }, () => {
+  // One worker runs these tests in order, so they share one server.
+  test.describe.configure({ mode: 'default' });
+  let container: StartedMongoDBContainer | undefined;
+  let client: MongoClient | undefined;
+  const users = (): Collection => {
+    if (client === undefined) throw new Error('MongoDB did not start');
+    return client.db('tests').collection('users');
+  };
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    // The first run pulls the image.
+    test.setTimeout(300_000);
+    container = await new MongoDBContainer(MONGO_IMAGE).start();
+    // The container is a one-member replica set; directConnection talks to it without discovering the members.
+    client = await openMongo(`${container.getConnectionString()}?directConnection=true`);
+    await users().createIndex({ username: 1 }, { unique: true });
+    await users().insertOne(toDocument(DEMO_USER));
+  });
+
+  test.afterAll(async () => {
+    await client?.close();
+    await container?.stop();
+  });
+
+  test('a document is found by a field', async () => {
+    const found = await users().findOne({ username: DEMO_USER.username });
+
+    expect(found && fromDocument(found)).toEqual(DEMO_USER);
+  });
+
+  test('an unknown username finds no document', async () => {
+    expect(await users().findOne({ username: 'nobody' })).toBeNull();
+  });
+
+  test('a duplicate username is rejected by the unique index', async () => {
+    const duplicate = toDocument({ id: 2, username: DEMO_USER.username, displayName: 'Another User' });
+
+    await expect(users().insertOne(duplicate)).rejects.toThrow(/E11000/);
+  });
+});
+{{/if}}
+{{/if}}

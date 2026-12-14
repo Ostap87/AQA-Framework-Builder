@@ -1,0 +1,43 @@
+import mssql from 'mssql';
+import { toStatement } from './sql.ts';
+import type { Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for SQL Server: the placeholders are @p1, @p2, ... */
+export function toMssqlStatement(query: Sql): Statement {
+  return toStatement(query, (n) => `@p${n}`);
+}
+
+/**
+ * The connection settings of `url`: mssql://user:password@host:1433/database. TLS is on unless the URL has
+ * encrypt=false; trustServerCertificate=true accepts the self-signed certificate of a local or test server.
+ */
+export function mssqlConfig(url: string): mssql.config {
+  const parsed = new URL(url);
+  const database = decodeURIComponent(parsed.pathname.slice(1));
+  return {
+    server: parsed.hostname,
+    port: Number(parsed.port || 1433),
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    ...(database === '' ? {} : { database }),
+    options: {
+      encrypt: parsed.searchParams.get('encrypt') !== 'false',
+      trustServerCertificate: parsed.searchParams.get('trustServerCertificate') === 'true',
+    },
+  };
+}
+
+/** A connection pool to SQL Server (node-mssql with tedious) for `url`, see `mssqlConfig`. */
+export async function openMssql(url: string): Promise<SqlDatabase> {
+  const pool = await new mssql.ConnectionPool(mssqlConfig(url)).connect();
+  return {
+    async query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toMssqlStatement(query);
+      const request = pool.request();
+      values.forEach((value, index) => request.input(`p${index + 1}`, value));
+      const result = await request.query(text);
+      return (result.recordset ?? []) as T[];
+    },
+    close: () => pool.close(),
+  };
+}

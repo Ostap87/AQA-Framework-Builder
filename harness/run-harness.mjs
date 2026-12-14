@@ -79,8 +79,9 @@
 //   timings.json (the build-time estimate is Java's).
 //   Plan 7c3: `docker` must be set exactly when the generated package.json has a test:docker script (Testcontainers tests
 //   tagged @docker). Then the smoke and full reports must hold no @docker test, not even a skipped one, and with
-//   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test;
-//   without HARNESS_DOCKER it prints that the docker run was skipped.
+//   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
+//   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
+//   docker run was skipped.
 //   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
 //   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
 //   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
@@ -791,7 +792,10 @@ async function runNodeCombo(name) {
       const docker = await countedRun('test:docker', 'docker');
       if (docker.failed) return docker.failed;
       counts.push(`docker: ${docker.executed} tests`);
-      if (docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      // Without examples the project has no container test, and test:docker passes with no tests.
+      const examples = selection.project?.includeExamples !== false;
+      if (examples && docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      if (!examples && docker.executed > 0) return fail(`the docker run of a project without examples ran ${docker.executed} tests`);
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');

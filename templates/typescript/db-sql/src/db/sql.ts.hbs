@@ -1,0 +1,35 @@
+/** A row as a query returns it: column name to value. */
+export type Row = Record<string, unknown>;
+
+/** A SQL statement and its parameter values, independent of the database; build it with the `sql` tag. */
+export interface Sql {
+  readonly strings: readonly string[];
+  readonly values: readonly unknown[];
+}
+
+/**
+ * A parameterised statement: every `${value}` becomes a bind parameter, never text in the SQL, so a value cannot
+ * change the statement. Example: sql`SELECT * FROM users WHERE username = ${name}`.
+ */
+export function sql(strings: TemplateStringsArray, ...values: unknown[]): Sql {
+  return { strings: [...strings], values };
+}
+
+/** A statement as a driver takes it: the text with the driver's placeholders and the values in their order. */
+export interface Statement {
+  text: string;
+  values: unknown[];
+}
+
+/** The statement of `query` with `placeholder(n)` for the n-th parameter (from 1). */
+export function toStatement(query: Sql, placeholder: (n: number) => string): Statement {
+  const text = query.strings.reduce((sqlText, part, index) => sqlText + placeholder(index) + part);
+  return { text, values: [...query.values] };
+}
+
+/** A connection to a SQL database: the adapters of the selected drivers open one, `openDatabase` picks it by URL. */
+export interface SqlDatabase {
+  /** Runs the statement and returns its rows; a statement that is not a query returns none. */
+  query<T = Row>(query: Sql): Promise<T[]>;
+  close(): Promise<void>;
+}

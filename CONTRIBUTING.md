@@ -132,6 +132,13 @@ binding) goes into `allowedScripts` (npm `allowScripts` and pnpm `allowBuilds` `
 `"expect": { "docker": true }`: the harness then checks that the smoke and full runs hold no `@docker` test and, with
 `HARNESS_DOCKER=1`, runs `test:docker` and requires at least one executed test.
 
+**Databases and companion options (plan 7d).** An option whose packages depend on what else is chosen (Testcontainers
+needs a module per chosen database) stays one visible option: it `requiresAnyOf` the options it serves and
+`autoInclude`s a hidden option (`status: hidden`, no template, just the package) per database with `ifSelected`, as the
+Java catalog does. A database option gets its setting only with its client (`DB_URL`, `MONGODB_URI`, `REDIS_URL` in
+`env.ts.hbs` and `.env.example.hbs`), and its clients are generated even without examples, so a combo with
+`"includeExamples": false` and `"expect": { "docker": true }` requires `test:docker` to execute exactly 0 tests.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

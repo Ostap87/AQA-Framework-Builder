@@ -1,0 +1,77 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { MSSQLServerContainer } from '@testcontainers/mssqlserver';
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+{{/if}}
+import { mssqlConfig, toMssqlStatement } from '{{importOf "src/db/mssql.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+
+// About 1.5 GB; the first run pulls it.
+const MSSQL_IMAGE = 'mcr.microsoft.com/mssql/server:2022-latest';
+{{/if}}
+
+{{#if has.testcontainers}}
+// SQL Server through node-mssql (mssql.ts): the statement and the settings need no server; the @docker tests start one
+// in a container and run through `test:docker`.
+{{else}}
+// SQL Server through node-mssql (mssql.ts): the statement and the settings need no server.
+{{/if}}
+test.describe('SQL Server statements', () => {
+  test('the placeholders are @p1, @p2, ...', { tag: '@smoke' }, () => {
+    const statement = toMssqlStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({
+      text: 'SELECT * FROM users WHERE id = @p1 AND username = @p2',
+      values: [7, 'demo-user'],
+    });
+  });
+
+  test('the URL becomes the connection settings', { tag: '@smoke' }, () => {
+    expect(mssqlConfig('mssql://sa:p%40ss@db:1433/tests?encrypt=false&trustServerCertificate=true')).toEqual({
+      server: 'db',
+      port: 1433,
+      user: 'sa',
+      password: 'p@ss',
+      database: 'tests',
+      options: { encrypt: false, trustServerCertificate: true },
+    });
+  });
+
+  test('without settings in the URL TLS is on and the port is 1433', () => {
+    expect(mssqlConfig('mssql://sa:secret@db')).toEqual({
+      server: 'db',
+      port: 1433,
+      user: 'sa',
+      password: 'secret',
+      options: { encrypt: true, trustServerCertificate: false },
+    });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('SQL Server (container)', {
+  docker: true,
+  duplicateError: /Violation of UNIQUE KEY constraint/,
+  start: async () => {
+    const container = await new MSSQLServerContainer(MSSQL_IMAGE).acceptLicense().start();
+    const password = encodeURIComponent(container.getPassword());
+    const host = `${container.getHost()}:${container.getPort()}`;
+    // The test server has no trusted certificate; a shared server should keep TLS on.
+    const url = `mssql://${container.getUsername()}:${password}@${host}/${container.getDatabase()}?encrypt=false`;
+    return {
+      database: await openDatabase(url),
+      stop: async () => {
+        await container.stop();
+      },
+    };
+  },
+});
+{{/if}}
+{{/if}}

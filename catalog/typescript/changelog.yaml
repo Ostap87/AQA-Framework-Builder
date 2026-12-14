@@ -4,6 +4,109 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.7
+    date: 2026-12-14
+    source: plan 7d
+    summary:
+      en: "Databases as in Java, in a new db step: SQL through openDatabase(DB_URL), whose URL scheme selects the driver (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb in Thin mode, SQLite with the built-in node:sqlite), and the sql tag that turns every value into a bind parameter; MongoDB with the official driver; Redis behind one KeyValueStore with ioredis or node-redis; Testcontainers starts each chosen database in a container in the @docker tests."
+      uk: "Бази даних, як у Java, у новому кроці db: SQL через openDatabase(DB_URL), де схема URL обирає драйвер (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb у режимі Thin, SQLite через вбудований node:sqlite), і тег sql, що перетворює кожне значення на параметр запиту; MongoDB з офіційним драйвером; Redis за одним KeyValueStore з ioredis або node-redis; Testcontainers запускає кожну обрану БД у контейнері в тестах @docker."
+    notes:
+      - en: The settings DB_URL, MONGODB_URI and REDIS_URL come with the chosen clients; with SQLite, DB_URL defaults to sqlite::memory:, so the example suite runs in every test run without Docker. The error for an unknown URL scheme masks the password.
+        uk: Налаштування DB_URL, MONGODB_URI і REDIS_URL додаються разом з обраними клієнтами; із SQLite DB_URL за замовчуванням sqlite::memory:, тож приклад виконується в кожному запуску тестів без Docker. Помилка про невідому схему URL маскує пароль.
+      - en: The container images are postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and redis:7-alpine; the SQL Server and Oracle images are about 1 GB each. SQLite on Node.js 22 needs 22.13 or later and prints an ExperimentalWarning for node:sqlite.
+        uk: "Образи контейнерів: postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 і redis:7-alpine; образи SQL Server та Oracle мають приблизно по 1 ГБ. SQLite на Node.js 22 потребує 22.13 або новішого й виводить ExperimentalWarning для node:sqlite."
+      - en: The wizard steps after protocols move one place down (assertions is now step 9).
+        uk: Кроки майстра після protocols зсуваються на одне місце (assertions тепер крок 9).
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: ioredis
+            name: Redis (ioredis)
+            step: db
+            status: active
+            versions: [ 6.1.1 ]
+          - id: mariadb
+            name: MariaDB (MariaDB Connector/Node.js)
+            step: db
+            status: active
+            versions: [ 3.5.5 ]
+          - id: mongodb
+            name: MongoDB (Node.js driver)
+            step: db
+            status: active
+            versions: [ 7.10.0 ]
+          - id: mssql
+            name: SQL Server (node-mssql)
+            step: db
+            status: active
+            versions: [ 12.8.4 ]
+          - id: mysql
+            name: MySQL (mysql2)
+            step: db
+            status: active
+            versions: [ 3.26.6 ]
+          - id: node-redis
+            name: Redis (node-redis)
+            step: db
+            status: active
+            versions: [ 6.4.0 ]
+          - id: oracle
+            name: Oracle Database (node-oracledb)
+            step: db
+            status: active
+            versions: [ 26.1.0 ]
+          - id: postgresql
+            name: PostgreSQL (node-postgres)
+            step: db
+            status: active
+            versions: [ 8.23.1 ]
+          - id: sqlite
+            name: SQLite (node:sqlite)
+            step: db
+            status: active
+            versions: [ n/a ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database Free module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
   - catalogVersion: 2026.12.6
     date: 2026-12-14
     source: plan 7c3

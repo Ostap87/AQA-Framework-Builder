@@ -1,0 +1,67 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if has.testcontainers}}
+import { OracleDbContainer } from '@testcontainers/oraclefree';
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+{{/if}}
+import { oracleConfig, toOracleStatement } from '{{importOf "src/db/oracle.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+
+// Oracle Database Free; the first run pulls about 1 GB.
+const ORACLE_IMAGE = 'gvenzl/oracle-free:23-slim-faststart';
+{{/if}}
+
+{{#if has.testcontainers}}
+// Oracle Database through node-oracledb (oracle.ts): the statement and the settings need no server; the @docker tests
+// start one in a container and run through `test:docker`.
+{{else}}
+// Oracle Database through node-oracledb (oracle.ts): the statement and the settings need no server.
+{{/if}}
+test.describe('Oracle statements', () => {
+  test('the placeholders are :1, :2, ...', { tag: '@smoke' }, () => {
+    const statement = toOracleStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({
+      text: 'SELECT * FROM users WHERE id = :1 AND username = :2',
+      values: [7, 'demo-user'],
+    });
+  });
+
+  test('the URL becomes the connection settings', { tag: '@smoke' }, () => {
+    expect(oracleConfig('oracle://app:p%40ss@db:1521/FREEPDB1')).toEqual({
+      user: 'app',
+      password: 'p@ss',
+      connectString: 'db:1521/FREEPDB1',
+    });
+  });
+
+  test('without a port the URL uses 1521', () => {
+    expect(oracleConfig('oracle://app:secret@db/FREEPDB1').connectString).toBe('db:1521/FREEPDB1');
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('Oracle (container)', {
+  docker: true,
+  duplicateError: /ORA-00001/,
+  start: async () => {
+    const container = await new OracleDbContainer(ORACLE_IMAGE).start();
+    const password = encodeURIComponent(container.getPassword());
+    const host = `${container.getHost()}:${container.getPort()}`;
+    const url = `oracle://${container.getUsername()}:${password}@${host}/${container.getDatabase()}`;
+    return {
+      database: await openDatabase(url),
+      stop: async () => {
+        await container.stop();
+      },
+    };
+  },
+});
+{{/if}}
+{{/if}}

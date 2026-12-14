@@ -1,0 +1,68 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { RedisContainer } from '@testcontainers/redis';
+import type { StartedRedisContainer } from '@testcontainers/redis';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+import type { KeyValueStore } from '{{importOf "src/db/keyValueStore.ts"}}';
+
+const REDIS_IMAGE = 'redis:7-alpine';
+
+/** The @docker tests of a KeyValueStore against Redis in a container, the same for every client; `open` connects it. */
+export function keyValueSuite(title: string, open: (url: string) => Promise<KeyValueStore>): void {
+  test.describe(title, { tag: '@docker' }, () => {
+    // One worker runs these tests in order, so they share one server.
+    test.describe.configure({ mode: 'default' });
+    let container: StartedRedisContainer | undefined;
+    let store: KeyValueStore | undefined;
+    const redis = (): KeyValueStore => {
+      if (store === undefined) throw new Error(`${title}: Redis did not start`);
+      return store;
+    };
+
+    test.beforeAll(async () => {
+      test.skip(!(await dockerAvailable()), 'Docker is not available');
+      // The first run pulls the image.
+      test.setTimeout(300_000);
+      container = await new RedisContainer(REDIS_IMAGE).start();
+      store = await open(container.getConnectionUrl());
+    });
+
+    test.afterAll(async () => {
+      await store?.close();
+      await container?.stop();
+    });
+
+    test('a value is read back as it was stored, without a time to live', async () => {
+      await redis().set('user:1', { id: 1, name: 'Demo User' });
+
+      expect(await redis().get('user:1')).toEqual({ id: 1, name: 'Demo User' });
+      expect(await redis().ttl('user:1')).toBe(-1);
+    });
+
+    test('a value with a time to live expires', async () => {
+      await redis().set('session:1', 'token', 1);
+
+      expect(await redis().ttl('session:1')).toBeGreaterThanOrEqual(0);
+      await expect.poll(() => redis().get('session:1'), { timeout: 5_000 }).toBeUndefined();
+    });
+
+    test('a missing key has no value', async () => {
+      expect(await redis().get('missing')).toBeUndefined();
+      expect(await redis().ttl('missing')).toBe(-2);
+    });
+
+    test('a deleted key is gone', async () => {
+      await redis().set('user:2', { id: 2 });
+      await redis().delete('user:2');
+
+      expect(await redis().get('user:2')).toBeUndefined();
+    });
+  });
+}
+{{/if}}
+{{/if}}

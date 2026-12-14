@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { decodeValue, encodeValue } from '{{importOf "src/db/keyValueStore.ts"}}';
+
+{{#if has.testcontainers}}
+// The value encoding of the Redis store (keyValueStore.ts) needs no server; the @docker tests check the store itself
+// against Redis in a container.
+{{else}}
+// The value encoding of the Redis store (keyValueStore.ts) needs no server.
+{{/if}}
+test.describe('Key-value values', () => {
+  test('a value is stored as JSON and read back', { tag: '@smoke' }, () => {
+    const text = encodeValue({ id: 1, roles: ['admin'] });
+
+    expect(text).toBe('{"id":1,"roles":["admin"]}');
+    expect(decodeValue(text)).toEqual({ id: 1, roles: ['admin'] });
+  });
+
+  test('a missing key has no value', () => {
+    expect(decodeValue(null)).toBeUndefined();
+  });
+
+  test('a value JSON cannot hold is refused', () => {
+    expect(() => encodeValue(undefined)).toThrow('A value of type undefined cannot be stored as JSON');
+  });
+});
+{{/if}}

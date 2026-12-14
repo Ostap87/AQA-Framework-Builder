@@ -1,0 +1,45 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "databaseSchemes, maskUrl, openDatabase" "src/db/database.ts"}}
+import { sql, toStatement } from '{{importOf "src/db/sql.ts"}}';
+
+// The parts every SQL driver shares (sql.ts, database.ts); they need no database server.
+test.describe('SQL statements', () => {
+  test('a value becomes a bind parameter, never text in the SQL', { tag: '@smoke' }, () => {
+    const username = "x' OR '1'='1";
+
+    const statement = toStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${username}`, (n) => `$${n}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = $1 AND username = $2', values: [7, username] });
+  });
+
+  test('a statement without values has no placeholders', () => {
+    expect(toStatement(sql`SELECT 1`, () => '?')).toEqual({ text: 'SELECT 1', values: [] });
+  });
+});
+
+test.describe('Database URLs', () => {
+  test('the password is masked in messages and logs', { tag: '@smoke' }, () => {
+    expect(maskUrl('postgresql://app:s3cret@db:5432/tests')).toBe('postgresql://app:***@db:5432/tests');
+    expect(maskUrl('mssql://db:1433/tests?password=s3cret&encrypt=false')).toBe(
+      'mssql://db:1433/tests?password=***&encrypt=false',
+    );
+  });
+
+  test('a URL of no selected driver is rejected without its password', async () => {
+    const opening = openDatabase('ftp://app:s3cret@db/tests');
+
+    await expect(opening).rejects.toThrow(
+      `No driver for the database URL "ftp://app:***@db/tests"; it starts with one of: ${databaseSchemes().join(', ')}`,
+    );
+  });
+
+  test('an empty URL asks for DB_URL', async () => {
+    await expect(openDatabase('')).rejects.toThrow('No database URL: set DB_URL');
+  });
+});
+{{/if}}
