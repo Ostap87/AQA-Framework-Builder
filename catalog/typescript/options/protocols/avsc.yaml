@@ -38,7 +38,7 @@ versions:
       - name: avsc
         version: 5.7.9
 templates: [avsc]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/avsc
   - https://github.com/mtth/avsc

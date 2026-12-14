@@ -46,7 +46,7 @@ versions:
         version: 0.8.1
     blockedScripts: [protobufjs]
 templates: [grpc-js]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/@grpc/grpc-js
   - https://www.npmjs.com/package/@grpc/proto-loader

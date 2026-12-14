@@ -39,7 +39,7 @@ versions:
       - name: soap
         version: 1.14.2
 templates: [protocols-http, soap]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/soap
   - https://github.com/vpulim/node-soap

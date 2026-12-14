@@ -67,7 +67,7 @@ versions:
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [kafka, docker-tests]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/@confluentinc/kafka-javascript
   - https://github.com/confluentinc/confluent-kafka-javascript

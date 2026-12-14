@@ -18,7 +18,7 @@ stays byte-identical; existing TypeScript selections change only by the catalog 
 
 The Docker helper (`src/docker/dockerRuntime.ts`, template folder `docker-tests`) is shared by both options and placed
 in the core module of a multi-module project. Node.js 22 below 22.22 cannot run Testcontainers 12: a `warnWith` caveat on
-`node-22`. Research: `docs/research/2026-12-15-plan-7c3-ts-messaging.md`; decisions R-T75 … in `docs/decisions.md`.
+`node-22`. Research: `docs/research/2026-12-14-plan-7c3-ts-messaging.md`; decisions R-T75 … in `docs/decisions.md`.
 
 **Tech Stack:** as plan 7c2; @confluentinc/kafka-javascript 1.11.1, amqplib 2.4.4, testcontainers 12.2.2 with
 @testcontainers/kafka and @testcontainers/rabbitmq 12.2.2; images `confluentinc/cp-kafka:8.4.1` and

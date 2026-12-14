@@ -38,7 +38,7 @@ versions:
       - name: protobufjs
         version: 8.8.1
 templates: [protobufjs]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/protobufjs
   - https://github.com/protobufjs/protobuf.js

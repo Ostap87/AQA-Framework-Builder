@@ -1,6 +1,6 @@
 # Plan 7c3 research: message brokers (Kafka, RabbitMQ) with Testcontainers for TypeScript projects
 
-Date: 2026-12-15. Plan: `docs/superpowers/plans/2026-12-15-plan-7c3-ts-messaging.md`. Versions from the npm registry
+Date: 2026-12-14. Plan: `docs/superpowers/plans/2026-12-14-plan-7c3-ts-messaging.md`. Versions from the npm registry
 (`npm view <package> version`) and Docker Hub on the day; no pre-releases. Scope: the two protocols of the
 user-approved parity list that need a broker, moved out of plan 7c2.
 

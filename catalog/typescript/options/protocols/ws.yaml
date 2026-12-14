@@ -41,7 +41,7 @@ versions:
         version: 8.18.2
         dev: true
 templates: [ws]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/ws
   - https://www.npmjs.com/package/@types/ws

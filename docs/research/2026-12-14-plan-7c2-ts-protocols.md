@@ -1,6 +1,6 @@
 # Plan 7c2 research: protocols (GraphQL, gRPC, data formats, WebSocket, SOAP, FHIR, streaming) for TypeScript projects
 
-Date: 2026-12-15. Plan: `docs/superpowers/plans/2026-12-15-plan-7c2-ts-protocols.md`. Versions from the npm registry
+Date: 2026-12-14. Plan: `docs/superpowers/plans/2026-12-14-plan-7c2-ts-protocols.md`. Versions from the npm registry
 (`npm view <package> version`) on the day; no pre-releases. Scope: the protocols row of the user-approved parity list,
 without the protocols that need Docker (Kafka and RabbitMQ come with Testcontainers in plan 7c3).
 

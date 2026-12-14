@@ -43,7 +43,7 @@ versions:
     artifacts: []
 # Part of Playwright (page.routeWebSocket, Playwright 1.48+): no npm package.
 templates: [playwright-websocket]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://playwright.dev/docs/api/class-page#page-route-web-socket
   - https://playwright.dev/docs/api/class-websocketroute

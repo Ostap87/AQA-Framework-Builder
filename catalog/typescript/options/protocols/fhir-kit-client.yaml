@@ -43,7 +43,7 @@ versions:
         version: 0.0.44
         dev: true
 templates: [protocols-http, fhir-kit-client]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/fhir-kit-client
   - https://github.com/Vermonster/fhir-kit-client

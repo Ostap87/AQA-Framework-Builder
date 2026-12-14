@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.6 - 2026-12-15
+## 2026.12.6 - 2026-12-14
 
 Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-javascript) and RabbitMQ (amqplib) in a new group of the protocols step; smoke tests check the message mapping without a broker, and the @docker tests start a real broker with Testcontainers through the new script test:docker. _(plan 7c3)_
 
@@ -24,7 +24,7 @@ Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-java
 - **Apache Kafka (Confluent client)** (`kafka`), step `protocols`: 1.11.1.
 - **RabbitMQ (amqplib)** (`rabbitmq`), step `protocols`: 2.4.4.
 
-## 2026.12.5 - 2026-12-15
+## 2026.12.5 - 2026-12-14
 
 Protocols as in Java, without Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws and Playwright's routeWebSocket in the browser), SOAP (node-soap), FHIR (fhir-kit-client) and HLS/DASH manifests (m3u8-parser, mpd-parser), in a new step protocols; each example test runs against an in-process server or a local file, so no network is needed. _(plan 7c2)_
 

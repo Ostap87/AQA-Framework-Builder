@@ -64,7 +64,7 @@ versions:
     blockedScripts: [cpu-features, protobufjs, ssh2]
     taggedRuns: [docker]
 templates: [rabbitmq, docker-tests]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/amqplib
   - https://github.com/amqp-node/amqplib

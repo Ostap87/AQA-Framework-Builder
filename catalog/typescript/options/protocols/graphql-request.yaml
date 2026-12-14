@@ -45,7 +45,7 @@ versions:
       - name: graphql
         version: 16.15.0
 templates: [protocols-http, graphql-request]
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/graphql-request
   - https://github.com/graffle-js/graffle/tree/graphql-request

@@ -16,7 +16,7 @@ requires a Playwright web option. The stubs are examples (`examples` on): they l
 the test process; the HTTP-based stubs share `src/protocols/httpStub.ts` from the template folder `protocols-http`,
 listed by several options and rendered once. Data files (`.proto`, `.wsdl`, `.avsc`) are copied verbatim and found with
 `import.meta.dirname`. A new render helper `fitImport` prints an import with several names as Prettier does (one line
-up to 120 characters, otherwise one name per line). Research: `docs/research/2026-12-15-plan-7c2-ts-protocols.md`;
+up to 120 characters, otherwise one name per line). Research: `docs/research/2026-12-14-plan-7c2-ts-protocols.md`;
 decisions R-T64 … in `docs/decisions.md`.
 
 **Tech Stack:** as plan 7c; graphql-request 7.4.0 + graphql 16.15.0, @grpc/grpc-js 1.14.7 + @grpc/proto-loader 0.8.1,
