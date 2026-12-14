@@ -60,11 +60,15 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 0,
-    "smokeTestsMax": 0,
-    "fullTestsMin": 0,
-    "fullTestsMax": 0,
-    "fullRunExceedsSmoke": false,
-    "docker": true
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "scripts": [
+      "audit",
+      "security:zap"
+    ]
   }
 }

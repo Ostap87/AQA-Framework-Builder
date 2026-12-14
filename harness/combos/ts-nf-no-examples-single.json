@@ -69,6 +69,13 @@
     "fullTestsMin": 0,
     "fullTestsMax": 0,
     "fullRunExceedsSmoke": false,
-    "docker": true
+    "docker": true,
+    "taggedRuns": {
+      "a11y": 0,
+      "visual": 0
+    },
+    "scripts": [
+      "audit"
+    ]
   }
 }

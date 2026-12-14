@@ -22,7 +22,9 @@ test.describe('k6 load scenario', () => {
     const linux = k6DockerCommand({ ...run, scriptDir: '/p/k6' }, 'linux');
     expect(linux).toEqual(expect.arrayContaining(['--network', 'host', 'BASE_URL=http://127.0.0.1:4310', K6_IMAGE]));
     const windows = k6DockerCommand({ ...run, scriptDir: 'C:\\p\\k6' }, 'win32');
-    expect(windows).toEqual(expect.arrayContaining(['C:/p/k6:/scripts:ro', 'BASE_URL=http://host.docker.internal:4310']));
+    expect(windows).toEqual(
+      expect.arrayContaining(['C:/p/k6:/scripts:ro', 'BASE_URL=http://host.docker.internal:4310']),
+    );
     expect(windows).not.toContain('--network');
   });
 });

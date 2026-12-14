@@ -19,7 +19,13 @@ process.exitCode = await withTarget(async (baseUrl) => {
   for (const scenario of ['demo-sut', 'browser']) {
     const code = await runTool(
       process.execPath,
-      [binOf('artillery', 'artillery'), 'run', '--output', join(reports, `${scenario}.json`), join(import.meta.dirname, `${scenario}.yml`)],
+      [
+        binOf('artillery', 'artillery'),
+        'run',
+        '--output',
+        join(reports, `${scenario}.json`),
+        join(import.meta.dirname, `${scenario}.yml`),
+      ],
       { BASE_URL: baseUrl, PW_CHANNEL: channel, ARTILLERY_DISABLE_TELEMETRY: 'true' },
     );
     if (code !== 0) failed = code;

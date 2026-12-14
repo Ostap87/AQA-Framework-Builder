@@ -54,11 +54,18 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 0,
-    "smokeTestsMax": 0,
-    "fullTestsMin": 0,
-    "fullTestsMax": 0,
-    "fullRunExceedsSmoke": false,
-    "docker": false
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true,
+    "docker": false,
+    "taggedRuns": {
+      "a11y": 2,
+      "visual": 2
+    },
+    "scripts": [
+      "lighthouse"
+    ]
   }
 }

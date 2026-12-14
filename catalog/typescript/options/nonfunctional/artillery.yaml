@@ -62,8 +62,9 @@ versions:
         version: 2.0.34
         dev: true
     # Artillery's Playwright engine would download its own Chromium (the installed Edge or Chrome is used), hot-shots
-    # would build an optional native socket, fsevents is macOS-only and optional.
-    blockedScripts: ["@playwright/browser-chromium", fsevents, unix-dgram]
+    # would build an optional native socket, fsevents is macOS-only and optional, and protobufjs (OpenTelemetry's gRPC
+    # exporter) only prints a notice.
+    blockedScripts: ["@playwright/browser-chromium", fsevents, protobufjs, unix-dgram]
     scripts:
       "perf:artillery": node {{path:tests/nonfunctional/artillery/run.ts}}
 templates: [nf-support, nf-artillery]
