@@ -839,6 +839,89 @@ describe('test data files and Fishery (plan 7e1)', () => {
   });
 });
 
+describe('winston and the configuration layers (plan 7e2)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}): FileTree =>
+    generate(resolveTs(withChoices(choices, project)), TEMPLATES, META);
+  const stateOf = (config: string[], id: string) => evaluate(catalog, withChoices({ config }))[id];
+  const allText = (files: FileTree): string => [...files.keys()].map((path) => text(files, path)).join('\n');
+
+  it('winston replaces pino: the same Logger API in src/logging/logger.ts, no pino import anywhere', () => {
+    expect(pkg(withChoices({ logging: ['winston'] }))['dependencies']).toEqual({ dotenv: '18.0.10', winston: '3.19.0' });
+    const files = tree({ logging: ['winston'] });
+    const logger = text(files, 'src/logging/logger.ts');
+    expect(logger).toContain("import winston from 'winston';");
+    expect(logger).toContain('new winston.transports.Stream({ stream: fileStream })');
+    expect(logger).toContain('export function componentLogger(component: string): Logger {');
+    expect(allText(files)).not.toMatch(/from 'pino'/);
+    expect(text(files, 'src/api/ApiClient.ts')).toContain("import { componentLogger, type Logger } from '../logging/logger.ts';");
+    expect(text(files, 'src/fixtures.ts')).toContain("import { logger, type Logger } from './logging/logger.ts';");
+    expect(text(files, 'src/config/env.ts')).toContain('Level of the winston logger (LOG_LEVEL): error, warn, info (default)');
+    expect(text(files, 'README.md')).toContain('- **winston**');
+  });
+
+  it('node-config and convict are one file layer: they exclude each other; envalid fits both', () => {
+    expect(stateOf(['node-config'], 'convict')?.state).toBe('disabled');
+    expect(stateOf(['convict'], 'node-config')?.state).toBe('disabled');
+    expect(stateOf(['node-config'], 'envalid')?.state).toBe('enabled');
+    expect(stateOf(['convict', 'envalid'], 'dotenv')?.state).toBe('enabled');
+    expect(pkg(withChoices({ config: ['node-config'] }))['dependencies']).toEqual({ config: '5.0.1' });
+    const convict = pkg(withChoices({ config: ['convict', 'envalid'] }));
+    expect(convict['dependencies']).toEqual({ convict: '6.2.5', envalid: '9.0.0' });
+    expect(convict['devDependencies']).toHaveProperty('@types/convict', '6.1.6');
+  });
+
+  it('a file layer writes config/<env>.json and reads it after the environment variable', () => {
+    const files = tree({ config: ['dotenv', 'node-config'] });
+    expect(JSON.parse(text(files, 'config/stage.json'))).toEqual({
+      baseUrl: 'https://stage.example.com',
+      apiBaseUrl: 'https://api.stage.example.com',
+      demoSut: true,
+    });
+    const env = text(files, 'src/config/env.ts');
+    expect(env).toContain("process.env['NODE_CONFIG_ENV'] = name;");
+    expect(env).toContain("const fileConfig = createRequire(import.meta.url)('config') as Config;");
+    expect(env).toContain('return process.env[key]?.trim() || fileSetting(fileKey) || fallback;');
+    // The .env file keeps the secrets only, so it does not hide the JSON settings.
+    expect(text(files, '.env.dev')).not.toMatch(/^BASE_URL=/m);
+    expect(text(files, '.env.example')).toContain('config/<env>.json (read with node-config)');
+    expect(text(files, 'README.md')).toContain('3. `config/<env>.json` at the project root (see below).');
+    expect(JSON.parse(text(tree({ config: ['convict'] }, { includeExamples: false }), 'config/dev.json'))).toEqual({
+      baseUrl: 'https://dev.example.com',
+      apiBaseUrl: 'https://api.dev.example.com',
+    });
+  });
+
+  it('the convict schema has the keys of the selected settings only', () => {
+    const plain = text(tree({ config: ['convict'] }, { includeExamples: false }), 'src/config/env.ts');
+    expect(plain).toContain("baseUrl: setting('Base URL of the web application (BASE_URL).'),");
+    expect(plain).toContain("fileConfig.validate({ allowed: 'strict' });");
+    expect(plain).not.toMatch(/demoSut: setting|logLevel: setting|dbUrl: setting|from 'dotenv'/);
+    const full = text(tree({ config: ['convict'], logging: ['winston'], db: ['postgresql'] }), 'src/config/env.ts');
+    expect(full).toContain("demoSutPort: setting('Port of the demo app (DEMO_SUT_PORT).', 'port'),");
+    expect(full).toContain("logLevel: setting('Level of the logger (LOG_LEVEL).'),");
+    expect(full).toContain("dbUrl: setting('URL of the SQL database (DB_URL).'),");
+  });
+
+  it('envalid imports only the validators it uses and checks the log levels of the chosen logger', () => {
+    const bare = text(tree({ config: ['envalid'] }, { includeExamples: false }), 'src/config/env.ts');
+    expect(bare).toContain("import { cleanEnv, url } from 'envalid';");
+    expect(bare).not.toContain('LOG_LEVEL');
+    const full = text(tree({ config: ['envalid'], logging: ['pino'] }), 'src/config/env.ts');
+    expect(full).toContain("import { cleanEnv, port, str, url } from 'envalid';");
+    expect(full).toContain("DEMO_SUT_PORT: port({ default: undefined, desc: 'Port of the demo app' }),");
+    expect(full).toContain("choices: ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']");
+    expect(full).toContain('if (invalid.length > 0) throw new Error(`Invalid environment variables: ${invalid.join');
+  });
+
+  it('multi-module: config/ at the root, found from the core module', () => {
+    const multi = generate(resolveTs({ ...withChoices({ config: ['convict'] }), structure: 'multi' }), TEMPLATES, META);
+    expect([...multi.keys()]).toEqual(expect.arrayContaining(['config/dev.json', 'config/stage.json']));
+    expect(text(multi, 'framework/framework-core/src/config/env.ts')).toContain(
+      "const configFile = resolve(import.meta.dirname, '..', '..', '..', '..', 'config', `${name}.json`);",
+    );
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

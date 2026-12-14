@@ -43,6 +43,7 @@ const OPTION_FILES: Record<string, { step: string; files: string[] }> = {
   ajv: { step: 'assertions', files: ['src/schemas/jsonSchema.ts', 'src/schemas/user.schema.json'] },
   faker: { step: 'data', files: ['src/data/users.ts'] },
   pino: { step: 'logging', files: ['src/logging/logger.ts'] },
+  winston: { step: 'logging', files: ['src/logging/logger.ts'] },
   'allure-playwright': { step: 'reports', files: ['allurerc.mjs'] },
   eslint: { step: 'quality', files: ['eslint.config.mjs'] },
   prettier: { step: 'quality', files: ['.prettierrc.json', '.prettierignore'] },
