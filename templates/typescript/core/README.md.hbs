@@ -328,8 +328,8 @@ sends the agent name and version and the Node.js version to Google Analytics whe
 
 {{#if has.qase}}
 Qase: `playwright-qase-reporter` sends the results to a test run of your Qase project. It is added only when
-`QASE_MODE` is `testops` (results go to Qase), `testops_multi` (several Qase projects) or `report` (a local report in
-`build/qase-report/`); by default (`off`) the tests run without it. Set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT`
+`QASE_MODE` is `testops` (results go to Qase) or `report` (a local report in `build/qase-report/`); by default
+(`off`) the tests run without it. Set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT`
 (the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
 variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
@@ -350,8 +350,10 @@ allurectl watch -- {{@root.pm.test}}
 
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
-{{#if has.githubActions}}The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
-once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.{{/if}}
+{{#if has.githubActions}}
+The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
+once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.
+{{/if}}
 {{/if}}
 
 {{/if}}

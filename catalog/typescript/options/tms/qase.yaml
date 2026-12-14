@@ -4,13 +4,13 @@ name: Qase
 summary:
   en: >-
     The Qase reporter for Playwright (playwright-qase-reporter 2.10.0) and an example test linked to a Qase case with
-    the QaseID annotation. The reporter is added only when QASE_MODE is not off (testops, testops_multi or report), so by default every test
-    runs without Qase; set QASE_MODE=testops, QASE_TESTOPS_PROJECT and QASE_TESTOPS_API_TOKEN to send results to your
+    the QaseID annotation. The reporter is added only when QASE_MODE is not off (testops or report), so by default every
+    test runs without Qase; set QASE_MODE=testops, QASE_TESTOPS_PROJECT and QASE_TESTOPS_API_TOKEN to send results to your
     Qase project.
   uk: >-
     Репортер Qase для Playwright (playwright-qase-reporter 2.10.0) і приклад тесту, пов'язаного з кейсом Qase через
-    анотацію QaseID. Репортер додається лише за QASE_MODE, відмінного від off (testops, testops_multi або report), тож за замовчуванням тести працюють без
-    Qase; щоб надсилати результати у ваш проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і
+    анотацію QaseID. Репортер додається лише за QASE_MODE, відмінного від off (testops або report), тож за
+    замовчуванням тести працюють без Qase; щоб надсилати результати у ваш проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і
     QASE_TESTOPS_API_TOKEN.
 details:
   en: >-

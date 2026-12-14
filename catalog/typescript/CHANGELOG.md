@@ -17,7 +17,7 @@ edit this file by hand.
 ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps. _(plan 7e3)_
 
 - Without RP_ENABLE=true the ReportPortal agent is not loaded, so the tests run without a server; with it, a missing RP_ENDPOINT, RP_API_KEY or RP_PROJECT stops the run at start. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true switches off the Google Analytics event that the ReportPortal client sends when a launch starts.
-- playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report, testops or testops_multi, because in the off mode it still prints a line for every test.
+- playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report or testops, because in the off mode it still prints a line for every test.
 - Allure TestOps needs allure-playwright (Reports step); the GitHub Actions workflow installs allurectl 2.24.3 and runs the tests through allurectl watch once the ALLURE_TOKEN secret exists.
 
 ### Added

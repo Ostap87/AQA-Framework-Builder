@@ -6,6 +6,6 @@ import { env } from '{{importOf "src/config/env.ts"}}';
 // (replace 1 with your case). With QASE_MODE=testops the result goes to that case; with QASE_MODE off (the default)
 // the annotation does nothing.
 test('the Qase mode is a known one', { tag: '@smoke', annotation: { type: 'QaseID', description: '1' } }, () => {
-  expect(['off', 'report', 'testops', 'testops_multi']).toContain(env.qaseMode);
+  expect(['off', 'report', 'testops']).toContain(env.qaseMode);
 });
 {{/if}}

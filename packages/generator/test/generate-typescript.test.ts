@@ -972,7 +972,7 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
   it('envalid checks RP_ENABLE, RP_ENDPOINT and QASE_MODE only when they are chosen', () => {
     const both = text(tree({ config: ['envalid'], reports: ['reportportal'], tms: ['qase'] }), 'src/config/env.ts');
     expect(both).toContain("RP_ENDPOINT: url({ default: undefined, desc: 'API URL of the ReportPortal server' }),");
-    expect(both).toContain("choices: ['off', 'report', 'testops', 'testops_multi'],");
+    expect(both).toContain("choices: ['off', 'report', 'testops'],");
     const none = text(tree({ config: ['envalid'] }), 'src/config/env.ts');
     expect(none).not.toMatch(/RP_|QASE_/);
   });
@@ -996,6 +996,31 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     expect(workflow).toContain('ALLURE_RESULTS: allure-results');
     expect(text(files, 'README.md')).toContain('allurectl watch -- npm test');
     expect([...files.keys()].some((p) => p.includes('tms'))).toBe(false);
+  });
+
+  it('the CI secrets reach only the test step: not the job env, the install or the allurectl download', () => {
+    const testStep = (workflow: string, secrets: string[]) => {
+      const runStep = workflow.indexOf('      - name: Run the ${{ env.SUITE }} suite');
+      expect(runStep).toBeGreaterThan(0);
+      const beforeRun = workflow.slice(0, runStep);
+      expect(beforeRun).not.toMatch(/: \$\{\{ secrets\.[A-Z_]+ \}\}/);
+      const runEnv = workflow.slice(runStep, workflow.indexOf('        run:', runStep));
+      for (const secret of secrets) expect(runEnv).toContain(`          ${secret}: \${{ secrets.${secret} }}`);
+      expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(secrets.length);
+      return beforeRun;
+    };
+    const rpAllure = text(tree({ reports: ['allure-playwright', 'reportportal'], tms: ['allure-testops'] }), '.github/workflows/tests.yml');
+    const beforeRun = testStep(rpAllure, ['RP_API_KEY', 'ALLURE_TOKEN']);
+    expect(beforeRun).toContain("HAS_ALLURE_TOKEN: ${{ secrets.ALLURE_TOKEN != '' }}");
+    expect(beforeRun).toContain("if: env.HAS_ALLURE_TOKEN == 'true'");
+    testStep(text(tree({ tms: ['qase'] }), '.github/workflows/tests.yml'), ['QASE_TESTOPS_API_TOKEN']);
+  });
+
+  it('README has no triple blank lines with Allure TestOps and a CI other than GitHub Actions', () => {
+    const readme = text(tree({ reports: ['allure-playwright'], tms: ['allure-testops'], ci: ['jenkins'] }), 'README.md');
+    expect(readme).toContain('## Test management');
+    expect(readme).not.toContain('The GitHub Actions workflow installs allurectl');
+    expect(readme).not.toMatch(/\n\n\n/);
   });
 });
 

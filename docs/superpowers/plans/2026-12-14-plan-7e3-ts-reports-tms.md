@@ -4,8 +4,7 @@
 
 **Goal:** the TypeScript `reports` step gets ReportPortal, and a new step `tms` (Test management) gets Qase and Allure
 TestOps, the analogs of the Java options. Xray, Zephyr Scale, TestRail and Azure Test Plans follow in plan 7e4. Java
-output stays byte-identical. Existing TypeScript selections change only by the catalog stamp (and the new step in the
-TUTORIAL).
+output stays byte-identical. Existing TypeScript selections change only by the catalog stamp.
 
 **Architecture:** three options. `reportportal` (step `reports`, template folder `reportportal`) adds
 `src/reporting/reportPortal.ts`, which returns the agent's reporter entry only when `RP_ENABLE=true`, and the settings
@@ -19,7 +18,7 @@ R-T134 … R-T139 in `docs/decisions.md`. Research in `docs/research/2026-12-14-
 ## Global Constraints
 
 - Branch `plan/7e3-reports`, on top of `plan/7e2-config-logging`; its own PR after the PRs before it are merged.
-- Java byte-identity for all Java combos; TypeScript combos change only in `catalogVersion` and the TUTORIAL step list,
+- Java byte-identity for all Java combos; TypeScript combos change only in `catalogVersion`,
   except the combos that get the new options.
 - Package versions at least three days old (G11).
 - TDD for the generator; expert subagent review.
@@ -52,4 +51,4 @@ R-T134 … R-T139 in `docs/decisions.md`. Research in `docs/research/2026-12-14-
 - [x] Combos: new `ts-reportportal-qase-single` and `ts-yarn-allure-testops-multi`.
 - [ ] Typecheck, all unit tests, `catalog:validate`, Java identity, the new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`;
       app build and e2e.
-- [ ] Expert subagent review; findings fixed.
+- [x] Expert subagent review; findings fixed.

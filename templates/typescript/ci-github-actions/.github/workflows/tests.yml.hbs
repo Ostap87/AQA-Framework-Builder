@@ -35,28 +35,9 @@ jobs:
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
-{{#if has.reportportal}}
-      # ReportPortal stays off until the RP_API_KEY secret exists (Settings > Secrets and variables > Actions); the
-      # server and project are the repository variables RP_ENDPOINT and RP_PROJECT.
-      RP_ENABLE: $\{{ secrets.RP_API_KEY != '' && 'true' || 'false' }}
-      RP_API_KEY: $\{{ secrets.RP_API_KEY }}
-      RP_ENDPOINT: $\{{ vars.RP_ENDPOINT }}
-      RP_PROJECT: $\{{ vars.RP_PROJECT }}
-{{/if}}
-{{#if has.qase}}
-      # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
-      # the project code is the repository variable QASE_TESTOPS_PROJECT.
-      QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
-      QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
-      QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
-{{/if}}
 {{#if has.allureTestops}}
-      # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
-      # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
-      ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
-      ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
-      ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
-      ALLURE_RESULTS: allure-results
+      # Only whether the secret exists; the token itself reaches the test step alone.
+      HAS_ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN != '' }}
 {{/if}}
     steps:
       - uses: actions/checkout@v7
@@ -100,20 +81,50 @@ jobs:
 
 {{#if has.allureTestops}}
       - name: Install allurectl
-        if: env.ALLURE_TOKEN != ''
+        if: env.HAS_ALLURE_TOKEN == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/allurectl"
           curl -sSfL -o "$RUNNER_TEMP/allurectl/allurectl" https://github.com/allure-framework/allurectl/releases/download/2.24.3/allurectl_linux_amd64
           chmod +x "$RUNNER_TEMP/allurectl/allurectl"
           echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
 
-      # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams allure-results to Allure TestOps.
+{{/if}}
+{{#if (or has.reportportal has.qase has.allureTestops)}}
+      # The secrets of the reporting services reach only this step, not the install, lint or format steps.
+{{/if}}
       - name: Run the $\{{ env.SUITE }} suite
+{{#if (or has.reportportal has.qase has.allureTestops)}}
+        env:
+{{#if has.reportportal}}
+          # ReportPortal stays off until the RP_API_KEY secret exists (Settings > Secrets and variables > Actions); the
+          # server and project are the repository variables RP_ENDPOINT and RP_PROJECT.
+          RP_ENABLE: $\{{ secrets.RP_API_KEY != '' && 'true' || 'false' }}
+          RP_API_KEY: $\{{ secrets.RP_API_KEY }}
+          RP_ENDPOINT: $\{{ vars.RP_ENDPOINT }}
+          RP_PROJECT: $\{{ vars.RP_PROJECT }}
+{{/if}}
+{{#if has.qase}}
+          # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
+          # the project code is the repository variable QASE_TESTOPS_PROJECT.
+          QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+          QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
+          QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
+{{/if}}
+{{#if has.allureTestops}}
+          # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
+          # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
+          ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
+          ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
+          ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
+          ALLURE_RESULTS: allure-results
+{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+        # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams allure-results to Allure TestOps.
         run: |
           if [ "$SUITE" = full ]; then set -- {{@root.pm.test}}; else set -- {{@root.pm.run}} test:smoke; fi
           if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi
 {{else}}
-      - name: Run the $\{{ env.SUITE }} suite
         run: if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
 {{/if}}
 

@@ -41,9 +41,10 @@ Allure TestOps; Xray, Zephyr Scale, TestRail and Azure Test Plans follow in plan
   `QASE_TESTOPS_API_TOKEN` and the rest itself, so `playwright.config.ts` passes `{}` and never sets `mode` (a value in
   the config would override the environment). In mode `off` the reporter still prints a line for every test, so the
   config adds it only when `QASE_MODE` is not `off`. The modes are `off`, `report` (a local report in
-  `build/qase-report/`, which `.gitignore` lists because Prettier and Git would otherwise see it), `testops` and
-  `testops_multi`; envalid restricts `QASE_MODE` to these (checked: `QASE_MODE=nope` fails at start,
-  `QASE_MODE=report` writes `build/qase-report/run.json`).
+  `build/qase-report/`, which `.gitignore` lists because Prettier and Git would otherwise see it) and `testops`;
+  envalid restricts `QASE_MODE` to these (checked: `QASE_MODE=nope` fails at start, `QASE_MODE=report` writes
+  `build/qase-report/run.json`). `testops_multi` is left out: it needs `testops_multi.projects` from a
+  `qase.config.json`, which no environment variable sets, and without it the reporter logs an error and sends nothing.
 - **Linking a test to a case.** Qase takes the Playwright annotation `{ type: 'QaseID', description: '<id>' }`, so the
   example test does not import the reporter; a test without it creates a case from its title. Allure TestOps links by
   `@allure.id:<id>` in the title or by the full name.
