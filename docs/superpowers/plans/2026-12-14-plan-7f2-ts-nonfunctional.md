@@ -71,7 +71,7 @@ zaproxy/zap-stable), OSV-Scanner 2.7.1, testcontainers and @testcontainers/toxip
 - [x] Identity: all combos of the base generated and compared with the branch (`harness/generate-all.mjs`,
   `harness/compare-trees.mjs`).
 - [x] `npm test`, `npm run typecheck`, `npm run catalog:validate`, `npm run app:build`, `npm run app:e2e`.
-- [ ] Harness for every `ts-*` combo with `HARNESS_REQUIRE_ALL=1`, `HARNESS_DOCKER=1`, `HARNESS_NONFUNCTIONAL=1`.
+- [x] Harness for every `ts-*` combo with `HARNESS_REQUIRE_ALL=1`, `HARNESS_DOCKER=1`, `HARNESS_NONFUNCTIONAL=1`.
 
 ### Task 6: review and docs
 
