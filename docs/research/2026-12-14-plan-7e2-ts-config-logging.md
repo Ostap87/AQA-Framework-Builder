@@ -35,9 +35,10 @@ analogs of the sources and the checks are the options below.
 
 ## Findings
 
-- **Lookup order.** A setting is read from the environment variable, then `config/<env>.json` (node-config or
-  convict), then `.env.<env>` (dotenv, which never overrides a set variable), then the default of `env.ts`. The file
-  layer is read in `read()` after `process.env`, so CI and a developer can still override any value. With a file layer
+- **Lookup order.** A setting is read from the environment variable, then `.env.<env>` (dotenv loads it into
+  `process.env` and never overrides a set variable), then `config/<env>.json` (node-config or convict), then the
+  default of `env.ts`. The file layer is read in `read()` after `process.env`, so CI and a developer can still override
+  any value. With a file layer
   `.env.<env>` keeps only `APP_USERNAME` and `APP_PASSWORD`, so a value is not declared in two places.
 - **node-config is a singleton read at load.** It takes `NODE_CONFIG_DIR` and `NODE_CONFIG_ENV` when it is first
   loaded, so `env.ts` sets both (and `SUPPRESS_NO_CONFIG_WARNING`) before `createRequire(import.meta.url)('config')`.

@@ -857,6 +857,7 @@ describe('winston and the configuration layers (plan 7e2)', () => {
     expect(text(files, 'src/fixtures.ts')).toContain("import { logger, type Logger } from './logging/logger.ts';");
     expect(text(files, 'src/config/env.ts')).toContain('Level of the winston logger (LOG_LEVEL): error, warn, info (default)');
     expect(text(files, 'README.md')).toContain('- **winston**');
+    expect(text(files, 'src/logging/logger.ts')).toContain('{ ...fields, payload }');
   });
 
   it('node-config and convict are one file layer: they exclude each other; envalid fits both', () => {
@@ -885,6 +886,8 @@ describe('winston and the configuration layers (plan 7e2)', () => {
     expect(text(files, '.env.dev')).not.toMatch(/^BASE_URL=/m);
     expect(text(files, '.env.example')).toContain('config/<env>.json (read with node-config)');
     expect(text(files, 'README.md')).toContain('3. `config/<env>.json` at the project root (see below).');
+    expect(text(files, 'README.md')).toContain('(`BASE_URL` →\n`baseUrl`, `API_BASE_URL` → `apiBaseUrl`)');
+    expect(text(files, '.env.example')).toContain('(BASE_URL → baseUrl)');
     expect(JSON.parse(text(tree({ config: ['convict'] }, { includeExamples: false }), 'config/dev.json'))).toEqual({
       baseUrl: 'https://dev.example.com',
       apiBaseUrl: 'https://api.dev.example.com',

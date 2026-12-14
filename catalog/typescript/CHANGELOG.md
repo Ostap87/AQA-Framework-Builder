@@ -14,9 +14,9 @@ edit this file by hand.
 
 ## 2026.12.12 - 2026-12-14
 
-Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, after the environment variable and before the default), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_
+Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, read after the environment variables and before the defaults), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_
 
-- The lookup order of a setting is the environment variable, then config/<env>.json (with node-config or convict), then .env.<env> (with dotenv), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
+- The lookup order of a setting is the environment variable, then .env.<env> (with dotenv, which loads it into the environment), then config/<env>.json (with node-config or convict), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
 - convict validates config/<env>.json strictly: an unknown key or a wrong format (a port outside 0-65535) fails at start with the key; it reads neither process.env nor the command line, so the order above holds.
 - winston writes every line synchronously to test-results/logs/<process id>.log, because its File transport loses the last lines when a Playwright worker exits; the Logger API (logger, componentLogger, child) is the one of pino.
 

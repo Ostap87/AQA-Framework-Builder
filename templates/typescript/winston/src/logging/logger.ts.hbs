@@ -49,12 +49,17 @@ export interface Logger {
   child(fields: Fields): Logger;
 }
 
+// winston appends a `message` field to the message text; it is logged as `payload` to keep it a field of its own.
 function wrap(target: winston.Logger): Logger {
   const method =
     (name: 'error' | 'warn' | 'info' | 'debug'): LogMethod =>
     (first: string | Fields, message?: string): void => {
-      if (typeof first === 'string') target.log(name, first);
-      else target.log(name, message ?? '', first);
+      if (typeof first === 'string') {
+        target.log(name, first);
+        return;
+      }
+      const { message: payload, ...fields } = first;
+      target.log(name, message ?? '', payload === undefined ? fields : { ...fields, payload });
     };
   return {
     error: method('error'),

@@ -265,15 +265,15 @@ settings from there, never from `process.env`. A value is looked up in this orde
 {{#if has.nodeConfig}}
 
 The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
-read with [node-config](https://github.com/node-config/node-config): a key is the variable in camelCase (`BASE_URL` ?
-`baseUrl`, `API_BASE_URL` ? `apiBaseUrl`). node-config also merges `config/default.json` (settings shared by every
+read with [node-config](https://github.com/node-config/node-config): a key is the variable in camelCase (`BASE_URL` →
+`baseUrl`, `API_BASE_URL` → `apiBaseUrl`). node-config also merges `config/default.json` (settings shared by every
 environment) and a git-ignored `config/local.json` or `config/local-<env>.json` (your machine) when you add them. Keep
 secrets (`APP_PASSWORD`) out of these files.
 {{else if has.convict}}
 
 The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
-read with [convict](https://github.com/mozilla/node-convict): a key is the variable in camelCase (`BASE_URL` ? `baseUrl`,
-`API_BASE_URL` ? `apiBaseUrl`). The schema in `{{pathOf "src/config/env.ts"}}` lists every allowed key with its format, so a
+read with [convict](https://github.com/mozilla/node-convict): a key is the variable in camelCase (`BASE_URL` → `baseUrl`,
+`API_BASE_URL` → `apiBaseUrl`). The schema in `{{pathOf "src/config/env.ts"}}` lists every allowed key with its format, so a
 misspelled key or a value of the wrong type (`"demoSutPort": "abc"`) stops the run at start-up; add a key to the schema
 before you use it in a file. Keep secrets (`APP_PASSWORD`) out of these files: the schema does not allow them.
 {{/if}}
