@@ -14,8 +14,8 @@ Versions come from `npm view <package> version license engines`, Docker Hub and 
 | artillery | `artillery` | 2.0.34 | MPL-2.0 | Node >= 22.18; own Playwright 1.62.1 |
 | lighthouse | `lighthouse` | 13.8.0 | Apache-2.0 | Node >= 22.19 |
 | zap | `zaproxy/zap-stable` image | 2.17.1 | Apache-2.0 | image from 2026-11-29 |
-| dependency-audit | package manager audit; OSV-Scanner image / action | 2.7.1 | Apache-2.0 | `ghcr.io/google/osv-scanner` |
-| toxiproxy | `ghcr.io/shopify/toxiproxy`, `@testcontainers/toxiproxy`, `toxiproxy-node-client` | 2.13.0 / 12.2.2 / 4.1.0 | MIT / MIT / ISC | Testcontainers 12 asks Node >= 22.22 |
+| dependency-audit | package manager audit; OSV-Scanner image and action | 2.7.1 | Apache-2.0 | ghcr.io image |
+| toxiproxy | image, `@testcontainers/toxiproxy`, `toxiproxy-node-client` | 2.13.0 / 12.2.2 / 4.1.0 | MIT, ISC | |
 
 ## Prototype results (`C:\Dev\tmp-7f2-proto`, removed at the end)
 
@@ -25,14 +25,14 @@ Versions come from `npm view <package> version license engines`, Docker Hub and 
 - k6 2.4.0 in Docker ran the TypeScript scenario natively against the demo SUT through `host.docker.internal`:
   25 requests, 0 % failed, exit 0; `tsc` with `@types/k6` is clean.
 - Gatling JS 3.16.102: the CLI downloads the bundle into the Gatling home; runs passed on Node 22.24.0, 24.24.0 and
-  26.15.0. On Windows the JVM failed with `Unable to establish loopback connection` while its Unix domain socket lived in
-  the user's temp folder; `jdk.net.unixdomain.tmpdir=<folder>` (passed by the CLI as a system property) fixes it.
+  26.15.0. On Windows the JVM failed with `Unable to establish loopback connection` while its Unix domain socket
+  lived in the user's temp folder; `jdk.net.unixdomain.tmpdir=<folder>` (passed by the CLI as a system property) fixes it.
 - Artillery 2.0.34: the HTTP scenario and the Playwright-engine scenario (channel msedge) passed, 0 failed users. Its
   TypeScript processor is bundled as CommonJS, which fails in a `"type": "module"` project unless `dist/package.json`
   says `"type": "commonjs"`. Install scripts: `@playwright/browser-chromium` (downloads Chromium), `unix-dgram`
   (native), `fsevents`, `protobufjs`.
-- Toxiproxy 2.13.0 with host port forwarding (`testcontainers/sshd`): 3 tests passed. `createProxy` takes
-  `{ name, upstream }`.
+- Toxiproxy 2.13.0 (Node >= 22.22 for Testcontainers 12) with host port forwarding (`testcontainers/sshd`): 3 tests
+  passed. `createProxy` takes `{ name, upstream }`.
 - ZAP 2.17.1 baseline in Docker: FAIL 0, WARN 10, PASS 58, HTML and JSON reports written.
 - `npm audit --audit-level=high`: 18 moderate, exit 0. OSV-Scanner v2.7.1 in Docker (`scan source
   --lockfile=package-lock.json`): 10 medium vulnerabilities, exit 1 (it has no severity threshold).

@@ -5,7 +5,8 @@ name: Playwright screenshot comparison
 summary:
   en: >-
     Visual comparison with Playwright's own expect(page).toHaveScreenshot(), no extra package: the login and home pages
-    are compared with baselines per browser and operating system in test:visual, with a small tolerance for anti-aliasing.
+    are compared with baselines per browser and operating system in test:visual, with a small tolerance for
+    anti-aliasing.
   uk: >-
     Візуальне порівняння вбудованим у Playwright expect(page).toHaveScreenshot(), без додаткового пакета: сторінки входу
     й головна порівнюються з еталонами для кожного браузера й операційної системи в test:visual, з невеликим допуском на
@@ -14,12 +15,13 @@ details:
   en: >-
     Why chosen: Playwright Test compares screenshots itself (it waits until two screenshots match, then compares them
     with the baseline pixel by pixel and writes the expected, actual and diff images to the report), so no paid service
-    (Applitools, Percy) is needed. What is generated: tests/web/visual.spec.ts (tagged @visual, animations off, the caret
-    hidden, maxDiffPixelRatio 0.01) and the test:visual run (one worker); test and test:smoke leave it out. Baselines are
-    files next to the spec, named per browser project and platform (login-chromium-linux.png): a missing one fails the
-    first run and is written, `playwright test --grep @visual --update-snapshots=all` re-records them. They depend on the
-    browser, the OS and the fonts: record the CI baselines in the Playwright Docker image (see the README) and commit
-    them. When not: layouts change too often for pixel baselines, or the team already uses a visual testing service.
+    (Applitools, Percy) is needed. What is generated: tests/web/visual.spec.ts (tagged @visual, animations off, the
+    caret hidden, maxDiffPixelRatio 0.01) and the test:visual run (one worker); test and test:smoke leave it out.
+    Baselines are files next to the spec, named per browser project and platform (login-chromium-linux.png): a missing
+    one fails the first run and is written, `playwright test --grep @visual --update-snapshots=all` re-records them.
+    They depend on the browser, the OS and the fonts: record the CI baselines in the Playwright Docker image (see the
+    README) and commit them. When not: layouts change too often for pixel baselines, or the team already uses a visual
+    testing service.
   uk: >-
     Чому обирають: Playwright Test сам порівнює знімки екрана (чекає, доки два знімки збіжуться, потім порівнює їх з
     еталоном попіксельно й записує очікуване, фактичне зображення й різницю у звіт), тож платний сервіс (Applitools,

@@ -18,27 +18,30 @@ details:
     the Gatling JS bundle with its own GraalVM (about 400 MB, into ~/.gatling, reused afterwards), so no JDK has to be
     installed. What is generated: tests/nonfunctional/gatling/demoSut.gatling.ts (PERF_USERS users per second for
     PERF_SECONDS seconds, defaults 5 and 5; assertions: under 1 % failed requests and a 95th percentile under 2 s),
-    gatling/run.ts (starts the demo SUT when it is on and runs the CLI with the base URL as a simulation parameter) and a
-    smoke test that the simulation compiles. Licence: Apache-2.0; the downloaded bundle includes an Oracle GraalVM 25 runtime
-    (its licence terms NOT VERIFIED). Gatling Enterprise (paid) can run the same simulations, nothing of it is generated. When not: the
-    machines cannot download the bundle, or the team prefers k6 or Artillery.
+    gatling/run.ts (starts the demo SUT when it is on and runs the CLI with the base URL as a simulation parameter) and
+    a smoke test that the simulation compiles. Licence: Apache-2.0; the downloaded bundle includes an Oracle GraalVM 25
+    runtime (its licence terms NOT VERIFIED). Gatling Enterprise (paid) can run the same simulations, nothing of it is
+    generated. When not: the machines cannot download the bundle, or the team prefers k6 or Artillery.
   uk: >-
     Чому обирають: той самий рушій Gatling і HTML-звіт, що в каталозі Java, а симуляцію написано на TypeScript поруч із
     тестами. CLI збирає симуляцію через esbuild і виконує її на JVM: під час першого запуску він завантажує бандл
-    Gatling JS із власною GraalVM (близько 400 МБ, у ~/.gatling, далі використовується повторно), тож JDK
-    встановлювати не потрібно. Що генерується: tests/nonfunctional/gatling/demoSut.gatling.ts (PERF_USERS користувачів
-    за секунду протягом PERF_SECONDS секунд, типово 5 і 5; перевірки: менше 1 % невдалих запитів і 95-й перцентиль
-    менше 2 с), gatling/run.ts (запускає демо-SUT, коли його ввімкнено, і CLI з базовою адресою як параметром
-    симуляції) і smoke-тест, що симуляція компілюється. Ліцензія: Apache-2.0; завантажений бандл містить середовище Oracle
-    GraalVM 25 (умови його ліцензії НЕ ПЕРЕВІРЕНО). Gatling Enterprise (платний) може запускати ті самі симуляції, з нього
-    нічого не генерується. Коли не підходить: машини не можуть завантажити бандл або команда віддає перевагу k6 чи
-    Artillery.
+    Gatling JS із власною GraalVM (близько 400 МБ, у ~/.gatling, далі використовується повторно), тож JDK встановлювати
+    не потрібно. Що генерується: tests/nonfunctional/gatling/demoSut.gatling.ts (PERF_USERS користувачів за секунду
+    протягом PERF_SECONDS секунд, типово 5 і 5; перевірки: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с),
+    gatling/run.ts (запускає демо-SUT, коли його ввімкнено, і CLI з базовою адресою як параметром симуляції) і
+    smoke-тест, що симуляція компілюється. Ліцензія: Apache-2.0; завантажений бандл містить середовище Oracle GraalVM 25
+    (умови його ліцензії НЕ ПЕРЕВІРЕНО). Gatling Enterprise (платний) може запускати ті самі симуляції, з нього нічого
+    не генерується. Коли не підходить: машини не можуть завантажити бандл або команда віддає перевагу k6 чи Artillery.
 status: active
 pricing:
   model: free
   note:
-    en: Gatling is free; Gatling Enterprise (distributed load generators, dashboards) is a paid product the generated project does not use.
-    uk: Gatling безкоштовний; Gatling Enterprise (розподілені генератори навантаження, дашборди) — платний продукт, який згенерований проєкт не використовує.
+    en: >-
+      Gatling is free; Gatling Enterprise (distributed load generators, dashboards) is a paid product the generated
+      project does not use.
+    uk: >-
+      Gatling безкоштовний; Gatling Enterprise (розподілені генератори навантаження, дашборди) — платний продукт, який
+      згенерований проєкт не використовує.
 license:
   spdx: Apache-2.0
 depth: full

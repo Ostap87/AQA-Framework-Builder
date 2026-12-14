@@ -40,13 +40,18 @@ status: active
 pricing:
   model: free
   note:
-    en: k6 is free; Grafana Cloud k6 (distributed load, dashboards) is a paid service the generated project does not use.
-    uk: k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не використовує.
+    en: >-
+      k6 is free; Grafana Cloud k6 (distributed load, dashboards) is a paid service the generated project does not use.
+    uk: >-
+      k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не
+      використовує.
 license:
   spdx: AGPL-3.0-only
   note:
     en: The k6 binary is AGPL-3.0 and runs as a separate tool (a Docker image or a binary); @types/k6 is MIT.
-    uk: Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент (Docker-образ чи бінарник); @types/k6 — MIT.
+    uk: >-
+      Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент (Docker-образ чи бінарник); @types/k6 —
+      MIT.
 depth: full
 module: tests-nonfunctional
 versions:

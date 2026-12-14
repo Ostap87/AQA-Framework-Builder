@@ -7,8 +7,8 @@ learn:
   en: >-
     Non-functional tests check how the system works rather than what it does: speed under load (performance),
     accessibility, visual changes, security and resilience to failures. The everyday test and test:smoke runs only check
-    their configuration; the real checks run through their own npm scripts (test:a11y, test:visual, perf:*, security:zap,
-    lighthouse, audit), so the everyday run stays fast and needs no network.
+    their configuration; the real checks run through their own npm scripts (test:a11y, test:visual, perf:*,
+    security:zap, lighthouse, audit), so the everyday run stays fast and needs no network.
   uk: >-
     Нефункціональні тести перевіряють не що робить система, а як вона працює: швидкість під навантаженням
     (продуктивність), доступність, візуальні зміни, безпеку й стійкість до збоїв. Щоденні запуски test і test:smoke
