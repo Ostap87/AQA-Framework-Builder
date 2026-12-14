@@ -1135,6 +1135,16 @@
   залежать від раннера; також додано покриття `@docker` і `@ai` під Vitest у комбінаціях. Не виправлено (у
   «Відкладених обмеженнях»): підсумок testcontainers у каталозі, `|` у таблиці скриптів README (було раніше),
   витік контейнерів Jest при Ctrl+C, `eslint-plugin-playwright` у `package.json` (R-T307).
+- 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/7g-ts-web-engines` після злиття 7d3): 256 комбінацій
+  `9111cb2` згенеровано з нього і з гілки — усі 220 Java ідентичні байт у байт, 36 комбінацій `ts-*` відрізняються
+  лише штампом каталогу (README.md і framework-builder.json); на гілці ще 6 нових; harness з `HARNESS_REQUIRE_ALL=1` і
+  `HARNESS_DOCKER=1` — 40/40 комбінацій `ts-*` PASS, 0 SKIP (14 спершу не знайшли Node.js 22/26 і пройшли з
+  `HARNESS_NODE_22`/`HARNESS_NODE_26`); нові: `ts-vitest-api-single` 7/14/3, `ts-jest-db-multi` 7/13/14,
+  `ts-wdio-vitest-single` 5/9, `ts-selenium-playwright-test-single` 4/7, `ts-stagehand-single` 3/7 тестів
+  smoke/full(/docker), `ts-runners-no-examples-single` 0; після злиття 7d3 повторно `ts-db-orms-single` 11/31/22,
+  `ts-yarn-db-orms-multi` 14/37/29, `ts-jest-db-multi` 7/13/14 — PASS; `npm test` 2488 тестів (5 тайм-аутів під
+  навантаженням, проходять при повторі); typecheck; catalog validate (TypeScript: 84 опції, 17 кроків, 42
+  комбінації); app build; app e2e 101 тест (1 «Target crashed» в a11y, проходить при повторі).
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
