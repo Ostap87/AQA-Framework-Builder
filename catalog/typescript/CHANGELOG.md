@@ -12,6 +12,20 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.14 - 2026-12-15
+
+Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set. _(plan 7e4)_
+
+- Xray, Zephyr Scale and TestRail add no package: a test links to Xray with the test_key and requirements annotations, to TestRail with test_id (trcli 1.16.1, --case-matcher property) and to Zephyr Scale by the case key at the start of the test name. The JUnit report is written even without a CI.
+- Azure Test Plans uses @alex_neo/playwright-azure-reporter 1.23.0 and the TestCase annotation; Azure Pipelines signs in with the job access token (System.AccessToken) and takes the test plan from the testPlan parameter, other CI servers use a personal access token.
+
+### Added
+
+- **Azure Test Plans** (`azure-test-plans`), step `tms`: 1.23.0.
+- **TestRail** (`testrail`), step `tms`: n/a.
+- **Xray** (`xray`), step `tms`: n/a.
+- **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
 ## 2026.12.13 - 2026-12-14
 
 ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps. _(plan 7e3)_

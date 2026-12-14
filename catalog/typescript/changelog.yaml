@@ -4,6 +4,40 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.14
+    date: 2026-12-15
+    source: plan 7e4
+    summary:
+      en: "Xray, Zephyr Scale, TestRail and Azure Test Plans in the Test management step: Playwright writes test-results/junit.xml with the annotations of a test as properties, which the GitHub Actions workflow imports into Xray, Zephyr Scale or TestRail; the Azure Test Plans reporter publishes the results of the linked test cases to a test run when AZURE_TEST_PLAN_ID is set."
+      uk: "Xray, Zephyr Scale, TestRail і Azure Test Plans у кроці «Управління тестами»: Playwright записує test-results/junit.xml з анотаціями тесту як властивостями, і воркфлоу GitHub Actions імпортує його в Xray, Zephyr Scale чи TestRail; репортер Azure Test Plans публікує результати пов’язаних тест-кейсів у тестовий прогін, коли задано AZURE_TEST_PLAN_ID."
+    notes:
+      - en: "Xray, Zephyr Scale and TestRail add no package: a test links to Xray with the test_key and requirements annotations, to TestRail with test_id (trcli 1.16.1, --case-matcher property) and to Zephyr Scale by the case key at the start of the test name. The JUnit report is written even without a CI."
+        uk: "Xray, Zephyr Scale і TestRail не додають пакетів: тест пов’язується з Xray анотаціями test_key і requirements, з TestRail анотацією test_id (trcli 1.16.1, --case-matcher property), а із Zephyr Scale ключем кейсу на початку назви тесту. Звіт JUnit записується й без CI."
+      - en: Azure Test Plans uses @alex_neo/playwright-azure-reporter 1.23.0 and the TestCase annotation; Azure Pipelines signs in with the job access token (System.AccessToken) and takes the test plan from the testPlan parameter, other CI servers use a personal access token.
+        uk: Azure Test Plans використовує @alex_neo/playwright-azure-reporter 1.23.0 і анотацію TestCase; Azure Pipelines входить із токеном доступу завдання (System.AccessToken) і бере тестовий план із параметра testPlan, інші CI-сервери використовують персональний токен доступу.
+    changes:
+      options:
+        added:
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ 1.23.0 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.13
     date: 2026-12-14
     source: plan 7e3

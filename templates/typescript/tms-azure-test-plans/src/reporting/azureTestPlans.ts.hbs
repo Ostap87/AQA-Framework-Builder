@@ -24,10 +24,14 @@ export function azureTestPlansReporter(settings: AzureTestPlansSettings, environ
   if (settings.planId === '') return [];
   const missing = REQUIRED.filter(([, key]) => settings[key] === '').map(([variable]) => variable);
   if (missing.length > 0) {
-    throw new Error(`AZURE_TEST_PLAN_ID is set, but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set.`);
+    throw new Error(
+      `AZURE_TEST_PLAN_ID is set, but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set.`,
+    );
   }
   if (!isAuthType(settings.authType)) {
-    throw new Error(`Unknown AZURE_DEVOPS_AUTH_TYPE "${settings.authType}"; expected one of: ${AUTH_TYPES.join(', ')}.`);
+    throw new Error(
+      `Unknown AZURE_DEVOPS_AUTH_TYPE "${settings.authType}"; expected one of: ${AUTH_TYPES.join(', ')}.`,
+    );
   }
   const options: AzureReporterOptions = {
     orgUrl: settings.orgUrl,

@@ -178,6 +178,11 @@ run green without the service. Secrets (API keys, tokens) are read from the envi
 config file, and the GitHub Actions workflow turns an integration on only when its secret exists. An integration that
 needs another option declares it with `requiresAnyOf` (Allure TestOps needs allure-playwright).
 
+An integration that only imports a report (Xray, Zephyr Scale, TestRail; plan 7e4) adds no package: it reads the
+JUnit report of Playwright, whose test case properties carry the annotations of a test, and its CI step runs after the
+tests with `if: always()`, only when its secret exists (a job-level `HAS_*` flag, because `secrets` cannot be used in
+the `if` of a step).
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
