@@ -90,7 +90,7 @@ export interface TsTemplateContext {
   scripts: { name: string; command: string }[];
   /**
    * The names of the npm scripts the resolved options of each step add, in resolution order (plan 7f2:
-   * `{{#each stepScripts.nonfunctional}}` lists the runs of the CI's non-functional job); a step without scripts has no key.
+   * `{{#each stepScripts.nonfunctional}}` lists the runs of the CI's non-functional job); a step without scripts has an empty list.
    */
   stepScripts: Record<string, string[]>;
   /**
@@ -189,7 +189,8 @@ function normalizeLineEndings(path: string, content: string): string {
 }
 
 function stepScriptNames(resolved: ResolvedProject): Record<string, string[]> {
-  const names: Record<string, string[]> = {};
+  // Every step has a list (empty without scripts): the templates are compiled in strict mode, so a missing key throws.
+  const names: Record<string, string[]> = Object.fromEntries(resolved.catalog.steps.map((step) => [step.id, []]));
   for (const { option, variant } of resolved.options) {
     for (const name of Object.keys(variant.scripts ?? {})) (names[option.step] ??= []).push(name);
   }

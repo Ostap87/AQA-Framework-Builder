@@ -1,0 +1,192 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { resolve } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+
+// Plan 7f2: the nonfunctional step of the TypeScript catalog (axe, screenshot comparison, k6, Gatling JS, Artillery,
+// Lighthouse, ZAP, the dependency audit, Toxiproxy).
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'typescript'));
+const META = { generatorVersion: '0.1.0' };
+const ALL = ['axe-playwright', 'playwright-visual', 'k6', 'gatling-js', 'artillery', 'lighthouse', 'zap', 'dependency-audit', 'toxiproxy'];
+
+let catalog: Catalog;
+let defaults: Selection;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'typescript'));
+  defaults = readCombo(join(ROOT, 'harness', 'combos', 'ts-defaults-node24-single.json')).selection as Selection;
+});
+
+const select = (choices: Record<string, string[]>, extra: Partial<Selection> = {}): Selection => ({
+  ...defaults,
+  ...extra,
+  choices: { ...defaults.choices, ...choices },
+});
+const gen = (selection: Selection): FileTree => generate(resolve(catalog, selection), TEMPLATES, META);
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const scripts = (tree: FileTree, path = 'package.json'): Record<string, string> =>
+  (JSON.parse(text(tree, path)) as { scripts: Record<string, string> }).scripts;
+const paths = (tree: FileTree): string[] => [...tree.keys()];
+const nfPaths = (tree: FileTree): string[] => paths(tree).filter((p) => /nonfunctional|a11y|visual|accessibility/.test(p)).sort();
+
+describe('TypeScript nonfunctional step (plan 7f2)', () => {
+  it('adds one script per tool, the tagged runs and the files of each tool', () => {
+    const tree = gen(select({ nonfunctional: ALL }));
+    expect(scripts(tree)).toMatchObject({
+      test: 'playwright test --grep-invert "@a11y|@docker|@visual"',
+      'test:smoke': 'playwright test --grep @smoke --grep-invert "@a11y|@docker|@visual"',
+      'test:a11y': 'playwright test --grep @a11y --workers=1',
+      'test:visual': 'playwright test --grep @visual --workers=1',
+      'test:docker': 'playwright test --grep @docker --workers=1',
+      'perf:k6': 'node tests/nonfunctional/k6/run.ts',
+      'perf:gatling': 'node tests/nonfunctional/gatling/run.ts',
+      'perf:artillery': 'node tests/nonfunctional/artillery/run.ts',
+      lighthouse: 'node tests/nonfunctional/lighthouse/run.ts',
+      'security:zap': 'node tests/nonfunctional/zap/run.ts',
+      audit: 'npm audit --audit-level=high',
+    });
+    expect(nfPaths(tree)).toEqual([
+      'src/pages/a11y/AccessibilityChecker.ts',
+      'tests/nonfunctional/artillery.spec.ts',
+      'tests/nonfunctional/artillery/browser.yml',
+      'tests/nonfunctional/artillery/demo-sut.yml',
+      'tests/nonfunctional/artillery/flows.ts',
+      'tests/nonfunctional/artillery/run.ts',
+      'tests/nonfunctional/gatling.spec.ts',
+      'tests/nonfunctional/gatling/demoSut.gatling.ts',
+      'tests/nonfunctional/gatling/run.ts',
+      'tests/nonfunctional/k6.spec.ts',
+      'tests/nonfunctional/k6/demoSut.k6.ts',
+      'tests/nonfunctional/k6/k6Command.ts',
+      'tests/nonfunctional/k6/run.ts',
+      'tests/nonfunctional/lighthouse.spec.ts',
+      'tests/nonfunctional/lighthouse/lighthouseConfig.ts',
+      'tests/nonfunctional/lighthouse/run.ts',
+      'tests/nonfunctional/support/tools.ts',
+      'tests/nonfunctional/toxiproxy.spec.ts',
+      'tests/nonfunctional/zap.spec.ts',
+      'tests/nonfunctional/zap/run.ts',
+      'tests/nonfunctional/zap/zap.ts',
+      'tests/web/accessibility.spec.ts',
+      'tests/web/visual.spec.ts',
+    ]);
+    // The Docker images and the OSV-Scanner release are pinned to the version of their option.
+    expect(text(tree, 'tests/nonfunctional/k6/k6Command.ts')).toContain("'grafana/k6:2.4.0'");
+    expect(text(tree, 'tests/nonfunctional/zap/zap.ts')).toContain("'zaproxy/zap-stable:2.17.1'");
+    expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).toContain("'ghcr.io/shopify/toxiproxy:2.13.0'");
+    for (const ignore of ['.gitignore', '.prettierignore', 'eslint.config.mjs']) {
+      if (!tree.has(ignore)) continue;
+      expect(text(tree, ignore), ignore).toContain('nonfunctional-reports/');
+      expect(text(tree, ignore), ignore).toContain('tests/nonfunctional/artillery/dist/');
+    }
+  });
+
+  it('runs the audit of the chosen package manager, and runs every tool without npx', () => {
+    const audits: Record<string, string> = {
+      npm: 'npm audit --audit-level=high',
+      pnpm: 'pnpm audit --audit-level high',
+      yarn: 'yarn npm audit --all --recursive --severity high',
+    };
+    for (const [pm, audit] of Object.entries(audits)) {
+      const tree = gen(select({ nonfunctional: ALL, buildtool: pm === 'npm' ? [] : [pm] }));
+      expect(scripts(tree).audit, pm).toBe(audit);
+      const readme = text(tree, 'README.md');
+      expect(readme, pm).toContain(audit);
+      const exec = { npm: 'npx', pnpm: 'pnpm exec', yarn: 'yarn' }[pm];
+      expect(readme, pm).toContain(`${exec} playwright test --grep @visual --update-snapshots=all`);
+      for (const command of Object.values(scripts(tree))) expect(command, pm).not.toMatch(/\bnpx\b/);
+      // npx is npm's pm.exec; with pnpm and Yarn no generated file of the step may name it.
+      if (pm === 'npm') continue;
+      for (const path of nfPaths(tree)) expect(text(tree, path), `${pm} ${path}`).not.toMatch(/\bnpx\b/);
+      for (const file of ['README.md', '.github/workflows/tests.yml']) expect(text(tree, file), `${pm} ${file}`).not.toMatch(/\bnpx\b/);
+    }
+  });
+
+  it('writes the launchers but no spec without the examples', () => {
+    const tree = gen(select({ nonfunctional: ALL }, { project: { ...defaults.project, includeExamples: false } }));
+    const files = nfPaths(tree);
+    expect(files.filter((p) => p.endsWith('.spec.ts'))).toEqual([]);
+    expect(files).toContain('tests/nonfunctional/k6/run.ts');
+    expect(files).toContain('src/pages/a11y/AccessibilityChecker.ts');
+    expect(text(tree, 'tests/nonfunctional/support/tools.ts')).not.toContain('demo-sut');
+    expect(scripts(tree)['test:a11y']).toBe('playwright test --grep @a11y --workers=1 --pass-with-no-tests');
+  });
+
+  it('changes nothing without a nonfunctional option', () => {
+    const tree = gen(select({ nonfunctional: [], ci: ['github-actions'] }));
+    expect(nfPaths(tree)).toEqual([]);
+    expect(text(tree, '.gitignore')).not.toContain('nonfunctional');
+    expect(text(tree, 'README.md')).not.toContain('Non-functional');
+    expect(text(tree, '.github/workflows/tests.yml')).not.toContain('nonfunctional');
+  });
+
+  it('puts the tools in the nonfunctional test module and the axe checker in the UI module in multi', () => {
+    const tree = gen(select({ nonfunctional: ALL }, { structure: 'multi' }));
+    const files = nfPaths(tree);
+    expect(files).toContain('tests/nonfunctional-tests/k6/run.ts');
+    expect(files).toContain('tests/nonfunctional-tests/package.json');
+    expect(files).toContain('framework/framework-ui/src/pages/a11y/AccessibilityChecker.ts');
+    expect(files).toContain('tests/ui-tests/visual.spec.ts');
+    expect(scripts(tree)['perf:k6']).toBe('node tests/nonfunctional-tests/k6/run.ts');
+    expect(text(tree, 'tests/nonfunctional-tests/support/tools.ts')).toContain("join(import.meta.dirname, '..', '..', '..')");
+    expect(text(tree, '.gitignore')).toContain('tests/nonfunctional-tests/artillery/dist/');
+  });
+
+  describe('CI', () => {
+    const CI: Record<string, { file: string; vcs: string; docker: boolean; yaml: boolean }> = {
+      'github-actions': { file: '.github/workflows/tests.yml', vcs: 'github', docker: true, yaml: true },
+      'azure-pipelines': { file: 'azure-pipelines.yml', vcs: 'azure-repos', docker: true, yaml: true },
+      jenkins: { file: 'Jenkinsfile', vcs: 'github', docker: true, yaml: false },
+      teamcity: { file: '.teamcity/settings.kts', vcs: 'github', docker: true, yaml: false },
+      'gitlab-ci': { file: '.gitlab-ci.yml', vcs: 'gitlab', docker: false, yaml: true },
+      circleci: { file: '.circleci/config.yml', vcs: 'github', docker: false, yaml: true },
+      'bitbucket-pipelines': { file: 'bitbucket-pipelines.yml', vcs: 'bitbucket', docker: false, yaml: true },
+    };
+
+    it('runs every check but the Docker-tagged tests in a job of its own, with OSV-Scanner', () => {
+      for (const [ci, { file, vcs, docker, yaml }] of Object.entries(CI)) {
+        const content = text(gen(select({ nonfunctional: ALL, vcs: [vcs], ci: [ci] })), file);
+        if (yaml) expect(() => parse(content), ci).not.toThrow();
+        for (const run of ['test:a11y', 'test:visual', 'perf:gatling', 'perf:artillery', 'lighthouse', 'audit']) {
+          expect(content, `${ci}: ${run}`).toContain(`npm run ${run}`);
+        }
+        for (const run of ['perf:k6', 'security:zap']) {
+          expect(content.includes(`npm run ${run}`), `${ci}: ${run}`).toBe(docker);
+        }
+        expect(content, ci).not.toContain('npm run test:docker');
+        expect(content, ci).toContain('nonfunctional-reports');
+        expect(content, ci).toMatch(/osv-scanner(-action)?:v2\.7\.1|osv-scanner-action@v2\.7\.1/);
+        expect(content, ci).toContain('--lockfile=package-lock.json');
+        expect(content, ci).toContain('PW_CHANNEL');
+      }
+    });
+
+    it('runs the screenshot comparison in the Playwright image on GitHub Actions', () => {
+      const content = text(gen(select({ nonfunctional: ['playwright-visual'], ci: ['github-actions'] })), CI['github-actions']!.file);
+      const workflow = parse(content) as { jobs: Record<string, { container?: { image: string } }> };
+      expect(Object.keys(workflow.jobs)).toEqual(['tests', 'visual']);
+      expect(workflow.jobs['visual']!.container!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
+    });
+
+    it('adds only OSV-Scanner and the audit with the dependency audit alone', () => {
+      for (const [ci, { file, vcs, yaml }] of Object.entries(CI)) {
+        const content = text(gen(select({ nonfunctional: ['dependency-audit'], vcs: [vcs], ci: [ci] })), file);
+        if (yaml) expect(() => parse(content), ci).not.toThrow();
+        expect(content, ci).toContain('--lockfile=package-lock.json');
+        expect(content, ci).not.toMatch(/npm run (test:a11y|test:visual|perf:|lighthouse|security:zap)/);
+        expect(content, ci).not.toContain('PW_CHANNEL');
+      }
+    });
+  });
+});
