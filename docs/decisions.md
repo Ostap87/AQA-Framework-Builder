@@ -1079,8 +1079,9 @@
 - ✅ **Рішення R-T305:** рушії `webdriverio` 10.2.0 (standalone `remote()`), `selenium-webdriver` 4.55.0 (з
   `@types/selenium-webdriver` 4.35.7) і `stagehand` (`@browserbasehq/stagehand` 4.5.0) — видимі опції кроку `web`, що
   працюють у будь-якому раннері; браузер WebDriver обирає `BROWSER` (`chrome` типово, `edge`, `firefox`), драйвер
-  завантажує сам рушій (Selenium Manager, WebdriverIO); значення `BROWSER` зі шляхом або пробілом (команду запуску браузера
-  туди пишуть VS Code Remote і деякі робочі столи) ігнорується — тоді Chrome, інша невідома назва — помилка. Рушії `conflictsWith` браузерних проєктів Playwright
+  завантажує сам рушій (Selenium Manager, WebdriverIO); значення `BROWSER` зі шляхом або пробілом (команду
+  запуску браузера туди пишуть VS Code Remote і деякі робочі столи) ігнорується — тоді Chrome, інша невідома назва —
+  помилка. Рушії `conflictsWith` браузерних проєктів Playwright
   (`chrome`, `edge`, `firefox`, `webkit`), бо ті запускають тести в кожному проєкті — ціна помилки: з Playwright Test і
   рушієм WebDriver тести йдуть у проєкті `chromium`, але браузер обирає `BROWSER`, а не `PW_CHANNEL`.
 - ✅ **Рішення R-T306:** Stagehand — це AI-фреймворк Browserbase, а не Java-опція `stagehand` (застарілі page objects);
@@ -1103,6 +1104,16 @@
   Node 26, WebdriverIO і Stagehand — `@ai` під Vitest), `ts-selenium-playwright-test-single` (npm),
   `ts-stagehand-single` (Playwright Test), `ts-runners-no-examples-single` (0/0/0) — ціна помилки: Jest з Yarn,
   Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє.
+- 🔵 Рев'ю фахового субагента знайшло шість вад, усі виправлено до коміту: (1) у Vitest вкладений `describe`
+  реєструвався під неправильним батьком, бо Vitest збирає його вже після повернення тіла батька, — тепер батько
+  береться до виклику; (2) `BROWSER` зі шляхом чи командою давав незрозумілу помилку — тепер такі значення
+  ігноруються (Chrome), а невідома назва браузера — помилка; (3) README для Jest обіцяв пропуск `@docker` без
+  Docker, хоча Jest не може пропустити тест під час виконання, — тексти кажуть «падають»; (4) README без
+  прикладів описував глобальний setup демо-застосунку, якого немає; (5) перевірка демо-застосунку чекала
+  `fetch` без тайм-ауту — тепер 1 с; (6) коментарі `env.ts` і `demo-sut` згадували лише Playwright — тепер
+  залежать від раннера; також додано покриття `@docker` і `@ai` під Vitest у комбінаціях. Не виправлено (у
+  «Відкладених обмеженнях»): підсумок testcontainers у каталозі, `|` у таблиці скриптів README (було раніше),
+  витік контейнерів Jest при Ctrl+C, `eslint-plugin-playwright` у `package.json` (R-T307).
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
