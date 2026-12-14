@@ -51,6 +51,6 @@ scripts run. The spec reuses `usersSuite.ts` and `sqlContainers.ts`. Decisions R
       SQLite), pnpm without examples (PostgreSQL): install with postinstall, typecheck, lint, `format:check`, Prisma
       tests including containers; SQLite migration matches the schema.
 - [x] Combos: Prisma added to `ts-db-orms-single`, `ts-yarn-db-orms-multi` and `ts-db-no-examples-single`.
-- [ ] Generator tests, typecheck, `catalog:validate`, Java identity, the changed `ts-*` combos with
+- [x] Generator tests, typecheck, `catalog:validate`, Java identity, the changed `ts-*` combos with
       `HARNESS_REQUIRE_ALL=1` and `HARNESS_DOCKER=1`; app build and e2e.
 - [x] Expert subagent review; findings fixed.
