@@ -71,6 +71,7 @@ templates: [nf-axe]
 verifiedAt: "2026-12-14"
 sourceUrls:
   - https://www.npmjs.com/package/@axe-core/playwright
+  - https://www.npmjs.com/package/playwright-core
   - https://www.npmjs.com/package/axe-core
   - https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright
   - https://playwright.dev/docs/accessibility-testing
