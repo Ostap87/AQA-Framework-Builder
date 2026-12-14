@@ -1,0 +1,60 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Npm Api Renames Multi",
+    "artifactId": "ts-npm-api-renames-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnpmapirenamesmulti",
+    "version": "0.1.0",
+    "description": "API only as npm workspaces with renamed modules",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "moduleRenames": {
+    "framework-core": "kit",
+    "framework-api": "clients",
+    "api-tests": "service-tests"
+  },
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [
+      "zod"
+    ],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 4,
+    "fullTestsMax": 4,
+    "fullRunExceedsSmoke": true
+  }
+}

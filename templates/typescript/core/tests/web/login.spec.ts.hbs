@@ -4,10 +4,10 @@
 import { expect, test } from '@playwright/test';
 {{/unless}}
 {{#if has.pino}}
-import { expect, test } from '../../src/fixtures.ts';
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{/if}}
-import { HomePage } from '../../src/pages/HomePage.ts';
-import { LoginPage } from '../../src/pages/LoginPage.ts';
+import { HomePage } from '{{importOf "src/pages/HomePage.ts"}}';
+import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
 
 test.describe('login', () => {
   test('home page links to the login page', { tag: '@smoke' }, async ({ page }) => {

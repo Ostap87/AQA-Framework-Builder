@@ -89,7 +89,7 @@ only, port 4310) before the tests, and the web and API examples run against it. 
 the `@smoke` ones.
 {{else}}
 The project was generated without example tests: `{{@root.pm.test}}` and `{{@root.pm.run}} test:smoke` pass with no tests
-(`--pass-with-no-tests`) until you add your own specs under `tests/` (see "Project structure").
+(`--pass-with-no-tests`) until you add your own specs {{#if layout.multi}}to the test modules{{else}}under `tests/`{{/if}} (see "Project structure").
 {{/if}}
 
 `{{@root.pm.install}}` creates `{{@root.pm.lockFile}}`: commit it. The versions in `package.json` are exact, and the lockfile pins
@@ -107,11 +107,41 @@ commit already pins the dependency tree.
 | `{{@root.pm.run}} {{name}}` | `{{command}}` |
 {{/each}}
 
-Run one file or one test: `{{@root.pm.exec}} playwright test tests/{{#if has.playwrightWeb}}web/login.spec.ts{{else}}api/users.spec.ts{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
+Run one file or one test: `{{@root.pm.exec}} playwright test {{#if has.playwrightWeb}}{{pathOf "tests/web/login.spec.ts"}}{{else}}{{pathOf "tests/api/users.spec.ts"}}{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
 Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwright test --ui`, `{{@root.pm.exec}} playwright test --debug`.
 
 ## Project structure
 
+{{#if layout.multi}}
+```text
+{{project.artifactId}}/
+├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
+├── tsconfig.json          strict TypeScript over every module, checked with {{@root.pm.run}} typecheck
+├── package.json           the workspaces, the dependencies of every module (exact versions) and npm scripts
+{{#if (eq pm.name "pnpm")}}
+├── pnpm-workspace.yaml    the workspaces, as pnpm reads them
+{{/if}}
+{{#if project.includeExamples}}
+├── demo-sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+{{#each layout.workspaces}}
+{{#if @last}}└──{{else}}├──{{/if}} {{dir}}/
+{{/each}}
+```
+
+Every module is a workspace package with its own `package.json`:
+
+| Module | Package | Contents | Depends on |
+| --- | --- | --- | --- |
+{{#each layout.workspaces}}
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+{{/each}}
+
+A framework module exports its `src/` folder, so a module imports another one by package name and the path under
+`src/` (`import { env } from '{{layout.workspaces.[0].packageName}}/config/env.ts';`), and only the modules listed in its
+`package.json`. Every npm package is in the root `package.json`: one `{{@root.pm.install}}` at the root installs
+everything and links the modules. Playwright and TypeScript run from the root and see every module.
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
@@ -131,25 +161,26 @@ Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwrig
 {{/if}}
 └── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
 ```
+{{/if}}
 
 {{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
-- `src/api/axios/`: the Axios client{{#if project.includeExamples}}, with `tests/api/users-axios.spec.ts`{{/if}}
+- `{{pathOf "src/api/axios/"}}`: the Axios client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-axios.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if (or has.zod has.ajv)}}
-- `src/schemas/`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
+- `{{pathOf "src/schemas/"}}`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
 {{/if}}
 {{#if has.faker}}
-- `src/data/`: the test data factory
+- `{{pathOf "src/data/"}}`: the test data factory
 {{/if}}
 {{#if has.pino}}
-- `src/logging/`: the logger
+- `{{pathOf "src/logging/"}}`: the logger
 {{/if}}
 
 {{/if}}
-Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`. Mark the fast, essential checks with
+Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
 
 ## Environments and configuration
@@ -164,16 +195,16 @@ ENV={{defaultEnv}} {{@root.pm.run}} test:smoke
 $env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke
 ```
 
-`src/config/env.ts` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
+`{{pathOf "src/config/env.ts"}}` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
 settings from there, never from `process.env`. A value is looked up in this order; the first non-blank value wins:
 
 1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
 {{#if has.dotenv}}
 2. The git-ignored `.env.<env>` file at the project root, loaded with dotenv. One file per environment is generated
    ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
-3. The default in `src/config/env.ts` (`https://<env>.example.com`).
+3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{else}}
-2. The default in `src/config/env.ts` (`https://<env>.example.com`).
+2. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
@@ -198,26 +229,26 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 ## Framework modules
 
 {{#if has.axios}}
-- **Axios** (`src/api/axios/axiosClient.ts`): `createApiClient()` returns an Axios instance whose base URL is the API base
+- **Axios** (`{{pathOf "src/api/axios/axiosClient.ts"}}`): `createApiClient()` returns an Axios instance whose base URL is the API base
   URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
-  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `tests/api/users-axios.spec.ts`.{{/if}}
+  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-axios.spec.ts"}}`.{{/if}}
 {{/if}}
 {{#if has.zod}}
-- **Zod** (`src/schemas/user.ts`): one schema per response, the TypeScript type derived from it, and
+- **Zod** (`{{pathOf "src/schemas/user.ts"}}`): one schema per response, the TypeScript type derived from it, and
   `parseWith(schema, body)`, which returns the body typed or fails the test with every field that does not match.
 {{/if}}
 {{#if has.ajv}}
-- **Ajv** (`src/schemas/jsonSchema.ts`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
-  Schema file of `src/schemas/` and fails the test with Ajv's list of errors. Put schema files from the API team there.
+- **Ajv** (`{{pathOf "src/schemas/jsonSchema.ts"}}`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
+  Schema file of `{{pathOf "src/schemas/"}}` and fails the test with Ajv's list of errors. Put schema files from the API team there.
 {{/if}}
 {{#if has.faker}}
-- **Faker** (`src/data/users.ts`): `newUser()` creates a user with realistic random data; every id starts with the run
+- **Faker** (`{{pathOf "src/data/users.ts"}}`): `newUser()` creates a user with realistic random data; every id starts with the run
   id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
 {{/if}}
 {{#if has.pino}}
-- **pino** (`src/logging/logger.ts`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
+- **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
-  `componentLogger`; the `log` fixture of `src/fixtures.ts` is a child logger per test that also logs its start and result.
+  `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
 {{/if}}
 
 {{/if}}
@@ -226,7 +257,7 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 
 {{#if has.eslint}}
 - **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
-  Playwright rules for `tests/` (for example a missing `await` before an assertion, or a forgotten `test.only`).
+  Playwright rules for {{#if layout.multi}}the specs{{else}}`{{pathOf "tests/"}}`{{/if}} (for example a missing `await` before an assertion, or a forgotten `test.only`).
   `{{@root.pm.run}} lint` checks the project; `{{@root.pm.exec}} eslint --fix .` fixes what it can.
 {{/if}}
 {{#if has.prettier}}

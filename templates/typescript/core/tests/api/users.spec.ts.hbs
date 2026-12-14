@@ -1,15 +1,15 @@
 {{#if has.playwrightRequest}}
 {{#if project.includeExamples}}
-import { UsersApi } from '../../src/api/UsersApi.ts';
+import { UsersApi } from '{{importOf "src/api/UsersApi.ts"}}';
 {{#if has.faker}}
-import { newUser } from '../../src/data/users.ts';
+import { newUser } from '{{importOf "src/data/users.ts"}}';
 {{/if}}
-import { expect, test } from '../../src/fixtures.ts';
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{#if has.ajv}}
-import { expectJsonSchema } from '../../src/schemas/jsonSchema.ts';
+import { expectJsonSchema } from '{{importOf "src/schemas/jsonSchema.ts"}}';
 {{/if}}
 {{#if has.zod}}
-import { UserSchema, parseWith } from '../../src/schemas/user.ts';
+import { UserSchema, parseWith } from '{{importOf "src/schemas/user.ts"}}';
 {{/if}}
 
 test.describe('users API', () => {

@@ -88,5 +88,5 @@ Node.js 26 (`@types/node` 26), fnm 1.39.0 for local harness runs.
 
 ## Next stages (not in this plan)
 
-7b2 workspaces (`multi`), then 7c … 7i from the approved parity list: further runners and libraries with TypeScript
+7b2 workspaces (`multi`: `2026-12-14-plan-7b2-ts-workspaces.md`), then 7c … 7i from the approved parity list: further runners and libraries with TypeScript
 analogs, Testcontainers, presets and starters, the npm freshness bot, build-time estimate for TypeScript.

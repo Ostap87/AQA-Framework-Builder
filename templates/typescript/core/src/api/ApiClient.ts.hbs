@@ -2,12 +2,18 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 {{#if has.pino}}
 import type { Logger } from 'pino';
-import { componentLogger } from '../logging/logger.ts';
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 {{/if}}
 
 /**
+{{#if layout.multi}}
+ * Thin base of the API clients on Playwright's request context (the `apiRequest` fixture of
+ * {{pathOf "src/fixtures.ts"}}, whose base URL is the API base URL of the selected environment).
+ * Paths are relative, without a leading slash: `users/1`.
+{{else}}
  * Thin base of the API clients on Playwright's request context (the `apiRequest` fixture of src/fixtures.ts, whose base
  * URL is the API base URL of the selected environment). Paths are relative, without a leading slash: `users/1`.
+{{/if}}
  * Clients return the raw response; the tests make the assertions.
 {{#if has.pino}}
  * Every call is logged (debug level) with its method, path, status and duration.

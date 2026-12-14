@@ -50,6 +50,11 @@ export interface PackageManager {
   lockFile: string;
   /** Shell command that makes the package manager available on a machine with Node.js; empty for npm. */
   setup: string;
+  /**
+   * A workspace depends on another one with `workspace:*` (pnpm, Yarn); npm has no such protocol, so the dependency names
+   * the version, which every workspace shares (plan 7b2).
+   */
+  workspaceProtocol: boolean;
 }
 
 const COREPACK_SETUP = 'npm install --global corepack@latest && corepack enable';
@@ -80,6 +85,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         exec: 'npx',
         lockFile: 'package-lock.json',
         setup: '',
+        workspaceProtocol: false,
       };
     case 'pnpm':
       return {
@@ -99,6 +105,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         exec: 'pnpm exec',
         lockFile: 'pnpm-lock.yaml',
         setup: COREPACK_SETUP,
+        workspaceProtocol: true,
       };
     case 'yarn':
       return {
@@ -118,6 +125,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         exec: 'yarn',
         lockFile: 'yarn.lock',
         setup: COREPACK_SETUP,
+        workspaceProtocol: true,
       };
   }
 }

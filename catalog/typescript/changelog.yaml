@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-14
+    source: plan 7b2
+    summary:
+      en: "Multi-module projects: the framework and the tests as workspace packages (npm and Yarn workspaces, pnpm-workspace.yaml), modules framework-core, framework-ui, framework-api and ui-tests, api-tests, e2e-tests as in Java, module renames, and an end-to-end example that creates a user through the API and logs in with the browser."
+      uk: "Багатомодульні проєкти: фреймворк і тести як workspace-пакети (workspaces npm і Yarn, pnpm-workspace.yaml), модулі framework-core, framework-ui, framework-api та ui-tests, api-tests, e2e-tests, як у Java, перейменування модулів і наскрізний приклад, що створює користувача через API та входить у браузері."
+    notes:
+      - en: The structure stays single-module by default; choose Multi-module on the Project step.
+        uk: Типова структура лишається одномодульною; багатомодульну можна обрати на кроці «Проєкт».
+    changes: {}
   - catalogVersion: 2026.12.2
     date: 2026-12-14
     source: plan 7b

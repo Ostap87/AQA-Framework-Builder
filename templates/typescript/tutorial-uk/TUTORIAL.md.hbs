@@ -20,9 +20,21 @@ JavaScript-файлів. npm-пакети з точними версіями п�
 {{#if project.includeExamples}}
 ├── demo-sut/              офлайн-демозастосунок, який перевіряють приклади
 {{/if}}
+{{#if layout.multi}}
+{{#each layout.workspaces}}
+{{#if @last}}└──{{else}}├──{{/if}} {{dir}}/
+{{/each}}
+{{else}}
 ├── src/                   код фреймворку: конфігурація{{#if has.web}}, page objects{{/if}}{{#if has.api}}, API-клієнти{{/if}}
 └── tests/                 тести (*.spec.ts)
+{{/if}}
 ```
+{{#if layout.multi}}
+
+Кожна тека наприкінці списку — це модуль, workspace-пакет із власним `package.json`: модулі фреймворку містять код,
+яким користуються тести, тестові модулі — самі тести. У README.md, розділ "Project structure", описано, що містить
+кожен модуль і які модулі він може імпортувати.
+{{/if}}
 
 ## 2. Встановіть і запустіть smoke-тести
 
@@ -106,43 +118,56 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 | --- | --- |
 | npm-скрипти та залежності | `package.json` |
 | Тека тестів, репортери, браузер{{#if project.includeExamples}}, запуск демозастосунку{{/if}} | `playwright.config.ts` |
-| Типізовані налаштування кожного середовища | `src/config/env.ts` (читайте їх звідси, а не з `process.env`) |
+| Типізовані налаштування кожного середовища | `{{pathOf "src/config/env.ts"}}` (читайте їх звідси, а не з `process.env`) |
 {{#if has.dotenv}}
 | Локальні значення для середовища (ігноруються Git) | `.env.<env>`, наприклад `.env.{{defaultEnv}}`; усі ключі — у `.env.example` |
 {{else}}
 | Усі ключі конфігурації | `.env.example` (задавайте їх як змінні середовища) |
 {{/if}}
 {{#if has.playwrightWeb}}
-| Page objects | `src/pages/` |
+| Page objects | `{{pathOf "src/pages/"}}` |
 {{/if}}
 {{#if has.playwrightRequest}}
-| API-клієнти та фікстура `apiRequest` | `src/api/`, `src/fixtures.ts` |
+| API-клієнти та фікстура `apiRequest` | `{{pathOf "src/api/"}}`, `{{pathOf "src/fixtures.ts"}}` |
 {{/if}}
 {{#if has.axios}}
-| Клієнт Axios | `src/api/axios/axiosClient.ts` |
+| Клієнт Axios | `{{pathOf "src/api/axios/axiosClient.ts"}}` |
 {{/if}}
 {{#if has.zod}}
-| Схеми Zod для відповідей API | `src/schemas/user.ts` |
+| Схеми Zod для відповідей API | `{{pathOf "src/schemas/user.ts"}}` |
 {{/if}}
 {{#if has.ajv}}
-| Файли JSON Schema і перевірка Ajv | `src/schemas/*.schema.json`, `src/schemas/jsonSchema.ts` |
+| Файли JSON Schema і перевірка Ajv | `{{pathOf "src/schemas/*.schema.json"}}`, `{{pathOf "src/schemas/jsonSchema.ts"}}` |
 {{/if}}
 {{#if has.faker}}
-| Фабрика тестових даних | `src/data/users.ts` |
+| Фабрика тестових даних | `{{pathOf "src/data/users.ts"}}` |
 {{/if}}
 {{#if has.pino}}
-| Логер | `src/logging/logger.ts` (логи — у `test-results/logs/`) |
+| Логер | `{{pathOf "src/logging/logger.ts"}}` (логи — у `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
 | Демозастосунок | `demo-sut/` |
-| Тести | `tests/`{{#if has.playwrightWeb}}, вебтести — у `tests/web/`{{/if}}{{#if has.api}}, API-тести — у `tests/api/`{{/if}} |
+{{#if layout.multi}}
+| Тести | {{#if has.playwrightWeb}}вебтести — у `{{pathOf "tests/web/"}}`, {{/if}}{{#if has.api}}API-тести — у `{{pathOf "tests/api/"}}`, {{/if}}{{#if layout.e2e}}наскрізні тести — у `{{pathOf "tests/e2e/"}}`, {{/if}}перевірки самого фреймворку — у `{{pathOf "tests/"}}` |
 {{else}}
-| Тести | `tests/` (створіть теку разом із першим spec-файлом) |
+| Тести | `{{pathOf "tests/"}}`{{#if has.playwrightWeb}}, вебтести — у `{{pathOf "tests/web/"}}`{{/if}}{{#if has.api}}, API-тести — у `{{pathOf "tests/api/"}}`{{/if}} |
+{{/if}}
+{{else}}
+{{#if layout.multi}}
+| Тести | тестові модулі, наприклад `{{#if has.playwrightWeb}}{{pathOf "tests/web/"}}{{else}}{{pathOf "tests/api/"}}{{/if}}` (додайте туди перший spec-файл) |
+{{else}}
+| Тести | `{{pathOf "tests/"}}` (створіть теку разом із першим spec-файлом) |
+{{/if}}
 {{/if}}
 | Звіти та результати запусків (ігноруються Git) | `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}}, `monocart-report/`{{/if}} |
 
-У `src/` лежить код фреймворку, яким користуються тести; у `tests/` — самі тести. Playwright знаходить кожен файл
-`*.spec.ts` у теці `tests/`.
+{{#if layout.multi}}
+Модулі фреймворку містять код, яким користуються тести; тестові модулі — самі тести. Playwright знаходить кожен файл
+`*.spec.ts` у модулях.
+{{else}}
+У `{{pathOf "src/"}}` лежить код фреймворку, яким користуються тести; у `{{pathOf "tests/"}}` — самі тести. Playwright знаходить кожен файл
+`*.spec.ts` у теці `{{pathOf "tests/"}}`.
+{{/if}}
 
 ## 4. Ваш стек крок за кроком
 
@@ -169,7 +194,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 
 ### Вправа: прочитайте тест
 
-Відкрийте `tests/web/login.spec.ts` і знайдіть тест `user logs in with a name and a password`. Прочитайте його,
+Відкрийте `{{pathOf "tests/web/login.spec.ts"}}` і знайдіть тест `user logs in with a name and a password`. Прочитайте його,
 тримаючи в голові ці запитання, а потім звірте свої відповіді нижче.
 
 1. Що робить його smoke-тестом?
@@ -182,8 +207,8 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 
 1. Тег у `{ tag: '@smoke' }`: `{{@root.pm.run}} test:smoke` запускає лише тести, чия назва або теги збігаються з `@smoke`.
 2. `LoginPage` відкриває шлях `/login.html`; Playwright додає його до `baseURL`, який `playwright.config.ts` бере з
-   `env.baseUrl` у `src/config/env.ts` (це демозастосунок, поки `DEMO_SUT` має значення `true`).
-3. Page object `src/pages/LoginPage.ts` володіє локаторами й діями (`logIn`); тест лише описує, що робить користувач
+   `env.baseUrl` у `{{pathOf "src/config/env.ts"}}` (це демозастосунок, поки `DEMO_SUT` має значення `true`).
+3. Page object `{{pathOf "src/pages/LoginPage.ts"}}` володіє локаторами й діями (`logIn`); тест лише описує, що робить користувач
    і що має бути істинним. Коли сторінка змінюється, змінюється тільки page object.
 4. Він чекає й повторює перевірку, доки текст не збіжеться або не мине тайм-аут (типово 5 секунд), тож тесту не
    потрібні ручні очікування.
@@ -195,8 +220,8 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ### Вправа: page object і вебтест
 
 Page object приховує будову сторінки (її локатори) за назвами, якими користувався б користувач. Створіть `StartPage` у
-`src/pages/`: він розширює `BasePage`, відкриває шлях `/` і надає головний заголовок
-(`getByRole('heading', { level: 1 })`) та вступний текст (перший абзац). Потім напишіть `tests/web/my-first.spec.ts` із
+`{{pathOf "src/pages/"}}`: він розширює `BasePage`, відкриває шлях `/` і надає головний заголовок
+(`getByRole('heading', { level: 1 })`) та вступний текст (перший абзац). Потім напишіть `{{pathOf "tests/web/my-first.spec.ts"}}` із
 тестом `@smoke`, який відкриває стартову сторінку й перевіряє, що заголовок — `Demo SUT`, а вступ згадує
 `local application`.
 
@@ -204,7 +229,7 @@ Page object приховує будову сторінки (її локатор�
 <summary>Розв'язок</summary>
 
 ```ts
-// File: src/pages/StartPage.ts
+// File: {{pathOf "src/pages/StartPage.ts"}}
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
@@ -222,9 +247,9 @@ export class StartPage extends BasePage {
 ```
 
 ```ts
-// File: tests/web/my-first.spec.ts
+// File: {{pathOf "tests/web/my-first.spec.ts"}}
 import { expect, test } from '@playwright/test';
-import { StartPage } from '../../src/pages/StartPage.ts';
+import { StartPage } from '{{importOf "src/pages/StartPage.ts" "tests/web/my-first.spec.ts"}}';
 
 test('the start page introduces the demo application', { tag: '@smoke' }, async ({ page }) => {
   const start = new StartPage(page);
@@ -241,18 +266,18 @@ test('the start page introduces the demo application', { tag: '@smoke' }, async 
 
 ### Вправа: API-тест
 
-`UsersApi` у `src/api/UsersApi.ts` обгортає API користувачів системи, яку тестують (тут — демозастосунку), тож тест
-читається як документація до API. Напишіть `tests/api/my-first.spec.ts` із тестом `@smoke`, який читає користувача з
+`UsersApi` у `{{pathOf "src/api/UsersApi.ts"}}` обгортає API користувачів системи, яку тестують (тут — демозастосунку), тож тест
+читається як документація до API. Напишіть `{{pathOf "tests/api/my-first.spec.ts"}}` із тестом `@smoke`, який читає користувача з
 id 1 і перевіряє, що статус — 200, ім'я користувача — `demo-user`, а сам користувач активний. Беріть `test` і `expect`
-із `src/fixtures.ts`: вони надають фікстуру `apiRequest`.
+із `{{pathOf "src/fixtures.ts"}}`: вони надають фікстуру `apiRequest`.
 
 <details>
 <summary>Розв'язок</summary>
 
 ```ts
-// File: tests/api/my-first.spec.ts
-import { UsersApi } from '../../src/api/UsersApi.ts';
-import { expect, test } from '../../src/fixtures.ts';
+// File: {{pathOf "tests/api/my-first.spec.ts"}}
+import { UsersApi } from '{{importOf "src/api/UsersApi.ts" "tests/api/my-first.spec.ts"}}';
+import { expect, test } from '{{importOf "src/fixtures.ts" "tests/api/my-first.spec.ts"}}';
 
 test('the demo user is active', { tag: '@smoke' }, async ({ apiRequest }) => {
   const response = await new UsersApi(apiRequest).getUser(1);
@@ -267,17 +292,17 @@ test('the demo user is active', { tag: '@smoke' }, async ({ apiRequest }) => {
 
 ### Вправа: API-тест
 
-`createApiClient()` у `src/api/axios/axiosClient.ts` повертає екземпляр Axios для API, яке тестують (тут —
-демозастосунку). Напишіть `tests/api/my-first.spec.ts` із тестом `@smoke`, який читає `users/1` і перевіряє, що статус —
+`createApiClient()` у `{{pathOf "src/api/axios/axiosClient.ts"}}` повертає екземпляр Axios для API, яке тестують (тут —
+демозастосунку). Напишіть `{{pathOf "tests/api/my-first.spec.ts"}}` із тестом `@smoke`, який читає `users/1` і перевіряє, що статус —
 200, ім'я користувача — `demo-user`, а сам користувач активний.
 
 <details>
 <summary>Розв'язок</summary>
 
 ```ts
-// File: tests/api/my-first.spec.ts
+// File: {{pathOf "tests/api/my-first.spec.ts"}}
 import { expect, test } from '@playwright/test';
-import { createApiClient } from '../../src/api/axios/axiosClient.ts';
+import { createApiClient } from '{{importOf "src/api/axios/axiosClient.ts" "tests/api/my-first.spec.ts"}}';
 
 test('the demo user is active', { tag: '@smoke' }, async () => {
   const response = await createApiClient().get<unknown>('users/1');
@@ -302,7 +327,11 @@ test('the demo user is active', { tag: '@smoke' }, async () => {
 {{else}}
 
 Проєкт згенеровано без прикладів тестів і без демозастосунку, тож вправ тут немає: напишіть перший spec-файл у
-`tests/` для власної системи (див. README.md, розділ "Project structure").
+{{#if layout.multi}}
+`{{#if has.playwrightWeb}}{{pathOf "tests/web/"}}{{else}}{{pathOf "tests/api/"}}{{/if}}` для власної системи (див. README.md, розділ "Project structure").
+{{else}}
+`{{pathOf "tests/"}}` для власної системи (див. README.md, розділ "Project structure").
+{{/if}}
 {{/if}}
 
 ## 6. Звіти
@@ -344,7 +373,7 @@ CI-конфігурація цього проєкту запускає ті са
 ## {{#if has.ci}}8{{else}}7{{/if}}. Що далі
 
 - Прочитайте `README.md` від початку: там докладно описано конфігурацію, скрипти й кожен обраний інструмент.
-- Запустіть smoke-тести на іншому середовищі (`ENV=<назва>`) і прочитайте в `src/config/env.ts`, звідки береться кожне
+- Запустіть smoke-тести на іншому середовищі (`ENV=<назва>`) і прочитайте в `{{pathOf "src/config/env.ts"}}`, звідки береться кожне
   налаштування.
 - Спрямуйте фреймворк на власну систему: {{#if project.includeExamples}}задайте `DEMO_SUT=false`, {{/if}}задайте `BASE_URL` і `API_BASE_URL`, а потім
   напишіть для неї {{#if has.web}}page objects{{#if has.api}} та {{/if}}{{/if}}{{#if has.api}}API-клієнти{{/if}}{{#unless (or has.web has.api)}}тести{{/unless}} так само, як у вправах.

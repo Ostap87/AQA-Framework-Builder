@@ -90,6 +90,14 @@ of one single-choice step such as `node-22` / `node-24`. npm scripts an option a
 are data too: `scripts` maps a script name to its command (`lint: eslint .`), and a script name belongs to one option
 only. `sourceUrls` names the npm registry page of every package at least.
 
+**TypeScript templates and the multi-module layout (plan 7b2).** Templates are written for the single-module layout
+(`src/pages/LoginPage.ts`, `tests/web/login.spec.ts`); in a multi-module project the generator puts each file into
+its workspace (`packages/generator/src/typescript/layout.ts`). So a template never writes a project path or an import
+of another project file by hand: `{{importOf "src/config/env.ts"}}` gives the import specifier (a relative path within
+a module, `@<artifactId>/framework-core/config/env.ts` from another module), `{{pathOf "src/pages/"}}` the path for
+prose and comments, and `{{upToRoot}}` the `'..'` segments from the file's folder to the project root. A test module
+imports only the framework modules it depends on; the generator throws otherwise.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
@@ -230,8 +238,9 @@ the engine knows an option id, so a language is mostly data plus one generator m
 
 `catalog/<language>/catalog.json` has `catalogVersion`, `language` (the folder name) and three optional fields:
 `title` (en/uk, the name in the wizard's language picker), `order` (its position in the picker, smaller first) and
-`structures` (the project structures the language supports, `single` and/or `multi`; absent means both). A selection
-with a structure the catalog does not list is rejected (`UNSUPPORTED_STRUCTURE`). A new catalog starts its own
+`structures` (the project structures the language supports, `single` and/or `multi`; absent means both; the first
+listed is the wizard's default, while a catalog without the field defaults to multi-module for web plus API). A
+selection with a structure the catalog does not list is rejected (`UNSUPPORTED_STRUCTURE`). A new catalog starts its own
 calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml` / `CHANGELOG.md`
 (`npm run fb -- changelog add --catalog catalog/<language> …`).
 

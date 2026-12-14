@@ -12,7 +12,7 @@ The builder generates frameworks in two programming languages. Each language has
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
-| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test | single |
+| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test | single, multi-module (workspaces) |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -39,6 +39,12 @@ Ukrainian `TUTORIAL.md`. After `npm install`, `npm run test:smoke` passes offlin
 manager's commands). Browsers: without a choice in the browsers step the tests run in one Chromium project (set
 `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser, otherwise run `npx playwright install chromium`
 once); choosing Chrome, Edge, Firefox and/or WebKit gives one Playwright project per browser, and CI runs them all.
+Structure (plan 7b2): single-module by default; multi-module puts the framework (`framework/framework-core`,
+`framework-ui`, `framework-api`) and the tests (`tests/ui-tests`, `api-tests`, `e2e-tests`) into npm, pnpm or Yarn
+workspaces, one package `@<artifactId>/<module>` each, with the same module names and renames as Java. The npm
+packages, `playwright.config.ts`, `tsconfig.json` and the scripts stay at the root, so the commands are the same; a
+test imports the framework as `@<artifactId>/framework-ui/pages/LoginPage.ts`. With web and API together the
+`e2e-tests` module gets an example that creates a user through the API and logs in with the browser.
 
 ## Web app
 

@@ -4,7 +4,8 @@
  *
  * Template folders are `core` followed by the `templates` of every resolved option (resolution order, each folder once;
  * the options of the Learning step last, as for Java, because a tutorial describes the rest). Every file of a folder goes
- * to the project root under its relative path (there are no modules). `*.hbs` files are rendered with a
+ * to its relative path in the single layout, which `layout.ts` maps to the project's layout (plan 7b2: in `multi` the
+ * framework and test files go to their workspace module; the `pathOf`, `importOf` and `upToRoot` helpers follow it). `*.hbs` files are rendered with a
  * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
  * environment (rendered with that `env`). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
@@ -21,11 +22,13 @@ import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
-import { buildPackageJson, packageScripts } from './package-json.ts';
+import { buildPackageJson, packageScripts, workspaceFiles } from './package-json.ts';
 import { packageManagerOf } from './package-manager.ts';
 import type { PackageManager } from './package-manager.ts';
 import { browsersOf } from './browsers.ts';
 import type { Browsers } from './browsers.ts';
+import { tsLayoutOf } from './layout.ts';
+import type { TsLayout } from './layout.ts';
 
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
@@ -66,6 +69,10 @@ export interface TsTemplateContext {
   pm: PackageManager;
   /** The browsers of the web tests and how they are installed (the `browsers` step; plan 7b). */
   browsers: Browsers;
+  /** Where the files go: one project or a workspace per module (plan 7b2). */
+  layout: TsLayout;
+  /** The output path of the file being rendered (the path helpers resolve against it). */
+  file: string;
   /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
@@ -213,13 +220,15 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
 
   let learn: TsLearnContext | null = null;
-  const base: Omit<TsTemplateContext, 'env' | 'learn'> = {
+  const layout = tsLayoutOf(resolved);
+  const base: Omit<TsTemplateContext, 'env' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
     lang: 'en',
     runtimeVersion: resolved.runtimeVersion,
     pm: packageManagerOf(resolved),
     browsers: browsersOf(resolved),
+    layout,
     has: tsTemplateFlags(resolved),
     defaultEnv,
     environments: project.environments,
@@ -252,12 +261,13 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
 
   const files: FileTree = new Map();
   files.set('package.json', { content: buildPackageJson(resolved) });
+  for (const { path, content } of workspaceFiles(resolved)) files.set(path, { content });
 
   const emit = (path: string, content: string, source: string): void => {
     if (files.has(path)) {
       throw new Error(
-        path === 'package.json'
-          ? `Template "${source}" produces package.json, which is built from the resolved options.`
+        path === 'package.json' || path.endsWith('/package.json') || path === 'pnpm-workspace.yaml'
+          ? `Template "${source}" produces ${path}, which is built from the resolved options.`
           : `Two templates produce "${path}" (the second is "${source}").`,
       );
     }
@@ -284,10 +294,10 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       const expand = expandPath(outRel, source);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
       for (const env of envs) {
+        const path = layout.place(expand(env));
         const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, learn }) : raw;
+        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
         if (isTemplate && content.trim() === '') continue;
-        const path = expand(env);
         emit(path, normalizeLineEndings(path, content), source);
         const produced = producedBy.get(ownerId) ?? [];
         produced.push(path);

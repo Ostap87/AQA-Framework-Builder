@@ -2,11 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import pino from 'pino';
 import type { Logger } from 'pino';
-import { env } from '../config/env.ts';
+import { env } from '{{importOf "src/config/env.ts"}}';
 
 // Every log line is JSON, written to the console and to test-results/logs/<process>.log (one file per Playwright worker
 // process; Playwright empties test-results/ at the start of a run). LOG_LEVEL sets the level (default info).
-const logDir = resolve(import.meta.dirname, '..', '..', 'test-results', 'logs');
+const logDir = resolve(import.meta.dirname, {{upToRoot}}, 'test-results', 'logs');
 mkdirSync(logDir, { recursive: true });
 
 /** The project's root logger; use `logger.child({ ... })` to add fields such as the component or the test. */

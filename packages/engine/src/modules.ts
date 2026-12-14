@@ -13,6 +13,9 @@ export interface ModuleNode {
 const MAX_NAME_LENGTH = 64;
 const RESERVED_NAMES = new Set([
   'src', 'target',
+  // Output folders of the generated projects (plan 7b2): ignored by git at any depth, and Playwright empties
+  // test-results before every run, so a module there would lose its code.
+  'test-results', 'playwright-report', 'blob-report', 'allure-results', 'allure-report', 'monocart-report', 'demo-sut',
   'con', 'prn', 'aux', 'nul',
   'com1', 'com2', 'com3', 'com4', 'com5', 'com6', 'com7', 'com8', 'com9',
   'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9',

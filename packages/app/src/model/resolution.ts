@@ -37,7 +37,7 @@ export function resolution(catalog: Catalog, selection: Selection, issues: Selec
   const { moduleRenames: _renames, ...withoutRenames } = selection;
   const optionsValid = issues.every((issue) => issue.code === 'PROJECT_INVALID');
   // A known-valid project stands in for the user's, which may be mid-edit.
-  // Only a language with multi-module projects has a module tree to edit (plan 7a: TypeScript is single-module).
+  // Only a language with multi-module projects has a module tree to edit.
   const multi = supportedStructures(catalog).includes('multi');
   const tree =
     optionsValid && multi ? attempt(catalog, { ...withoutRenames, structure: 'multi', project: cloneDefaultProject() }) : null;

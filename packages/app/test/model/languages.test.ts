@@ -62,9 +62,9 @@ function changedJavaState(): AppState {
 describe('bundled languages', () => {
   it('offers Java first, then TypeScript, and the two catalogs share no step-option pair by accident', () => {
     expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript']);
-    expect(ts.structures).toEqual(['single']);
+    expect(ts.structures).toEqual(['single', 'multi']);
     expect(supportedStructures(java)).toEqual(['single', 'multi']);
-    expect(supportedStructures(ts)).toEqual(['single']);
+    expect(supportedStructures(ts)).toEqual(['single', 'multi']);
   });
 });
 
@@ -79,15 +79,22 @@ describe('initial state per language', () => {
   it('TypeScript defaults carry `language: typescript`, are single-module and valid', () => {
     const state = initialState(ts);
     expect(state.selection.language).toBe('typescript');
-    // web and API tools are both defaults, yet TypeScript supports no multi-module project (R-T5).
+    // Web and API tools are both defaults, yet the catalog lists `single` first, and the first structure wins (plan 7b2).
     expect(state.selection.structure).toBe('single');
     onlyIdsOf(ts, state.selection);
     expect(validateSelection(ts, state.selection)).toEqual([]);
   });
 
+  it('TypeScript may switch to multi-module, a valid selection', () => {
+    const state = createReducer(ts)(initialState(ts), { type: 'setStructure', structure: 'multi' });
+    expect(state.selection.structure).toBe('multi');
+    expect(validateSelection(ts, state.selection)).toEqual([]);
+  });
+
   it('the reducer never sets a structure the language does not support', () => {
-    const state = initialState(ts);
-    expect(createReducer(ts)(state, { type: 'setStructure', structure: 'multi' })).toBe(state);
+    const singleOnly = { ...ts, structures: ['single' as const] };
+    const state = initialState(singleOnly);
+    expect(createReducer(singleOnly)(state, { type: 'setStructure', structure: 'multi' })).toBe(state);
   });
 });
 
@@ -144,8 +151,10 @@ describe('switching the language (Review Focus 3: never mixed ids)', () => {
     expect('language' in forJava.selection).toBe(false);
   });
 
-  it('a TypeScript selection with structure multi (hand-edited) is read as single, reported as dropped', () => {
-    const result = sanitize(ts, { ...initialState(ts).selection, structure: 'multi' });
+  it('a TypeScript multi selection is kept; a single-only catalog reads it as single, reported as dropped', () => {
+    expect(sanitize(ts, { ...initialState(ts).selection, structure: 'multi' }).selection.structure).toBe('multi');
+    const singleOnly = { ...ts, structures: ['single' as const] };
+    const result = sanitize(singleOnly, { ...initialState(singleOnly).selection, structure: 'multi' });
     expect(result.selection.structure).toBe('single');
     expect(result.dropped).toEqual(['structure']);
   });

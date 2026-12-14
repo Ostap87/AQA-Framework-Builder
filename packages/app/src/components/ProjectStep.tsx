@@ -110,7 +110,7 @@ export function ProjectStep({
         />
       </section>
 
-      {/* A language with one structure (plan 7a: TypeScript is single-module) has nothing to choose here. */}
+      {/* A language with one structure has nothing to choose here. */}
       {structures.length > 1 && (
         <fieldset className="structure">
           <legend>{t('structure.legend')}</legend>

@@ -39,10 +39,10 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     }
   });
 
-  it('is a single-structure TypeScript catalog listed after Java', async () => {
+  it('is a TypeScript catalog, single or multi-module, listed after Java', async () => {
     expect(ts.language).toBe('typescript');
     expect(ts.title).toEqual({ en: 'TypeScript', uk: 'TypeScript' });
-    expect(ts.structures).toEqual(['single']);
+    expect(ts.structures).toEqual(['single', 'multi']);
     const java = await loadCatalogFromDir(JAVA_DIR);
     expect(java.order).toBeLessThan(ts.order!);
   });
