@@ -38,7 +38,9 @@ export interface ZapAlert {
 
 /** The alerts of a JSON report of ZAP, highest risk first. */
 export function zapAlerts(report: { site?: { alerts?: ZapAlert[] }[] }): ZapAlert[] {
-  return (report.site ?? []).flatMap((site) => site.alerts ?? []).sort((a, b) => Number(b.riskcode) - Number(a.riskcode));
+  return (report.site ?? [])
+    .flatMap((site) => site.alerts ?? [])
+    .sort((a, b) => Number(b.riskcode) - Number(a.riskcode));
 }
 
 /** The High alerts of a JSON report of ZAP: the scan fails on any. */

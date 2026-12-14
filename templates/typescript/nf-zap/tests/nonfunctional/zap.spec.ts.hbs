@@ -10,7 +10,9 @@ import { ZAP_IMAGE, highAlerts, zapAlerts, zapBaselineCommand } from './zap/zap.
 test.describe('ZAP baseline scan', () => {
   test('reaches the host from the container and fails only on High alerts', { tag: '@smoke' }, () => {
     const linux = zapBaselineCommand('http://127.0.0.1:4310', '/p/reports', 'linux');
-    expect(linux).toEqual(expect.arrayContaining(['--network', 'host', ZAP_IMAGE, 'zap-baseline.py', 'http://127.0.0.1:4310']));
+    expect(linux).toEqual(
+      expect.arrayContaining(['--network', 'host', ZAP_IMAGE, 'zap-baseline.py', 'http://127.0.0.1:4310']),
+    );
     const windows = zapBaselineCommand('http://127.0.0.1:4310', 'C:\\p\\reports', 'win32');
     expect(windows).toEqual(expect.arrayContaining(['C:/p/reports:/zap/wrk:rw', 'http://host.docker.internal:4310']));
 

@@ -2,10 +2,14 @@
 // run-harness.mjs (`runNodeCombo`) and tested in packages/cli/test/node-combo.test.ts. No file system, no processes.
 
 /**
- * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), and `docker` (plan
- * 7c3: the project has tests tagged @docker, run by `test:docker`).
+ * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), `docker` (plan
+ * 7c3: the project has tests tagged @docker, run by `test:docker`), `taggedRuns` (plan 7f2: the exact test count of
+ * every other `test:<tag>` script, `{ "a11y": 2 }`) and `scripts` (plan 7f2: the tool scripts that
+ * HARNESS_NONFUNCTIONAL=1 runs, `["perf:k6", "audit"]`).
  */
-export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
+export const NODE_EXPECT_KEYS = [
+  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker', 'taggedRuns', 'scripts',
+];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
@@ -24,7 +28,47 @@ export function nodeExpectProblems(expect) {
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
+  const runs = expect.taggedRuns;
+  if (runs !== undefined) {
+    const valid =
+      typeof runs === 'object' && runs !== null && !Array.isArray(runs) &&
+      Object.values(runs).every((n) => Number.isInteger(n) && n >= 0);
+    if (!valid) problems.push('"expect.taggedRuns" must map each tag to a non-negative integer');
+    else if ('docker' in runs || 'smoke' in runs) problems.push('"expect.taggedRuns" must not list docker or smoke (they have keys of their own)');
+  }
+  const scripts = expect.scripts;
+  if (scripts !== undefined && !(Array.isArray(scripts) && scripts.length > 0 && scripts.every((s) => typeof s === 'string' && s !== ''))) {
+    problems.push('"expect.scripts" must be a non-empty list of script names');
+  }
   return problems;
+}
+
+/**
+ * The tags of the `test:<tag>` scripts of a generated package.json that run only the tests tagged @<tag> (plan 7f2:
+ * a11y, visual), without smoke and docker, which have checks of their own; sorted.
+ */
+export function nodeTaggedRuns(packageJson) {
+  return Object.entries(packageJson.scripts ?? {})
+    .map(([name, command]) => [/^test:(.+)$/.exec(name)?.[1], command])
+    .filter(([tag, command]) => tag !== undefined && tag !== 'smoke' && tag !== 'docker' && String(command).includes(`--grep @${tag} `))
+    .map(([tag]) => tag)
+    .sort();
+}
+
+/**
+ * The first problem of `expect.taggedRuns` and `expect.scripts` against a generated package.json, or undefined: every
+ * tagged run needs its count, no count without its script, and every listed script must exist.
+ */
+export function nodeRunsProblem(expect, packageJson) {
+  const tags = nodeTaggedRuns(packageJson);
+  const expected = Object.keys(expect?.taggedRuns ?? {}).sort();
+  const missing = tags.filter((t) => !expected.includes(t));
+  if (missing.length > 0) return `package.json has ${missing.map((t) => `test:${t}`).join(', ')}: set its count in "expect.taggedRuns"`;
+  const extra = expected.filter((t) => !tags.includes(t));
+  if (extra.length > 0) return `"expect.taggedRuns" lists ${extra.join(', ')}, but package.json has no such test:<tag> script`;
+  const absent = (expect?.scripts ?? []).filter((s) => typeof packageJson.scripts?.[s] !== 'string');
+  if (absent.length > 0) return `"expect.scripts" lists ${absent.join(', ')}, not in package.json`;
+  return undefined;
 }
 
 /**
