@@ -166,6 +166,12 @@ multi-module project. A binary file the examples need (an Excel workbook) is wri
 as a template. A package version younger than three days fails the install under Yarn 4 and pnpm 12 in the
 generated project: take the newest version at least three days old.
 
+**Configuration and logging (plan 7e2).** Shared templates switch on the step flag (`has.logging`), not on one
+option, when two options of a step offer the same API (pino and winston). An option that only changes a shared file
+(`envalid` in `src/config/env.ts`) needs no template folder; two options that write the same file (`node-config` and
+`convict` with `config/{{env}}.json`) share one folder and exclude each other with `conflictsWith`. A setting is read
+from the environment variable first, so a config file never stops CI from overriding a value.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

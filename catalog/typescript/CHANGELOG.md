@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.12 - 2026-12-14
+
+Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, after the environment variable and before the default), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_
+
+- The lookup order of a setting is the environment variable, then config/<env>.json (with node-config or convict), then .env.<env> (with dotenv), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
+- convict validates config/<env>.json strictly: an unknown key or a wrong format (a port outside 0-65535) fails at start with the key; it reads neither process.env nor the command line, so the order above holds.
+- winston writes every line synchronously to test-results/logs/<process id>.log, because its File transport loses the last lines when a Playwright worker exits; the Logger API (logger, componentLogger, child) is the one of pino.
+
+### Added
+
+- **convict** (`convict`), step `config`: 6.2.5.
+- **envalid** (`envalid`), step `config`: 9.0.0.
+- **node-config** (`node-config`), step `config`: 5.0.1.
+- **winston** (`winston`), step `logging`: 3.19.0.
+
 ## 2026.12.11 - 2026-12-14
 
 Test data files and factories: JSON, YAML (yaml), CSV (csv-parse) and Excel (read-excel-file) readers of the users of testdata/<env>/ with a data-driven example that runs one test per user, and Fishery factories (users and orders with overrides, lists, associations, transient parameters and an afterBuild hook) that start from Faker's newUser() when Faker is chosen. _(plan 7e1)_

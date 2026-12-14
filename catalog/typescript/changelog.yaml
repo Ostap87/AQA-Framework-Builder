@@ -4,6 +4,42 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.12
+    date: 2026-12-14
+    source: plan 7e2
+    summary:
+      en: "Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, after the environment variable and before the default), and winston writes the same JSON logs as pino to the console and test-results/logs/."
+      uk: "Шари конфігурації та winston: envalid перевіряє змінні середовища на старті й одразу перелічує всі хибні, node-config і convict читають config/<env>.json (несекретні налаштування для кожного середовища — після змінної середовища й перед значенням за замовчуванням), а winston пише ті самі JSON-логи, що й pino, у консоль і в test-results/logs/."
+    notes:
+      - en: The lookup order of a setting is the environment variable, then config/<env>.json (with node-config or convict), then .env.<env> (with dotenv), then the default; .env.<env> keeps only the credentials when a config file is chosen. node-config and convict exclude each other.
+        uk: Порядок пошуку налаштування — змінна середовища, далі config/<env>.json (з node-config або convict), далі .env.<env> (з dotenv), далі значення за замовчуванням; коли обрано файл конфігурації, у .env.<env> лишаються тільки облікові дані. node-config і convict виключають одне одного.
+      - en: "convict validates config/<env>.json strictly: an unknown key or a wrong format (a port outside 0-65535) fails at start with the key; it reads neither process.env nor the command line, so the order above holds."
+        uk: "convict перевіряє config/<env>.json суворо: невідомий ключ або хибний формат (порт поза 0-65535) зупиняє запуск із назвою ключа; він не читає ні process.env, ні командний рядок, тож порядок вище зберігається."
+      - en: winston writes every line synchronously to test-results/logs/<process id>.log, because its File transport loses the last lines when a Playwright worker exits; the Logger API (logger, componentLogger, child) is the one of pino.
+        uk: winston записує кожен рядок синхронно в test-results/logs/<id процесу>.log, бо його транспорт File втрачає останні рядки, коли воркер Playwright завершується; API Logger (logger, componentLogger, child) той самий, що й у pino.
+    changes:
+      options:
+        added:
+          - id: convict
+            name: convict
+            step: config
+            status: active
+            versions: [ 6.2.5 ]
+          - id: envalid
+            name: envalid
+            step: config
+            status: active
+            versions: [ 9.0.0 ]
+          - id: node-config
+            name: node-config
+            step: config
+            status: active
+            versions: [ 5.0.1 ]
+          - id: winston
+            name: winston
+            step: logging
+            status: active
+            versions: [ 3.19.0 ]
   - catalogVersion: 2026.12.11
     date: 2026-12-14
     source: plan 7e1

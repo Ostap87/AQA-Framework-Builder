@@ -41,7 +41,9 @@
       "fishery"
     ],
     "config": [
-      "dotenv"
+      "dotenv",
+      "convict",
+      "envalid"
     ],
     "logging": [
       "pino"
