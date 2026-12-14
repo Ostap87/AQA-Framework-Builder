@@ -65,7 +65,7 @@ Java reports do not change. Research: `docs/research/2026-12-14-plan-7i2-ts-npm-
 
 - [x] Build-time schema: optional `packageManagers`; engine `buildTimeFor(…, packageManager)`; harness records install
       and smoke seconds of TypeScript combos; `harness/build-times.mjs --language typescript`.
-- [ ] `catalog/typescript/build-time.json` from the harness run of every `ts-*` combo.
+- [x] `catalog/typescript/build-time.json` from the harness run of every `ts-*` combo.
 
 ### Task 5: wizard
 
