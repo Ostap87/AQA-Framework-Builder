@@ -1,0 +1,45 @@
+# Drizzle migrations
+
+`migrateDrizzle(connection)` (`../drizzle.ts`) applies the SQL migrations of the connection's dialect in the order of
+their folder names, each once:
+
+{{#if has.postgresql}}
+- `postgresql/` on PostgreSQL
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+- `mysql/` on {{#if has.mysql}}MySQL{{#if has.mariadb}} and MariaDB{{/if}}{{else}}MariaDB{{/if}}
+{{/if}}
+{{#if has.mssql}}
+- `mssql/` on SQL Server
+{{/if}}
+{{#if has.sqlite}}
+- `sqlite/` on SQLite
+{{/if}}
+
+Drizzle keeps the applied ones in the `__drizzle_migrations` table (in the `drizzle` schema on PostgreSQL and SQL
+Server). It takes no lock: migrate a shared database once, before the tests.
+
+drizzle-kit writes the migrations from the schema of each dialect (`../schema/`, the tables the queries use). Change a
+table there, then run in the project root, for each dialect:
+
+```sh
+{{#if has.postgresql}}
+{{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/postgresql.config.ts"}} --name create_orders
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+{{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/mysql.config.ts"}} --name create_orders
+{{/if}}
+{{#if has.mssql}}
+{{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/mssql.config.ts"}} --name create_orders
+{{/if}}
+{{#if has.sqlite}}
+{{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/sqlite.config.ts"}} --name create_orders
+{{/if}}
+```
+
+Each writes a folder such as `<dialect>/20260315120000_create_orders/` with `migration.sql` (read it before you commit
+it) and `snapshot.json`, the schema drizzle-kit compares the next change with: keep both. Do not change a migration that
+already ran on a shared database: change the schema and generate a new one.
+
+The migrations describe the schema the tests need. When the product's own migrations prepare the database, keep the
+schema for the queries only (`drizzle-kit pull` writes it from an existing database) and leave these folders empty.

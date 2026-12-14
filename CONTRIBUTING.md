@@ -148,6 +148,14 @@ own client and loops over `SQL_CONTAINERS`. A migration tool that creates the us
 out (`{{#unless has.<id>}}`) and pass `migrations: true`, which checks that applying the migrations again changes
 nothing. Keep the README of a migration folder out of the tool's file pattern.
 
+**ORMs (plan 7d3).** An ORM reuses the same `usersSuite` and `SQL_CONTAINERS`; when it does not support a database it
+`warnWith`s it and its spec skips that container (Drizzle has no Oracle). The suite's duplicate check matches the
+driver's message, so a library that wraps driver errors must rethrow the driver error (Drizzle's
+`DrizzleQueryError.cause`). Files that a tool writes in its own format (drizzle-kit's migrations) are generated as
+they are and listed in `.prettierignore`. Code must run without a build step under Node type stripping and the
+Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
+`{{@root.pm.exec}}` with `pathOf` paths.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

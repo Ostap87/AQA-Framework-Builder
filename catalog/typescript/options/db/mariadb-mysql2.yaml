@@ -3,11 +3,11 @@ step: db
 name: mysql2 for MariaDB
 summary:
   en: >-
-    mysql2, added automatically when Kysely and MariaDB are both selected: Kysely reaches MariaDB through its MySQL
-    dialect, which needs mysql2 rather than MariaDB Connector/Node.js.
+    mysql2, added automatically when Kysely, Drizzle or TypeORM and MariaDB are selected: they reach MariaDB through
+    their MySQL driver, which needs mysql2 rather than MariaDB Connector/Node.js.
   uk: >-
-    mysql2 — додається автоматично, коли обрано Kysely і MariaDB: Kysely працює з MariaDB через свій діалект MySQL,
-    якому потрібен mysql2, а не MariaDB Connector/Node.js.
+    mysql2 — додається автоматично, коли обрано Kysely, Drizzle чи TypeORM і MariaDB: вони працюють із MariaDB через
+    свій драйвер MySQL, якому потрібен mysql2, а не MariaDB Connector/Node.js.
 details:
   en: >-
     Added automatically, not selectable. The same mysql2 3.26.6 as the MySQL option (MIT, types included), so with

@@ -1,0 +1,22 @@
+{{#if has.sqlite}}
+{{#if project.includeExamples}}
+import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+/**
+ * The users table on SQLite. drizzle-kit writes the migrations of ../migrations/sqlite from it,
+ * and the queries (../users.ts) take their types from it; the properties are camelCase, the columns snake_case.
+ */
+export const users = sqliteTable('users', {
+  id: integer().primaryKey(),
+  username: text({ length: 50 }).notNull().unique(),
+  displayName: text('display_name', { length: 100 }).notNull(),
+});
+{{else}}
+/**
+ * The tables on SQLite: drizzle-kit writes the migrations of ../migrations/sqlite from them, and the queries
+ * take their types from them. Add a table with sqliteTable from 'drizzle-orm/sqlite-core', then generate its migration
+ * (../migrations/README.md).
+ */
+export {};
+{{/if}}
+{{/if}}

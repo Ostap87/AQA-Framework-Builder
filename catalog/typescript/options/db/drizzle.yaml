@@ -1,0 +1,91 @@
+id: drizzle
+step: db
+name: Drizzle ORM
+summary:
+  en: >-
+    Drizzle ORM 1.0.0-rc.6, the TypeScript ORM whose schema is code: the tables are TypeScript, drizzle-kit writes the
+    SQL migrations from them, openDrizzle(url) picks the driver by the DB_URL scheme and migrateDrizzle applies the
+    migrations; a users example shows inserting and reading rows.
+  uk: >-
+    Drizzle ORM 1.0.0-rc.6 — TypeScript-ORM, де схема — це код: таблиці описано на TypeScript, drizzle-kit пише з них
+    SQL-міграції, openDrizzle(url) обирає драйвер за схемою DB_URL, а migrateDrizzle застосовує міграції; приклад users
+    показує вставлення й читання рядків.
+details:
+  en: >-
+    Why chosen: typed queries close to SQL with the schema in TypeScript (drizzle-orm Apache-2.0, drizzle-kit MIT, no
+    install scripts); version 1.0 is the first with drivers for SQL Server and node:sqlite, so both are pinned exactly
+    to the release candidate. What is generated: db/drizzle/drizzle.ts (openDrizzle connects pg, mysql2 for MySQL and
+    MariaDB, node-mssql or the built-in node:sqlite by the URL scheme; migrateDrizzle runs the SQL migrations of the
+    dialect, keeping track in __drizzle_migrations), a drizzle-kit config per dialect, db/drizzle/migrations (a README,
+    with the examples the migrations of the users table per dialect), the schema of each dialect in db/drizzle/schema
+    (the users table with the examples) and, with the examples, db/drizzle/users.ts and tests/db/drizzle.spec.ts: the
+    dialects in smoke, the users example on SQLite in memory and, with Testcontainers, on every selected database in a
+    container. It adds drizzle-kit 1.0.0-rc.6 as a dev dependency and mysql2 for MariaDB. When not: the product uses
+    Oracle (Drizzle has none), or a release candidate is not acceptable (choose Kysely or TypeORM).
+  uk: >-
+    Чому обирають: типізовані запити, близькі до SQL, зі схемою на TypeScript (drizzle-orm Apache-2.0, drizzle-kit MIT,
+    без скриптів встановлення); версія 1.0 — перша з драйверами для SQL Server і node:sqlite, тож обидва пакети
+    закріплено точно на кандидаті в реліз. Що генерується: db/drizzle/drizzle.ts (openDrizzle підключає pg, mysql2 для
+    MySQL і MariaDB, node-mssql або вбудований node:sqlite за схемою URL; migrateDrizzle виконує SQL-міграції діалекту й
+    веде облік у __drizzle_migrations), конфігурація drizzle-kit для кожного діалекту, db/drizzle/migrations (README, а
+    з прикладами — міграції таблиці users для кожного діалекту), схема кожного діалекту в db/drizzle/schema (з
+    прикладами — таблиця users) і з прикладами db/drizzle/users.ts та tests/db/drizzle.spec.ts: діалекти в smoke,
+    приклад users на SQLite у пам'яті й, з Testcontainers, на кожній обраній БД у контейнері. Додає drizzle-kit
+    1.0.0-rc.6 як dev-залежність і mysql2 для MariaDB. Коли не підходить: продукт використовує Oracle (Drizzle його не
+    має) або кандидат у реліз неприйнятний (оберіть Kysely чи TypeORM).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, sqlite]
+    reason:
+      en: Drizzle maps tables of a SQL database, so it needs a SQL database driver other than Oracle.
+      uk: Drizzle відображає таблиці SQL-БД, тому йому потрібен драйвер SQL-БД, окрім Oracle.
+    fixStep: db
+  - type: warnWith
+    options: [oracle]
+    reason:
+      en: >-
+        Drizzle has no Oracle dialect: openDrizzle rejects oracle:// URLs and the Drizzle examples skip Oracle. Use
+        TypeORM, Knex or the sql tag for Oracle.
+      uk: >-
+        Drizzle не має діалекту Oracle: openDrizzle відхиляє URL oracle://, а приклади Drizzle оминають Oracle. Для
+        Oracle оберіть TypeORM, Knex або тег sql.
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        With SQLite, Drizzle needs Node.js 22.16 or later: its node:sqlite driver calls StatementSync.setReturnArrays,
+        which earlier 22.x releases lack (.nvmrc and CI take the latest 22.x). The other databases run on any
+        Node.js 22.
+      uk: >-
+        Зі SQLite Drizzle потребує Node.js 22.16 або новішого: його драйвер node:sqlite викликає
+        StatementSync.setReturnArrays, якого немає в ранніх випусках 22.x (.nvmrc і CI беруть найновіший 22.x). Інші
+        БД працюють на будь-якому Node.js 22.
+depth: full
+module: db
+autoInclude:
+  - option: mariadb-mysql2
+    ifSelected: [mariadb]
+versions:
+  - label: current
+    version: 1.0.0-rc.6
+    artifacts: []
+    # Exact pins: 0.45 (the latest stable) has no node-mssql nor node:sqlite driver, and a release candidate must not
+    # move under the project.
+    packages:
+      - name: drizzle-orm
+        version: 1.0.0-rc.6
+      - name: drizzle-kit
+        version: 1.0.0-rc.6
+        dev: true
+templates: [db-drizzle]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/drizzle-orm
+  - https://www.npmjs.com/package/drizzle-kit
+  - https://github.com/drizzle-team/drizzle-orm
+docsUrl: https://orm.drizzle.team/docs/overview

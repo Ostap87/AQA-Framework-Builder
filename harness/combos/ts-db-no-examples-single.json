@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.tsdbnoexamplessingle",
     "version": "0.1.0",
-    "description": "PostgreSQL, SQLite, MongoDB, ioredis, Knex, Kysely, Umzug and Testcontainers without examples on npm and Node.js 24: only the clients and the migration folders, no specs",
+    "description": "PostgreSQL, SQLite, MongoDB, ioredis, Knex, Kysely, Umzug, Drizzle ORM, TypeORM and Testcontainers without examples on npm and Node.js 24: only the clients and the migration folders, no specs",
     "environments": [
       "dev",
       "stage"
@@ -36,6 +36,8 @@
       "knex",
       "kysely",
       "umzug",
+      "drizzle",
+      "typeorm",
       "testcontainers"
     ],
     "assertions": [],

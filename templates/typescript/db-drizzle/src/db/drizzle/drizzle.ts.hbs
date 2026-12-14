@@ -1,0 +1,171 @@
+import { existsSync } from 'node:fs';
+{{#if has.sqlite}}
+import { DatabaseSync } from 'node:sqlite';
+{{/if}}
+import { fileURLToPath } from 'node:url';
+{{#if (or has.mysql has.mariadb)}}
+import { drizzle as drizzleMysql } from 'drizzle-orm/mysql2';
+import type { MySql2Database } from 'drizzle-orm/mysql2';
+import { migrate as migrateMysql } from 'drizzle-orm/mysql2/migrator';
+{{/if}}
+{{#if has.mssql}}
+import { drizzle as drizzleMssql } from 'drizzle-orm/node-mssql';
+import type { NodeMsSqlDatabase } from 'drizzle-orm/node-mssql';
+import { migrate as migrateMssql } from 'drizzle-orm/node-mssql/migrator';
+{{/if}}
+{{#if has.postgresql}}
+import { drizzle as drizzlePostgres } from 'drizzle-orm/node-postgres';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { migrate as migratePostgres } from 'drizzle-orm/node-postgres/migrator';
+{{/if}}
+{{#if has.sqlite}}
+import { drizzle as drizzleSqlite } from 'drizzle-orm/node-sqlite';
+import type { NodeSQLiteDatabase } from 'drizzle-orm/node-sqlite';
+import { migrate as migrateSqlite } from 'drizzle-orm/node-sqlite/migrator';
+{{/if}}
+{{#if has.mssql}}
+import mssql from 'mssql';
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+import { createPool } from 'mysql2/promise';
+{{/if}}
+{{#if has.postgresql}}
+import pg from 'pg';
+{{/if}}
+{{#if has.mssql}}
+import { mssqlConfig } from '../mssql.ts';
+{{/if}}
+{{#if has.sqlite}}
+import { sqlitePath } from '../sqlite.ts';
+{{/if}}
+
+/** The Drizzle database of each dialect; the dialect also names its schema (schema/) and its migrations. */
+interface DrizzleDatabases {
+{{#if has.postgresql}}
+  postgresql: NodePgDatabase;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+  mysql: MySql2Database;
+{{/if}}
+{{#if has.mssql}}
+  mssql: NodeMsSqlDatabase;
+{{/if}}
+{{#if has.sqlite}}
+  sqlite: NodeSQLiteDatabase;
+{{/if}}
+}
+
+export type DrizzleDialect = keyof DrizzleDatabases;
+
+/** An open Drizzle database; `dialect` tells which `db` it is, so a query takes the tables of that dialect's schema. */
+export type DrizzleConnection = {
+  [Dialect in DrizzleDialect]: { dialect: Dialect; db: DrizzleDatabases[Dialect]; close: () => Promise<void> };
+}[DrizzleDialect];
+
+/**
+ * The Drizzle dialect of `url` (`env.dbUrl`, DB_URL, the same URLs as `openDatabase`): its scheme selects it.
+{{#if has.mariadb}}
+ * MariaDB uses the MySQL dialect.
+{{/if}}
+ * Drizzle has no Oracle dialect.
+ */
+export function drizzleDialect(url: string): DrizzleDialect {
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  switch (scheme) {
+{{#if has.postgresql}}
+    case 'postgres':
+    case 'postgresql':
+      return 'postgresql';
+{{/if}}
+{{#if has.mysql}}
+    case 'mysql':
+{{/if}}
+{{#if has.mariadb}}
+    case 'mariadb':
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+      return 'mysql';
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      return 'mssql';
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      return 'sqlite';
+{{/if}}
+    default:
+      throw new Error(`Drizzle has no driver for the URL scheme "${scheme}"`);
+  }
+}
+
+/** A Drizzle database for `url`, see `drizzleDialect`. Close it when the tests are done. */
+export async function openDrizzle(url: string): Promise<DrizzleConnection> {
+  const dialect = drizzleDialect(url);
+  switch (dialect) {
+{{#if has.postgresql}}
+    case 'postgresql': {
+      const pool = new pg.Pool({ connectionString: url });
+      return { dialect, db: drizzlePostgres({ client: pool }), close: () => pool.end() };
+    }
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql': {
+      // mysql2 also talks to MariaDB; the pool connects on the first query.
+      const pool = createPool(url.replace(/^mariadb:/i, 'mysql:'));
+      return { dialect, db: drizzleMysql({ client: pool }), close: () => pool.end() };
+    }
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql': {
+      const pool = await new mssql.ConnectionPool(mssqlConfig(url)).connect();
+      return { dialect, db: drizzleMssql({ client: pool }), close: () => pool.close() };
+    }
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite': {
+      const client = new DatabaseSync(sqlitePath(url));
+      return { dialect, db: drizzleSqlite({ client }), close: () => Promise.resolve(client.close()) };
+    }
+{{/if}}
+  }
+}
+
+/** The SQL migrations drizzle-kit writes for `dialect` (see migrations/README.md). */
+function migrationsOf(dialect: DrizzleDialect): string {
+  return fileURLToPath(new URL(`./migrations/${dialect}`, import.meta.url));
+}
+
+/**
+ * Applies the migrations of the connection's dialect not applied yet; Drizzle keeps the applied ones in its
+ * __drizzle_migrations table (in the `drizzle` schema on PostgreSQL and SQL Server). It takes no lock: migrate a
+ * shared database once, before the tests.
+ */
+export async function migrateDrizzle(connection: DrizzleConnection): Promise<void> {
+  const migrationsFolder = migrationsOf(connection.dialect);
+  // drizzle-kit creates the folder of a dialect with its first migration.
+  if (!existsSync(migrationsFolder)) return;
+  switch (connection.dialect) {
+{{#if has.postgresql}}
+    case 'postgresql':
+      await migratePostgres(connection.db, { migrationsFolder });
+      break;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+    case 'mysql':
+      await migrateMysql(connection.db, { migrationsFolder });
+      break;
+{{/if}}
+{{#if has.mssql}}
+    case 'mssql':
+      await migrateMssql(connection.db, { migrationsFolder });
+      break;
+{{/if}}
+{{#if has.sqlite}}
+    case 'sqlite':
+      // node:sqlite is synchronous, and so is its migrator.
+      migrateSqlite(connection.db, { migrationsFolder });
+      break;
+{{/if}}
+  }
+}

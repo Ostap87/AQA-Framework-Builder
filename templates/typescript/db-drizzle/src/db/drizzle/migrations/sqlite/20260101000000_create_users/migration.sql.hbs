@@ -1,0 +1,9 @@
+{{#if project.includeExamples}}
+{{#if has.sqlite}}
+CREATE TABLE `users` (
+	`id` integer PRIMARY KEY,
+	`username` text(50) NOT NULL UNIQUE,
+	`display_name` text(100) NOT NULL
+);
+{{/if}}
+{{/if}}

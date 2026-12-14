@@ -1,0 +1,9 @@
+{{#if project.includeExamples}}
+{{#if has.postgresql}}
+CREATE TABLE "users" (
+	"id" integer PRIMARY KEY,
+	"username" varchar(50) NOT NULL UNIQUE,
+	"display_name" varchar(100) NOT NULL
+);
+{{/if}}
+{{/if}}

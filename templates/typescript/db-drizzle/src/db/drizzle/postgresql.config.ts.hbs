@@ -1,0 +1,11 @@
+{{#if has.postgresql}}
+import { defineConfig } from 'drizzle-kit';
+
+// drizzle-kit on PostgreSQL, from the project root (see migrations/README.md):
+// {{@root.pm.exec}} drizzle-kit generate --config {{pathOf "src/db/drizzle/postgresql.config.ts"}} --name <what_changed>
+export default defineConfig({
+  dialect: 'postgresql',
+  schema: '{{pathOf "src/db/drizzle/schema/postgresql.ts"}}',
+  out: '{{pathOf "src/db/drizzle/migrations/postgresql"}}',
+});
+{{/if}}
