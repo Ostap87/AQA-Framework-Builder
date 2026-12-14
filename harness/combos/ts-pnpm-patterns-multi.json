@@ -1,0 +1,60 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Patterns Multi",
+    "artifactId": "ts-pnpm-patterns-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmpatternsmulti",
+    "version": "0.1.0",
+    "description": "An Object Mother without a data library and AGENTS.md as pnpm workspaces, API tests only, with ESLint, Prettier and GitLab CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [
+      "pnpm"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "tms": [],
+    "patterns": [
+      "agents-md",
+      "object-mother"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

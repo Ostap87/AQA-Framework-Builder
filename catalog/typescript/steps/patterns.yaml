@@ -1,0 +1,61 @@
+id: patterns
+order: 15
+title:
+  en: Patterns & architecture
+  uk: Патерни та архітектура
+learn:
+  en: >-
+    Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
+    uses the patterns listed here (Page Object, Playwright fixtures and others); the options add an Object Mother for
+    test users and documents such as decision records and instructions for coding agents.
+  uk: >-
+    Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
+    проєкт уже використовує перелічені тут патерни (Page Object, фікстури Playwright та інші); опції додають Object
+    Mother для тестових користувачів і документи, як-от записи рішень та інструкції для агентів ШІ.
+select: multi
+required: false
+# Plan 7f1a (R-T147): the patterns every generated TypeScript project uses, as for Java (R-P3, R-P4). They are not
+# options; the wizard lists them read-only and the README section "Architecture and patterns" names the files.
+defaults:
+  - id: page-object
+    title:
+      en: Page Object
+      uk: Page Object
+    summary:
+      en: With web tests, one class per page (src/pages) keeps its locators and actions; the specs make the assertions.
+      uk: З вебтестами один клас на сторінку (src/pages) тримає її локатори й дії; перевірки роблять специфікації.
+  - id: fixtures
+    title:
+      en: Fixtures (dependency injection)
+      uk: Фікстури (впровадження залежностей)
+    summary:
+      en: A test names what it needs (page, apiRequest, log) and Playwright sets it up before the test and tears it down after.
+      uk: Тест називає, що йому потрібно (page, apiRequest, log), а Playwright готує це перед тестом і прибирає після нього.
+  - id: service-object
+    title:
+      en: Service Object
+      uk: Service Object
+    summary:
+      en: With API tests, UsersApi (src/api) wraps the endpoints, so tests call methods instead of building requests.
+      uk: З API-тестами UsersApi (src/api) обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+  - id: test-isolation
+    title:
+      en: Test isolation
+      uk: Ізоляція тестів
+    summary:
+      en: Every test gets a fresh browser context and the test files run in parallel worker processes; tests share no state.
+      uk: Кожен тест отримує новий контекст браузера, а файли тестів ідуть паралельно в процесах-воркерах; спільного стану немає.
+  - id: config-module
+    title:
+      en: One configuration module
+      uk: Один модуль конфігурації
+    summary:
+      en: src/config/env.ts reads the settings once per process into one typed env object; nothing else reads process.env.
+      uk: src/config/env.ts один раз на процес читає налаштування в один типізований об'єкт env; ніщо інше не читає process.env.
+  - id: reporters
+    title:
+      en: Reporters (Observer)
+      uk: Репортери (Observer)
+    summary:
+      en: The reporters of playwright.config.ts receive every test event; traces and screenshots are kept for failed tests.
+      uk: Репортери з playwright.config.ts отримують кожну подію тестів; для невдалих тестів зберігаються трейси й знімки екрана.

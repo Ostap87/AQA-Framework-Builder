@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase has.azureTestPlans)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -236,6 +236,15 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.playwrightWebsocket}}
 - `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.objectMother}}
+- `{{pathOf "src/data/userMother.ts"}}`: the Object Mother personas{{#if project.includeExamples}}, with `{{pathOf "tests/data/userMother.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.adr}}
+- `docs/adr/`: the architecture decision records
+{{/if}}
+{{#if has.agentsMd}}
+- `AGENTS.md` and `CLAUDE.md`: the instructions for AI coding agents
 {{/if}}
 
 {{/if}}
@@ -677,6 +686,56 @@ run the tests.
 - The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
   127.0.0.1, so the protocol specs need no network and run in parallel.
 {{/if}}
+{{/if}}
+
+{{/if}}
+{{#if has.patterns}}
+## Architecture and patterns
+
+Every project uses these patterns; they are not options.
+
+{{#if has.playwrightWeb}}
+- **Page Object**: one class per page in `{{pathOf "src/pages/"}}` holds its locators and actions; the specs make the
+  assertions, so a changed page is fixed in one class.
+{{/if}}
+- **Fixtures (dependency injection)**: a test names what it needs (`page`{{#if has.playwrightRequest}}, `apiRequest`{{/if}}{{#if has.logging}}, `log`{{/if}}) and Playwright Test
+  sets it up before the test and tears it down after it{{#if (or has.playwrightRequest has.logging)}}; the project's fixtures are in `{{pathOf "src/fixtures.ts"}}`{{/if}}.
+{{#if has.playwrightRequest}}
+- **Service Object**: `UsersApi` (`{{pathOf "src/api/"}}`) wraps the endpoints, so tests call methods instead of building
+  requests.
+{{/if}}
+- **Test isolation**: every test gets {{#if has.playwrightWeb}}a fresh browser context{{else}}its own fixtures{{/if}}, and the test files run in parallel worker processes;
+  tests share no state.
+- **One configuration module**: `{{pathOf "src/config/env.ts"}}` reads the settings once per process into one typed
+  `env` object; nothing else reads `process.env`.
+- **Reporters (Observer)**: the reporters of `playwright.config.ts` receive every test event; traces and screenshots
+  are kept for failed tests.
+{{#if has.objectMother}}
+
+### Object Mother
+
+`UserMother` (`{{pathOf "src/data/userMother.ts"}}`) gives the common test users a name: `UserMother.standard()`,
+`UserMother.admin()` and `UserMother.withEmail('qa@example.test')`. Each persona is new on every call and is built on
+{{#if has.fishery}}the Fishery `userFactory`{{else if has.faker}}Faker's `newUser()`{{else}}a random id{{/if}}; its id starts with `env.runId`, so it stays unique per run.
+Add a function when several tests need the same kind of user; build one-off variations in the test.{{#if project.includeExamples}}
+`{{pathOf "tests/data/userMother.spec.ts"}}` (smoke) checks the personas.{{/if}}
+{{/if}}
+{{#if has.agentsMd}}
+
+### Instructions for coding agents
+
+`AGENTS.md` tells AI coding agents (GitHub Copilot, Codex, Cursor, Gemini CLI and others) how to install, check and
+run the tests, where each layer lives and which conventions to keep. `CLAUDE.md` holds the line `@AGENTS.md`, which
+imports it for Claude Code. Update `AGENTS.md` when you change the structure or the conventions; delete both files if
+nobody uses a coding agent.
+{{/if}}
+{{#if has.adr}}
+
+### Architecture decision records
+
+`docs/adr/` holds one record per decision of the generator ([MADR 4.0.0](https://adr.github.io/madr/)): the options the
+catalog offered, the one chosen, why, and when another would fit better. `docs/adr/README.md` lists them. To change a
+decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 
 {{/if}}

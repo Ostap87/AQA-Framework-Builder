@@ -12,7 +12,7 @@ const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
 /** The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2 and the databases of plan 7d, in wizard order. */
-const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'tms', 'quality', 'vcs', 'ci', 'learning'];
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'tms', 'patterns', 'quality', 'vcs', 'ci', 'learning'];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
   'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
@@ -31,6 +31,8 @@ const WITHOUT_PACKAGES = new Set([
   'allure-testops',
   // Playwright's JUnit reporter writes the report; the CI step sends it with curl or trcli (plan 7e4).
   'xray', 'zephyr-scale', 'testrail',
+  // Markdown files and plain TypeScript generated into the project (plan 7f1a).
+  'adr', 'agents-md', 'object-mother',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

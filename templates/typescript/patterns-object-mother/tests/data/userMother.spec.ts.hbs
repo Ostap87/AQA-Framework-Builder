@@ -1,0 +1,34 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { UserMother } from '{{importOf "src/data/userMother.ts"}}';
+
+// Object Mother: named personas with unique, run-scoped ids.
+test.describe('Object Mother (UserMother)', () => {
+  test('a standard user is complete and unique', { tag: '@smoke' }, () => {
+    const first = UserMother.standard();
+    const second = UserMother.standard();
+
+    expect(first.id.startsWith(`${env.runId}-`)).toBe(true);
+    expect(first.username).not.toBe('');
+    expect(first.displayName).not.toBe('');
+    expect(first.email).toContain('@');
+    expect(second.id).not.toBe(first.id);
+  });
+
+  test('an admin is marked in the display name', () => {
+    expect(UserMother.admin().displayName).toMatch(/^Admin /);
+  });
+
+  test('withEmail keeps the given address and a unique id', () => {
+    const user = UserMother.withEmail('fixed@example.test');
+
+    expect(user.email).toBe('fixed@example.test');
+    expect(user.id).not.toBe(UserMother.withEmail('fixed@example.test').id);
+  });
+});
+{{/if}}

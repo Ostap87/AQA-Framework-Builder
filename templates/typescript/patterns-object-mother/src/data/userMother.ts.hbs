@@ -1,0 +1,59 @@
+{{#if has.fishery}}
+import { userFactory, type User } from '{{importOf "src/data/factories.ts"}}';
+{{else if has.faker}}
+import { newUser, type TestUser as User } from '{{importOf "src/data/users.ts"}}';
+{{else}}
+import { randomUUID } from 'node:crypto';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** A test user as a persona returns it. */
+export type User = {
+  /** `<runId>-user-<8 random characters>`: unique across the parallel worker processes of a run. */
+  id: string;
+  username: string;
+  displayName: string;
+  email: string;
+};
+
+/** A new user with a unique, run-scoped id; `overrides` fix the fields a persona or a test cares about. */
+function newUser(overrides: Partial<User> = {}): User {
+  const id = `${env.runId}-user-${randomUUID().slice(0, 8)}`;
+  const suffix = id.slice(id.lastIndexOf('-') + 1);
+  return {
+    id,
+    username: `user-${suffix}`,
+    displayName: `Test User ${suffix}`,
+    email: `${id}@example.test`,
+    ...overrides,
+  };
+}
+{{/if}}
+
+{{#if has.fishery}}
+const build = (overrides: Partial<User> = {}): User => userFactory.build(overrides);
+{{else}}
+const build = (overrides: Partial<User> = {}): User => newUser(overrides);
+{{/if}}
+
+/**
+ * Object Mother: the test users the tests talk about, by name. A test asks for a persona (`UserMother.admin()`) instead
+ * of assembling one, so a change of what a standard user is touches one function. Every persona is new on each call and
+ * its id starts with the run id ({{#if has.fishery}}userFactory{{else if has.faker}}newUser() of Faker{{else}}`env.runId`{{/if}}), so parallel tests never share one.
+ */
+export const UserMother = {
+  /** An ordinary user with valid default data. */
+  standard(): User {
+    return build();
+  },
+
+  /** An administrator: an ordinary user whose display name marks the role. */
+  admin(): User {
+    const user = build();
+    return { ...user, displayName: `Admin ${user.displayName}` };
+  },
+
+  /** An ordinary user with the given e-mail address (for tests of e-mail handling). */
+  withEmail(email: string): User {
+    return build({ email });
+  },
+};

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { evaluate, parseSelectionDocument, resolve } from '@fb/engine';
+import { defaultSelection, evaluate, parseSelectionDocument, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -1152,6 +1152,94 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
   });
 });
 
+describe('patterns, ADRs, AGENTS.md and Object Mother (plan 7f1a)', () => {
+  const tree = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}, structure: Selection['structure'] = 'single'): FileTree =>
+    generate(resolveTs({ ...withChoices(choices, project), structure }), TEMPLATES, META);
+
+  it('the patterns step lists the built-in patterns and chooses ADRs and AGENTS.md by default', () => {
+    const step = catalog.steps.find((s) => s.id === 'patterns')!;
+    expect(step.select).toBe('multi');
+    expect(step.defaults?.map((d) => d.id)).toEqual(['page-object', 'fixtures', 'service-object', 'test-isolation', 'config-module', 'reporters']);
+    const options = catalog.options.filter((o) => o.step === 'patterns');
+    expect(options.map((o) => [o.id, o.default === true])).toEqual([
+      ['adr', true],
+      ['agents-md', true],
+      ['object-mother', false],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['patterns']).toEqual(['adr', 'agents-md']);
+  });
+
+  it('nothing of the step is written when no option of it is chosen', () => {
+    const files = tree({});
+    expect([...files.keys()].filter((p) => /^docs\/adr\/|AGENTS\.md|CLAUDE\.md|userMother/.test(p))).toEqual([]);
+    expect(text(files, 'README.md')).not.toContain('## Architecture and patterns');
+  });
+
+  it('ADRs: one MADR record per step with a choice, listed in docs/adr/README.md; versions pinned in package.json', () => {
+    const files = tree({ patterns: ['adr'] });
+    const records = [...files.keys()].filter((p) => p.startsWith('docs/adr/')).sort();
+    expect(records[0]).toBe('docs/adr/0001-build.md');
+    expect(records).toContain('docs/adr/README.md');
+    expect(records.some((p) => /^docs\/adr\/\d{4}-patterns\.md$/.test(p))).toBe(true);
+    const index = text(files, 'docs/adr/README.md');
+    expect(index).toContain('| 0001 | [Node.js version: Node.js 24 LTS](0001-build.md) | accepted |');
+    const build = text(files, 'docs/adr/0001-build.md');
+    expect(build).toMatch(/^---\nstatus: accepted\ndate: \d{4}-\d{2}-\d{2}\n/);
+    expect(build).toContain('* Node.js 24 LTS (chosen)');
+    expect(build).toContain('* Node.js 22 LTS');
+    expect(build).toContain('the versions are pinned in `package.json`');
+    expect(build).not.toMatch(/pom\.xml|Maven|Gradle|mvnw/);
+    expect(text(files, 'README.md')).toContain('### Architecture decision records');
+    expect(tree({ patterns: ['adr'] }, {}, 'multi').has('docs/adr/README.md')).toBe(true);
+  });
+
+  it('AGENTS.md: the commands of the package manager, the layout and the conventions; CLAUDE.md imports it', () => {
+    const files = tree({ patterns: ['agents-md'], quality: ['eslint', 'prettier'] });
+    const agents = text(files, 'AGENTS.md');
+    expect(agents).toContain('`npm run test:smoke`');
+    expect(agents).toContain('`npm run typecheck`, `npm run lint` and `npm run format:check`');
+    expect(agents).toContain('`src/pages/`');
+    expect(agents).toContain("{ tag: '@smoke' }");
+    expect(agents).not.toMatch(/mvnw|pom\.xml|Thread\.sleep|ADR/);
+    expect(Buffer.byteLength(agents)).toBeLessThan(8192);
+    expect(text(files, 'CLAUDE.md').split('\n')[0]).toBe('@AGENTS.md');
+    expect(text(files, 'README.md')).toContain('### Instructions for coding agents');
+
+    const yarnMulti = text(tree({ patterns: ['agents-md', 'adr'], buildtool: ['yarn'] }, {}, 'multi'), 'AGENTS.md');
+    expect(yarnMulti).toContain('`yarn run test:smoke`');
+    expect(yarnMulti).toContain('`framework/framework-core/`');
+    expect(yarnMulti).toContain('`docs/adr/`');
+  });
+
+  it('AGENTS.md stays under 8 KiB with every module and many options', () => {
+    const full = readCombo(join(ROOT, 'harness', 'combos', 'ts-pnpm-full-multi.json')).selection as Selection;
+    const selection = { ...full, choices: { ...full.choices, patterns: ['adr', 'agents-md', 'object-mother'] } };
+    expect(Buffer.byteLength(text(generate(resolveTs(selection), TEMPLATES, META), 'AGENTS.md'))).toBeLessThan(8192);
+  });
+
+  it('Object Mother: personas on the run id, on Faker or on the Fishery factory, with a smoke spec', () => {
+    const plain = tree({ patterns: ['object-mother'] });
+    const mother = text(plain, 'src/data/userMother.ts');
+    expect(mother).toContain("import { env } from '../config/env.ts';");
+    expect(mother).toContain('export const UserMother = {');
+    expect(text(plain, 'src/config/env.ts')).toContain('runId,');
+    const spec = text(plain, 'tests/data/userMother.spec.ts');
+    expect(spec).toContain("from '../../src/data/userMother.ts'");
+    expect(spec.match(/tag: '@smoke'/g)).toHaveLength(1);
+    expect(text(plain, 'README.md')).toContain('### Object Mother');
+
+    expect(text(tree({ patterns: ['object-mother'], data: ['faker'] }), 'src/data/userMother.ts')).toContain(
+      "import { newUser, type TestUser as User } from './users.ts';",
+    );
+    expect(text(tree({ patterns: ['object-mother'], data: ['faker', 'fishery'] }), 'src/data/userMother.ts')).toContain(
+      "import { userFactory, type User } from './factories.ts';",
+    );
+    expect(tree({ patterns: ['object-mother'] }, { includeExamples: false }).has('tests/data/userMother.spec.ts')).toBe(false);
+    const multi = tree({ patterns: ['object-mother'] }, {}, 'multi');
+    expect(multi.has('framework/framework-core/src/data/userMother.ts')).toBe(true);
+    expect(multi.has('framework/framework-core/tests/data/userMother.spec.ts')).toBe(true);
+  });
+});
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

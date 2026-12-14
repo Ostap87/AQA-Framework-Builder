@@ -1,0 +1,94 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on Node.js {{runtimeVersion}},
+TypeScript and Playwright Test{{#if has.playwrightWeb}} (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}, managed with {{pm.name}}. People read `README.md`; it explains every part in detail.
+
+## Commands
+
+- Install exactly what the lockfile pins: `{{pm.ci}}` (`{{pm.install}}` only when you change `package.json`).
+- Smoke suite, run it before you finish a change: `{{pm.run}} test:smoke`.
+- All tests: `{{pm.test}}`{{#each taggedRuns}}; tests tagged `@{{this}}` run only with `{{@root.pm.run}} test:{{this}}`{{/each}}.
+- One file or one test: `{{pm.exec}} playwright test <file>`, `{{pm.exec}} playwright test -g "<title>"`.
+- Environments: {{#each project.environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} {{pm.run}} test:smoke`).
+- Code checks, run them before you finish a change: `{{pm.run}} typecheck`{{#if has.eslint}}{{#if has.prettier}}, `{{pm.run}} lint` and `{{pm.run}} format:check`{{else}} and `{{pm.run}} lint`{{/if}}{{else if has.prettier}} and `{{pm.run}} format:check`{{/if}}.{{#if has.prettier}} `{{pm.run}} format` fixes the formatting.{{/if}}
+{{#if project.includeExamples}}
+- The example tests need no external system: Playwright starts the offline demo application (`demo-sut/`) itself.
+{{/if}}
+
+## Layout
+
+{{#if layout.multi}}
+One workspace package per module; a module imports another by package name and the path under its `src/`
+(`{{layout.workspaces.[0].packageName}}/config/env.ts`), and only the modules its `package.json` lists:
+
+{{#each layout.workspaces}}
+- `{{dir}}/` (`{{packageName}}`){{#if (eq kind "core")}}: configuration (`src/config/env.ts`), fixtures, test data{{/if}}{{#if (eq kind "ui")}}: page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}: API clients and services (`src/api/`){{/if}}{{#if (eq kind "protocols")}}: protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "db")}}: database clients (`src/db/`){{/if}}{{#if (eq kind "tests-ui")}}: web specs{{/if}}{{#if (eq kind "tests-api")}}: API specs{{/if}}{{#if (eq kind "tests-e2e")}}: end-to-end specs{{/if}}{{#if (eq kind "tests-protocols")}}: protocol specs{{/if}}{{#if (eq kind "tests-db")}}: database specs{{/if}}.
+{{/each}}
+{{else}}
+- `src/config/env.ts`: the typed configuration of the selected environment.
+{{#if (or has.playwrightRequest has.logging)}}
+- `src/fixtures.ts`: the project's `test` with its fixtures ({{#if has.playwrightRequest}}`apiRequest`{{#if has.logging}}, {{/if}}{{/if}}{{#if has.logging}}`log`{{/if}}).
+{{/if}}
+{{#if has.playwrightWeb}}
+- `src/pages/`: page objects (locators and actions).
+{{/if}}
+{{#if has.api}}
+- `src/api/`: API clients and services.
+{{/if}}
+{{#if has.protocols}}
+- `src/protocols/`: protocol clients.
+{{/if}}
+{{#if has.db}}
+- `src/db/`: database clients.
+{{/if}}
+{{#if (or has.data has.objectMother)}}
+- `src/data/`: test data{{#if has.objectMother}} (`UserMother` personas){{/if}}.
+{{/if}}
+- `tests/`: the specs (`*.spec.ts`), one folder per area.
+{{/if}}
+{{#if has.adr}}
+- `docs/adr/`: why each library was chosen.
+{{/if}}
+
+## Conventions
+
+{{#if has.playwrightWeb}}
+- Layers: a test calls page objects and services; browser and HTTP calls live in those classes, never in specs.
+  Assertions stay in specs; page objects and services return values and assert nothing.
+{{else}}
+- Layers: a test calls services; HTTP and protocol calls live in those classes, never in specs.
+  Assertions stay in specs; services return values and assert nothing.
+{{/if}}
+{{#if (or has.playwrightRequest has.logging)}}
+{{#if has.logging}}
+- Import `test` and `expect` from {{#if layout.multi}}`{{layout.workspaces.[0].packageName}}/fixtures.ts`{{else}}`src/fixtures.ts`{{/if}} in every spec: its `log` fixture logs every test.
+{{else}}
+- Import `test` and `expect` from {{#if layout.multi}}`{{layout.workspaces.[0].packageName}}/fixtures.ts`{{else}}`src/fixtures.ts`{{/if}} when a spec needs `apiRequest`; otherwise from `@playwright/test`.
+{{/if}}
+{{/if}}
+{{#if has.playwrightWeb}}
+- Locators: prefer `getByRole`, `getByLabel` and `getByTestId` over CSS or XPath.
+{{/if}}
+{{#if has.playwrightWeb}}
+- Waits: no `waitForTimeout`. Use web-first assertions (`await expect(locator).toBeVisible()`), which retry until they pass.
+{{else}}
+- Waits: no fixed sleeps. Poll a condition that settles later with `await expect.poll(() => ...).toBe(...)`.
+{{/if}}
+- Test data: never hard-code values the system needs to be unique; every test creates its own data{{#if (or has.faker has.fishery has.objectMother)}} with ids that start with `env.runId`{{#if has.objectMother}} (`UserMother.standard()`){{/if}}{{/if}}. Tests run in parallel and share no state.
+- Suites: tag fast checks with `{ tag: '@smoke' }`; every test runs in the full suite.
+- Configuration: read values through `env` from {{#if layout.multi}}`{{layout.workspaces.[0].packageName}}/config/env.ts`{{else}}`src/config/env.ts`{{/if}}; never read `process.env` elsewhere or hard-code URLs.
+  Secrets come from environment variables (or a git-ignored `.env`), never from files in the repository.
+- Dependencies: exact versions in {{#if layout.multi}}the root {{/if}}`package.json`; commit `{{pm.lockFile}}`. Fix a conflict there, not with a second copy.
+{{#if has.adr}}
+- Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
+{{/if}}
+{{#if has.tms}}
+- Test management: link a test to its case as the README section "Test management" shows; keep tokens in CI secrets.
+{{/if}}
+
+## Do not
+
+- Do not commit secrets, `.env` files, `node_modules/`, `test-results/` or reports.
+- Do not commit `test.only`. Do not skip or weaken a failing test to make the build pass; find the cause.
+- Do not edit `framework-builder.json`: it records how the project was generated.
+- Do not add a second library for a job the project already does (another assertion, logging or HTTP library).

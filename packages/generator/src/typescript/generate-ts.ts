@@ -8,20 +8,21 @@
  * framework and test files go to their workspace module; the `pathOf`, `importOf` and `upToRoot` helpers follow it). `*.hbs` files are rendered with a
  * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
- * environment (rendered with that `env`). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
+ * environment (rendered with that `env`), and `{{adr}}` one file per architecture decision record (plan 7f1a, as for Java). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
  * `*.sh` files get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
  *
  * Template flags are derived generically, never from option id lists: `has.<option id>` for every resolved option, the
  * camelCase alias of a hyphenated id (`allure-playwright` → `has.allurePlaywright`), and `has.<step id>` for every step
  * with a resolved option (`has.web`, `has.api`, ...).
  */
-import { optionWarnings } from '@fb/engine';
+import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, OptionId, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
-import { LEARNING_STEP } from '../adr.ts';
+import { adrRecords, LEARNING_STEP } from '../adr.ts';
+import type { AdrRecord } from '../adr.ts';
 import { buildPackageJson, packageScripts, pnpmSettingsSummary, taggedRunsOf, workspaceFiles } from './package-json.ts';
 import { packageManagerOf } from './package-manager.ts';
 import type { PackageManager } from './package-manager.ts';
@@ -33,7 +34,7 @@ import type { TsLayout } from './layout.ts';
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
-const PATH_TOKENS = new Set(['env']);
+const PATH_TOKENS = new Set(['env', 'adr']);
 
 /** A resolved option as the templates see it (README stack table, tutorials). */
 export interface TsOptionEntry {
@@ -79,6 +80,10 @@ export interface TsTemplateContext {
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
   env: string;
+  /** The decision records of the selection (`docs/adr/README.md`; plan 7f1a). */
+  adrs: AdrRecord[];
+  /** The record a `{{adr}}` file is rendered for; elsewhere `null`. */
+  adr: AdrRecord | null;
   /** The first configured environment, used when `ENV` is not set. */
   defaultEnv: string;
   environments: string[];
@@ -171,11 +176,11 @@ function caveats(resolved: ResolvedProject): Caveat[] {
   );
 }
 
-function expandPath(path: string, sourcePath: string): (env: string) => string {
+function expandPath(path: string, sourcePath: string): (values: { env: string; adr: string }) => string {
   for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
     if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
   }
-  return (env) => path.replace(/\{\{env\}\}/g, env);
+  return (values) => path.replace(/\{\{(env|adr)\}\}/g, (_, name: 'env' | 'adr') => values[name]);
 }
 
 function normalizeLineEndings(path: string, content: string): string {
@@ -228,7 +233,8 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
 
   let learn: TsLearnContext | null = null;
   const layout = tsLayoutOf(resolved);
-  const base: Omit<TsTemplateContext, 'env' | 'learn' | 'file'> = {
+  const adrs = adrRecords(displayProject(resolved));
+  const base: Omit<TsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
     lang: 'en',
@@ -238,6 +244,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     browsers: browsersOf(resolved),
     layout,
     has: tsTemplateFlags(resolved),
+    adrs,
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({
@@ -302,15 +309,18 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
       const expand = expandPath(outRel, source);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+      const records: (AdrRecord | null)[] = outRel.includes('{{adr}}') ? adrs : [null];
       for (const env of envs) {
-        const path = layout.place(expand(env));
-        const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
-        if (isTemplate && content.trim() === '') continue;
-        emit(path, normalizeLineEndings(path, content), source);
-        const produced = producedBy.get(ownerId) ?? [];
-        produced.push(path);
-        producedBy.set(ownerId, produced);
+        for (const adr of records) {
+          const path = layout.place(expand({ env, adr: adr?.file ?? '' }));
+          const raw = templates.read(source);
+          const content = isTemplate ? renderTemplate<TsTemplateContext>(raw, { ...base, env, adr, learn, file: path }) : raw;
+          if (isTemplate && content.trim() === '') continue;
+          emit(path, normalizeLineEndings(path, content), source);
+          const produced = producedBy.get(ownerId) ?? [];
+          produced.push(path);
+          producedBy.set(ownerId, produced);
+        }
       }
     }
   };
