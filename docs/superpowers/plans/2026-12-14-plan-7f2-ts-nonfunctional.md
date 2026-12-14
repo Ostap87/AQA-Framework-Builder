@@ -42,6 +42,14 @@
   `C:\Dev\tmp-7f2-out-branch`; then `node harness/compare-trees.mjs` per combo. Remove the worktree with
   `git worktree remove C:\Dev\tmp-7f2-base` at the end.
 
+## State at 18:15
+
+- ts-nf-load-multi (pnpm, Node 22): install, format:check, typecheck, perf:k6 (52 requests, 0 %), perf:gatling
+  (assertions true), perf:artillery (HTTP 10 and browser 5 users, 0 failed) all exit 0.
+- Visual test in `mcr.microsoft.com/playwright:v1.65.2-noble` (Linux): record 2 passed, rerun 2 passed, a11y 2.
+- Logs of the manual runs: `C:\Dev\tmp-7f2-logs\` (remove at the end after quoting in the report).
+- Repo typecheck clean. Expect blocks of all four combos set.
+
 ## Live checks already done on this PC (prototype, 2026-12-14)
 
 axe 0 violations (Edge); Lighthouse 13.8.0 via Playwright CDP port on Edge; k6 2.4.0 in Docker (TS scenario, 0% fail);
