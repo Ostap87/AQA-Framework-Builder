@@ -1,0 +1,45 @@
+id: envalid
+step: config
+name: envalid
+summary:
+  en: >-
+    envalid 9.0.0 checks the environment variables when the tests start: a URL, port, boolean or log level in the
+    wrong format stops the run with one message that lists every invalid variable.
+  uk: >-
+    envalid 9.0.0 перевіряє змінні середовища на старті тестів: URL-адреса, порт, булеве значення чи рівень логування
+    в неправильному форматі зупиняють запуск одним повідомленням, що перелічує всі невалідні змінні.
+details:
+  en: >-
+    Why chosen: a typo in BASE_URL or DEMO_SUT_PORT otherwise shows up later as a confusing connection error in the
+    middle of a test. src/config/env.ts validates the variables that are set (after the .env.<env> file when dotenv is
+    selected) with url(), port(), bool() and str({ choices }) and throws instead of exiting the process, so Playwright
+    reports the error. Every variable stays optional and keeps its default. MIT, one dependency. Works with dotenv and
+    with a file layer (node-config or convict); it checks the environment variables, not the file. When not: your
+    settings come from a file layer that validates them (convict) and the environment never overrides them.
+  uk: >-
+    Чому обирають: інакше одрук у BASE_URL чи DEMO_SUT_PORT виявляється пізніше як незрозуміла помилка з'єднання
+    посеред тесту. src/config/env.ts перевіряє задані змінні (після файлу .env.<env>, коли обрано dotenv) через url(),
+    port(), bool() і str({ choices }) та кидає помилку замість завершення процесу, тож Playwright показує її у звіті.
+    Кожна змінна лишається необов'язковою і зберігає значення за замовчуванням. MIT, одна залежність. Працює з dotenv і
+    з шаром файлів (node-config чи convict); перевіряє змінні середовища, а не файл. Коли не підходить: налаштування
+    надходять із шару файлів, який сам їх перевіряє (convict), і середовище їх ніколи не перевизначає.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 9.0.0
+    artifacts: []
+    packages:
+      - name: envalid
+        version: 9.0.0
+# No template folder of its own: the validation is part of templates/typescript/core (has.envalid).
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/envalid
+  - https://github.com/af/envalid
+docsUrl: https://github.com/af/envalid#readme

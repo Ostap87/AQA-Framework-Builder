@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -211,7 +211,7 @@ Added by the chosen options (see "Framework modules"):
 {{#if (or has.dataJson has.dataYaml has.dataCsv has.dataExcel)}}
 - `{{pathOf "src/data/testData.ts"}}`: the readers of the test data files of `testdata/<env>/`{{#if project.includeExamples}}, with `{{pathOf "tests/data/users-data.spec.ts"}}`{{/if}}
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 - `{{pathOf "src/logging/"}}`: the logger
 {{/if}}
 {{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
@@ -250,9 +250,38 @@ settings from there, never from `process.env`. A value is looked up in this orde
 {{#if has.dotenv}}
 2. The git-ignored `.env.<env>` file at the project root, loaded with dotenv. One file per environment is generated
    ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
+{{#if (or has.nodeConfig has.convict)}}
+3. `config/<env>.json` at the project root (see below).
+4. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{else}}
+3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{/if}}
+{{else if (or has.nodeConfig has.convict)}}
+2. `config/<env>.json` at the project root (see below).
 3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{else}}
 2. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
+{{/if}}
+{{#if has.nodeConfig}}
+
+The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
+read with [node-config](https://github.com/node-config/node-config): a key is the variable in camelCase (`BASE_URL` ?
+`baseUrl`, `API_BASE_URL` ? `apiBaseUrl`). node-config also merges `config/default.json` (settings shared by every
+environment) and a git-ignored `config/local.json` or `config/local-<env>.json` (your machine) when you add them. Keep
+secrets (`APP_PASSWORD`) out of these files.
+{{else if has.convict}}
+
+The non-secret settings of each environment are versioned in `config/<env>.json` ({{#each environments}}{{#unless @first}}, {{/unless}}`config/{{this}}.json`{{/each}}),
+read with [convict](https://github.com/mozilla/node-convict): a key is the variable in camelCase (`BASE_URL` ? `baseUrl`,
+`API_BASE_URL` ? `apiBaseUrl`). The schema in `{{pathOf "src/config/env.ts"}}` lists every allowed key with its format, so a
+misspelled key or a value of the wrong type (`"demoSutPort": "abc"`) stops the run at start-up; add a key to the schema
+before you use it in a file. Keep secrets (`APP_PASSWORD`) out of these files: the schema does not allow them.
+{{/if}}
+{{#if has.envalid}}
+
+[envalid](https://github.com/af/envalid) checks the format of the variables that are set when the tests start: a
+`BASE_URL` or `API_BASE_URL` that is not a URL{{#if project.includeExamples}}, a `DEMO_SUT` other than `true` or `false`, a `DEMO_SUT_PORT` that is not a
+port{{/if}}{{#if has.logging}} or an unknown `LOG_LEVEL`{{/if}} stops the run with one message that lists every invalid variable.
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
@@ -274,7 +303,7 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.pino has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db)}}
 ## Framework modules
 
 {{#if has.axios}}
@@ -344,6 +373,12 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 - **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
   `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
+{{else if has.logging}}
+- **winston** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs with a timestamp to the console and to
+  `test-results/logs/<process id>.log` (written synchronously, so a worker that exits loses no line); `LOG_LEVEL` sets the
+  level (default `info`, `debug` adds every API call). `logger.ts` wraps winston in a small `Logger` interface:
+  `log.info('message')` or `log.debug({ fields }, 'message')`, and `child({ fields })`. Page objects and API clients log
+  through `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
 {{/if}}
 {{#if has.graphqlRequest}}
 - **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
@@ -354,7 +389,7 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.grpcJs}}
 - **gRPC** (`{{pathOf "src/protocols/grpc/"}}`): `loadProto(file)` loads a .proto at run time (no generation step),
   `grpcService(proto, name)` finds a service in it and `unaryCall(method, request)` calls a unary method as a promise with
-  a 10-second deadline{{#if has.pino}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
+  a 10-second deadline{{#if has.logging}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
   message interfaces are written by hand (generate them with `proto-loader-gen-types` for large contracts).{{#if project.includeExamples}} Example:
   `{{pathOf "tests/protocols/grpc.spec.ts"}}`, against the in-process server `usersGrpcStub.ts`.{{/if}}
 {{/if}}

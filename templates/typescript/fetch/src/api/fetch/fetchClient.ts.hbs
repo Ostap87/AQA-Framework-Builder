@@ -1,5 +1,5 @@
 import { env } from '{{importOf "src/config/env.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('fetch');
@@ -27,7 +27,7 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   if (!headers.has('Accept')) headers.set('Accept', 'application/json');
   const response = await fetch(url, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(10_000) });
   const text = await response.text();
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ method: init.method ?? 'GET', url: url.href, status: response.status }, 'API call');
 {{/if}}
   return { status: response.status, headers: response.headers, data: parseBody(text, response.headers) as T };

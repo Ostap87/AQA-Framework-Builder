@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { loadSync } from 'protobufjs';
 import type { IConversionOptions, Type } from 'protobufjs';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('protobuf');
@@ -33,7 +33,7 @@ export function verifyMessage(type: Type, message: Record<string, unknown>): str
 /** Encodes a plain object (enums by name or number, 64-bit integers as numbers or strings) to protobuf bytes. */
 export function encodeMessage(type: Type, message: Record<string, unknown>): Uint8Array {
   const bytes = type.encode(type.fromObject(message)).finish();
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ type: type.fullName, bytes: bytes.length }, 'protobuf encode');
 {{/if}}
   return bytes;
@@ -42,7 +42,7 @@ export function encodeMessage(type: Type, message: Record<string, unknown>): Uin
 /** Decodes protobuf bytes to a plain object (see TO_OBJECT); throws when the bytes are not a valid `type`. */
 export function decodeMessage<T>(type: Type, bytes: Uint8Array): T {
   const message = type.toObject(type.decode(bytes), TO_OBJECT) as T;
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ type: type.fullName, bytes: bytes.length }, 'protobuf decode');
 {{/if}}
   return message;

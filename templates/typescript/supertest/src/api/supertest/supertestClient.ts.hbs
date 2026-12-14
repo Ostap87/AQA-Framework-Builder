@@ -1,6 +1,6 @@
-import request{{#if has.pino}}, { type Test }{{/if}} from 'supertest';
+import request{{#if has.logging}}, { type Test }{{/if}} from 'supertest';
 import { env } from '{{importOf "src/config/env.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('supertest');
@@ -11,7 +11,7 @@ const log = componentLogger('supertest');
  * expectations, e.g. `apiAgent().get('/users/1').expect(200)`. Paths start with `/` and are appended to the base URL.
  */
 export function apiAgent(): request.Agent {
-{{#if has.pino}}
+{{#if has.logging}}
   return request.agent(env.apiBaseUrl.replace(/\/+$/, '')).use((req: Test) =>
     req.on('response', (response: request.Response) => {
       log.debug({ method: req.method, url: req.url, status: response.status }, 'API call');

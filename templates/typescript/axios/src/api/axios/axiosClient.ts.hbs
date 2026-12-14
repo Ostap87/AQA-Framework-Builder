@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosInstance } from 'axios';
 import { env } from '{{importOf "src/config/env.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('axios');
@@ -18,7 +18,7 @@ export function createApiClient(): AxiosInstance {
     timeout: 10_000,
     validateStatus: () => true,
   });
-{{#if has.pino}}
+{{#if has.logging}}
   client.interceptors.response.use((response) => {
     log.debug({ method: response.config.method, url: response.config.url, status: response.status }, 'API call');
     return response;

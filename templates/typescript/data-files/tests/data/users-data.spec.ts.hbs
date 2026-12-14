@@ -3,7 +3,7 @@
 {{#if (or has.dataJson has.dataCsv)}}
 import { writeFileSync } from 'node:fs';
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

@@ -142,7 +142,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{#if has.faker}}
 | Фабрика тестових даних | `{{pathOf "src/data/users.ts"}}` |
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 | Логер | `{{pathOf "src/logging/logger.ts"}}` (логи — у `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
@@ -354,7 +354,7 @@ Allure: запуск також записує сирі результати в 
 
 Monocart: запуск також записує звіт в одному файлі — `monocart-report/index.html`; відкрийте його в браузері.
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 
 Логи: кожен рядок логера — це JSON; він друкується разом із виводом тестів і зберігається в `test-results/logs/`.
 Задайте `LOG_LEVEL=debug`, щоб бачити кожен виклик API.

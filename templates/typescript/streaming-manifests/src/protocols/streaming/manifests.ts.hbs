@@ -2,7 +2,7 @@ import { Parser } from 'm3u8-parser';
 import type { Manifest } from 'm3u8-parser';
 import { parse } from 'mpd-parser';
 import type { DashManifest } from 'mpd-parser';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('streaming');
@@ -22,7 +22,7 @@ export function parseHls(playlist: string): HlsParseResult {
   parser.push(playlist);
   parser.end();
   const { manifest } = parser;
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug(
     { variants: manifest.playlists?.length ?? 0, segments: manifest.segments.length, warnings },
     'HLS playlist parsed',
@@ -37,7 +37,7 @@ export function parseHls(playlist: string): HlsParseResult {
  */
 export function parseDash(mpd: string, manifestUri: string): DashManifest {
   const manifest = parse(mpd, { manifestUri });
-{{#if has.pino}}
+{{#if has.logging}}
   log.debug({ manifestUri, representations: manifest.playlists?.length ?? 0 }, 'DASH manifest parsed');
 {{/if}}
   return manifest;

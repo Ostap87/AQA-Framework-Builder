@@ -1,6 +1,6 @@
 import { createClientAsync } from 'soap';
 import type { Client } from 'soap';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('soap');
@@ -8,11 +8,11 @@ const log = componentLogger('soap');
 
 /**
  * A SOAP client of the WSDL `wsdl` (a URL such as `${env.apiBaseUrl}/users?wsdl`, or a local .wsdl file), sending to
- * `endpoint` instead of the address in the WSDL when given{{#if has.pino}}, logging every call{{/if}}. Call the operations with `soapCall`.
+ * `endpoint` instead of the address in the WSDL when given{{#if has.logging}}, logging every call{{/if}}. Call the operations with `soapCall`.
  */
 export async function createSoapClient(wsdl: string, endpoint?: string): Promise<Client> {
   const client = await createClientAsync(wsdl, {}, endpoint);
-{{#if has.pino}}
+{{#if has.logging}}
   client.on('response', (_body: unknown, response: { status?: number; config?: { url?: string } } | undefined) => {
     log.debug({ url: response?.config?.url, status: response?.status }, 'SOAP call');
   });

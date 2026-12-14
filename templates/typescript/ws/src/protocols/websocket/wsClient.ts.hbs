@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('websocket');
@@ -48,7 +48,7 @@ export class WsConnection {
   ) {
     socket.on('message', (data, isBinary) => {
       const message = isBinary ? Buffer.from(data as Buffer).toString('base64') : String(data);
-{{#if has.pino}}
+{{#if has.logging}}
       log.debug({ url, message }, 'WebSocket received');
 {{/if}}
       this.received.push(message);
@@ -64,14 +64,14 @@ export class WsConnection {
       socket.terminate();
       throw error;
     });
-{{#if has.pino}}
+{{#if has.logging}}
     log.debug({ url }, 'WebSocket open');
 {{/if}}
     return connection;
   }
 
   send(message: string): void {
-{{#if has.pino}}
+{{#if has.logging}}
     log.debug({ url: this.url, message }, 'WebSocket send');
 {{/if}}
     this.socket.send(message);

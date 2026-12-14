@@ -1,7 +1,7 @@
 {{#if project.includeExamples}}
 import { MatchersV3 } from '@pact-foundation/pact';
 import { consumerPact } from '{{importOf "src/api/pact/contract.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{else}}
 import { expect, test } from '@playwright/test';

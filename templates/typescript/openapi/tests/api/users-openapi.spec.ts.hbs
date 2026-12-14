@@ -3,7 +3,7 @@ import { usersApi } from '{{importOf "src/api/openapi/usersApi.ts"}}';
 {{#if has.faker}}
 import { newUser } from '{{importOf "src/data/users.ts"}}';
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 import { expect, test } from '{{importOf "src/fixtures.ts"}}';
 {{else}}
 import { expect, test } from '@playwright/test';

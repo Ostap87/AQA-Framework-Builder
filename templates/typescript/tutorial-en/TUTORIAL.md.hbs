@@ -140,7 +140,7 @@ passes. Add your first test in step 5.
 {{#if has.faker}}
 | The test data factory | `{{pathOf "src/data/users.ts"}}` |
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 | The logger | `{{pathOf "src/logging/logger.ts"}}` (logs in `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
@@ -351,7 +351,7 @@ Allure: the run also writes raw results to `allure-results/`. `{{@root.pm.run}} 
 
 Monocart: the run also writes a single-file report to `monocart-report/index.html`; open it in a browser.
 {{/if}}
-{{#if has.pino}}
+{{#if has.logging}}
 
 Logs: every line the logger writes is JSON, printed with the test output and stored in `test-results/logs/`. Set
 `LOG_LEVEL=debug` to see every API call.

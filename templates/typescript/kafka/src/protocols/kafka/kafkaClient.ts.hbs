@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { KafkaJS } from '@confluentinc/kafka-javascript';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('kafka');
@@ -66,7 +66,7 @@ export async function produce(kafka: KafkaJS.Kafka, topic: string, events: Kafka
   const producer = kafka.producer();
   await producer.connect();
   try {
-{{#if has.pino}}
+{{#if has.logging}}
     log.debug({ topic, events }, 'Kafka produce');
 {{/if}}
     await producer.send({ topic, messages: events.map(toKafkaMessage) });
@@ -110,7 +110,7 @@ export async function consumeEvents(
               reject(new Error(`A Kafka event on "${topic}" is not JSON: ${value}`, { cause: error }));
               return;
             }
-{{#if has.pino}}
+{{#if has.logging}}
             log.debug({ topic, event }, 'Kafka consume');
 {{/if}}
             events.push(event);

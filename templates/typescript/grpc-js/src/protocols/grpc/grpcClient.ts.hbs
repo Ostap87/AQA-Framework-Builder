@@ -1,6 +1,6 @@
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('grpc');
@@ -30,7 +30,7 @@ export function grpcService(proto: grpc.GrpcObject, name: string): grpc.ServiceC
   return service as grpc.ServiceClientConstructor;
 }
 
-{{#if has.pino}}
+{{#if has.logging}}
 /** Logs the method and the status code of every call of a client (pass it in `interceptors` of the client options). */
 export const logCalls: grpc.Interceptor = (options, nextCall) => {
   const method = options.method_definition.path;

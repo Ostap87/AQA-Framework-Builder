@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('websocket-route');
@@ -29,13 +29,13 @@ export async function mockWebSocket(
   { onConnect = [], reply = () => undefined }: WebSocketMock,
 ): Promise<void> {
   await page.routeWebSocket(url, (route) => {
-{{#if has.pino}}
+{{#if has.logging}}
     log.debug({ url: route.url(), onConnect }, 'WebSocket mocked');
 {{/if}}
     for (const message of onConnect) route.send(message);
     route.onMessage((message) => {
       const answers = [reply(text(message)) ?? []].flat();
-{{#if has.pino}}
+{{#if has.logging}}
       log.debug({ url: route.url(), message: text(message), answers }, 'WebSocket message mocked');
 {{/if}}
       for (const answer of answers) route.send(answer);

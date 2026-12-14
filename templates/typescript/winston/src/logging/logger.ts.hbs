@@ -1,0 +1,74 @@
+import { mkdirSync, openSync, writeSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Writable } from 'node:stream';
+import winston from 'winston';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+// Every log line is JSON with a timestamp, written to the console and to test-results/logs/<process>.log (one file per
+// Playwright worker process; Playwright empties test-results/ at the start of a run). LOG_LEVEL sets the level (default
+// info). The file is written synchronously: winston's File transport writes asynchronously and loses the last lines when
+// a worker process exits.
+const LEVELS = ['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly'];
+const level = env.logLevel;
+if (level !== 'silent' && !LEVELS.includes(level)) {
+  throw new Error(`Unknown LOG_LEVEL "${env.logLevel}"; expected one of: ${LEVELS.join(', ')}, silent.`);
+}
+
+const logDir = resolve(import.meta.dirname, {{upToRoot}}, 'test-results', 'logs');
+mkdirSync(logDir, { recursive: true });
+const logFile = openSync(resolve(logDir, `${process.pid}.log`), 'a');
+const fileStream = new Writable({
+  write(chunk: Buffer, _encoding, done) {
+    writeSync(logFile, chunk);
+    done();
+  },
+});
+
+const root = winston.createLogger({
+  level: level === 'silent' ? 'error' : level,
+  silent: level === 'silent',
+  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
+  defaultMeta: { env: env.name },
+  transports: [new winston.transports.Console(), new winston.transports.Stream({ stream: fileStream })],
+});
+
+type Fields = Record<string, unknown>;
+
+interface LogMethod {
+  (message: string): void;
+  (fields: Fields, message: string): void;
+}
+
+/** The project's logger: `log.info('message')`, `log.debug({ fields }, 'message')`, `log.child({ fields })`. */
+export interface Logger {
+  error: LogMethod;
+  warn: LogMethod;
+  info: LogMethod;
+  debug: LogMethod;
+  /** A logger whose every line also carries `fields`. */
+  child(fields: Fields): Logger;
+}
+
+function wrap(target: winston.Logger): Logger {
+  const method =
+    (name: 'error' | 'warn' | 'info' | 'debug'): LogMethod =>
+    (first: string | Fields, message?: string): void => {
+      if (typeof first === 'string') target.log(name, first);
+      else target.log(name, message ?? '', first);
+    };
+  return {
+    error: method('error'),
+    warn: method('warn'),
+    info: method('info'),
+    debug: method('debug'),
+    child: (fields) => wrap(target.child(fields)),
+  };
+}
+
+/** The project's root logger; use `logger.child({ ... })` to add fields such as the component or the test. */
+export const logger: Logger = wrap(root);
+
+/** A logger whose every line carries `component` (a page object or API client name). */
+export function componentLogger(component: string): Logger {
+  return logger.child({ component });
+}

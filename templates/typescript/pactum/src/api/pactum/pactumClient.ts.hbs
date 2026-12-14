@@ -1,6 +1,6 @@
 import pactum from 'pactum';
 import { env } from '{{importOf "src/config/env.ts"}}';
-{{#if has.pino}}
+{{#if has.logging}}
 import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('pactum');
