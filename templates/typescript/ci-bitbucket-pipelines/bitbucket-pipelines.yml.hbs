@@ -2,7 +2,9 @@
 # - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
 # - custom pipeline "nightly-full": the full suite ({{@root.pm.test}}); schedule it in Pipelines > Schedules (for example daily)
-image: node:{{runtimeVersion}}
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual has.dependencyAudit)}}
+# - custom pipeline "nonfunctional": the non-functional checks; schedule it in Pipelines > Schedules too
+{{/if}}image: node:{{runtimeVersion}}
 
 definitions:
   steps:
@@ -71,3 +73,50 @@ pipelines:
             - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
             - export ENV={{defaultEnv}}
             - {{@root.pm.test}}
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual has.dependencyAudit)}}
+    nonfunctional:
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+      # {{#if (or has.k6 has.zap)}}{{#if has.k6}}perf:k6{{/if}}{{#if has.zap}}{{#if has.k6}} and {{/if}}security:zap{{/if}} run their tools in Docker, which this step cannot run them in (no host
+      # network, no volumes outside the clone): run them on a machine with Docker. {{/if}}Each check runs even when an earlier one
+      # failed; the step fails if any did.{{#if has.playwrightVisual}} The screenshot baselines of test:visual must be recorded in this image
+      # (see the README).{{/if}}
+      - step:
+          name: Non-functional checks
+          caches:
+            - node
+          script:
+            - {{@root.pm.installCi}}
+{{#if (or has.axePlaywright has.playwrightVisual has.lighthouse has.artillery)}}
+            - {{@root.pm.exec}} playwright install --with-deps{{#if (or has.axePlaywright has.playwrightVisual)}} {{@root.browsers.install}}{{/if}}{{#if (or has.lighthouse has.artillery)}} chrome{{/if}}
+{{/if}}
+            - export ENV={{defaultEnv}}
+{{#if (or has.lighthouse has.artillery)}}
+            # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} use the Google Chrome installed above.
+            - export PW_CHANNEL=chrome
+{{/if}}
+            - status=0
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+            - {{@root.pm.run}} test:{{this}} || status=1
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+{{#unless (or (eq this "perf:k6") (eq this "security:zap"))}}
+            - {{@root.pm.run}} {{this}} || status=1
+{{/unless}}
+{{/each}}
+            - exit $status
+          artifacts:
+            - nonfunctional-reports/**
+            - playwright-report/**
+            - test-results/**
+{{/if}}
+{{#if has.dependencyAudit}}
+      # OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database (https://osv.dev) and fails on any known vulnerability.
+      - step:
+          name: OSV-Scanner
+          image: ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}}
+          script:
+            - /osv-scanner scan source --lockfile={{@root.pm.lockFile}}
+{{/if}}
+{{/if}}

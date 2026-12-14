@@ -12,7 +12,12 @@
 // - Tests: every commit (VCS trigger): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite by default; "Run..." chooses the
 //   suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite ({{@root.pm.test}})
-import jetbrains.buildServer.configs.kotlin.*
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+// - Non-functional checks: every night at 03:00 (server time) and on "Run...", each check after a failed one too{{#if (or has.k6 has.zap has.dependencyAudit)}}; the
+//   agents need Docker ({{#if has.k6}}k6{{/if}}{{#if has.zap}}{{#if has.k6}}, {{/if}}ZAP{{/if}}{{#if has.dependencyAudit}}{{#if (or has.k6 has.zap)}}, {{/if}}OSV-Scanner{{/if}} run in their images){{/if}}{{#if (or has.lighthouse has.artillery)}}; {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}
+//   use Google Chrome on the agents: run `sudo {{@root.pm.exec}} playwright install chrome` once{{/if}}{{#if has.playwrightVisual}}; the screenshot baselines of
+//   test:visual must be recorded on the agents (see the README){{/if}}
+{{/if}}import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
 import jetbrains.buildServer.configs.kotlin.buildSteps.script
@@ -24,6 +29,9 @@ version = "2026.03"
 project {
     buildType(Tests)
     buildType(NightlyFull)
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+    buildType(Nonfunctional)
+{{/if}}
 }
 
 // Shared by both build types (an object: build types may not read script values).
@@ -146,3 +154,64 @@ object NightlyFull : BuildType({
         }
     }
 })
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+
+object Nonfunctional : BuildType({
+    name = "Non-functional checks"
+    description = "The non-functional checks against {{defaultEnv}}, every night"
+    artifactRules = """
+        +:nonfunctional-reports/** => nonfunctional-reports.zip
+        +:playwright-report/** => playwright-report.zip
+        +:test-results/** => test-results.zip
+    """.trimIndent()
+
+    params {
+        param("env.ENV", "{{defaultEnv}}")
+{{#if (or has.lighthouse has.artillery)}}
+        param("env.PW_CHANNEL", "chrome")
+{{/if}}
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Npm.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the non-functional checks"
+            // Each check runs even when an earlier one failed; the step fails if any did. Kotlin reads a dollar sign
+            // before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                status=0
+{{#if has.dependencyAudit}}
+                docker run --rm -v "${'$'}PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}} scan source --lockfile={{@root.pm.lockFile}} || status=1
+{{/if}}
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+                {{@root.pm.run}} test:{{this}} || status=1
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+                {{@root.pm.run}} {{this}} || status=1
+{{/each}}
+                exit ${'$'}status
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 3
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+})
+{{/if}}

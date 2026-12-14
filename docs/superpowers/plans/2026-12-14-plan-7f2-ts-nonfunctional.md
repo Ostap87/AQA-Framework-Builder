@@ -21,7 +21,10 @@
 - axe option also pins `playwright-core` 1.65.2 (otherwise npm installs 1.66.0 and the Page types differ).
 - `packages/cli/test/typescript-catalog.test.ts`: TS_STEPS and WITHOUT_PACKAGES updated (passes).
 - Combos `harness/combos/ts-nf-*.json` created; `expect` numbers are placeholders (0) until the runs.
-- Combo ts-nf-a11y-visual-single: install, typecheck, lint, format:check pass.
+- Combo ts-nf-a11y-visual-single on Edge: install, typecheck, lint, format:check; smoke 6, full 9, test:a11y 2,
+  test:visual 2 (after a first run with --update-snapshots=all), lighthouse exit 0 — all pass.
+- The six other CI templates have their nonfunctional job (Azure, Jenkins, TeamCity with Docker; GitLab, CircleCI,
+  Bitbucket without perf:k6 and security:zap, OSV-Scanner as a job image). Generated YAML parses.
 
 ## Live checks already done on this PC (prototype, 2026-12-14)
 
@@ -34,7 +37,7 @@ npm audit; OSV-Scanner v2.7.1 in Docker (`scan source --lockfile=package-lock.js
 
 1. Finish running ts-nf-a11y-visual-single (smoke, full, test:a11y, test:visual twice, lighthouse) and the other three
    combos (pnpm multi Node 22, Yarn Node 26 with Docker, no examples); fix templates.
-2. The other six CI templates: one nonfunctional job (nightly/manual) like Java; OSV-Scanner through the image
+2. (done) The other six CI templates: one nonfunctional job (nightly/manual) like Java; OSV-Scanner through the image
    `ghcr.io/google/osv-scanner:v2.7.1` (entrypoint `/osv-scanner`); in container CIs (GitLab, CircleCI, Bitbucket)
    leave out perf:k6 and security:zap (no Docker daemon) with a comment; lighthouse/artillery install Chrome there.
 3. Harness: tagged runs except docker run twice (first `--update-snapshots=all`), expect key `taggedRuns`;

@@ -15,6 +15,12 @@
 {{#if browsers.edge}}
 // Microsoft Edge must be installed on the agent: run `sudo {{@root.pm.exec}} playwright install msedge` once.
 {{/if}}
+{{#if (or has.k6 has.zap has.dependencyAudit)}}
+// The non-functional stage needs Docker on the agent ({{#if has.k6}}k6{{/if}}{{#if has.zap}}{{#if has.k6}}, {{/if}}ZAP{{/if}}{{#if has.dependencyAudit}}{{#if (or has.k6 has.zap)}}, {{/if}}OSV-Scanner{{/if}} run in their images).
+{{/if}}
+{{#if (or has.lighthouse has.artillery)}}
+// {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} use Google Chrome on the agent: run `sudo {{@root.pm.exec}} playwright install chrome` once.
+{{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
   agent any
@@ -73,12 +79,51 @@ pipeline {
         sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
       }
     }
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+
+    stage('Non-functional') {
+      // The non-functional checks run on the nightly build and on manual builds.{{#if has.playwrightVisual}} The screenshot baselines of
+      // test:visual must be recorded on this agent (see the README).{{/if}}
+      when {
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+{{#if (or has.lighthouse has.artillery)}}
+      environment {
+        PW_CHANNEL = 'chrome'
+      }
+{{/if}}
+      steps {
+        // Each check runs even when an earlier one failed; the stage fails if any did.
+{{#if has.dependencyAudit}}
+        // OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}} scan source --lockfile={{@root.pm.lockFile}}'
+        }
+{{/if}}
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{@root.pm.run}} test:{{this}}'
+        }
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{@root.pm.run}} {{this}}'
+        }
+{{/each}}
+      }
+    }
+{{/if}}
   }
 
   post {
     always {
       junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'playwright-report/**, test-results/**{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
+      archiveArtifacts artifacts: 'playwright-report/**, test-results/**{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}, nonfunctional-reports/**{{/if}}{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }
