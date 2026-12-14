@@ -256,15 +256,48 @@
               "properties": {
                 "name": { "description": "npm package name, e.g. @playwright/test or zod.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
                 "version": { "description": "Exact version from the npm registry (no range).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$" },
-                "dev": { "description": "true: a devDependencies entry; absent: dependencies.", "type": "boolean" }
+                "dev": { "description": "true: a devDependencies entry; absent: dependencies.", "type": "boolean" },
+                "acceptPeers": {
+                  "description": "Peer dependencies of this package whose declared range excludes the version the project pins (plan 7c); each must be a package of the project. npm: overrides in package.json; pnpm: overrides <package>><peer>:peer in pnpm-workspace.yaml; Yarn has no equivalent and warns.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+                }
               }
             }
+          },
+          "blockedScripts": {
+            "description": "npm packages, direct or transitive dependencies of the variant's packages, whose install scripts never run (plan 7c), e.g. an install analytics postinstall. npm: allowScripts <name>: false in package.json; pnpm: allowBuilds <name>: false in pnpm-workspace.yaml; Yarn runs no dependency build scripts here.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+          },
+          "allowedScripts": {
+            "description": "npm packages, direct or transitive dependencies of the variant's packages, whose install scripts must run (plan 7c3), e.g. the download of a native binary. npm: allowScripts <name>: true in package.json; pnpm: allowBuilds <name>: true in pnpm-workspace.yaml; Yarn: dependenciesMeta <name>: { built: true }. A package is either allowed or blocked.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+          },
+          "taggedRuns": {
+            "description": "Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. docker: test and test:smoke skip the tests tagged @<tag> and the npm script test:<tag> runs only them. Never smoke.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "not": { "const": "smoke" } }
           },
           "scripts": {
             "description": "npm scripts the variant adds to the generated package.json (TypeScript catalog, plan 7a), name to command, e.g. lint: eslint .; Java options have none. A script name is defined by one option only.",
             "type": "object",
             "propertyNames": { "pattern": "^[a-z][a-z0-9:-]*$" },
             "additionalProperties": { "type": "string", "minLength": 1 }
+          },
+          "packageManager": {
+            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Java options have none.",
+            "type": "string",
+            "pattern": "^(pnpm|yarn)@[0-9]+\\.[0-9]+\\.[0-9]+$"
           },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",

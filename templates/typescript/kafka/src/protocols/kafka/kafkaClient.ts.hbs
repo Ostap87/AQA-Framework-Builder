@@ -1,0 +1,132 @@
+import { randomUUID } from 'node:crypto';
+import { KafkaJS } from '@confluentinc/kafka-javascript';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('kafka');
+{{/if}}
+
+/** An event as the tests write and read it: a JSON value, an optional key and text headers. */
+export interface KafkaEvent {
+  key?: string;
+  /** Any JSON value; `null` is a tombstone (a record without a value). */
+  value: unknown;
+  headers?: Record<string, string>;
+}
+
+/** The Kafka message of an event: the value as JSON text. */
+export function toKafkaMessage(event: KafkaEvent): KafkaJS.Message {
+  return {
+    key: event.key ?? null,
+    value: event.value === null ? null : JSON.stringify(event.value),
+    ...(event.headers === undefined ? {} : { headers: event.headers }),
+  };
+}
+
+const text = (value: Buffer | string): string => (typeof value === 'string' ? value : value.toString('utf8'));
+
+/** What `fromKafkaMessage` reads of a consumed message (`KafkaJS.KafkaMessage` has it). */
+export interface ConsumedMessage {
+  key: Buffer | null;
+  value: Buffer | null;
+  headers?: KafkaJS.IHeaders;
+}
+
+/** The event of a consumed message: key and headers as text (a repeated header: its last value), the value parsed. */
+export function fromKafkaMessage(message: ConsumedMessage): KafkaEvent {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(message.headers ?? {})) {
+    const last = Array.isArray(value) ? value.at(-1) : value;
+    if (last !== undefined) headers[name] = text(last);
+  }
+  return {
+    ...(message.key === null ? {} : { key: text(message.key) }),
+    value: message.value === null ? null : JSON.parse(text(message.value)),
+    ...(Object.keys(headers).length === 0 ? {} : { headers }),
+  };
+}
+
+/** A client for the brokers `host:port`; the librdkafka log only reports warnings and errors. */
+export function kafkaClient(brokers: string[], clientId = 'framework-tests'): KafkaJS.Kafka {
+  return new KafkaJS.Kafka({ kafkaJS: { brokers, clientId, logLevel: KafkaJS.logLevel.WARN } });
+}
+
+export async function createTopic(kafka: KafkaJS.Kafka, topic: string, partitions = 1): Promise<void> {
+  const admin = kafka.admin();
+  await admin.connect();
+  try {
+    await admin.createTopics({ topics: [{ topic, numPartitions: partitions }] });
+  } finally {
+    await admin.disconnect();
+  }
+}
+
+/** Sends the events to `topic` and waits until the brokers acknowledged them. */
+export async function produce(kafka: KafkaJS.Kafka, topic: string, events: KafkaEvent[]): Promise<void> {
+  const producer = kafka.producer();
+  await producer.connect();
+  try {
+{{#if has.pino}}
+    log.debug({ topic, events }, 'Kafka produce');
+{{/if}}
+    await producer.send({ topic, messages: events.map(toKafkaMessage) });
+  } finally {
+    await producer.disconnect();
+  }
+}
+
+/**
+ * The first `count` events of `topic`, read from the beginning by a new consumer group; rejects when fewer arrive within
+ * `timeoutMs` and when an event is not JSON.
+ */
+export async function consumeEvents(
+  kafka: KafkaJS.Kafka,
+  topic: string,
+  count: number,
+  timeoutMs = 15_000,
+): Promise<KafkaEvent[]> {
+  const consumer = kafka.consumer({ kafkaJS: { groupId: `framework-tests-${randomUUID()}`, fromBeginning: true } });
+  await consumer.connect();
+  try {
+    await consumer.subscribe({ topics: [topic] });
+    return await new Promise<KafkaEvent[]>((resolve, reject) => {
+      const events: KafkaEvent[] = [];
+      let reading = true;
+      const timer = setTimeout(() => {
+        reject(new Error(`${events.length} of ${count} Kafka events on "${topic}" within ${timeoutMs} ms`));
+      }, timeoutMs);
+      consumer
+        .run({
+          eachMessage: async ({ message }) => {
+            if (!reading) return;
+            let event: KafkaEvent;
+            try {
+              event = fromKafkaMessage(message);
+            } catch (error) {
+              // Thrown from eachMessage, the error would make the consumer read the message again and again.
+              reading = false;
+              clearTimeout(timer);
+              const value = message.value?.toString('utf8');
+              reject(new Error(`A Kafka event on "${topic}" is not JSON: ${value}`, { cause: error }));
+              return;
+            }
+{{#if has.pino}}
+            log.debug({ topic, event }, 'Kafka consume');
+{{/if}}
+            events.push(event);
+            if (events.length === count) {
+              reading = false;
+              clearTimeout(timer);
+              resolve(events);
+            }
+          },
+        })
+        .catch((error: unknown) => {
+          clearTimeout(timer);
+          reject(error instanceof Error ? error : new Error(String(error)));
+        });
+    });
+  } finally {
+    await consumer.disconnect();
+  }
+}

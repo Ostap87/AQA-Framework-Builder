@@ -74,10 +74,23 @@
 //   counted from Playwright's JSON report, passed + failed + flaky), and a last `npm test` with the project's own reporters
 //   (HTML, JUnit, Allure, Monocart as chosen), which must pass. Environment: ENV=dev, PW_CHANNEL from the environment
 //   (unset: msedge on Windows, chrome elsewhere), DEMO_SUT_PORT per combo (see harness/node-combo.mjs), so two combos
-//   never share a demo server. Node.js and npm come from PATH; without them the combo SKIPs (FAILs with
-//   HARNESS_REQUIRE_ALL=1). `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
+//   never share a demo server. `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
 //   allows a project without examples (the npm scripts carry --pass-with-no-tests). TypeScript combos are not written to
 //   timings.json (the build-time estimate is Java's).
+//   Plan 7c3: `docker` must be set exactly when the generated package.json has a test:docker script (Testcontainers tests
+//   tagged @docker). Then the smoke and full reports must hold no @docker test, not even a skipped one, and with
+//   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
+//   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
+//   docker run was skipped.
+//   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
+//   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
+//   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
+//   every command of the combo. Without it the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). The package manager comes
+//   from the generated package.json: npm as above; pnpm (`install --no-frozen-lockfile`) and Yarn (`install --no-immutable`)
+//   through Corepack, which the harness installs once per run (corepack@latest into <out>/.corepack, because Node.js 25+
+//   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
+//   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
+//   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
@@ -85,7 +98,8 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
-  defaultBrowserChannel, demoSutPort, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, playwrightExecutedTests,
+  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, nodeCheckScripts, nodeCountProblem,
+  nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -587,14 +601,63 @@ function nodeCombos() {
   return allCombos().filter((n) => comboLanguage(n) === 'typescript');
 }
 
-/** Why Node.js or npm cannot run from PATH, or undefined when both do. */
-function nodeMissing() {
-  const node = spawnSync('node', ['--version'], { encoding: 'utf8' });
-  if (node.error || node.status !== 0) return 'Node.js (node) not found on PATH';
+/** The major and the binary path of the Node.js `bin` runs (a path, or `node` on PATH); undefined when it does not run. */
+function nodeAt(bin) {
+  const result = spawnSync(bin, ['-p', 'process.versions.node + " " + process.execPath'], { encoding: 'utf8' });
+  if (result.error || result.status !== 0) return undefined;
+  const match = /^(\d+)\.\S* (.+)$/.exec(result.stdout.trim());
+  return match ? { major: Number(match[1]), execPath: match[2] } : undefined;
+}
+
+/**
+ * The environment to run a TypeScript combo with Node.js `needed` (plan 7b; see the header), or a reason to skip: `node`
+ * on PATH when it has that major; otherwise the directory in HARNESS_NODE_<N>; otherwise the version fnm has installed.
+ * That directory goes first on PATH, so npm, the package scripts and Playwright run on the same Node.js. Then npm must run.
+ */
+function nodeEnvFor(needed) {
+  const current = nodeAt('node');
+  let node = current?.major === needed ? current.execPath : undefined;
+  let env = process.env;
+  const varName = nodeHomeVar(needed);
+  if (node === undefined) {
+    const nodeExe = IS_WINDOWS ? 'node.exe' : 'node';
+    const home = process.env[varName];
+    const fromVar = home ? nodeAt(join(home, nodeExe)) : undefined;
+    const fnm = fromVar?.major === needed ? undefined : spawnSync('fnm', ['exec', `--using=${needed}`, 'node', '-p', 'process.execPath'], { encoding: 'utf8' });
+    const fromFnm = fnm && !fnm.error && fnm.status === 0 ? nodeAt(fnm.stdout.trim()) : undefined;
+    const found = [fromVar, fromFnm].find((n) => n?.major === needed);
+    if (found === undefined) {
+      return {
+        skip: `Node.js ${needed} not found (node on PATH: ${current ? current.major : 'none'}; ${varName} ${home ? 'is not a Node.js ' + needed + ' directory' : 'not set'}; fnm ${fnm?.error ? 'not on PATH' : 'has no Node.js ' + needed})`,
+      };
+    }
+    node = found.execPath;
+    // Windows env names are case-insensitive but Node keeps the original key ("Path"); replace whichever exists.
+    const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') ?? 'PATH';
+    env = { ...process.env, [pathKey]: `${dirname(node)}${delimiter}${process.env[pathKey] ?? ''}` };
+  }
   const [command, args] = npmCommand(['--version']);
-  const npm = spawnSync(command, args, { encoding: 'utf8' });
-  if (npm.error || npm.status !== 0) return 'npm not found on PATH';
-  return undefined;
+  const npm = spawnSync(command, args, { encoding: 'utf8', env });
+  if (npm.error || npm.status !== 0) return { skip: `npm of Node.js ${needed} does not run` };
+  return { env, node };
+}
+
+let corepack;
+/**
+ * The script of Corepack, which runs the pnpm or Yarn version a project pins (plan 7b). Node.js 25 and newer no longer
+ * bundle it, so the harness installs corepack@latest once per run into <out>/.corepack with npm and runs the script with
+ * the combo's Node.js; undefined when that install fails (its output goes to `logPath`).
+ */
+function corepackScript(logPath) {
+  corepack ??= (async () => {
+    const prefix = join(OUT_DIR, '.corepack');
+    mkdirSync(prefix, { recursive: true });
+    const [command, args] = npmCommand(['install', '--prefix', prefix, '--no-audit', '--no-fund', 'corepack@latest']);
+    const outcome = await runLogged(command, args, { cwd: prefix }, logPath);
+    const script = join(prefix, 'node_modules', 'corepack', 'dist', 'corepack.js');
+    return outcome.code === 0 && existsSync(script) ? script : undefined;
+  })();
+  return corepack;
 }
 
 /** npm with `args`: through cmd on Windows (npm.cmd is a batch file, which Node no longer spawns without a shell). */
@@ -610,11 +673,14 @@ async function runNodeCombo(name) {
   if (selection.project?.artifactId !== name) {
     return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };
   }
-  const missing = nodeMissing();
-  if (missing) {
+  const buildOption = selection.choices?.build?.[0];
+  const needed = nodeMajorOf(buildOption);
+  if (!needed) return { result: 'FAIL', note: `cannot read the Node.js version from build option "${buildOption ?? ''}"` };
+  const nodeEnv = nodeEnvFor(needed);
+  if (nodeEnv.skip) {
     return REQUIRE_ALL
-      ? { result: 'FAIL', note: `would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${missing}` }
-      : { result: 'SKIP', note: missing };
+      ? { result: 'FAIL', note: `would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${nodeEnv.skip}` }
+      : { result: 'SKIP', note: nodeEnv.skip };
   }
 
   const projectDir = join(OUT_DIR, name);
@@ -641,19 +707,54 @@ async function runNodeCombo(name) {
   }
 
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
-  const env = { ...process.env, ENV: 'dev', PW_CHANNEL: channel, DEMO_SUT_PORT: String(demoSutPort(name, nodeCombos())) };
+  const env = {
+    ...nodeEnv.env,
+    ENV: 'dev',
+    PW_CHANNEL: channel,
+    DEMO_SUT_PORT: String(demoSutPort(name, nodeCombos())),
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
+  };
+  const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
+  const hasDockerRun = typeof packageJson.scripts?.['test:docker'] === 'string';
+  if (Boolean(expect?.docker) !== hasDockerRun) {
+    return fail(
+      hasDockerRun
+        ? 'package.json has a test:docker script: set "expect.docker": true'
+        : '"expect.docker" is set, but package.json has no test:docker script',
+    );
+  }
+  let pm;
+  try {
+    pm = harnessPackageManager(packageJson);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
+  let launch = npmCommand;
+  if (pm.corepack) {
+    const script = await corepackScript(logPath);
+    if (script === undefined) return fail('npm could not install corepack@latest for the harness');
+    launch = (args) => [nodeEnv.node, [script, pm.name, ...args]];
+  }
   const npm = async (args, run, extraEnv = {}) => {
-    const [command, commandArgs] = npmCommand(args);
+    const [command, commandArgs] = launch(args);
     const outcome = await runLogged(command, commandArgs, { cwd: projectDir, env: { ...env, ...extraEnv } }, logPath);
-    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `npm exit code ${outcome.code} (${run})`);
+    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `${pm.name} exit code ${outcome.code} (${run})`);
   };
 
-  const installFailed = await npm(['install', '--no-audit', '--no-fund'], 'npm install');
+  if (pm.projectRootFile !== undefined && !existsSync(join(projectDir, pm.projectRootFile))) {
+    writeFileSync(join(projectDir, pm.projectRootFile), '');
+  }
+  const installFailed = await npm(pm.install, `${pm.name} install`);
   if (installFailed) return installFailed;
-  const counts = [];
-  const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
+  const counts = [`Node.js ${needed}`, pm.name];
+  const downloads = harnessBrowserDownloads(selection.choices);
+  if (downloads.length > 0) {
+    const failed = await npm(pm.exec(['playwright', 'install', ...downloads]), `playwright install ${downloads.join(' ')}`);
+    if (failed) return failed;
+    counts.push(`downloaded ${downloads.join(', ')}`);
+  }
   for (const script of nodeCheckScripts(packageJson)) {
-    const failed = await npm(['run', script], `npm run ${script}`);
+    const failed = await npm(pm.run(script), `${pm.name} run ${script}`);
     if (failed) return failed;
   }
   counts.push(`checks: ${nodeCheckScripts(packageJson).join(', ')}`);
@@ -662,29 +763,47 @@ async function runNodeCombo(name) {
   const countedRun = async (script, run) => {
     const reportPath = join(OUT_DIR, `${name}.${run}.json`);
     rmSync(reportPath, { force: true });
-    const failed = await npm([...script, '--', '--reporter=list,json'], `${run} run`, { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath });
+    const failed = await npm(pm.run(script, ['--reporter=list,json']), `${run} run`, { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath });
     if (failed) return { failed };
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
     try {
-      return { executed: playwrightExecutedTests(JSON.parse(readFileSync(reportPath, 'utf8'))) };
+      const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+      return { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') };
     } catch (error) {
       return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
     }
   };
   const smokeStarted = performance.now();
-  const smoke = await countedRun(['run', 'test:smoke'], 'smoke');
+  const smoke = await countedRun('test:smoke', 'smoke');
   const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
   if (smoke.failed) return smoke.failed;
-  const full = await countedRun(['test'], 'full');
+  const full = await countedRun('test', 'full');
   if (full.failed) return full.failed;
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
+  // Tests tagged @docker never run in the smoke run or in the full run, not even as skipped tests.
+  if (smoke.docker > 0) return fail(`the smoke run ran ${smoke.docker} container tests (tagged @docker)`);
+  if (full.docker > 0) return fail(`the full run ran ${full.docker} container tests (tagged @docker)`);
 
   // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
-  const reportersFailed = await npm(['test'], 'run with the configured reporters');
+  const reportersFailed = await npm(pm.run('test'), 'run with the configured reporters');
   if (reportersFailed) return reportersFailed;
   counts.push('configured reporters ok');
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('test:docker', 'docker');
+      if (docker.failed) return docker.failed;
+      counts.push(`docker: ${docker.executed} tests`);
+      // Without examples the project has no container test, and test:docker passes with no tests.
+      const examples = selection.project?.includeExamples !== false;
+      if (examples && docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      if (!examples && docker.executed > 0) return fail(`the docker run of a project without examples ran ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
+  }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }
 

@@ -11,15 +11,23 @@ const TS_DIR = join(REPO, 'catalog', 'typescript');
 const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
-/** The steps of ruling R-T11, in wizard order. */
-const TS_STEPS = ['build', 'runner', 'web', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
-/** Options whose feature is part of Playwright Test or of a non-npm service: no npm packages of their own. */
+/** The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2 and the databases of plan 7d, in wizard order. */
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+/** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
-  'playwright-web', 'playwright-request',
+  'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
   'github', 'gitlab', 'bitbucket', 'azure-repos',
   'github-actions', 'gitlab-ci', 'jenkins', 'azure-pipelines', 'circleci', 'teamcity', 'bitbucket-pipelines',
   'tutorial-en', 'tutorial-uk',
+  // Run through Corepack from the packageManager field of package.json (plan 7b), not installed as a package.
+  'pnpm', 'yarn',
+  // Playwright downloads its browsers (or runs the installed Edge); the option only adds a project (plan 7b).
+  'chrome', 'edge', 'firefox', 'webkit',
+  // node:sqlite is part of Node.js (plan 7d).
+  'sqlite',
 ]);
+/** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
+const PRERELEASE_PINS = new Set(['drizzle']);
 
 let ts: Catalog;
 beforeAll(async () => {
@@ -35,10 +43,10 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     }
   });
 
-  it('is a single-structure TypeScript catalog listed after Java', async () => {
+  it('is a TypeScript catalog, single or multi-module, listed after Java', async () => {
     expect(ts.language).toBe('typescript');
     expect(ts.title).toEqual({ en: 'TypeScript', uk: 'TypeScript' });
-    expect(ts.structures).toEqual(['single']);
+    expect(ts.structures).toEqual(['single', 'multi']);
     const java = await loadCatalogFromDir(JAVA_DIR);
     expect(java.order).toBeLessThan(ts.order!);
   });
@@ -67,7 +75,7 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         expect(text.uk, option.id).toMatch(/[Ѐ-ӿ]/);
         expect(text.uk, option.id).not.toContain('???');
       }
-      expect(option.verifiedAt, option.id).toBe('2026-12-12');
+      expect(option.verifiedAt! >= '2026-12-12', option.id).toBe(true);
       for (const variant of option.versions) {
         expect(variant.artifacts, option.id).toEqual([]);
         const packages = variant.packages ?? [];
@@ -77,7 +85,8 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
         }
         expect(packages.length, option.id).toBeGreaterThan(0);
         for (const p of packages) {
-          expect(p.version, `${option.id} ${p.name}`).toMatch(/^\d+\.\d+\.\d+$/);
+          const exact = PRERELEASE_PINS.has(option.id) ? /^\d+\.\d+\.\d+-[0-9A-Za-z.]+$/ : /^\d+\.\d+\.\d+$/;
+          expect(p.version, `${option.id} ${p.name}`).toMatch(exact);
           expect(option.sourceUrls, `${option.id} ${p.name}`).toContain(`https://www.npmjs.com/package/${p.name}`);
         }
       }
@@ -97,5 +106,6 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     const typesNode = (id: string) => ts.options.find((o) => o.id === id)!.versions[0]!.packages!.find((p) => p.name === '@types/node')!.version;
     expect(typesNode('node-22')).toMatch(/^22\./);
     expect(typesNode('node-24')).toMatch(/^24\./);
+    expect(typesNode('node-26')).toMatch(/^26\./);
   });
 });

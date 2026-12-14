@@ -1,0 +1,91 @@
+import { once } from 'node:events';
+import { WebSocket } from 'ws';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('websocket');
+{{/if}}
+
+/**
+ * The messages a socket received and nobody has read yet, in order, so a message that arrives before the test awaits
+ * it is not lost. Works with any client: push every message from its message event.
+ */
+export class MessageQueue {
+  private readonly messages: string[] = [];
+  private readonly waiting: ((message: string) => void)[] = [];
+
+  push(message: string): void {
+    const waiter = this.waiting.shift();
+    if (waiter) waiter(message);
+    else this.messages.push(message);
+  }
+
+  /** The next message; rejects when none arrives within `timeoutMs`. */
+  next(timeoutMs = 5_000): Promise<string> {
+    const message = this.messages.shift();
+    if (message !== undefined) return Promise.resolve(message);
+    return new Promise((resolve, reject) => {
+      const waiter = (received: string) => {
+        clearTimeout(timer);
+        resolve(received);
+      };
+      const timer = setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(waiter), 1);
+        reject(new Error(`No WebSocket message within ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.waiting.push(waiter);
+    });
+  }
+}
+
+/** A text WebSocket connection (ws client) whose received messages are read with `nextMessage`. */
+export class WsConnection {
+  private readonly received = new MessageQueue();
+
+  private constructor(
+    readonly url: string,
+    readonly socket: WebSocket,
+  ) {
+    socket.on('message', (data, isBinary) => {
+      const message = isBinary ? Buffer.from(data as Buffer).toString('base64') : String(data);
+{{#if has.pino}}
+      log.debug({ url, message }, 'WebSocket received');
+{{/if}}
+      this.received.push(message);
+    });
+  }
+
+  /** Opens a connection to `url` (ws:// or wss://); rejects when it is not open within `timeoutMs`. */
+  static async open(url: string, timeoutMs = 5_000): Promise<WsConnection> {
+    const socket = new WebSocket(url);
+    const connection = new WsConnection(url, socket);
+    await once(socket, 'open', { signal: AbortSignal.timeout(timeoutMs) }).catch((error: unknown) => {
+      // A server that accepts the connection but never completes the handshake would keep the socket open.
+      socket.terminate();
+      throw error;
+    });
+{{#if has.pino}}
+    log.debug({ url }, 'WebSocket open');
+{{/if}}
+    return connection;
+  }
+
+  send(message: string): void {
+{{#if has.pino}}
+    log.debug({ url: this.url, message }, 'WebSocket send');
+{{/if}}
+    this.socket.send(message);
+  }
+
+  /** The next received message (binary messages as base64); rejects when none arrives within `timeoutMs`. */
+  nextMessage(timeoutMs = 5_000): Promise<string> {
+    return this.received.next(timeoutMs);
+  }
+
+  async close(): Promise<void> {
+    if (this.socket.readyState === WebSocket.CLOSED) return;
+    const closed = once(this.socket, 'close');
+    this.socket.close();
+    await closed;
+  }
+}

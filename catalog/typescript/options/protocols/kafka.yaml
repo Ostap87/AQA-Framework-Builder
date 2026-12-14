@@ -1,0 +1,79 @@
+id: kafka
+step: protocols
+group: messaging
+name: Apache Kafka (Confluent client)
+summary:
+  en: >-
+    Recommended for Kafka. @confluentinc/kafka-javascript 1.11.1 with a kafkaClient helper (JSON events with keys and
+    headers, create a topic, produce, consume from the beginning with a timeout), smoke tests of the message mapping
+    without a broker, and real-broker tests through Testcontainers that run with test:docker.
+  uk: >-
+    Рекомендовано для Kafka. @confluentinc/kafka-javascript 1.11.1 з помічником kafkaClient (JSON-події з ключами й
+    заголовками, створення топіка, надсилання, читання з початку з тайм-аутом), smoke-тести перетворення повідомлень без
+    брокера та тести зі справжнім брокером через Testcontainers, що запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: the Kafka client Confluent maintains, built on librdkafka, with a KafkaJS-compatible API and its own
+    types (MIT); kafkajs, long the usual choice, is no longer maintained. Its install script fetches a prebuilt
+    librdkafka binary (Windows x64, Linux, macOS), so the project allows that one script for npm, pnpm and Yarn. What
+    is generated: protocols/kafka/kafkaClient.ts, tests/protocols/kafka.spec.ts (smoke: the event and message mapping;
+    @docker: starts confluentinc/cp-kafka:8.4.1 in KRaft mode with @testcontainers/kafka 12.2.2, produces and consumes
+    events, times out on an empty topic) and docker/dockerRuntime.ts (the @docker tests skip themselves without
+    Docker). test and test:smoke leave the @docker tests out; test:docker runs them. When not: the product uses another
+    broker, or the tests reach Kafka only through a REST proxy or the product's own API.
+  uk: >-
+    Чому обирають: Kafka-клієнт, який підтримує Confluent, побудований на librdkafka, з API, сумісним із KafkaJS, і
+    власними типами (MIT); kafkajs, довго звичний вибір, більше не підтримується. Його скрипт встановлення завантажує
+    готовий бінарний файл librdkafka (Windows x64, Linux, macOS), тож проєкт дозволяє саме цей скрипт для npm, pnpm і
+    Yarn. Що генерується: protocols/kafka/kafkaClient.ts, tests/protocols/kafka.spec.ts (smoke: перетворення подій і
+    повідомлень; @docker: запускає confluentinc/cp-kafka:8.4.1 у режимі KRaft через @testcontainers/kafka 12.2.2,
+    надсилає й читає події, чекає до тайм-ауту на порожньому топіку) і docker/dockerRuntime.ts (тести @docker
+    пропускаються без Docker). test і test:smoke не запускають тести @docker; їх запускає test:docker. Коли не
+    підходить: продукт використовує інший брокер або тести звертаються до Kafka лише через REST-проксі чи власний API
+    продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.11.1
+    artifacts: []
+    packages:
+      - name: "@confluentinc/kafka-javascript"
+        version: 1.11.1
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+      - name: "@testcontainers/kafka"
+        version: 12.2.2
+        dev: true
+    # The client's install script fetches the prebuilt librdkafka; those of the Testcontainers dependencies (SSH
+    # tunnels, a CPU feature probe, protobufjs) are not needed.
+    allowedScripts: ["@confluentinc/kafka-javascript"]
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [kafka, docker-tests]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@confluentinc/kafka-javascript
+  - https://github.com/confluentinc/confluent-kafka-javascript
+  - https://www.npmjs.com/package/kafkajs
+  - https://www.npmjs.com/package/testcontainers
+  - https://www.npmjs.com/package/@testcontainers/kafka
+  - https://node.testcontainers.org/modules/kafka/
+  - https://hub.docker.com/r/confluentinc/cp-kafka/tags
+docsUrl: https://github.com/confluentinc/confluent-kafka-javascript/blob/master/MIGRATION.md

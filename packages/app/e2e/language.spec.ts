@@ -71,8 +71,9 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   }
   await nextButton(page).click();
   await expect(stepHeading(page)).toHaveText('Project');
-  // Single-module only: no structure choice.
-  await expect(page.getByRole('group', { name: 'Project structure' })).toHaveCount(0);
+  // Plan 7b2: single module (the first listed structure) is the TypeScript default.
+  await expect(page.getByRole('group', { name: 'Project structure' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Single module' })).toBeChecked();
   await expect(page.locator('.file-tree')).toContainText('package.json');
 
   await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
@@ -97,6 +98,70 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   // The exported selection carries the language; the CLI builds the same bytes from it.
   const exported = await exportSelection(page);
   expect((exported.selection as { language?: string }).language).toBe('typescript');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7b): pnpm + Chromium and Firefox; the Project step has no Java fields, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  const choose: Record<string, RegExp[]> = {
+    'Package manager': [/^pnpm/],
+    Browsers: [/^Chromium \/ Chrome/, /^Firefox \(Playwright\)/],
+  };
+  for (const title of TS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    for (const option of choose[title] ?? []) {
+      await card(option).click();
+      await expect(card(option).locator('input')).toBeChecked();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(page.getByRole('textbox', { name: 'Artifact ID' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Base package' })).toHaveCount(0);
+
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as { packageManager?: string };
+  expect(pkg.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+$/);
+  const config = zipTexts(uiBytes, '/playwright.config.ts');
+  expect(config).toContain("name: 'chromium'");
+  expect(config).toContain("name: 'firefox'");
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('pnpm');
+
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  for (const title of TS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    if (title === 'Package manager') {
+      await page.locator('label.card-label', { hasText: /^pnpm/ }).click();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await page.getByText('Multi-module', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  await expect(page.locator('.file-tree')).toContainText('pnpm-workspace.yaml');
+
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/pnpm-workspace.yaml')).toContain('framework/framework-core');
+  const core = JSON.parse(zipTexts(uiBytes, '/framework/framework-core/package.json')) as { name: string };
+  expect(core.name).toBe('@my-test-framework/framework-core');
+  const ui = JSON.parse(zipTexts(uiBytes, '/tests/ui-tests/package.json')) as { dependencies: Record<string, string> };
+  expect(ui.dependencies['@my-test-framework/framework-ui']).toBe('workspace:*');
+
+  const exported = await exportSelection(page);
+  expect((exported.selection as { structure?: string }).structure).toBe('multi');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

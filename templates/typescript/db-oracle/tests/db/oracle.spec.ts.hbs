@@ -1,0 +1,56 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { oracleConfig, toOracleStatement } from '{{importOf "src/db/oracle.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { ORACLE } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// Oracle Database through node-oracledb (oracle.ts): the statement and the settings need no server; the @docker tests
+// start one in a container and run through `test:docker`.
+{{else}}
+// Oracle Database through node-oracledb (oracle.ts): the statement and the settings need no server.
+{{/if}}
+test.describe('Oracle statements', () => {
+  test('the placeholders are :1, :2, ...', { tag: '@smoke' }, () => {
+    const statement = toOracleStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({
+      text: 'SELECT * FROM users WHERE id = :1 AND username = :2',
+      values: [7, 'demo-user'],
+    });
+  });
+
+  test('the URL becomes the connection settings', { tag: '@smoke' }, () => {
+    expect(oracleConfig('oracle://app:p%40ss@db:1521/FREEPDB1')).toEqual({
+      user: 'app',
+      password: 'p@ss',
+      connectString: 'db:1521/FREEPDB1',
+    });
+  });
+
+  test('without a port the URL uses 1521', () => {
+    expect(oracleConfig('oracle://app:secret@db/FREEPDB1').connectString).toBe('db:1521/FREEPDB1');
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('Oracle (container)', {
+  docker: true,
+  duplicateError: ORACLE.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
+  start: async () => {
+    const { url, stop } = await ORACLE.start();
+    return { users: await openSqlUsers(url), stop };
+  },
+});
+{{/if}}
+{{/if}}

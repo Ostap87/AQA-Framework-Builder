@@ -1,0 +1,65 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { mssqlConfig, toMssqlStatement } from '{{importOf "src/db/mssql.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { MSSQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// SQL Server through node-mssql (mssql.ts): the statement and the settings need no server; the @docker tests start one
+// in a container and run through `test:docker`.
+{{else}}
+// SQL Server through node-mssql (mssql.ts): the statement and the settings need no server.
+{{/if}}
+test.describe('SQL Server statements', () => {
+  test('the placeholders are @p1, @p2, ...', { tag: '@smoke' }, () => {
+    const statement = toMssqlStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({
+      text: 'SELECT * FROM users WHERE id = @p1 AND username = @p2',
+      values: [7, 'demo-user'],
+    });
+  });
+
+  test('the URL becomes the connection settings', { tag: '@smoke' }, () => {
+    expect(mssqlConfig('mssql://sa:p%40ss@db:1433/tests?encrypt=false&trustServerCertificate=true')).toEqual({
+      server: 'db',
+      port: 1433,
+      user: 'sa',
+      password: 'p@ss',
+      database: 'tests',
+      options: { encrypt: false, trustServerCertificate: true },
+    });
+  });
+
+  test('without settings in the URL TLS is on and the port is 1433', () => {
+    expect(mssqlConfig('mssql://sa:secret@db')).toEqual({
+      server: 'db',
+      port: 1433,
+      user: 'sa',
+      password: 'secret',
+      options: { encrypt: true, trustServerCertificate: false },
+    });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('SQL Server (container)', {
+  docker: true,
+  duplicateError: MSSQL.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
+  start: async () => {
+    const { url, stop } = await MSSQL.start();
+    return { users: await openSqlUsers(url), stop };
+  },
+});
+{{/if}}
+{{/if}}

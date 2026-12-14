@@ -230,7 +230,8 @@ Source for every row: the linked npm registry document; maintenance = `gh api re
 - **No scopes/BOMs:** `dependencies` vs `devDependencies` only; a test project puts nearly everything in `devDependencies`. Version alignment comes from the lockfile (`package-lock.json`), which the browser cannot produce (same risk as Python, section 3.3).
 - **Runner and web engine are coupled.** Playwright Test, WebdriverIO and Cypress each bring their own runner, config file, fixtures and reporter ecosystem. The Java model ("pick runner in step 2, any web engine in step 4, multi-select") does not hold: in TS the first real choice is the *tool* (Playwright Test / WebdriverIO / Cypress / Vitest-for-API-only), and multi-select of web engines is not meaningful.
 - **Smoke equivalent:** tag `@smoke` in the title and run `npx playwright test --grep @smoke` (documented at https://playwright.dev/docs/test-annotations: "npx playwright test --grep @fast"); expose it as an npm script. Demo SUT start via the `webServer` config option.
-- **Multi-module:** npm workspaces ("managing multiple packages from your local file system from within a singular top-level, root package", https://docs.npmjs.com/cli/v11/using-npm/workspaces) exist, but a Playwright framework is normally one package; **PROPOSAL:** single package only.
+- **Multi-module:** npm workspaces ("managing multiple packages from your local file system from within a singular top-level, root package", https://docs.npmjs.com/cli/v11/using-npm/workspaces) exist, but a Playwright framework is normally one package; **PROPOSAL:** single package only. (Superseded for
+  TypeScript by plan 7b2, decision R-T46: `multi` as npm, pnpm or Yarn workspaces.)
 
 ---
 

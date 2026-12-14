@@ -1,0 +1,57 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Node22 Sqlite Single",
+    "artifactId": "ts-node22-sqlite-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnode22sqlitesingle",
+    "version": "0.1.0",
+    "description": "SQLite only (the built-in node:sqlite, no package and no Docker) on Node.js 22 and npm, without ESLint or Prettier",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "sqlite"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}

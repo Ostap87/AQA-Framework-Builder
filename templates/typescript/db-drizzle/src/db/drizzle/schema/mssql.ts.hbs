@@ -1,0 +1,22 @@
+{{#if has.mssql}}
+{{#if project.includeExamples}}
+import { int, mssqlTable, varchar } from 'drizzle-orm/mssql-core';
+
+/**
+ * The users table on SQL Server. drizzle-kit writes the migrations of ../migrations/mssql from it,
+ * and the queries (../users.ts) take their types from it; the properties are camelCase, the columns snake_case.
+ */
+export const users = mssqlTable('users', {
+  id: int().primaryKey(),
+  username: varchar({ length: 50 }).notNull().unique(),
+  displayName: varchar('display_name', { length: 100 }).notNull(),
+});
+{{else}}
+/**
+ * The tables on SQL Server: drizzle-kit writes the migrations of ../migrations/mssql from them, and the queries
+ * take their types from them. Add a table with mssqlTable from 'drizzle-orm/mssql-core', then generate its migration
+ * (../migrations/README.md).
+ */
+export {};
+{{/if}}
+{{/if}}

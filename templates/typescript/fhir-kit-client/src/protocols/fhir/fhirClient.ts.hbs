@@ -1,0 +1,49 @@
+import { Client{{#if has.pino}}, RESPONSE_KEY{{/if}} } from 'fhir-kit-client';
+import type { {{#if has.pino}}FhirResponse, {{/if}}SearchParams } from 'fhir-kit-client';
+import type { Bundle, FhirResource } from 'fhir/r4.js';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('fhir');
+{{/if}}
+
+/** A FHIR client (fhir-kit-client) of the FHIR server `baseUrl` (e.g. `${env.apiBaseUrl}/fhir`). */
+export function createFhirClient(baseUrl: string): Client {
+  return new Client({ baseUrl });
+}
+
+{{#if has.pino}}
+/** The HTTP status of a FHIR response (fhir-kit-client keeps the fetch Response in a hidden property). */
+function status(resource: unknown): number | undefined {
+  return (resource as FhirResponse)[RESPONSE_KEY]?.status;
+}
+
+{{/if}}
+/**
+ * Reads the resource `resourceType/id`, typed with the FHIR R4 types of @types/fhir. A 4xx/5xx status rejects with an
+ * error whose `response` holds the status and the body (usually an OperationOutcome).
+ */
+export async function readResource<T extends FhirResource>(
+  client: Client,
+  resourceType: T['resourceType'],
+  id: string,
+): Promise<T> {
+  const resource = await client.read({ resourceType, id });
+{{#if has.pino}}
+  log.debug({ resourceType, id, status: status(resource) }, 'FHIR read');
+{{/if}}
+  return resource as unknown as T;
+}
+
+/** Searches `resourceType` with `searchParams` (e.g. `{ family: 'Doe' }`); resolves with the searchset Bundle. */
+export async function searchResources<T extends FhirResource>(
+  client: Client,
+  resourceType: T['resourceType'],
+  searchParams: SearchParams,
+): Promise<Bundle<T>> {
+  const bundle = await client.search({ resourceType, searchParams });
+{{#if has.pino}}
+  log.debug({ resourceType, searchParams, status: status(bundle) }, 'FHIR search');
+{{/if}}
+  return bundle as unknown as Bundle<T>;
+}

@@ -1,0 +1,27 @@
+import pactum from 'pactum';
+import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('pactum');
+
+interface PactumCall {
+  request: { method: string; url: string };
+  response: { statusCode?: number };
+}
+
+// Every request of PactumJS in this worker process, logged once at debug level.
+pactum.events.pactumEvents.on(pactum.events.EVENT_TYPES.AFTER_RESPONSE, ({ request, response }: PactumCall) => {
+  log.debug({ method: request.method, url: request.url, status: response.statusCode }, 'API call');
+});
+{{/if}}
+
+/**
+ * PactumJS against the API under test: sets the API base URL of the selected environment and a 10-second timeout, and
+ * returns pactum (`const { spec } = usePactum();`). The settings are global to the worker process; paths start with `/`.
+ */
+export function usePactum(): typeof pactum {
+  pactum.request.setBaseUrl(env.apiBaseUrl.replace(/\/+$/, ''));
+  pactum.request.setDefaultTimeout(10_000);
+  return pactum;
+}

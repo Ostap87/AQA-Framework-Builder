@@ -1,0 +1,142 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { openDatabase } from '{{importOf "src/db/database.ts"}}';
+{{#if has.umzug}}
+import { migrate } from '{{importOf "src/db/migrate.ts"}}';
+{{/if}}
+{{#if has.nodePgMigrate}}
+import { migratePostgres } from '{{importOf "src/db/pgMigrate.ts"}}';
+{{/if}}
+{{#if has.umzug}}
+{{fitImport "DEMO_USER, findUserByUsername, insertUser" "src/db/users.ts"}}
+{{else}}
+{{fitImport "createUsersTable, DEMO_USER, findUserByUsername, insertUser" "src/db/users.ts"}}
+{{/if}}
+import type { User } from '{{importOf "src/db/users.ts"}}';
+{{#if has.testcontainers}}
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+{{/if}}
+
+/** The example users table as a suite uses it: the sql tag layer (`openSqlUsers`), a query builder or an ORM. */
+export interface UsersStore {
+  insertUser: (user: User) => Promise<void>;
+  findUserByUsername: (username: string) => Promise<User | undefined>;
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+  /** Applies the migrations not applied yet, when the table comes from migrations. */
+  migrate?: () => Promise<void>;
+{{/if}}
+  close: () => Promise<void>;
+}
+
+/** The users table of the database at `url` through the sql tag layer (users.ts), with the table in place. */
+export async function openSqlUsers(url: string): Promise<UsersStore> {
+  const database = await openDatabase(url);
+  const users: UsersStore = {
+    insertUser: (user) => insertUser(database, user),
+    findUserByUsername: (username) => findUserByUsername(database, username),
+    close: () => database.close(),
+  };
+{{#if has.umzug}}
+  // The table comes from the migrations of db/migrations (Umzug).
+  await migrate(database);
+  return { ...users, migrate: () => migrate(database) };
+{{else}}
+{{#if has.nodePgMigrate}}
+  if (/^postgres(ql)?:/i.test(url)) {
+    // PostgreSQL gets the table from the migrations of db/pg-migrations (node-pg-migrate).
+    await migratePostgres(url);
+    return { ...users, migrate: () => migratePostgres(url) };
+  }
+{{/if}}
+  await createUsersTable(database);
+  return users;
+{{/if}}
+}
+
+/** The users table the suite started; `stop` removes what `start` created (a container). */
+export interface StartedUsers {
+  users: UsersStore;
+  stop?: () => Promise<void>;
+}
+
+export interface UsersSuiteOptions {
+  /** Starts the database once for the suite and opens its users table. */
+  start: () => Promise<StartedUsers>;
+  /** The error this database reports for a duplicate unique key. */
+  duplicateError: RegExp;
+{{#if has.testcontainers}}
+  /** The database runs in a container: the tests are tagged @docker and skip themselves without Docker. */
+  docker?: boolean;
+{{/if}}
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+  /** The table comes from migrations: a test applies them again. */
+  migrations?: boolean;
+{{/if}}
+}
+
+/** The example tests of the users table, the same for every SQL database and library; each spec calls it. */
+export function usersSuite(title: string, options: UsersSuiteOptions): void {
+  test.describe(title, {{#if has.testcontainers}}options.docker ? { tag: '@docker' } : {}{{else}}{}{{/if}}, () => {
+    // One worker runs these tests in order, so they share one database.
+    test.describe.configure({ mode: 'default' });
+    let started: StartedUsers | undefined;
+    const users = (): UsersStore => {
+      if (started === undefined) throw new Error(`${title}: the database did not start`);
+      return started.users;
+    };
+
+    test.beforeAll(async () => {
+{{#if has.testcontainers}}
+      if (options.docker) {
+        test.skip(!(await dockerAvailable()), 'Docker is not available');
+        // The first run pulls the image.
+        test.setTimeout(300_000);
+      }
+{{/if}}
+      started = await options.start();
+      await started.users.insertUser(DEMO_USER);
+    });
+
+    test.afterAll(async () => {
+      await started?.users.close();
+      await started?.stop?.();
+    });
+
+    test('a user is found by username', async () => {
+      expect(await users().findUserByUsername(DEMO_USER.username)).toEqual(DEMO_USER);
+    });
+
+    test('an unknown username finds no user', async () => {
+      expect(await users().findUserByUsername('nobody')).toBeUndefined();
+    });
+
+    test('a duplicate username is rejected by the unique key', async () => {
+      const duplicate = { id: 2, username: DEMO_USER.username, displayName: 'Another User' };
+
+      await expect(users().insertUser(duplicate)).rejects.toThrow(options.duplicateError);
+    });
+{{#if (or has.umzug has.nodePgMigrate has.knex has.kysely has.drizzle has.typeorm)}}
+
+    if (options.migrations) {
+      const migrateAgain = (): Promise<void> => {
+        const store = users();
+        if (store.migrate === undefined) throw new Error(`${title}: the users table has no migrations`);
+        return store.migrate();
+      };
+
+      test('applying the migrations again changes nothing', async () => {
+        await migrateAgain();
+
+        expect(await users().findUserByUsername(DEMO_USER.username)).toEqual(DEMO_USER);
+      });
+    }
+{{/if}}
+  });
+}
+{{/if}}
+{{/if}}

@@ -1,0 +1,66 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Db Knex Umzug Single",
+    "artifactId": "ts-db-knex-umzug-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsdbknexumzugsingle",
+    "version": "0.1.0",
+    "description": "Knex and Umzug migrations on PostgreSQL, Oracle and SQLite on npm and Node.js 24; the @docker tests start the databases with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "oracle",
+      "sqlite",
+      "knex",
+      "umzug",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 29,
+    "fullTestsMax": 29,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

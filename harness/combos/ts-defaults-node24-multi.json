@@ -1,0 +1,53 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Defaults Node24 Multi",
+    "artifactId": "ts-defaults-node24-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsdefaultsnode24multi",
+    "version": "0.1.0",
+    "description": "Catalog defaults on Node.js 24 as npm workspaces (framework and test modules, one end-to-end test)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true
+  }
+}

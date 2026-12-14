@@ -4,6 +4,367 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.9
+    date: 2026-12-14
+    source: plan 7d3
+    summary:
+      en: "ORMs: Drizzle ORM (typed queries on a schema per dialect, SQL migrations written by drizzle-kit) for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite, and TypeORM (EntitySchema entities, migration classes) for every SQL database; the URL scheme selects the driver. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database it supports in a container."
+      uk: "ORM: Drizzle ORM (типізовані запити до схеми кожного діалекту, SQL-міграції від drizzle-kit) для PostgreSQL, MySQL, MariaDB, SQL Server і SQLite та TypeORM (сутності EntitySchema, класи міграцій) для кожної SQL-БД; схема URL обирає драйвер. З прикладами кожен має міграцію таблиці users і перевірки users на SQLite у пам'яті та, з Testcontainers, на кожній обраній БД, яку він підтримує, у контейнері."
+    notes:
+      - en: "Drizzle is pinned to 1.0.0-rc.6 (drizzle-orm and drizzle-kit): the stable 0.x line has no drivers for node-mssql and node:sqlite. It has no Oracle dialect: openDrizzle rejects oracle:// URLs and the wizard warns when Oracle is chosen. The users example rethrows the driver error that Drizzle wraps, so the duplicate checks see the database's message."
+        uk: "Drizzle закріплено на 1.0.0-rc.6 (drizzle-orm і drizzle-kit): стабільна лінійка 0.x не має драйверів для node-mssql і node:sqlite. Діалекту Oracle він не має: openDrizzle відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Приклад users повторно кидає помилку драйвера, яку Drizzle обгортає, тож перевірки дубліката бачать повідомлення БД."
+      - en: "TypeORM 1.1.4 maps the entities with EntitySchema, not decorators: neither Node.js type stripping nor the Playwright runner runs TypeORM's decorators, and nothing needs reflect-metadata. The migration classes are listed in typeOrmOptions and recorded in typeorm_migrations; better-sqlite3 comes automatically for SQLite, and mysql2 for MariaDB (with Drizzle too)."
+        uk: "TypeORM 1.1.4 описує сутності через EntitySchema, а не декоратори: ні вилучення типів Node.js, ні раннер Playwright не виконують декоратори TypeORM, і reflect-metadata не потрібен. Класи міграцій перелічено в typeOrmOptions, застосовані записуються в typeorm_migrations; better-sqlite3 додається автоматично для SQLite, а mysql2 — для MariaDB (і з Drizzle)."
+    changes:
+      options:
+        added:
+          - id: drizzle
+            name: Drizzle ORM
+            step: db
+            status: active
+            versions: [ 1.0.0-rc.6 ]
+          - id: typeorm
+            name: TypeORM
+            step: db
+            status: active
+            versions: [ 1.1.4 ]
+  - catalogVersion: 2026.12.8
+    date: 2026-12-14
+    source: plan 7d2
+    summary:
+      en: "Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container."
+      uk: "Конструктори запитів і міграції: Knex (openKnex і міграції knex) та Kysely (типізовані запити, Migrator Kysely) для обраних SQL-БД, де схема URL обирає клієнт або діалект; Umzug виконує .ts-міграції через тег sql на кожній SQL-БД, node-pg-migrate — на PostgreSQL. З прикладами кожен має міграцію таблиці users і перевірки users на SQLite у пам'яті та, з Testcontainers, на кожній обраній БД у контейнері."
+    notes:
+      - en: "The drivers that Knex and Kysely need come automatically: tedious for SQL Server (and tarn for Kysely), better-sqlite3 13.2.0 for SQLite (neither has a client for node:sqlite; its prebuilt binary needs no install script), mysql2 for MariaDB with Kysely."
+        uk: "Драйвери, потрібні Knex і Kysely, додаються автоматично: tedious для SQL Server (і tarn для Kysely), better-sqlite3 13.2.0 для SQLite (жоден не має клієнта для node:sqlite; готовий бінарний файл не потребує скрипта встановлення), mysql2 для MariaDB з Kysely."
+      - en: "Kysely has no working Oracle dialect: openKysely rejects oracle:// URLs and the wizard warns when Oracle is chosen. Umzug and node-pg-migrate exclude each other; with either, the users example table comes from the migrations instead of createUsersTable (node-pg-migrate: on PostgreSQL), and the suite checks that applying them again changes nothing."
+        uk: "Kysely не має робочого діалекту Oracle: openKysely відхиляє URL oracle://, а майстер попереджає, коли обрано Oracle. Umzug і node-pg-migrate взаємовиключні; з будь-яким із них таблицю прикладу users створюють міграції, а не createUsersTable (node-pg-migrate — на PostgreSQL), і набір перевіряє, що повторне застосування нічого не змінює."
+    changes:
+      options:
+        added:
+          - id: better-sqlite3
+            name: better-sqlite3
+            step: db
+            status: hidden
+            versions: [ 13.2.0 ]
+          - id: knex
+            name: Knex
+            step: db
+            status: active
+            versions: [ 3.3.0 ]
+          - id: kysely
+            name: Kysely
+            step: db
+            status: active
+            versions: [ 0.29.9 ]
+          - id: mariadb-mysql2
+            name: mysql2 for MariaDB
+            step: db
+            status: hidden
+            versions: [ 3.26.6 ]
+          - id: node-pg-migrate
+            name: node-pg-migrate
+            step: db
+            status: active
+            versions: [ 9.0.1 ]
+          - id: tarn
+            name: tarn
+            step: db
+            status: hidden
+            versions: [ 3.1.2 ]
+          - id: tedious
+            name: tedious
+            step: db
+            status: hidden
+            versions: [ 20.4.4 ]
+          - id: umzug
+            name: Umzug (migrations)
+            step: db
+            status: active
+            versions: [ 3.8.3 ]
+  - catalogVersion: 2026.12.7
+    date: 2026-12-14
+    source: plan 7d
+    summary:
+      en: "Databases as in Java, in a new db step: SQL through openDatabase(DB_URL), whose URL scheme selects the driver (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb in Thin mode, SQLite with the built-in node:sqlite), and the sql tag that turns every value into a bind parameter; MongoDB with the official driver; Redis behind one KeyValueStore with ioredis or node-redis; Testcontainers starts each chosen database in a container in the @docker tests."
+      uk: "Бази даних, як у Java, у новому кроці db: SQL через openDatabase(DB_URL), де схема URL обирає драйвер (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb у режимі Thin, SQLite через вбудований node:sqlite), і тег sql, що перетворює кожне значення на параметр запиту; MongoDB з офіційним драйвером; Redis за одним KeyValueStore з ioredis або node-redis; Testcontainers запускає кожну обрану БД у контейнері в тестах @docker."
+    notes:
+      - en: The settings DB_URL, MONGODB_URI and REDIS_URL come with the chosen clients; with SQLite, DB_URL defaults to sqlite::memory:, so the example suite runs in every test run without Docker. The error for an unknown URL scheme masks the password.
+        uk: Налаштування DB_URL, MONGODB_URI і REDIS_URL додаються разом з обраними клієнтами; із SQLite DB_URL за замовчуванням sqlite::memory:, тож приклад виконується в кожному запуску тестів без Docker. Помилка про невідому схему URL маскує пароль.
+      - en: The container images are postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and redis:7-alpine; the SQL Server and Oracle images are about 1 GB each. SQLite on Node.js 22 needs 22.13 or later and prints an ExperimentalWarning for node:sqlite.
+        uk: "Образи контейнерів: postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 і redis:7-alpine; образи SQL Server та Oracle мають приблизно по 1 ГБ. SQLite на Node.js 22 потребує 22.13 або новішого й виводить ExperimentalWarning для node:sqlite."
+      - en: The wizard steps after protocols move one place down (assertions is now step 9).
+        uk: Кроки майстра після protocols зсуваються на одне місце (assertions тепер крок 9).
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: ioredis
+            name: Redis (ioredis)
+            step: db
+            status: active
+            versions: [ 6.1.1 ]
+          - id: mariadb
+            name: MariaDB (MariaDB Connector/Node.js)
+            step: db
+            status: active
+            versions: [ 3.5.5 ]
+          - id: mongodb
+            name: MongoDB (Node.js driver)
+            step: db
+            status: active
+            versions: [ 7.10.0 ]
+          - id: mssql
+            name: SQL Server (node-mssql)
+            step: db
+            status: active
+            versions: [ 12.8.4 ]
+          - id: mysql
+            name: MySQL (mysql2)
+            step: db
+            status: active
+            versions: [ 3.26.6 ]
+          - id: node-redis
+            name: Redis (node-redis)
+            step: db
+            status: active
+            versions: [ 6.4.0 ]
+          - id: oracle
+            name: Oracle Database (node-oracledb)
+            step: db
+            status: active
+            versions: [ 26.1.0 ]
+          - id: postgresql
+            name: PostgreSQL (node-postgres)
+            step: db
+            status: active
+            versions: [ 8.23.1 ]
+          - id: sqlite
+            name: SQLite (node:sqlite)
+            step: db
+            status: active
+            versions: [ n/a ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database Free module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 12.2.2 ]
+  - catalogVersion: 2026.12.6
+    date: 2026-12-14
+    source: plan 7c3
+    summary:
+      en: "Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-javascript) and RabbitMQ (amqplib) in a new group of the protocols step; smoke tests check the message mapping without a broker, and the @docker tests start a real broker with Testcontainers through the new script test:docker."
+      uk: "Брокери повідомлень, як у Java: Kafka (клієнт Confluent @confluentinc/kafka-javascript) і RabbitMQ (amqplib) у новій групі кроку protocols; smoke-тести перевіряють перетворення повідомлень без брокера, а тести @docker запускають справжній брокер через Testcontainers новим скриптом test:docker."
+    notes:
+      - en: test and test:smoke leave the @docker tests out, and they skip themselves when Docker is not running; the CI does not run them. With them, ESLint allows the conditional test.skip of Playwright.
+        uk: test і test:smoke не запускають тести @docker, а без Docker вони пропускаються самі; CI їх не запускає. Разом із ними ESLint дозволяє умовний test.skip Playwright.
+      - en: The install script of the Kafka client (it fetches the prebuilt librdkafka) is allowed for npm, pnpm and Yarn; those of the Testcontainers dependencies never run. Testcontainers 12 asks for Node.js 22.22 or newer.
+        uk: Скрипт встановлення Kafka-клієнта (він завантажує готовий librdkafka) дозволено для npm, pnpm і Yarn; скрипти залежностей Testcontainers не запускаються. Testcontainers 12 потребує Node.js 22.22 або новішого.
+    changes:
+      options:
+        added:
+          - id: kafka
+            name: Apache Kafka (Confluent client)
+            step: protocols
+            status: active
+            versions: [ 1.11.1 ]
+          - id: rabbitmq
+            name: RabbitMQ (amqplib)
+            step: protocols
+            status: active
+            versions: [ 2.4.4 ]
+  - catalogVersion: 2026.12.5
+    date: 2026-12-14
+    source: plan 7c2
+    summary:
+      en: "Protocols as in Java, without Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws and Playwright's routeWebSocket in the browser), SOAP (node-soap), FHIR (fhir-kit-client) and HLS/DASH manifests (m3u8-parser, mpd-parser), in a new step protocols; each example test runs against an in-process server or a local file, so no network is needed."
+      uk: "Протоколи, як у Java, без Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws і routeWebSocket Playwright у браузері), SOAP (node-soap), FHIR (fhir-kit-client) і маніфести HLS/DASH (m3u8-parser, mpd-parser) у новому кроці protocols; кожен приклад тесту працює проти сервера в тому ж процесі або локального файлу, тож мережа не потрібна."
+    notes:
+      - en: Multi-module projects get the modules framework-protocols (src/protocols) and protocols-tests; the browser WebSocket mock goes to the UI module and needs Playwright for the web.
+        uk: Багатомодульні проєкти отримують модулі framework-protocols (src/protocols) і protocols-tests; мок WebSocket у браузері йде в UI-модуль і потребує Playwright для вебу.
+      - en: The install script of protobufjs that @grpc/proto-loader pulls in never runs (npm allowScripts, pnpm allowBuilds). Kafka and RabbitMQ follow with Testcontainers in plan 7c3.
+        uk: Скрипт встановлення protobufjs, який тягне @grpc/proto-loader, не запускається (allowScripts npm, allowBuilds pnpm). Kafka і RabbitMQ з Testcontainers — у плані 7c3.
+    changes:
+      steps:
+        added: [ protocols ]
+      options:
+        added:
+          - id: avsc
+            name: Avro (avsc)
+            step: protocols
+            status: active
+            versions: [ 5.7.9 ]
+          - id: fhir-kit-client
+            name: FHIR (fhir-kit-client)
+            step: protocols
+            status: active
+            versions: [ 2.0.3 ]
+          - id: graphql-request
+            name: GraphQL (graphql-request)
+            step: protocols
+            status: active
+            versions: [ 7.4.0 ]
+          - id: grpc-js
+            name: gRPC (grpc-js)
+            step: protocols
+            status: active
+            versions: [ 1.14.7 ]
+          - id: playwright-websocket
+            name: WebSocket in the browser (Playwright)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: protobufjs
+            name: Protobuf (protobufjs)
+            step: protocols
+            status: active
+            versions: [ 8.8.1 ]
+          - id: soap
+            name: SOAP (soap)
+            step: protocols
+            status: active
+            versions: [ 1.14.2 ]
+          - id: streaming-manifests
+            name: Streaming manifests (m3u8-parser, mpd-parser)
+            step: protocols
+            status: active
+            versions: [ 7.2.1 ]
+          - id: ws
+            name: WebSocket (ws)
+            step: protocols
+            status: active
+            versions: [ 8.23.2 ]
+  - catalogVersion: 2026.12.4
+    date: 2026-12-14
+    source: plan 7c
+    summary:
+      en: "API clients as in Java: fetch (built into Node.js), SuperTest, PactumJS, Pact consumer contracts and a typed OpenAPI client (openapi-typescript and openapi-fetch) with the api:types scripts, each with an example test against the demo API."
+      uk: "API-клієнти, як у Java: fetch (вбудований у Node.js), SuperTest, PactumJS, контракти споживача Pact і типізований клієнт OpenAPI (openapi-typescript та openapi-fetch) зі скриптами api:types, кожен із прикладом тесту проти демо-API."
+    notes:
+      - en: Runtime clients that the framework code imports (SuperTest, PactumJS, openapi-fetch) are dependencies; Pact and openapi-typescript are devDependencies.
+        uk: Клієнти, які імпортує код фреймворку (SuperTest, PactumJS, openapi-fetch), — dependencies; Pact і openapi-typescript — devDependencies.
+      - en: "openapi-typescript 7 declares a TypeScript 5 peer: npm overrides and pnpm settings let it use the project TypeScript 6; Yarn only warns (YN0060). The install script of @scarf/scarf (a Pact dependency) never runs."
+        uk: "openapi-typescript 7 оголошує peer TypeScript 5: overrides npm і налаштування pnpm дають йому TypeScript 6 проєкту; Yarn лише попереджає (YN0060). Скрипт встановлення @scarf/scarf (залежність Pact) не запускається."
+    changes:
+      options:
+        added:
+          - id: fetch
+            name: fetch (Node.js)
+            step: api
+            status: active
+            versions: [ n/a ]
+          - id: openapi
+            name: OpenAPI types (openapi-typescript, openapi-fetch)
+            step: api
+            status: active
+            versions: [ 7.13.0 ]
+          - id: pact
+            name: Pact JS
+            step: api
+            status: active
+            versions: [ 17.1.4 ]
+          - id: pactum
+            name: PactumJS
+            step: api
+            status: active
+            versions: [ 3.9.1 ]
+          - id: supertest
+            name: Supertest
+            step: api
+            status: active
+            versions: [ 7.3.2 ]
+  - catalogVersion: 2026.12.3
+    date: 2026-12-14
+    source: plan 7b2
+    summary:
+      en: "Multi-module projects: the framework and the tests as workspace packages (npm and Yarn workspaces, pnpm-workspace.yaml), modules framework-core, framework-ui, framework-api and ui-tests, api-tests, e2e-tests as in Java, module renames, and an end-to-end example that creates a user through the API and logs in with the browser."
+      uk: "Багатомодульні проєкти: фреймворк і тести як workspace-пакети (workspaces npm і Yarn, pnpm-workspace.yaml), модулі framework-core, framework-ui, framework-api та ui-tests, api-tests, e2e-tests, як у Java, перейменування модулів і наскрізний приклад, що створює користувача через API та входить у браузері."
+    notes:
+      - en: The structure stays single-module by default; choose Multi-module on the Project step.
+        uk: Типова структура лишається одномодульною; багатомодульну можна обрати на кроці «Проєкт».
+    changes: {}
+  - catalogVersion: 2026.12.2
+    date: 2026-12-14
+    source: plan 7b
+    summary:
+      en: "Package managers, Node.js 26 and browsers: pnpm or Yarn instead of npm (through Corepack), Node.js 26 LTS, the Browsers step (Chromium, Microsoft Edge, Firefox, WebKit as Playwright projects) and package-manager-neutral option texts."
+      uk: "Менеджери пакетів, Node.js 26 і браузери: pnpm або Yarn замість npm (через Corepack), Node.js 26 LTS, крок «Браузери» (Chromium, Microsoft Edge, Firefox, WebKit як проєкти Playwright) і тексти опцій, не прив'язані до менеджера пакетів."
+    changes:
+      steps:
+        added: [ browsers, buildtool ]
+      options:
+        added:
+          - id: chrome
+            name: Chromium / Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: node-26
+            name: Node.js 26 LTS
+            step: build
+            status: active
+            versions: [ "26" ]
+          - id: pnpm
+            name: pnpm
+            step: buildtool
+            status: active
+            versions: [ 12.29.0 ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: yarn
+            name: Yarn
+            step: buildtool
+            status: active
+            versions: [ 4.19.0 ]
   - catalogVersion: 2026.12.1
     date: 2026-12-12
     source: plan 7a

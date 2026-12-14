@@ -65,6 +65,13 @@ export interface NpmPackage {
   version: string;
   /** A `devDependencies` entry; absent: `dependencies`. */
   dev?: boolean;
+  /**
+   * Peer dependencies of this package whose declared range excludes the version the project pins (plan 7c), e.g.
+   * `typescript` for a tool that declares `typescript ^5`. Each must be a package of the project. npm: `overrides` in
+   * `package.json` (`<package>: { <peer>: $<peer> }`); pnpm: `overrides` `<package>><peer>:peer` in
+   * `pnpm-workspace.yaml`; Yarn has no equivalent and only warns.
+   */
+  acceptPeers?: string[];
 }
 
 export interface VersionVariant {
@@ -86,10 +93,36 @@ export interface VersionVariant {
   /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
   packages?: NpmPackage[];
   /**
+   * npm packages, direct or transitive dependencies of `packages`, whose install scripts never run (TypeScript catalog,
+   * plan 7c), e.g. an install analytics `postinstall`. npm: `allowScripts` `<name>: false` in `package.json`; pnpm:
+   * `allowBuilds` `<name>: false` in `pnpm-workspace.yaml` (pnpm fails an install on an unreviewed build); Yarn runs no
+   * dependency build scripts here.
+   */
+  blockedScripts?: string[];
+  /**
+   * npm packages, direct or transitive dependencies of `packages`, whose install scripts must run (TypeScript catalog,
+   * plan 7c3), e.g. the download of a native binary. npm: `allowScripts` `<name>: true` in `package.json`; pnpm:
+   * `allowBuilds` `<name>: true` in `pnpm-workspace.yaml`; Yarn: `dependenciesMeta` `<name>: { built: true }` (Yarn runs
+   * no other dependency build script). A package is either allowed or blocked.
+   */
+  allowedScripts?: string[];
+  /**
+   * Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. `docker`: `test` and
+   * `test:smoke` skip the tests tagged `@<tag>` (`--grep-invert`) and the script `test:<tag>` runs only them, as a Maven
+   * profile of the Java catalog. Never `smoke`.
+   */
+  taggedRuns?: string[];
+  /**
    * npm scripts the variant adds to the generated `package.json` (TypeScript catalog, plan 7a), name → command, e.g.
    * `lint: eslint .`; absent for Java options. A script name is defined by one option only.
    */
   scripts?: Record<string, string>;
+  /**
+   * The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), `<name>@<version>`
+   * as in the `packageManager` field of package.json, e.g. `pnpm@12.29.0`; npm, the default, needs no option. Absent for
+   * Java options.
+   */
+  packageManager?: string;
 }
 
 export interface GradlePlugin {

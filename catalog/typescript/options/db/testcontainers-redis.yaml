@@ -1,0 +1,36 @@
+id: testcontainers-redis
+step: db
+name: Testcontainers Redis module
+summary:
+  en: >-
+    The Testcontainers module for Redis, added automatically when Testcontainers and a Redis client (ioredis or node-redis) are selected. Its
+    RedisContainer starts a throwaway redis:7-alpine container for the @docker tests.
+  uk: >-
+    Модуль Testcontainers для Redis — додається автоматично, коли обрано Testcontainers і клієнт Redis (ioredis або node-redis). Його
+    RedisContainer запускає одноразовий контейнер redis:7-alpine для тестів @docker.
+details:
+  en: >-
+    Added automatically, not selectable. Its version always matches Testcontainers (12.2.2). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія завжди збігається з Testcontainers (12.2.2). Ліцензія
+    MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 12.2.2
+    artifacts: []
+    packages:
+      - name: "@testcontainers/redis"
+        version: 12.2.2
+        dev: true
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@testcontainers/redis
+  - https://node.testcontainers.org/modules/redis/
+docsUrl: https://node.testcontainers.org/modules/redis/

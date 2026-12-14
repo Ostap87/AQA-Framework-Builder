@@ -1,0 +1,16 @@
+import { resolve } from 'node:path';
+import { PactV4 } from '@pact-foundation/pact';
+
+/**
+ * A consumer contract of this framework with `provider`: the interactions of a test run against Pact's mock server, and
+ * the pact file they make, `pacts/<consumer>-<provider>.json` in the project root (git-ignored), is what the provider
+ * verifies, usually after a pact broker shares it.
+ */
+export function consumerPact(provider: string): PactV4 {
+  return new PactV4({
+    consumer: {{js project.artifactId}},
+    provider,
+    dir: resolve(import.meta.dirname, {{upToRoot}}, 'pacts'),
+    logLevel: 'warn',
+  });
+}

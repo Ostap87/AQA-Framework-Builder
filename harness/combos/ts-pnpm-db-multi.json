@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Db Multi",
+    "artifactId": "ts-pnpm-db-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmdbmulti",
+    "version": "0.1.0",
+    "description": "MariaDB, MongoDB and node-redis as pnpm workspaces on Node.js 26 with ESLint and Prettier; the @docker tests start the databases with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "mariadb",
+      "mongodb",
+      "node-redis",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

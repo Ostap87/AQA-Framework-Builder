@@ -4,9 +4,11 @@ export const NODE_EXPECT_KEYS: string[];
 export function nodeExpectProblems(expect: unknown): string[];
 /** Passed + failed + flaky tests of a Playwright JSON report; throws without stats. */
 export function playwrightExecutedTests(report: unknown): number;
+/** Tests of a Playwright JSON report tagged `tag` (with or without its @), whatever their status, skipped ones too; throws without `suites`. */
+export function playwrightTaggedTests(report: unknown, tag: string): number;
 /** The first problem of the smoke/full counts of a TypeScript combo, or undefined. */
 export function nodeCountProblem(
-  expect: { smokeTestsMin?: number; smokeTestsMax?: number; fullTestsMin?: number; fullTestsMax?: number; fullRunExceedsSmoke?: boolean } | undefined,
+  expect: { smokeTestsMin?: number; smokeTestsMax?: number; fullTestsMin?: number; fullTestsMax?: number; fullRunExceedsSmoke?: boolean; docker?: boolean } | undefined,
   smoke: number,
   full: number,
 ): string | undefined;
@@ -17,3 +19,19 @@ export const DEMO_SUT_BASE_PORT: number;
 export function demoSutPort(name: string, names: string[]): number;
 /** The npm check scripts to run: typecheck, then lint and format:check when defined. */
 export function nodeCheckScripts(packageJson: unknown): string[];
+/** The Node.js major of a build option (`node-24` -> 24), or undefined. */
+export function nodeMajorOf(buildOption: string | undefined): number | undefined;
+/** `HARNESS_NODE_<major>`: the directory of that Node.js binary. */
+export function nodeHomeVar(major: number): string;
+/** How the harness runs the package manager of a generated package.json. */
+export function harnessPackageManager(packageJson: unknown): {
+  name: 'npm' | 'pnpm' | 'yarn';
+  corepack: boolean;
+  install: string[];
+  /** A file created empty before the install when missing, so the project is its own root (Yarn: yarn.lock). */
+  projectRootFile?: string;
+  run: (script: string, extra?: string[]) => string[];
+  exec: (args: string[]) => string[];
+};
+/** The browsers the harness downloads with `playwright install` (firefox, webkit). */
+export function harnessBrowserDownloads(choices: Record<string, string[]> | undefined): string[];

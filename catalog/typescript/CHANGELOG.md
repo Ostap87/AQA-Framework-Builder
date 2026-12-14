@@ -12,6 +12,134 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.9 - 2026-12-14
+
+ORMs: Drizzle ORM (typed queries on a schema per dialect, SQL migrations written by drizzle-kit) for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite, and TypeORM (EntitySchema entities, migration classes) for every SQL database; the URL scheme selects the driver. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database it supports in a container. _(plan 7d3)_
+
+- Drizzle is pinned to 1.0.0-rc.6 (drizzle-orm and drizzle-kit): the stable 0.x line has no drivers for node-mssql and node:sqlite. It has no Oracle dialect: openDrizzle rejects oracle:// URLs and the wizard warns when Oracle is chosen. The users example rethrows the driver error that Drizzle wraps, so the duplicate checks see the database's message.
+- TypeORM 1.1.4 maps the entities with EntitySchema, not decorators: neither Node.js type stripping nor the Playwright runner runs TypeORM's decorators, and nothing needs reflect-metadata. The migration classes are listed in typeOrmOptions and recorded in typeorm_migrations; better-sqlite3 comes automatically for SQLite, and mysql2 for MariaDB (with Drizzle too).
+
+### Added
+
+- **Drizzle ORM** (`drizzle`), step `db`: 1.0.0-rc.6.
+- **TypeORM** (`typeorm`), step `db`: 1.1.4.
+
+## 2026.12.8 - 2026-12-14
+
+Query builders and migrations: Knex (openKnex and knex migrations) and Kysely (typed queries, the Kysely Migrator) for the chosen SQL databases, whose URL scheme selects the client or dialect; Umzug runs .ts migrations through the sql tag on every SQL database, node-pg-migrate on PostgreSQL. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database in a container. _(plan 7d2)_
+
+- The drivers that Knex and Kysely need come automatically: tedious for SQL Server (and tarn for Kysely), better-sqlite3 13.2.0 for SQLite (neither has a client for node:sqlite; its prebuilt binary needs no install script), mysql2 for MariaDB with Kysely.
+- Kysely has no working Oracle dialect: openKysely rejects oracle:// URLs and the wizard warns when Oracle is chosen. Umzug and node-pg-migrate exclude each other; with either, the users example table comes from the migrations instead of createUsersTable (node-pg-migrate: on PostgreSQL), and the suite checks that applying them again changes nothing.
+
+### Added
+
+- **better-sqlite3** (`better-sqlite3`), step `db`: 13.2.0 (hidden companion option).
+- **Knex** (`knex`), step `db`: 3.3.0.
+- **Kysely** (`kysely`), step `db`: 0.29.9.
+- **mysql2 for MariaDB** (`mariadb-mysql2`), step `db`: 3.26.6 (hidden companion option).
+- **node-pg-migrate** (`node-pg-migrate`), step `db`: 9.0.1.
+- **tarn** (`tarn`), step `db`: 3.1.2 (hidden companion option).
+- **tedious** (`tedious`), step `db`: 20.4.4 (hidden companion option).
+- **Umzug (migrations)** (`umzug`), step `db`: 3.8.3.
+
+## 2026.12.7 - 2026-12-14
+
+Databases as in Java, in a new db step: SQL through openDatabase(DB_URL), whose URL scheme selects the driver (PostgreSQL pg, MySQL mysql2, MariaDB, SQL Server mssql, Oracle node-oracledb in Thin mode, SQLite with the built-in node:sqlite), and the sql tag that turns every value into a bind parameter; MongoDB with the official driver; Redis behind one KeyValueStore with ioredis or node-redis; Testcontainers starts each chosen database in a container in the @docker tests. _(plan 7d)_
+
+- The settings DB_URL, MONGODB_URI and REDIS_URL come with the chosen clients; with SQLite, DB_URL defaults to sqlite::memory:, so the example suite runs in every test run without Docker. The error for an unknown URL scheme masks the password.
+- The container images are postgres:17-alpine, mysql:8.4, mariadb:11.4, SQL Server 2022, gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and redis:7-alpine; the SQL Server and Oracle images are about 1 GB each. SQLite on Node.js 22 needs 22.13 or later and prints an ExperimentalWarning for node:sqlite.
+- The wizard steps after protocols move one place down (assertions is now step 9).
+
+### Added
+
+- Wizard step `db`.
+- **Redis (ioredis)** (`ioredis`), step `db`: 6.1.1.
+- **MariaDB (MariaDB Connector/Node.js)** (`mariadb`), step `db`: 3.5.5.
+- **MongoDB (Node.js driver)** (`mongodb`), step `db`: 7.10.0.
+- **SQL Server (node-mssql)** (`mssql`), step `db`: 12.8.4.
+- **MySQL (mysql2)** (`mysql`), step `db`: 3.26.6.
+- **Redis (node-redis)** (`node-redis`), step `db`: 6.4.0.
+- **Oracle Database (node-oracledb)** (`oracle`), step `db`: 26.1.0.
+- **PostgreSQL (node-postgres)** (`postgresql`), step `db`: 8.23.1.
+- **SQLite (node:sqlite)** (`sqlite`), step `db`: n/a.
+- **Testcontainers** (`testcontainers`), step `db`: 12.2.2.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers Oracle Database Free module** (`testcontainers-oracle`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 12.2.2 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 12.2.2 (hidden companion option).
+
+## 2026.12.6 - 2026-12-14
+
+Message brokers as in Java: Kafka (the Confluent client @confluentinc/kafka-javascript) and RabbitMQ (amqplib) in a new group of the protocols step; smoke tests check the message mapping without a broker, and the @docker tests start a real broker with Testcontainers through the new script test:docker. _(plan 7c3)_
+
+- test and test:smoke leave the @docker tests out, and they skip themselves when Docker is not running; the CI does not run them. With them, ESLint allows the conditional test.skip of Playwright.
+- The install script of the Kafka client (it fetches the prebuilt librdkafka) is allowed for npm, pnpm and Yarn; those of the Testcontainers dependencies never run. Testcontainers 12 asks for Node.js 22.22 or newer.
+
+### Added
+
+- **Apache Kafka (Confluent client)** (`kafka`), step `protocols`: 1.11.1.
+- **RabbitMQ (amqplib)** (`rabbitmq`), step `protocols`: 2.4.4.
+
+## 2026.12.5 - 2026-12-14
+
+Protocols as in Java, without Docker: GraphQL (graphql-request), gRPC (grpc-js), Protobuf (protobufjs), Avro (avsc), WebSocket (ws and Playwright's routeWebSocket in the browser), SOAP (node-soap), FHIR (fhir-kit-client) and HLS/DASH manifests (m3u8-parser, mpd-parser), in a new step protocols; each example test runs against an in-process server or a local file, so no network is needed. _(plan 7c2)_
+
+- Multi-module projects get the modules framework-protocols (src/protocols) and protocols-tests; the browser WebSocket mock goes to the UI module and needs Playwright for the web.
+- The install script of protobufjs that @grpc/proto-loader pulls in never runs (npm allowScripts, pnpm allowBuilds). Kafka and RabbitMQ follow with Testcontainers in plan 7c3.
+
+### Added
+
+- Wizard step `protocols`.
+- **Avro (avsc)** (`avsc`), step `protocols`: 5.7.9.
+- **FHIR (fhir-kit-client)** (`fhir-kit-client`), step `protocols`: 2.0.3.
+- **GraphQL (graphql-request)** (`graphql-request`), step `protocols`: 7.4.0.
+- **gRPC (grpc-js)** (`grpc-js`), step `protocols`: 1.14.7.
+- **WebSocket in the browser (Playwright)** (`playwright-websocket`), step `protocols`: n/a.
+- **Protobuf (protobufjs)** (`protobufjs`), step `protocols`: 8.8.1.
+- **SOAP (soap)** (`soap`), step `protocols`: 1.14.2.
+- **Streaming manifests (m3u8-parser, mpd-parser)** (`streaming-manifests`), step `protocols`: 7.2.1.
+- **WebSocket (ws)** (`ws`), step `protocols`: 8.23.2.
+
+## 2026.12.4 - 2026-12-14
+
+API clients as in Java: fetch (built into Node.js), SuperTest, PactumJS, Pact consumer contracts and a typed OpenAPI client (openapi-typescript and openapi-fetch) with the api:types scripts, each with an example test against the demo API. _(plan 7c)_
+
+- Runtime clients that the framework code imports (SuperTest, PactumJS, openapi-fetch) are dependencies; Pact and openapi-typescript are devDependencies.
+- openapi-typescript 7 declares a TypeScript 5 peer: npm overrides and pnpm settings let it use the project TypeScript 6; Yarn only warns (YN0060). The install script of @scarf/scarf (a Pact dependency) never runs.
+
+### Added
+
+- **fetch (Node.js)** (`fetch`), step `api`: n/a.
+- **OpenAPI types (openapi-typescript, openapi-fetch)** (`openapi`), step `api`: 7.13.0.
+- **Pact JS** (`pact`), step `api`: 17.1.4.
+- **PactumJS** (`pactum`), step `api`: 3.9.1.
+- **Supertest** (`supertest`), step `api`: 7.3.2.
+
+## 2026.12.3 - 2026-12-14
+
+Multi-module projects: the framework and the tests as workspace packages (npm and Yarn workspaces, pnpm-workspace.yaml), modules framework-core, framework-ui, framework-api and ui-tests, api-tests, e2e-tests as in Java, module renames, and an end-to-end example that creates a user through the API and logs in with the browser. _(plan 7b2)_
+
+- The structure stays single-module by default; choose Multi-module on the Project step.
+
+## 2026.12.2 - 2026-12-14
+
+Package managers, Node.js 26 and browsers: pnpm or Yarn instead of npm (through Corepack), Node.js 26 LTS, the Browsers step (Chromium, Microsoft Edge, Firefox, WebKit as Playwright projects) and package-manager-neutral option texts. _(plan 7b)_
+
+### Added
+
+- Wizard step `browsers`.
+- Wizard step `buildtool`.
+- **Chromium / Chrome** (`chrome`), step `browsers`: n/a.
+- **Microsoft Edge** (`edge`), step `browsers`: n/a.
+- **Firefox (Playwright)** (`firefox`), step `browsers`: n/a.
+- **Node.js 26 LTS** (`node-26`), step `build`: 26.
+- **pnpm** (`pnpm`), step `buildtool`: 12.29.0.
+- **WebKit (Playwright)** (`webkit`), step `browsers`: n/a.
+- **Yarn** (`yarn`), step `buildtool`: 4.19.0.
+
 ## 2026.12.1 - 2026-12-12
 
 First TypeScript catalog: Node.js 22/24, Playwright Test with web and API tests, schema validation, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials. _(plan 7a)_

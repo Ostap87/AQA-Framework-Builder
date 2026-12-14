@@ -1,0 +1,36 @@
+id: testcontainers-oracle
+step: db
+name: Testcontainers Oracle Database Free module
+summary:
+  en: >-
+    The Testcontainers module for Oracle Database Free, added automatically when Testcontainers and Oracle Database Free are both selected. Its
+    OracleDbContainer starts a throwaway gvenzl/oracle-free:23-slim-faststart container for the @docker tests.
+  uk: >-
+    Модуль Testcontainers для Oracle Database Free — додається автоматично, коли обрано Testcontainers і Oracle Database Free. Його
+    OracleDbContainer запускає одноразовий контейнер gvenzl/oracle-free:23-slim-faststart для тестів @docker.
+details:
+  en: >-
+    Added automatically, not selectable. Its version always matches Testcontainers (12.2.2). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія завжди збігається з Testcontainers (12.2.2). Ліцензія
+    MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 12.2.2
+    artifacts: []
+    packages:
+      - name: "@testcontainers/oraclefree"
+        version: 12.2.2
+        dev: true
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@testcontainers/oraclefree
+  - https://node.testcontainers.org/modules/oraclefree/
+docsUrl: https://node.testcontainers.org/modules/oraclefree/

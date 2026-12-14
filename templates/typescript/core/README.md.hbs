@@ -14,61 +14,154 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 
 - **Node.js {{runtimeVersion}}** or newer (check with `node -v`; `.nvmrc` holds the major for nvm, fnm or the CI). npm
   comes with Node.js.
+{{#if pm.spec}}
+- **{{pm.title}} {{pm.version}}**, run through Corepack. Once per machine: `npm install --global corepack@latest`, then
+  `corepack enable`. Corepack then runs the version pinned in the `packageManager` field of `package.json` (`{{pm.spec}}`).
+{{/if}}
+{{#if browsers.projects}}
+- **The browsers of the web tests: {{browsers.title}}.** Each is a Playwright project, so the web tests run once in every
+  browser (`{{@root.pm.exec}} playwright test --project=<name>` runs one); the API and configuration tests run once, in the
+  `no-browser` project.
+{{#if browsers.download}}
+  - Playwright's own builds: `{{@root.pm.exec}} playwright install {{browsers.download}}` (once per machine).
+{{/if}}
+{{#if browsers.edge}}
+  - Microsoft Edge installed on the machine: Windows has it; on macOS or Linux run `sudo {{@root.pm.exec}} playwright install msedge` once.
+{{/if}}
+{{#if browsers.channelEnv}}
+  - `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome` runs the `chromium` project in an installed Edge or Chrome instead.
+{{/if}}
+{{else}}
 - **A Chromium-based browser** for the web tests, one of:
-  - Playwright's own Chromium: `npx playwright install chromium` (once per machine, about 150 MB);
+  - Playwright's own Chromium: `{{@root.pm.exec}} playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
-- Internet access for `npm install` (the packages are cached afterwards).
+{{/if}}
+- Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
+{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+- **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
+  Testcontainers supports. Without it those tests skip themselves.
+{{/if}}
+
+### Installing Node.js
+
+If `node -v` fails or prints a major below {{runtimeVersion}}, install Node.js one of these ways:
+
+- **A version manager** (recommended: it reads `.nvmrc`, so each project gets its own Node.js):
+  - [fnm](https://github.com/Schniz/fnm): `winget install Schniz.fnm` (Windows) or `brew install fnm` (macOS), then
+    `fnm install` and `fnm use` in this folder;
+  - [nvm](https://github.com/nvm-sh/nvm) (macOS, Linux): `nvm install` and `nvm use` in this folder;
+    [nvm-windows](https://github.com/coreybutler/nvm-windows) takes the version instead: `nvm install {{runtimeVersion}}`, then
+    `nvm use {{runtimeVersion}}`;
+  - [Volta](https://volta.sh): `volta install node@{{runtimeVersion}}`.
+- **The installer** of Node.js {{runtimeVersion}} from [nodejs.org](https://nodejs.org/en/download) (npm is included).
+
+Open a new terminal afterwards and check `node -v` again.
 
 ## Quick start
 
 macOS, Linux, Git Bash:
 
 ```bash
-npm install
-npx playwright install chromium   # or: export PW_CHANNEL=msedge
-npm run test:smoke
+{{@root.pm.install}}
+{{#if browsers.projects}}
+{{#if browsers.download}}
+{{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
+{{else}}
+{{@root.pm.exec}} playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
+{{@root.pm.run}} test:smoke
 ```
 
 Windows PowerShell:
 
 ```powershell
-npm install
-$env:PW_CHANNEL = 'msedge'          # or: npx playwright install chromium
-npm run test:smoke
+{{@root.pm.install}}
+{{#if browsers.projects}}
+{{#if browsers.download}}
+{{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
+{{else}}
+$env:PW_CHANNEL = 'msedge'          # or: {{@root.pm.exec}} playwright install chromium
+{{/if}}
+{{@root.pm.run}} test:smoke
 ```
 
 {{#if project.includeExamples}}
 The smoke tests need no external system: Playwright starts the offline demo application (`demo-sut/server.mjs`, Node.js
-only, port 4310) before the tests, and the web and API examples run against it. `npm test` runs every test, not only
+only, port 4310) before the tests, and the web and API examples run against it. `{{@root.pm.test}}` runs every test, not only
 the `@smoke` ones.
 {{else}}
-The project was generated without example tests: `npm test` and `npm run test:smoke` pass with no tests
-(`--pass-with-no-tests`) until you add your own specs under `tests/` (see "Project structure").
+The project was generated without example tests: `{{@root.pm.test}}` and `{{@root.pm.run}} test:smoke` pass with no tests
+(`--pass-with-no-tests`) until you add your own specs {{#if layout.multi}}to the test modules{{else}}under `tests/`{{/if}} (see "Project structure").
 {{/if}}
 
-`npm install` creates `package-lock.json`: commit it. The versions in `package.json` are exact, and the lockfile pins
-the versions of their dependencies too, so every machine and the CI install the same tree (`npm ci` uses it).
+`{{@root.pm.install}}` creates `{{@root.pm.lockFile}}`: commit it. The versions in `package.json` are exact, and the lockfile pins
+the versions of their dependencies too, so every machine and the CI install the same tree (`{{@root.pm.ci}}` uses it).
 
-To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell). When
+`{{@root.pm.lockFile}}` is missing, the script first writes it (`{{@root.pm.lockOnly}}`, nothing is installed), so the first
+commit already pins the dependency tree.
 
 ## npm scripts
 
 | Script | Command |
 | --- | --- |
 {{#each scripts}}
-| `npm run {{name}}` | `{{command}}` |
+| `{{@root.pm.run}} {{name}}` | `{{command}}` |
 {{/each}}
 
-Run one file or one test: `npx playwright test tests/{{#if has.playwrightWeb}}web/login.spec.ts{{else}}api/users.spec.ts{{/if}}`, `npx playwright test -g "<title>"`.
-Debug: `npx playwright test --headed`, `npx playwright test --ui`, `npx playwright test --debug`.
+{{#each taggedRuns}}
+Tests tagged `@{{this}}` run only through `{{@root.pm.run}} test:{{this}}`, in one worker; `test` and `test:smoke` leave them out{{#if (eq this "docker")}}. They start
+their servers in Docker containers with Testcontainers, one at a time (the first run pulls the images), skip themselves
+when Docker is not running, and the CI does not run them{{/if}}.
+{{/each}}
+{{#if taggedRuns.length}}
+
+{{/if}}
+Run one file or one test: `{{@root.pm.exec}} playwright test {{#if has.playwrightWeb}}{{pathOf "tests/web/login.spec.ts"}}{{else}}{{pathOf "tests/api/users.spec.ts"}}{{/if}}`, `{{@root.pm.exec}} playwright test -g "<title>"`.
+Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwright test --ui`, `{{@root.pm.exec}} playwright test --debug`.
 
 ## Project structure
 
+{{#if layout.multi}}
 ```text
 {{project.artifactId}}/
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
-├── tsconfig.json          strict TypeScript, checked with npm run typecheck
+├── tsconfig.json          strict TypeScript over every module, checked with {{@root.pm.run}} typecheck
+├── package.json           the workspaces, the dependencies of every module (exact versions) and npm scripts
+{{#if (eq pm.name "pnpm")}}
+├── pnpm-workspace.yaml    the workspaces, as pnpm reads them{{#if pnpmSettings}}, and pnpm settings ({{pnpmSettings}}){{/if}}
+{{/if}}
+{{#if project.includeExamples}}
+├── demo-sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+{{#each layout.workspaces}}
+{{#if @last}}└──{{else}}├──{{/if}} {{dir}}/
+{{/each}}
+```
+
+Every module is a workspace package with its own `package.json`:
+
+| Module | Package | Contents | Depends on |
+| --- | --- | --- | --- |
+{{#each layout.workspaces}}
+| `{{dir}}/` | `{{packageName}}` | {{#if (eq kind "core")}}configuration (`src/config/`){{#if @root.has.playwrightRequest}}, fixtures{{/if}} and shared code; `tests/`: checks of the framework itself{{/if}}{{#if (eq kind "ui")}}page objects (`src/pages/`){{/if}}{{#if (eq kind "api")}}API clients (`src/api/`){{/if}}{{#if (eq kind "tests-ui")}}web specs{{/if}}{{#if (eq kind "tests-api")}}API specs{{/if}}{{#if (eq kind "tests-e2e")}}end-to-end specs: the API and the browser in one test{{/if}}{{#if (eq kind "protocols")}}protocol clients (`src/protocols/`){{/if}}{{#if (eq kind "tests-protocols")}}protocol specs{{/if}}{{#if (eq kind "db")}}database clients (`src/db/`){{/if}}{{#if (eq kind "tests-db")}}database specs{{/if}} | {{#each dependencies}}{{#unless @first}}, {{/unless}}`{{this}}`{{else}}-{{/each}} |
+{{/each}}
+
+A framework module exports its `src/` folder, so a module imports another one by package name and the path under
+`src/` (`import { env } from '{{layout.workspaces.[0].packageName}}/config/env.ts';`), and only the modules listed in its
+`package.json`. Every npm package is in the root `package.json`: one `{{@root.pm.install}}` at the root installs
+everything and links the modules. Playwright and TypeScript run from the root and see every module.
+{{else}}
+```text
+{{project.artifactId}}/
+├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
+├── tsconfig.json          strict TypeScript, checked with {{@root.pm.run}} typecheck
 ├── package.json           dependencies (exact versions) and npm scripts
+{{#if pnpmSettings}}
+├── pnpm-workspace.yaml    pnpm settings ({{pnpmSettings}})
+{{/if}}
 {{#if project.includeExamples}}
 ├── demo-sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
@@ -83,62 +176,91 @@ Debug: `npx playwright test --headed`, `npx playwright test --ui`, `npx playwrig
 {{/if}}
 └── tests/                 specs (*.spec.ts){{#if project.includeExamples}}: web/, api/, config.spec.ts{{/if}}
 ```
+{{/if}}
 
-{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
-- `src/api/axios/`: the Axios client{{#if project.includeExamples}}, with `tests/api/users-axios.spec.ts`{{/if}}
+- `{{pathOf "src/api/axios/"}}`: the Axios client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-axios.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.fetch}}
+- `{{pathOf "src/api/fetch/"}}`: the fetch client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-fetch.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.supertest}}
+- `{{pathOf "src/api/supertest/"}}`: the SuperTest agent{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-supertest.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.pactum}}
+- `{{pathOf "src/api/pactum/"}}`: the PactumJS settings{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-pactum.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.pact}}
+- `{{pathOf "src/api/pact/"}}`: the Pact consumer setup{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-pact.spec.ts"}}`{{/if}}; contracts go to `pacts/`
+{{/if}}
+{{#if has.openapi}}
+- `{{pathOf "src/api/openapi/"}}`: the OpenAPI description, the types generated from it and the typed client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-openapi.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if (or has.zod has.ajv)}}
-- `src/schemas/`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
+- `{{pathOf "src/schemas/"}}`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
 {{/if}}
 {{#if has.faker}}
-- `src/data/`: the test data factory
+- `{{pathOf "src/data/"}}`: the test data factory
 {{/if}}
 {{#if has.pino}}
-- `src/logging/`: the logger
+- `{{pathOf "src/logging/"}}`: the logger
+{{/if}}
+{{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
+- `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
+{{/if}}
+{{#if has.db}}
+- `{{pathOf "src/db/"}}`: the database clients{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/db/"}}`{{/if}}
+{{/if}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+- `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- `{{pathOf "src/pages/websocket/"}}`: the WebSocket mock of the browser tests{{#if project.includeExamples}}, with `{{pathOf "tests/web/websocket-route.spec.ts"}}`{{/if}}
 {{/if}}
 
 {{/if}}
-Put page objects in `src/pages`, API clients in `src/api` and specs in `tests/`. Mark the fast, essential checks with
-`{ tag: '@smoke' }`; `npm run test:smoke` runs only those.
+Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
+`{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
 
 ## Environments and configuration
 
 `ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
 
 ```bash
-ENV={{defaultEnv}} npm run test:smoke
+ENV={{defaultEnv}} {{@root.pm.run}} test:smoke
 ```
 
 ```powershell
-$env:ENV = '{{defaultEnv}}'; npm run test:smoke
+$env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke
 ```
 
-`src/config/env.ts` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
+`{{pathOf "src/config/env.ts"}}` resolves every setting once and exports it typed (`env`); tests and `playwright.config.ts` read
 settings from there, never from `process.env`. A value is looked up in this order; the first non-blank value wins:
 
 1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
 {{#if has.dotenv}}
 2. The git-ignored `.env.<env>` file at the project root, loaded with dotenv. One file per environment is generated
    ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
-3. The default in `src/config/env.ts` (`https://<env>.example.com`).
+3. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{else}}
-2. The default in `src/config/env.ts` (`https://<env>.example.com`).
+2. The default in `{{pathOf "src/config/env.ts"}}` (`https://<env>.example.com`).
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
 `DEMO_SUT` (`true` by default: the examples use the demo application instead of the two URLs; set `false` once the page
-objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`.
+objects and clients point at your product), `DEMO_SUT_PORT`{{/if}}, `APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}},
+`DB_URL` (the SQL database{{#if has.sqlite}}; `sqlite::memory:` by default{{/if}}){{/if}}{{#if has.mongodb}}, `MONGODB_URI`{{/if}}{{#if (or has.ioredis has.nodeRedis)}}, `REDIS_URL`{{/if}}.
 
 ## Reports
 
-Every run writes the Playwright HTML report to `playwright-report/` (open it with `npx playwright show-report`) and a
-trace and screenshot of every failed test to `test-results/` (open a trace with `npx playwright show-trace <zip>`).
+Every run writes the Playwright HTML report to `playwright-report/` (open it with `{{@root.pm.exec}} playwright show-report`) and a
+trace and screenshot of every failed test to `test-results/` (open a trace with `{{@root.pm.exec}} playwright show-trace <zip>`).
 {{#if has.allurePlaywright}}
 
-Allure: the `allure-playwright` reporter writes `allure-results/`; `npm run report:allure` builds the report into
+Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.run}} report:allure` builds the report into
 `allure-report/` with the Allure CLI (downloaded by npx on first use).
 {{/if}}
 {{#if has.monocartReporter}}
@@ -146,30 +268,205 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `npm run repo
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino has.protocols has.db)}}
 ## Framework modules
 
 {{#if has.axios}}
-- **Axios** (`src/api/axios/axiosClient.ts`): `createApiClient()` returns an Axios instance whose base URL is the API base
+- **Axios** (`{{pathOf "src/api/axios/axiosClient.ts"}}`): `createApiClient()` returns an Axios instance whose base URL is the API base
   URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
-  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `tests/api/users-axios.spec.ts`.{{/if}}
+  Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-axios.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.fetch}}
+- **fetch** (`{{pathOf "src/api/fetch/fetchClient.ts"}}`): `apiFetch<T>(path, init)` sends a request with Node's built-in fetch (no
+  package) to the API base URL and returns `{ status, headers, data }` with the parsed JSON body; every status is returned,
+  and a request times out after 10 seconds.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-fetch.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.supertest}}
+- **SuperTest** (`{{pathOf "src/api/supertest/supertestClient.ts"}}`): `apiAgent()` returns a SuperTest agent for the API base URL;
+  chain the request and its expectations (`apiAgent().get('/users/1').expect(200)`).{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-supertest.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.pactum}}
+- **PactumJS** (`{{pathOf "src/api/pactum/pactumClient.ts"}}`): `usePactum()` sets the API base URL and a 10-second timeout and
+  returns pactum; a test describes the request and its expectations in one chain (`spec().get('/users/1').expectStatus(200)`).{{#if project.includeExamples}}
+  Example: `{{pathOf "tests/api/users-pactum.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.pact}}
+- **Pact** (`{{pathOf "src/api/pact/contract.ts"}}`): `consumerPact(provider)` creates a consumer contract of this framework. A
+  contract test declares the requests it makes and the responses it relies on, runs against Pact's mock server, and
+  writes `pacts/<consumer>-<provider>.json` (git-ignored); the provider team verifies that file, usually after a pact
+  broker shares it. The tests need no running API.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-pact.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.openapi}}
+- **OpenAPI** (`{{pathOf "src/api/openapi/"}}`): `users.yaml` describes the API; `{{@root.pm.run}} api:types` generates
+  `schema.d.ts` from it with openapi-typescript (do not edit that file, it is excluded from lint and formatting), and
+  `{{@root.pm.run}} api:types:check` fails when it is out of date. `usersApi()` (`usersApi.ts`) is an openapi-fetch client typed by
+  it: paths, parameters, bodies and responses are checked by the compiler, and a 4xx/5xx fills `error` instead of `data`.
+  Replace `users.yaml` with your API's description and run `{{@root.pm.run}} api:types`.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-openapi.spec.ts"}}`.{{/if}}
 {{/if}}
 {{#if has.zod}}
-- **Zod** (`src/schemas/user.ts`): one schema per response, the TypeScript type derived from it, and
+- **Zod** (`{{pathOf "src/schemas/user.ts"}}`): one schema per response, the TypeScript type derived from it, and
   `parseWith(schema, body)`, which returns the body typed or fails the test with every field that does not match.
 {{/if}}
 {{#if has.ajv}}
-- **Ajv** (`src/schemas/jsonSchema.ts`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
-  Schema file of `src/schemas/` and fails the test with Ajv's list of errors. Put schema files from the API team there.
+- **Ajv** (`{{pathOf "src/schemas/jsonSchema.ts"}}`): `expectJsonSchema('user.schema.json', body)` validates a body against a JSON
+  Schema file of `{{pathOf "src/schemas/"}}` and fails the test with Ajv's list of errors. Put schema files from the API team there.
 {{/if}}
 {{#if has.faker}}
-- **Faker** (`src/data/users.ts`): `newUser()` creates a user with realistic random data; every id starts with the run
+- **Faker** (`{{pathOf "src/data/users.ts"}}`): `newUser()` creates a user with realistic random data; every id starts with the run
   id (`RUN_ID`, created once per run), so parallel tests and repeated runs never share data.
 {{/if}}
 {{#if has.pino}}
-- **pino** (`src/logging/logger.ts`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
+- **pino** (`{{pathOf "src/logging/logger.ts"}}`): JSON logs to the console and to `test-results/logs/<process id>.log`; `LOG_LEVEL`
   sets the level (default `info`, `debug` adds every API call). Page objects and API clients log through
-  `componentLogger`; the `log` fixture of `src/fixtures.ts` is a child logger per test that also logs its start and result.
+  `componentLogger`; the `log` fixture of `{{pathOf "src/fixtures.ts"}}` is a child logger per test that also logs its start and result.
+{{/if}}
+{{#if has.graphqlRequest}}
+- **GraphQL** (`{{pathOf "src/protocols/graphql/graphqlClient.ts"}}`): `createGraphqlClient(endpoint)` returns a graphql-request client;
+  `client.request<Data>(query, variables)` resolves with `data`, and a response with `errors` rejects (`graphqlErrors(error)`
+  lists their messages). `users.graphql` is a sample schema.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/graphql.spec.ts"}}`, against
+  `graphqlStub.ts`, an in-process server that executes the schema with graphql-js.{{/if}}
+{{/if}}
+{{#if has.grpcJs}}
+- **gRPC** (`{{pathOf "src/protocols/grpc/"}}`): `loadProto(file)` loads a .proto at run time (no generation step),
+  `grpcService(proto, name)` finds a service in it and `unaryCall(method, request)` calls a unary method as a promise with
+  a 10-second deadline{{#if has.pino}}; `logCalls` logs every call{{/if}}. `usersGrpc.ts` is a typed client of the sample `users.proto`; its
+  message interfaces are written by hand (generate them with `proto-loader-gen-types` for large contracts).{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/grpc.spec.ts"}}`, against the in-process server `usersGrpcStub.ts`.{{/if}}
+{{/if}}
+{{#if has.protobufjs}}
+- **Protobuf** (`{{pathOf "src/protocols/protobuf/protobufCodec.ts"}}`): `loadMessageType('events.proto', 'events.v1.UserEvent')` loads a
+  message type at run time (a relative path is resolved against that folder), `verifyMessage` checks the field types,
+  `encodeMessage` and `decodeMessage` convert between plain objects and bytes (enum names and 64-bit integers as
+  strings).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/protobuf.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.avsc}}
+- **Avro** (`{{pathOf "src/protocols/avro/avroCodec.ts"}}`): `loadAvroType('user-event.avsc')` loads a schema (a relative path is
+  resolved against that folder), `avroErrors(type, value)` lists every invalid field, `encodeAvro` and `decodeAvro`
+  convert plain Avro binary (without the 5-byte header of a schema registry).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/avro.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.ws}}
+- **WebSocket** (`{{pathOf "src/protocols/websocket/wsClient.ts"}}`): `WsConnection.open(url)` opens a ws connection whose received
+  messages queue up, so none is lost before the test reads it; `nextMessage(timeoutMs)` returns the next one or fails
+  after the timeout. `MessageQueue` keeps the order for any client: push every message from its message event.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/websocket.spec.ts"}}`, against the in-process echo server `wsEchoServer.ts`.{{/if}}
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- **WebSocket in the browser** (`{{pathOf "src/pages/websocket/routeWebSocket.ts"}}`): `mockWebSocket(page, url, { onConnect, reply })`
+  answers the WebSockets a page opens through Playwright's `page.routeWebSocket`, without a server; call it before the page
+  connects.{{#if project.includeExamples}} Example: `{{pathOf "tests/web/websocket-route.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.soap}}
+- **SOAP** (`{{pathOf "src/protocols/soap/soapClient.ts"}}`): `createSoapClient(wsdl, endpoint)` builds a node-soap client from a WSDL
+  (a URL or a file), `soapCall(client, 'GetUser', args)` calls an operation and resolves with the response object, and
+  `soapFault(error)` reads the SOAP Fault of a rejected call. `users.wsdl` is a sample.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/protocols/soap.spec.ts"}}`, against the in-process service `soapStub.ts`.{{/if}}
+{{/if}}
+{{#if has.fhirKitClient}}
+- **FHIR** (`{{pathOf "src/protocols/fhir/fhirClient.ts"}}`): `createFhirClient(baseUrl)`, `readResource<Patient>(client, 'Patient', id)`
+  and `searchResources<Patient>(client, 'Patient', params)` (resolves with the searchset Bundle), typed with the FHIR R4
+  types of @types/fhir; a 4xx/5xx rejects with an error whose `response` holds the status and the body (usually an
+  OperationOutcome).{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/fhir.spec.ts"}}`, against
+  the in-process server `fhirStub.ts`.{{/if}}
+{{/if}}
+{{#if has.streamingManifests}}
+- **Streaming manifests** (`{{pathOf "src/protocols/streaming/manifests.ts"}}`): `parseHls(text)` parses an HLS playlist and returns
+  the warnings of the parser, `parseDash(mpd, manifestUri)` parses a DASH MPD into the same shape with resolved segment
+  URIs; `mpd-parser.d.ts` declares the types mpd-parser does not ship.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/streaming.spec.ts"}}`,
+  with the manifests in `{{pathOf "tests/protocols/fixtures/streaming/"}}`.{{/if}}
+{{/if}}
+{{#if has.kafka}}
+- **Kafka** (`{{pathOf "src/protocols/kafka/kafkaClient.ts"}}`): `kafkaClient(brokers)` creates a client of the Confluent library
+  (librdkafka), `createTopic`, `produce(kafka, topic, events)` and `consumeEvents(kafka, topic, count)`, which reads a topic
+  from the beginning with a new consumer group and fails after the timeout. An event is a JSON `value` with an optional
+  `key` and text `headers`; `toKafkaMessage` and `fromKafkaMessage` convert it.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/kafka.spec.ts"}}`:
+  the mapping in smoke, and a broker (`confluentinc/cp-kafka`) in a container in the `@docker` tests.{{/if}}
+{{/if}}
+{{#if has.rabbitmq}}
+- **RabbitMQ** (`{{pathOf "src/protocols/rabbitmq/rabbitClient.ts"}}`): `RabbitConnection.open(url)` connects with amqplib,
+  `declareQueue` declares a durable queue (RabbitMQ 4 refuses transient ones that are not exclusive), `publish(queue, event)`
+  sends a JSON body with text headers and `nextEvents(queue, count)` acknowledges the next messages or fails after the
+  timeout.{{#if project.includeExamples}} Example: `{{pathOf "tests/protocols/rabbitmq.spec.ts"}}`: the mapping in smoke, and a broker
+  (`rabbitmq:4.4.1-management-alpine`) in a container in the `@docker` tests.{{/if}}
+{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
+- **SQL** (`{{pathOf "src/db/database.ts"}}`): `openDatabase(env.dbUrl)` opens a connection whose driver the URL scheme selects
+  ({{#if has.postgresql}}`postgresql://` node-postgres, {{/if}}{{#if has.mysql}}`mysql://` mysql2, {{/if}}{{#if has.mariadb}}`mariadb://` MariaDB Connector, {{/if}}{{#if has.mssql}}`mssql://` node-mssql, {{/if}}{{#if has.oracle}}`oracle://` node-oracledb in Thin mode, {{/if}}{{#if has.sqlite}}`sqlite:` the
+  built-in `node:sqlite`, {{/if}}one file each in `{{pathOf "src/db/"}}`); a URL of another scheme is rejected with the password masked. Write
+  statements with the `sql` tag (`sql.ts`): every `${value}` becomes a bind parameter, never text in the SQL.
+  `query<T>(statement)` returns the rows and `close()` ends the connection.{{#if project.includeExamples}} Example: `users.ts`
+  ({{#if has.umzug}}insert, find; the table comes from the migrations{{else}}create the table, insert, find{{/if}}) and the specs in `{{pathOf "tests/db/"}}`; `usersSuite.ts` runs the same checks on every
+  database{{#if has.sqlite}} (SQLite in memory with `{{@root.pm.run}} test`){{/if}}{{#if has.testcontainers}} (in a container with `{{@root.pm.run}} test:docker`; `sqlContainers.ts` starts each one){{/if}}.{{/if}}
+{{/if}}
+{{#if has.umzug}}
+- **Umzug** (`{{pathOf "src/db/migrate.ts"}}`): `migrate(database)` applies the `.ts` migrations of `{{pathOf "src/db/migrations/"}}` once
+  each, in the order of their names, through the `sql` tag; `umzug_migrations` keeps the applied names. It does not lock: run it
+  once before the tests, not in every worker. The folder's README shows how to write a migration.
+{{/if}}
+{{#if has.nodePgMigrate}}
+- **node-pg-migrate** (`{{pathOf "src/db/pgMigrate.ts"}}`): `migratePostgres(url)` applies the migrations of
+  `{{pathOf "src/db/pg-migrations/"}}` to PostgreSQL under an advisory lock; `pgmigrations` keeps the applied names.
+  The CLI runs the same files with `DATABASE_URL`; the pattern keeps the folder's README out:
+  `{{@root.pm.exec}} node-pg-migrate up -m {{pathOf "src/db/pg-migrations"}} --ignore-pattern "\..*|.*\.md"`.{{#if project.includeExamples}}
+  The PostgreSQL users example gets its table from them.{{/if}}
+{{/if}}
+{{#if has.knex}}
+- **Knex** (`{{pathOf "src/db/knex/knex.ts"}}`): `openKnex(env.dbUrl)` returns a Knex query builder whose client the URL scheme
+  selects (`knexConfig`), and `migrateKnex(db)` applies the migrations of `{{pathOf "src/db/knex/migrations/"}}` (`knex_migrations`
+  keeps the applied names).{{#if project.includeExamples}} Example: `{{pathOf "src/db/knex/users.ts"}}` and
+  `{{pathOf "tests/db/knex.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
+  checks on every database in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.kysely}}
+- **Kysely** (`{{pathOf "src/db/kysely/kysely.ts"}}`): `openKysely<Database>(env.dbUrl)` returns a type-safe query builder
+  whose dialect the URL scheme selects (`kyselyDialect`; Kysely has no Oracle dialect), and `migrateKysely(db)` applies the
+  migrations of `{{pathOf "src/db/kysely/migrations/"}}` (`kysely_migration` keeps the applied names).{{#if project.includeExamples}}
+  Example: `{{pathOf "src/db/kysely/users.ts"}}` (the `Database` interface the compiler checks the queries against) and
+  `{{pathOf "tests/db/kysely.spec.ts"}}`: the compiled SQL in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.drizzle}}
+- **Drizzle ORM** (`{{pathOf "src/db/drizzle/drizzle.ts"}}`): `openDrizzle(env.dbUrl)` returns a typed Drizzle database whose
+  dialect the URL scheme selects (`drizzleDialect`; Drizzle has no Oracle dialect), with the tables in
+  `{{pathOf "src/db/drizzle/schema/"}}` (one file per dialect). drizzle-kit writes SQL migrations from them, one config per
+  dialect (`{{@root.pm.exec}} drizzle-kit generate --config {{#if has.postgresql}}{{pathOf "src/db/drizzle/postgresql.config.ts"}}{{else if (or has.mysql has.mariadb)}}{{pathOf "src/db/drizzle/mysql.config.ts"}}{{else if has.mssql}}{{pathOf "src/db/drizzle/mssql.config.ts"}}{{else}}{{pathOf "src/db/drizzle/sqlite.config.ts"}}{{/if}} --name create_orders`),
+  and `migrateDrizzle(connection)` applies those of `{{pathOf "src/db/drizzle/migrations/"}}` (`__drizzle_migrations` keeps the
+  applied ones).{{#if project.includeExamples}} Example: `{{pathOf "src/db/drizzle/users.ts"}}` and
+  `{{pathOf "tests/db/drizzle.spec.ts"}}`: the dialects in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, the
+  users checks on every database{{#if has.oracle}} but Oracle{{/if}} in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.typeorm}}
+- **TypeORM** (`{{pathOf "src/db/typeorm/typeorm.ts"}}`): `openTypeOrm(env.dbUrl)` returns a connected `DataSource` whose
+  driver the URL scheme selects (`typeOrmOptions`); the entities are `EntitySchema` objects, not decorators, so Node.js
+  runs them as they are. `migrateTypeOrm(dataSource)` runs the migration classes listed in `typeOrmOptions`, from
+  `{{pathOf "src/db/typeorm/migrations/"}}` (`typeorm_migrations` keeps the applied ones).{{#if project.includeExamples}} Example:
+  `{{pathOf "src/db/typeorm/users.ts"}}` (the `UserEntity` and its repository queries) and
+  `{{pathOf "tests/db/typeorm.spec.ts"}}`: the settings in smoke{{#if has.sqlite}}, the users checks on SQLite in memory{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, the users
+  checks on every database in a container{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+- **MongoDB** (`{{pathOf "src/db/mongodb.ts"}}`): `openMongo(env.mongodbUri)` returns a connected `MongoClient` of the official
+  driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/db/mongodb.spec.ts"}}`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique index,
+  a find, a rejected duplicate) in the `@docker` tests{{/if}}.{{/if}}
+{{/if}}
+{{#if (or has.ioredis has.nodeRedis)}}
+- **Redis** (`{{pathOf "src/db/keyValueStore.ts"}}`): a `KeyValueStore` with JSON values and an optional time to live
+  (`set`, `get`, `ttl`, `delete`, `close`), opened with {{#if has.ioredis}}`openIoredis(env.redisUrl)` (ioredis){{/if}}{{#if (eq has.ioredis has.nodeRedis)}} or {{/if}}{{#if has.nodeRedis}}`openNodeRedis(env.redisUrl)`
+  (node-redis){{/if}}; tests use the interface, so the client can change in one file.{{#if project.includeExamples}} Example:
+  `{{pathOf "tests/db/keyValueStore.spec.ts"}}` (the encoding){{#if has.testcontainers}}, and `redis:7-alpine` in a container in the `@docker`
+  tests (`keyValueSuite.ts`){{/if}}.{{/if}}
+{{/if}}
+{{#if has.testcontainers}}
+- **Testcontainers** (`{{pathOf "src/docker/dockerRuntime.ts"}}`): each `@docker` suite starts a throwaway container of its
+  database in `beforeAll` and removes it in `afterAll`; `{{@root.pm.run}} test:docker` runs them one at a time, the other
+  scripts leave them out, and without Docker they skip themselves. The first run pulls the images{{#if (or has.mssql has.oracle)}}
+  (SQL Server and Oracle about 1 GB each){{/if}}.
+{{/if}}
+{{#if project.includeExamples}}
+{{#if (or has.graphqlRequest has.soap has.fhirKitClient)}}
+- The HTTP stubs of the examples share `{{pathOf "src/protocols/httpStub.ts"}}`: an in-process server on a free port of
+  127.0.0.1, so the protocol specs need no network and run in parallel.
+{{/if}}
 {{/if}}
 
 {{/if}}
@@ -178,11 +475,11 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 
 {{#if has.eslint}}
 - **ESLint** (`eslint.config.mjs`): the recommended rules of ESLint and typescript-eslint for every file, plus the
-  Playwright rules for `tests/` (for example a missing `await` before an assertion, or a forgotten `test.only`).
-  `npm run lint` checks the project; `npx eslint --fix .` fixes what it can.
+  Playwright rules for {{#if layout.multi}}the specs{{else}}`{{pathOf "tests/"}}`{{/if}} (for example a missing `await` before an assertion, or a forgotten `test.only`).
+  `{{@root.pm.run}} lint` checks the project; `{{@root.pm.exec}} eslint --fix .` fixes what it can.
 {{/if}}
 {{#if has.prettier}}
-- **Prettier** (`.prettierrc.json`, `.prettierignore`): `npm run format` formats the code, `npm run format:check` fails
+- **Prettier** (`.prettierrc.json`, `.prettierignore`): `{{@root.pm.run}} format` formats the code, `{{@root.pm.run}} format:check` fails
   when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
 {{/if}}
 
@@ -190,9 +487,9 @@ Monocart: the `monocart-reporter` writes a single-file report to `monocart-repor
 {{#if has.ci}}
 ## Continuous integration
 
-The CI configuration installs Node.js {{runtimeVersion}}, runs `npm ci` when `package-lock.json` is committed (`npm install`
-otherwise), installs Playwright's Chromium, runs `npm run typecheck`{{#if has.eslint}}, `npm run lint`{{/if}}{{#if has.prettier}},
-`npm run format:check`{{/if}} and `npm run test:smoke` on every change, and the full suite (`npm test`) every night. The JUnit
+The CI configuration installs Node.js {{runtimeVersion}}, runs `{{@root.pm.ci}}` when `{{@root.pm.lockFile}}` is committed (`{{@root.pm.install}}`
+otherwise), installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
+`{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
 Chosen CI: {{stepOptions.ci}}.

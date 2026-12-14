@@ -1,0 +1,36 @@
+import { Redis } from 'ioredis';
+import { decodeValue, encodeValue } from './keyValueStore.ts';
+import type { KeyValueStore } from './keyValueStore.ts';
+
+/** A connected Redis store through ioredis for `url` (`env.redisUrl`): redis://[:password@]host:6379[/db]. */
+export async function openIoredis(url: string): Promise<KeyValueStore> {
+  // A server that cannot be reached fails the test: no reconnecting (retryStrategy returns null) and the error event's
+  // cause (ECONNREFUSED, ENOTFOUND) is thrown instead of ioredis's generic "Connection is closed.".
+  const redis = new Redis(url, { lazyConnect: true, retryStrategy: () => null });
+  let cause: unknown;
+  redis.on('error', (error) => {
+    cause ??= error;
+  });
+  try {
+    await redis.connect();
+  } catch (error) {
+    redis.disconnect();
+    throw cause ?? error;
+  }
+  return {
+    async set(key, value, ttlSeconds) {
+      const text = encodeValue(value);
+      await (ttlSeconds === undefined ? redis.set(key, text) : redis.set(key, text, 'EX', ttlSeconds));
+    },
+    async get<T>(key: string) {
+      return decodeValue<T>(await redis.get(key));
+    },
+    ttl: (key) => redis.ttl(key),
+    async delete(key) {
+      await redis.del(key);
+    },
+    async close() {
+      await redis.quit();
+    },
+  };
+}

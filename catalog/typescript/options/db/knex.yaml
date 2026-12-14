@@ -1,0 +1,65 @@
+id: knex
+step: db
+name: Knex
+summary:
+  en: >-
+    Knex 3.3.0, the SQL query builder with its own migrations: openKnex(url) picks the Knex client by the DB_URL scheme,
+    migrateKnex applies the TypeScript migrations of db/knex/migrations, and a users example shows inserting and
+    reading rows. Works with every SQL database of this step.
+  uk: >-
+    Knex 3.3.0 — конструктор SQL-запитів із власними міграціями: openKnex(url) обирає клієнт Knex за схемою DB_URL,
+    migrateKnex застосовує TypeScript-міграції з db/knex/migrations, а приклад users показує вставлення й читання
+    рядків. Працює з кожною SQL-БД цього кроку.
+details:
+  en: >-
+    Why chosen: the most widely used SQL query builder for Node.js (MIT, types included), and the only one that also
+    supports Oracle; tests build queries in code instead of strings, and the schema lives in versioned migrations.
+    What is generated: db/knex/knex.ts (knexConfig maps the URL of every selected database to a Knex client: pg,
+    mysql2, mariadb, mssql through tedious, oracledb, better-sqlite3 for SQLite; openKnex; migrateKnex runs the .ts
+    migrations natively, keeping track in knex_migrations), db/knex/migrations (a README, with the examples the
+    migration that creates the users table) and, with the examples, db/knex/users.ts and tests/db/knex.spec.ts: the
+    settings in smoke, the users example on SQLite in memory and, with Testcontainers, on every selected database in a
+    container. For SQL Server it adds tedious 20.4.4 and for SQLite better-sqlite3 13.2.0 (Knex has no node:sqlite
+    client). When not: you prefer plain SQL (the sql tag of this step) or typed queries (Kysely).
+  uk: >-
+    Чому обирають: найпоширеніший конструктор SQL-запитів для Node.js (MIT, типи в комплекті) і єдиний, що підтримує
+    також Oracle; тести будують запити в коді, а не рядками, а схема живе у версійованих міграціях. Що генерується:
+    db/knex/knex.ts (knexConfig перетворює URL кожної обраної БД на клієнт Knex: pg, mysql2, mariadb, mssql через
+    tedious, oracledb, better-sqlite3 для SQLite; openKnex; migrateKnex виконує .ts-міграції без компіляції й веде облік
+    у knex_migrations), db/knex/migrations (README, а з прикладами — міграція, що створює таблицю users) і з прикладами
+    db/knex/users.ts та tests/db/knex.spec.ts: налаштування в smoke, приклад users на SQLite у пам'яті й, з
+    Testcontainers, на кожній обраній БД у контейнері. Для SQL Server додає tedious 20.4.4, а для SQLite —
+    better-sqlite3 13.2.0 (Knex не має клієнта node:sqlite). Коли не підходить: вам зручніший звичайний SQL (тег sql
+    цього кроку) або типізовані запити (Kysely).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, sqlite]
+    reason:
+      en: Knex builds SQL for a database, so it needs a SQL database driver.
+      uk: Knex будує SQL для бази даних, тому йому потрібен драйвер SQL-БД.
+    fixStep: db
+depth: full
+module: db
+autoInclude:
+  - option: tedious
+    ifSelected: [mssql]
+  - option: better-sqlite3
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 3.3.0
+    artifacts: []
+    packages:
+      - name: knex
+        version: 3.3.0
+templates: [db-knex]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/knex
+  - https://github.com/knex/knex
+docsUrl: https://knexjs.org/

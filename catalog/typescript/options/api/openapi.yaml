@@ -1,0 +1,62 @@
+id: openapi
+step: api
+name: OpenAPI types (openapi-typescript, openapi-fetch)
+summary:
+  en: >-
+    openapi-typescript 7.13.0 and openapi-fetch 0.17.0: TypeScript types generated from the OpenAPI description of the
+    API and a client typed by them. The generator adds the description of the users API of the demo service, the
+    generated types, the api:types and api:types:check scripts and an API test.
+  uk: >-
+    openapi-typescript 7.13.0 і openapi-fetch 0.17.0: TypeScript-типи, згенеровані з OpenAPI-опису API, і клієнт,
+    типізований ними. Генератор додає опис users API демо-сервісу, згенеровані типи, скрипти api:types і api:types:check
+    та API-тест.
+details:
+  en: >-
+    Why chosen: the compiler checks the paths, parameters, request bodies and responses, so a change of the API
+    description shows up as type errors in the tests instead of failures at run time; openapi-fetch is a thin wrapper of
+    fetch. api:types:check fails while the committed types differ from the description. openapi-typescript 7 declares a
+    peer range of TypeScript 5, while the project pins TypeScript 6 (the tool works with it): npm and pnpm get an
+    override for this peer, Yarn shows a peer warning (YN0060) on install. When not: the service has no OpenAPI
+    description, or the description changes often and nobody regenerates the types. MIT.
+  uk: >-
+    Чому обирають: шляхи, параметри, тіла запитів і відповіді перевіряє компілятор, тож зміна опису API проявляється
+    помилками типів у тестах, а не падіннями під час запуску; openapi-fetch — тонка обгортка над fetch. api:types:check
+    падає, доки збережені типи відрізняються від опису. openapi-typescript 7 оголошує peer-діапазон TypeScript 5, а
+    проєкт закріплює TypeScript 6 (з яким інструмент працює): для npm і pnpm додається override цього peer, Yarn під час
+    встановлення показує попередження про peer (YN0060). Коли не підходить: у сервісу немає OpenAPI-опису або опис часто
+    змінюється, а типи ніхто не перегенеровує. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [yarn]
+    reason:
+      en: Yarn has no peer override, so every install warns (YN0060) that openapi-typescript 7 expects TypeScript 5; the project pins TypeScript 6, which the tool works with.
+      uk: У Yarn немає перевизначення peer, тож кожне встановлення попереджає (YN0060), що openapi-typescript 7 очікує TypeScript 5; проєкт закріплює TypeScript 6, з яким інструмент працює.
+depth: full
+module: api
+versions:
+  - label: current
+    version: 7.13.0
+    artifacts: []
+    packages:
+      - name: openapi-typescript
+        version: 7.13.0
+        dev: true
+        acceptPeers: [typescript]
+      - name: openapi-fetch
+        version: 0.17.0
+    scripts:
+      api:types: openapi-typescript {{path:src/api/openapi/users.yaml}} -o {{path:src/api/openapi/schema.d.ts}}
+      api:types:check: openapi-typescript {{path:src/api/openapi/users.yaml}} -o {{path:src/api/openapi/schema.d.ts}} --check
+templates: [openapi]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/openapi-typescript
+  - https://www.npmjs.com/package/openapi-fetch
+  - https://openapi-ts.dev/introduction
+  - https://openapi-ts.dev/openapi-fetch/
+docsUrl: https://openapi-ts.dev/openapi-fetch/

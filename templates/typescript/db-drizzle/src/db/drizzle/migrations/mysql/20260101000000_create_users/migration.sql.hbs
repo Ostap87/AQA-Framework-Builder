@@ -1,0 +1,10 @@
+{{#if project.includeExamples}}
+{{#if (or has.mysql has.mariadb)}}
+CREATE TABLE `users` (
+	`id` int PRIMARY KEY,
+	`username` varchar(50) NOT NULL,
+	`display_name` varchar(100) NOT NULL,
+	CONSTRAINT `username_unique` UNIQUE INDEX(`username`)
+);
+{{/if}}
+{{/if}}

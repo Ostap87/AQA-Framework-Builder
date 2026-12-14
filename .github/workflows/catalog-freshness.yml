@@ -28,6 +28,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # TypeScript combos run on the Node.js major of their build option (plan 7b): the harness takes Node.js 22 and 26
+      # from HARNESS_NODE_<N>; the last setup-node (24, with the npm cache) stays the default for everything else.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Record Node.js 22 for the harness
+        shell: bash
+        run: echo "HARNESS_NODE_22=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Record Node.js 26 for the harness
+        shell: bash
+        run: echo "HARNESS_NODE_26=$(node -p "require('node:path').dirname(process.execPath)")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24

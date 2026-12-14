@@ -1,0 +1,49 @@
+id: mongodb
+step: db
+name: MongoDB (Node.js driver)
+summary:
+  en: >-
+    The official MongoDB Node.js driver 7.10.0 with openMongo(uri) (MONGODB_URI) and a mapping between the tests' id
+    and MongoDB's _id. Smoke tests check the mapping without a server; with Testcontainers the example runs against a
+    real MongoDB.
+  uk: >-
+    Офіційний драйвер MongoDB для Node.js 7.10.0 з openMongo(uri) (MONGODB_URI) і перетворенням між id у тестах та
+    _id у MongoDB. Smoke-тести перевіряють перетворення без сервера; з Testcontainers приклад виконується на справжній
+    MongoDB.
+details:
+  en: >-
+    Why chosen: MongoDB's own driver with its own types (Apache-2.0); the generated helper is small because the driver
+    API is already promise-based. What is generated: db/mongodb.ts (openMongo returns a connected MongoClient;
+    toDocument and fromDocument map id to _id and back) and tests/db/mongodb.spec.ts (smoke: the mapping; @docker with
+    Testcontainers: mongo:8.0, a unique index, find by a field, a duplicate key rejected with E11000). Set MONGODB_URI to
+    mongodb://user:password@host:27017/database. The driver needs Node.js 20.19 or newer. When not: the tests reach
+    the data only through the product's API, or the product uses an ODM such as Mongoose and the tests should reuse
+    its models.
+  uk: >-
+    Чому обирають: власний драйвер MongoDB із власними типами (Apache-2.0); згенерований помічник невеликий, бо API
+    драйвера вже працює на промісах. Що генерується: db/mongodb.ts (openMongo повертає підключений MongoClient;
+    toDocument і fromDocument перетворюють id на _id і назад) і tests/db/mongodb.spec.ts (smoke: перетворення; @docker
+    з Testcontainers: mongo:8.0, унікальний індекс, пошук за полем, дублікат ключа відхиляється з E11000). Задайте
+    MONGODB_URI як mongodb://user:password@host:27017/database. Драйверу потрібен Node.js 20.19 або новіший. Коли не
+    підходить: тести звертаються до даних лише через API продукту або продукт використовує ODM на кшталт Mongoose і
+    тести мають використовувати його моделі.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: db
+versions:
+  - label: current
+    version: 7.10.0
+    artifacts: []
+    packages:
+      - name: mongodb
+        version: 7.10.0
+templates: [db-mongodb]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/mongodb
+  - https://github.com/mongodb/node-mongodb-native
+docsUrl: https://www.mongodb.com/docs/drivers/node/current/

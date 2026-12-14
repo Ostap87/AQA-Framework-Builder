@@ -1,0 +1,39 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { listen } from 'soap';
+import type { ISoapFaultError } from 'soap';
+import { startHttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+import type { HttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+
+/** users.wsdl, next to this file. */
+export const USERS_WSDL = resolve(import.meta.dirname, 'users.wsdl');
+
+const USERS = [{ id: 1, username: 'demo-user', active: true }];
+
+/**
+ * Starts the UserService of users.wsdl in process on a free port: the endpoint is `${url}/users` and the WSDL is at
+ * `${url}/users?wsdl`. GetUser of an unknown id answers with a SOAP 1.1 Fault (soap:Client).
+ */
+export async function startSoapStub(): Promise<HttpStub> {
+  const stub = await startHttpStub();
+  const services = {
+    UserService: {
+      UserPort: {
+        GetUser: ({ id }: { id: number }) => {
+          const user = USERS.find((candidate) => candidate.id === Number(id));
+          if (!user) {
+            const fault: ISoapFaultError = {
+              Fault: { faultcode: 'soap:Client', faultstring: `User ${id} not found`, statusCode: 500 },
+            };
+            throw fault;
+          }
+          return user;
+        },
+      },
+    },
+  };
+  listen(stub.server, '/users', services, readFileSync(USERS_WSDL, 'utf8'));
+  return stub;
+}
+{{/if}}

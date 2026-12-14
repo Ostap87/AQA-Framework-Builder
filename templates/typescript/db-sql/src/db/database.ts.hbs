@@ -1,0 +1,77 @@
+{{#if has.mariadb}}
+import { openMariadb } from './mariadb.ts';
+{{/if}}
+{{#if has.mssql}}
+import { openMssql } from './mssql.ts';
+{{/if}}
+{{#if has.mysql}}
+import { openMysql } from './mysql.ts';
+{{/if}}
+{{#if has.oracle}}
+import { openOracle } from './oracle.ts';
+{{/if}}
+{{#if has.postgresql}}
+import { openPostgres } from './postgresql.ts';
+{{/if}}
+import type { SqlDatabase } from './sql.ts';
+{{#if has.sqlite}}
+import { openSqlite } from './sqlite.ts';
+{{/if}}
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('db');
+{{/if}}
+
+/** The URL with the password replaced by *** (user:password@host, password= and pwd=), for messages and logs. */
+export function maskUrl(url: string): string {
+  return url.replace(/(\/\/[^/@:\s]*):[^/@\s]*@/, '$1:***@').replace(/((?:password|pwd)=)[^&;\s]*/gi, '$1***');
+}
+
+/** The driver adapter of each URL scheme (the text before the first colon). */
+const DRIVERS: Record<string, (url: string) => Promise<SqlDatabase>> = {
+{{#if has.postgresql}}
+  postgresql: openPostgres,
+  postgres: openPostgres,
+{{/if}}
+{{#if has.mysql}}
+  mysql: openMysql,
+{{/if}}
+{{#if has.mariadb}}
+  mariadb: openMariadb,
+{{/if}}
+{{#if has.mssql}}
+  mssql: openMssql,
+{{/if}}
+{{#if has.oracle}}
+  oracle: openOracle,
+{{/if}}
+{{#if has.sqlite}}
+  sqlite: openSqlite,
+{{/if}}
+};
+
+/** How the URLs `openDatabase` accepts start, for example postgresql:// or sqlite:. */
+export function databaseSchemes(): string[] {
+  return Object.keys(DRIVERS).map((scheme) => (scheme === 'sqlite' ? 'sqlite:' : `${scheme}://`));
+}
+
+/**
+ * A connection to the SQL database of `url` (`env.dbUrl`, DB_URL); its scheme selects the driver, see
+ * `databaseSchemes`. Close it when the tests are done.
+ */
+export function openDatabase(url: string): Promise<SqlDatabase> {
+  if (url.trim() === '') return Promise.reject(new Error('No database URL: set DB_URL'));
+  const scheme = url.slice(0, Math.max(url.indexOf(':'), 0)).toLowerCase();
+  const open = Object.hasOwn(DRIVERS, scheme) ? DRIVERS[scheme] : undefined;
+  if (open === undefined) {
+    const schemes = databaseSchemes().join(', ');
+    return Promise.reject(
+      new Error(`No driver for the database URL "${maskUrl(url)}"; it starts with one of: ${schemes}`),
+    );
+  }
+{{#if has.pino}}
+  log.debug({ url: maskUrl(url) }, 'Open database');
+{{/if}}
+  return open(url);
+}

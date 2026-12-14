@@ -1,0 +1,146 @@
+import { connect } from 'amqplib';
+import type { Channel, ChannelModel, ConsumeMessage } from 'amqplib';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('rabbitmq');
+{{/if}}
+
+/** A message as the tests publish and read it: a JSON body and text headers. */
+export interface RabbitEvent {
+  body: unknown;
+  headers?: Record<string, string>;
+}
+
+/** What `fromRabbitMessage` reads of a delivered message (an amqplib `ConsumeMessage` has it). */
+export interface DeliveredMessage {
+  content: Buffer;
+  properties: { headers?: Record<string, unknown> };
+}
+
+/** The body as the content of an AMQP message: JSON text. */
+export function encodeBody(body: unknown): Buffer {
+  return Buffer.from(JSON.stringify(body));
+}
+
+/** The event of a delivered message: the body parsed, the headers as text. */
+export function fromRabbitMessage(message: DeliveredMessage): RabbitEvent {
+  const headers = Object.fromEntries(
+    Object.entries(message.properties.headers ?? {}).map(([name, value]) => [name, String(value)]),
+  );
+  return {
+    body: JSON.parse(message.content.toString('utf8')),
+    ...(Object.keys(headers).length === 0 ? {} : { headers }),
+  };
+}
+
+/** A connection with one channel to a RabbitMQ broker (AMQP 0-9-1). */
+export class RabbitConnection {
+  /** The error that closed the channel or the connection; every later read rejects with it. */
+  private failure: Error | undefined;
+  private readonly failureListeners = new Set<(error: Error) => void>();
+
+  private constructor(
+    private readonly model: ChannelModel,
+    readonly channel: Channel,
+  ) {
+    // amqplib reports a channel the broker closed (a queue that does not exist, for example) and a lost connection as
+    // 'error' events; without a listener such an event would throw out of its socket handler and end the test worker.
+    const fail = (error: Error): void => {
+      this.failure ??= error;
+      for (const listener of this.failureListeners) listener(error);
+    };
+    model.on('error', fail);
+    channel.on('error', fail);
+  }
+
+  /** Connects to `url` (amqp:// or amqps://); rejects when no broker answers. */
+  static async open(url: string): Promise<RabbitConnection> {
+    const model = await connect(url);
+    return new RabbitConnection(model, await model.createChannel());
+  }
+
+  /** Declares a durable queue (RabbitMQ 4 refuses transient queues that are not exclusive). */
+  async declareQueue(queue: string): Promise<void> {
+    await this.channel.assertQueue(queue, { durable: true });
+  }
+
+  /** Publishes the event to `queue` through the default exchange, as persistent JSON. */
+  publish(queue: string, event: RabbitEvent): void {
+{{#if has.pino}}
+    log.debug({ queue, event }, 'RabbitMQ publish');
+{{/if}}
+    this.channel.sendToQueue(queue, encodeBody(event.body), {
+      contentType: 'application/json',
+      persistent: true,
+      ...(event.headers === undefined ? {} : { headers: event.headers }),
+    });
+  }
+
+  /**
+   * The next `count` events of `queue`, acknowledged. Rejects when fewer arrive within `timeoutMs`, when a message is not
+   * JSON, and when the broker closes the channel (a queue that does not exist, for example). Messages after the last
+   * one, and one that is not JSON, go back to the queue.
+   */
+  async nextEvents(queue: string, count: number, timeoutMs = 5_000): Promise<RabbitEvent[]> {
+    if (this.failure !== undefined) throw this.failure;
+    const events: RabbitEvent[] = [];
+    // Returned once the consumer is cancelled: before that the broker would deliver them to it again at once.
+    const returned: ConsumeMessage[] = [];
+    let reading = true;
+    let finish: (error?: Error) => void = () => undefined;
+    const all = new Promise<void>((resolve, reject) => {
+      finish = (error) => {
+        reading = false;
+        if (error === undefined) resolve();
+        else reject(error);
+      };
+    });
+    // Handled here as well: when consume() itself rejects, nothing awaits `all`.
+    void all.catch(() => undefined);
+    const timer = setTimeout(() => {
+      finish(new Error(`${events.length} of ${count} RabbitMQ messages on "${queue}" within ${timeoutMs} ms`));
+    }, timeoutMs);
+    this.failureListeners.add(finish);
+    let consumerTag: string | undefined;
+    try {
+      ({ consumerTag } = await this.channel.consume(queue, (message) => {
+        // null: the broker cancelled the consumer (the queue was deleted).
+        if (message === null) return;
+        if (!reading) {
+          returned.push(message);
+          return;
+        }
+        let event: RabbitEvent;
+        try {
+          event = fromRabbitMessage(message);
+        } catch (error) {
+          returned.push(message);
+          const content = message.content.toString('utf8');
+          finish(new Error(`A RabbitMQ message on "${queue}" is not JSON: ${content}`, { cause: error }));
+          return;
+        }
+        this.channel.ack(message);
+{{#if has.pino}}
+        log.debug({ queue, event }, 'RabbitMQ consume');
+{{/if}}
+        events.push(event);
+        if (events.length === count) finish();
+      }));
+      await all;
+      return events;
+    } finally {
+      clearTimeout(timer);
+      this.failureListeners.delete(finish);
+      // A closed channel takes no command, and the broker returns its unacknowledged messages to the queue itself.
+      if (this.failure === undefined) {
+        if (consumerTag !== undefined) await this.channel.cancel(consumerTag);
+        for (const message of returned) this.channel.nack(message, false, true);
+      }
+    }
+  }
+
+  async close(): Promise<void> {
+    await this.model.close();
+  }
+}

@@ -8,7 +8,7 @@ project. `README.md` is the reference; this file is the guided tour.
 ## 1. What you have
 
 A TypeScript project for Node.js {{runtimeVersion}}, run by Playwright Test. There is no build step: Playwright reads the
-`.ts` files directly, and `npm run typecheck` (the TypeScript compiler, `tsc --noEmit`) checks the types without
+`.ts` files directly, and `{{@root.pm.run}} typecheck` (the TypeScript compiler, `tsc --noEmit`) checks the types without
 writing any JavaScript. The npm packages and their exact versions are listed in `package.json`; the npm scripts there
 are the commands you run.
 
@@ -20,26 +20,65 @@ are the commands you run.
 {{#if project.includeExamples}}
 ├── demo-sut/              the offline demo application the examples test
 {{/if}}
+{{#if layout.multi}}
+{{#each layout.workspaces}}
+{{#if @last}}└──{{else}}├──{{/if}} {{dir}}/
+{{/each}}
+{{else}}
 ├── src/                   framework code: configuration{{#if has.web}}, page objects{{/if}}{{#if has.api}}, API clients{{/if}}
 └── tests/                 the tests (*.spec.ts)
+{{/if}}
 ```
+{{#if layout.multi}}
+
+Each folder at the end of the list is a module, a workspace package with its own `package.json`: the framework
+modules hold the code the tests use, the test modules hold the tests. README.md, "Project structure", lists what each
+module contains and which modules it may import.
+{{/if}}
 
 ## 2. Install and run the smoke tests
 
+{{#if pm.spec}}
+This project uses {{pm.title}} {{pm.version}} instead of npm; Corepack runs it in the version pinned in `package.json`.
+Once per machine, run `npm install --global corepack@latest`, then `corepack enable`.
+
+{{/if}}
 You need **Node.js {{runtimeVersion}}** or newer: `node -v` shows yours (`.nvmrc` holds the major for nvm or fnm). npm
 comes with Node.js. Open a terminal in the project folder and install the dependencies once:
 
 ```bash
-npm install
+{{@root.pm.install}}
 ```
 
-npm reads `package.json`, downloads the packages into `node_modules/` and writes `package-lock.json`, the exact tree
-it installed. Commit `package-lock.json`, so every machine and the CI install the same versions.
+{{pm.title}} reads `package.json`, downloads the packages into `node_modules/` and writes `{{@root.pm.lockFile}}`, the exact tree
+it installed. Commit `{{@root.pm.lockFile}}`, so every machine and the CI install the same versions.
 
+{{#if browsers.projects}}
+The web tests run in every browser chosen for the project: {{browsers.title}}. Each browser is a Playwright project
+({{#each browsers.projects}}`{{name}}`{{#unless @last}}, {{/unless}}{{/each}}), and the tests that need no browser (API, configuration) run once, in the
+`no-browser` project. Add `--project=<name>` to `{{@root.pm.exec}} playwright test` to run one project only.
+{{#if browsers.download}}
+Download Playwright's builds of the browsers once:
+
+```bash
+{{@root.pm.exec}} playwright install {{browsers.download}}
+```
+{{/if}}
+{{#if browsers.edge}}
+
+Microsoft Edge runs from its installation: Windows has it; on macOS or Linux install it once with
+`sudo {{@root.pm.exec}} playwright install msedge`.
+{{/if}}
+{{#if browsers.channelEnv}}
+
+`PW_CHANNEL=msedge` (or `chrome`) runs the `chromium` project in the installed Edge (or Chrome) instead of
+Playwright's Chromium.
+{{/if}}
+{{else}}
 The web tests need a browser. Either let Playwright download its own Chromium once (about 150 MB):
 
 ```bash
-npx playwright install chromium
+{{@root.pm.exec}} playwright install chromium
 ```
 
 or use the Microsoft Edge or Google Chrome you already have, by setting `PW_CHANNEL` for the terminal session:
@@ -51,22 +90,23 @@ export PW_CHANNEL=msedge        # macOS, Linux, Git Bash
 ```powershell
 $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
+{{/if}}
 
 Now run the smoke tests, the fast checks that show the framework works:
 
 ```bash
-npm run test:smoke
+{{@root.pm.run}} test:smoke
 ```
 
-- `npm run test:smoke` runs `playwright test --grep @smoke`: only the tests tagged `@smoke`. `npm test` runs every test.
+- `{{@root.pm.run}} test:smoke` runs `playwright test --grep @smoke`: only the tests tagged `@smoke`. `{{@root.pm.test}}` runs every test{{#if @root.taggedRuns.length}} except the tests tagged {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`@{{this}}`{{/each}}, which neither command runs: {{#each @root.taggedRuns}}{{#unless @first}}, {{/unless}}`{{@root.pm.run}} test:{{this}}`{{/each}} runs them{{/if}}.
 - `ENV` chooses the environment (the settings of the system under test): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; without it, `{{defaultEnv}}`.
-  For example `ENV={{defaultEnv}} npm run test:smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; npm run test:smoke`).
+  For example `ENV={{defaultEnv}} {{@root.pm.run}} test:smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{@root.pm.run}} test:smoke`).
 
 {{#if project.includeExamples}}
 The tests need no external system: before they start, Playwright starts the demo application (`demo-sut/server.mjs`,
-port 4310) and stops it at the end. The list reporter prints one line per test and a summary such as `4 passed`.
+port 4310) and stops it at the end. The list reporter prints one line per test and a summary such as `4 passed`{{#if browsers.projects}} (each web test counts once per browser){{/if}}.
 {{else}}
-The project was generated without example tests, so `npm run test:smoke` reports that no tests were found and still
+The project was generated without example tests, so `{{@root.pm.run}} test:smoke` reports that no tests were found and still
 passes. Add your first test in step 5.
 {{/if}}
 
@@ -76,43 +116,56 @@ passes. Add your first test in step 5.
 | --- | --- |
 | The npm scripts and dependencies | `package.json` |
 | Test folder, reporters, browser{{#if project.includeExamples}}, demo application start{{/if}} | `playwright.config.ts` |
-| Settings of each environment, typed | `src/config/env.ts` (read it instead of `process.env`) |
+| Settings of each environment, typed | `{{pathOf "src/config/env.ts"}}` (read it instead of `process.env`) |
 {{#if has.dotenv}}
 | Local values per environment (git-ignored) | `.env.<env>`, for example `.env.{{defaultEnv}}`; all keys: `.env.example` |
 {{else}}
 | All configuration keys | `.env.example` (set them as environment variables) |
 {{/if}}
 {{#if has.playwrightWeb}}
-| Page objects | `src/pages/` |
+| Page objects | `{{pathOf "src/pages/"}}` |
 {{/if}}
 {{#if has.playwrightRequest}}
-| API clients and the `apiRequest` fixture | `src/api/`, `src/fixtures.ts` |
+| API clients and the `apiRequest` fixture | `{{pathOf "src/api/"}}`, `{{pathOf "src/fixtures.ts"}}` |
 {{/if}}
 {{#if has.axios}}
-| The Axios client | `src/api/axios/axiosClient.ts` |
+| The Axios client | `{{pathOf "src/api/axios/axiosClient.ts"}}` |
 {{/if}}
 {{#if has.zod}}
-| Zod schemas of API responses | `src/schemas/user.ts` |
+| Zod schemas of API responses | `{{pathOf "src/schemas/user.ts"}}` |
 {{/if}}
 {{#if has.ajv}}
-| JSON Schema files and the Ajv check | `src/schemas/*.schema.json`, `src/schemas/jsonSchema.ts` |
+| JSON Schema files and the Ajv check | `{{pathOf "src/schemas/*.schema.json"}}`, `{{pathOf "src/schemas/jsonSchema.ts"}}` |
 {{/if}}
 {{#if has.faker}}
-| The test data factory | `src/data/users.ts` |
+| The test data factory | `{{pathOf "src/data/users.ts"}}` |
 {{/if}}
 {{#if has.pino}}
-| The logger | `src/logging/logger.ts` (logs in `test-results/logs/`) |
+| The logger | `{{pathOf "src/logging/logger.ts"}}` (logs in `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
 | The demo application | `demo-sut/` |
-| The tests | `tests/`{{#if has.playwrightWeb}}, web tests in `tests/web/`{{/if}}{{#if has.api}}, API tests in `tests/api/`{{/if}} |
+{{#if layout.multi}}
+| The tests | {{#if has.playwrightWeb}}web tests in `{{pathOf "tests/web/"}}`, {{/if}}{{#if has.api}}API tests in `{{pathOf "tests/api/"}}`, {{/if}}{{#if layout.e2e}}end-to-end tests in `{{pathOf "tests/e2e/"}}`, {{/if}}checks of the framework itself in `{{pathOf "tests/"}}` |
 {{else}}
-| The tests | `tests/` (create the folder with your first spec) |
+| The tests | `{{pathOf "tests/"}}`{{#if has.playwrightWeb}}, web tests in `{{pathOf "tests/web/"}}`{{/if}}{{#if has.api}}, API tests in `{{pathOf "tests/api/"}}`{{/if}} |
+{{/if}}
+{{else}}
+{{#if layout.multi}}
+| The tests | the test modules, for example `{{#if has.playwrightWeb}}{{pathOf "tests/web/"}}{{else}}{{pathOf "tests/api/"}}{{/if}}` (add your first spec there) |
+{{else}}
+| The tests | `{{pathOf "tests/"}}` (create the folder with your first spec) |
+{{/if}}
 {{/if}}
 | Reports and run output (git-ignored) | `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}}, `monocart-report/`{{/if}} |
 
-`src/` holds the framework code that tests use; `tests/` holds the tests. Playwright finds every `*.spec.ts` file under
-`tests/`.
+{{#if layout.multi}}
+The framework modules hold the code that tests use; the test modules hold the tests. Playwright finds every `*.spec.ts`
+file in the modules.
+{{else}}
+`{{pathOf "src/"}}` holds the framework code that tests use; `{{pathOf "tests/"}}` holds the tests. Playwright finds every `*.spec.ts` file under
+`{{pathOf "tests/"}}`.
+{{/if}}
 
 ## 4. Your stack, step by step
 
@@ -139,7 +192,7 @@ comment with the file to create. The exercises only add files, so you can delete
 
 ### Exercise: read a test
 
-Open `tests/web/login.spec.ts` and find the test `user logs in with a name and a password`. Read it with these
+Open `{{pathOf "tests/web/login.spec.ts"}}` and find the test `user logs in with a name and a password`. Read it with these
 questions in mind, then check your answers below.
 
 1. Which part makes it a smoke test?
@@ -150,10 +203,10 @@ questions in mind, then check your answers below.
 <details>
 <summary>Answers</summary>
 
-1. The tag in `{ tag: '@smoke' }`: `npm run test:smoke` runs only the tests whose title or tags match `@smoke`.
+1. The tag in `{ tag: '@smoke' }`: `{{@root.pm.run}} test:smoke` runs only the tests whose title or tags match `@smoke`.
 2. `LoginPage` opens the path `/login.html`; Playwright adds it to `baseURL`, which `playwright.config.ts` takes from
-   `env.baseUrl` in `src/config/env.ts` (the demo application while `DEMO_SUT` is `true`).
-3. The page object `src/pages/LoginPage.ts` owns the locators and the actions (`logIn`); the test only says what a user
+   `env.baseUrl` in `{{pathOf "src/config/env.ts"}}` (the demo application while `DEMO_SUT` is `true`).
+3. The page object `{{pathOf "src/pages/LoginPage.ts"}}` owns the locators and the actions (`logIn`); the test only says what a user
    does and what must be true. When the page changes, only the page object changes.
 4. It waits and retries until the text matches or the timeout (5 seconds by default) runs out, so the test needs no
    manual waits.
@@ -165,15 +218,15 @@ questions in mind, then check your answers below.
 ### Exercise: a page object and a web test
 
 A page object hides how a page is built (its locators) behind names a user would use. Create `StartPage` in
-`src/pages/`: it extends `BasePage`, opens the path `/` and exposes the main heading (`getByRole('heading', { level: 1 })`)
-and the introduction text (the first paragraph). Then write `tests/web/my-first.spec.ts` with a `@smoke` test that opens
+`{{pathOf "src/pages/"}}`: it extends `BasePage`, opens the path `/` and exposes the main heading (`getByRole('heading', { level: 1 })`)
+and the introduction text (the first paragraph). Then write `{{pathOf "tests/web/my-first.spec.ts"}}` with a `@smoke` test that opens
 the start page and checks that the heading is `Demo SUT` and the introduction mentions `local application`.
 
 <details>
 <summary>Solution</summary>
 
 ```ts
-// File: src/pages/StartPage.ts
+// File: {{pathOf "src/pages/StartPage.ts"}}
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage.ts';
 
@@ -191,9 +244,9 @@ export class StartPage extends BasePage {
 ```
 
 ```ts
-// File: tests/web/my-first.spec.ts
+// File: {{pathOf "tests/web/my-first.spec.ts"}}
 import { expect, test } from '@playwright/test';
-import { StartPage } from '../../src/pages/StartPage.ts';
+import { StartPage } from '{{importOf "src/pages/StartPage.ts" "tests/web/my-first.spec.ts"}}';
 
 test('the start page introduces the demo application', { tag: '@smoke' }, async ({ page }) => {
   const start = new StartPage(page);
@@ -210,18 +263,18 @@ test('the start page introduces the demo application', { tag: '@smoke' }, async 
 
 ### Exercise: an API test
 
-`UsersApi` in `src/api/UsersApi.ts` wraps the users API of the system under test (here the demo application), so a
-test reads like the API's documentation. Write `tests/api/my-first.spec.ts` with a `@smoke` test that reads the user
+`UsersApi` in `{{pathOf "src/api/UsersApi.ts"}}` wraps the users API of the system under test (here the demo application), so a
+test reads like the API's documentation. Write `{{pathOf "tests/api/my-first.spec.ts"}}` with a `@smoke` test that reads the user
 with the id 1 and checks that the status is 200, the user name is `demo-user` and the user is active. Use the `test`
-and `expect` of `src/fixtures.ts`: they provide the `apiRequest` fixture.
+and `expect` of `{{pathOf "src/fixtures.ts"}}`: they provide the `apiRequest` fixture.
 
 <details>
 <summary>Solution</summary>
 
 ```ts
-// File: tests/api/my-first.spec.ts
-import { UsersApi } from '../../src/api/UsersApi.ts';
-import { expect, test } from '../../src/fixtures.ts';
+// File: {{pathOf "tests/api/my-first.spec.ts"}}
+import { UsersApi } from '{{importOf "src/api/UsersApi.ts" "tests/api/my-first.spec.ts"}}';
+import { expect, test } from '{{importOf "src/fixtures.ts" "tests/api/my-first.spec.ts"}}';
 
 test('the demo user is active', { tag: '@smoke' }, async ({ apiRequest }) => {
   const response = await new UsersApi(apiRequest).getUser(1);
@@ -236,17 +289,17 @@ test('the demo user is active', { tag: '@smoke' }, async ({ apiRequest }) => {
 
 ### Exercise: an API test
 
-`createApiClient()` in `src/api/axios/axiosClient.ts` returns an Axios instance for the API under test (here the demo
-application). Write `tests/api/my-first.spec.ts` with a `@smoke` test that reads `users/1` and checks that the status is
+`createApiClient()` in `{{pathOf "src/api/axios/axiosClient.ts"}}` returns an Axios instance for the API under test (here the demo
+application). Write `{{pathOf "tests/api/my-first.spec.ts"}}` with a `@smoke` test that reads `users/1` and checks that the status is
 200, the user name is `demo-user` and the user is active.
 
 <details>
 <summary>Solution</summary>
 
 ```ts
-// File: tests/api/my-first.spec.ts
+// File: {{pathOf "tests/api/my-first.spec.ts"}}
 import { expect, test } from '@playwright/test';
-import { createApiClient } from '../../src/api/axios/axiosClient.ts';
+import { createApiClient } from '{{importOf "src/api/axios/axiosClient.ts" "tests/api/my-first.spec.ts"}}';
 
 test('the demo user is active', { tag: '@smoke' }, async () => {
   const response = await createApiClient().get<unknown>('users/1');
@@ -262,16 +315,20 @@ test('the demo user is active', { tag: '@smoke' }, async () => {
 ### Run everything you added
 
 ```bash
-npm run test:smoke
-npm run typecheck
+{{@root.pm.run}} test:smoke
+{{@root.pm.run}} typecheck
 ```
 
-The summary now counts your tests as well, and the type check covers your new files.{{#if has.eslint}} `npm run lint` checks them
-with the project's ESLint rules.{{/if}}{{#if has.prettier}} `npm run format` formats them the way the rest of the code is formatted.{{/if}}
+The summary now counts your tests as well, and the type check covers your new files.{{#if has.eslint}} `{{@root.pm.run}} lint` checks them
+with the project's ESLint rules.{{/if}}{{#if has.prettier}} `{{@root.pm.run}} format` formats them the way the rest of the code is formatted.{{/if}}
 {{else}}
 
 This project was generated without example tests and without the demo application, so there are no exercises:
-write your first spec under `tests/` against your own system (see README.md, "Project structure").
+{{#if layout.multi}}
+write your first spec in `{{#if has.playwrightWeb}}{{pathOf "tests/web/"}}{{else}}{{pathOf "tests/api/"}}{{/if}}` against your own system (see README.md, "Project structure").
+{{else}}
+write your first spec under `{{pathOf "tests/"}}` against your own system (see README.md, "Project structure").
+{{/if}}
 {{/if}}
 
 ## 6. Reports
@@ -279,15 +336,15 @@ write your first spec under `tests/` against your own system (see README.md, "Pr
 Every run writes the Playwright HTML report to `playwright-report/`. Open it with:
 
 ```bash
-npx playwright show-report
+{{@root.pm.exec}} playwright show-report
 ```
 
 It lists every test with its steps, errors and attachments. For a failed test, `test-results/` holds a screenshot and a
-trace: `npx playwright show-trace <path to trace.zip>` replays the test step by step, with the page, the network calls
+trace: `{{@root.pm.exec}} playwright show-trace <path to trace.zip>` replays the test step by step, with the page, the network calls
 and the console at each step.
 {{#if has.allurePlaywright}}
 
-Allure: the run also writes raw results to `allure-results/`. `npm run report:allure` builds the Allure report into
+Allure: the run also writes raw results to `allure-results/`. `{{@root.pm.run}} report:allure` builds the Allure report into
 `allure-report/` (the Allure CLI is downloaded by npx the first time); open `allure-report/index.html` in a browser.
 {{/if}}
 {{#if has.monocartReporter}}
@@ -304,8 +361,8 @@ Logs: every line the logger writes is JSON, printed with the test output and sto
 ## 7. Continuous integration
 
 The CI configuration of this project runs the same npm scripts on a server: it
-installs the dependencies (`npm ci` once `package-lock.json` is committed), installs Chromium, runs
-`npm run typecheck`{{#if has.eslint}}, `npm run lint`{{/if}}{{#if has.prettier}}, `npm run format:check`{{/if}} and `npm run test:smoke` on every change, and the full suite (`npm test`) every
+installs the dependencies (`{{@root.pm.ci}}` once `{{@root.pm.lockFile}}` is committed), installs {{#if browsers.projects}}the browsers{{else}}Chromium{{/if}}, runs
+`{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}}, `{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every
 night. The reports are kept as build artifacts, so you can download the HTML report of a failed run. Push the project
 to your Git server and open the pipeline view of your CI to watch the first run. Chosen CI: {{stepOptions.ci}}.
 {{/if}}
@@ -313,7 +370,7 @@ to your Git server and open the pipeline view of your CI to watch the first run.
 ## {{#if has.ci}}8{{else}}7{{/if}}. Next steps
 
 - Read `README.md` from the start: it explains the configuration, the scripts and every chosen tool in detail.
-- Run the smoke tests against another environment (`ENV=<name>`) and read in `src/config/env.ts` how each setting is
+- Run the smoke tests against another environment (`ENV=<name>`) and read in `{{pathOf "src/config/env.ts"}}` how each setting is
   resolved.
 - Point the framework at your own system: {{#if project.includeExamples}}set `DEMO_SUT=false` and {{/if}}set `BASE_URL` and `API_BASE_URL`, then write
   {{#if has.web}}page objects{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API clients{{/if}}{{#unless (or has.web has.api)}}tests{{/unless}} for it, the same way as in the exercises.

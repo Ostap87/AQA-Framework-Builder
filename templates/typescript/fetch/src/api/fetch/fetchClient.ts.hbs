@@ -1,0 +1,44 @@
+import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('fetch');
+{{/if}}
+
+/**
+ * A response of the API under test: the status, the headers and the body, parsed when the response is JSON, the raw
+ * text otherwise (an HTML error page of a proxy), `undefined` when empty.
+ */
+export interface ApiResponse<T = unknown> {
+  status: number;
+  headers: Headers;
+  data: T;
+}
+
+/**
+ * Sends a request with Node's built-in fetch to the API base URL of the selected environment; `path` is relative to it
+ * (`users/1`). Every status is returned (fetch never throws for 4xx/5xx), so the tests check the status themselves. A
+ * request without its own `signal` times out after 10 seconds.
+ */
+export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}): Promise<ApiResponse<T>> {
+  const url = new URL(path.replace(/^\/+/, ''), `${env.apiBaseUrl.replace(/\/+$/, '')}/`);
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+  const response = await fetch(url, { ...init, headers, signal: init.signal ?? AbortSignal.timeout(10_000) });
+  const text = await response.text();
+{{#if has.pino}}
+  log.debug({ method: init.method ?? 'GET', url: url.href, status: response.status }, 'API call');
+{{/if}}
+  return { status: response.status, headers: response.headers, data: parseBody(text, response.headers) as T };
+}
+
+function parseBody(text: string, headers: Headers): unknown {
+  if (text === '') return undefined;
+  if (!/\bjson\b/i.test(headers.get('Content-Type') ?? '')) return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}

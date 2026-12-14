@@ -1,0 +1,63 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Messaging Npm Single",
+    "artifactId": "ts-messaging-npm-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsmessagingnpmsingle",
+    "version": "0.1.0",
+    "description": "Kafka and RabbitMQ with pino logging, ESLint and Prettier on npm and Node.js 24; the @docker tests start the brokers with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "kafka",
+      "rabbitmq"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

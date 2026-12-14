@@ -1,0 +1,34 @@
+{{#if project.includeExamples}}
+import type { Kysely } from 'kysely';
+import type { User } from '../users.ts';
+
+/** The users table as Kysely sees it (db/kysely/migrations); the column names are those of the database. */
+export interface UsersTable {
+  id: number;
+  username: string;
+  display_name: string;
+}
+
+/** The tables of the database: Kysely checks the table and column names of every query against it. */
+export interface Database {
+  users: UsersTable;
+}
+
+export async function insertUser(db: Kysely<Database>, user: User): Promise<void> {
+  await db
+    .insertInto('users')
+    .values({ id: user.id, username: user.username, display_name: user.displayName })
+    .execute();
+}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(db: Kysely<Database>, username: string): Promise<User | undefined> {
+  const row = await db
+    .selectFrom('users')
+    .select(['id', 'username', 'display_name'])
+    .where('username', '=', username)
+    .executeTakeFirst();
+  // Some drivers return the id as a string.
+  return row && { id: Number(row.id), username: row.username, displayName: row.display_name };
+}
+{{/if}}

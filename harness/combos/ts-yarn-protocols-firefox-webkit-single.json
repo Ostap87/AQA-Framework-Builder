@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Protocols Firefox Webkit Single",
+    "artifactId": "ts-yarn-protocols-firefox-webkit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarnprotocolsfirefoxwebkitsingle",
+    "version": "0.1.0",
+    "description": "ws, Avro, FHIR, HLS/DASH manifests and the browser WebSocket mock with Yarn on Node.js 24, the browser tests in Firefox and WebKit",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "avsc",
+      "ws",
+      "playwright-websocket",
+      "fhir-kit-client",
+      "streaming-manifests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "yarn"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 12,
+    "smokeTestsMax": 12,
+    "fullTestsMin": 26,
+    "fullTestsMax": 26,
+    "fullRunExceedsSmoke": true
+  }
+}

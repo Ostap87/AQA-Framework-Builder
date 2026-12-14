@@ -3,10 +3,15 @@ import {
   DEMO_SUT_BASE_PORT,
   defaultBrowserChannel,
   demoSutPort,
+  harnessBrowserDownloads,
+  harnessPackageManager,
   nodeCheckScripts,
   nodeCountProblem,
   nodeExpectProblems,
+  nodeHomeVar,
+  nodeMajorOf,
   playwrightExecutedTests,
+  playwrightTaggedTests,
 } from '../../../harness/node-combo.mjs';
 
 // Plan 7a, Task 6: the pure helpers of the harness for TypeScript combos (run-harness.mjs `runNodeCombo`).
@@ -24,13 +29,29 @@ describe('harness/node-combo.mjs', () => {
     expect(() => playwrightExecutedTests({ stats: { expected: 1, unexpected: 0 } })).toThrow(/stats/);
   });
 
+  it('counts the tests of a tag in a Playwright JSON report, skipped ones too (plan 7c3)', () => {
+    const spec = (tags: string[], tests: number) => ({ tags, tests: Array.from({ length: tests }, () => ({ status: 'skipped' })) });
+    const report = {
+      suites: [
+        { specs: [spec(['docker'], 2), spec(['smoke'], 1)], suites: [{ specs: [spec(['smoke', 'docker'], 1)] }] },
+        { suites: [{ suites: [{ specs: [spec([], 3)] }] }] },
+      ],
+    };
+    expect(playwrightTaggedTests(report, 'docker')).toBe(3);
+    expect(playwrightTaggedTests(report, '@docker')).toBe(3);
+    expect(playwrightTaggedTests(report, 'cloud')).toBe(0);
+    expect(playwrightTaggedTests({ suites: [] }, 'docker')).toBe(0);
+    expect(() => playwrightTaggedTests({}, 'docker')).toThrow(/suites/);
+  });
+
   it('accepts the TypeScript expect keys and rejects Java-only or malformed ones', () => {
     expect(nodeExpectProblems(undefined)).toEqual([]);
     expect(
       nodeExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true }),
     ).toEqual([]);
-    expect(nodeExpectProblems({ docker: true })).toEqual([expect.stringMatching(/"docker" is not supported/)]);
-    expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes' })).toHaveLength(3);
+    expect(nodeExpectProblems({ docker: true })).toEqual([]);
+    expect(nodeExpectProblems({ mobile: true })).toEqual([expect.stringMatching(/"mobile" is not supported/)]);
+    expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toHaveLength(4);
     expect(nodeExpectProblems([])).toEqual(['"expect" must be an object']);
   });
 
@@ -73,5 +94,42 @@ describe('harness/node-combo.mjs', () => {
       'format:check',
     ]);
     expect(nodeCheckScripts({})).toEqual(['typecheck']);
+    // Plan 7c: the generated OpenAPI types must match the spec.
+    expect(nodeCheckScripts({ scripts: { typecheck: 'tsc', lint: 'e', 'api:types:check': 'o', 'api:types': 'g' } })).toEqual([
+      'typecheck',
+      'lint',
+      'api:types:check',
+    ]);
+  });
+
+  it('reads the Node.js major of the build option and names its directory variable (plan 7b)', () => {
+    expect(nodeMajorOf('node-26')).toBe(26);
+    expect(nodeMajorOf('java-21')).toBeUndefined();
+    expect(nodeMajorOf(undefined)).toBeUndefined();
+    expect(nodeHomeVar(22)).toBe('HARNESS_NODE_22');
+  });
+
+  it('runs npm directly and pnpm or Yarn through Corepack, creating the lockfile (plan 7b)', () => {
+    const npm = harnessPackageManager({ name: 'x' });
+    expect(npm).toMatchObject({ name: 'npm', corepack: false, install: ['install', '--no-audit', '--no-fund'] });
+    expect(npm.projectRootFile).toBeUndefined();
+    expect(npm.run('test:smoke', ['--reporter=list,json'])).toEqual(['run', 'test:smoke', '--', '--reporter=list,json']);
+    expect(npm.run('typecheck')).toEqual(['run', 'typecheck']);
+    expect(npm.exec(['playwright', 'install', 'firefox'])).toEqual(['exec', '--', 'playwright', 'install', 'firefox']);
+    const pnpm = harnessPackageManager({ packageManager: 'pnpm@12.29.0' });
+    expect(pnpm).toMatchObject({ name: 'pnpm', corepack: true, install: ['install', '--no-frozen-lockfile'] });
+    expect(pnpm.projectRootFile).toBeUndefined();
+    expect(pnpm.run('test', ['--reporter=list,json'])).toEqual(['run', 'test', '--reporter=list,json']);
+    expect(pnpm.exec(['playwright', 'install'])).toEqual(['exec', 'playwright', 'install']);
+    const yarn = harnessPackageManager({ packageManager: 'yarn@4.19.0' });
+    expect(yarn).toMatchObject({ name: 'yarn', install: ['install', '--no-immutable'], projectRootFile: 'yarn.lock' });
+    expect(yarn.exec(['playwright', 'install'])).toEqual(['run', 'playwright', 'install']);
+    expect(() => harnessPackageManager({ packageManager: 'bun@1.2.0' })).toThrow(/cannot run: "bun@1\.2\.0"/);
+  });
+
+  it('downloads Firefox and WebKit, not Chromium or Edge (plan 7b)', () => {
+    expect(harnessBrowserDownloads({ browsers: ['chrome', 'edge', 'firefox', 'webkit'] })).toEqual(['firefox', 'webkit']);
+    expect(harnessBrowserDownloads({ browsers: ['edge'] })).toEqual([]);
+    expect(harnessBrowserDownloads({})).toEqual([]);
   });
 });

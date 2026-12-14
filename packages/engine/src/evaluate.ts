@@ -156,7 +156,7 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   for (const [stepId, chosen] of Object.entries(selection.choices)) {
     if (!stepIds.has(stepId)) issues.push(...optionIssues(stepId, chosen, byId, states));
   }
-  for (const e of validateProject(selection.project)) {
+  for (const e of validateProject(selection.project, selectionLanguage(selection))) {
     issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: e.field, reasons: [e.message] });
   }
   const clash = artifactIdModuleClash(byId, selection);

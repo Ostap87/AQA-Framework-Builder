@@ -90,6 +90,72 @@ of one single-choice step such as `node-22` / `node-24`. npm scripts an option a
 are data too: `scripts` maps a script name to its command (`lint: eslint .`), and a script name belongs to one option
 only. `sourceUrls` names the npm registry page of every package at least.
 
+**TypeScript templates and the multi-module layout (plan 7b2).** Templates are written for the single-module layout
+(`src/pages/LoginPage.ts`, `tests/web/login.spec.ts`); in a multi-module project the generator puts each file into
+its workspace (`packages/generator/src/typescript/layout.ts`). So a template never writes a project path or an import
+of another project file by hand: `{{importOf "src/config/env.ts"}}` gives the import specifier (a relative path within
+a module, `@<artifactId>/framework-core/config/env.ts` from another module), `{{pathOf "src/pages/"}}` the path for
+prose and comments, and `{{upToRoot}}` the `'..'` segments from the file's folder to the project root. A test module
+imports only the framework modules it depends on; the generator throws otherwise.
+
+**Peers, install scripts and paths in scripts (plan 7c).** A package whose declared peer range excludes the version
+the project pins lists that peer in `acceptPeers` (`acceptPeers: [typescript]`; the peer must be a package of the
+project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><peer>:peer'` in `pnpm-workspace.yaml`
+(written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
+`warnWith` constraint for `yarn`. A dependency whose install script must never run goes into the variant's
+`blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
+as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
+(`catalog:validate` rejects any other `{{…}}`).
+A runtime library the framework code imports (an API client) is a dependency; a tool, a test runner or `@types/*` is
+`dev: true`.
+
+**Protocols (plan 7c2).** A protocol option belongs to the step `protocols` and the module `protocols`
+(`framework-protocols` and `protocols-tests` in a multi-module project); `playwright-websocket` needs `page`, so it
+belongs to the module `ui`. Its client goes to `src/protocols/<area>/` (`graphql`, `grpc`, `soap`, …, not the option
+id), its spec to `tests/protocols/`. The stub servers are examples only: they listen on `127.0.0.1` port 0 inside the test
+process, never on a fixed port or in Docker. A template folder that several options share (the HTTP stub helper
+`protocols-http`) is listed in each option's `templates` (`templates: [protocols-http, soap]`) and rendered once. Files
+without `.hbs` (`.proto`, `.wsdl`, `.avsc`) are copied as they are, and the code finds them with
+`import.meta.dirname`, never with a path from the project root. An import of several names from another project file
+is written `{{fitImport "a, b" "src/protocols/soap/soapClient.ts"}}`, so it is printed as Prettier prints it once the
+multi-module specifier grows past 120 characters.
+
+**Message brokers and Docker tests (plan 7c3).** Tests that need a container (Kafka, RabbitMQ through
+Testcontainers) are tagged `@docker`, and the variant lists `taggedRuns: [docker]`: `test` and `test:smoke` then get
+`--grep-invert @docker`, and the generator adds `test:docker` (`--grep @docker --workers=1`; one worker, because the
+Testcontainers file lock races between worker processes on Windows). An option must not define `test:<tag>` itself.
+Each `@docker` describe uses `test.describe.configure({ mode: 'default' })`, so its tests share one container, and skips
+itself in `beforeAll` when `dockerAvailable()` (`src/docker/dockerRuntime.ts`, template folder `docker-tests`) is
+false; smoke tests of such an option need no broker. A dependency whose install script must run (a prebuilt native
+binding) goes into `allowedScripts` (npm `allowScripts` and pnpm `allowBuilds` `true`, Yarn `dependenciesMeta`
+`built: true`); a package cannot be both allowed and blocked. A TypeScript combo with such tests sets
+`"expect": { "docker": true }`: the harness then checks that the smoke and full runs hold no `@docker` test and, with
+`HARNESS_DOCKER=1`, runs `test:docker` and requires at least one executed test.
+
+**Databases and companion options (plan 7d).** An option whose packages depend on what else is chosen (Testcontainers
+needs a module per chosen database) stays one visible option: it `requiresAnyOf` the options it serves and
+`autoInclude`s a hidden option (`status: hidden`, no template, just the package) per database with `ifSelected`, as the
+Java catalog does. A database option gets its setting only with its client (`DB_URL`, `MONGODB_URI`, `REDIS_URL` in
+`env.ts.hbs` and `.env.example.hbs`), and its clients are generated even without examples, so a combo with
+`"includeExamples": false` and `"expect": { "docker": true }` requires `test:docker` to execute exactly 0 tests.
+
+**Query builders and migrations (plan 7d2).** A library that needs another driver than the `sql` layer (Knex and
+Kysely have no client for `node:sqlite` and drive SQL Server through tedious) `autoInclude`s that driver as a hidden
+option with `ifSelected` on the database; two hidden options with the same package and version deduplicate (mysql2).
+Every SQL users spec goes through `openSqlUsers(url)` and `usersSuite` (`tests/db/usersSuite.ts`), and the container
+starters live in one file (`tests/db/sqlContainers.ts`), so a new library reuses both: it adds a `UsersStore` for its
+own client and loops over `SQL_CONTAINERS`. A migration tool that creates the users table must leave `createUsersTable`
+out (`{{#unless has.<id>}}`) and pass `migrations: true`, which checks that applying the migrations again changes
+nothing. Keep the README of a migration folder out of the tool's file pattern.
+
+**ORMs (plan 7d3).** An ORM reuses the same `usersSuite` and `SQL_CONTAINERS`; when it does not support a database it
+`warnWith`s it and its spec skips that container (Drizzle has no Oracle). The suite's duplicate check matches the
+driver's message, so a library that wraps driver errors must rethrow the driver error (Drizzle's
+`DrizzleQueryError.cause`). Files that a tool writes in its own format (drizzle-kit's migrations) are generated as
+they are and listed in `.prettierignore`. Code must run without a build step under Node type stripping and the
+Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
+`{{@root.pm.exec}}` with `pathOf` paths.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;
@@ -230,8 +296,9 @@ the engine knows an option id, so a language is mostly data plus one generator m
 
 `catalog/<language>/catalog.json` has `catalogVersion`, `language` (the folder name) and three optional fields:
 `title` (en/uk, the name in the wizard's language picker), `order` (its position in the picker, smaller first) and
-`structures` (the project structures the language supports, `single` and/or `multi`; absent means both). A selection
-with a structure the catalog does not list is rejected (`UNSUPPORTED_STRUCTURE`). A new catalog starts its own
+`structures` (the project structures the language supports, `single` and/or `multi`; absent means both; the first
+listed is the wizard's default, while a catalog without the field defaults to multi-module for web plus API). A
+selection with a structure the catalog does not list is rejected (`UNSUPPORTED_STRUCTURE`). A new catalog starts its own
 calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml` / `CHANGELOG.md`
 (`npm run fb -- changelog add --catalog catalog/<language> …`).
 

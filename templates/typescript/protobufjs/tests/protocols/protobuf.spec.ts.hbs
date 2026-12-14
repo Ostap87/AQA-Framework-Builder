@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "decodeMessage, encodeMessage, loadMessageType, verifyMessage" "src/protocols/protobuf/protobufCodec.ts"}}
+
+/** events.v1.UserEvent as decoded by decodeMessage. */
+interface UserEvent {
+  userId: string;
+  kind: 'KIND_UNSPECIFIED' | 'CREATED' | 'DELETED';
+  timestampMs: string;
+  attributes: Record<string, string>;
+}
+
+// Protobuf payloads with protobufjs: the .proto is loaded at run time, no code generation step.
+test.describe('protobuf payloads (protobufjs)', () => {
+  const UserEvent = loadMessageType('events.proto', 'events.v1.UserEvent');
+
+  test('a message survives an encode/decode round trip', { tag: '@smoke' }, () => {
+    const bytes = encodeMessage(UserEvent, {
+      userId: 'user-1',
+      kind: 'CREATED',
+      timestampMs: 1_767_225_600_000,
+      attributes: { source: 'test' },
+    });
+
+    expect(bytes.length).toBeGreaterThan(0);
+    expect(decodeMessage<UserEvent>(UserEvent, bytes)).toEqual({
+      userId: 'user-1',
+      kind: 'CREATED',
+      timestampMs: '1767225600000',
+      attributes: { source: 'test' },
+    });
+  });
+
+  test('verify reports a field of the wrong type', () => {
+    expect(verifyMessage(UserEvent, { userId: 42 })).toBe('userId: string expected');
+    expect(verifyMessage(UserEvent, { userId: 'user-1', kind: 1 })).toBeNull();
+  });
+
+  test('bytes that are not the message fail to decode', () => {
+    expect(() => decodeMessage(UserEvent, Uint8Array.of(0x0a, 0xff))).toThrow(/index out of range/);
+  });
+});
+{{/if}}

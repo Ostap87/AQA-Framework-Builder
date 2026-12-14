@@ -1,0 +1,47 @@
+id: mysql
+step: db
+name: MySQL (mysql2)
+summary:
+  en: >-
+    mysql2 3.26.6 (promise API) with the same SQL layer as every SQL option: the sql tag, openDatabase(url) by the URL
+    scheme (DB_URL) and the users example. Smoke tests check the statements without a server; with Testcontainers the
+    example runs against a real MySQL.
+  uk: >-
+    mysql2 3.26.6 (API на промісах) з тим самим SQL-шаром, що й у кожної SQL-опції: тег sql, openDatabase(url) за
+    схемою URL (DB_URL) і приклад users. Smoke-тести перевіряють запити без сервера; з Testcontainers приклад
+    виконується на справжньому MySQL.
+details:
+  en: >-
+    Why chosen: mysql2 is the most used MySQL client for Node.js (MIT), pure JavaScript with its own types, and supports
+    the caching_sha2_password authentication of MySQL 8. What is generated: db/mysql.ts (openMysql, ? placeholders; a
+    statement that is not a query returns no rows) and tests/db/mysql.spec.ts, plus the shared db/sql.ts, db/database.ts
+    and db/users.ts. Set DB_URL to mysql://user:password@host:3306/database; add ?allowPublicKeyRetrieval=true when the
+    server has no TLS, as the generated container test does for mysql:8.4. When not: the database is MariaDB (choose
+    MariaDB, its own connector), or the tests reach the data only through the product's API.
+  uk: >-
+    Чому обирають: mysql2 — найпоширеніший клієнт MySQL для Node.js (MIT), на чистому JavaScript із власними типами,
+    підтримує автентифікацію caching_sha2_password у MySQL 8. Що генерується: db/mysql.ts (openMysql, заповнювачі ?;
+    запит, що не є вибіркою, не повертає рядків) і tests/db/mysql.spec.ts, а також спільні db/sql.ts, db/database.ts і
+    db/users.ts. Задайте DB_URL як mysql://user:password@host:3306/database; додайте ?allowPublicKeyRetrieval=true,
+    коли сервер без TLS, як це робить згенерований контейнерний тест для mysql:8.4. Коли не підходить: БД — MariaDB
+    (оберіть MariaDB з її власним конектором) або тести звертаються до даних лише через API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 3.26.6
+    artifacts: []
+    packages:
+      - name: mysql2
+        version: 3.26.6
+templates: [db-sql, db-mysql]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/mysql2
+  - https://github.com/sidorares/node-mysql2
+docsUrl: https://sidorares.github.io/node-mysql2/docs

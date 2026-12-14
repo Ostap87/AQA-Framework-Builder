@@ -196,6 +196,69 @@ hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOpt
   return root?.has?.['gradle'] ? gradleCommands(text) : text;
 });
 
+/** What the path helpers need of a TypeScript template context (plan 7b2, `typescript/layout.ts`). */
+interface PathContext {
+  layout: { place(path: string): string; specifier(from: string, target: string): string; upToRoot(file: string): string };
+  /** The output path of the file being rendered. */
+  file: string;
+}
+
+function pathContext(options: Handlebars.HelperOptions, helper: string): PathContext {
+  const root = options.data?.root as Partial<PathContext> | undefined;
+  if (root?.layout === undefined || root.file === undefined) {
+    throw new Error(`The helper "${helper}" needs a context with a layout and the path of the rendered file.`);
+  }
+  return root as PathContext;
+}
+
+const helperOptions = (args: unknown[]): Handlebars.HelperOptions => args[args.length - 1] as Handlebars.HelperOptions;
+
+// Plan 7b2 (TypeScript): templates are written for the single layout; these helpers follow the project's layout.
+// `{{pathOf "src/pages/"}}` -> where that path is in the project (`framework/framework-ui/src/pages/` in multi).
+hbs.registerHelper('pathOf', (path: unknown, ...rest: unknown[]) =>
+  pathContext(helperOptions(rest), 'pathOf').layout.place(String(path)),
+);
+// `{{importOf "src/fixtures.ts"}}` -> the import specifier of that file in the rendered file (`../../src/fixtures.ts`, or
+// `@<artifactId>/framework-core/fixtures.ts` from another module); `{{importOf "src/x.ts" "tests/web/a.spec.ts"}}` -> in
+// the file that the second single-layout path names (code samples of the documentation).
+hbs.registerHelper('importOf', (target: unknown, ...rest: unknown[]) => {
+  const { layout, file } = pathContext(helperOptions(rest), 'importOf');
+  const from = rest.length > 1 ? layout.place(String(rest[0])) : file;
+  return layout.specifier(from, String(target));
+});
+// `{{upToRoot}}` -> `'..', '..'`: the arguments of `resolve(import.meta.dirname, ...)` that lead to the project root.
+hbs.registerHelper('upToRoot', (...args: unknown[]) => {
+  const { layout, file } = pathContext(helperOptions(args), 'upToRoot');
+  return layout.upToRoot(file);
+});
+
+/** Prettier's line width in the generated TypeScript projects (`.prettierrc.json`). */
+const PRINT_WIDTH = 120;
+// `{{fitList "    files: [" layout.testGlobs "],"}}` (plan 7b2): a list of strings printed as Prettier prints it, on the
+// line of `prefix` when it fits in 120 characters, otherwise one item per line with a trailing comma; `json=true` uses
+// double quotes and no trailing comma (a JSON file).
+hbs.registerHelper('fitList', (prefix: unknown, items: unknown, suffix: unknown, options: Handlebars.HelperOptions) => {
+  const json = options.hash['json'] === true;
+  const quoted = (items as unknown[]).map((item) => (json ? JSON.stringify(String(item)) : jsString(String(item))));
+  const line = `${String(prefix)}${quoted.join(', ')}${String(suffix)}`;
+  if (line.length <= PRINT_WIDTH) return line;
+  const indent = /^ */.exec(String(prefix))![0];
+  const rows = quoted.map((q, i) => `${indent}  ${q}${json && i === quoted.length - 1 ? '' : ','}`);
+  return [String(prefix), ...rows, `${indent}${String(suffix)}`].join('\n');
+});
+// `{{fitImport "a, b" "src/x.ts"}}` (plan 7c2): `import { a, b } from '<importOf src/x.ts>';` as Prettier prints it: on
+// one line when it fits in 120 characters or names one binding, otherwise one name per line with a trailing comma (a
+// multi-module specifier grows with the artifactId); `type=true` writes `import type`.
+hbs.registerHelper('fitImport', (names: unknown, target: unknown, options: Handlebars.HelperOptions) => {
+  const { layout, file } = pathContext(options, 'fitImport');
+  const keyword = options.hash['type'] === true ? 'import type' : 'import';
+  const bindings = String(names).split(',').map((name) => name.trim());
+  const from = `} from ${jsString(layout.specifier(file, String(target)))};`;
+  const line = `${keyword} { ${bindings.join(', ')} ${from}`;
+  if (line.length <= PRINT_WIDTH || bindings.length === 1) return line;
+  return [`${keyword} {`, ...bindings.map((name) => `  ${name},`), from].join('\n');
+});
+
 /**
  * Renders a Handlebars template. Strict mode: a missing variable throws. No automatic escaping:
  * use the `xml` / `java` helpers where a value needs it.

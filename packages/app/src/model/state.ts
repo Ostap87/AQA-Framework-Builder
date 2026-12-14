@@ -46,23 +46,21 @@ export function supportedStructures(catalog: Catalog): readonly Selection['struc
   return catalog.structures !== undefined && catalog.structures.length > 0 ? catalog.structures : ['single', 'multi'];
 }
 
-/** `wanted` when `catalog` supports it, else the first structure it does support. */
-export function supportedStructure(catalog: Catalog, wanted: Selection['structure']): Selection['structure'] {
-  const structures = supportedStructures(catalog);
-  return structures.includes(wanted) ? wanted : structures[0]!;
-}
-
 /**
- * The defaults of `catalog`: every default option, multi-module when both a web and an API tool are chosen (if the
- * language supports it), `language` set for a non-Java catalog.
+ * The defaults of `catalog`: every default option, `language` set for a non-Java catalog, and the structure: the first
+ * of the catalog's `structures` when it lists them (plan 7b2: TypeScript starts single-module, multi is a choice), else
+ * multi-module when both a web and an API tool are chosen.
  */
 export function initialState(catalog: Catalog): AppState {
   const base = defaultSelection(catalog, cloneDefaultProject());
+  const structure =
+    catalog.structures !== undefined && catalog.structures.length > 0
+      ? catalog.structures[0]!
+      : hasWebAndApi(base)
+        ? 'multi'
+        : 'single';
   return {
-    selection: withCatalogLanguage(catalog, {
-      ...base,
-      structure: supportedStructure(catalog, hasWebAndApi(base) ? 'multi' : 'single'),
-    }),
+    selection: withCatalogLanguage(catalog, { ...base, structure }),
     lang: DEFAULT_LANG,
     stepIndex: 0,
     touched: { artifactId: false, basePackage: false },

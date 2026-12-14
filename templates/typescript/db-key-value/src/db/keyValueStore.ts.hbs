@@ -1,0 +1,23 @@
+/** A key-value store (Redis) as the tests use it: JSON values, an optional time to live. */
+export interface KeyValueStore {
+  /** Stores `value` as JSON; it expires after `ttlSeconds` when given. */
+  set(key: string, value: unknown, ttlSeconds?: number): Promise<void>;
+  /** The parsed value of `key`, or undefined when it does not exist (or expired). */
+  get<T = unknown>(key: string): Promise<T | undefined>;
+  /** Seconds until `key` expires: -1 without a time to live, -2 when it does not exist. */
+  ttl(key: string): Promise<number>;
+  delete(key: string): Promise<void>;
+  close(): Promise<void>;
+}
+
+/** The stored text of `value`: JSON. */
+export function encodeValue(value: unknown): string {
+  const text = JSON.stringify(value);
+  if (text === undefined) throw new Error(`A value of type ${typeof value} cannot be stored as JSON`);
+  return text;
+}
+
+/** The value of stored text; null (no such key) is undefined. */
+export function decodeValue<T>(text: string | null): T | undefined {
+  return text === null ? undefined : (JSON.parse(text) as T);
+}

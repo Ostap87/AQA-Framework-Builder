@@ -1,0 +1,45 @@
+id: supertest
+step: api
+name: Supertest
+summary:
+  en: >-
+    Supertest 7.3.2 as an API client with chained expectations: an agent with the base URL from the configuration and an
+    API test against the demo service.
+  uk: >-
+    Supertest 7.3.2 як API-клієнт із ланцюжковими перевірками: агент із базовою URL-адресою з конфігурації і API-тест
+    проти демо-сервісу.
+details:
+  en: >-
+    Why chosen: the most downloaded HTTP assertion library for Node.js (superagent underneath): the status, header and
+    body expectations chain to the request, and the types come with @types/supertest. When not: you test a deployed
+    service and want the calls in the Playwright report and trace (the request fixture); Supertest is at its best when
+    it starts an in-process Node.js app (Express, Koa, Nest) itself. MIT.
+  uk: >-
+    Чому обирають: найпопулярніша бібліотека HTTP-перевірок для Node.js (усередині superagent): перевірки статусу,
+    заголовків і тіла йдуть ланцюжком за запитом, а типи дає @types/supertest. Коли не підходить: ви тестуєте
+    розгорнутий сервіс і хочете бачити виклики у звіті й трасі Playwright (фікстура request); найкраще Supertest показує
+    себе, коли сам запускає Node.js-застосунок у процесі тестів (Express, Koa, Nest). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 7.3.2
+    artifacts: []
+    packages:
+      - name: supertest
+        version: 7.3.2
+      - name: "@types/supertest"
+        version: 7.2.1
+        dev: true
+templates: [supertest]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/supertest
+  - https://www.npmjs.com/package/@types/supertest
+  - https://github.com/ladjs/supertest#readme
+docsUrl: https://github.com/ladjs/supertest#readme

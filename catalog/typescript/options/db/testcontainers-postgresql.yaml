@@ -1,0 +1,36 @@
+id: testcontainers-postgresql
+step: db
+name: Testcontainers PostgreSQL module
+summary:
+  en: >-
+    The Testcontainers module for PostgreSQL, added automatically when Testcontainers and PostgreSQL are both selected. Its
+    PostgreSqlContainer starts a throwaway postgres:17-alpine container for the @docker tests.
+  uk: >-
+    Модуль Testcontainers для PostgreSQL — додається автоматично, коли обрано Testcontainers і PostgreSQL. Його
+    PostgreSqlContainer запускає одноразовий контейнер postgres:17-alpine для тестів @docker.
+details:
+  en: >-
+    Added automatically, not selectable. Its version always matches Testcontainers (12.2.2). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія завжди збігається з Testcontainers (12.2.2). Ліцензія
+    MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 12.2.2
+    artifacts: []
+    packages:
+      - name: "@testcontainers/postgresql"
+        version: 12.2.2
+        dev: true
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@testcontainers/postgresql
+  - https://node.testcontainers.org/modules/postgresql/
+docsUrl: https://node.testcontainers.org/modules/postgresql/

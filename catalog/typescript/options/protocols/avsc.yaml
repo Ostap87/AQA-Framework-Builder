@@ -1,0 +1,46 @@
+id: avsc
+step: protocols
+group: formats
+name: Avro (avsc)
+summary:
+  en: >-
+    avsc 5.7.9 for Apache Avro payloads: load a type from an .avsc schema, list every invalid field of a value,
+    encode and decode Avro binary, a sample schema, and example tests.
+  uk: >-
+    avsc 5.7.9 для корисного навантаження Apache Avro: завантаження типу зі схеми .avsc, перелік усіх некоректних
+    полів значення, кодування й декодування двійкового Avro, зразок схеми та приклади тестів.
+details:
+  en: >-
+    Why chosen: the pure-JavaScript Avro implementation that Kafka clients for Node.js use underneath, with its own
+    types; isValid with an error hook names every field that does not match the schema, which is the failure message
+    a test needs. It encodes plain Avro binary: a message of a Kafka topic with a schema registry also has the
+    registry header (5 bytes), which a registry client adds. When not: the payloads are JSON or Protobuf, or you
+    need the Confluent schema registry protocol (add @kafkajs/confluent-schema-registry). MIT.
+  uk: >-
+    Чому обирають: реалізація Avro на чистому JavaScript, яку всередині використовують Kafka-клієнти для Node.js, із
+    власними типами; isValid із обробником помилок називає кожне поле, що не відповідає схемі, а саме таке
+    повідомлення про збій і потрібне тесту. Вона кодує звичайний двійковий Avro: повідомлення Kafka-топіка з
+    реєстром схем має ще заголовок реєстру (5 байтів), який додає клієнт реєстру. Коли не підходить: повідомлення в
+    JSON чи Protobuf, або вам потрібен протокол реєстру схем Confluent (додайте @kafkajs/confluent-schema-registry).
+    MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 5.7.9
+    artifacts: []
+    packages:
+      - name: avsc
+        version: 5.7.9
+templates: [avsc]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/avsc
+  - https://github.com/mtth/avsc
+  - https://avro.apache.org/docs/
+docsUrl: https://github.com/mtth/avsc/wiki/API

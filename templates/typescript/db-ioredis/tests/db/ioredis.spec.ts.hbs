@@ -1,0 +1,9 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+import { openIoredis } from '{{importOf "src/db/ioredis.ts"}}';
+import { keyValueSuite } from '{{importOf "tests/db/keyValueSuite.ts"}}';
+
+// The store through ioredis (ioredis.ts) against Redis in a container; runs through `test:docker`.
+keyValueSuite('Redis with ioredis (container)', openIoredis);
+{{/if}}
+{{/if}}

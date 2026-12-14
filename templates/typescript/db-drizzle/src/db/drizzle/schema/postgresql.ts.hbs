@@ -1,0 +1,22 @@
+{{#if has.postgresql}}
+{{#if project.includeExamples}}
+import { integer, pgTable, varchar } from 'drizzle-orm/pg-core';
+
+/**
+ * The users table on PostgreSQL. drizzle-kit writes the migrations of ../migrations/postgresql from it,
+ * and the queries (../users.ts) take their types from it; the properties are camelCase, the columns snake_case.
+ */
+export const users = pgTable('users', {
+  id: integer().primaryKey(),
+  username: varchar({ length: 50 }).notNull().unique(),
+  displayName: varchar('display_name', { length: 100 }).notNull(),
+});
+{{else}}
+/**
+ * The tables on PostgreSQL: drizzle-kit writes the migrations of ../migrations/postgresql from them, and the queries
+ * take their types from them. Add a table with pgTable from 'drizzle-orm/pg-core', then generate its migration
+ * (../migrations/README.md).
+ */
+export {};
+{{/if}}
+{{/if}}

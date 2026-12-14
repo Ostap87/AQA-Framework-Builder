@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 {{#if has.pino}}
 import type { Logger } from 'pino';
-import { componentLogger } from '../logging/logger.ts';
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 {{/if}}
 
 /**

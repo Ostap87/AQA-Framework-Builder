@@ -1,8 +1,8 @@
 import axios from 'axios';
 import type { AxiosInstance } from 'axios';
-import { env } from '../../config/env.ts';
+import { env } from '{{importOf "src/config/env.ts"}}';
 {{#if has.pino}}
-import { componentLogger } from '../../logging/logger.ts';
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
 
 const log = componentLogger('axios');
 {{/if}}

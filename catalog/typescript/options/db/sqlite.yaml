@@ -1,0 +1,56 @@
+id: sqlite
+step: db
+name: SQLite (node:sqlite)
+summary:
+  en: >-
+    SQLite through node:sqlite, built into Node.js: no package, no server. The shared SQL layer (the sql tag,
+    openDatabase(url) by the URL scheme) and the users example, which runs on a database in memory in the default
+    test run.
+  uk: >-
+    SQLite через node:sqlite, вбудований у Node.js: без пакета й без сервера. Спільний SQL-шар (тег sql,
+    openDatabase(url) за схемою URL) і приклад users, який виконується на БД у пам'яті у звичайному запуску тестів.
+details:
+  en: >-
+    Why chosen: the product stores its data in SQLite, or the tests need a local throwaway SQL database with no Docker.
+    node:sqlite is part of Node.js (stable without a flag from 22.13, no ExperimentalWarning from Node.js 24), so it adds
+    no dependency and no native build. What is generated: db/sqlite.ts (openSqlite for sqlite::memory: or
+    sqlite:path/to/file.db, ? placeholders; the synchronous API is wrapped in promises like the other drivers) and
+    tests/db/sqlite.spec.ts (the users example on a database in memory), plus the shared db/sql.ts, db/database.ts and
+    db/users.ts. DB_URL defaults to sqlite::memory:. When not: the product uses a server database; SQLite's SQL dialect
+    and its loose column types hide differences you would meet on PostgreSQL or SQL Server.
+  uk: >-
+    Чому обирають: продукт зберігає дані в SQLite або тестам потрібна локальна тимчасова SQL-БД без Docker. node:sqlite —
+    частина Node.js (стабільний без прапорця з 22.13, без ExperimentalWarning з Node.js 24), тож не додає ні залежності,
+    ні нативної збірки. Що генерується: db/sqlite.ts (openSqlite для sqlite::memory: або sqlite:path/to/file.db,
+    заповнювачі ?; синхронний API обгорнуто в проміси, як в інших драйверах) і tests/db/sqlite.spec.ts (приклад users
+    на БД у пам'яті), а також спільні db/sql.ts, db/database.ts і db/users.ts. DB_URL за замовчуванням —
+    sqlite::memory:. Коли не підходить: продукт використовує серверну БД; діалект SQL і вільні типи стовпців SQLite
+    приховують відмінності, які ви зустрінете в PostgreSQL чи SQL Server.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Needs Node.js 22.13 or later: earlier 22.x releases load node:sqlite only with --experimental-sqlite, so every
+        database spec fails at import (.nvmrc and CI take the latest 22.x). From 22.13 Node.js 22 prints an
+        ExperimentalWarning the first time a test opens SQLite, and the tests pass; Node.js 24 prints no warning.
+      uk: >-
+        Потрібен Node.js 22.13 або новіший: ранні випуски 22.x завантажують node:sqlite лише з --experimental-sqlite,
+        тож кожен spec бази даних падає на імпорті (.nvmrc і CI беруть найновіший 22.x). З 22.13 Node.js 22 виводить
+        ExperimentalWarning, коли тест уперше відкриває SQLite, і тести проходять; Node.js 24 попередження не виводить.
+depth: full
+module: db
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [db-sql, db-sqlite]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://nodejs.org/api/sqlite.html
+docsUrl: https://nodejs.org/api/sqlite.html

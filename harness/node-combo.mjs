@@ -1,8 +1,12 @@
 // Pure helpers of the harness for combos of a Node.js language (plan 7a: TypeScript + Playwright Test), used by
 // run-harness.mjs (`runNodeCombo`) and tested in packages/cli/test/node-combo.test.ts. No file system, no processes.
 
-/** `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13). */
-export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+/**
+ * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), and `docker` (plan
+ * 7c3: the project has tests tagged @docker, run by `test:docker`).
+ */
+export const NODE_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
@@ -17,8 +21,8 @@ export function nodeExpectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
-    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  for (const key of BOOLEAN_KEYS) {
+    if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
 }
@@ -34,6 +38,19 @@ export function playwrightExecutedTests(report) {
     throw new Error('the Playwright JSON report has no stats.expected/unexpected/flaky counts');
   }
   return keys.reduce((sum, k) => sum + stats[k], 0);
+}
+
+/**
+ * Tests of a Playwright JSON report tagged `tag` (with or without its @; the report lists the tags of a spec without
+ * it), whatever their status, skipped ones too (plan 7c3). Throws when `report` has no `suites` list.
+ */
+export function playwrightTaggedTests(report, tag) {
+  if (!Array.isArray(report?.suites)) throw new Error('the Playwright JSON report has no suites list');
+  const bare = tag.replace(/^@/, '');
+  const count = (suite) =>
+    (suite.specs ?? []).reduce((sum, spec) => sum + ((spec.tags ?? []).includes(bare) ? (spec.tests ?? []).length : 0), 0) +
+    (suite.suites ?? []).reduce((sum, child) => sum + count(child), 0);
+  return report.suites.reduce((sum, suite) => sum + count(suite), 0);
 }
 
 /**
@@ -83,9 +100,63 @@ export function demoSutPort(name, names) {
 
 /**
  * The npm scripts the harness runs as static checks of a generated project, in order: `typecheck` always (every
- * project has it; a missing script fails the combo), `lint` and `format:check` when package.json defines them.
+ * project has it; a missing script fails the combo), `lint`, `format:check` and `api:types:check` (plan 7c: the
+ * generated OpenAPI types match the spec) when package.json defines them.
  */
 export function nodeCheckScripts(packageJson) {
   const scripts = packageJson?.scripts ?? {};
-  return ['typecheck', ...['lint', 'format:check'].filter((s) => typeof scripts[s] === 'string')];
+  return ['typecheck', ...['lint', 'format:check', 'api:types:check'].filter((s) => typeof scripts[s] === 'string')];
+}
+
+/** The Node.js major of a TypeScript combo's build option (`node-24` -> 24), or undefined for another value. */
+export function nodeMajorOf(buildOption) {
+  const match = /^node-(\d+)$/.exec(buildOption ?? '');
+  return match ? Number(match[1]) : undefined;
+}
+
+/** The environment variable that names the directory of a Node.js `major` binary for the harness (plan 7b). */
+export function nodeHomeVar(major) {
+  return `HARNESS_NODE_${major}`;
+}
+
+/**
+ * How the harness runs the package manager of a generated project (plan 7b), from the `packageManager` field of its
+ * package.json: npm without one; pnpm and Yarn through Corepack (`corepack: true`), which runs the pinned version.
+ * `install` creates the lockfile (none is generated, and CI servers would otherwise demand a frozen one); `run` runs a
+ * script with extra arguments for Playwright (npm needs `--` before them, pnpm and Yarn pass them on as they are); `exec`
+ * runs a binary of an installed package (`playwright install`). `projectRootFile` (Yarn: `yarn.lock`) is created empty
+ * before the install when missing: Yarn otherwise treats a project generated below another package.json (CI writes to
+ * harness/.out inside this repository) as an unlisted workspace of that project and refuses to install. Throws on
+ * another package manager.
+ */
+export function harnessPackageManager(packageJson) {
+  const spec = packageJson?.packageManager;
+  if (spec === undefined) {
+    return {
+      name: 'npm',
+      corepack: false,
+      install: ['install', '--no-audit', '--no-fund'],
+      run: (script, extra = []) => ['run', script, ...(extra.length > 0 ? ['--', ...extra] : [])],
+      exec: (args) => ['exec', '--', ...args],
+    };
+  }
+  const name = /^(pnpm|yarn)@\d+\.\d+\.\d+$/.exec(String(spec))?.[1];
+  if (name === undefined) throw new Error(`package.json names a package manager the harness cannot run: "${spec}"`);
+  return {
+    name,
+    corepack: true,
+    install: name === 'pnpm' ? ['install', '--no-frozen-lockfile'] : ['install', '--no-immutable'],
+    projectRootFile: name === 'yarn' ? 'yarn.lock' : undefined,
+    run: (script, extra = []) => ['run', script, ...extra],
+    exec: (args) => (name === 'pnpm' ? ['exec', ...args] : ['run', ...args]),
+  };
+}
+
+/**
+ * The Playwright browsers the harness downloads for a combo (plan 7b): Firefox and WebKit when chosen. Chromium runs as
+ * the installed browser of PW_CHANNEL, and Microsoft Edge is installed on the machine (both preinstalled on the CI
+ * runners), so neither is downloaded.
+ */
+export function harnessBrowserDownloads(choices) {
+  return (choices?.browsers ?? []).filter((id) => id === 'firefox' || id === 'webkit');
 }

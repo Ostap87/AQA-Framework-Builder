@@ -1,0 +1,44 @@
+import { Parser } from 'm3u8-parser';
+import type { Manifest } from 'm3u8-parser';
+import { parse } from 'mpd-parser';
+import type { DashManifest } from 'mpd-parser';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('streaming');
+{{/if}}
+
+/** A parsed HLS playlist and the warnings the parser reported (unknown or malformed tags) instead of failing. */
+export interface HlsParseResult {
+  manifest: Manifest;
+  warnings: string[];
+}
+
+/** Parses an HLS (m3u8) master or media playlist with m3u8-parser. */
+export function parseHls(playlist: string): HlsParseResult {
+  const parser = new Parser();
+  const warnings: string[] = [];
+  parser.on('warn', ({ message }) => warnings.push(message));
+  parser.push(playlist);
+  parser.end();
+  const { manifest } = parser;
+{{#if has.pino}}
+  log.debug(
+    { variants: manifest.playlists?.length ?? 0, segments: manifest.segments.length, warnings },
+    'HLS playlist parsed',
+  );
+{{/if}}
+  return { manifest, warnings };
+}
+
+/**
+ * Parses an MPEG-DASH MPD with mpd-parser into the same manifest shape as HLS. Segment URIs are resolved against
+ * `manifestUri` (the URL the MPD was fetched from).
+ */
+export function parseDash(mpd: string, manifestUri: string): DashManifest {
+  const manifest = parse(mpd, { manifestUri });
+{{#if has.pino}}
+  log.debug({ manifestUri, representations: manifest.playlists?.length ?? 0 }, 'DASH manifest parsed');
+{{/if}}
+  return manifest;
+}

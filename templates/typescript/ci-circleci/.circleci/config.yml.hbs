@@ -1,5 +1,5 @@
 # CircleCI configuration for {{project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
-# - every push: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - every push: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 version: 2.1
@@ -24,12 +24,12 @@ executors:
 
 commands:
   install:
-    description: Install the npm dependencies (npm ci once package-lock.json is committed)
+    description: Install the npm dependencies ({{@root.pm.ci}} once {{@root.pm.lockFile}} is committed)
     steps:
       - checkout
       - run:
           name: Install the dependencies
-          command: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          command: {{@root.pm.installCi}}
 
 jobs:
   checks:
@@ -38,16 +38,16 @@ jobs:
       - install
       - run:
           name: Type check
-          command: npm run typecheck
+          command: {{@root.pm.run}} typecheck
 {{#if has.eslint}}
       - run:
           name: Lint
-          command: npm run lint
+          command: {{@root.pm.run}} lint
 {{/if}}
 {{#if has.prettier}}
       - run:
           name: Check the formatting
-          command: npm run format:check
+          command: {{@root.pm.run}} format:check
 {{/if}}
 
   tests:
@@ -61,13 +61,13 @@ jobs:
       ENV: << parameters.env >>
     steps:
       - install
-      # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+      # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
       - run:
-          name: Install Playwright's Chromium and its system libraries
-          command: npx playwright install --with-deps chromium
+          name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+          command: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
       - run:
           name: Run the << parameters.suite >> suite
-          command: if [ "<< parameters.suite >>" = full ]; then npm test; else npm run test:smoke; fi
+          command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
       - store_test_results:
           path: test-results/junit.xml
       - store_artifacts:

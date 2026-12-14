@@ -1,0 +1,72 @@
+import * as grpc from '@grpc/grpc-js';
+import * as protoLoader from '@grpc/proto-loader';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+
+const log = componentLogger('grpc');
+{{/if}}
+
+/**
+ * How @grpc/proto-loader maps messages to JavaScript objects: field names as in the .proto, 64-bit integers and enums
+ * as strings, every field present (proto3 defaults), and the name of the set field of each oneof.
+ */
+export const PROTO_LOADER_OPTIONS: protoLoader.Options = {
+  keepCase: true,
+  longs: String,
+  enums: String,
+  defaults: true,
+  oneofs: true,
+};
+
+/** Loads a .proto file at run time (no code generation step); look the services up with `grpcService`. */
+export function loadProto(protoFile: string): grpc.GrpcObject {
+  return grpc.loadPackageDefinition(protoLoader.loadSync(protoFile, PROTO_LOADER_OPTIONS));
+}
+
+/** The service `name` (fully qualified, e.g. `users.v1.UserService`) of a loaded .proto. */
+export function grpcService(proto: grpc.GrpcObject, name: string): grpc.ServiceClientConstructor {
+  const service = name.split('.').reduce<unknown>((node, part) => (node as grpc.GrpcObject | undefined)?.[part], proto);
+  if (typeof service !== 'function') throw new Error(`No gRPC service ${name} in the .proto`);
+  return service as grpc.ServiceClientConstructor;
+}
+
+{{#if has.pino}}
+/** Logs the method and the status code of every call of a client (pass it in `interceptors` of the client options). */
+export const logCalls: grpc.Interceptor = (options, nextCall) => {
+  const method = options.method_definition.path;
+  return new grpc.InterceptingCall(nextCall(options), {
+    start: (metadata, listener, next) => {
+      next(metadata, {
+        onReceiveStatus: (status, nextStatus) => {
+          log.debug({ method, code: grpc.status[status.code], details: status.details }, 'gRPC call');
+          nextStatus(status);
+        },
+      });
+    },
+  });
+};
+
+{{/if}}
+/** A unary method of a client, bound to it, e.g. `client.getUser.bind(client)`. */
+export type UnaryMethod<Request, Response> = (
+  request: Request,
+  options: grpc.CallOptions,
+  callback: grpc.requestCallback<Response>,
+) => grpc.ClientUnaryCall;
+
+/**
+ * Calls a unary method and resolves with the response; rejects with a grpc.ServiceError whose `code` is a
+ * `grpc.status` value (e.g. NOT_FOUND). The call fails with DEADLINE_EXCEEDED after `timeoutMs`.
+ */
+export function unaryCall<Request, Response>(
+  method: UnaryMethod<Request, Response>,
+  request: Request,
+  timeoutMs = 10_000,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    method(request, { deadline: Date.now() + timeoutMs }, (error, response) => {
+      if (error) reject(error);
+      else resolve(response as Response);
+    });
+  });
+}

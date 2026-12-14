@@ -1,0 +1,62 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Api Contracts Multi",
+    "artifactId": "ts-pnpm-api-contracts-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmapicontractsmulti",
+    "version": "0.1.0",
+    "description": "Pact contracts, OpenAPI types and PactumJS as pnpm workspaces on Node.js 26 (peer override and blocked build in pnpm-workspace.yaml)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-26"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "pactum",
+      "pact",
+      "openapi"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true
+  }
+}

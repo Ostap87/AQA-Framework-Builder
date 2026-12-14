@@ -1,0 +1,42 @@
+import { resolve } from 'node:path';
+import * as grpc from '@grpc/grpc-js';
+{{#if has.pino}}
+{{fitImport "grpcService, loadProto, logCalls" "src/protocols/grpc/grpcClient.ts"}}
+{{else}}
+{{fitImport "grpcService, loadProto" "src/protocols/grpc/grpcClient.ts"}}
+{{/if}}
+import type { UnaryMethod } from '{{importOf "src/protocols/grpc/grpcClient.ts"}}';
+
+/** users.proto, loaded at run time. */
+export const usersProto = loadProto(resolve(import.meta.dirname, 'users.proto'));
+
+// The messages of users.proto as loaded with PROTO_LOADER_OPTIONS, written by hand. For many or large .proto files,
+// generate them instead with the proto-loader-gen-types command of @grpc/proto-loader.
+export interface GetUserRequest {
+  id: number;
+}
+
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  active: boolean;
+  roles: string[];
+}
+
+/** A client of users.v1.UserService (grpc-js adds a method per rpc, in lowerCamelCase too). */
+export interface UserServiceClient extends grpc.Client {
+  getUser: UnaryMethod<GetUserRequest, User>;
+}
+
+/** A client of users.v1.UserService at `address` (host:port), without TLS{{#if has.pino}}, logging every call{{/if}}. */
+export function createUserServiceClient(address: string): UserServiceClient {
+  const UserService = grpcService(usersProto, 'users.v1.UserService');
+{{#if has.pino}}
+  return new UserService(address, grpc.credentials.createInsecure(), {
+    interceptors: [logCalls],
+  }) as unknown as UserServiceClient;
+{{else}}
+  return new UserService(address, grpc.credentials.createInsecure()) as unknown as UserServiceClient;
+{{/if}}
+}

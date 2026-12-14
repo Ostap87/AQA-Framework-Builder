@@ -1,0 +1,36 @@
+id: testcontainers-mongodb
+step: db
+name: Testcontainers MongoDB module
+summary:
+  en: >-
+    The Testcontainers module for MongoDB, added automatically when Testcontainers and MongoDB are both selected. Its
+    MongoDBContainer starts a throwaway mongo:8.0 container for the @docker tests.
+  uk: >-
+    Модуль Testcontainers для MongoDB — додається автоматично, коли обрано Testcontainers і MongoDB. Його
+    MongoDBContainer запускає одноразовий контейнер mongo:8.0 для тестів @docker.
+details:
+  en: >-
+    Added automatically, not selectable. Its version always matches Testcontainers (12.2.2). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія завжди збігається з Testcontainers (12.2.2). Ліцензія
+    MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 12.2.2
+    artifacts: []
+    packages:
+      - name: "@testcontainers/mongodb"
+        version: 12.2.2
+        dev: true
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@testcontainers/mongodb
+  - https://node.testcontainers.org/modules/mongodb/
+docsUrl: https://node.testcontainers.org/modules/mongodb/

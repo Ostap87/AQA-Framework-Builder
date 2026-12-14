@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { buildSchema, graphql } from 'graphql';
+{{fitImport "readBody, sendJson, startHttpStub" "src/protocols/httpStub.ts"}}
+import type { HttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+
+/** A user of the stub, shaped like the `User` type of users.graphql. */
+export interface GraphqlUser {
+  id: string;
+  username: string;
+  email: string;
+  active: boolean;
+}
+
+const USERS: GraphqlUser[] = [
+  { id: '1', username: 'demo-user', email: 'demo-user@example.com', active: true },
+  { id: '2', username: 'inactive-user', email: 'inactive-user@example.com', active: false },
+];
+
+const schema = buildSchema(readFileSync(resolve(import.meta.dirname, 'users.graphql'), 'utf8'));
+
+// The resolvers of the Query fields (graphql-js "root value" style, no extra server library).
+const rootValue = {
+  user: ({ id }: { id: string }) => USERS.find((user) => user.id === id) ?? null,
+  users: ({ active }: { active?: boolean }) => USERS.filter((user) => active === undefined || user.active === active),
+};
+
+/**
+ * An in-process GraphQL server on a free port: `POST /graphql` runs the query against the real schema of
+ * users.graphql with graphql-js, so an unknown field or a wrong variable type is a real GraphQL validation error.
+ */
+export function startGraphqlStub(): Promise<HttpStub> {
+  return startHttpStub(async (request, response) => {
+    if (request.method !== 'POST' || request.url !== '/graphql') {
+      sendJson(response, 404, { errors: [{ message: 'Not found' }] });
+      return;
+    }
+    const { query, variables, operationName } = JSON.parse(await readBody(request)) as {
+      query: string;
+      variables?: Record<string, unknown>;
+      operationName?: string;
+    };
+    const result = await graphql({ schema, source: query, rootValue, variableValues: variables, operationName });
+    sendJson(response, 200, result);
+  });
+}
+{{/if}}

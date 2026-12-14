@@ -1,0 +1,55 @@
+{{#if project.includeExamples}}
+import type { Patient } from 'fhir/r4.js';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "createFhirClient, readResource, searchResources" "src/protocols/fhir/fhirClient.ts"}}
+import { startFhirStub } from '{{importOf "src/protocols/fhir/fhirStub.ts"}}';
+import type { HttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+
+// FHIR R4 with fhir-kit-client and the types of @types/fhir, against an in-process FHIR server (fhirStub.ts).
+test.describe('FHIR Patient API (fhir-kit-client)', () => {
+  let stub: HttpStub;
+
+  test.beforeAll(async () => {
+    stub = await startFhirStub();
+  });
+
+  test.afterAll(async () => {
+    await stub.close();
+  });
+
+  test('read returns the Patient', { tag: '@smoke' }, async () => {
+    const client = createFhirClient(`${stub.url}/fhir`);
+
+    const patient = await readResource<Patient>(client, 'Patient', 'p1');
+
+    expect(patient.resourceType).toBe('Patient');
+    expect(patient.name?.[0]).toEqual({ family: 'Doe', given: ['Jane'] });
+    expect(patient.birthDate).toBe('1990-04-01');
+  });
+
+  test('search returns a searchset Bundle of Patients', async () => {
+    const client = createFhirClient(`${stub.url}/fhir`);
+
+    const bundle = await searchResources<Patient>(client, 'Patient', { family: 'roe' });
+
+    expect(bundle).toMatchObject({ resourceType: 'Bundle', type: 'searchset', total: 1 });
+    expect(bundle.entry?.map((entry) => entry.resource?.id)).toEqual(['p2']);
+    // fullUrl points at the server that answered, so it can be read back.
+    expect(bundle.entry?.[0]?.fullUrl).toBe(`${stub.url}/fhir/Patient/p2`);
+  });
+
+  test('read of an unknown id rejects with the 404 OperationOutcome', async () => {
+    const client = createFhirClient(`${stub.url}/fhir`);
+
+    const read = readResource<Patient>(client, 'Patient', 'missing');
+
+    await expect(read).rejects.toMatchObject({
+      response: { status: 404, data: { resourceType: 'OperationOutcome', issue: [{ code: 'not-found' }] } },
+    });
+  });
+});
+{{/if}}

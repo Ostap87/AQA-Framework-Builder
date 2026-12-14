@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Db Mssql Oracle Single",
+    "artifactId": "ts-yarn-db-mssql-oracle-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarndbmssqloraclesingle",
+    "version": "0.1.0",
+    "description": "SQL Server, Oracle (Thin mode) and SQLite with Yarn on Node.js 24, ESLint and Prettier; the @docker tests start SQL Server and Oracle with Testcontainers (about 1 GB of images each)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "mssql",
+      "oracle",
+      "sqlite",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": [
+      "yarn"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 11,
+    "smokeTestsMax": 11,
+    "fullTestsMin": 23,
+    "fullTestsMax": 23,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

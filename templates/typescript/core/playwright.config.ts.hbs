@@ -1,9 +1,37 @@
+{{#if browsers.projects}}
+import { join, sep } from 'node:path';
+{{/if}}
 import { defineConfig, devices } from '@playwright/test';
-import { env } from './src/config/env.ts';
+import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if browsers.projects}}
 
-/** Playwright Test configuration; every setting comes from src/config/env.ts (ENV selects the environment). */
+{{#if layout.multi}}
+// The tests that run in a browser: the specs of these test modules, matched on the full path. A glob such as
+// **/ui-tests/** would also match every test when a parent folder of the project has that name (Playwright matches
+// globs anywhere in the absolute path).
+{{fitList "const browserModules = [" layout.browserTestDirs "];"}}
+const browserDirs = browserModules.map((dir) => join(import.meta.dirname, dir) + sep);
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const browserTests = new RegExp(
+  `^(?:${browserDirs.map(escapeRegExp).join('|')}).*\\.(?:spec|test)\\.(?:c|m)?[jt]sx?$`,
+  sep === '\\' ? 'i' : '',
+);
+{{else}}
+// The web tests: tests/web of this project, matched on the full path. A glob such as **/web/** would also match every
+// test when a parent folder of the project is called web (Playwright matches globs anywhere in the absolute path).
+const webDir = join(import.meta.dirname, 'tests', 'web') + sep;
+const webTests = new RegExp(`^${webDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, sep === '\\' ? 'i' : '');
+{{/if}}
+{{/if}}
+
+/** Playwright Test configuration; every setting comes from {{pathOf "src/config/env.ts"}} (ENV selects the environment). */
 export default defineConfig({
+{{#if layout.multi}}
+  // Every module of the project; Playwright skips node_modules.
+  testDir: '.',
+{{else}}
   testDir: './tests',
+{{/if}}
   fullyParallel: true,
   forbidOnly: env.ci,
   retries: env.ci ? 2 : 0,
@@ -27,11 +55,35 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+{{#if browsers.projects}}
+{{#if layout.multi}}
+    // The tests without a browser (API, configuration) run once; the browser tests run in every browser below.
+    { name: 'no-browser', testIgnore: browserTests },
+{{else}}
+    // The tests without a browser (API, configuration) run once; the web tests run in every browser below.
+    { name: 'no-browser', testIgnore: webTests },
+{{/if}}
+{{#each browsers.projects}}
+    {
+      name: '{{name}}',
+{{#if @root.layout.multi}}
+      testMatch: browserTests,
+{{else}}
+      testDir: './tests/web',
+{{/if}}
+{{#if (eq name "chromium")}}
+      // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
+{{/if}}
+      use: { ...devices['{{device}}']{{#if channel}}, channel: {{channel}}{{/if}} },
+    },
+{{/each}}
+{{else}}
     {
       name: 'chromium',
       // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
       use: { ...devices['Desktop Chrome'], channel: env.browserChannel },
     },
+{{/if}}
   ],
 {{#if project.includeExamples}}
   // The offline demo app of the example tests (demo-sut/server.mjs), started before the tests when DEMO_SUT is true.

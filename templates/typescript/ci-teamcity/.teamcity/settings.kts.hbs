@@ -1,10 +1,17 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
-// Linux agents with Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) run npm. They also need the Linux libraries
-// of Playwright's Chromium: run `sudo npx playwright install-deps chromium` on the agents once.
+// Linux agents with Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) run {{pm.title}}.{{#if browsers.download}} They also need the Linux libraries
+// of Playwright's {{browsers.downloadTitle}}: run `sudo {{@root.pm.exec}} playwright install-deps {{browsers.download}}` on the agents once.{{/if}}
+{{#if pm.agentSetup}}
+// {{pm.title}} runs through Corepack, which the build does not install (the agent user is usually not root): run
+// `{{pm.agentSetup}}` on the agents once.
+{{/if}}
+{{#if browsers.edge}}
+// Microsoft Edge must be installed on the agents: run `sudo {{@root.pm.exec}} playwright install msedge` once.
+{{/if}}
 // - Tests: every commit (VCS trigger): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite by default; "Run..." chooses the
 //   suite and the environment
-// - Nightly full run: every night at 02:00 (server time), the full suite (npm test)
+// - Nightly full run: every night at 02:00 (server time), the full suite ({{@root.pm.test}})
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -21,11 +28,13 @@ project {
 
 // Shared by both build types (an object: build types may not read script values).
 object Npm {
-    // Checks the Node.js major, then installs the dependencies (npm ci once package-lock.json is committed) and Chromium.
+    // Checks the Node.js major, then installs the dependencies ({{@root.pm.ci}} once {{@root.pm.lockFile}} is committed){{#if browsers.download}} and {{browsers.downloadTitle}}{{/if}}.
     const val INSTALL = """
         node -e "process.exit(Number(process.versions.node.split('.')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found:"; node -v; exit 1; }
-        if [ -f package-lock.json ]; then npm ci; else npm install; fi
-        npx playwright install chromium
+        {{@root.pm.installAgent}}
+{{#if browsers.download}}
+        {{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
     """
 
     const val REPORTS = """
@@ -46,7 +55,7 @@ object Tests : BuildType({
     artifactRules = Npm.REPORTS.trimIndent()
 
     params {
-        select("env.SUITE", "smoke", label = "Test suite: smoke (npm run test:smoke) or full (npm test)", options = listOf("smoke", "full"))
+        select("env.SUITE", "smoke", label = "Test suite: smoke ({{@root.pm.run}} test:smoke) or full ({{@root.pm.test}})", options = listOf("smoke", "full"))
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -65,19 +74,19 @@ object Tests : BuildType({
         script {
             name = "Checks"
             scriptContent = """
-                npm run typecheck
+                {{@root.pm.run}} typecheck
 {{#if has.eslint}}
-                npm run lint
+                {{@root.pm.run}} lint
 {{/if}}
 {{#if has.prettier}}
-                npm run format:check
+                {{@root.pm.run}} format:check
 {{/if}}
             """.trimIndent()
         }
         script {
             name = "Run the tests"
             scriptContent = """
-                if [ "%env.SUITE%" = full ]; then npm test; else npm run test:smoke; fi
+                if [ "%env.SUITE%" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
             """.trimIndent()
         }
     }
@@ -97,7 +106,7 @@ object Tests : BuildType({
 
 object NightlyFull : BuildType({
     name = "Nightly full run"
-    description = "The full suite (npm test) against {{defaultEnv}}, every night"
+    description = "The full suite ({{@root.pm.test}}) against {{defaultEnv}}, every night"
     artifactRules = Npm.REPORTS.trimIndent()
 
     params {
@@ -115,7 +124,7 @@ object NightlyFull : BuildType({
         }
         script {
             name = "Run the full suite"
-            scriptContent = "npm test"
+            scriptContent = "{{@root.pm.test}}"
         }
     }
 

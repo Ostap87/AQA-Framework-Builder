@@ -1,0 +1,58 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Gitlab Single",
+    "artifactId": "ts-yarn-gitlab-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarngitlabsingle",
+    "version": "0.1.0",
+    "description": "Yarn on GitLab with GitLab CI/CD (with Prettier, so format:check covers .yarnrc.yml and the pipeline file)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [
+      "yarn"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

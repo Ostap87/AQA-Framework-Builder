@@ -1,0 +1,50 @@
+id: pnpm
+step: buildtool
+name: pnpm
+summary:
+  en: >-
+    pnpm 12.29.0 instead of npm: a content-addressed store shared by every project on the machine, a strict
+    node_modules and pnpm-lock.yaml. package.json pins the version in its packageManager field and Corepack runs it.
+  uk: >-
+    pnpm 12.29.0 замість npm: сховище пакетів, спільне для всіх проєктів на машині, суворий node_modules і
+    pnpm-lock.yaml. package.json закріплює версію в полі packageManager, і її запускає Corepack.
+details:
+  en: >-
+    Why chosen: pnpm installs faster and uses less disk space than npm, because each package version is stored once per
+    machine and linked into node_modules; its strict node_modules lets a project import only the packages it declares,
+    so a missing dependency fails at once instead of on another machine. What is generated: the packageManager field
+    "pnpm@12.29.0" in package.json, pnpm commands in the README, the tutorial and the CI files (pnpm install, pnpm run,
+    pnpm exec playwright) and pnpm-lock.yaml in .prettierignore. Corepack runs pnpm: install it once per machine with
+    npm install --global corepack@latest and corepack enable (Node.js 25 and newer no longer bundle it); the CI files
+    do the same before the install. When not: the team or its CI agents use npm only, or tools of yours read
+    package-lock.json. MIT, free.
+  uk: >-
+    Чому обирають: pnpm встановлює швидше й займає менше місця на диску, ніж npm, бо кожна версія пакета зберігається
+    на машині один раз і лише під'єднується до node_modules; суворий node_modules дає проєкту імпортувати тільки
+    оголошені пакети, тож пропущена залежність падає одразу, а не на іншій машині. Що генерується: поле packageManager
+    "pnpm@12.29.0" у package.json, команди pnpm у README, туторіалі та файлах CI (pnpm install, pnpm run, pnpm exec
+    playwright) і pnpm-lock.yaml у .prettierignore. pnpm запускає Corepack: установіть його один раз на машині командами
+    npm install --global corepack@latest і corepack enable (Node.js 25 і новіші вже не постачають його); файли CI
+    роблять те саме перед установленням. Коли не підходить: команда чи її CI-агенти користуються лише npm або ваші
+    інструменти читають package-lock.json. MIT, безкоштовно.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 12.29.0
+    artifacts: []
+    packageManager: pnpm@12.29.0
+templates: []
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/pnpm
+  - https://pnpm.io/installation#using-corepack
+  - https://github.com/nodejs/corepack
+docsUrl: https://pnpm.io/motivation
+githubRepo: pnpm/pnpm

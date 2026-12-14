@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import type { HttpStub } from '{{importOf "src/protocols/httpStub.ts"}}';
+{{fitImport "createSoapClient, soapCall, soapFault" "src/protocols/soap/soapClient.ts"}}
+{{fitImport "USERS_WSDL, startSoapStub" "src/protocols/soap/soapStub.ts"}}
+
+interface GetUserResponse {
+  id: number;
+  username: string;
+  active: boolean;
+}
+
+// SOAP with node-soap, against an in-process server of users.wsdl (soapStub.ts).
+test.describe('users SOAP service (soap)', () => {
+  let stub: HttpStub;
+
+  test.beforeAll(async () => {
+    stub = await startSoapStub();
+  });
+
+  test.afterAll(async () => {
+    await stub.close();
+  });
+
+  test('GetUser returns the user', { tag: '@smoke' }, async () => {
+    // The WSDL from the server; its address is a placeholder, so the endpoint is given too.
+    const client = await createSoapClient(`${stub.url}/users?wsdl`, `${stub.url}/users`);
+
+    const user = await soapCall<GetUserResponse>(client, 'GetUser', { id: 1 });
+
+    expect(user).toEqual({ id: 1, username: 'demo-user', active: true });
+  });
+
+  test('GetUser of an unknown id answers with a SOAP Fault', async () => {
+    // The WSDL from the local file this time.
+    const client = await createSoapClient(USERS_WSDL, `${stub.url}/users`);
+
+    const call = soapCall(client, 'GetUser', { id: 99 });
+
+    await expect(call).rejects.toThrow('soap:Client: User 99 not found');
+    expect(await call.catch(soapFault)).toMatchObject({ faultcode: 'soap:Client', faultstring: 'User 99 not found' });
+  });
+});
+{{/if}}

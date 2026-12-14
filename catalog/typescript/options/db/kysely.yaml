@@ -1,0 +1,80 @@
+id: kysely
+step: db
+name: Kysely
+summary:
+  en: >-
+    Kysely 0.29.9, the type-safe SQL query builder: the table types come from one interface, so a wrong column fails the
+    typecheck. openKysely(url) picks the dialect by the DB_URL scheme, migrateKysely applies the migrations of
+    db/kysely/migrations, and a users example shows inserting and reading rows.
+  uk: >-
+    Kysely 0.29.9 — типобезпечний конструктор SQL-запитів: типи таблиць беруться з одного інтерфейсу, тож хибний
+    стовпець не проходить перевірку типів. openKysely(url) обирає діалект за схемою DB_URL, migrateKysely застосовує
+    міграції з db/kysely/migrations, а приклад users показує вставлення й читання рядків.
+details:
+  en: >-
+    Why chosen: typed queries without an ORM (MIT, zero dependencies, types included); the compiler checks table and
+    column names and the result types. What is generated: db/kysely/kysely.ts (kyselyDialect maps the URL of every
+    selected database to a dialect: pg, mysql2 for MySQL and MariaDB, tedious with tarn for SQL Server, better-sqlite3
+    for SQLite; openKysely; migrateKysely runs the .ts migrations through Kysely's Migrator, keeping track in
+    kysely_migration), db/kysely/migrations (a README, with the examples the migration that creates the users table)
+    and, with the examples, db/kysely/users.ts and tests/db/kysely.spec.ts: the compiled SQL of each dialect in smoke,
+    the users example on SQLite in memory and, with Testcontainers, on every selected database in a container. It adds
+    mysql2 for MariaDB, tedious 20.4.4 and tarn 3.1.2 for SQL Server, and better-sqlite3 13.2.0 for SQLite. When not:
+    the product uses Oracle (Kysely has no working Oracle dialect; use Knex), or you prefer plain SQL.
+  uk: >-
+    Чому обирають: типізовані запити без ORM (MIT, без залежностей, типи в комплекті); компілятор перевіряє назви
+    таблиць і стовпців та типи результатів. Що генерується: db/kysely/kysely.ts (kyselyDialect перетворює URL кожної
+    обраної БД на діалект: pg, mysql2 для MySQL і MariaDB, tedious з tarn для SQL Server, better-sqlite3 для SQLite;
+    openKysely; migrateKysely виконує .ts-міграції через Migrator Kysely й веде облік у kysely_migration),
+    db/kysely/migrations (README, а з прикладами — міграція, що створює таблицю users) і з прикладами db/kysely/users.ts
+    та tests/db/kysely.spec.ts: скомпільований SQL кожного діалекту в smoke, приклад users на SQLite у пам'яті й, з
+    Testcontainers, на кожній обраній БД у контейнері. Додає mysql2 для MariaDB, tedious 20.4.4 і tarn 3.1.2 для SQL
+    Server та better-sqlite3 13.2.0 для SQLite. Коли не підходить: продукт використовує Oracle (Kysely не має робочого
+    діалекту Oracle; оберіть Knex) або вам зручніший звичайний SQL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, sqlite]
+    reason:
+      en: Kysely builds SQL for a database, so it needs a SQL database driver other than Oracle.
+      uk: Kysely будує SQL для бази даних, тому йому потрібен драйвер SQL-БД, окрім Oracle.
+    fixStep: db
+  - type: warnWith
+    options: [oracle]
+    reason:
+      en: >-
+        Kysely has no working Oracle dialect (the community kysely-oracledb does not support Kysely 0.29 nor its
+        migrations): openKysely rejects oracle:// URLs and the Kysely examples skip Oracle. Use Knex or the sql tag for
+        Oracle.
+      uk: >-
+        Kysely не має робочого діалекту Oracle (спільнотний kysely-oracledb не підтримує ні Kysely 0.29, ні його
+        міграції): openKysely відхиляє URL oracle://, а приклади Kysely оминають Oracle. Для Oracle оберіть Knex або тег
+        sql.
+depth: full
+module: db
+autoInclude:
+  - option: mariadb-mysql2
+    ifSelected: [mariadb]
+  - option: tedious
+    ifSelected: [mssql]
+  - option: tarn
+    ifSelected: [mssql]
+  - option: better-sqlite3
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 0.29.9
+    artifacts: []
+    packages:
+      - name: kysely
+        version: 0.29.9
+templates: [db-kysely]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/kysely
+  - https://github.com/kysely-org/kysely
+docsUrl: https://kysely.dev/

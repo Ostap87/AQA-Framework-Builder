@@ -1,4 +1,4 @@
-import type { I18n, ProjectInfo } from './types.ts';
+import type { I18n, Language, ProjectInfo } from './types.ts';
 
 // Ukrainian transliteration: KMU resolution No. 55 (2010-01-27).
 const UK_SIMPLE: Record<string, string> = {
@@ -72,10 +72,25 @@ const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 const ENVIRONMENT = /^[a-z][a-z0-9-]*$/;
 
-export function validateProject(p: ProjectInfo): { field: keyof ProjectInfo; message: I18n }[] {
+/**
+ * Project fields only a Java project uses (plan 7b): a TypeScript project has no Maven coordinates or packages, so the
+ * wizard hides them and they are not validated; the selection keeps them, so switching back to Java restores them.
+ */
+export const JAVA_ONLY_FIELDS: readonly (keyof ProjectInfo)[] = ['groupId', 'basePackage'];
+
+/** Whether a project of `language` uses `field` (every field but {@link JAVA_ONLY_FIELDS} outside Java). */
+export function usesProjectField(language: Language, field: keyof ProjectInfo): boolean {
+  return language === 'java' || !JAVA_ONLY_FIELDS.includes(field);
+}
+
+export function validateProject(
+  p: ProjectInfo,
+  language: Language = 'java',
+): { field: keyof ProjectInfo; message: I18n }[] {
   const errors: { field: keyof ProjectInfo; message: I18n }[] = [];
-  const add = (field: keyof ProjectInfo, en: string, uk: string) =>
-    errors.push({ field, message: { en, uk } });
+  const add = (field: keyof ProjectInfo, en: string, uk: string) => {
+    if (usesProjectField(language, field)) errors.push({ field, message: { en, uk } });
+  };
 
   if (p.name.trim() === '') {
     add('name', 'Project name must not be empty.', 'Назва проєкту не може бути порожньою.');

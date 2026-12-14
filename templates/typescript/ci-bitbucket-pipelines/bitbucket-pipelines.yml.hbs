@@ -1,7 +1,7 @@
 # Bitbucket Pipelines for {{project.name}}; the steps run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
-# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite (npm run test:smoke)
+# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
-# - custom pipeline "nightly-full": the full suite (npm test); schedule it in Pipelines > Schedules (for example daily)
+# - custom pipeline "nightly-full": the full suite ({{@root.pm.test}}); schedule it in Pipelines > Schedules (for example daily)
 image: node:{{runtimeVersion}}
 
 definitions:
@@ -11,25 +11,25 @@ definitions:
         caches:
           - node
         script:
-          - if [ -f package-lock.json ]; then npm ci; else npm install; fi
-          - npm run typecheck
+          - {{@root.pm.installCi}}
+          - {{@root.pm.run}} typecheck
 {{#if has.eslint}}
-          - npm run lint
+          - {{@root.pm.run}} lint
 {{/if}}
 {{#if has.prettier}}
-          - npm run format:check
+          - {{@root.pm.run}} format:check
 {{/if}}
     - step: &tests
         name: Tests
         caches:
           - node
         script:
-          - if [ -f package-lock.json ]; then npm ci; else npm install; fi
-          # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
-          - npx playwright install --with-deps chromium
+          - {{@root.pm.installCi}}
+          # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
+          - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
-          - if [ "${SUITE:-smoke}" = full ]; then npm test; else npm run test:smoke; fi
+          - if [ "${SUITE:-smoke}" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         # Bitbucket shows the JUnit results of test-results/junit.xml (it reads test-results/**/*.xml by itself).
         artifacts:
           - playwright-report/**
@@ -67,7 +67,7 @@ pipelines:
           <<: *tests
           name: Nightly full run
           script:
-            - if [ -f package-lock.json ]; then npm ci; else npm install; fi
-            - npx playwright install --with-deps chromium
+            - {{@root.pm.installCi}}
+            - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
             - export ENV={{defaultEnv}}
-            - npm test
+            - {{@root.pm.test}}

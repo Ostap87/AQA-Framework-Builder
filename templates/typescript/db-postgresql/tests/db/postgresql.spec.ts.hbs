@@ -1,0 +1,44 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { toPostgresStatement } from '{{importOf "src/db/postgresql.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { POSTGRESQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// PostgreSQL through node-postgres (postgresql.ts): the statement needs no server; the @docker tests start one in a
+// container and run through `test:docker`.
+{{else}}
+// PostgreSQL through node-postgres (postgresql.ts): the statement needs no server.
+{{/if}}
+test.describe('PostgreSQL statements', () => {
+  test('the placeholders are $1, $2, ...', { tag: '@smoke' }, () => {
+    const statement = toPostgresStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({
+      text: 'SELECT * FROM users WHERE id = $1 AND username = $2',
+      values: [7, 'demo-user'],
+    });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('PostgreSQL (container)', {
+  docker: true,
+  duplicateError: POSTGRESQL.duplicateError,
+{{#if (or has.umzug has.nodePgMigrate)}}
+  migrations: true,
+{{/if}}
+  start: async () => {
+    const { url, stop } = await POSTGRESQL.start();
+    return { users: await openSqlUsers(url), stop };
+  },
+});
+{{/if}}
+{{/if}}

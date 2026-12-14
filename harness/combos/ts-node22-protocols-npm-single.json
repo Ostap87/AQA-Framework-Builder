@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Node22 Protocols Npm Single",
+    "artifactId": "ts-node22-protocols-npm-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnode22protocolsnpmsingle",
+    "version": "0.1.0",
+    "description": "Every protocol option (GraphQL, gRPC, Protobuf, Avro, WebSocket, SOAP, FHIR, HLS/DASH) with pino logging, ESLint and Prettier on npm and Node.js 22",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "graphql-request",
+      "grpc-js",
+      "protobufjs",
+      "avsc",
+      "ws",
+      "playwright-websocket",
+      "soap",
+      "fhir-kit-client",
+      "streaming-manifests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true
+  }
+}

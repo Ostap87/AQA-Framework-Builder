@@ -1,0 +1,46 @@
+{{#if project.includeExamples}}
+import { sql } from './sql.ts';
+import type { SqlDatabase } from './sql.ts';
+
+/** A row of the example users table. */
+export interface User {
+  id: number;
+  username: string;
+  displayName: string;
+}
+
+/** The user the examples add first. */
+export const DEMO_USER: User = { id: 1, username: 'demo-user', displayName: 'Demo User' };
+{{#unless has.umzug}}
+
+/** Creates the users table (SQL that every supported database accepts). */
+export async function createUsersTable(database: SqlDatabase): Promise<void> {
+  await database.query(sql`CREATE TABLE users (
+    id INT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    display_name VARCHAR(100) NOT NULL
+  )`);
+}
+{{/unless}}
+
+export async function insertUser(database: SqlDatabase, user: User): Promise<void> {
+  await database.query(
+    sql`INSERT INTO users (id, username, display_name) VALUES (${user.id}, ${user.username}, ${user.displayName})`,
+  );
+}
+
+/** A row as the drivers return it: some return the id as a bigint or a string. */
+interface UserRow {
+  id: number | bigint | string;
+  username: string;
+  display_name: string;
+}
+
+/** The user with `username`, or undefined. */
+export async function findUserByUsername(database: SqlDatabase, username: string): Promise<User | undefined> {
+  const [row] = await database.query<UserRow>(
+    sql`SELECT id, username, display_name FROM users WHERE username = ${username}`,
+  );
+  return row && { id: Number(row.id), username: row.username, displayName: row.display_name };
+}
+{{/if}}

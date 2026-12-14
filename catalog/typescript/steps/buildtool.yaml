@@ -1,0 +1,29 @@
+id: buildtool
+# Plan 7b: npm stays the default package manager (no option chosen here), the TypeScript counterpart of the Java build
+# tool step; pnpm and Yarn are opt-in, so every existing selection, share link and starter keeps generating the same
+# npm project.
+order: 2
+title:
+  en: Package manager
+  uk: Менеджер пакетів
+learn:
+  en: >-
+    The package manager downloads the npm packages listed in package.json into node_modules, writes the lockfile that
+    pins the whole dependency tree and runs the scripts of package.json. Without a choice here the project uses npm,
+    which comes with Node.js; pnpm and Yarn are the alternatives, run through Corepack in the version that package.json
+    pins. The tests, the scripts and the reports are the same with each of them.
+  uk: >-
+    Менеджер пакетів завантажує npm-пакети з package.json у node_modules, записує lock-файл, що фіксує все дерево
+    залежностей, і запускає скрипти з package.json. Без вибору на цьому кроці проєкт використовує npm, який
+    постачається разом із Node.js; альтернативи — pnpm і Yarn, які запускає Corepack у версії, закріпленій у
+    package.json. Тести, скрипти й звіти з кожним із них однакові.
+select: single
+required: false
+defaults:
+  - id: npm
+    title:
+      en: npm
+      uk: npm
+    summary:
+      en: Without pnpm or Yarn the project uses npm, which comes with Node.js (package-lock.json, npm run, npx).
+      uk: Без pnpm чи Yarn проєкт використовує npm, який постачається разом із Node.js (package-lock.json, npm run, npx).

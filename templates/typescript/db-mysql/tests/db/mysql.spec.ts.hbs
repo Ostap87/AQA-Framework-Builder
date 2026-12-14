@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { toMysqlStatement } from '{{importOf "src/db/mysql.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { MYSQL } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// MySQL through mysql2 (mysql.ts): the statement needs no server; the @docker tests start one in a container and run
+// through `test:docker`.
+{{else}}
+// MySQL through mysql2 (mysql.ts): the statement needs no server.
+{{/if}}
+test.describe('MySQL statements', () => {
+  test('every placeholder is ?', { tag: '@smoke' }, () => {
+    const statement = toMysqlStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = ? AND username = ?', values: [7, 'demo-user'] });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('MySQL (container)', {
+  docker: true,
+  duplicateError: MYSQL.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
+  start: async () => {
+    const { url, stop } = await MYSQL.start();
+    return { users: await openSqlUsers(url), stop };
+  },
+});
+{{/if}}
+{{/if}}

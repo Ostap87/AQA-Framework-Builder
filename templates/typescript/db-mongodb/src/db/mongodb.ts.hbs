@@ -1,0 +1,23 @@
+import { MongoClient } from 'mongodb';
+import type { Document } from 'mongodb';
+
+/** An entity as the tests see it: its id is `id`. */
+export type Entity<Id = unknown> = { id: Id } & Record<string, unknown>;
+
+/** The MongoDB document of `entity`: `id` becomes `_id`, the primary key of a collection. */
+export function toDocument({ id, ...fields }: Entity): Document {
+  return { _id: id, ...fields };
+}
+
+/** The entity of a stored document: `_id` becomes `id`. */
+export function fromDocument({ _id, ...fields }: Document): Entity {
+  return { id: _id, ...fields };
+}
+
+/**
+ * A connected client for `uri` (`env.mongodbUri`, MONGODB_URI): mongodb://user:password@host:27017/database. Close it
+ * when the tests are done.
+ */
+export function openMongo(uri: string): Promise<MongoClient> {
+  return new MongoClient(uri).connect();
+}

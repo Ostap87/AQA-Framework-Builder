@@ -1,0 +1,49 @@
+id: mariadb
+step: db
+name: MariaDB (MariaDB Connector/Node.js)
+summary:
+  en: >-
+    The MariaDB connector 3.5.5 (promise API) with the shared SQL layer: the sql tag, openDatabase(url) by the URL
+    scheme (DB_URL) and the users example. Smoke tests check the statements without a server; with Testcontainers the
+    example runs against a real MariaDB.
+  uk: >-
+    Конектор MariaDB 3.5.5 (API на промісах) зі спільним SQL-шаром: тег sql, openDatabase(url) за схемою URL (DB_URL)
+    і приклад users. Smoke-тести перевіряють запити без сервера; з Testcontainers приклад виконується на справжній
+    MariaDB.
+details:
+  en: >-
+    Why chosen: the official connector of the MariaDB Foundation, pure JavaScript with its own types; it also connects
+    to MySQL. What is generated: db/mariadb.ts (openMariadb, ? placeholders; the rows are copied without the column
+    metadata the connector attaches) and tests/db/mariadb.spec.ts, plus the shared db/sql.ts, db/database.ts and
+    db/users.ts. Set DB_URL to mariadb://user:password@host:3306/database. With Testcontainers the @docker tests start
+    mariadb:11.4. License LGPL-2.1-or-later: using the unmodified package from npm in a test project is fine; changes
+    to the connector itself must be published under the LGPL. When not: the database is MySQL (mysql2 is the usual
+    client), or your company does not allow LGPL dependencies.
+  uk: >-
+    Чому обирають: офіційний конектор MariaDB Foundation на чистому JavaScript із власними типами; він підключається і
+    до MySQL. Що генерується: db/mariadb.ts (openMariadb, заповнювачі ?; рядки копіюються без метаданих стовпців, які
+    додає конектор) і tests/db/mariadb.spec.ts, а також спільні db/sql.ts, db/database.ts і db/users.ts. Задайте DB_URL
+    як mariadb://user:password@host:3306/database. З Testcontainers тести @docker запускають mariadb:11.4. Ліцензія
+    LGPL-2.1-or-later: використовувати незмінений пакет із npm у тестовому проєкті можна; зміни в самому конекторі
+    треба публікувати під LGPL. Коли не підходить: БД — MySQL (звичний клієнт — mysql2) або ваша компанія не дозволяє
+    залежності під LGPL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LGPL-2.1-or-later
+depth: full
+module: db
+versions:
+  - label: current
+    version: 3.5.5
+    artifacts: []
+    packages:
+      - name: mariadb
+        version: 3.5.5
+templates: [db-sql, db-mariadb]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/mariadb
+  - https://github.com/mariadb-corporation/mariadb-connector-nodejs
+docsUrl: https://mariadb.com/docs/connectors/mariadb-connector-nodejs

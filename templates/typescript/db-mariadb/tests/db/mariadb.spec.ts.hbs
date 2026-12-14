@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { toMariadbStatement } from '{{importOf "src/db/mariadb.ts"}}';
+import { sql } from '{{importOf "src/db/sql.ts"}}';
+{{#if has.testcontainers}}
+import { MARIADB } from '{{importOf "tests/db/sqlContainers.ts"}}';
+import { openSqlUsers, usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{/if}}
+
+{{#if has.testcontainers}}
+// MariaDB through MariaDB Connector/Node.js (mariadb.ts): the statement needs no server; the @docker tests start one in
+// a container and run through `test:docker`.
+{{else}}
+// MariaDB through MariaDB Connector/Node.js (mariadb.ts): the statement needs no server.
+{{/if}}
+test.describe('MariaDB statements', () => {
+  test('every placeholder is ?', { tag: '@smoke' }, () => {
+    const statement = toMariadbStatement(sql`SELECT * FROM users WHERE id = ${7} AND username = ${'demo-user'}`);
+
+    expect(statement).toEqual({ text: 'SELECT * FROM users WHERE id = ? AND username = ?', values: [7, 'demo-user'] });
+  });
+});
+{{#if has.testcontainers}}
+
+usersSuite('MariaDB (container)', {
+  docker: true,
+  duplicateError: MARIADB.duplicateError,
+{{#if has.umzug}}
+  migrations: true,
+{{/if}}
+  start: async () => {
+    const { url, stop } = await MARIADB.start();
+    return { users: await openSqlUsers(url), stop };
+  },
+});
+{{/if}}
+{{/if}}

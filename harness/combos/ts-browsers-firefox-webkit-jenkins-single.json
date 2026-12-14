@@ -1,0 +1,60 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Browsers Firefox WebKit Jenkins Single",
+    "artifactId": "ts-browsers-firefox-webkit-jenkins-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsbrowsersfirefoxwebkitjenkinssingle",
+    "version": "0.1.0",
+    "description": "Firefox and WebKit projects on Jenkins with the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

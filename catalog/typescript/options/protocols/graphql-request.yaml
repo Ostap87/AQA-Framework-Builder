@@ -1,0 +1,54 @@
+id: graphql-request
+step: protocols
+group: graphql
+name: GraphQL (graphql-request)
+summary:
+  en: >-
+    graphql-request 7.4.0 as a GraphQL client: a client factory that logs every call when pino is selected, a helper
+    that reads the GraphQL errors of a failed request, a sample schema, and example tests against an in-process
+    GraphQL server that executes the schema with graphql-js 16.
+  uk: >-
+    graphql-request 7.4.0 як GraphQL-клієнт: фабрика клієнтів, що журналює кожен виклик, якщо обрано pino, помічник,
+    що читає GraphQL-помилки невдалого запиту, зразок схеми та приклади тестів проти GraphQL-сервера в процесі
+    тестів, що виконує схему через graphql-js 16.
+details:
+  en: >-
+    Why chosen: the smallest typed GraphQL client for Node.js: request<Data>(query, variables) returns data and a
+    response with errors rejects with ClientError, without the cache and framework bindings of Apollo Client or
+    urql, which a test does not need. graphql (the reference implementation) is pinned to 16: graphql-request 7
+    accepts graphql 14 to 16 as a peer, so graphql 17 does not install. The stub runs the real schema, so an unknown
+    field or a wrong variable type is a real validation error. When not: you test subscriptions (graphql-request
+    sends queries and mutations over HTTP only; use graphql-ws), or a plain POST with the request fixture is enough.
+    MIT.
+  uk: >-
+    Чому обирають: найменший типізований GraphQL-клієнт для Node.js: request<Data>(query, variables) повертає data,
+    а відповідь з errors завершується помилкою ClientError, без кешу й прив'язок до фреймворків, як в Apollo Client
+    чи urql, які тестам не потрібні. graphql (еталонну реалізацію) зафіксовано на версії 16: graphql-request 7
+    приймає як peer-залежність graphql від 14 до 16, тож graphql 17 не встановлюється. Заглушка виконує справжню
+    схему, тож невідоме поле чи хибний тип змінної дає справжню помилку валідації. Коли не підходить: ви тестуєте
+    підписки (graphql-request надсилає лише запити й мутації через HTTP; беріть graphql-ws), або достатньо
+    звичайного POST через фікстуру request. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 7.4.0
+    artifacts: []
+    packages:
+      - name: graphql-request
+        version: 7.4.0
+      - name: graphql
+        version: 16.15.0
+templates: [protocols-http, graphql-request]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/graphql-request
+  - https://github.com/graffle-js/graffle/tree/graphql-request
+  - https://www.npmjs.com/package/graphql
+  - https://graphql.org/graphql-js/
+docsUrl: https://github.com/graffle-js/graffle/tree/graphql-request

@@ -1,0 +1,32 @@
+{{#if project.includeExamples}}
+import { MatchersV3 } from '@pact-foundation/pact';
+import { consumerPact } from '{{importOf "src/api/pact/contract.ts"}}';
+{{#if has.pino}}
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+const { integer, like, string } = MatchersV3;
+
+// A consumer contract test: the request runs against Pact's mock server (not the demo service), and the interaction
+// is written to pacts/ for the provider to verify. The matchers accept any value of the type, not only this one.
+test.describe('users API contract (Pact)', () => {
+  test('GET /users/1 returns a user', { tag: '@smoke' }, async () => {
+    await consumerPact('users-api')
+      .addInteraction()
+      .given('user 1 exists')
+      .uponReceiving('a request for user 1')
+      .withRequest('GET', '/users/1', (builder) => builder.headers({ Accept: 'application/json' }))
+      .willRespondWith(200, (builder) =>
+        builder.jsonBody({ id: integer(1), username: string('demo-user'), active: like(true) }),
+      )
+      .executeTest(async (mockServer) => {
+        const response = await fetch(`${mockServer.url}/users/1`, { headers: { Accept: 'application/json' } });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({ id: 1, username: 'demo-user' });
+      });
+  });
+});
+{{/if}}

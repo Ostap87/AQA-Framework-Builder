@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Browsers All GitHub Actions Single",
+    "artifactId": "ts-browsers-all-github-actions-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsbrowsersallgithubactionssingle",
+    "version": "0.1.0",
+    "description": "Chromium, Edge, Firefox and WebKit projects on GitHub Actions with ESLint, Prettier and the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "chrome",
+      "edge",
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
+  }
+}

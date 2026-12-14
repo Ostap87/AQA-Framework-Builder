@@ -1,0 +1,45 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { mockWebSocket } from '{{importOf "src/pages/websocket/routeWebSocket.ts"}}';
+
+// Nothing listens on this port: Playwright answers in place of the server.
+const CHAT_URL = 'ws://localhost:9/chat';
+
+/** A page that opens a WebSocket to `url`, sends "hello" once it is open and lists every message it receives. */
+function chatPage(url: string): string {
+  return `
+    <ul id="messages"></ul>
+    <script>
+      const socket = new WebSocket(${JSON.stringify(url)});
+      socket.onopen = () => socket.send('hello');
+      socket.onmessage = (event) => {
+        const item = document.createElement('li');
+        item.textContent = event.data;
+        document.querySelector('#messages').append(item);
+      };
+    </script>`;
+}
+
+// The WebSocket traffic of a page, mocked with page.routeWebSocket (Playwright 1.48+): no WebSocket server needed.
+test.describe('WebSocket in the browser (page.routeWebSocket)', () => {
+  test('a mocked socket answers the page', { tag: '@smoke' }, async ({ page }) => {
+    await mockWebSocket(page, CHAT_URL, { reply: (message) => [`echo: ${message}`, 'bye'] });
+
+    await page.setContent(chatPage(CHAT_URL));
+
+    await expect(page.getByRole('listitem')).toHaveText(['echo: hello', 'bye']);
+  });
+
+  test('a mocked socket pushes messages as soon as the page connects', async ({ page }) => {
+    await mockWebSocket(page, CHAT_URL, { onConnect: ['welcome', 'price: 42'] });
+
+    await page.setContent(chatPage(CHAT_URL));
+
+    await expect(page.getByRole('listitem')).toHaveText(['welcome', 'price: 42']);
+  });
+});
+{{/if}}

@@ -1,0 +1,47 @@
+id: ioredis
+step: db
+name: Redis (ioredis)
+summary:
+  en: >-
+    ioredis 6.1.1 behind a small KeyValueStore (JSON values, an optional time to live) for REDIS_URL. Smoke tests check
+    the value encoding without a server; with Testcontainers the store runs against a real Redis.
+  uk: >-
+    ioredis 6.1.1 за невеликим KeyValueStore (значення в JSON, необов'язковий час життя) для REDIS_URL. Smoke-тести
+    перевіряють кодування значень без сервера; з Testcontainers сховище працює на справжньому Redis.
+details:
+  en: >-
+    Why chosen: a long-established Redis client with its own types (MIT), with Cluster and Sentinel support. What is
+    generated: db/keyValueStore.ts (the KeyValueStore interface and its JSON encoding), db/ioredis.ts (openIoredis for
+    redis://[:password@]host:6379[/db], rediss:// for TLS) and tests/db/keyValueStore.spec.ts (smoke: the encoding);
+    with Testcontainers also tests/db/ioredis.spec.ts (@docker: redis:7-alpine, a value read back, a time to live that
+    expires, a missing key). The tests use the interface, so switching to node-redis changes one file. When not: you
+    start a new project and prefer the client Redis maintains (node-redis), or the tests reach the data only through
+    the product's API.
+  uk: >-
+    Чому обирають: давно усталений клієнт Redis із власними типами (MIT), з підтримкою Cluster і Sentinel. Що
+    генерується: db/keyValueStore.ts (інтерфейс KeyValueStore і його кодування в JSON), db/ioredis.ts (openIoredis для
+    redis://[:password@]host:6379[/db], rediss:// для TLS) і tests/db/keyValueStore.spec.ts (smoke: кодування); з
+    Testcontainers також tests/db/ioredis.spec.ts (@docker: redis:7-alpine, значення читається назад, час життя
+    спливає, відсутній ключ). Тести працюють через інтерфейс, тож перехід на node-redis змінює один файл. Коли не
+    підходить: ви починаєте новий проєкт і віддаєте перевагу клієнту, який підтримує Redis (node-redis), або тести
+    звертаються до даних лише через API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 6.1.1
+    artifacts: []
+    packages:
+      - name: ioredis
+        version: 6.1.1
+templates: [db-key-value, db-ioredis]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/ioredis
+  - https://github.com/redis/ioredis
+docsUrl: https://redis.github.io/ioredis/

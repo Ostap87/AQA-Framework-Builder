@@ -1,0 +1,35 @@
+import { DatabaseSync } from 'node:sqlite';
+import type { SQLInputValue } from 'node:sqlite';
+import { toStatement } from './sql.ts';
+import type { Sql, SqlDatabase, Statement } from './sql.ts';
+
+/** The statement for SQLite: every placeholder is ?. */
+export function toSqliteStatement(query: Sql): Statement {
+  return toStatement(query, () => '?');
+}
+
+/** The file of `url`: sqlite::memory: (a database in memory, gone when closed) or sqlite:path/to/file.db. */
+export function sqlitePath(url: string): string {
+  return url.slice('sqlite:'.length);
+}
+
+/** A connection to SQLite through node:sqlite, built into Node.js (no package, no server). */
+export function openSqlite(url: string): Promise<SqlDatabase> {
+  const database = new DatabaseSync(sqlitePath(url));
+  return Promise.resolve({
+    query<T>(query: Sql): Promise<T[]> {
+      const { text, values } = toSqliteStatement(query);
+      try {
+        // The rows have no prototype; spread copies them into plain objects.
+        const rows = database.prepare(text).all(...(values as SQLInputValue[]));
+        return Promise.resolve(rows.map((row) => ({ ...row })) as T[]);
+      } catch (error) {
+        return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    },
+    close() {
+      database.close();
+      return Promise.resolve();
+    },
+  });
+}

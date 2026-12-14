@@ -1,0 +1,26 @@
+{{#if layout.e2e}}
+{{#if has.playwrightWeb}}
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+import { UsersApi } from '{{importOf "src/api/UsersApi.ts"}}';
+import { expect, test } from '{{importOf "src/fixtures.ts"}}';
+import { LoginPage } from '{{importOf "src/pages/LoginPage.ts"}}';
+
+// End to end: the API and the browser in one test (runs in every browser).
+test.describe('new user', () => {
+  test('a user created through the API logs in on the login page', async ({ apiRequest, page }) => {
+    const username = `e2e-user-${Date.now()}`;
+    const created = await new UsersApi(apiRequest).createUser({ id: 2, username });
+    expect(created.status()).toBe(201);
+
+    const login = new LoginPage(page);
+    await login.open();
+    await login.logIn(username, 'e2e-password');
+
+    await expect(login.message).toHaveText(`Welcome, ${username}!`);
+  });
+});
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

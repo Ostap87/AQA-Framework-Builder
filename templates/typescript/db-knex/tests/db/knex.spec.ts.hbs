@@ -1,0 +1,105 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{#if (or has.sqlite has.testcontainers)}}
+{{fitImport "knexConfig, migrateKnex, openKnex" "src/db/knex/knex.ts"}}
+import { findUserByUsername, insertUser } from '{{importOf "src/db/knex/users.ts"}}';
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+import { SQL_CONTAINERS } from '{{importOf "tests/db/sqlContainers.ts"}}';
+{{/if}}
+{{/if}}
+import { usersSuite } from '{{importOf "tests/db/usersSuite.ts"}}';
+import type { UsersStore } from '{{importOf "tests/db/usersSuite.ts"}}';
+{{else}}
+import { knexConfig } from '{{importOf "src/db/knex/knex.ts"}}';
+{{/if}}
+
+// Knex (db/knex): the settings need no database; the users example runs the Knex migrations and queries on SQLite in
+// memory and, with Testcontainers, on every selected database in a container (@docker, `test:docker`).
+test.describe('Knex settings', () => {
+  test('the URL scheme selects the Knex client', { tag: '@smoke' }, () => {
+{{#if has.postgresql}}
+    expect(knexConfig('postgresql://tester:secret@localhost:5432/tests').client).toBe('pg');
+{{/if}}
+{{#if has.mysql}}
+    expect(knexConfig('mysql://tester:secret@localhost:3306/tests').client).toBe('mysql2');
+{{/if}}
+{{#if has.mariadb}}
+    expect(knexConfig('mariadb://tester:secret@localhost:3306/tests').client).toBe('mariadb');
+{{/if}}
+{{#if has.mssql}}
+    expect(knexConfig('mssql://sa:secret@localhost:1433/tests').client).toBe('mssql');
+{{/if}}
+{{#if has.oracle}}
+    expect(knexConfig('oracle://tester:secret@localhost:1521/FREEPDB1').client).toBe('oracledb');
+{{/if}}
+{{#if has.sqlite}}
+    expect(knexConfig('sqlite::memory:').client).toBe('better-sqlite3');
+{{/if}}
+  });
+{{#if has.mssql}}
+
+  test('the SQL Server URL becomes tedious settings', () => {
+    expect(knexConfig('mssql://sa:p%40ss@db.local:14330/tests?encrypt=false')).toMatchObject({
+      client: 'mssql',
+      connection: { server: 'db.local', port: 14330, userName: 'sa', password: 'p@ss', options: { encrypt: false } },
+    });
+  });
+{{/if}}
+{{#if has.oracle}}
+
+  test('the Oracle URL becomes a connect string', () => {
+    expect(knexConfig('oracle://tester:secret@db.local:1521/FREEPDB1')).toMatchObject({
+      client: 'oracledb',
+      connection: { user: 'tester', password: 'secret', connectString: 'db.local:1521/FREEPDB1' },
+    });
+  });
+{{/if}}
+
+  test('a URL scheme without a Knex client is rejected', () => {
+    expect(() => knexConfig('redis://localhost:6379')).toThrow('Knex has no client for the URL scheme "redis"');
+  });
+});
+{{#if (or has.sqlite has.testcontainers)}}
+
+/** The users table of `url` through Knex, after the Knex migrations. */
+async function openKnexUsers(url: string): Promise<UsersStore> {
+  const db = openKnex(url);
+  await migrateKnex(db);
+  return {
+    insertUser: (user) => insertUser(db, user),
+    findUserByUsername: (username) => findUserByUsername(db, username),
+    migrate: () => migrateKnex(db),
+    close: () => db.destroy(),
+  };
+}
+{{#if has.sqlite}}
+
+usersSuite('Knex on SQLite (in memory)', {
+  duplicateError: /UNIQUE constraint failed: users.username/,
+  migrations: true,
+  start: async () => ({ users: await openKnexUsers('sqlite::memory:') }),
+});
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+
+for (const container of SQL_CONTAINERS) {
+  usersSuite(`Knex on ${container.name} (container)`, {
+    docker: true,
+    duplicateError: container.duplicateError,
+    migrations: true,
+    start: async () => {
+      const { url, stop } = await container.start();
+      return { users: await openKnexUsers(url), stop };
+    },
+  });
+}
+{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}

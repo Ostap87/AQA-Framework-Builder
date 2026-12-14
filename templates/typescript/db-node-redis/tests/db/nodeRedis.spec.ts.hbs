@@ -1,0 +1,9 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+import { openNodeRedis } from '{{importOf "src/db/nodeRedis.ts"}}';
+import { keyValueSuite } from '{{importOf "tests/db/keyValueSuite.ts"}}';
+
+// The store through node-redis (nodeRedis.ts) against Redis in a container; runs through `test:docker`.
+keyValueSuite('Redis with node-redis (container)', openNodeRedis);
+{{/if}}
+{{/if}}

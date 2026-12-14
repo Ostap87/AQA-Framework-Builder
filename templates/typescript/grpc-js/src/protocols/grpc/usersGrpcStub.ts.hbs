@@ -1,0 +1,37 @@
+{{#if project.includeExamples}}
+import * as grpc from '@grpc/grpc-js';
+import { grpcService } from '{{importOf "src/protocols/grpc/grpcClient.ts"}}';
+import { usersProto } from '{{importOf "src/protocols/grpc/usersGrpc.ts"}}';
+{{fitImport "GetUserRequest, User" "src/protocols/grpc/usersGrpc.ts" type=true}}
+
+const USERS: User[] = [
+  { id: 1, username: 'demo-user', email: 'demo-user@example.com', active: true, roles: ['admin', 'tester'] },
+];
+
+/** An in-process gRPC server of a test: its address (host:port) and how to stop it. */
+export interface GrpcStub {
+  address: string;
+  close(): Promise<void>;
+}
+
+/** Starts an in-process users.v1.UserService on a free port of 127.0.0.1, without TLS. */
+export async function startUsersGrpcStub(): Promise<GrpcStub> {
+  const server = new grpc.Server();
+  const getUser: grpc.handleUnaryCall<GetUserRequest, User> = (call, callback) => {
+    const user = USERS.find(({ id }) => id === call.request.id);
+    if (user) callback(null, user);
+    else callback({ code: grpc.status.NOT_FOUND, details: `user ${call.request.id} not found` });
+  };
+  server.addService(grpcService(usersProto, 'users.v1.UserService').service, { GetUser: getUser });
+
+  const port = await new Promise<number>((resolve, reject) => {
+    server.bindAsync('127.0.0.1:0', grpc.ServerCredentials.createInsecure(), (error, boundPort) =>
+      error ? reject(error) : resolve(boundPort),
+    );
+  });
+  return {
+    address: `127.0.0.1:${port}`,
+    close: () => new Promise((resolve) => server.tryShutdown(() => resolve())),
+  };
+}
+{{/if}}

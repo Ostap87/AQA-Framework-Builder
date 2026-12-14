@@ -1,0 +1,36 @@
+id: testcontainers-mysql
+step: db
+name: Testcontainers MySQL module
+summary:
+  en: >-
+    The Testcontainers module for MySQL, added automatically when Testcontainers and MySQL are both selected. Its
+    MySqlContainer starts a throwaway mysql:8.4 container for the @docker tests.
+  uk: >-
+    Модуль Testcontainers для MySQL — додається автоматично, коли обрано Testcontainers і MySQL. Його
+    MySqlContainer запускає одноразовий контейнер mysql:8.4 для тестів @docker.
+details:
+  en: >-
+    Added automatically, not selectable. Its version always matches Testcontainers (12.2.2). License MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Його версія завжди збігається з Testcontainers (12.2.2). Ліцензія
+    MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 12.2.2
+    artifacts: []
+    packages:
+      - name: "@testcontainers/mysql"
+        version: 12.2.2
+        dev: true
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@testcontainers/mysql
+  - https://node.testcontainers.org/modules/mysql/
+docsUrl: https://node.testcontainers.org/modules/mysql/

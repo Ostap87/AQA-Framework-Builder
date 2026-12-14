@@ -3,11 +3,11 @@ step: reports
 name: Allure Report (allure-playwright)
 summary:
   en: >-
-    allure-playwright 3.16.0 adds the Allure reporter next to the HTML reporter: results go to allure-results/, and
-    npm run report:allure builds the report with the Allure CLI 3.34.1 run through npx.
+    allure-playwright 3.16.0 adds the Allure reporter next to the HTML reporter: results go to allure-results/, and the
+    report:allure script builds the report with the Allure CLI 3.34.1 run through npx.
   uk: >-
-    allure-playwright 3.16.0 додає репортер Allure поруч із репортером HTML: результати лягають в allure-results/, а npm
-    run report:allure будує звіт через Allure CLI 3.34.1, запущений через npx.
+    allure-playwright 3.16.0 додає репортер Allure поруч із репортером HTML: результати лягають в allure-results/, а
+    скрипт report:allure будує звіт через Allure CLI 3.34.1, запущений через npx.
 details:
   en: >-
     Why chosen: Allure groups tests by feature and keeps history and trends across runs, and the same report format

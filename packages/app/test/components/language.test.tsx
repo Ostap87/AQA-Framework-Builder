@@ -93,16 +93,32 @@ describe('language picker (plan 7a)', () => {
     expect(stored().selection).toEqual(javaSelection);
   });
 
-  it('the TypeScript Project step hides the structure choice and the module editor; Build is ready', async () => {
+  it('the TypeScript Project step starts single-module; Multi-module shows the module editor; Build is ready', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
     await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
     await user.click(within(stepNav()).getByRole('button', { name: /^Project/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'Project' })).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Project structure' })).toBeNull();
-    expect(screen.queryByRole('radio', { name: /Multi-module/ })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Project structure' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: 'Single module' }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByRole('textbox', { name: 'e2e-tests' })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: 'Multi-module' }));
+    expect(screen.getByRole('textbox', { name: 'e2e-tests' })).toBeTruthy();
     // No presets, starters, metrics or build times in the TypeScript catalog: nothing crashes, nothing is shown.
     expect(screen.queryByText('Start from a preset')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('the TypeScript Project step has no group ID or base package, and an invalid one saved earlier does not block Build', () => {
+    const state = initialState(ts);
+    const project = { ...state.selection.project, groupId: 'X', basePackage: 'com.class' };
+    const seeded = { ...state, lang: 'en', stepIndex: ts.steps.length, selection: { ...state.selection, project } };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+    render(<App today={FIXTURE_TODAY} />);
+    expect(screen.getByRole('textbox', { name: 'Artifact ID' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Group ID' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Base package' })).toBeNull();
+    expect(screen.queryByRole('region', { name: /Fix before building/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
   });
 
