@@ -259,6 +259,7 @@ describe('httpNpmClient (plan 7i2)', () => {
     const accepts: (string | undefined)[] = [];
     const client = httpNpmClient({
       retryDelayMs: 0,
+      downloadsIntervalMs: 0,
       fetch: (async (url: string, init?: RequestInit) => {
         urls.push(url);
         accepts.push((init?.headers as Record<string, string>)['accept']);
@@ -276,7 +277,7 @@ describe('httpNpmClient (plan 7i2)', () => {
     });
     expect(await client.releasedAt('@playwright/test', '1.66.0')).toBe('2026-12-10');
     expect(await client.manifest('@playwright/test', '1.66.0')).toEqual({ version: '1.66.0', githubRepo: 'microsoft/playwright' });
-    expect(await client.weeklyDownloads('@playwright/test')).toBe(42);
+    expect(await client.weeklyDownloads(['@playwright/test'])).toEqual(new Map([['@playwright/test', 42]]));
     expect(urls).toEqual([
       'https://registry.npmjs.org/@playwright%2Ftest',
       'https://registry.npmjs.org/@playwright%2Ftest',
@@ -302,6 +303,23 @@ describe('httpNpmClient (plan 7i2)', () => {
     const missing = httpNpmClient({ retryDelayMs: 0, fetch: (async () => response(404, { error: 'Not found' })) as typeof fetch });
     await expect(missing.packument('gone')).rejects.toThrow('npm package gone was not found');
     expect(await missing.manifest('gone', '1.0.0')).toBeUndefined();
+  });
+
+  it('asks for unscoped downloads in bulk and for scoped ones one by one', async () => {
+    const urls: string[] = [];
+    const client = httpNpmClient({
+      retryDelayMs: 0,
+      downloadsIntervalMs: 0,
+      fetch: (async (url: string) => {
+        urls.push(url);
+        if (url.endsWith('/knex,zod')) return response(200, { knex: { downloads: 1, package: 'knex' }, zod: { downloads: 2, package: 'zod' } });
+        return response(200, { downloads: 3, package: '@types/node' });
+      }) as typeof fetch,
+    });
+    expect(await client.weeklyDownloads(['knex', '@types/node', 'zod'])).toEqual(new Map([['knex', 1], ['zod', 2], ['@types/node', 3]]));
+    expect(urls).toEqual(['https://api.npmjs.org/downloads/point/last-week/knex,zod', 'https://api.npmjs.org/downloads/point/last-week/@types/node']);
+    const gap = httpNpmClient({ retryDelayMs: 0, downloadsIntervalMs: 0, fetch: (async () => response(200, { knex: null, zod: { downloads: 1 } })) as typeof fetch });
+    await expect(gap.weeklyDownloads(['knex', 'zod'])).rejects.toThrow('no download count for knex');
   });
 
   it('reads GitHub repositories, encodes names and Retry-After', () => {

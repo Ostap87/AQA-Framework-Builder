@@ -37,6 +37,30 @@
           }
         }
       }
+    },
+    "downloadsSource": {
+      "description": "The npm downloads API the weekly downloads come from (plan 7i2); present with packages.",
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "packages": {
+      "description": "npm packages of the catalog (plan 7i2): weekly downloads and the GitHub repository of the package's repository field, a key of repositories (null when not on GitHub). A package without an entry is normal (collected later).",
+      "type": "object",
+      "propertyNames": { "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["weeklyDownloads", "repository"],
+        "properties": {
+          "weeklyDownloads": { "type": "integer", "minimum": 0 },
+          "repository": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }
+            ]
+          }
+        }
+      }
     }
   }
 }

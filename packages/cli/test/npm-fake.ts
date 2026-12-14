@@ -57,11 +57,15 @@ export function fakeNpm(packages: Record<string, FakePackage | Error>): NpmClien
       const r = release(value);
       return { version, ...(r.deprecated === undefined ? {} : { deprecated: r.deprecated }), ...(r.repo === undefined ? {} : { githubRepo: r.repo }) };
     },
-    async weeklyDownloads(name) {
-      calls.push(`downloads ${name}`);
-      const p = lookup(name);
-      if (p.downloads === undefined) throw new Error(`GET downloads ${name}: HTTP 404`);
-      return p.downloads;
+    async weeklyDownloads(names) {
+      calls.push(`downloads ${names.join(',')}`);
+      const counts = new Map<string, number>();
+      for (const name of names) {
+        const p = lookup(name);
+        if (p.downloads === undefined) throw new Error(`GET downloads ${name}: HTTP 404`);
+        counts.set(name, p.downloads);
+      }
+      return counts;
     },
   };
 }

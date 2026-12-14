@@ -231,6 +231,7 @@ export async function run(
       return await metricsCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
+        ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,

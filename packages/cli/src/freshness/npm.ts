@@ -41,9 +41,15 @@ export interface NpmManifestClient {
 }
 
 export interface NpmDownloadsClient {
-  /** Downloads of the last 7 days (`/downloads/point/last-week/<name>`). Throws when unavailable. */
-  weeklyDownloads(name: string): Promise<number>;
+  /**
+   * Downloads of the last 7 days (`/downloads/point/last-week/<names>`) of every name. Throws when one is unavailable.
+   * Unscoped names go in bulk requests (up to 128 a request), scoped ones one by one: the API rate-limits hard.
+   */
+  weeklyDownloads(names: string[]): Promise<Map<string, number>>;
 }
+
+/** The most names of one bulk downloads request (https://github.com/npm/registry/blob/main/docs/download-counts.md). */
+export const DOWNLOADS_BULK_MAX = 128;
 
 /** `packument()` of a name the registry does not know (404). */
 export class NpmNotFoundError extends Error {
@@ -84,8 +90,10 @@ export interface HttpNpmClientOptions {
   downloadsUrl?: string;
   concurrency?: number;
   retries?: number;
-  /** Wait before retry `n` (1-based) when the answer gives no `Retry-After`; tests pass 0. */
+  /** Base of the exponential wait before a retry (never shorter than `Retry-After`); tests pass 0. */
   retryDelayMs?: number;
+  /** Pause between two requests to the downloads API, which rate-limits hard (default 500 ms); tests pass 0. */
+  downloadsIntervalMs?: number;
 }
 
 function limiter(concurrency: number): <T>(task: () => Promise<T>) => Promise<T> {
@@ -124,16 +132,18 @@ export function httpNpmClient(options: HttpNpmClientOptions = {}): NpmClient & N
   const retries = options.retries ?? 3;
   const retryDelayMs = options.retryDelayMs ?? 1000;
   const limit = limiter(options.concurrency ?? 6);
+  const downloadsLimit = limiter(1);
+  const downloadsIntervalMs = options.downloadsIntervalMs ?? 500;
   const cache = new Map<string, Promise<unknown>>();
 
   /** The JSON body, or `undefined` on 404. Retries network errors, 5xx and 429 (rate limit) with backoff. */
-  async function get(url: string, accept?: string): Promise<Record<string, unknown> | undefined> {
+  async function get(url: string, accept?: string, run = limit): Promise<Record<string, unknown> | undefined> {
     const headers: Record<string, string> = { 'user-agent': 'aqa-framework-builder-freshness', ...(accept ? { accept } : {}) };
     for (let attempt = 0; ; attempt++) {
       let response: Response | undefined;
       let failure: unknown;
       try {
-        response = await limit(() => doFetch(url, { headers }));
+        response = await run(() => doFetch(url, { headers }));
       } catch (error) {
         failure = error;
       }
@@ -145,7 +155,7 @@ export function httpNpmClient(options: HttpNpmClientOptions = {}): NpmClient & N
         return (await response.json()) as Record<string, unknown>;
       }
       const wait = response === undefined ? undefined : retryAfterMs(response.headers.get('retry-after'));
-      const delay = retryDelayMs === 0 ? 0 : (wait ?? retryDelayMs * 2 ** attempt);
+      const delay = retryDelayMs === 0 ? 0 : Math.max(wait ?? 0, retryDelayMs * 2 ** attempt);
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, Math.min(delay, 60_000)));
     }
   }
@@ -200,15 +210,38 @@ export function httpNpmClient(options: HttpNpmClientOptions = {}): NpmClient & N
         };
       });
     },
-    weeklyDownloads(name) {
-      return cached(`downloads ${name}`, async () => {
-        const url = `${downloads}/downloads/point/last-week/${name}`;
-        const body = await get(url);
+    async weeklyDownloads(names) {
+      const counts = new Map<string, number>();
+      const paced = async <T>(task: () => Promise<T>): Promise<T> =>
+        downloadsLimit(async () => {
+          try {
+            return await task();
+          } finally {
+            if (downloadsIntervalMs > 0) await new Promise((resolve) => setTimeout(resolve, downloadsIntervalMs));
+          }
+        });
+      const read = (url: string, body: Record<string, unknown> | null | undefined, name: string): void => {
+        const count = body?.['downloads'];
+        if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) throw new Error(`GET ${url}: no download count for ${name}`);
+        counts.set(name, count);
+      };
+      const unique = [...new Set(names)];
+      const unscoped = unique.filter((n) => !n.startsWith('@'));
+      for (let i = 0; i < unscoped.length; i += DOWNLOADS_BULK_MAX) {
+        const chunk = unscoped.slice(i, i + DOWNLOADS_BULK_MAX);
+        const url = `${downloads}/downloads/point/last-week/${chunk.join(',')}`;
+        const body = await get(url, undefined, paced);
         if (body === undefined) throw new Error(`GET ${url}: HTTP 404`);
-        const count = body['downloads'];
-        if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) throw new Error(`GET ${url}: no download count`);
-        return count;
-      });
+        // One name answers with its own object; several answer with an object per name (null for an unknown one).
+        for (const name of chunk) read(url, chunk.length === 1 ? body : (body[name] as Record<string, unknown> | null | undefined), name);
+      }
+      for (const name of unique.filter((n) => n.startsWith('@'))) {
+        const url = `${downloads}/downloads/point/last-week/${name}`;
+        const body = await get(url, undefined, paced);
+        if (body === undefined) throw new Error(`GET ${url}: HTTP 404`);
+        read(url, body, name);
+      }
+      return counts;
     },
   };
 }
