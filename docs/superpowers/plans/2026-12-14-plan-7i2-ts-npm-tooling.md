@@ -1,8 +1,5 @@
 # Plan 7i2: TypeScript parity — catalog tooling for npm (freshness, status, metrics, build time, upgrade)
 
-> **Resume note (remove at the end):** branch `plan/7i2-ts-npm-tooling` (clone `C:\Dev\AQA-X7i2`). Done: Tasks
-> 1–6 (build-time.json waits for the harness run of every `ts-*` combo), docs. Next: review, verification, PR.
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -81,5 +78,5 @@ Java reports do not change. Research: `docs/research/2026-12-14-plan-7i2-ts-npm-
 ### Task 7: documentation, review, verification
 
 - [x] Decisions R-T600+, "Обмеження плану 7i2", CONTRIBUTING (en/uk), catalog changelog.
-- [ ] Manual runs (freshness dry run and `--apply` in a temporary worktree + harness, status, metrics, upgrade, Java
+- [x] Manual runs (freshness dry run and `--apply` in a temporary worktree + harness, status, metrics, upgrade, Java
       freshness JSON identical to the base); Java identity of 220 combos; all checks; expert review.
