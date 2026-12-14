@@ -49,6 +49,6 @@ R-T134 … R-T139 in `docs/decisions.md`. Research in `docs/research/2026-12-14-
       convict), Yarn 4 `multi` (allure-playwright, Allure TestOps, GitHub Actions): install, typecheck, lint,
       `format:check`, `test`, `test:smoke`; RP and Qase start-up errors and `QASE_MODE=report` probed by hand.
 - [x] Combos: new `ts-reportportal-qase-single` and `ts-yarn-allure-testops-multi`.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity, the new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`;
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity, the new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`;
       app build and e2e.
 - [x] Expert subagent review; findings fixed.
