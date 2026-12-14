@@ -1,0 +1,60 @@
+id: reportportal
+step: reports
+name: ReportPortal
+summary:
+  en: >-
+    The ReportPortal agent for Playwright (@reportportal/agent-js-playwright 5.5.0), added to the reporters only when
+    RP_ENABLE=true, so every test runs without a server; set RP_ENABLE, RP_ENDPOINT, RP_API_KEY and RP_PROJECT to send
+    results to your ReportPortal.
+  uk: >-
+    Агент ReportPortal для Playwright (@reportportal/agent-js-playwright 5.5.0), що додається до репортерів лише за
+    RP_ENABLE=true, тож тести працюють без сервера; щоб надсилати результати у ваш ReportPortal, задайте RP_ENABLE,
+    RP_ENDPOINT, RP_API_KEY і RP_PROJECT.
+details:
+  en: >-
+    Why chosen: ReportPortal is a self-hosted server that keeps the history of launches, groups failures and shows
+    trends across runs; the agent sends each test result to it while the tests run. The project holds the agent as a
+    dev dependency (Apache-2.0) and src/reporting/reportPortal.ts, which reads the settings from env.ts: with RP_ENABLE
+    other than true the agent is not loaded at all; with RP_ENABLE=true and RP_ENDPOINT, RP_API_KEY or RP_PROJECT not
+    set, the run stops at start with the names of the missing variables. The launch is named after the project
+    (RP_LAUNCH changes it) and carries the environment (ENV) as an attribute. The values come from environment
+    variables, never from a committed file. A note on privacy: the ReportPortal JavaScript client sends the agent name
+    and version and the Node.js version to Google Analytics when a launch starts; REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true
+    switches this off, and with RP_ENABLE unset no launch starts. The agent brings axios-retry 4.5.0, which npm marks as
+    no longer maintained (a warning at install, no known vulnerability). The server is free (Apache-2.0,
+    self-hosted). When not: you do not run a ReportPortal server; Allure or Monocart keep the report as files.
+  uk: >-
+    Чому обирають: ReportPortal — сервер для самостійного розгортання, що зберігає історію запусків, групує падіння й
+    показує тенденції між запусками; агент надсилає йому результат кожного тесту під час виконання. Проєкт містить
+    агент як dev-залежність (Apache-2.0) і src/reporting/reportPortal.ts, що читає налаштування з env.ts: якщо
+    RP_ENABLE не дорівнює true, агент узагалі не завантажується; якщо RP_ENABLE=true, а RP_ENDPOINT, RP_API_KEY чи
+    RP_PROJECT не задано, запуск зупиняється на старті з назвами відсутніх змінних. Запуск (launch) називається як
+    проєкт (RP_LAUNCH це змінює) і має атрибут із середовищем (ENV). Значення беруться зі змінних середовища, ніколи
+    не з файлу в репозиторії. Про приватність: JavaScript-клієнт ReportPortal надсилає назву й версію агента та версію
+    Node.js до Google Analytics, коли стартує запуск; REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true це вимикає, а без
+    RP_ENABLE запуск не стартує. Агент приносить axios-retry 4.5.0, який npm позначає як непідтримуваний
+    (попередження під час встановлення, відомих вразливостей немає). Сервер безкоштовний (Apache-2.0, власне
+    розгортання). Коли не підходить: у вас немає сервера ReportPortal; Allure або Monocart зберігають звіт у файлах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 5.5.0
+    artifacts: []
+    packages:
+      - name: "@reportportal/agent-js-playwright"
+        version: 5.5.0
+        dev: true
+templates: [reportportal]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@reportportal/agent-js-playwright
+  - https://www.npmjs.com/package/@reportportal/client-javascript
+  - https://github.com/reportportal/agent-js-playwright
+docsUrl: https://github.com/reportportal/agent-js-playwright
+githubRepo: reportportal/agent-js-playwright

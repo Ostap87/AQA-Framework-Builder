@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.13 - 2026-12-14
+
+ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps. _(plan 7e3)_
+
+- Without RP_ENABLE=true the ReportPortal agent is not loaded, so the tests run without a server; with it, a missing RP_ENDPOINT, RP_API_KEY or RP_PROJECT stops the run at start. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true switches off the Google Analytics event that the ReportPortal client sends when a launch starts.
+- playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report, testops or testops_multi, because in the off mode it still prints a line for every test.
+- Allure TestOps needs allure-playwright (Reports step); the GitHub Actions workflow installs allurectl 2.24.3 and runs the tests through allurectl watch once the ALLURE_TOKEN secret exists.
+
+### Added
+
+- Wizard step `tms`.
+- **Allure TestOps** (`allure-testops`), step `tms`: n/a.
+- **Qase** (`qase`), step `tms`: 2.10.0.
+- **ReportPortal** (`reportportal`), step `reports`: 5.5.0.
+
 ## 2026.12.12 - 2026-12-14
 
 Configuration layers and winston: envalid checks the environment variables at start and lists all wrong ones at once, node-config and convict read config/<env>.json (the non-secret settings per environment, read after the environment variables and before the defaults), and winston writes the same JSON logs as pino to the console and test-results/logs/. _(plan 7e2)_

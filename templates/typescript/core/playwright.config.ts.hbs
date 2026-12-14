@@ -3,6 +3,9 @@ import { join, sep } from 'node:path';
 {{/if}}
 import { defineConfig, devices } from '@playwright/test';
 import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.reportportal}}
+import { reportPortalReporter } from '{{importOf "src/reporting/reportPortal.ts"}}';
+{{/if}}
 {{#if browsers.projects}}
 
 {{#if layout.multi}}
@@ -47,6 +50,14 @@ export default defineConfig({
 {{/if}}
 {{#if has.monocartReporter}}
     ['monocart-reporter', { name: {{js project.name}}, outputFile: 'monocart-report/index.html' }],
+{{/if}}
+{{#if has.reportportal}}
+    // ReportPortal, only when RP_ENABLE=true (src/reporting/reportPortal.ts).
+    ...reportPortalReporter(env.reportPortal, env.name),
+{{/if}}
+{{#if has.qase}}
+    // Qase, only when QASE_MODE is not off; the reporter reads QASE_MODE and the other QASE_* variables itself.
+    ...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),
 {{/if}}
   ],
   use: {

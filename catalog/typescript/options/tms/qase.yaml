@@ -1,0 +1,67 @@
+id: qase
+step: tms
+name: Qase
+summary:
+  en: >-
+    The Qase reporter for Playwright (playwright-qase-reporter 2.10.0) and an example test linked to a Qase case with
+    the QaseID annotation. The reporter is added only when QASE_MODE is testops or report, so by default every test
+    runs without Qase; set QASE_MODE=testops, QASE_TESTOPS_PROJECT and QASE_TESTOPS_API_TOKEN to send results to your
+    Qase project.
+  uk: >-
+    Репортер Qase для Playwright (playwright-qase-reporter 2.10.0) і приклад тесту, пов'язаного з кейсом Qase через
+    анотацію QaseID. Репортер додається лише за QASE_MODE testops або report, тож за замовчуванням тести працюють без
+    Qase; щоб надсилати результати у ваш проєкт Qase, задайте QASE_MODE=testops, QASE_TESTOPS_PROJECT і
+    QASE_TESTOPS_API_TOKEN.
+details:
+  en: >-
+    Why chosen: Qase is a hosted test management system whose reporter sends every test result to a test run while
+    the tests execute, and creates missing cases from the test titles. The project holds playwright-qase-reporter
+    2.10.0 as a dev dependency (Apache-2.0); 2.11.0 is not used because it needs qase-javascript-commons 2.13, which
+    is not published. The reporter reads the QASE_* environment variables itself, so no configuration file is
+    generated and no secret is stored in the project; playwright.config.ts adds it only when QASE_MODE is testops or
+    report, because in mode off it still prints a line for every test. A test is linked to its case with the
+    Playwright annotation { type: 'QaseID', description: '<case id>' }, so the tests do not import the reporter. With
+    GitHub Actions the workflow sets QASE_MODE=testops once the QASE_TESTOPS_API_TOKEN secret exists. Pricing: the
+    reporter is free; the Qase service has a free plan for small teams and paid plans per user. When not: your team
+    uses another test management system.
+  uk: >-
+    Чому обирають: Qase — хмарна система керування тестами, чий репортер надсилає результат кожного тесту в тестовий
+    запуск під час виконання й створює відсутні кейси за назвами тестів. Проєкт містить playwright-qase-reporter
+    2.10.0 як dev-залежність (Apache-2.0); 2.11.0 не використано, бо він потребує qase-javascript-commons 2.13, якого
+    не опубліковано. Репортер сам читає змінні середовища QASE_*, тож файл конфігурації не генерується й жоден
+    секрет не зберігається в проєкті; playwright.config.ts додає його лише за QASE_MODE testops або report, бо в
+    режимі off він однаково друкує рядок для кожного тесту. Тест пов'язується з кейсом анотацією Playwright
+    { type: 'QaseID', description: '<id кейсу>' }, тож тести не імпортують репортер. З GitHub Actions workflow
+    вмикає QASE_MODE=testops, щойно з'явиться секрет QASE_TESTOPS_API_TOKEN. Ціна: репортер безкоштовний; сервіс
+    Qase має безкоштовний план для малих команд і платні плани за користувача. Коли не підходить: команда працює з
+    іншою системою керування тестами.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The reporter is free (Apache-2.0); the Qase service has a free plan and paid per-user plans.
+    uk: Репортер безкоштовний (Apache-2.0); сервіс Qase має безкоштовний план і платні плани за користувача.
+license:
+  spdx: Apache-2.0
+  note:
+    en: Licence of the reporter library; the Qase service itself is proprietary.
+    uk: Ліцензія бібліотеки-репортера; сам сервіс Qase пропрієтарний.
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2.10.0
+    artifacts: []
+    packages:
+      - name: playwright-qase-reporter
+        version: 2.10.0
+        dev: true
+templates: [tms-qase]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/playwright-qase-reporter
+  - https://www.npmjs.com/package/qase-javascript-commons
+  - https://github.com/qase-tms/qase-javascript/tree/main/qase-playwright
+  - https://qase.io/pricing
+docsUrl: https://github.com/qase-tms/qase-javascript/tree/main/qase-playwright
+githubRepo: qase-tms/qase-javascript

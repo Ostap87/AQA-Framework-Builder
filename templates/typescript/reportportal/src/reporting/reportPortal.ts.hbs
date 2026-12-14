@@ -1,0 +1,33 @@
+import type { ReporterDescription } from '@playwright/test';
+import type { ReportPortalSettings } from '{{importOf "src/config/env.ts"}}';
+
+const REQUIRED: ReadonlyArray<[variable: string, key: 'endpoint' | 'apiKey' | 'project']> = [
+  ['RP_ENDPOINT', 'endpoint'],
+  ['RP_API_KEY', 'apiKey'],
+  ['RP_PROJECT', 'project'],
+];
+
+/**
+ * The ReportPortal reporter for playwright.config.ts: none when RP_ENABLE is not true (the agent is not even loaded),
+ * else the agent of @reportportal/agent-js-playwright with the server, key, project and launch of `settings` and the
+ * environment as a launch attribute. Throws when ReportPortal is enabled but a required variable is not set.
+ */
+export function reportPortalReporter(settings: ReportPortalSettings, environment: string): ReporterDescription[] {
+  if (!settings.enabled) return [];
+  const missing = REQUIRED.filter(([, key]) => settings[key] === '').map(([variable]) => variable);
+  if (missing.length > 0) {
+    throw new Error(`RP_ENABLE is true, but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set.`);
+  }
+  return [
+    [
+      '@reportportal/agent-js-playwright',
+      {
+        endpoint: settings.endpoint,
+        apiKey: settings.apiKey,
+        project: settings.project,
+        launch: settings.launch,
+        attributes: [{ key: 'env', value: environment }],
+      },
+    ],
+  ];
+}

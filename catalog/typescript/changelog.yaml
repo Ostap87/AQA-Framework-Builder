@@ -4,6 +4,39 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.13
+    date: 2026-12-14
+    source: plan 7e3
+    summary:
+      en: 'ReportPortal and test management: the ReportPortal agent sends the results to a launch when RP_ENABLE=true, the Qase reporter sends them to a Qase test run when QASE_MODE is not off, and Allure TestOps receives allure-results/ from allurectl in the CI; a new step "Test management" holds Qase and Allure TestOps.'
+      uk: "ReportPortal і управління тестами: агент ReportPortal надсилає результати в запуск, коли RP_ENABLE=true, репортер Qase надсилає їх у тестовий прогін Qase, коли QASE_MODE не off, а Allure TestOps отримує allure-results/ від allurectl у CI; новий крок «Управління тестами» містить Qase і Allure TestOps."
+    notes:
+      - en: Without RP_ENABLE=true the ReportPortal agent is not loaded, so the tests run without a server; with it, a missing RP_ENDPOINT, RP_API_KEY or RP_PROJECT stops the run at start. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true switches off the Google Analytics event that the ReportPortal client sends when a launch starts.
+        uk: Без RP_ENABLE=true агент ReportPortal не завантажується, тож тести працюють без сервера; з ним відсутні RP_ENDPOINT, RP_API_KEY чи RP_PROJECT зупиняють запуск на старті. REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true вимикає подію Google Analytics, яку клієнт ReportPortal надсилає на початку запуску.
+      - en: "playwright-qase-reporter is pinned to 2.10.0: 2.11.0 depends on qase-javascript-commons ~2.13.0, which is not published. The reporter is added only when QASE_MODE is report, testops or testops_multi, because in the off mode it still prints a line for every test."
+        uk: "playwright-qase-reporter закріплено на 2.10.0: 2.11.0 залежить від qase-javascript-commons ~2.13.0, якого не опубліковано. Репортер додається лише тоді, коли QASE_MODE дорівнює report, testops чи testops_multi, бо в режимі off він однаково друкує рядок для кожного тесту."
+      - en: Allure TestOps needs allure-playwright (Reports step); the GitHub Actions workflow installs allurectl 2.24.3 and runs the tests through allurectl watch once the ALLURE_TOKEN secret exists.
+        uk: Allure TestOps потребує allure-playwright (крок «Звіти»); воркфлоу GitHub Actions встановлює allurectl 2.24.3 і запускає тести через allurectl watch, щойно з’являється секрет ALLURE_TOKEN.
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: qase
+            name: Qase
+            step: tms
+            status: active
+            versions: [ 2.10.0 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 5.5.0 ]
   - catalogVersion: 2026.12.12
     date: 2026-12-14
     source: plan 7e2

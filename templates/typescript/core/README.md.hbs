@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.reportportal has.qase)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -213,6 +213,14 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.logging}}
 - `{{pathOf "src/logging/"}}`: the logger
+{{/if}}
+{{#if has.reportportal}}
+- `{{pathOf "src/reporting/reportPortal.ts"}}`: the ReportPortal reporter, added when `RP_ENABLE=true`{{#if project.includeExamples}}, with `{{pathOf "tests/reporting/reportportal.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.qase}}
+{{#if project.includeExamples}}
+- `{{pathOf "tests/tms/qase.spec.ts"}}`: a test linked to a Qase case
+{{/if}}
 {{/if}}
 {{#if (or has.graphqlRequest has.grpcJs has.protobufjs has.avsc has.ws has.soap has.fhirKitClient has.streamingManifests has.kafka has.rabbitmq)}}
 - `{{pathOf "src/protocols/"}}`: the protocol clients and sample contracts{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/protocols/"}}`{{/if}}
@@ -281,7 +289,7 @@ before you use it in a file. Keep secrets (`APP_PASSWORD`) out of these files: t
 
 [envalid](https://github.com/af/envalid) checks the format of the variables that are set when the tests start: a
 `BASE_URL` or `API_BASE_URL` that is not a URL{{#if project.includeExamples}}, a `DEMO_SUT` other than `true` or `false`, a `DEMO_SUT_PORT` that is not a
-port{{/if}}{{#if has.logging}} or an unknown `LOG_LEVEL`{{/if}} stops the run with one message that lists every invalid variable.
+port{{/if}}{{#if has.logging}}, an unknown `LOG_LEVEL`{{/if}}{{#if has.reportportal}}, an `RP_ENABLE` other than `true` or `false`, an `RP_ENDPOINT` that is not a URL{{/if}}{{#if has.qase}}, an unknown `QASE_MODE`{{/if}} stops the run with one message that lists every invalid variable.
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test){{#if project.includeExamples}},
@@ -302,7 +310,51 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
+{{#if has.reportportal}}
 
+ReportPortal: with `RP_ENABLE=true`, `playwright.config.ts` adds the agent of `@reportportal/agent-js-playwright`
+(`{{pathOf "src/reporting/reportPortal.ts"}}`), which sends every result to the launch `RP_LAUNCH` (default
+`{{project.artifactId}}`, with the environment as the attribute `env`) of the project `RP_PROJECT` on the server
+`RP_ENDPOINT` (the API URL, for example `https://reportportal.example.com/api/v2`), authenticated with `RP_API_KEY` (a
+user's API key; keep it in a secret, never in the repository). Without `RP_ENABLE=true` the agent is not loaded, so the
+tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
+`RP_API_KEY` secret exists, and reads `RP_ENDPOINT` and `RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
+sends the agent name and version and the Node.js version to Google Analytics when a launch starts; set
+`REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=true` to switch that off.
+{{/if}}
+
+{{#if (or has.qase has.allureTestops)}}
+## Test management
+
+{{#if has.qase}}
+Qase: `playwright-qase-reporter` sends the results to a test run of your Qase project. It is added only when
+`QASE_MODE` is `testops` (results go to Qase), `testops_multi` (several Qase projects) or `report` (a local report in
+`build/qase-report/`); by default (`off`) the tests run without it. Set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT`
+(the project code) and `QASE_TESTOPS_API_TOKEN` (an API token; keep it in a secret); the reporter reads these
+variables itself. Link a test to a case with the annotation `{ type: 'QaseID', description: '<case id>' }`{{#if project.includeExamples}}, as in
+`{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
+`QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, and reads `QASE_TESTOPS_PROJECT` from a repository
+variable.{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+{{#if has.qase}}
+
+{{/if}}
+Allure TestOps: [allurectl](https://github.com/allure-framework/allurectl/releases) 2.24.3 runs the tests and streams
+`allure-results/` to Allure TestOps while they run:
+
+```sh
+export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_TOKEN=<token> ALLURE_RESULTS=allure-results
+allurectl watch -- {{@root.pm.test}}
+```
+
+Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
+`test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
+{{#if has.githubActions}}The GitHub Actions workflow installs allurectl and wraps the test run in `allurectl watch`
+once the `ALLURE_TOKEN` secret exists, and reads `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` from repository variables.{{/if}}
+{{/if}}
+
+{{/if}}
 {{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db)}}
 ## Framework modules
 

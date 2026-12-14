@@ -9,6 +9,10 @@ playwright/.cache/
 allure-results/
 allure-report/
 monocart-report/
+{{#if has.qase}}
+# The local report of the Qase reporter (QASE_MODE=report)
+build/qase-report/
+{{/if}}
 {{#if has.pact}}
 
 # The pact files the consumer contract tests write (shared with the provider through a pact broker, not git)
