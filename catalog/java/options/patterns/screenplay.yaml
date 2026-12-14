@@ -49,7 +49,7 @@ module: root
 versions:
   # Released together with Serenity BDD and kept on the version of the serenity option (a real-catalog test checks it).
   - label: current
-    version: 5.4.2
+    version: 5.4.3
     artifacts:
       - groupId: net.serenity-bdd
         artifactId: serenity-screenplay
@@ -59,7 +59,7 @@ versions:
         scope: test
 templates:
   - patterns-screenplay
-verifiedAt: "2026-12-07"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay/maven-metadata.xml
   - https://repo1.maven.org/maven2/net/serenity-bdd/serenity-screenplay-webdriver/maven-metadata.xml

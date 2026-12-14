@@ -44,7 +44,7 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 9.0.0
+    version: 9.0.1
     artifacts:
       # Not the hapi-fhir-bom: it inherits the dependency management of the HAPI FHIR build (Logback, Jackson, Spring…),
       # which an import would apply to every other library of the project.
@@ -114,7 +114,7 @@ versions:
         managedOnly: true
 templates:
   - protocols-fhir
-verifiedAt: "2026-12-10"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/ca/uhn/hapi/fhir/hapi-fhir-base/maven-metadata.xml
   - https://repo1.maven.org/maven2/ca/uhn/hapi/fhir/hapi-fhir-base/9.0.0/hapi-fhir-base-9.0.0.pom

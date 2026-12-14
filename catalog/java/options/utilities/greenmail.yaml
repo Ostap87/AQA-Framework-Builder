@@ -49,12 +49,12 @@ depth: dependency
 module: core
 versions:
   - label: current
-    version: 2.1.16
+    version: 2.1.17
     artifacts:
       - groupId: com.icegreen
         artifactId: greenmail
         scope: test
-verifiedAt: "2026-12-06"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/icegreen/greenmail/maven-metadata.xml
   - https://github.com/greenmail-mail-test/greenmail

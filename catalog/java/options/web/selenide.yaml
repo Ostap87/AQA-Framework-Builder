@@ -40,7 +40,7 @@ versions:
       # are selected the generator writes one import (keep this version equal to selenium.yaml; a test checks it).
       - groupId: org.seleniumhq.selenium
         artifactId: selenium-bom
-        version: 4.54.0
+        version: 4.55.0
         scope: import
         type: pom
       - groupId: com.codeborne
@@ -63,7 +63,7 @@ versions:
 templates:
   - web-selenide
   - web-shared
-verifiedAt: "2026-12-04"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/com/codeborne/selenide/maven-metadata.xml
   - https://repo1.maven.org/maven2/com/codeborne/selenide/7.19.3/selenide-7.19.3.pom

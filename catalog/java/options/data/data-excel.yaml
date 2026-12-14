@@ -56,7 +56,7 @@ versions:
         scope: compile
         managedOnly: true
   - label: newer
-    version: 6.0.0
+    version: 6.0.1
     artifacts:
       - groupId: org.apache.poi
         artifactId: poi-ooxml
@@ -73,7 +73,7 @@ versions:
         managedOnly: true
 templates:
   - data-sources
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/apache/poi/poi-ooxml/6.0.0/poi-ooxml-6.0.0.pom

@@ -46,7 +46,7 @@ autoInclude:
     ifSelected: [oracle]
 versions:
   - label: current
-    version: 13.13.0
+    version: 13.14.0
     artifacts:
       - groupId: org.flywaydb
         artifactId: flyway-core
@@ -60,7 +60,7 @@ versions:
 templates:
   - db-common
   - db-flyway
-verifiedAt: "2026-12-05"
+verifiedAt: "2026-12-14"
 sourceUrls:
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-core/maven-metadata.xml
   - https://repo1.maven.org/maven2/org/flywaydb/flyway-core/13.13.0/flyway-core-13.13.0.pom
