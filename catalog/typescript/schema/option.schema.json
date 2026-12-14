@@ -294,11 +294,11 @@
             "additionalProperties": false,
             "required": ["command", "tagFilter", "serial", "passWithNoTests", "configFile"],
             "properties": {
-              "command": { "type": "string", "minLength": 1 },
-              "tagFilter": { "enum": ["grep", "tags", "title"] },
-              "serial": { "type": "string", "minLength": 1 },
-              "passWithNoTests": { "type": "string", "minLength": 1 },
-              "configFile": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
+              "command": { "description": "The command that runs every test, e.g. playwright test or vitest run.", "type": "string", "minLength": 1 },
+              "tagFilter": { "description": "How a script picks tests by tag: grep (Playwright Test --grep), tags (Vitest --tagsFilter) or title (one Jest -t regular expression over the test title).", "enum": ["grep", "tags", "title"] },
+              "serial": { "description": "The argument of a one-worker run, e.g. --workers=1.", "type": "string", "minLength": 1 },
+              "passWithNoTests": { "description": "The argument that passes a run without tests, e.g. --pass-with-no-tests.", "type": "string", "minLength": 1 },
+              "configFile": { "description": "The runner's configuration file at the project root, which tsconfig.json includes, e.g. vitest.config.ts.", "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
             }
           },
           "scripts": {

@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 {{#if (or has.testcontainers has.sqlite)}}
-{{#if has.pino}}
+{{#if (or has.pino has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

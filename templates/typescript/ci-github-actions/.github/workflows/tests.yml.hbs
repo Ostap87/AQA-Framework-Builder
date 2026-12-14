@@ -1,4 +1,4 @@
-# Runs the Playwright tests on Node.js {{runtimeVersion}} (.nvmrc):
+# Runs the {{#if has.playwrightTest}}Playwright{{else}}{{runnerName}}{{/if}} tests on Node.js {{runtimeVersion}} (.nvmrc):
 # - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - nightly at 02:00 UTC: the full suite ({{@root.pm.test}})
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
@@ -56,9 +56,11 @@ jobs:
       - name: Install the dependencies
         run: {{@root.pm.installCi}}
 
+{{#if has.playwrightTest}}
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 
+{{/if}}
       - name: Type check
         if: github.event_name != 'schedule'
         run: {{@root.pm.run}} typecheck
@@ -84,7 +86,9 @@ jobs:
         with:
           name: test-reports
           path: |
+{{#if has.playwrightTest}}
             playwright-report/
+{{/if}}
             test-results/
 {{#if has.allurePlaywright}}
             allure-results/

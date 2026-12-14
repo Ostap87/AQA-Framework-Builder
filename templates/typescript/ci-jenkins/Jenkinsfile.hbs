@@ -2,9 +2,13 @@
 // - every build of a branch or pull request (Multibranch Pipeline): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if has.playwrightTest}}
 {{#if browsers.download}}
 // The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) and the Linux libraries of Playwright's
 // {{browsers.downloadTitle}}: run `sudo {{@root.pm.exec}} playwright install-deps {{browsers.download}}` on the agent once. The build downloads {{browsers.downloadTitle}} itself.
+{{else}}
+// The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc).
+{{/if}}
 {{else}}
 // The agent needs Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc).
 {{/if}}
@@ -46,8 +50,10 @@ pipeline {
         }
         sh 'node -e "process.exit(Number(process.versions.node.split(\'.\')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found $(node -v)"; exit 1; }'
         sh '{{@root.pm.installAgent}}'
+{{#if has.playwrightTest}}
 {{#if browsers.download}}
         sh '{{@root.pm.exec}} playwright install {{browsers.download}}'
+{{/if}}
 {{/if}}
       }
     }
@@ -78,7 +84,7 @@ pipeline {
   post {
     always {
       junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'playwright-report/**, test-results/**{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
+      archiveArtifacts artifacts: '{{#if has.playwrightTest}}playwright-report/**, {{/if}}test-results/**{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }

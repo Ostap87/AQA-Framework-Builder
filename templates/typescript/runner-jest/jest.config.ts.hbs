@@ -1,0 +1,32 @@
+import type { Config } from 'jest';
+
+/**
+ * Jest configuration. Jest runs as native ES modules (the npm scripts start it with node --experimental-vm-modules) and
+ * strips the TypeScript types with jest.strip-types.mjs. The settings of the run come from
+ * {{pathOf "src/config/env.ts"}}.
+ */
+const config: Config = {
+{{#if layout.multi}}
+  // The specs of every module.
+  testMatch: ['<rootDir>/**/*.spec.ts'],
+{{else}}
+  testMatch: ['<rootDir>/tests/**/*.spec.ts'],
+{{/if}}
+  testPathIgnorePatterns: ['/node_modules/'],
+  extensionsToTreatAsEsm: ['.ts'],
+  transform: { '^.+\\.ts$': '<rootDir>/jest.strip-types.mjs' },
+  testTimeout: 30_000,
+{{#if project.includeExamples}}
+  // Starts the offline demo app (demo-sut/server.mjs) before the tests when DEMO_SUT is true, and stops it afterwards.
+  globalSetup: '<rootDir>/{{pathOf "src/support/jestGlobalSetup.ts"}}',
+  globalTeardown: '<rootDir>/{{pathOf "src/support/jestGlobalTeardown.ts"}}',
+{{/if}}
+{{#if has.ci}}
+  // JUnit XML for the test results view of the CI server (jest-junit).
+  reporters: process.env['CI']
+    ? ['default', ['jest-junit', { outputDirectory: 'test-results', outputName: 'junit.xml' }]]
+    : ['default'],
+{{/if}}
+};
+
+export default config;
