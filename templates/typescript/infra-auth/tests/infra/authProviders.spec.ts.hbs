@@ -25,8 +25,9 @@ test.describe('Identity provider settings', () => {
 {{#if has.genericOidc}}
     expect(names).toContain('generic-oidc');
 {{/if}}
+    // Example issuers keep placeholders such as <tenant>: the URL is valid once they are filled in.
     const issuers = Object.values(AUTH_PROVIDERS)
-      .map((preset) => preset.issuer)
+      .map((preset) => preset.issuer.replaceAll(/<[^>]+>/g, 'example'))
       .filter((issuer) => issuer !== '');
     for (const issuer of issuers) expect(() => new URL(issuer)).not.toThrow();
   });

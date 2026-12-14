@@ -1,9 +1,5 @@
 # Plan 7h: TypeScript parity — the `infrastructure` step Implementation Plan
 
-> **Resume note (remove when the plan is done):** work happens in the clone `C:\Dev\AQA-X7h`, branch
-> `plan/7h-ts-infrastructure` from `origin/plan/ts-parity`; draft PR into `plan/ts-parity`. Finished tasks are ticked
-> below; generated test projects and probes live in `C:\Dev\tmp-7h-*` (outside the repository, deleted at the end).
-
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** the TypeScript catalog gets the `infrastructure` step of Java, without Selenium Grid (it needs the Selenium
@@ -68,7 +64,7 @@ quay.io/keycloak/keycloak:26.8.2, hashicorp/vault:2.2.2, localstack/localstack:4
   docker build, smoke inside the image).
 - [x] Combos `ts-infra-docker-single`, `ts-infra-auth-multi`, `ts-infra-secrets-single`, `ts-infra-cloud-single`,
   `ts-infra-no-examples-single` with exact counts.
-- [ ] Every ts-* combo with `HARNESS_DOCKER=1`, 0 SKIP.
+- [x] Every ts-* combo with `HARNESS_DOCKER=1`, 0 SKIP.
 
 ### Task 6: app
 
@@ -81,5 +77,5 @@ quay.io/keycloak/keycloak:26.8.2, hashicorp/vault:2.2.2, localstack/localstack:4
 
 ### Task 8: review and checks
 
-- [ ] Expert review, `npm test`, `typecheck`, `catalog:validate`, `app:build`, `app:e2e`, Java identity.
+- [x] Expert review, `npm test`, `typecheck`, `catalog:validate`, `app:build`, `app:e2e`, Java identity.
 - [x] Manual `docker build` + `docker compose run` of `ts-infra-docker-single`.
