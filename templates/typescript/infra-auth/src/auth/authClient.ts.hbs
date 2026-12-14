@@ -43,6 +43,7 @@ export class AuthClient {
   readonly #now: () => number;
   #discovery: Promise<Discovery> | undefined;
   #token: CachedToken | undefined;
+  #pending: Promise<CachedToken> | undefined;
 
   /** `now` is for tests that move the clock. */
   constructor(settings: AuthSettings, now: () => number = Date.now) {
@@ -50,9 +51,12 @@ export class AuthClient {
     this.#now = now;
   }
 
-  /** The provider's discovery document (fetched once). */
+  /** The provider's discovery document (fetched once; fetched again after a failure). */
   discovery(): Promise<Discovery> {
-    this.#discovery ??= this.#fetchDiscovery();
+    this.#discovery ??= this.#fetchDiscovery().catch((error: unknown) => {
+      this.#discovery = undefined;
+      throw error;
+    });
     return this.#discovery;
   }
 
@@ -66,7 +70,11 @@ export class AuthClient {
   async accessToken(): Promise<string> {
     const cached = this.#token;
     if (cached !== undefined && cached.expiresAt - REFRESH_MARGIN_MS > this.#now()) return cached.value;
-    const token = await this.#requestToken();
+    // Parallel callers share one token request.
+    this.#pending ??= this.#requestToken().finally(() => {
+      this.#pending = undefined;
+    });
+    const token = await this.#pending;
     this.#token = token;
     return token.value;
   }
@@ -116,7 +124,11 @@ export class AuthClient {
         `AuthClient: the token endpoint ${endpoint} answered HTTP ${response.status}${reason ? ` (${reason})` : ''}.`,
       );
     }
-    const expiresIn = typeof body['expires_in'] === 'number' ? body['expires_in'] : 300;
-    return { value: body['access_token'], expiresAt: requested + expiresIn * 1000 };
+    // Some providers send expires_in as a string; without a usable value the token counts as valid for 5 minutes.
+    const expiresIn = Number(body['expires_in']);
+    return {
+      value: body['access_token'],
+      expiresAt: requested + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 300) * 1000,
+    };
   }
 }

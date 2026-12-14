@@ -1,8 +1,9 @@
 # The tests: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the
 # service name, e.g. {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test. The services below start only with their profile, e.g.
 # {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile {{#if has.playwrightServer}}playwright{{else if has.keycloak}}auth{{else if has.hashicorpVault}}secrets{{else if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}db{{else}}<profile>{{/if}} up -d.
-# Every image tag is pinned{{#if has.mssql}} (SQL Server: the 2022-latest tag of Microsoft, as in the Testcontainers tests){{/if}}; the database
-# and broker images are the ones of the @docker tests.
+# The image tags are the ones of the @docker tests: the Playwright, Keycloak, Vault and LocalStack versions are fixed,
+# the database and broker tags follow a version line (postgres:17-alpine, for example).
+# The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
 # The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
 # container runtime of its own.
 services:
@@ -10,6 +11,9 @@ services:
     build: .
     init: true
     ipc: host
+    env_file:
+      - path: .env.${ENV:-dev}
+        required: false
     environment:
       - ENV
       - BASE_URL
@@ -33,20 +37,36 @@ services:
       - CLOUD_BROWSER
       - LT_USERNAME
       - LT_ACCESS_KEY
+      - TESTMU_BROWSER
+      - TESTMU_PLATFORM
+      - TESTMU_TUNNEL
 {{/if}}
 {{#if has.authClient}}
       - AUTH_PROVIDER
       - AUTH_ISSUER
+      - AUTH_TOKEN_URL
       - AUTH_CLIENT_ID
       - AUTH_CLIENT_SECRET
+      - AUTH_SCOPE
+      - AUTH_AUDIENCE
+      - AUTH_USERNAME
+      - AUTH_PASSWORD
 {{/if}}
 {{#if has.hashicorpVault}}
       - VAULT_ADDR
       - VAULT_TOKEN
+      - VAULT_MOUNT
+      - VAULT_NAMESPACE
 {{/if}}
 {{#if has.awsSecretsManager}}
       - AWS_REGION
       - AWS_SECRETS_ENDPOINT
+      - AWS_SECRET_ID
+      # The AWS credential chain: keys, a session token, or a profile of a mounted ~/.aws.
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - AWS_PROFILE
 {{/if}}
 {{#if has.postgresql}}
 
@@ -186,14 +206,15 @@ services:
 {{#if has.keycloak}}
 
   # Keycloak with the local test realm (infra/keycloak/aqa-realm.json): --profile auth; AUTH_ISSUER is
-  # http://localhost:8180/realms/aqa. The admin login below is for this local container only.
+  # http://localhost:8180/realms/aqa from the host, http://keycloak:8080/realms/aqa from the tests service (the issuer of
+  # the tokens follows the address used). The admin login below is for this local container only.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     profiles: [auth]
     command: ['start-dev', '--import-realm']
     environment:
       - KC_BOOTSTRAP_ADMIN_USERNAME=admin
-      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin-local-only
     ports:
       - '8180:8080'
     volumes:
@@ -202,7 +223,8 @@ services:
 {{#if has.hashicorpVault}}
 
   # HashiCorp Vault in dev mode (in memory, unsealed, KV v2 at secret/): --profile secrets, then
-  # VAULT_ADDR=http://localhost:8200 and VAULT_TOKEN=aqa-local-only-root-token. Never use dev mode outside a laptop.
+  # VAULT_ADDR=http://localhost:8200 (http://vault:8200 from the tests service) and
+  # VAULT_TOKEN=aqa-local-only-root-token. Never use dev mode outside a laptop.
   vault:
     image: hashicorp/vault:2.2.2
     profiles: [secrets]
@@ -215,7 +237,8 @@ services:
 {{/if}}
 {{#if has.awsSecretsManager}}
 
-  # LocalStack (AWS APIs on one port): --profile secrets, then AWS_SECRETS_ENDPOINT=http://localhost:4566 with the
+  # LocalStack (AWS APIs on one port): --profile secrets, then AWS_SECRETS_ENDPOINT=http://localhost:4566
+  # (http://localstack:4566 from the tests service) and AWS_REGION=us-east-1 with the
   # fake credentials AWS_ACCESS_KEY_ID=test and AWS_SECRET_ACCESS_KEY=test. 4.14.0 is the last image that runs without
   # a LocalStack account (the 2026.x images ask for LOCALSTACK_AUTH_TOKEN).
   localstack:

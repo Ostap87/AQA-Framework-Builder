@@ -565,6 +565,12 @@ saucectl is not a dependency of the project: install it once (`npm install --glo
 documentation for other ways). Sauce Labs lists the Playwright versions it supports; check that it supports the
 version of `@playwright/test` before the first run.
 {{/if}}
+{{#if has.testmuAiWeb}}
+TestMu AI: `CLOUD_BROWSER=testmu-ai` connects every browser project to the cloud browser of `TESTMU_BROWSER` (Chrome
+by default), so run one project: `{{pm.exec}} playwright test --project=chromium --grep-invert "@cloud|@docker"`. The demo
+app and other servers of this machine are reachable only through a running TestMu AI tunnel with `TESTMU_TUNNEL=true`. The credentials travel in
+the connection URL, so keep the Playwright traces and reports of a failed cloud run private.
+{{/if}}
 {{#if has.browserstackWeb}}
 The BrowserStack SDK starts BrowserStack Local itself (`browserstackLocal: true`), so the cloud browsers reach the demo
 app on this machine.

@@ -30,6 +30,7 @@ test.describe('Playwright server (container)', { tag: '@docker' }, () => {
   let server: StartedTestContainer | undefined;
 
   test.beforeAll(async () => {
+    test.skip(!env.demoSut, 'The test opens the demo app (DEMO_SUT=true)');
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // The first run pulls the image (about 2 GB) and the server downloads the playwright package from npm.
     test.setTimeout(600_000);

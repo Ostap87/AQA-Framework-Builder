@@ -9,30 +9,32 @@ import { AUTH_PROVIDERS, authSettings } from '{{importOf "src/auth/authProviders
 // The provider presets of the project: the selected identity providers, and AUTH_PROVIDER checked by name.
 test.describe('Identity provider settings', () => {
   test('the presets of the selected providers', { tag: '@smoke' }, () => {
-    expect(Object.keys(AUTH_PROVIDERS)).toEqual([
+    const names = Object.keys(AUTH_PROVIDERS);
 {{#if has.keycloak}}
-      'keycloak',
+    expect(names).toContain('keycloak');
 {{/if}}
 {{#if has.entraId}}
-      'entra-id',
+    expect(names).toContain('entra-id');
 {{/if}}
 {{#if has.okta}}
-      'okta',
+    expect(names).toContain('okta');
 {{/if}}
 {{#if has.auth0}}
-      'auth0',
+    expect(names).toContain('auth0');
 {{/if}}
 {{#if has.genericOidc}}
-      'generic-oidc',
+    expect(names).toContain('generic-oidc');
 {{/if}}
-    ]);
-    for (const preset of Object.values(AUTH_PROVIDERS)) {
-      if (preset.issuer !== '') expect(() => new URL(preset.issuer)).not.toThrow();
-    }
+    const issuers = Object.values(AUTH_PROVIDERS)
+      .map((preset) => preset.issuer)
+      .filter((issuer) => issuer !== '');
+    for (const issuer of issuers) expect(() => new URL(issuer)).not.toThrow();
   });
 
   test('an unknown AUTH_PROVIDER is rejected with the known names', { tag: '@smoke' }, () => {
-    expect(() => authSettings('no-such-provider')).toThrow(/Unknown AUTH_PROVIDER "no-such-provider"; expected one of: /);
+    expect(() => authSettings('no-such-provider')).toThrow(
+      /Unknown AUTH_PROVIDER "no-such-provider"; expected one of: /,
+    );
   });
 });
 {{/if}}

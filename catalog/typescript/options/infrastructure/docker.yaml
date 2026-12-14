@@ -7,12 +7,12 @@ summary:
     A Dockerfile whose image runs the smoke tests on the official Playwright image of the project's Playwright version
     (the browsers preinstalled) with the project's Node.js, and a compose.yaml with the tests service and, behind
     profiles, the services of your selection (databases, Kafka, RabbitMQ, Playwright server, Keycloak, Vault,
-    LocalStack). Every image tag is pinned.
+    LocalStack), with the image tags of the @docker tests.
   uk: >-
     Dockerfile, образ якого запускає smoke-тести на офіційному образі Playwright тієї ж версії, що й у проєкті (з
     попередньо встановленими браузерами), з Node.js проєкту, і compose.yaml із сервісом tests та, за профілями,
-    сервісами вашого вибору (бази даних, Kafka, RabbitMQ, Playwright-сервер, Keycloak, Vault, LocalStack). Кожен тег
-    образу зафіксовано.
+    сервісами вашого вибору (бази даних, Kafka, RabbitMQ, Playwright-сервер, Keycloak, Vault, LocalStack), з тегами образів
+    тестів @docker.
 details:
   en: >-
     Why chosen: the same image runs the tests on a laptop and in any CI, and Compose starts the services the tests need

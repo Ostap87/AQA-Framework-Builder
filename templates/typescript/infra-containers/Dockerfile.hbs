@@ -11,7 +11,9 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 WORKDIR /tests
 COPY . .
 {{#if pm.setup}}
-# {{pm.title}} through Corepack, at the version of the packageManager field of package.json.
+# {{pm.title}} through Corepack, at the version of the packageManager field of package.json. The yarn links of the
+# Node.js image point into its /opt, which is not copied; Corepack installs its own.
+RUN rm -f /usr/local/bin/yarn /usr/local/bin/yarnpkg
 {{/if}}
 RUN {{pm.installCi}}
 {{#if browsers.edge}}

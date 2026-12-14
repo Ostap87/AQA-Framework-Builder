@@ -35,12 +35,13 @@ const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
 test.describe('Keycloak (container)', { tag: '@docker' }, () => {
   // One worker runs these tests in order, so they share one container.
   test.describe.configure({ mode: 'default' });
+
   test.beforeAll(async () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     // Keycloak needs 20-60 s to start and import the realm; the first run also pulls the image.
     test.setTimeout(300_000);
     keycloak = await new GenericContainer(IMAGE)
-      .withEnvironment({ KC_BOOTSTRAP_ADMIN_USERNAME: 'admin', KC_BOOTSTRAP_ADMIN_PASSWORD: 'admin' })
+      .withEnvironment({ KC_BOOTSTRAP_ADMIN_USERNAME: 'admin', KC_BOOTSTRAP_ADMIN_PASSWORD: 'admin-local-only' })
       .withCopyFilesToContainer([{ source: REALM, target: '/opt/keycloak/data/import/aqa-realm.json' }])
       .withCommand(['start-dev', '--import-realm'])
       .withExposedPorts(8080)
@@ -63,7 +64,9 @@ test.describe('Keycloak (container)', { tag: '@docker' }, () => {
   });
 
   test('password grant: the test user calls the protected userinfo endpoint', async () => {
-    const client = new AuthClient(settings({ scope: 'openid', username: 'tester', password: 'tester-local-only-password' }));
+    const client = new AuthClient(
+      settings({ scope: 'openid', username: 'tester', password: 'tester-local-only-password' }),
+    );
     const { userinfo_endpoint: userinfo } = await client.discovery();
 
     const response = await fetch(userinfo!, { headers: { authorization: await client.authorization() } });

@@ -155,6 +155,13 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(compose).toContain('podman compose run --rm tests');
     expect(compose).not.toMatch(/\bdocker compose\b/);
     expect(compose).toContain('image: localstack/localstack:4.14.0\n');
+    // The tests service reads .env.<ENV> and passes the settings of every chosen service through, never a value.
+    expect(compose).toContain('      - path: .env.${ENV:-dev}\n        required: false\n');
+    for (const name of ['AUTH_CLIENT_SECRET', 'AUTH_USERNAME', 'VAULT_NAMESPACE', 'AWS_SECRET_ID', 'AWS_PROFILE']) {
+      expect(compose).toContain(`      - ${name}\n`);
+    }
+    const testsService = compose.slice(compose.indexOf('  tests:'), compose.indexOf('\n\n', compose.indexOf('  tests:')));
+    expect(testsService).not.toMatch(/^ {6}- [A-Z_]+=/m);
   });
 
   it('no file carries a secret: credentials come from the environment, the local containers have marked passwords', () => {
