@@ -1115,7 +1115,10 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     expect(env).toContain("token: process.env['AZURE_DEVOPS_TOKEN']?.trim() || '',");
     expect(text(files, '.env.example')).toContain('AZURE_TEST_PLAN_ID=');
     expect(text(files, 'tests/tms/azureTestPlans.spec.ts')).toContain("annotation: { type: 'TestCase', description: '1' }");
-    secretsOnlyIn(text(files, '.github/workflows/tests.yml'), 'Run the ${{ env.SUITE }} suite', ['AZURE_DEVOPS_TOKEN']);
+    const workflow = text(files, '.github/workflows/tests.yml');
+    secretsOnlyIn(workflow, 'Run the ${{ env.SUITE }} suite', ['AZURE_DEVOPS_TOKEN']);
+    // Without the secret (a pull request from a fork) the plan stays empty, so the reporter is off instead of failing the run.
+    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}");
     expect(text(files, 'README.md')).toContain('AZURE_TEST_PLAN_ID');
     expect(tree({ tms: ['azure-test-plans'] }, { includeExamples: false }).has('tests/tms/azureTestPlans.spec.ts')).toBe(false);
   });

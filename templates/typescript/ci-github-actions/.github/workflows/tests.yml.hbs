@@ -131,11 +131,12 @@ jobs:
           ALLURE_RESULTS: allure-results
 {{/if}}
 {{#if has.azureTestPlans}}
-          # Azure Test Plans receives the results only when the repository variable AZURE_TEST_PLAN_ID is set; the
-          # AZURE_DEVOPS_TOKEN secret is a personal access token with the Test Management (read and write) scope.
+          # Azure Test Plans receives the results only when the repository variable AZURE_TEST_PLAN_ID and the
+          # AZURE_DEVOPS_TOKEN secret are set (a pull request from a fork gets no secrets, so the reporter stays off); the
+          # secret is a personal access token with the Test Management (read and write) scope.
           AZURE_DEVOPS_ORG_URL: $\{{ vars.AZURE_DEVOPS_ORG_URL }}
           AZURE_DEVOPS_PROJECT: $\{{ vars.AZURE_DEVOPS_PROJECT }}
-          AZURE_TEST_PLAN_ID: $\{{ vars.AZURE_TEST_PLAN_ID }}
+          AZURE_TEST_PLAN_ID: $\{{ secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}
           AZURE_DEVOPS_TOKEN: $\{{ secrets.AZURE_DEVOPS_TOKEN }}
 {{/if}}
 {{/if}}

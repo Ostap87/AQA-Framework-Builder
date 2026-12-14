@@ -436,7 +436,8 @@ run. Allow the build service of the project to manage test runs (Test Plans, Sec
 {{/if}}
 {{#if has.githubActions}}
 In GitHub Actions add the `AZURE_DEVOPS_TOKEN` secret and the `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT` and
-`AZURE_TEST_PLAN_ID` variables.
+`AZURE_TEST_PLAN_ID` variables; the workflow reports only when the secret exists, so pull requests from forks still
+run the tests.
 {{/if}}
 {{/if}}
 
