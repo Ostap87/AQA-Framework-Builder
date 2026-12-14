@@ -135,7 +135,7 @@ describe('validateModuleName', () => {
     for (const n of ['a', 'framework-core', 'api-tests2', 'x'.repeat(64)]) expect(validateModuleName(n)).toBeNull();
   });
   it('rejects invalid names with a message', () => {
-    for (const n of ['', '../x', 'a/b', 'a\\b', 'src', 'target', 'test-results', 'allure-results', 'demo-sut', 'CON', 'con', 'nul', 'com1', 'x'.repeat(65), 'Abc', 'a_b', 'a b', 'café']) {
+    for (const n of ['', '../x', 'a/b', 'a\\b', 'src', 'target', 'test-results', 'allure-results', 'demo-sut', 'pacts', 'CON', 'con', 'nul', 'com1', 'x'.repeat(65), 'Abc', 'a_b', 'a b', 'café']) {
       const r = validateModuleName(n);
       expect(typeof r, n).toBe('string');
       expect(r!.length, n).toBeGreaterThan(0);

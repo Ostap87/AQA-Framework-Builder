@@ -22,7 +22,7 @@ import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
-import { buildPackageJson, packageScripts, workspaceFiles } from './package-json.ts';
+import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from './package-json.ts';
 import { packageManagerOf } from './package-manager.ts';
 import type { PackageManager } from './package-manager.ts';
 import { browsersOf } from './browsers.ts';
@@ -67,6 +67,8 @@ export interface TsTemplateContext {
   runtimeVersion: number;
   /** The package manager and its commands (npm unless an option of the `buildtool` step names another; plan 7b). */
   pm: PackageManager;
+  /** The pnpm settings `pnpm-workspace.yaml` carries (`peer overrides`, `blocked build scripts`; plan 7c), or empty. */
+  pnpmSettings: string;
   /** The browsers of the web tests and how they are installed (the `browsers` step; plan 7b). */
   browsers: Browsers;
   /** Where the files go: one project or a workspace per module (plan 7b2). */
@@ -227,6 +229,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     lang: 'en',
     runtimeVersion: resolved.runtimeVersion,
     pm: packageManagerOf(resolved),
+    pnpmSettings: pnpmSettingsSummary(resolved),
     browsers: browsersOf(resolved),
     layout,
     has: tsTemplateFlags(resolved),

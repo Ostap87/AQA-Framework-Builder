@@ -1,0 +1,50 @@
+id: pact
+step: api
+name: Pact JS
+summary:
+  en: >-
+    Pact JS 17.1.4 (consumer, V4 specification): consumer-driven contract tests. The generator creates a consumer test
+    that defines the expected GET /users/1 interaction, runs it against the Pact mock server and writes the pact file to
+    pacts/ for the provider to verify.
+  uk: >-
+    Pact JS 17.1.4 (consumer, специфікація V4): контрактні тести, керовані споживачем. Генератор створює consumer-тест,
+    що описує очікувану взаємодію GET /users/1, запускає його проти mock-сервера Pact і пише pact-файл у pacts/ для
+    перевірки провайдером.
+details:
+  en: >-
+    Why chosen: the consumer states what it needs from the API, and the generated pact file lets the provider team
+    verify that the API still delivers it, so a breaking change is found before integration. The example calls the mock
+    server with the fetch of Node.js, so it needs no other client. Pact JS runs the Rust core of Pact from prebuilt
+    native binaries for each platform and needs Node.js 22 or newer; the install script of its @scarf/scarf dependency
+    (download analytics) is blocked in package.json (npm) or pnpm-workspace.yaml (pnpm). When not: you do not control or
+    cannot reach the provider (a contract that nobody verifies gives no protection). MIT.
+  uk: >-
+    Чому обирають: споживач описує, що йому потрібно від API, а згенерований pact-файл дає змогу команді провайдера
+    перевірити, що API це досі віддає, тож несумісну зміну помічають до інтеграції. Приклад викликає mock-сервер через
+    fetch із Node.js, тому інший клієнт не потрібен. Pact JS запускає ядро Pact на Rust з готових нативних бінарних
+    файлів для кожної платформи й потребує Node.js 22 або новішої; скрипт встановлення його залежності @scarf/scarf
+    (аналітика завантажень) заблоковано в package.json (npm) або pnpm-workspace.yaml (pnpm). Коли не підходить: ви не
+    керуєте провайдером або не маєте до нього доступу (контракт, який ніхто не перевіряє, нічого не захищає). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 17.1.4
+    artifacts: []
+    packages:
+      - name: "@pact-foundation/pact"
+        version: 17.1.4
+        dev: true
+    blockedScripts: ["@scarf/scarf"]
+templates: [pact]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@pact-foundation/pact
+  - https://docs.pact.io/implementation_guides/javascript/
+  - https://github.com/pact-foundation/pact-js/blob/master/docs/consumer.md
+docsUrl: https://docs.pact.io/implementation_guides/javascript/

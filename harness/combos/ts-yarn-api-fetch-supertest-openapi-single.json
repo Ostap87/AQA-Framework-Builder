@@ -1,0 +1,59 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Api Fetch Supertest Openapi Single",
+    "artifactId": "ts-yarn-api-fetch-supertest-openapi-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarnapifetchsupertestopenapisingle",
+    "version": "0.1.0",
+    "description": "fetch, Supertest and OpenAPI types with Yarn on Node.js 24 (no peer override: Yarn only warns)",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request",
+      "fetch",
+      "supertest",
+      "openapi"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [],
+    "buildtool": [
+      "yarn"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true
+  }
+}

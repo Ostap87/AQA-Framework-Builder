@@ -393,6 +393,39 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
+  // 3c. An accepted peer (plan 7c) names a package of the catalog: the generator overrides it with the project's version.
+  const packageNames = new Set(catalog.options.flatMap((o) => (o.versions ?? []).flatMap((v) => (v.packages ?? []).map((p) => p.name))));
+  for (const option of catalog.options) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      (variant.packages ?? []).forEach((p, pi) => {
+        (p.acceptPeers ?? []).forEach((peer, ri) => {
+          if (packageNames.has(peer)) return;
+          issues.push({
+            optionId: option.id,
+            message: `npm package ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'acceptPeers', ri)),
+          });
+        });
+      });
+    });
+  }
+
+  // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c); the generator replaces it.
+  for (const option of catalog.options) {
+    (option.versions ?? []).forEach((variant, vi) => {
+      for (const [name, command] of Object.entries(variant.scripts ?? {})) {
+        for (const match of command.matchAll(/\{\{.*?\}\}/g)) {
+          if (/^\{\{path:[^{}]+\}\}$/.test(match[0])) continue;
+          issues.push({
+            optionId: option.id,
+            message: `npm script ${name} has an unknown placeholder ${match[0]}; only {{path:<file of the single-module layout>}} is replaced`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'scripts', name)),
+          });
+        }
+      }
+    });
+  }
+
   for (const step of catalog.steps) {
     const inStep = catalog.options.filter((o) => o.step === step.id);
     const defaults = inStep.filter((o) => o.default === true);

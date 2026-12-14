@@ -634,5 +634,44 @@ describe('validateCatalog', () => {
       });
       expect(validateCatalog(catalog({ options: [o] }), schemas)).toEqual([]);
     });
+
+    it('accepts acceptPeers and blockedScripts (plan 7c), and reports an accepted peer no option provides', () => {
+      const node = option({ id: 'node-24', default: true, versions: [{ label: 'current', version: '24', artifacts: [], packages: [{ name: 'typescript', version: '6.0.3', dev: true }] }] });
+      const tool = (peer: string) =>
+        option({
+          id: 'openapi',
+          step: 'quality',
+          default: false,
+          versions: [{ label: 'current', version: '7.13.0', artifacts: [], blockedScripts: ['@scarf/scarf'], packages: [{ name: 'openapi-typescript', version: '7.13.0', dev: true, acceptPeers: [peer] }] }],
+        });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      expect(validateCatalog(catalog({ steps, options: [node, tool('typescript')] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ steps, options: [node, tool('typescrpt')] }), schemas)).toEqual([
+        {
+          optionId: 'openapi',
+          message: "npm package openapi-typescript accepts the peer typescrpt, which no option of the catalog adds as a package",
+          entity: 'option',
+          entityId: 'openapi',
+          pointer: '/versions/0/packages/0/acceptPeers/0',
+        },
+      ]);
+      const empty = option({ versions: [{ label: 'current', version: '1', artifacts: [], blockedScripts: [] }] });
+      expect(messages(catalog({ options: [empty] }))).toMatch(/blockedScripts must NOT have fewer than 1 items/);
+    });
+
+    it('accepts {{path:…}} in an npm script (plan 7c) and reports any other placeholder', () => {
+      const withScript = (command: string) =>
+        option({ versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'tool', version: '1.0.0' }], scripts: { gen: command } }] });
+      expect(validateCatalog(catalog({ options: [withScript('tool {{path:src/a.yaml}} -o {{path:src/a.d.ts}}')] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ options: [withScript('tool {{paht:src/a.yaml}}')] }), schemas)).toEqual([
+        {
+          optionId: 'java-21',
+          message: 'npm script gen has an unknown placeholder {{paht:src/a.yaml}}; only {{path:<file of the single-module layout>}} is replaced',
+          entity: 'option',
+          entityId: 'java-21',
+          pointer: '/versions/0/scripts/gen',
+        },
+      ]);
+    });
   });
 });

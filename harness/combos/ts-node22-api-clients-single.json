@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Node22 Api Clients Single",
+    "artifactId": "ts-node22-api-clients-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnode22apiclientssingle",
+    "version": "0.1.0",
+    "description": "Every API client on Node.js 22 with npm (fetch, Axios, Supertest, PactumJS, Pact, OpenAPI types) with Zod, Ajv, Faker and pino",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request",
+      "axios",
+      "fetch",
+      "supertest",
+      "pactum",
+      "pact",
+      "openapi"
+    ],
+    "assertions": [
+      "zod",
+      "ajv"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}

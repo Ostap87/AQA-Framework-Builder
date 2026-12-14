@@ -1,0 +1,43 @@
+id: pactum
+step: api
+name: PactumJS
+summary:
+  en: >-
+    PactumJS 3.9.1 as an API client with a fluent chain of the request and its expectations: the base URL and a timeout
+    from the configuration and an API test against the demo service.
+  uk: >-
+    PactumJS 3.9.1 як API-клієнт із текучим ланцюжком запиту та його перевірок: базова URL-адреса й тайм-аут із
+    конфігурації і API-тест проти демо-сервісу.
+details:
+  en: >-
+    Why chosen: a REST API testing tool in the style of REST Assured: path parameters, the JSON body, partial JSON
+    matching (expectJsonLike), schema checks and data templates in one chain; it also has a mock server and its own
+    contract testing. Its settings (base URL, timeout) are global to a worker process. When not: its community is
+    smaller than that of Axios or Supertest (about 0.1 million weekly downloads), or you want the calls in the
+    Playwright report and trace (the request fixture). MIT.
+  uk: >-
+    Чому обирають: інструмент для тестування REST API у стилі REST Assured: параметри шляху, JSON-тіло, часткове
+    порівняння JSON (expectJsonLike), перевірка схем і шаблони даних в одному ланцюжку; також має mock-сервер і власне
+    контрактне тестування. Його налаштування (базова URL-адреса, тайм-аут) спільні для всього процесу воркера. Коли не
+    підходить: його спільнота менша, ніж в Axios чи Supertest (близько 0,1 млн завантажень на тиждень), або ви хочете
+    бачити виклики у звіті й трасі Playwright (фікстура request). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 3.9.1
+    artifacts: []
+    packages:
+      - name: pactum
+        version: 3.9.1
+templates: [pactum]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/pactum
+  - https://pactumjs.github.io/guides/api-testing.html
+docsUrl: https://pactumjs.github.io/guides/api-testing.html

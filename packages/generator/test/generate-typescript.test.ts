@@ -8,7 +8,7 @@ import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 import { generateTypeScript, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
-import { buildPackageJson, packageScripts } from '../src/typescript/package-json.ts';
+import { buildPackageJson, packageScripts, workspaceFiles } from '../src/typescript/package-json.ts';
 import { browsersOf } from '../src/typescript/browsers.ts';
 import { packageManagerOf } from '../src/typescript/package-manager.ts';
 import { toZip } from '../src/zip.ts';
@@ -84,7 +84,7 @@ describe('buildPackageJson (plan 7a)', () => {
 
   it('every option script comes from a version variant (no script without data)', () => {
     const fromData = new Set(catalog.options.flatMap((o) => o.versions.flatMap((v) => Object.keys(v.scripts ?? {}))));
-    expect([...fromData].sort()).toEqual(['format', 'format:check', 'lint', 'report:allure']);
+    expect([...fromData].sort()).toEqual(['api:types', 'api:types:check', 'format', 'format:check', 'lint', 'report:allure']);
   });
 
   it('puts runtime libraries into dependencies, sorted by name', () => {
@@ -266,6 +266,193 @@ describe('generateTypeScript (plan 7a)', () => {
       read: () => '{}',
     };
     expect(() => generateTypeScript(resolved, sneaky, META)).toThrow(/package\.json, which is built/);
+  });
+});
+
+describe('peer overrides, blocked install scripts and placed paths (plan 7c)', () => {
+  // A synthetic catalog entry on the axios option: a dev tool whose peer range excludes the project's TypeScript and a
+  // dependency with an install analytics script.
+  const patched = (selection: Selection, patch: { acceptPeers?: string[]; blockedScripts?: string[]; scripts?: Record<string, string> }): ResolvedProject => {
+    const resolved = resolveTs(selection);
+    return {
+      ...resolved,
+      options: resolved.options.map((o) =>
+        o.option.id !== 'axios'
+          ? o
+          : {
+              ...o,
+              variant: {
+                ...o.variant,
+                packages: [...(o.variant.packages ?? []), { name: 'tool', version: '1.0.0', dev: true, ...(patch.acceptPeers ? { acceptPeers: patch.acceptPeers } : {}) }],
+                ...(patch.blockedScripts ? { blockedScripts: patch.blockedScripts } : {}),
+                ...(patch.scripts ? { scripts: patch.scripts } : {}),
+              },
+            },
+      ),
+    };
+  };
+  const manifestOf = (resolved: ResolvedProject): Record<string, unknown> => JSON.parse(buildPackageJson(resolved));
+  const pnpmYaml = (resolved: ResolvedProject): string | undefined => workspaceFiles(resolved).find((f) => f.path === 'pnpm-workspace.yaml')?.content;
+  const api = { api: ['axios'] };
+
+  it('npm: overrides accept the project version of the peer, allowScripts denies the scripts; both after devDependencies', () => {
+    const resolved = patched(withChoices(api), { acceptPeers: ['typescript'], blockedScripts: ['@scarf/scarf', 'core-js'] });
+    const manifest = manifestOf(resolved);
+    expect(manifest['overrides']).toEqual({ tool: { typescript: '$typescript' } });
+    expect(manifest['allowScripts']).toEqual({ '@scarf/scarf': false, 'core-js': false });
+    expect(Object.keys(manifest).slice(-3)).toEqual(['devDependencies', 'overrides', 'allowScripts']);
+    expect(pnpmYaml(resolved)).toBeUndefined();
+  });
+
+  it('pnpm, single project: pnpm-workspace.yaml holds the settings only (no packages), package.json has neither field', () => {
+    const resolved = patched(withChoices({ ...api, buildtool: ['pnpm'] }), { acceptPeers: ['typescript'], blockedScripts: ['@scarf/scarf'] });
+    const manifest = manifestOf(resolved);
+    expect(manifest).not.toHaveProperty('overrides');
+    expect(manifest).not.toHaveProperty('allowScripts');
+    expect(pnpmYaml(resolved)).toBe(
+      [
+        '# Peer dependencies whose declared range excludes the version this project pins: the project version is used.',
+        'overrides:',
+        "  'tool>typescript:peer': 6.0.3",
+        '# Dependencies whose install scripts never run (pnpm fails an install on a build script nobody ruled on).',
+        'allowBuilds:',
+        "  '@scarf/scarf': false",
+        '',
+      ].join('\n'),
+    );
+    const tree = generateTypeScript(resolved, TEMPLATES, META);
+    expect(text(tree, 'pnpm-workspace.yaml')).toBe(pnpmYaml(resolved));
+  });
+
+  it('pnpm, multi-module: the settings follow the workspaces', () => {
+    const resolved = patched({ ...withChoices({ ...api, buildtool: ['pnpm'] }), structure: 'multi' }, { blockedScripts: ['@scarf/scarf'] });
+    const yaml = pnpmYaml(resolved)!;
+    expect(yaml).toMatch(/^# The modules of this project[^\n]*\npackages:\n( {2}- [^\n]+\n)+# Dependencies whose install scripts never run[^\n]*\nallowBuilds:\n {2}'@scarf\/scarf': false\n$/);
+  });
+
+  it('pnpm without settings and Yarn write no pnpm-workspace.yaml for a single project; Yarn writes neither field', () => {
+    expect(pnpmYaml(resolveTs(withChoices({ buildtool: ['pnpm'] })))).toBeUndefined();
+    const yarn = patched(withChoices({ ...api, buildtool: ['yarn'] }), { acceptPeers: ['typescript'], blockedScripts: ['@scarf/scarf'] });
+    expect(pnpmYaml(yarn)).toBeUndefined();
+    expect(manifestOf(yarn)).not.toHaveProperty('overrides');
+    expect(manifestOf(yarn)).not.toHaveProperty('allowScripts');
+  });
+
+  it('throws when an accepted peer is not a package of the project', () => {
+    expect(() => buildPackageJson(patched(withChoices(api), { acceptPeers: ['react'] }))).toThrow(
+      /npm package "tool" \(option "axios"\) accepts the peer "react", which is not a package of the project/,
+    );
+  });
+
+  it('{{path:…}} in a script names the placed path: unchanged in a single project, in its module in a multi-module one', () => {
+    const scripts = { 'api:types': 'gen {{path:src/api/x.yaml}} -o {{path:src/api/x.d.ts}}' };
+    expect(packageScripts(patched(withChoices(api), { scripts }))['api:types']).toBe('gen src/api/x.yaml -o src/api/x.d.ts');
+    const multi = patched({ ...withChoices(api), structure: 'multi' }, { scripts });
+    expect(packageScripts(multi)['api:types']).toBe('gen framework/framework-api/src/api/x.yaml -o framework/framework-api/src/api/x.d.ts');
+    expect(() => packageScripts(patched(withChoices(api), { scripts: { x: 'gen {{pathOf "a"}}' } }))).toThrow(
+      /npm script "x" of option "axios" has an unknown placeholder: \{\{pathOf "a"\}\}/,
+    );
+  });
+});
+
+describe('API clients (plan 7c)', () => {
+  const clients = { api: ['playwright-request', 'fetch', 'supertest', 'pactum', 'pact', 'openapi'] };
+  const CLIENT_FILES = [
+    'src/api/fetch/fetchClient.ts',
+    'src/api/supertest/supertestClient.ts',
+    'src/api/pactum/pactumClient.ts',
+    'src/api/pact/contract.ts',
+    'src/api/openapi/users.yaml',
+    'src/api/openapi/schema.d.ts',
+    'src/api/openapi/usersApi.ts',
+  ];
+  const SPECS = ['fetch', 'supertest', 'pactum', 'pact', 'openapi'].map((id) => `tests/api/users-${id}.spec.ts`);
+
+  it('runtime clients are dependencies, tools and types devDependencies; fetch adds no package', () => {
+    const manifest = pkg(withChoices(clients));
+    expect(manifest['dependencies']).toEqual({ dotenv: '18.0.10', 'openapi-fetch': '0.17.0', pactum: '3.9.1', supertest: '7.3.2' });
+    expect(manifest['devDependencies']).toMatchObject({ '@pact-foundation/pact': '17.1.4', '@types/supertest': '7.2.1', 'openapi-typescript': '7.13.0' });
+    expect(pkg(withChoices({ api: ['fetch'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('npm: openapi-typescript accepts the project TypeScript, and the Pact analytics script never runs', () => {
+    const manifest = pkg(withChoices(clients));
+    expect(manifest['overrides']).toEqual({ 'openapi-typescript': { typescript: '$typescript' } });
+    expect(manifest['allowScripts']).toEqual({ '@scarf/scarf': false });
+    expect(manifest['scripts']).toMatchObject({
+      'api:types': 'openapi-typescript src/api/openapi/users.yaml -o src/api/openapi/schema.d.ts',
+      'api:types:check': 'openapi-typescript src/api/openapi/users.yaml -o src/api/openapi/schema.d.ts --check',
+    });
+  });
+
+  it('writes each client with its example spec, and ignores pacts/ and the generated schema types', () => {
+    const tree = generate(resolveTs(withChoices({ ...clients, quality: ['eslint', 'prettier'] })), TEMPLATES, META);
+    expect([...tree.keys()]).toEqual(expect.arrayContaining([...CLIENT_FILES, ...SPECS]));
+    expect(text(tree, '.gitignore')).toContain('\npacts/\n');
+    expect(text(tree, 'eslint.config.mjs')).toContain("'src/api/openapi/schema.d.ts',");
+    expect(text(tree, '.prettierignore')).toContain('src/api/openapi/schema.d.ts');
+    expect(text(tree, 'src/api/pact/contract.ts')).toContain("dir: resolve(import.meta.dirname, '..', '..', '..', 'pacts'),");
+    expect(text(tree, 'src/api/openapi/usersApi.ts')).toContain('`npm run api:types` regenerates');
+    const readme = text(tree, 'README.md');
+    for (const name of ['**fetch**', '**SuperTest**', '**PactumJS**', '**Pact**', '**OpenAPI**']) expect(readme).toContain(name);
+    expect(readme).toContain('`npm run api:types:check` fails when it is out of date');
+  });
+
+  it('without the options, no pacts/ ignore and no schema ignore', () => {
+    const tree = generate(resolveTs(withChoices({ quality: ['eslint', 'prettier'] })), TEMPLATES, META);
+    expect(text(tree, '.gitignore')).not.toContain('pacts/');
+    expect(text(tree, 'eslint.config.mjs')).not.toContain('schema.d.ts');
+    expect(text(tree, '.prettierignore')).not.toContain('schema.d.ts');
+  });
+
+  it('without example tests writes the clients but no specs', () => {
+    const tree = generate(resolveTs(withChoices(clients, { includeExamples: false })), TEMPLATES, META);
+    const paths = [...tree.keys()];
+    expect(paths).toEqual(expect.arrayContaining(CLIENT_FILES));
+    expect(paths.filter((p) => p.startsWith('tests/'))).toEqual([]);
+  });
+
+  it('multi-module: clients in the API module, specs in the API tests module, pacts/ at the root', () => {
+    const tree = generate(resolveTs({ ...withChoices(clients), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...tree.keys()];
+    expect(paths).toEqual(expect.arrayContaining(CLIENT_FILES.map((p) => `framework/framework-api/${p}`)));
+    expect(paths).toEqual(expect.arrayContaining(SPECS.map((p) => p.replace('tests/api/', 'tests/api-tests/'))));
+    expect(text(tree, 'framework/framework-api/src/api/pact/contract.ts')).toContain("resolve(import.meta.dirname, '..', '..', '..', '..', '..', 'pacts')");
+    expect(pkg({ ...withChoices(clients), structure: 'multi' })['scripts']).toMatchObject({
+      'api:types': 'openapi-typescript framework/framework-api/src/api/openapi/users.yaml -o framework/framework-api/src/api/openapi/schema.d.ts',
+    });
+  });
+
+  it('pnpm: the settings in pnpm-workspace.yaml are listed in the README tree; Yarn warns about the peer in Known caveats', () => {
+    const pnpm = generate(resolveTs(withChoices({ ...clients, buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("'openapi-typescript>typescript:peer': 6.0.3");
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("'@scarf/scarf': false");
+    expect(text(pnpm, 'README.md')).toContain('├── pnpm-workspace.yaml    pnpm settings (peer overrides, blocked build scripts)');
+    expect(text(pnpm, 'src/api/openapi/usersApi.ts')).toContain('`pnpm run api:types` regenerates');
+    expect(text(generate(resolveTs(withChoices({ buildtool: ['pnpm'] })), TEMPLATES, META), 'README.md')).not.toContain('pnpm-workspace.yaml');
+    expect(text(generate(resolveTs(withChoices({ ...clients, buildtool: ['pnpm'] })), TEMPLATES, META), 'README.md')).not.toContain('YN0060');
+    expect(text(generate(resolveTs(withChoices({ ...clients, buildtool: ['yarn'] })), TEMPLATES, META), 'README.md')).toContain('YN0060');
+  });
+
+  it('pnpm: the README names only the settings the file has, in the single and the multi tree', () => {
+    const pactOnly = generate(resolveTs(withChoices({ api: ['pact'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pactOnly, 'pnpm-workspace.yaml')).not.toContain('overrides');
+    expect(text(pactOnly, 'README.md')).toContain('├── pnpm-workspace.yaml    pnpm settings (blocked build scripts)\n');
+    const multi = generate(resolveTs({ ...withChoices({ api: ['openapi'], buildtool: ['pnpm'] }), structure: 'multi' }), TEMPLATES, META);
+    expect(text(multi, 'README.md')).toContain('├── pnpm-workspace.yaml    the workspaces, as pnpm reads them, and pnpm settings (peer overrides)\n');
+    const plainMulti = generate(resolveTs({ ...withChoices({ buildtool: ['pnpm'] }), structure: 'multi' }), TEMPLATES, META);
+    expect(text(plainMulti, 'README.md')).toContain('├── pnpm-workspace.yaml    the workspaces, as pnpm reads them\n');
+  });
+
+  it('with pino every HTTP client logs its calls; fetch returns a body that is not JSON as text', () => {
+    const logged = generate(resolveTs(withChoices({ ...clients, logging: ['pino'] })), TEMPLATES, META);
+    for (const file of ['src/api/fetch/fetchClient.ts', 'src/api/supertest/supertestClient.ts', 'src/api/pactum/pactumClient.ts', 'src/api/openapi/usersApi.ts']) {
+      expect(text(logged, file), file).toContain("'API call'");
+    }
+    expect(text(logged, 'src/api/pactum/pactumClient.ts')).toContain('pactum.events.pactumEvents.on(pactum.events.EVENT_TYPES.AFTER_RESPONSE');
+    const plain = generate(resolveTs(withChoices(clients)), TEMPLATES, META);
+    for (const file of ['src/api/supertest/supertestClient.ts', 'src/api/pactum/pactumClient.ts']) expect(text(plain, file), file).not.toContain('componentLogger');
+    expect(text(plain, 'src/api/fetch/fetchClient.ts')).toContain("if (!/\\bjson\\b/i.test(headers.get('Content-Type') ?? '')) return text;");
   });
 });
 

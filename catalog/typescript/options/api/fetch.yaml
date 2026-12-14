@@ -1,0 +1,39 @@
+id: fetch
+step: api
+name: fetch (Node.js)
+summary:
+  en: >-
+    Node.js's built-in fetch as an API client with no package to install: a small JSON helper with the base URL from the
+    configuration and an API test against the demo service.
+  uk: >-
+    Вбудований у Node.js fetch як API-клієнт без жодного пакета: невеликий JSON-хелпер із базовою URL-адресою з
+    конфігурації і API-тест проти демо-сервісу.
+details:
+  en: >-
+    Why chosen: no dependency to install, audit or update, and the same Fetch API as in the browser; the helper adds the
+    JSON headers and a 10-second timeout and returns every status with the parsed body. When not: you want interceptors,
+    retries or chained assertions (Axios, Supertest, PactumJS), or the calls should appear in the Playwright report and
+    trace (the request fixture). Part of Node.js (MIT).
+  uk: >-
+    Чому обирають: жодної залежності, яку треба встановлювати, перевіряти чи оновлювати, і той самий Fetch API, що й у
+    браузері; хелпер додає JSON-заголовки й тайм-аут 10 секунд і повертає будь-який статус із розібраним тілом. Коли не
+    підходить: потрібні interceptors, повтори чи ланцюжкові перевірки (Axios, Supertest, PactumJS) або виклики мають
+    потрапляти у звіт і трасу Playwright (фікстура request). Частина Node.js (MIT).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# Built into Node.js (every Node.js option of the catalog has it): no npm package.
+templates: [fetch]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://nodejs.org/api/globals.html#fetch
+  - https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API
+docsUrl: https://nodejs.org/api/globals.html#fetch

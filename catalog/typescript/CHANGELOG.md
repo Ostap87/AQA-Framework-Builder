@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.4 - 2026-12-14
+
+API clients as in Java: fetch (built into Node.js), SuperTest, PactumJS, Pact consumer contracts and a typed OpenAPI client (openapi-typescript and openapi-fetch) with the api:types scripts, each with an example test against the demo API. _(plan 7c)_
+
+- Runtime clients that the framework code imports (SuperTest, PactumJS, openapi-fetch) are dependencies; Pact and openapi-typescript are devDependencies.
+- openapi-typescript 7 declares a TypeScript 5 peer: npm overrides and pnpm settings let it use the project TypeScript 6; Yarn only warns (YN0060). The install script of @scarf/scarf (a Pact dependency) never runs.
+
+### Added
+
+- **fetch (Node.js)** (`fetch`), step `api`: n/a.
+- **OpenAPI types (openapi-typescript, openapi-fetch)** (`openapi`), step `api`: 7.13.0.
+- **Pact JS** (`pact`), step `api`: 17.1.4.
+- **PactumJS** (`pactum`), step `api`: 3.9.1.
+- **Supertest** (`supertest`), step `api`: 7.3.2.
+
 ## 2026.12.3 - 2026-12-14
 
 Multi-module projects: the framework and the tests as workspace packages (npm and Yarn workspaces, pnpm-workspace.yaml), modules framework-core, framework-ui, framework-api and ui-tests, api-tests, e2e-tests as in Java, module renames, and an end-to-end example that creates a user through the API and logs in with the browser. _(plan 7b2)_

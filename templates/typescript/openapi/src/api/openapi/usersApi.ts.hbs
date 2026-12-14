@@ -1,0 +1,27 @@
+import createClient from 'openapi-fetch';
+import type { Client } from 'openapi-fetch';
+import { env } from '{{importOf "src/config/env.ts"}}';
+{{#if has.pino}}
+import { componentLogger } from '{{importOf "src/logging/logger.ts"}}';
+{{/if}}
+import type { paths } from './schema.d.ts';
+{{#if has.pino}}
+
+const log = componentLogger('openapi');
+{{/if}}
+
+/**
+ * A typed client of the users API: the paths, parameters, bodies and responses come from users.yaml next to this file
+ * (`{{pm.run}} api:types` regenerates schema.d.ts from it). Every status is returned: a 4xx/5xx fills `error`, not `data`.
+ */
+export function usersApi(): Client<paths> {
+  const client = createClient<paths>({ baseUrl: env.apiBaseUrl.replace(/\/+$/, '') });
+{{#if has.pino}}
+  client.use({
+    onResponse({ request, response }) {
+      log.debug({ method: request.method, url: request.url, status: response.status }, 'API call');
+    },
+  });
+{{/if}}
+  return client;
+}

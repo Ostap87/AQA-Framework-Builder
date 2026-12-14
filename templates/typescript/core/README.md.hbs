@@ -119,7 +119,7 @@ Debug: `{{@root.pm.exec}} playwright test --headed`, `{{@root.pm.exec}} playwrig
 ├── tsconfig.json          strict TypeScript over every module, checked with {{@root.pm.run}} typecheck
 ├── package.json           the workspaces, the dependencies of every module (exact versions) and npm scripts
 {{#if (eq pm.name "pnpm")}}
-├── pnpm-workspace.yaml    the workspaces, as pnpm reads them
+├── pnpm-workspace.yaml    the workspaces, as pnpm reads them{{#if pnpmSettings}}, and pnpm settings ({{pnpmSettings}}){{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 ├── demo-sut/              offline demo application: HTML pages and JSON API stubs
@@ -147,6 +147,9 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ├── playwright.config.ts   test directory, reporters, browser project{{#if project.includeExamples}}, demo app (webServer){{/if}}
 ├── tsconfig.json          strict TypeScript, checked with {{@root.pm.run}} typecheck
 ├── package.json           dependencies (exact versions) and npm scripts
+{{#if pnpmSettings}}
+├── pnpm-workspace.yaml    pnpm settings ({{pnpmSettings}})
+{{/if}}
 {{#if project.includeExamples}}
 ├── demo-sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
@@ -163,11 +166,26 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
 - `{{pathOf "src/api/axios/"}}`: the Axios client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-axios.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.fetch}}
+- `{{pathOf "src/api/fetch/"}}`: the fetch client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-fetch.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.supertest}}
+- `{{pathOf "src/api/supertest/"}}`: the SuperTest agent{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-supertest.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.pactum}}
+- `{{pathOf "src/api/pactum/"}}`: the PactumJS settings{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-pactum.spec.ts"}}`{{/if}}
+{{/if}}
+{{#if has.pact}}
+- `{{pathOf "src/api/pact/"}}`: the Pact consumer setup{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-pact.spec.ts"}}`{{/if}}; contracts go to `pacts/`
+{{/if}}
+{{#if has.openapi}}
+- `{{pathOf "src/api/openapi/"}}`: the OpenAPI description, the types generated from it and the typed client{{#if project.includeExamples}}, with `{{pathOf "tests/api/users-openapi.spec.ts"}}`{{/if}}
 {{/if}}
 {{#if (or has.zod has.ajv)}}
 - `{{pathOf "src/schemas/"}}`: the response schemas ({{#if has.zod}}Zod{{/if}}{{#if (eq has.zod has.ajv)}}, {{/if}}{{#if has.ajv}}JSON Schema files and Ajv{{/if}})
@@ -225,13 +243,40 @@ Allure: the `allure-playwright` reporter writes `allure-results/`; `{{@root.pm.r
 Monocart: the `monocart-reporter` writes a single-file report to `monocart-report/index.html`.
 {{/if}}
 
-{{#if (or has.axios has.zod has.ajv has.faker has.pino)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.faker has.pino)}}
 ## Framework modules
 
 {{#if has.axios}}
 - **Axios** (`{{pathOf "src/api/axios/axiosClient.ts"}}`): `createApiClient()` returns an Axios instance whose base URL is the API base
   URL of the selected environment; it returns every status instead of throwing, so tests check the status themselves.
   Add interceptors there (for example an `Authorization` header).{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-axios.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.fetch}}
+- **fetch** (`{{pathOf "src/api/fetch/fetchClient.ts"}}`): `apiFetch<T>(path, init)` sends a request with Node's built-in fetch (no
+  package) to the API base URL and returns `{ status, headers, data }` with the parsed JSON body; every status is returned,
+  and a request times out after 10 seconds.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-fetch.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.supertest}}
+- **SuperTest** (`{{pathOf "src/api/supertest/supertestClient.ts"}}`): `apiAgent()` returns a SuperTest agent for the API base URL;
+  chain the request and its expectations (`apiAgent().get('/users/1').expect(200)`).{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-supertest.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.pactum}}
+- **PactumJS** (`{{pathOf "src/api/pactum/pactumClient.ts"}}`): `usePactum()` sets the API base URL and a 10-second timeout and
+  returns pactum; a test describes the request and its expectations in one chain (`spec().get('/users/1').expectStatus(200)`).{{#if project.includeExamples}}
+  Example: `{{pathOf "tests/api/users-pactum.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.pact}}
+- **Pact** (`{{pathOf "src/api/pact/contract.ts"}}`): `consumerPact(provider)` creates a consumer contract of this framework. A
+  contract test declares the requests it makes and the responses it relies on, runs against Pact's mock server, and
+  writes `pacts/<consumer>-<provider>.json` (git-ignored); the provider team verifies that file, usually after a pact
+  broker shares it. The tests need no running API.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-pact.spec.ts"}}`.{{/if}}
+{{/if}}
+{{#if has.openapi}}
+- **OpenAPI** (`{{pathOf "src/api/openapi/"}}`): `users.yaml` describes the API; `{{@root.pm.run}} api:types` generates
+  `schema.d.ts` from it with openapi-typescript (do not edit that file, it is excluded from lint and formatting), and
+  `{{@root.pm.run}} api:types:check` fails when it is out of date. `usersApi()` (`usersApi.ts`) is an openapi-fetch client typed by
+  it: paths, parameters, bodies and responses are checked by the compiler, and a 4xx/5xx fills `error` instead of `data`.
+  Replace `users.yaml` with your API's description and run `{{@root.pm.run}} api:types`.{{#if project.includeExamples}} Example: `{{pathOf "tests/api/users-openapi.spec.ts"}}`.{{/if}}
 {{/if}}
 {{#if has.zod}}
 - **Zod** (`{{pathOf "src/schemas/user.ts"}}`): one schema per response, the TypeScript type derived from it, and

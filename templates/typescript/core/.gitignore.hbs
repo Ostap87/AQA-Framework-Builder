@@ -9,6 +9,11 @@ playwright/.cache/
 allure-results/
 allure-report/
 monocart-report/
+{{#if has.pact}}
+
+# The pact files the consumer contract tests write (shared with the provider through a pact broker, not git)
+pacts/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

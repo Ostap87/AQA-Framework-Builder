@@ -65,6 +65,13 @@ export interface NpmPackage {
   version: string;
   /** A `devDependencies` entry; absent: `dependencies`. */
   dev?: boolean;
+  /**
+   * Peer dependencies of this package whose declared range excludes the version the project pins (plan 7c), e.g.
+   * `typescript` for a tool that declares `typescript ^5`. Each must be a package of the project. npm: `overrides` in
+   * `package.json` (`<package>: { <peer>: $<peer> }`); pnpm: `overrides` `<package>><peer>:peer` in
+   * `pnpm-workspace.yaml`; Yarn has no equivalent and only warns.
+   */
+  acceptPeers?: string[];
 }
 
 export interface VersionVariant {
@@ -85,6 +92,13 @@ export interface VersionVariant {
   artifacts: MavenArtifact[];
   /** npm packages (TypeScript catalog, plan 7a); absent for Java options. */
   packages?: NpmPackage[];
+  /**
+   * npm packages, direct or transitive dependencies of `packages`, whose install scripts never run (TypeScript catalog,
+   * plan 7c), e.g. an install analytics `postinstall`. npm: `allowScripts` `<name>: false` in `package.json`; pnpm:
+   * `allowBuilds` `<name>: false` in `pnpm-workspace.yaml` (pnpm fails an install on an unreviewed build); Yarn runs no
+   * dependency build scripts here.
+   */
+  blockedScripts?: string[];
   /**
    * npm scripts the variant adds to the generated `package.json` (TypeScript catalog, plan 7a), name → command, e.g.
    * `lint: eslint .`; absent for Java options. A script name is defined by one option only.

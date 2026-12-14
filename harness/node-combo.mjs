@@ -83,11 +83,12 @@ export function demoSutPort(name, names) {
 
 /**
  * The npm scripts the harness runs as static checks of a generated project, in order: `typecheck` always (every
- * project has it; a missing script fails the combo), `lint` and `format:check` when package.json defines them.
+ * project has it; a missing script fails the combo), `lint`, `format:check` and `api:types:check` (plan 7c: the
+ * generated OpenAPI types match the spec) when package.json defines them.
  */
 export function nodeCheckScripts(packageJson) {
   const scripts = packageJson?.scripts ?? {};
-  return ['typecheck', ...['lint', 'format:check'].filter((s) => typeof scripts[s] === 'string')];
+  return ['typecheck', ...['lint', 'format:check', 'api:types:check'].filter((s) => typeof scripts[s] === 'string')];
 }
 
 /** The Node.js major of a TypeScript combo's build option (`node-24` -> 24), or undefined for another value. */

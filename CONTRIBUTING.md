@@ -98,6 +98,17 @@ a module, `@<artifactId>/framework-core/config/env.ts` from another module), `{{
 prose and comments, and `{{upToRoot}}` the `'..'` segments from the file's folder to the project root. A test module
 imports only the framework modules it depends on; the generator throws otherwise.
 
+**Peers, install scripts and paths in scripts (plan 7c).** A package whose declared peer range excludes the version
+the project pins lists that peer in `acceptPeers` (`acceptPeers: [typescript]`; the peer must be a package of the
+project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><peer>:peer'` in `pnpm-workspace.yaml`
+(written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
+`warnWith` constraint for `yarn`. A dependency whose install script must never run goes into the variant's
+`blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
+as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
+(`catalog:validate` rejects any other `{{…}}`).
+A runtime library the framework code imports (an API client) is a dependency; a tool, a test runner or `@types/*` is
+`dev: true`.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

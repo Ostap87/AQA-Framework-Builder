@@ -15,7 +15,7 @@ const COMBOS = join(REPO, 'harness', 'combos');
 const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
-  'playwright-web', 'playwright-request',
+  'playwright-web', 'playwright-request', 'fetch',
   'github', 'gitlab', 'bitbucket', 'azure-repos',
   'github-actions', 'gitlab-ci', 'jenkins', 'azure-pipelines', 'circleci', 'teamcity', 'bitbucket-pipelines',
   'tutorial-en', 'tutorial-uk',

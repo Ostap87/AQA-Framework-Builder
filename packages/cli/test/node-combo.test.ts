@@ -77,6 +77,12 @@ describe('harness/node-combo.mjs', () => {
       'format:check',
     ]);
     expect(nodeCheckScripts({})).toEqual(['typecheck']);
+    // Plan 7c: the generated OpenAPI types must match the spec.
+    expect(nodeCheckScripts({ scripts: { typecheck: 'tsc', lint: 'e', 'api:types:check': 'o', 'api:types': 'g' } })).toEqual([
+      'typecheck',
+      'lint',
+      'api:types:check',
+    ]);
   });
 
   it('reads the Node.js major of the build option and names its directory variable (plan 7b)', () => {
