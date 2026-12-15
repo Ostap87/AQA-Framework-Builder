@@ -104,7 +104,7 @@ project): npm gets `overrides` in `package.json`, pnpm `overrides` `'<package>><
 (written for a single pnpm project too), and Yarn, which has no such setting, only warns, so the option adds a
 `warnWith` constraint for `yarn`. A package whose own dependency range would install a version that breaks (an older
 native module) lists that dependency in `pinDependencies` (plan 7d4; it must be a package of the project): npm and pnpm
-get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A dependency whose install script must never run goes into the variant's
+get `overrides`, Yarn `resolutions` `'<package>/<dependency>'`, all with the project's version. A package the project loads by its name rather than through an import (a reporter in a string list, a database driver a library requires) sets `loadedByName: true` (plan 7f1d2), so Knip does not report it as unused. A dependency whose install script must never run goes into the variant's
 `blockedScripts` (npm `allowScripts`, pnpm `allowBuilds`, both `false`). A script that names a project file writes it
 as `{{path:src/api/openapi/users.yaml}}`, the single-module path, which the generator replaces with the placed path
 (`catalog:validate` rejects any other `{{…}}`).

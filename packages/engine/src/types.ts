@@ -79,6 +79,11 @@ export interface NpmPackage {
    * `<package>><dependency>` in `pnpm-workspace.yaml`; Yarn: `resolutions` `<package>/<dependency>` in `package.json`.
    */
   pinDependencies?: string[];
+  /**
+   * The project loads the package by its name, not through an import (plan 7f1d2): a reporter named in a string list, a
+   * database driver a library requires. The unused-dependency check (Knip) ignores it.
+   */
+  loadedByName?: boolean;
 }
 
 export interface VersionVariant {

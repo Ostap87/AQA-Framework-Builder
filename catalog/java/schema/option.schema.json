@@ -270,7 +270,8 @@
                   "minItems": 1,
                   "uniqueItems": true,
                   "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
-                }
+                },
+                "loadedByName": { "description": "true: the project loads the package by its name, not through an import (plan 7f1d2), e.g. a reporter named in a string list or a database driver a library requires; the unused-dependency check (Knip) ignores it.", "type": "boolean" }
               }
             }
           },

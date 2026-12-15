@@ -47,9 +47,11 @@ versions:
     version: 5.5.0
     artifacts: []
     packages:
+      # playwright.config.ts names the reporter in its reporter list.
       - name: "@reportportal/agent-js-playwright"
         version: 5.5.0
         dev: true
+        loadedByName: true
 templates: [reportportal]
 verifiedAt: "2026-12-14"
 sourceUrls:

@@ -29,11 +29,14 @@ versions:
     version: 13.2.0
     artifacts: []
     packages:
+      # Knex and TypeORM require the driver by its name.
       - name: better-sqlite3
         version: 13.2.0
+        loadedByName: true
       - name: "@types/better-sqlite3"
         version: 9.6.0
         dev: true
+        loadedByName: true
     # The package loads its prebuilt binary; building from binding.gyp would need a compiler and is never needed.
     blockedScripts: [better-sqlite3]
 verifiedAt: "2026-12-14"
