@@ -1,0 +1,51 @@
+id: eslint-strict
+step: quality
+group: checks
+name: Strict type-checked lint rules
+summary:
+  en: >-
+    Switches ESLint to the strictTypeChecked rules of typescript-eslint 8.75.0: the linter reads the TypeScript types,
+    so it also finds floating promises, unsafe any values and conditions that are always true.
+  uk: >-
+    Перемикає ESLint на правила strictTypeChecked з typescript-eslint 8.75.0: лінтер читає типи TypeScript, тож
+    знаходить також необроблені проміси, небезпечні значення any та умови, що завжди істинні.
+details:
+  en: >-
+    Why chosen: in test code a promise without await is the most common cause of a flaky test, and only type-aware
+    rules see it. The configuration uses the TypeScript project service, so the lint takes the same types as the type
+    check; plain .mjs, .js and .cjs files keep the untyped rules. Four rules are tuned for test code: a number is
+    allowed in a template string, an arrow shorthand may return void, and no-unnecessary-type-parameters and
+    no-unsafe-class-instance-assignment are off (they flag the generic helpers and the page objects). Needs ESLint.
+    MIT. When not: a large project where the lint must stay fast; the type-aware rules make it several times slower.
+  uk: >-
+    Чому обирають: у тестовому коді проміс без await — найчастіша причина нестабільного тесту, і бачать його лише
+    правила, що знають типи. Конфігурація використовує project service TypeScript, тож лінтер бере ті самі типи, що й
+    перевірка типів; звичайні файли .mjs, .js і .cjs лишаються на правилах без типів. Чотири правила налаштовано під
+    тестовий код: число дозволено в шаблонному рядку, коротка стрілкова функція може повертати void, а
+    no-unnecessary-type-parameters і no-unsafe-class-instance-assignment вимкнено (вони чіпляються до узагальнених
+    помічників і page object). Потребує ESLint. MIT. Коли не підходить: великий проєкт, де лінтер має лишатися
+    швидким; правила з типами роблять його в кілька разів повільнішим.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [eslint]
+    reason:
+      en: The strict rules extend the ESLint configuration; choose ESLint + typescript-eslint.
+      uk: Суворі правила доповнюють конфігурацію ESLint; оберіть ESLint + typescript-eslint.
+    fixStep: quality
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 8.75.0
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-20"
+sourceUrls:
+  - https://typescript-eslint.io/users/configs#strict-type-checked
+  - https://typescript-eslint.io/getting-started/typed-linting
+docsUrl: https://typescript-eslint.io/getting-started/typed-linting
