@@ -1,0 +1,62 @@
+id: stagehand
+step: web
+name: Stagehand (AI browser automation)
+summary:
+  en: >-
+    Browser tests with Stagehand 4.5.0 by Browserbase (@browserbasehq/stagehand) on a local Chrome: page objects for the
+    demo pages with plain locators, and @ai tests whose steps an LLM performs (act), run only by test:ai with your API
+    key.
+  uk: >-
+    Браузерні тести зі Stagehand 4.5.0 від Browserbase (@browserbasehq/stagehand) на локальному Chrome: page object для
+    демо-сторінок зі звичайними локаторами і тести @ai, кроки яких виконує LLM (act); їх запускає лише test:ai з вашим
+    API-ключем.
+details:
+  en: >-
+    Not the Java option stagehand (the deprecated page object library by uchagani): this is Browserbase's AI browser
+    framework for TypeScript. Why chosen: a step can be written in plain language (act, extract, observe) next to
+    ordinary locators, so a test survives layout changes. It drives Chrome over CDP and loads an unpacked extension, so
+    the browser must allow that; STAGEHAND_BROWSER_PATH picks another Chromium. test, test:smoke and the harness never
+    call an LLM: the smoke test checks the configuration, the full run uses locators only. MIT. When not: the tests must
+    be deterministic and free to run; the @ai steps cost tokens and can vary between runs.
+  uk: >-
+    Це не Java-опція stagehand (застаріла бібліотека page object від uchagani), а фреймворк AI-автоматизації браузера
+    від Browserbase для TypeScript. Чому обирають: крок можна написати звичайною мовою (act, extract, observe) поруч зі
+    звичайними локаторами, тож тест переживає зміни верстки. Він керує Chrome через CDP і завантажує розпаковане
+    розширення, тож браузер має це дозволяти; STAGEHAND_BROWSER_PATH обирає інший Chromium. test, test:smoke і harness
+    ніколи не викликають LLM: smoke-тест перевіряє конфігурацію, повний прогін використовує лише локатори. MIT. Коли не
+    підходить: тести мають бути детермінованими й безкоштовними; кроки @ai коштують токенів і можуть відрізнятися між
+    запусками.
+status: active
+pricing:
+  model: free
+  note:
+    en: The library is free; the @ai steps call the LLM provider of STAGEHAND_MODEL, which bills its API key.
+    uk: >-
+      Бібліотека безкоштовна; кроки @ai викликають LLM-провайдера зі STAGEHAND_MODEL, який виставляє рахунок за ключ
+      API.
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [chrome, edge, firefox, webkit]
+    reason:
+      en: The Browsers step adds Playwright projects, which would run the Stagehand specs once per browser; Stagehand uses Chrome or STAGEHAND_BROWSER_PATH.
+      uk: Крок Browsers додає проєкти Playwright, які запускали б спеки Stagehand для кожного браузера; Stagehand використовує Chrome або STAGEHAND_BROWSER_PATH.
+    fixStep: browsers
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.5.0
+    artifacts: []
+    packages:
+      - name: "@browserbasehq/stagehand"
+        version: 4.5.0
+        dev: true
+    taggedRuns: [ai]
+templates: [web-stagehand]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@browserbasehq/stagehand
+  - https://docs.stagehand.dev/
+docsUrl: https://docs.stagehand.dev/

@@ -1,0 +1,64 @@
+id: vitest
+step: runner
+name: Vitest
+summary:
+  en: >-
+    Vitest 5.1.2 with TypeScript 6.0.3 for projects without a browser (API, protocols, databases) or with the
+    WebdriverIO, Selenium or Stagehand engines: vitest.config.ts, native @smoke and @docker tags (vitest run
+    --tagsFilter), and a global setup that starts the offline demo app before the tests.
+  uk: >-
+    Vitest 5.1.2 з TypeScript 6.0.3 для проєктів без браузера (API, протоколи, бази даних) або з рушіями WebdriverIO,
+    Selenium чи Stagehand: vitest.config.ts, нативні теги @smoke і @docker (vitest run --tagsFilter) та глобальне
+    налаштування, яке запускає офлайн демо-застосунок перед тестами.
+details:
+  en: >-
+    Why chosen: Vitest runs TypeScript through Vite without a build step, starts fast and has the Jest-compatible
+    expect. The example specs are the same as with Playwright Test: they import test and expect from src/fixtures.ts,
+    which maps the Playwright-style test(title, { tag }, fn) onto Vitest's tags. Tests a tag filter leaves out are
+    reported as skipped; they never run. MIT. When not: the project needs Playwright's browser fixtures (page, request),
+    its WebSocket routing or its reporters (Allure Playwright, Monocart); those options require Playwright Test.
+  uk: >-
+    Чому обирають: Vitest виконує TypeScript через Vite без кроку збирання, швидко стартує й має expect, сумісний із
+    Jest. Приклади спеків ті самі, що й із Playwright Test: вони імпортують test і expect із src/fixtures.ts, який
+    перетворює test(title, { tag }, fn) у стилі Playwright на теги Vitest. Тести, які фільтр тегів не вибрав, у звіті
+    позначено як пропущені; вони не виконуються. MIT. Коли не підходить: проєкту потрібні браузерні фікстури Playwright
+    (page, request), маршрутизація WebSocket чи його репортери (Allure Playwright, Monocart); ці опції потребують
+    Playwright Test.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+autoInclude: [test-adapter]
+depth: full
+module: root
+versions:
+  - label: current
+    version: 5.1.2
+    artifacts: []
+    packages:
+      - name: vitest
+        version: 5.1.2
+        dev: true
+      # A required peer dependency of Vitest 5, which npm installs by itself but pnpm and Yarn do not. 8.4.3 was
+      # published on the day the catalog was checked, and Yarn quarantines versions that new.
+      - name: vite
+        version: 8.4.2
+        dev: true
+      - name: typescript
+        version: 6.0.3
+        dev: true
+    testRunner:
+      command: vitest run
+      tagFilter: tags
+      serial: --maxWorkers=1
+      passWithNoTests: --passWithNoTests
+      configFile: vitest.config.ts
+templates: [runner-vitest]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/vitest
+  - https://www.npmjs.com/package/vite
+  - https://www.npmjs.com/package/typescript
+  - https://vitest.dev/guide/test-tags
+docsUrl: https://vitest.dev/guide/

@@ -1083,6 +1083,95 @@
 - 🔵 Ревʼю фахового субагента: три знахідки, усі виправлено з тестами. (1, середня) каталог рівно на `dist-tags.latest` пропускав новішу стабільну версію з іншим тегом — тепер вище `latest` лише тоді, коли каталог уже вище нього (R-T602). (2, низька) репозиторій з маніфесту пакета, якого GitHub не знає, зупиняв увесь `fb metrics` — тепер пропускається з `repository: null` (R-T609). (3, низька) збій перевірки npm у боті зупиняв і Java-оновлення, а збій `status_ts` міг закрити issue стану — тепер каталог TypeScript відновлюється, а issue закривається лише тоді, коли перевірено обидва каталоги (R-T611).
 - 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/ts-parity`, 2026-12-14): 256 комбінацій згенеровано з `9111cb2` і з гілки — усі 220 Java побайтово ідентичні, 36 `ts-*` відрізняються лише штампом каталогу; `fb freshness` Java на базі й гілці дає побайтово однакові JSON і Markdown (28 оновлень, 8 закріплень, 10 відкладених); справжній сухий прогін TypeScript — 2 оновлення (`@playwright/test` 1.65.2 → 1.66.0, eslint 10.16.0 → 10.17.0, звірено з `npm view`), 4 відкладені (G11), drizzle лишається на 1.0.0-rc.6; `--apply` у тимчасовому worktree + harness 4 комбінацій `ts-*` PASS; `fb status` TypeScript — 53 репозиторії, 74 версії 72 пакетів, 1 перейменування (ladjs/supertest → forwardemail/supertest); `fb metrics --write` — 51 репозиторій, 72 пакети; harness з `HARNESS_REQUIRE_ALL=1` і `HARNESS_DOCKER=1` — 36/36 `ts-*` PASS (з нього `build-time.json`); `harness:upgrade` — 4/4 випадки TypeScript і `conflict` PASS, 4 Java-випадки падають на цьому ПК і на базі однаково (JVM: «Unable to establish loopback connection»); `npm test` 2506 з 2512 (6 тайм-аутів під навантаженням, проходять при повторі; `upgrade-command.test.ts` так само падає й на базі), typecheck, catalog validate, app build, app e2e 100 тестів (2 тайм-аути, проходять при повторі).
 
+**Повторна перевірка (2026-12-14, план 7g: паритет TypeScript — раннери Vitest і Jest, рушії WebdriverIO, Selenium і Stagehand)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7g-ts-web-engines.md`, дослідження —
+`docs/research/2026-12-14-plan-7g-ts-web-engines.md`. Раннер `playwright-test` лишається типовим; вивід наявних
+комбінацій не змінюється, крім `catalogVersion`.
+
+- ✅ **Рішення R-T300:** нове поле варіанта `testRunner` (`command`, `tagFilter: grep|tags|title`, `serial`,
+  `passWithNoTests`, `configFile`) описує, як раннер запускає тести; генератор будує з нього скрипти `test`,
+  `test:smoke`, `test:<tag>` — без id опцій у коді. Playwright Test отримав такий самий опис, тож його скрипти не
+  змінилися — ціна помилки: новий раннер без `testRunner` не генерується (перевіряє схема).
+- ✅ **Рішення R-T301:** `vitest` 5.1.2 (з `vite` 8.4.2 — обов'язкова peer-залежність, яку npm ставить сам, а pnpm і
+  Yarn — ні; 8.4.3 вийшла в день перевірки, і Yarn тримає таку версію на карантині) і `jest` 30.5.2 з
+  `@jest/globals` і `jest-junit` 17.0.0 — видимі опції кроку `runner`. Vitest фільтрує нативними тегами
+  (`--tagsFilter`), Jest — регулярним виразом за назвою (`-t`), бо тегів не має — ціна помилки: тест, якого фільтр не
+  обрав, звітується як пропущений (Vitest) або pending (Jest), а не зникає зі звіту.
+- ✅ **Рішення R-T302:** прихована опція `test-adapter` (автоматично з Vitest і Jest) дає `src/fixtures.ts` з
+  підмножиною API Playwright Test: `test(title, { tag }, body)`, `test.describe`, `beforeAll`/`afterAll`,
+  `test.skip(condition, reason)`, `test.setTimeout`, `expect` (з `expect.poll` для Jest). Шаблони прикладів
+  (API, БД, протоколи) імпортують `test`/`expect` з цього файлу, тож один шаблон працює з трьома раннерами — ціна
+  помилки: специфікація, що використовує інший API Playwright Test (фікстури `page`, `request`), з Vitest/Jest не
+  компілюється; такі опції мають `requiresAnyOf [playwright-test]` (R-T304).
+- ✅ **Рішення R-T303:** Jest без `ts-jest` і Babel: власний трансформер `jest.strip-types.mjs` на
+  `module.stripTypeScriptTypes` Node.js і нативні ES-модулі (`node --experimental-vm-modules`) — ціна помилки:
+  `enum`, `namespace`, параметри-властивості й декоратори не підтримуються (так само, як у type stripping Node.js,
+  яким уже користуються шаблони). `ts-jest` відхилено: peer `typescript <6`.
+- ✅ **Рішення R-T304:** опції, яким потрібна фікстура чи конфігурація Playwright Test (`playwright-web`,
+  `playwright-request`, `playwright-websocket`, `allure-playwright`, `monocart-reporter`, `chrome`, `edge`, `firefox`,
+  `webkit`, `tutorial-en`, `tutorial-uk`), мають `requiresAnyOf [playwright-test]` з `fixStep: runner` і причиною en/uk;
+  застосунок показує причину й кнопку «Go to step» — ціна помилки: немає (з Playwright Test нічого не змінилося).
+- ✅ **Рішення R-T305:** рушії `webdriverio` 10.2.0 (standalone `remote()`), `selenium-webdriver` 4.55.0 (з
+  `@types/selenium-webdriver` 4.35.7) і `stagehand` (`@browserbasehq/stagehand` 4.5.0) — видимі опції кроку `web`, що
+  працюють у будь-якому раннері; браузер WebDriver обирає `BROWSER` (`chrome` типово, `edge`, `firefox`), драйвер
+  завантажує сам рушій (Selenium Manager, WebdriverIO); значення `BROWSER` зі шляхом або пробілом (команду
+  запуску браузера туди пишуть VS Code Remote і деякі робочі столи) ігнорується — тоді Chrome, інша невідома назва —
+  помилка. Рушії `conflictsWith` браузерних проєктів Playwright
+  (`chrome`, `edge`, `firefox`, `webkit`), бо ті запускають тести в кожному проєкті — ціна помилки: з Playwright Test і
+  рушієм WebDriver тести йдуть у проєкті `chromium`, але браузер обирає `BROWSER`, а не `PW_CHANNEL`.
+- ✅ **Рішення R-T306:** Stagehand — це AI-фреймворк Browserbase, а не Java-опція `stagehand` (застарілі page objects);
+  це сказано в `details` і README. Сторінки прикладу працюють локаторами, тож `test` і `test:smoke` не звертаються до
+  LLM; тести `@ai` (`stagehand.act`) запускає лише `test:ai` (`taggedRuns [ai]`), без `STAGEHAND_API_KEY` вони падають
+  із зрозумілим повідомленням — ціна помилки: прогін `test:ai` коштує токенів; у CI він не запускається.
+- ✅ **Рішення R-T307:** ESLint з Vitest/Jest — без `eslint-plugin-playwright` у конфігурації; сам пакет лишається в
+  `package.json` (опція `eslint` спільна, а прихована опція для плагіна змінила б таблицю стеку в README всіх наявних
+  комбінацій) — ціна помилки: зайвий dev-пакет у проєктах з Vitest/Jest.
+- ✅ **Рішення R-T308:** у семи CI-шаблонах `playwright install` і артефакт `playwright-report/` — лише з Playwright
+  Test; README генерується з урахуванням раннера (конфігурація, запуск одного тесту, звіти, ESLint, CI) — ціна
+  помилки: немає (вивід з Playwright Test той самий).
+- ✅ **Рішення R-T309:** гарнес обирає раннер і парсер звіту за даними `package.json` (команда скрипта `test`):
+  Playwright — `--reporter=list,json` з `PLAYWRIGHT_JSON_OUTPUT_NAME`, Vitest — `--reporter=json
+  --outputFile.json=<файл>`, Jest — `--json --outputFile=<файл>`; виконаними для Vitest і Jest вважаються пройдені й
+  упалі тести (`numPassedTests + numFailedTests`), бо відфільтровані звітуються як пропущені (юніт-тести в
+  `node-combo.test.ts`) — ціна помилки: новий раннер потребує свого парсера.
+- ✅ **Рішення R-T310:** шість нових комбінацій: `ts-vitest-api-single` (npm, Node 24, PostgreSQL з Testcontainers —
+  `@docker` під Vitest), `ts-jest-db-multi` (pnpm, `multi`, Node 22, Testcontainers), `ts-wdio-vitest-single` (Yarn,
+  Node 26, WebdriverIO і Stagehand — `@ai` під Vitest), `ts-selenium-playwright-test-single` (npm),
+  `ts-stagehand-single` (Playwright Test), `ts-runners-no-examples-single` (0/0/0) — ціна помилки: Jest з Yarn,
+  Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє.
+- ✅ **Рішення R-T311:** після злиття плану 7d3 специфікації Drizzle і TypeORM імпортують `test` і `expect` з
+  `src/fixtures.ts`, як решта прикладів, тож ORM працюють і з Vitest, і з Jest; у Jest `users.ts` Drizzle розгортає
+  помилку драйвера за формою (`isErrorLike`), бо помилка `node:sqlite` створюється поза контекстом VM Jest і не проходить
+  `instanceof Error` (тест генератора; пробні проєкти SQLite з Drizzle і TypeORM — Vitest 23/23, Jest 23/23) — ціна
+  помилки: без цього тест дубліката імені під Jest падав із «Failed query».
+- ✅ **Рішення R-T312:** `jest.config.ts` задає теки специфікацій через `roots`, а `testMatch` — лише `**/*.spec.ts`:
+  Jest підставляє `<rootDir>` у glob як є, і у Windows шлях з текою, що починається з крапки (`harness\.out` у CI),
+  не давав жодного збігу (CI Windows: `ts-jest-db-multi` — «No tests found»; відтворено локально, після зміни — PASS
+  7/13/14, тест генератора) — ціна помилки: Jest-проєкт у такій теці не запускав жодного тесту.
+- ✅ **Рішення R-T313:** після злиття плану 7i2 (#39, узяв `2026.12.10`) каталог TypeScript плану 7g — `2026.12.11`;
+  записи журналу й блоки цього файлу стоять після 7i2 — ціна помилки: дві однакові версії ламають `validateCatalog`.
+- 🔵 Рев'ю фахового субагента знайшло шість вад, усі виправлено до коміту: (1) у Vitest вкладений `describe`
+  реєструвався під неправильним батьком, бо Vitest збирає його вже після повернення тіла батька, — тепер батько
+  береться до виклику; (2) `BROWSER` зі шляхом чи командою давав незрозумілу помилку — тепер такі значення
+  ігноруються (Chrome), а невідома назва браузера — помилка; (3) README для Jest обіцяв пропуск `@docker` без
+  Docker, хоча Jest не може пропустити тест під час виконання, — тексти кажуть «падають»; (4) README без
+  прикладів описував глобальний setup демо-застосунку, якого немає; (5) перевірка демо-застосунку чекала
+  `fetch` без тайм-ауту — тепер 1 с; (6) коментарі `env.ts` і `demo-sut` згадували лише Playwright — тепер
+  залежать від раннера; також додано покриття `@docker` і `@ai` під Vitest у комбінаціях. Не виправлено (у
+  «Відкладених обмеженнях»): підсумок testcontainers у каталозі, `|` у таблиці скриптів README (було раніше),
+  витік контейнерів Jest при Ctrl+C, `eslint-plugin-playwright` у `package.json` (R-T307).
+- 🔵 Перевірено (Windows, Docker 29.10.1, гілка `plan/7g-ts-web-engines` після злиття 7d3): 256 комбінацій
+  `9111cb2` згенеровано з нього і з гілки — усі 220 Java ідентичні байт у байт, 36 комбінацій `ts-*` відрізняються
+  лише штампом каталогу (README.md і framework-builder.json); на гілці ще 6 нових; harness з `HARNESS_REQUIRE_ALL=1` і
+  `HARNESS_DOCKER=1` — 40/40 комбінацій `ts-*` PASS, 0 SKIP (14 спершу не знайшли Node.js 22/26 і пройшли з
+  `HARNESS_NODE_22`/`HARNESS_NODE_26`); нові: `ts-vitest-api-single` 7/14/3, `ts-jest-db-multi` 7/13/14,
+  `ts-wdio-vitest-single` 5/9, `ts-selenium-playwright-test-single` 4/7, `ts-stagehand-single` 3/7 тестів
+  smoke/full(/docker), `ts-runners-no-examples-single` 0; після злиття 7d3 повторно `ts-db-orms-single` 11/31/22,
+  `ts-yarn-db-orms-multi` 14/37/29, `ts-jest-db-multi` 7/13/14 — PASS; `npm test` 2488 тестів (5 тайм-аутів під
+  навантаженням, проходять при повторі); typecheck; catalog validate (TypeScript: 84 опції, 17 кроків, 42
+  комбінації); app build; app e2e 101 тест (1 «Target crashed» в a11y, проходить при повторі).
+
 **Повторна перевірка (2026-12-14, план 7f2: паритет TypeScript — нефункціональні перевірки)**
 
 План — `docs/superpowers/plans/2026-12-14-plan-7f2-ts-nonfunctional.md`, дослідження —
@@ -1151,6 +1240,13 @@
   (`2026.12.10` зайняв план 7i2, `2026.12.11` — план 7g). У `metrics.json` (план 7i2) додано лише відсутні записи
   9 репозиторіїв і 10 пакетів кроку, зібрані `fb metrics --write --today 2026-12-14` на копії каталогу; наявні записи
   не змінено.
+- ✅ **Рішення R-T518:** сумісність із раннерами Vitest і Jest (план 7g, злито 2026-12-15). Специфікації k6,
+  Gatling JS, ZAP і Toxiproxy беруть `test`/`expect` з `src/fixtures.ts` за `has.testAdapter`, як приклади інших
+  кроків. Toxiproxy звертається до проксі через `fetch` з `AbortSignal.timeout` замість фікстури `request`, якої
+  адаптер не має. Lighthouse (лаунчер відкриває браузер через `@playwright/test`) і Artillery (сценарій браузера
+  типізовано `Page` з `@playwright/test`) отримали `requiresAnyOf: [playwright-test]`. axe і порівняння знімків уже
+  вимагали `playwright-web`. Нові комбінації: `ts-nf-vitest-tools-single` (Vitest, npm, Node 24; k6, Gatling JS, ZAP,
+  аудит, Toxiproxy) і `ts-nf-jest-tools-multi` (Jest, pnpm, Node 26, `multi`; k6, ZAP, Toxiproxy).
 - 🔵 Рев'ю незалежним субагентом (диф від `80ac979`, 9 згенерованих проєктів, без запусків): високих знахідок немає;
   чотири середні виправлено — (1) README і CI розходились щодо еталонів знімків, а `PW_CHANNEL=chrome` задачі
   перемикав `test:visual` на Chrome: тепер `env -u PW_CHANNEL` для `test:visual` у CI, крім GitHub Actions (окреме
@@ -1560,9 +1656,31 @@
 - **Репозиторії не на GitHub** (GitLab, Bitbucket) у метриках і звіті стану пропускаються.
 - **Час збирання TypeScript — з однієї машини** (Windows, кеш менеджерів пакетів прогрітий): перше встановлення без кешу на іншій машині може бути довшим.
 
+## Відкладені відомі обмеження (план 7g)
+
+- **Тести, яких не обрав фільтр тегів, звітуються як пропущені** (Vitest) або pending (Jest), а не зникають зі звіту,
+  як у Playwright Test.
+- **Jest не пропускає тест під час виконання:** без Docker набори `@docker` падають із зрозумілою причиною, а не
+  пропускаються (`test:docker` запускають лише з Docker; CI їх не запускає).
+- **`eslint-plugin-playwright` лишається в `package.json`** проєктів з Vitest/Jest (R-T307), хоча конфігурація його не
+  використовує.
+- **Stagehand завантажує розпаковане розширення:** Edge або Chrome з груповою політикою, що це забороняє, не
+  запуститься — потрібен Chromium без такої політики (`STAGEHAND_BROWSER_PATH`).
+- **Виклики LLM (`test:ai`) без ключа не перевірені:** перевірено лише, що без `STAGEHAND_API_KEY` тест падає з
+  повідомленням; реальний виклик `act` залежить від моделі й провайдера.
+- **Рушії WebDriver у CI на Docker-образах Node** (GitLab, Bitbucket, CircleCI) не мають браузера: потрібен образ з
+  Chrome або крок його встановлення; GitHub Actions і Azure мають Chrome на агентах.
+- **Згенерований README — лише англійською,** як і для решти TypeScript-опцій.
+- **Jest з Yarn, Selenium з Vitest/Jest і Stagehand з Jest гарнес не перевіряє** (перевірено лише генераторними
+  тестами).
+- **macOS і Linux для рушіїв WebDriver і Stagehand локально не перевірялися;** Windows — з Microsoft Edge і Chromium
+  із кешу Playwright.
+
 ## Відкладені відомі обмеження (план 7f2)
 
-- **axe-selenium не зроблено** — залежить від плану 7g (рушії Selenium/WebdriverIO для TypeScript).
+- **axe-selenium не зроблено:** план 7g додав рушії Selenium WebDriver і WebdriverIO, але не опцію axe для них.
+  axe-core для цих рушіїв лишається окремою задачею.
+- **Lighthouse і Artillery — лише з Playwright Test** (R-T518): з Vitest або Jest майстер їх не пропускає.
 - **Ліцензія GraalVM у бандлі Gatling JS — НЕ ПЕРЕВІРЕНО:** бандл містить Oracle GraalVM 25; умови її ліцензії для
   комерційного використання не перевірено, опис опції так і каже.
 - **k6 — AGPL-3.0-only:** бінарник і образ запускаються як окремий процес, код проєкту не лінкується; юридичну оцінку

@@ -1,3 +1,4 @@
+{{#unless has.testAdapter}}
 {{#if (or has.playwrightRequest has.pino)}}
 import { test as base } from '@playwright/test';
 {{#if has.playwrightRequest}}
@@ -55,3 +56,4 @@ export const test = base.extend<{ apiRequest: APIRequestContext }>({
 
 export { expect } from '@playwright/test';
 {{/if}}
+{{/unless}}

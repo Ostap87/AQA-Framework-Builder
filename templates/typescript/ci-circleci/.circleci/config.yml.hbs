@@ -63,18 +63,22 @@ jobs:
       ENV: << parameters.env >>
     steps:
       - install
+{{#if has.playwrightTest}}
       # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
       - run:
           name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
           command: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
       - run:
           name: Run the << parameters.suite >> suite
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
       - store_test_results:
           path: test-results/junit.xml
+{{#if has.playwrightTest}}
       - store_artifacts:
           path: playwright-report
           destination: playwright-report
+{{/if}}
       - store_artifacts:
           path: test-results
           destination: test-results

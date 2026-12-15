@@ -1,7 +1,7 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
-// Linux agents with Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) run {{pm.title}}.{{#if browsers.download}} They also need the Linux libraries
-// of Playwright's {{browsers.downloadTitle}}: run `sudo {{@root.pm.exec}} playwright install-deps {{browsers.download}}` on the agents once.{{/if}}
+// Linux agents with Node.js {{runtimeVersion}} or newer on the PATH (the major of .nvmrc) run {{pm.title}}.{{#if has.playwrightTest}}{{#if browsers.download}} They also need the Linux libraries
+// of Playwright's {{browsers.downloadTitle}}: run `sudo {{@root.pm.exec}} playwright install-deps {{browsers.download}}` on the agents once.{{/if}}{{/if}}
 {{#if pm.agentSetup}}
 // {{pm.title}} runs through Corepack, which the build does not install (the agent user is usually not root): run
 // `{{pm.agentSetup}}` on the agents once.
@@ -37,17 +37,21 @@ project {
 
 // Shared by both build types (an object: build types may not read script values).
 object Npm {
-    // Checks the Node.js major, then installs the dependencies ({{@root.pm.ci}} once {{@root.pm.lockFile}} is committed){{#if browsers.download}} and {{browsers.downloadTitle}}{{/if}}.
+    // Checks the Node.js major, then installs the dependencies ({{@root.pm.ci}} once {{@root.pm.lockFile}} is committed){{#if has.playwrightTest}}{{#if browsers.download}} and {{browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
         node -e "process.exit(Number(process.versions.node.split('.')[0]) >= {{runtimeVersion}} ? 0 : 1)" || { echo "Node.js {{runtimeVersion}} or newer is required, found:"; node -v; exit 1; }
         {{@root.pm.installAgent}}
+{{#if has.playwrightTest}}
 {{#if browsers.download}}
         {{@root.pm.exec}} playwright install {{browsers.download}}
+{{/if}}
 {{/if}}
     """
 
     const val REPORTS = """
+{{#if has.playwrightTest}}
         +:playwright-report/** => playwright-report.zip
+{{/if}}
         +:test-results/** => test-results.zip
 {{#if has.allurePlaywright}}
         +:allure-results/** => allure-results.zip

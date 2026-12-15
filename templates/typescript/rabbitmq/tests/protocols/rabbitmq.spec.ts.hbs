@@ -1,7 +1,7 @@
 {{#if project.includeExamples}}
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
-{{#if has.pino}}
+{{#if (or has.pino has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

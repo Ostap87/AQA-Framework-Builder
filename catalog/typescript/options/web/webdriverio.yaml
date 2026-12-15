@@ -1,0 +1,56 @@
+id: webdriverio
+step: web
+name: WebdriverIO
+summary:
+  en: >-
+    Browser tests with WebdriverIO 10.2.0 in standalone mode (remote()), run by the chosen test runner: page objects for
+    the demo pages and a login test tagged @smoke. BROWSER picks Chrome, Edge or Firefox; the driver is downloaded on
+    first use.
+  uk: >-
+    Браузерні тести з WebdriverIO 10.2.0 в автономному режимі (remote()), які запускає обраний тест-раннер: page object
+    для демо-сторінок і тест входу з тегом @smoke. BROWSER обирає Chrome, Edge або Firefox; драйвер завантажується під
+    час першого запуску.
+details:
+  en: >-
+    Why chosen: the WebDriver standard (and WebDriver BiDi) behind one async API, the same protocol cloud grids and real
+    browsers speak. The project uses WebdriverIO as a library inside Vitest, Jest or Playwright Test, not its own wdio
+    test runner, so the specs look like every other spec of the project. The install scripts of edgedriver and
+    geckodriver are blocked: WebdriverIO downloads the drivers itself. MIT. When not: the project needs Playwright's
+    auto-waiting assertions and traces; choose Playwright browser tests with Playwright Test.
+  uk: >-
+    Чому обирають: стандарт WebDriver (і WebDriver BiDi) за одним асинхронним API — тим самим протоколом, яким
+    розмовляють хмарні гріди й справжні браузери. Проєкт використовує WebdriverIO як бібліотеку всередині Vitest, Jest
+    чи Playwright Test, а не його власний раннер wdio, тож спеки виглядають так само, як решта спеків проєкту. Скрипти
+    встановлення edgedriver і geckodriver заблоковано: WebdriverIO завантажує драйвери сам. MIT. Коли не підходить:
+    проєкту потрібні перевірки з автоочікуванням і траси Playwright; оберіть Playwright browser tests із Playwright
+    Test.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [chrome, edge, firefox, webkit]
+    reason:
+      en: The Browsers step adds Playwright projects, which would run the WebdriverIO specs once per browser; WebdriverIO picks its browser with BROWSER.
+      uk: Крок Browsers додає проєкти Playwright, які запускали б спеки WebdriverIO для кожного браузера; WebdriverIO обирає браузер змінною BROWSER.
+    fixStep: browsers
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 10.2.0
+    artifacts: []
+    packages:
+      - name: webdriverio
+        version: 10.2.0
+        dev: true
+    # The postinstall scripts download drivers into node_modules; WebdriverIO downloads the one it needs at run time.
+    blockedScripts: [edgedriver, geckodriver]
+templates: [web-webdriverio]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/webdriverio
+  - https://webdriver.io/docs/setuptypes#standalone-mode
+docsUrl: https://webdriver.io/docs/api

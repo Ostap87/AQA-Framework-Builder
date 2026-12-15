@@ -55,9 +55,11 @@ jobs:
       - bash: {{@root.pm.installCi}}
         displayName: Install the dependencies
 
+{{#if has.playwrightTest}}
       - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
         displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 
+{{/if}}
       # Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}} run on pull requests and manual runs, not on the nightly run.
       - bash: |
           {{@root.pm.run}} typecheck
@@ -90,7 +92,9 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           Contents: |
+{{#if has.playwrightTest}}
             playwright-report/**
+{{/if}}
             test-results/**
 {{#if has.allurePlaywright}}
             allure-results/**

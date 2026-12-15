@@ -1,0 +1,73 @@
+id: jest
+step: runner
+name: Jest
+summary:
+  en: >-
+    Jest 30.5.2 with TypeScript 6.0.3 for projects without a browser (API, protocols, databases) or with the
+    WebdriverIO, Selenium or Stagehand engines: jest.config.ts, native ES modules, @smoke and @docker tags in the test
+    titles (jest -t), and a global setup that starts the offline demo app before the tests.
+  uk: >-
+    Jest 30.5.2 з TypeScript 6.0.3 для проєктів без браузера (API, протоколи, бази даних) або з рушіями WebdriverIO,
+    Selenium чи Stagehand: jest.config.ts, нативні ES-модулі, теги @smoke і @docker у назвах тестів (jest -t) та
+    глобальне налаштування, яке запускає офлайн демо-застосунок перед тестами.
+details:
+  en: >-
+    Why chosen: the most used JavaScript test runner. Jest compiles no TypeScript itself; the project strips the types
+    with Node's own stripTypeScriptTypes (jest.strip-types.mjs, six lines, no ts-jest, Babel or SWC), the rule the rest
+    of the project follows, and runs Jest in its ES module mode (node --experimental-vm-modules); jest-junit writes the
+    JUnit XML for a CI server. The example specs import test and expect from src/fixtures.ts, which puts the tag into
+    the title. Tests a tag filter leaves out are reported as pending; they never run. MIT. When not: the project needs
+    Playwright's browser fixtures, its WebSocket routing or its reporters; or a test file uses enum, namespace or
+    decorators, which type stripping does not support.
+  uk: >-
+    Чому обирають: найпоширеніший тест-раннер JavaScript. Jest сам не компілює TypeScript; проєкт прибирає типи
+    вбудованою функцією Node stripTypeScriptTypes (jest.strip-types.mjs, шість рядків, без ts-jest, Babel чи SWC) — за
+    тим самим правилом, що й решта проєкту, — і запускає Jest у режимі ES-модулів (node --experimental-vm-modules);
+    jest-junit пише JUnit XML для CI-сервера. Приклади спеків імпортують test і expect із src/fixtures.ts, який додає
+    тег до назви тесту. Тести, які фільтр тегів не вибрав, у звіті позначено як pending; вони не виконуються. MIT. Коли
+    не підходить: проєкту потрібні браузерні фікстури Playwright, маршрутизація WebSocket чи його репортери; або
+    тестовий файл використовує enum, namespace чи декоратори, яких type stripping не підтримує.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+autoInclude: [test-adapter]
+depth: full
+module: root
+versions:
+  - label: current
+    version: 30.5.2
+    artifacts: []
+    packages:
+      - name: jest
+        version: 30.5.2
+        dev: true
+      - name: "@jest/globals"
+        version: 30.5.2
+        dev: true
+      - name: jest-junit
+        version: 17.0.0
+        dev: true
+      - name: typescript
+        version: 6.0.3
+        dev: true
+    # @parcel/watcher (Jest's watch mode) builds from source in its install script; its prebuilt binaries are optional
+    # dependencies, so the script never needs to run.
+    blockedScripts: ["@parcel/watcher"]
+    testRunner:
+      command: node --experimental-vm-modules --disable-warning=ExperimentalWarning node_modules/jest/bin/jest.js
+      tagFilter: title
+      serial: --runInBand
+      passWithNoTests: --passWithNoTests
+      configFile: jest.config.ts
+templates: [runner-jest]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/jest
+  - https://www.npmjs.com/package/@jest/globals
+  - https://www.npmjs.com/package/jest-junit
+  - https://www.npmjs.com/package/typescript
+  - https://jestjs.io/docs/ecmascript-modules
+  - https://nodejs.org/api/module.html#modulestriptypescripttypescode-options
+docsUrl: https://jestjs.io/docs/getting-started

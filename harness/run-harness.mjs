@@ -96,6 +96,11 @@
 //   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
 //   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
 //   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
+//   Plan 7g: the runner comes from the generated test script (harness/node-combo.mjs `nodeTestRunner`): Playwright Test
+//   as above; Vitest (`--reporter=default --reporter=json --outputFile.json=<report>`) and Jest (`--json
+//   --outputFile=<report>`) write a Jest-format report, in which executed = passed + failed. Vitest and Jest report the
+//   tests a tag filter leaves out as skipped, so for them the docker check counts executed @docker tests only. BROWSER
+//   (the browser of the WebDriver engines) follows PW_CHANNEL (msedge: edge, else chrome) unless it is set.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
@@ -103,8 +108,9 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
-  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, nodeCheckScripts, nodeCountProblem,
-  nodeExpectProblems, nodeHomeVar, nodeMajorOf, nodeRunsProblem, nodeTaggedRuns, playwrightExecutedTests, playwrightTaggedTests,
+  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
+  jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
+  nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -717,6 +723,8 @@ async function runNodeCombo(name) {
     ...nodeEnv.env,
     ENV: 'dev',
     PW_CHANNEL: channel,
+    // The browser of the WebDriver engines (plan 7g): the same installed browser as PW_CHANNEL, unless BROWSER is set.
+    BROWSER: process.env.BROWSER ?? (channel === 'msedge' ? 'edge' : 'chrome'),
     DEMO_SUT_PORT: String(demoSutPort(name, nodeCombos())),
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
   };
@@ -769,16 +777,26 @@ async function runNodeCombo(name) {
   }
   counts.push(`checks: ${nodeCheckScripts(packageJson).join(', ')}`);
 
-  // The JSON report goes next to the log, outside the project. --reporter replaces the configured reporters for this run.
+  // The JSON report goes next to the log, outside the project; its arguments replace the configured reporters for this
+  // run. The runner (Playwright Test, Vitest, Jest; plan 7g) is read from the test script of package.json.
+  let runner;
+  try {
+    runner = nodeTestRunner(packageJson);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
   const countedRun = async (script, run) => {
     const reportPath = join(OUT_DIR, `${name}.${run}.json`);
     rmSync(reportPath, { force: true });
-    const failed = await npm(pm.run(script, ['--reporter=list,json']), `${run} run`, { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath });
+    const reporting = nodeReportArguments(runner, reportPath);
+    const failed = await npm(pm.run(script, reporting.args), `${run} run`, reporting.env);
     if (failed) return { failed };
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
     try {
       const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-      return { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') };
+      return runner === 'playwright'
+        ? { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') }
+        : { executed: jestFormatExecutedTests(report), docker: jestFormatTaggedExecuted(report, 'docker') };
     } catch (error) {
       return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -792,7 +810,8 @@ async function runNodeCombo(name) {
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
-  // Tests tagged @docker never run in the smoke run or in the full run, not even as skipped tests.
+  // Tests tagged @docker never run in the smoke run or in the full run: Playwright does not even list them; Vitest and
+  // Jest report the tests a tag filter leaves out as skipped, and none of them may have been executed.
   if (smoke.docker > 0) return fail(`the smoke run ran ${smoke.docker} container tests (tagged @docker)`);
   if (full.docker > 0) return fail(`the full run ran ${full.docker} container tests (tagged @docker)`);
 

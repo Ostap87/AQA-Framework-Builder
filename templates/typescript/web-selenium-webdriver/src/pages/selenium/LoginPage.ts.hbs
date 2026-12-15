@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+import { By } from 'selenium-webdriver';
+import type { WebDriver } from 'selenium-webdriver';
+import { urlOf } from './driver.ts';
+
+/** The login page of the demo app (Selenium). */
+export class LoginPage {
+  constructor(private readonly driver: WebDriver) {}
+
+  async open(): Promise<void> {
+    await this.driver.get(urlOf('/login.html'));
+  }
+
+  async logIn(username: string, password: string): Promise<void> {
+    const name = await this.driver.findElement(By.id('username'));
+    await name.clear();
+    await name.sendKeys(username);
+    const secret = await this.driver.findElement(By.id('password'));
+    await secret.clear();
+    await secret.sendKeys(password);
+    await this.driver.findElement(By.xpath('//button[normalize-space()="Log in"]')).click();
+  }
+
+  /** The result of the last login attempt (welcome text or error), once the page shows one. */
+  async message(): Promise<string> {
+    const status = await this.driver.findElement(By.css('[role="status"]'));
+    await this.driver.wait(async () => (await status.getText()) !== '', 5_000);
+    return status.getText();
+  }
+}
+{{/if}}

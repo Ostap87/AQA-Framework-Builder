@@ -64,10 +64,11 @@ describe('generate dispatch (plan 7a)', () => {
   it('dispatches a TypeScript project to the TypeScript generator', () => {
     const java = resolve(catalog, selection);
     const ts: ResolvedProject = { ...java, language: 'typescript', runtimeVersion: 24 };
-    // The Java template tree has no TypeScript core files: the TypeScript generator is the one that runs.
+    // A Java selection has no option with a testRunner (plan 7g), which only the TypeScript generator requires: the
+    // TypeScript generator is the one that runs.
     const templates = { list: () => [], read: () => '' };
-    expect(() => generate(ts, templates, META)).toThrow('Template folder "core" required by every TypeScript project');
-    expect(() => generateTypeScript(ts, templates, META)).toThrow('Template folder "core" required by every TypeScript project');
+    expect(() => generate(ts, templates, META)).toThrow('A TypeScript project needs exactly one option with a testRunner');
+    expect(() => generateTypeScript(ts, templates, META)).toThrow('A TypeScript project needs exactly one option with a testRunner');
   });
 
   it('keeps the generator free of a Java default for the dispatch (no unknown language falls through to Java)', () => {
