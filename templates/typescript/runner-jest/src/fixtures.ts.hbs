@@ -1,0 +1,160 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  afterAll as afterAllHook,
+{{#if has.pino}}
+  afterEach,
+{{/if}}
+  beforeAll as beforeAllHook,
+{{#if has.pino}}
+  beforeEach,
+{{/if}}
+  describe as describeBlock,
+  expect as jestExpect,
+  test as jestTest,
+} from '@jest/globals';
+{{#if has.pino}}
+import { logger } from './logging/logger.ts';
+{{/if}}
+
+/**
+ * The test API of Playwright Test that the specs use, on top of Jest: import `test` and `expect` from here in every
+ * spec. Jest has no tags, so `test(title, { tag: '@smoke' }, body)` becomes the test `<title> @smoke` and the npm
+ * scripts pick tests with `-t` (a regular expression over the full title, describe blocks included). Only what the specs
+ * use is here: no fixtures (page, request) and no test.step.
+ */
+
+type Body = () => unknown;
+interface Details {
+  tag?: string | string[];
+}
+/** A describe block; `skipReason` is set when `test.skip(true, reason)` ran in one of its `test.beforeAll` hooks. */
+interface Suite {
+  parent?: Suite;
+  skipReason?: string;
+}
+
+/** Hooks start Docker containers and servers: they may take minutes. */
+const HOOK_TIMEOUT = 300_000;
+
+let registering: Suite = {};
+let running: Suite | undefined;
+
+/** Thrown by `test.skip` to end a `test.beforeAll` hook without failing it. */
+class SkipSuite extends Error {}
+
+const titled = (title: string, details: Details | undefined): string =>
+  [title, ...(details?.tag === undefined ? [] : [details.tag].flat())].join(' ');
+
+function skipReasonOf(suite: Suite | undefined): string | undefined {
+  for (let s = suite; s !== undefined; s = s.parent) if (s.skipReason !== undefined) return s.skipReason;
+  return undefined;
+}
+
+function split<T>(detailsOrBody: Details | T, body: T | undefined): [Details | undefined, T] {
+  return body === undefined ? [undefined, detailsOrBody as T] : [detailsOrBody as Details, body];
+}
+
+function testFn(title: string, detailsOrBody: Details | Body, maybeBody?: Body): void {
+  const [details, body] = split(detailsOrBody, maybeBody);
+  const suite = registering;
+  jestTest(titled(title, details), async () => {
+    const reason = skipReasonOf(suite);
+    // Jest cannot skip a test once it runs: the test fails with the reason instead.
+    if (reason !== undefined) throw new Error(`${reason} (Jest cannot skip a test at run time).`);
+    await body();
+  });
+}
+
+function describeFn(title: string, detailsOrBody: Details | (() => void), maybeBody?: () => void): void {
+  const [details, body] = split(detailsOrBody, maybeBody);
+  describeBlock(titled(title, details), () => {
+    const parent = registering;
+    registering = { parent };
+    try {
+      body();
+    } finally {
+      registering = parent;
+    }
+  });
+}
+
+export const test = Object.assign(testFn, {
+  describe: Object.assign(describeFn, {
+    /** Jest runs the tests of a file one after the other already; the mode is ignored. */
+    configure: (options: { mode?: string }): void => {
+      void options;
+    },
+  }),
+  beforeAll: (body: Body): void => {
+    const suite = registering;
+    beforeAllHook(async () => {
+      running = suite;
+      try {
+        await body();
+      } catch (error) {
+        if (!(error instanceof SkipSuite)) throw error;
+      } finally {
+        running = undefined;
+      }
+    }, HOOK_TIMEOUT);
+  },
+  afterAll: (body: Body): void => {
+    afterAllHook(async () => {
+      await body();
+    }, HOOK_TIMEOUT);
+  },
+  /** In a `test.beforeAll` hook: when `condition` is true, ends the hook; the tests of its describe block then fail. */
+  skip: (condition: boolean, reason = 'skipped'): void => {
+    if (!condition) return;
+    if (running === undefined) throw new Error('test.skip(condition, reason) works inside test.beforeAll only.');
+    running.skipReason = reason;
+    throw new SkipSuite(reason);
+  },
+  /** The hooks of this file allow five minutes already (HOOK_TIMEOUT); kept for the Playwright-style specs. */
+  setTimeout: (timeout: number): void => {
+    void timeout;
+  },
+});
+
+/** The matchers of `expect.poll`: each retries until it passes or the timeout ends. */
+interface PollMatchers {
+  toBe(expected: unknown): Promise<void>;
+  toEqual(expected: unknown): Promise<void>;
+  toBeUndefined(): Promise<void>;
+  toBeDefined(): Promise<void>;
+}
+
+/** Playwright's `expect.poll`, which Jest lacks: calls `probe` until the matcher passes (default timeout 5 s). */
+function poll(probe: () => unknown, options: { timeout?: number } = {}): PollMatchers {
+  const timeout = options.timeout ?? 5_000;
+  const retry = async (check: (actual: unknown) => void): Promise<void> => {
+    const deadline = Date.now() + timeout;
+    for (;;) {
+      try {
+        check(await probe());
+        return;
+      } catch (error) {
+        if (Date.now() >= deadline) throw error;
+        await sleep(100);
+      }
+    }
+  };
+  return {
+    toBe: (expected) => retry((actual) => jestExpect(actual).toBe(expected)),
+    toEqual: (expected) => retry((actual) => jestExpect(actual).toEqual(expected)),
+    toBeUndefined: () => retry((actual) => jestExpect(actual).toBeUndefined()),
+    toBeDefined: () => retry((actual) => jestExpect(actual).toBeDefined()),
+  };
+}
+
+export const expect = Object.assign(jestExpect, { poll });
+{{#if has.pino}}
+
+// Logs the start and the end of every test, with its title (the auto `log` fixture of the Playwright projects).
+beforeEach(() => {
+  logger.child({ test: jestExpect.getState().currentTestName }).info('test started');
+});
+afterEach(() => {
+  logger.child({ test: jestExpect.getState().currentTestName }).info('test finished');
+});
+{{/if}}

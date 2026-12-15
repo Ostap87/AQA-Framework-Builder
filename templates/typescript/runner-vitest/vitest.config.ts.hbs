@@ -1,0 +1,38 @@
+import { defineConfig } from 'vitest/config';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** Vitest configuration; every setting comes from {{pathOf "src/config/env.ts"}} (ENV selects the environment). */
+export default defineConfig({
+  test: {
+{{#if layout.multi}}
+    // The specs of every module; Vitest skips node_modules.
+    include: ['**/*.spec.ts'],
+{{else}}
+    include: ['tests/**/*.spec.ts'],
+{{/if}}
+    // The tags of the example specs (test(title, { tag: '@smoke' }, ...) in {{pathOf "src/fixtures.ts"}}); a tag that is not
+    // listed here is an error.
+{{#if taggedRuns.length}}
+    tags: [
+      { name: 'smoke', description: 'fast, essential checks: {{@root.pm.run}} test:smoke' },
+{{#each taggedRuns}}
+      { name: '{{this}}', description: 'run only by {{@root.pm.run}} test:{{this}}' },
+{{/each}}
+    ],
+{{else}}
+    tags: [{ name: 'smoke', description: 'fast, essential checks: {{@root.pm.run}} test:smoke' }],
+{{/if}}
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    retry: env.ci ? 2 : 0,
+    allowOnly: !env.ci,
+{{#if project.includeExamples}}
+    // Starts the offline demo app (demo-sut/server.mjs) before the tests when DEMO_SUT is true.
+    globalSetup: ['{{pathOf "src/support/vitestGlobalSetup.ts"}}'],
+{{/if}}
+{{#if has.ci}}
+    // JUnit XML for the test results view of the CI server.
+    reporters: env.ci ? ['default', ['junit', { outputFile: 'test-results/junit.xml' }]] : ['default'],
+{{/if}}
+  },
+});

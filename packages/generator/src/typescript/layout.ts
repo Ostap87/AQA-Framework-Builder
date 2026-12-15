@@ -21,6 +21,7 @@
  * root, with a relative path. `specifier` throws when a module imports one it does not depend on.
  */
 import type { ModuleNode, ResolvedProject } from '@fb/engine';
+import { testRunnerOf } from './test-runner.ts';
 
 export interface TsWorkspace {
   /** The module name (also its folder name). */
@@ -52,7 +53,7 @@ export interface TsLayout {
   browserTestDirs: string[];
   /** The globs of every test file (ESLint's Playwright rules). */
   testGlobs: string[];
-  /** The `include` of tsconfig.json. */
+  /** The `include` of tsconfig.json: the runner's configuration file (plan 7g), then the sources and tests. */
   tsconfigInclude: string[];
 }
 
@@ -93,7 +94,7 @@ function upToRoot(file: string): string {
   return Array.from({ length: depth }, () => "'..'").join(', ');
 }
 
-const SINGLE: TsLayout = {
+const single = (configFile: string): TsLayout => ({
   multi: false,
   workspaces: [],
   e2e: false,
@@ -102,8 +103,8 @@ const SINGLE: TsLayout = {
   upToRoot,
   browserTestDirs: ['tests/web'],
   testGlobs: ['tests/**/*.ts'],
-  tsconfigInclude: ['playwright.config.ts', 'src/**/*.ts', 'tests/**/*.ts'],
-};
+  tsconfigInclude: [configFile, 'src/**/*.ts', 'tests/**/*.ts'],
+});
 
 function workspacesOf(tree: ModuleNode, artifactId: string): TsWorkspace[] {
   const nodes: ModuleNode[] = [];
@@ -137,7 +138,8 @@ function workspacesOf(tree: ModuleNode, artifactId: string): TsWorkspace[] {
 
 /** The layout of a resolved TypeScript project (see the module comment). */
 export function tsLayoutOf(resolved: ResolvedProject): TsLayout {
-  if (resolved.selection.structure !== 'multi') return SINGLE;
+  const { configFile } = testRunnerOf(resolved);
+  if (resolved.selection.structure !== 'multi') return single(configFile);
   const workspaces = workspacesOf(resolved.modules, resolved.project.artifactId);
   const ofKind = (kind: string): TsWorkspace | undefined => workspaces.find((w) => w.kind === kind);
   const core = ofKind('core');
@@ -189,7 +191,7 @@ export function tsLayoutOf(resolved: ResolvedProject): TsLayout {
     testGlobs: [`${core.dir}/tests/**/*.ts`, ...tests.map((w) => `${w.dir}/**/*.ts`)],
     // One glob per top-level folder: the modules nested in a group folder share it.
     tsconfigInclude: [
-      'playwright.config.ts',
+      configFile,
       ...new Set(workspaces.map((w) => `${w.dir.split('/')[0]!}/**/*.ts`)),
     ],
   };

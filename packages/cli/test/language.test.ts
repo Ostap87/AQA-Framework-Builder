@@ -59,6 +59,10 @@ function writeCatalog(root: string, language: 'java' | 'typescript', build: stri
       `    version: "${version}"`,
       '    artifacts: []',
       ...(language === 'typescript' ? [`    packages: [{ name: ${id}, version: "${version}.0.0", dev: true }]`] : []),
+      // Plan 7g: a TypeScript project needs exactly one option with a testRunner (the runner).
+      ...(language === 'typescript' && stepId === 'runner'
+        ? ['    testRunner: { command: playwright test, tagFilter: grep, serial: --workers=1, passWithNoTests: --pass-with-no-tests, configFile: playwright.config.ts }']
+        : []),
       'templates: [core]',
       'verifiedAt: "2026-12-12"',
       'sourceUrls: ["https://www.npmjs.com/"]',

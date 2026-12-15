@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+import { localBrowser, Stagehand } from '@browserbasehq/stagehand';
+import type { LocalBrowserLaunchOptions, ModelConfig, Page, StagehandBrowser } from '@browserbasehq/stagehand';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** A running Stagehand: the AI layer, its local browser and the first page. */
+export interface StagehandSession {
+  stagehand: Stagehand;
+  browser: StagehandBrowser;
+  page: Page;
+  close: () => Promise<void>;
+}
+
+/** How Stagehand starts the local browser: headless, the installed Chrome or STAGEHAND_BROWSER_PATH. */
+export function launchOptions(): LocalBrowserLaunchOptions {
+  return { headless: true, ...(env.stagehandBrowserPath ? { executablePath: env.stagehandBrowserPath } : {}) };
+}
+
+/** The LLM of the @ai steps (STAGEHAND_MODEL, STAGEHAND_API_KEY); undefined without a key. */
+export function modelConfig(): ModelConfig | undefined {
+  if (env.stagehandApiKey === '') return undefined;
+  return { modelName: env.stagehandModel as ModelConfig['modelName'], apiKey: env.stagehandApiKey };
+}
+
+/**
+ * Starts Stagehand on a local browser. The plain page methods (goto, locator) work without a model; act, extract
+ * and observe need one (`requireModel`).
+ */
+export async function startStagehand(): Promise<StagehandSession> {
+  const browser = await localBrowser.launch(launchOptions());
+  try {
+    const model = modelConfig();
+    const stagehand = await Stagehand.create({ browser, ...(model ? { model } : {}) });
+    const [page] = await browser.context.pages();
+    if (page === undefined) throw new Error('Stagehand started without a page.');
+    return {
+      stagehand,
+      browser,
+      page,
+      close: async () => {
+        await stagehand.close();
+        await browser.close();
+      },
+    };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+}
+
+/** Fails with a clear message when the @ai tests run without STAGEHAND_API_KEY. */
+export function requireModel(): void {
+  if (modelConfig() === undefined) {
+    throw new Error('The @ai tests call an LLM: set STAGEHAND_API_KEY (and STAGEHAND_MODEL) to run test:ai.');
+  }
+}
+
+/** The absolute URL of `path` in the application under test. */
+export function urlOf(path: string): string {
+  return new URL(path, `${env.baseUrl}/`).toString();
+}
+{{/if}}

@@ -35,6 +35,22 @@ Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright imag
 - **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
 - **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
 
+## 2026.12.11 - 2026-12-14
+
+Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_
+
+- Vitest needs vite (8.4.2, a required peer that pnpm and Yarn do not install by themselves); Jest runs as native ES modules with Node's type stripping (no ts-jest, which needs TypeScript below 6), so enum, namespace and decorators are not supported. Tests a tag filter leaves out are reported as skipped (Vitest) or pending (Jest); without Docker, Jest's @docker suites fail instead of skipping.
+- The WebDriver engines and Stagehand exclude the Playwright browser projects. Stagehand loads an unpacked extension, which a managed Edge or Chrome may forbid (then set STAGEHAND_BROWSER_PATH); its @ai tests cost LLM tokens and the CI does not run them.
+
+### Added
+
+- **Jest** (`jest`), step `runner`: 30.5.2.
+- **Selenium WebDriver** (`selenium-webdriver`), step `web`: 4.55.0.
+- **Stagehand (AI browser automation)** (`stagehand`), step `web`: 4.5.0.
+- **Playwright-style test API for Vitest and Jest** (`test-adapter`), step `runner`: 1 (hidden companion option).
+- **Vitest** (`vitest`), step `runner`: 5.1.2.
+- **WebdriverIO** (`webdriverio`), step `web`: 10.2.0.
+
 ## 2026.12.10 - 2026-12-14
 
 Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_

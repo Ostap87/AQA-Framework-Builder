@@ -1,0 +1,65 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Jest Db Multi",
+    "artifactId": "ts-jest-db-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsjestdbmulti",
+    "version": "0.1.0",
+    "description": "Jest with PostgreSQL and MySQL through Knex as pnpm workspaces on Node.js 22; the @docker tests start the databases with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "jest"
+    ],
+    "web": [],
+    "api": [
+      "fetch"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "mysql",
+      "knex",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

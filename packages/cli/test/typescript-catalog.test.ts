@@ -21,6 +21,8 @@ const WITHOUT_PACKAGES = new Set([
   'tutorial-en', 'tutorial-uk',
   // Run through Corepack from the packageManager field of package.json (plan 7b), not installed as a package.
   'pnpm', 'yarn',
+  // The Playwright-style test API of Vitest and Jest projects (plan 7g): templates only.
+  'test-adapter',
   // Playwright downloads its browsers (or runs the installed Edge); the option only adds a project (plan 7b).
   'chrome', 'edge', 'firefox', 'webkit',
   // node:sqlite is part of Node.js (plan 7d).

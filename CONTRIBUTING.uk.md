@@ -241,6 +241,20 @@ textsWith:
     version: '{gradlePlugin:org.sonarqube}'
 ```
 
+**Раннери тестів TypeScript (план 7g).** Шаблон специфікації TypeScript має працювати з кожним раннером, який
+дозволяє опція: Playwright Test, Vitest і Jest. Імпортуйте `test` і `expect` з `src/fixtures.ts` проєкту, коли
+`(or has.pino has.testAdapter)` істинне, інакше — з `@playwright/test`; з Vitest або Jest цей файл — адаптер
+(прихована опція `test-adapter`) з тією частиною API Playwright Test, яку використовують приклади:
+`test(title, { tag: '@smoke' }, body)`, `test.describe`, `test.beforeAll` / `test.afterAll`,
+`test.skip(condition, reason)`, `test.setTimeout` і `expect` (з `expect.poll`). Нічого іншого з Playwright Test не
+використовуйте (жодних фікстур `page` чи `request`, `test.step`, `test.use` чи `test.extend`); опція, якій вони
+потрібні, оголошує `requiresAnyOf: [playwright-test]` з `fixStep: runner`, і майстер вимикає її з Vitest і Jest.
+Позначайте тести тегом в об'єкті параметрів, а не в назві: Vitest отримує нативний тег, Jest — тег у кінці назви й
+фільтр `-t`. Нова опція раннера описує запуск у `testRunner` (`command`, `tagFilter`, `serial`, `passWithNoTests`,
+`configFile`); генератор будує з нього npm-скрипти, а `nodeTestRunner` у `harness/node-combo.mjs` має знати його
+JSON-звіт. Рядки спільних шаблонів (CI, ESLint, `.env`), потрібні лише Playwright, беріть у
+`{{#if has.playwrightTest}}…{{/if}}`. Перевірте шаблон комбінацією harness з Vitest або Jest.
+
 ### 8. Комбінація harness
 
 Кожну опцію, яку можна вибрати, має вибирати принаймні одна комбінація в `harness/combos/` (перевірка pull request

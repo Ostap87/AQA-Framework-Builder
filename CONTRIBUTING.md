@@ -240,6 +240,20 @@ textsWith:
     version: '{gradlePlugin:org.sonarqube}'
 ```
 
+**TypeScript test runners (plan 7g).** A TypeScript spec template must work with every runner the option allows:
+Playwright Test, Vitest and Jest. Import `test` and `expect` from the project's `src/fixtures.ts` when
+`(or has.pino has.testAdapter)` is true, and from `@playwright/test` otherwise; with Vitest or Jest that file is an
+adapter (the hidden option `test-adapter`) with the part of Playwright Test's API the examples use:
+`test(title, { tag: '@smoke' }, body)`, `test.describe`, `test.beforeAll` / `test.afterAll`,
+`test.skip(condition, reason)`, `test.setTimeout` and `expect` (with `expect.poll`). Use nothing else from Playwright
+Test (no `page` or `request` fixtures, `test.step`, `test.use` or `test.extend`); an option that needs them declares
+`requiresAnyOf: [playwright-test]` with `fixStep: runner`, so the wizard disables it with Vitest and Jest. Tag tests
+in the options object, never in the title: Vitest gets a native tag, Jest gets the tag appended to the title and
+filters with `-t`. A new runner option describes how it runs in `testRunner` (`command`, `tagFilter`, `serial`,
+`passWithNoTests`, `configFile`); the generator builds the npm scripts from it, and `nodeTestRunner` in
+`harness/node-combo.mjs` must know its JSON report. Put Playwright-only lines of shared templates (CI, ESLint, `.env`)
+in `{{#if has.playwrightTest}}…{{/if}}`. Check the template with a Vitest or Jest harness combo.
+
 ### 8. A harness combo
 
 Every selectable option must be selected by at least one combo in `harness/combos/` (the pull-request check enforces

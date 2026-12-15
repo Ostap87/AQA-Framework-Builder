@@ -45,6 +45,13 @@ pricing:
     uk: Безкоштовний тариф; платні — за кількістю активних користувачів на місяць.
 license:
   spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: Its tests use Playwright Test (test, expect and its request API); choose Playwright Test in the Test runner step.
+      uk: Його тести використовують Playwright Test (test, expect і його request API); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 autoInclude: [auth-client]

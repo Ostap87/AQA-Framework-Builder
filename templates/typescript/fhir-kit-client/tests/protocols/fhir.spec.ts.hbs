@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 import type { Patient } from 'fhir/r4.js';
-{{#if has.pino}}
+{{#if (or has.pino has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

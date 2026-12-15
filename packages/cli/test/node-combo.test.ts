@@ -5,11 +5,15 @@ import {
   demoSutPort,
   harnessBrowserDownloads,
   harnessPackageManager,
+  jestFormatExecutedTests,
+  jestFormatTaggedExecuted,
   nodeCheckScripts,
   nodeCountProblem,
   nodeExpectProblems,
   nodeHomeVar,
   nodeMajorOf,
+  nodeReportArguments,
+  nodeTestRunner,
   playwrightExecutedTests,
   playwrightTaggedTests,
 } from '../../../harness/node-combo.mjs';
@@ -131,5 +135,60 @@ describe('harness/node-combo.mjs', () => {
     expect(harnessBrowserDownloads({ browsers: ['chrome', 'edge', 'firefox', 'webkit'] })).toEqual(['firefox', 'webkit']);
     expect(harnessBrowserDownloads({ browsers: ['edge'] })).toEqual([]);
     expect(harnessBrowserDownloads({})).toEqual([]);
+  });
+});
+
+// Plan 7g: the harness reads the JSON report of the runner of the generated project's test scripts.
+describe('harness/node-combo.mjs runners (plan 7g)', () => {
+  it('tells the runner from the test script of package.json', () => {
+    expect(nodeTestRunner({ scripts: { test: 'playwright test --grep-invert @docker' } })).toBe('playwright');
+    expect(nodeTestRunner({ scripts: { test: 'vitest run --tagsFilter "!docker"' } })).toBe('vitest');
+    expect(
+      nodeTestRunner({ scripts: { test: 'node --experimental-vm-modules node_modules/jest/bin/jest.js -t "^(?!.*@docker)"' } }),
+    ).toBe('jest');
+    expect(() => nodeTestRunner({ scripts: { test: 'mocha' } })).toThrow(/cannot tell the test runner/);
+    expect(() => nodeTestRunner({})).toThrow(/cannot tell the test runner/);
+  });
+
+  it('asks each runner for a JSON report at the given path', () => {
+    expect(nodeReportArguments('playwright', 'out/a.json')).toEqual({
+      args: ['--reporter=list,json'],
+      env: { PLAYWRIGHT_JSON_OUTPUT_NAME: 'out/a.json' },
+    });
+    expect(nodeReportArguments('vitest', 'out/a.json')).toEqual({
+      args: ['--reporter=default', '--reporter=json', '--outputFile.json=out/a.json'],
+      env: {},
+    });
+    expect(nodeReportArguments('jest', 'out/a.json')).toEqual({ args: ['--json', '--outputFile=out/a.json'], env: {} });
+  });
+
+  const report = {
+    numPassedTests: 3,
+    numFailedTests: 1,
+    numPendingTests: 4,
+    testResults: [
+      {
+        assertionResults: [
+          { fullName: 'config is valid @smoke', status: 'passed', tags: [] },
+          { fullName: 'containers db works', status: 'passed', tags: ['docker'] },
+          { fullName: 'containers @docker db smoke @smoke', status: 'failed' },
+          { fullName: 'containers @docker skipped one', status: 'pending' },
+          { fullName: 'other db', status: 'skipped', tags: ['docker'] },
+          { fullName: 'not @dockerish', status: 'passed' },
+        ],
+      },
+    ],
+  };
+
+  it('counts passed and failed tests of a Jest-format report (Vitest, Jest), not skipped or pending ones', () => {
+    expect(jestFormatExecutedTests(report)).toBe(4);
+    expect(() => jestFormatExecutedTests({ numPassedTests: 1 })).toThrow(/numPassedTests\/numFailedTests/);
+  });
+
+  it('counts the executed tests with a tag: Vitest tags or the tag in a Jest title', () => {
+    expect(jestFormatTaggedExecuted(report, 'docker')).toBe(2);
+    expect(jestFormatTaggedExecuted(report, '@smoke')).toBe(2);
+    expect(jestFormatTaggedExecuted(report, 'ai')).toBe(0);
+    expect(() => jestFormatTaggedExecuted({}, 'docker')).toThrow(/testResults/);
   });
 });

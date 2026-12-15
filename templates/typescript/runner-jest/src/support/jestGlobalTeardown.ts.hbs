@@ -1,0 +1,9 @@
+{{#if project.includeExamples}}
+import { STOP_DEMO_SUT } from './jestGlobalSetup.ts';
+
+/** Jest's global teardown: stops the demo app that jestGlobalSetup.ts started. */
+export default async function globalTeardown(): Promise<void> {
+  const stop = (globalThis as Record<symbol, unknown>)[STOP_DEMO_SUT];
+  if (typeof stop === 'function') await (stop as () => Promise<void>)();
+}
+{{/if}}

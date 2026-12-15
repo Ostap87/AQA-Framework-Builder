@@ -48,6 +48,13 @@ license:
   note:
     en: No library is added; the generated AuthClient uses fetch and belongs to your project.
     uk: Жодна бібліотека не додається; згенерований AuthClient використовує fetch і належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: Its tests use Playwright Test (test, expect and its request API); choose Playwright Test in the Test runner step.
+      uk: Його тести використовують Playwright Test (test, expect і його request API); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 autoInclude: [auth-client]

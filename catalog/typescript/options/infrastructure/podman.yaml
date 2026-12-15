@@ -38,6 +38,12 @@ constraints:
       en: The container files are the same for Docker and Podman; choose the tool the README describes.
       uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
     fixStep: infrastructure
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The image is the Playwright image of the project's @playwright/test version; choose Playwright Test in the Test runner step.
+      uk: Образ — це образ Playwright версії @playwright/test проєкту; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: root
 versions:
