@@ -1041,7 +1041,7 @@ decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 
 {{/if}}
-{{#if (or has.eslint has.prettier)}}
+{{#if (or has.eslint has.prettier has.sonar)}}
 ## Code quality
 
 {{#if has.eslint}}
@@ -1053,6 +1053,101 @@ decision, add a record with the next number and mark the old one `superseded`.
 - **Prettier** (`.prettierrc.json`, `.prettierignore`): `{{@root.pm.run}} format` formats the code, `{{@root.pm.run}} format:check` fails
   when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
 {{/if}}
+{{#if has.sonar}}
+{{#if (or has.eslint has.prettier)}}
+
+{{/if}}
+### Sonar
+
+`sonar-project.properties` configures the SonarScanner for npm (`@sonar/scan`, the `sonar` script). It analyses the
+TypeScript code of the project, treats the spec files as test code and skips `node_modules/`, the reports and the
+generated code. The scanner downloads its own Java runtime from the server, so no JDK is needed:
+
+```bash
+export SONAR_TOKEN=<token>
+# SonarQube Cloud: export SONAR_ORGANIZATION=<organization>; SonarQube Server: export SONAR_HOST_URL=https://<server>
+{{@root.pm.run}} sonar
+```
+
+The project key and name default to the `name` of `package.json` (`{{@root.pm.exec}} sonar-scanner-npm -Dsonar.projectKey=<key>` overrides the key;
+SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
+not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
+`SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
+password parameter of the project){{/if}} runs the same on pull requests and manual runs once the `SONAR_TOKEN` secret is set (with
+`SONAR_HOST_URL`, `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it.
+{{/if}}Branch and pull request analysis needs SonarQube Cloud or a commercial edition of SonarQube Server; the free Community
+Build analyses one branch.
+{{/if}}
+
+{{/if}}
+{{#if has.gitleaks}}
+## Secret scanning
+
+[gitleaks](https://github.com/gitleaks/gitleaks) looks for passwords, tokens and keys before they reach the repository.
+`.gitleaks.toml` holds the configuration: the default gitleaks rules plus an allowlist for `node_modules/` and the test
+reports. `init-git.sh` / `init-git.ps1` point Git at `.githooks` (`core.hooksPath`, only when no other hooks path is
+set), so `.githooks/pre-commit` scans the staged changes of every commit and stops a commit with a finding. In a clone
+made later, enable the hook once with `git config core.hooksPath .githooks`.
+
+The hook needs the `gitleaks` command on `PATH`; without it the hook prints a warning and lets the commit through.
+Install gitleaks 8.30.1 or later:
+
+- Windows: `winget install Gitleaks.Gitleaks` or `scoop install gitleaks`;
+- macOS / Linux: `brew install gitleaks`;
+- anywhere: the release binary from https://github.com/gitleaks/gitleaks/releases, or the Docker image
+  `zricethezav/gitleaks:v8.30.1`.
+
+`git commit --no-verify` skips the hook for one commit (the CI scan still sees the result). Manual scans:
+
+```bash
+gitleaks git -v     # the whole git history
+gitleaks dir -v     # the working tree, including files Git does not track yet
+```
+
+A false positive: add `gitleaks:allow` in a comment on the line, put the finding fingerprint into `.gitleaksignore`, or
+extend the allowlist in `.gitleaks.toml`. A real finding: rotate (revoke) the secret first; deleting it from the files or
+even rewriting the history does not make a pushed secret safe again. Keep the real values in the git-ignored `.env.<env>`
+files or in the secret store of the CI system; `.env.example` lists the variable names only and is scanned like every
+other file.
+{{#if has.ci}}
+
+The CI configuration runs the same scan over the whole git history on pull requests and manual runs (not on the nightly
+run): the `secrets` job{{#if has.jenkins}} (Jenkins: the `Secret scan` stage, before the tests){{/if}}{{#if has.bitbucketPipelines}} (Bitbucket: the `Secret scan` step){{/if}}{{#if has.teamcity}} (TeamCity: the `Secret scan` build, on every commit){{/if}}. It downloads the
+gitleaks 8.30.1 release binary and checks its SHA-256 checksum; update the version, the URL and the checksum together. A
+large history can be limited with `--log-opts` (for example `--log-opts="origin/main..HEAD"`) or a baseline report
+(`--baseline-path`).
+{{/if}}
+
+The [pre-commit](https://pre-commit.com/) framework can run the same check instead of `.githooks` (it does not install
+while `core.hooksPath` is set: run `git config --unset core.hooksPath` first):
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system   # uses the installed gitleaks; "gitleaks" builds it with Go instead
+```
+
+The hosting platform may offer its own server-side check as well (GitHub secret scanning and push protection, GitLab
+secret push protection).
+
+{{/if}}
+{{#if has.dependabot}}
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens a pull request every week with the minor and patch updates of the npm
+packages (`package.json` and `{{@root.pm.lockFile}}`){{#if has.githubActions}} and one with the GitHub Actions updates{{/if}}; each major update comes as its own pull
+request. It needs no setup on GitHub.com: enable "Dependabot version updates" if the organisation turned it off.
+
+{{/if}}
+{{#if has.renovate}}
+## Dependency updates
+
+Renovate (`renovate.json`) groups the minor and patch updates into one pull request a week; each major update comes as
+its own pull request. Install the Renovate app (Mend) for the repository, or run the self-hosted Renovate CLI from your CI;
+the first run opens an onboarding pull request. https://docs.renovatebot.com/
 
 {{/if}}
 {{#if has.ci}}

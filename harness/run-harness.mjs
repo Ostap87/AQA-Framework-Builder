@@ -82,6 +82,8 @@
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
 //   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
 //   docker run was skipped.
+//   Plan 7f1d1: `gitHook` must be set exactly when the project has .githooks/pre-commit (the gitleaks option); then, after
+//   the test runs, the generated init-git script is checked as for Java (see `gitHook` above).
 //   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
 //   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
 //   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
@@ -716,6 +718,10 @@ async function runNodeCombo(name) {
   };
   const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
   const hasDockerRun = typeof packageJson.scripts?.['test:docker'] === 'string';
+  const hasGitHook = existsSync(join(projectDir, '.githooks', 'pre-commit'));
+  if (Boolean(expect?.gitHook) !== hasGitHook) {
+    return fail(hasGitHook ? 'the project has .githooks/pre-commit: set "expect.gitHook": true' : '"expect.gitHook" is set, but the project has no .githooks/pre-commit');
+  }
   if (Boolean(expect?.docker) !== hasDockerRun) {
     return fail(
       hasDockerRun
@@ -803,6 +809,11 @@ async function runNodeCombo(name) {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
     }
+  }
+  if (expect?.gitHook) {
+    const hook = await checkGitHook(projectDir, logPath);
+    if (hook.problem) return fail(hook.problem);
+    counts.push(hook.note);
   }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }

@@ -35,6 +35,9 @@ const WITHOUT_PACKAGES = new Set([
   'adr', 'agents-md', 'object-mother',
   // SCPI over a raw TCP socket with node:net (plan 7f1b).
   'scpi-socket',
+  // Config files for GitHub Dependabot and the Renovate app; the Gitleaks binary runs in the pre-commit hook and the
+  // CI job, not from npm (plan 7f1d1).
+  'dependabot', 'renovate', 'gitleaks',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

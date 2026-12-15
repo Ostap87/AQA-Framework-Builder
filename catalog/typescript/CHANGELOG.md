@@ -12,6 +12,19 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.19 - 2026-12-15
+
+Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job). _(plan 7f1d1)_
+
+- The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems on pull requests and manual runs, never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host.
+
+### Added
+
+- **Dependabot** (`dependabot`), step `quality`: n/a.
+- **Gitleaks** (`gitleaks`), step `quality`: 8.30.1.
+- **Renovate** (`renovate`), step `quality`: n/a.
+- **SonarQube Server / SonarQube Cloud** (`sonar`), step `quality`: 5.1.0.
+
 ## 2026.12.18 - 2026-12-15
 
 Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec. _(plan 7f1c2)_

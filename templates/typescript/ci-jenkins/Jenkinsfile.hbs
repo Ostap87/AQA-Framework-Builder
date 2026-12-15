@@ -64,7 +64,8 @@ pipeline {
     }
 
 {{/if}}
-    stage('Install') {      steps {
+    stage('Install') {
+      steps {
         script {
           // The nightly timer build runs the full suite; other builds run the chosen one.
           def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()

@@ -4,6 +4,38 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.19
+    date: 2026-12-15
+    source: plan 7f1d1
+    summary:
+      en: "Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job)."
+      uk: "Оновлення залежностей, пошук секретів і Sonar на кроці «Якість коду»: Dependabot або Renovate, Gitleaks (pre-commit-хук і CI-завдання) та SonarQube Server / SonarQube Cloud (SonarScanner для npm і CI-завдання)."
+    notes:
+      - en: "The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems on pull requests and manual runs, never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host."
+        uk: "Опції кроку тепер згруповано: перевірки (ESLint, Prettier), оновлення залежностей, платформа аналізу та пошук секретів. Завдання Sonar і пошуку секретів виконуються в кожній із семи CI-систем на pull request і ручних запусках, але не на нічному; завдання Sonar пропускає аналіз, доки немає секрету SONAR_TOKEN. Dependabot потребує хостингу GitHub."
+    changes:
+      options:
+        added:
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: gitleaks
+            name: Gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            step: quality
+            status: active
+            versions: [ 5.1.0 ]
   - catalogVersion: 2026.12.18
     date: 2026-12-15
     source: plan 7f1c2

@@ -50,6 +50,8 @@ describe('harness/node-combo.mjs', () => {
       nodeExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true }),
     ).toEqual([]);
     expect(nodeExpectProblems({ docker: true })).toEqual([]);
+    expect(nodeExpectProblems({ gitHook: true })).toEqual([]);
+    expect(nodeExpectProblems({ gitHook: 'yes' })).toHaveLength(1);
     expect(nodeExpectProblems({ mobile: true })).toEqual([expect.stringMatching(/"mobile" is not supported/)]);
     expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toHaveLength(4);
     expect(nodeExpectProblems([])).toEqual(['"expect" must be an object']);
