@@ -438,9 +438,11 @@ option: `node` on `PATH` when it matches, else the directory in `HARNESS_NODE_<m
 `HARNESS_NODE_26`), else the version `fnm` has installed (`fnm install 22`, `fnm install 26`); without it the combo
 SKIPs. The harness generates the project, installs it with its package manager (pnpm and Yarn through a Corepack the
 harness installs once per run), downloads Firefox/WebKit when the combo chose them, runs `typecheck` (and `lint` /
-`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from Playwright's
+`format:check` / `knip` when the project has them), then `test:smoke` and the full run, counting the tests from Playwright's
 JSON report, and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
-`fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
+`fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`, plus `docker`, `gitHook` (as for Java) and `husky`: a combo
+with the Husky + lint-staged option, whose init-git must set `core.hooksPath` to `.husky/_`, and whose hook must format
+an unformatted JSON file in a commit (with Prettier or Biome). The browser is `PW_CHANNEL` (default `msedge` on Windows,
 `chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows). Each combo gets its own demo port from 4311. For
 example, every TypeScript combo on Windows:
 

@@ -52,6 +52,8 @@ describe('harness/node-combo.mjs', () => {
     expect(nodeExpectProblems({ docker: true })).toEqual([]);
     expect(nodeExpectProblems({ gitHook: true })).toEqual([]);
     expect(nodeExpectProblems({ gitHook: 'yes' })).toHaveLength(1);
+    expect(nodeExpectProblems({ husky: true, gitHook: false })).toEqual([]);
+    expect(nodeExpectProblems({ husky: 1 })).toHaveLength(1);
     expect(nodeExpectProblems({ mobile: true })).toEqual([expect.stringMatching(/"mobile" is not supported/)]);
     expect(nodeExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toHaveLength(4);
     expect(nodeExpectProblems([])).toEqual(['"expect" must be an object']);
@@ -101,6 +103,13 @@ describe('harness/node-combo.mjs', () => {
       'typecheck',
       'lint',
       'api:types:check',
+    ]);
+    // Plan 7f1d2: Knip, after the formatter check.
+    expect(nodeCheckScripts({ scripts: { knip: 'k', typecheck: 'tsc', lint: 'b', 'format:check': 'b' } })).toEqual([
+      'typecheck',
+      'lint',
+      'format:check',
+      'knip',
     ]);
   });
 

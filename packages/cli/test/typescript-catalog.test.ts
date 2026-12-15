@@ -38,6 +38,8 @@ const WITHOUT_PACKAGES = new Set([
   // Config files for GitHub Dependabot and the Renovate app; the Gitleaks binary runs in the pre-commit hook and the
   // CI job, not from npm (plan 7f1d1).
   'dependabot', 'renovate', 'gitleaks',
+  // Rule sets of the typescript-eslint package that the eslint option installs (plan 7f1d2).
+  'eslint-strict',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

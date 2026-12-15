@@ -4,6 +4,38 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.20
+    date: 2026-12-15
+    source: plan 7f1d2
+    summary:
+      en: "Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook."
+      uk: "Суворіші й швидші перевірки коду на кроці «Якість коду»: суворі правила typescript-eslint з перевіркою типів, Biome (лінтер і форматер в одному інструменті, замість ESLint і Prettier), Knip (невикористані файли, експорти й залежності) та pre-commit-хук Husky + lint-staged."
+    notes:
+      - en: "Biome excludes ESLint and Prettier. The new group Git hooks holds Husky + lint-staged, which needs ESLint, Prettier or Biome: before every commit lint-staged fixes and checks the staged files (after the Gitleaks scan when Gitleaks is chosen). lint-staged 17 needs Node.js 22.22.1 or later, so Node.js 22 gets lint-staged 16. With Yarn the postinstall script turns the hook on, because Yarn does not run prepare."
+        uk: "Biome виключає ESLint і Prettier. Нова група «Git-хуки» містить Husky + lint-staged, що потребує ESLint, Prettier або Biome: перед кожним комітом lint-staged виправляє й перевіряє проіндексовані файли (після сканування Gitleaks, якщо його обрано). lint-staged 17 потребує Node.js 22.22.1 або новішого, тому для Node.js 22 ставиться lint-staged 16. З Yarn хук вмикає скрипт postinstall, бо Yarn не виконує prepare."
+    changes:
+      options:
+        added:
+          - id: biome
+            name: Biome
+            step: quality
+            status: active
+            versions: [ 2.6.11 ]
+          - id: eslint-strict
+            name: Strict type-checked lint rules
+            step: quality
+            status: active
+            versions: [ 8.75.0 ]
+          - id: husky
+            name: Husky + lint-staged
+            step: quality
+            status: active
+            versions: [ 9.1.7 ]
+          - id: knip
+            name: Knip
+            step: quality
+            status: active
+            versions: [ 6.55.0 ]
   - catalogVersion: 2026.12.19
     date: 2026-12-15
     source: plan 7f1d1

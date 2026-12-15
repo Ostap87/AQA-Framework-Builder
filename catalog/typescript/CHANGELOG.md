@@ -12,6 +12,19 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.20 - 2026-12-15
+
+Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook. _(plan 7f1d2)_
+
+- Biome excludes ESLint and Prettier. The new group Git hooks holds Husky + lint-staged, which needs ESLint, Prettier or Biome: before every commit lint-staged fixes and checks the staged files (after the Gitleaks scan when Gitleaks is chosen). lint-staged 17 needs Node.js 22.22.1 or later, so Node.js 22 gets lint-staged 16. With Yarn the postinstall script turns the hook on, because Yarn does not run prepare.
+
+### Added
+
+- **Biome** (`biome`), step `quality`: 2.6.11.
+- **Strict type-checked lint rules** (`eslint-strict`), step `quality`: 8.75.0.
+- **Husky + lint-staged** (`husky`), step `quality`: 9.1.7.
+- **Knip** (`knip`), step `quality`: 6.55.0.
+
 ## 2026.12.19 - 2026-12-15
 
 Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job). _(plan 7f1d1)_
