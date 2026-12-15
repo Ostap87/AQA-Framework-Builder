@@ -40,8 +40,7 @@ export class SnmpDevice implements Device {
 
   /** The value of one OID; rejects with a `DeviceError` when the agent has no such object. */
   async get(oid: string): Promise<string | number> {
-    const [varbind] = await this.request('get', oid);
-    return varbind!.value;
+    return (await this.one('get', oid)).value;
   }
 
   /** The value of one OID as a number (a counter, gauge or integer). */
@@ -54,13 +53,19 @@ export class SnmpDevice implements Device {
 
   /** The next object after `oid` in the agent's MIB (one step of an SNMP walk). */
   async getNext(oid: string): Promise<SnmpValue> {
-    const [varbind] = await this.request('getNext', oid);
-    return varbind!;
+    return this.one('getNext', oid);
   }
 
-  async close(): Promise<void> {
+  close(): Promise<void> {
     this.session?.close();
     this.session = undefined;
+    return Promise.resolve();
+  }
+
+  private async one(kind: 'get' | 'getNext', oid: string): Promise<SnmpValue> {
+    const [varbind] = await this.request(kind, oid);
+    if (varbind === undefined) throw new DeviceError(`SNMP ${kind} ${oid} on ${this.host} returned nothing`);
+    return varbind;
   }
 
   private request(kind: 'get' | 'getNext', oid: string): Promise<SnmpValue[]> {

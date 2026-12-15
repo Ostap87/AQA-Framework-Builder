@@ -25,8 +25,13 @@ export class ModbusSimulator {
       if (address < 0 || address >= registers.length) throw illegalAddress(address);
       return address;
     };
+    const read = (address: number): number => {
+      const value = registers[address];
+      if (value === undefined) throw illegalAddress(address);
+      return value;
+    };
     const vector = {
-      getHoldingRegister: (address: number) => registers[checked(address)]!,
+      getHoldingRegister: read,
       setRegister: (address: number, value: number) => {
         registers[checked(address)] = value;
       },
@@ -55,7 +60,9 @@ export class ModbusSimulator {
 
   /** The value of a holding register, for example one the test commanded. */
   register(address: number): number {
-    return this.registers[address]!;
+    const value = this.registers[address];
+    if (value === undefined) throw new RangeError(`No holding register ${address}`);
+    return value;
   }
 
   async close(): Promise<void> {

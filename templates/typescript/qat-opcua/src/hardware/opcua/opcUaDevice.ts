@@ -42,8 +42,8 @@ export class OpcUaDevice implements Device {
     }
   }
 
-  async identify(): Promise<string> {
-    return this.endpointUrl;
+  identify(): Promise<string> {
+    return Promise.resolve(this.endpointUrl);
   }
 
   /** Reads a numeric variable by its string node id, for example `Device/Temperature`. */

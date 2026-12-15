@@ -99,33 +99,40 @@ export function drizzleDialect(url: string): DrizzleDialect {
   }
 }
 
-/** A Drizzle database for `url`, see `drizzleDialect`. Close it when the tests are done. */
-export async function openDrizzle(url: string): Promise<DrizzleConnection> {
+/**
+ * A Drizzle database for `url`, see `drizzleDialect` (which throws for a scheme without a driver). Close it when the
+ * tests are done.
+ */
+export function openDrizzle(url: string): Promise<DrizzleConnection> {
   const dialect = drizzleDialect(url);
   switch (dialect) {
 {{#if has.postgresql}}
     case 'postgresql': {
       const pool = new pg.Pool({ connectionString: url });
-      return { dialect, db: drizzlePostgres({ client: pool }), close: () => pool.end() };
+      return Promise.resolve({ dialect, db: drizzlePostgres({ client: pool }), close: () => pool.end() });
     }
 {{/if}}
 {{#if (or has.mysql has.mariadb)}}
     case 'mysql': {
       // mysql2 also talks to MariaDB; the pool connects on the first query.
       const pool = createPool(url.replace(/^mariadb:/i, 'mysql:'));
-      return { dialect, db: drizzleMysql({ client: pool }), close: () => pool.end() };
+      return Promise.resolve({ dialect, db: drizzleMysql({ client: pool }), close: () => pool.end() });
     }
 {{/if}}
 {{#if has.mssql}}
-    case 'mssql': {
-      const pool = await new mssql.ConnectionPool(mssqlConfig(url)).connect();
-      return { dialect, db: drizzleMssql({ client: pool }), close: () => pool.close() };
-    }
+    case 'mssql':
+      return new mssql.ConnectionPool(mssqlConfig(url))
+        .connect()
+        .then((pool) => ({ dialect, db: drizzleMssql({ client: pool }), close: () => pool.close() }));
 {{/if}}
 {{#if has.sqlite}}
     case 'sqlite': {
       const client = new DatabaseSync(sqlitePath(url));
-      return { dialect, db: drizzleSqlite({ client }), close: () => Promise.resolve(client.close()) };
+      const close = (): Promise<void> => {
+        client.close();
+        return Promise.resolve();
+      };
+      return Promise.resolve({ dialect, db: drizzleSqlite({ client }), close });
     }
 {{/if}}
   }

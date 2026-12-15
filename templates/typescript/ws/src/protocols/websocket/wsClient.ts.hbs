@@ -47,7 +47,8 @@ export class WsConnection {
     readonly socket: WebSocket,
   ) {
     socket.on('message', (data, isBinary) => {
-      const message = isBinary ? Buffer.from(data as Buffer).toString('base64') : String(data);
+      const bytes = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data as Buffer);
+      const message = bytes.toString(isBinary ? 'base64' : 'utf8');
 {{#if has.logging}}
       log.debug({ url, message }, 'WebSocket received');
 {{/if}}

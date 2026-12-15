@@ -53,7 +53,8 @@ test.describe('S3 bucket (container)', { tag: '@docker' }, () => {
   });
 
   test.afterAll(async () => {
-    s3?.destroy();
+    // Unset when Docker is missing (the hook skipped the group).
+    (s3 as S3Client | undefined)?.destroy();
     await server?.stop();
   });
 

@@ -58,7 +58,7 @@ test.describe('RabbitMQ broker (container)', { tag: '@docker' }, () => {
 
   test.afterAll(async () => {
     // Unset when Docker is missing (the hook skipped the group).
-    await rabbit?.close();
+    await (rabbit as RabbitConnection | undefined)?.close();
     await broker?.stop();
   });
 

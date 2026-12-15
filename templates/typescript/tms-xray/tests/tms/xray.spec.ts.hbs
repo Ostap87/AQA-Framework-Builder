@@ -15,10 +15,8 @@ test(
     ],
   },
   () => {
-    expect(test.info().annotations.map(({ type, description }) => `${type}=${description}`)).toEqual([
-      'test_key=DEMO-1',
-      'requirements=DEMO-2',
-    ]);
+    const links = test.info().annotations.map(({ type, description }) => `${type}=${description ?? ''}`);
+    expect(links).toEqual(['test_key=DEMO-1', 'requirements=DEMO-2']);
   },
 );
 {{/if}}

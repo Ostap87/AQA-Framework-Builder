@@ -16,6 +16,12 @@ pactum.events.pactumEvents.on(pactum.events.EVENT_TYPES.AFTER_RESPONSE, ({ reque
 });
 {{/if}}
 
+/** What `await spec()...` resolves with: the response, its body parsed as JSON in `json`. */
+export interface PactumResponse {
+  statusCode: number;
+  json: unknown;
+}
+
 /**
  * PactumJS against the API under test: sets the API base URL of the selected environment and a 10-second timeout, and
  * returns pactum (`const { spec } = usePactum();`). The settings are global to the worker process; paths start with `/`.

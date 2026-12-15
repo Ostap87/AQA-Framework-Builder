@@ -15,7 +15,7 @@ import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
 // `test:docker`.
 test.describe('Mail delivery (container)', { tag: '@docker' }, () => {
   test.describe.configure({ mode: 'default' });
-  let mailpit: MailpitServer | undefined;
+  let mailpit: MailpitServer;
 
   test.beforeAll(async () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
@@ -25,13 +25,13 @@ test.describe('Mail delivery (container)', { tag: '@docker' }, () => {
   });
 
   test.afterAll(async () => {
-    await mailpit?.stop();
+    // Unset when Docker is missing (the hook skipped the group).
+    await (mailpit as MailpitServer | undefined)?.stop();
   });
 {{#if has.nodemailer}}
 
   test('a message sent over SMTP arrives with its text and attachment', async () => {
-    const server = mailpit!;
-    const transport = nodemailer.createTransport({ host: server.smtpHost, port: server.smtpPort, secure: false });
+    const transport = nodemailer.createTransport({ host: mailpit.smtpHost, port: mailpit.smtpPort, secure: false });
 
     await transport.sendMail({
       from: 'Shop <shop@example.com>',
@@ -42,7 +42,7 @@ test.describe('Mail delivery (container)', { tag: '@docker' }, () => {
     });
     transport.close();
 
-    const mail = await server.client.waitForMessage('subject:"Order 2 confirmed"');
+    const mail = await mailpit.client.waitForMessage('subject:"Order 2 confirmed"');
     expect(mail.From.Address).toBe('shop@example.com');
     expect(mail.To.map((to) => to.Address)).toEqual(['anna@example.com']);
     expect(mail.Text.trim()).toBe('Thank you for your order.');
@@ -51,23 +51,22 @@ test.describe('Mail delivery (container)', { tag: '@docker' }, () => {
 {{/if}}
 
   test('a message sent through the HTTP API is found by recipient', async () => {
-    const server = mailpit!;
-    await server.client.send({ from: 'noreply@example.com', to: ['ben@example.com'], subject: 'Welcome', text: 'Hi' });
+    await mailpit.client.send({ from: 'noreply@example.com', to: ['ben@example.com'], subject: 'Welcome', text: 'Hi' });
 
-    const mail = await server.client.waitForMessage('to:ben@example.com subject:Welcome');
+    const mail = await mailpit.client.waitForMessage('to:ben@example.com subject:Welcome');
     expect(mail.Text.trim()).toBe('Hi');
   });
 
   test('waiting for a message that never comes times out', async () => {
-    await expect(mailpit!.client.waitForMessage('subject:"Never sent"', 1_000)).rejects.toThrow(
+    await expect(mailpit.client.waitForMessage('subject:"Never sent"', 1_000)).rejects.toThrow(
       'No message matches subject:"Never sent" within 1000 ms',
     );
   });
 
   test('deleting all messages empties the mailbox', async () => {
-    await mailpit!.client.deleteAll();
+    await mailpit.client.deleteAll();
 
-    expect(await mailpit!.client.messages()).toEqual([]);
+    expect(await mailpit.client.messages()).toEqual([]);
   });
 });
 {{/if}}

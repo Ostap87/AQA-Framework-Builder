@@ -28,8 +28,8 @@ export class ModbusDevice implements Device {
     this.client.setTimeout(this.timeoutMs);
   }
 
-  async identify(): Promise<string> {
-    return `modbus-tcp://${this.host}:${this.port}/${this.unitId}`;
+  identify(): Promise<string> {
+    return Promise.resolve(`modbus-tcp://${this.host}:${this.port}/${this.unitId}`);
   }
 
   /** Reads `count` holding registers from `address` as unsigned 16-bit values. */
@@ -44,7 +44,8 @@ export class ModbusDevice implements Device {
   /** Reads one holding register. */
   async readHoldingRegister(address: number): Promise<number> {
     const [value] = await this.readHoldingRegisters(address, 1);
-    return value!;
+    if (value === undefined) throw new DeviceError(`The Modbus device returned no holding register at ${address}`);
+    return value;
   }
 
   /** Writes one holding register (function code 6). */

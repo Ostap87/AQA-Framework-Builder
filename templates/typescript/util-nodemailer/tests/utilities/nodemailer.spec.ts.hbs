@@ -18,7 +18,8 @@ test.describe('Nodemailer', () => {
       text: 'Thank you for your order.',
       attachments: [{ filename: 'invoice.txt', content: 'Invoice 1' }],
     });
-    const raw = info.message.toString();
+    // With `buffer: true` the stream transport returns the message as a Buffer.
+    const raw = (info.message as Buffer).toString('utf8');
 
     expect(info.envelope).toEqual({ from: 'shop@example.com', to: ['anna@example.com'] });
     expect(raw).toContain('Subject: Order 1 confirmed');

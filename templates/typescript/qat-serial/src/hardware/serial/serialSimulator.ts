@@ -17,7 +17,10 @@ export class SerialSimulator {
     const path = `/dev/qat-simulated-${++created}`;
     SerialPortMock.binding.createPort(path, { echo: false, record: false });
     this.link = new SerialPortMock({ path, baudRate: 115_200, autoOpen: false });
-    this.link.on('open', () => this.answer(this.link.port!));
+    this.link.on('open', () => {
+      // An open SerialPortMock has its binding.
+      if (this.link.port) this.answer(this.link.port);
+    });
   }
 
   private answer(binding: NonNullable<SerialPortMock['port']>): void {

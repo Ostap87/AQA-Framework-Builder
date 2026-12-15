@@ -83,7 +83,9 @@ export class RabbitConnection {
    * one, and one that is not JSON, go back to the queue.
    */
   async nextEvents(queue: string, count: number, timeoutMs = 5_000): Promise<RabbitEvent[]> {
-    if (this.failure !== undefined) throw this.failure;
+    // A local copy: the check must not narrow `this.failure`, which the channel can set while this method awaits.
+    const failure = this.failure;
+    if (failure !== undefined) throw failure;
     const events: RabbitEvent[] = [];
     // Returned once the consumer is cancelled: before that the broker would deliver them to it again at once.
     const returned: ConsumeMessage[] = [];

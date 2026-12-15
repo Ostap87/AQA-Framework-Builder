@@ -30,7 +30,8 @@ export class OpcUaSimulator {
     });
     await server.initialize();
     const values = new Map(Object.entries(variables));
-    const addressSpace = server.engine.addressSpace!;
+    const addressSpace = server.engine.addressSpace;
+    if (!addressSpace) throw new Error('The OPC UA server has no address space after initialize()');
     const namespace = addressSpace.registerNamespace(OpcUaSimulator.NAMESPACE_URI);
     const device = namespace.addObject({ organizedBy: addressSpace.rootFolder.objects, browseName: 'Device' });
     for (const name of values.keys()) {

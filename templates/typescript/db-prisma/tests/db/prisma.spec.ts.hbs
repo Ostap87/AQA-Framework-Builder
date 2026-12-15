@@ -113,7 +113,10 @@ usersSuite('Prisma on SQLite (a file)', {
     const folder = mkdtempSync(join(tmpdir(), 'prisma-'));
     return {
       users: await openPrismaUsers(`sqlite:${join(folder, 'tests.db')}`),
-      stop: () => Promise.resolve(rmSync(folder, { recursive: true, force: true })),
+      stop: () => {
+        rmSync(folder, { recursive: true, force: true });
+        return Promise.resolve();
+      },
     };
   },
 });

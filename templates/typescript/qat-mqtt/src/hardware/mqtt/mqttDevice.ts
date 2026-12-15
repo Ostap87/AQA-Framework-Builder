@@ -37,8 +37,8 @@ export class MqttDevice implements Device {
     this.client.on('message', (topic, payload) => this.inbox.push({ topic, payload: payload.toString('utf8') }));
   }
 
-  async identify(): Promise<string> {
-    return `${this.url} as ${this.clientId}`;
+  identify(): Promise<string> {
+    return Promise.resolve(`${this.url} as ${this.clientId}`);
   }
 
   /** Subscribes to a topic filter at QoS 1. */

@@ -35,8 +35,8 @@ export class SerialDevice implements Device {
     );
   }
 
-  async identify(): Promise<string> {
-    return `serial:${this.link.path}`;
+  identify(): Promise<string> {
+    return Promise.resolve(`serial:${this.link.path}`);
   }
 
   /** Sends one command line and returns the answer line. */

@@ -26,7 +26,8 @@ export async function createSoapClient(wsdl: string, endpoint?: string): Promise
  */
 export async function soapCall<T>(client: Client, operation: string, args: Record<string, unknown>): Promise<T> {
   // node-soap adds a `<operation>Async` method per operation, resolving with [result, rawResponse, header, rawRequest].
-  const [result] = (await client[`${operation}Async`](args)) as [T];
+  const operationAsync = client[`${operation}Async`] as (input: Record<string, unknown>) => Promise<[T]>;
+  const [result] = await operationAsync.call(client, args);
   return result;
 }
 

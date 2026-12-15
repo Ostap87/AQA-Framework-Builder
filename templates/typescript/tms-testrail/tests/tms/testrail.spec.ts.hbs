@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 // its test case in test-results/junit.xml, and trcli parse_junit --case-matcher property reads the case id from
 // test_id (replace C1 with your case). Without trcli the annotation does nothing.
 test('is linked to its TestRail case', { tag: '@smoke', annotation: { type: 'test_id', description: 'C1' } }, () => {
-  expect(test.info().annotations.map(({ type, description }) => `${type}=${description}`)).toEqual(['test_id=C1']);
+  const links = test.info().annotations.map(({ type, description }) => `${type}=${description ?? ''}`);
+  expect(links).toEqual(['test_id=C1']);
 });
 {{/if}}

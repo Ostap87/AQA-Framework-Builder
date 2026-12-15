@@ -79,7 +79,9 @@ test.describe('MinIO client against a bucket (container)', { tag: '@docker' }, (
 
     // A recursive listing has objects only, no prefixes.
     const names: Array<string | undefined> = [];
-    for await (const item of client.listObjectsV2(bucket, 'list/', true)) names.push(item.name);
+    // The stream yields BucketItem objects, but its async iterator is typed any.
+    const items = client.listObjectsV2(bucket, 'list/', true) as AsyncIterable<Minio.BucketItem>;
+    for await (const item of items) names.push(item.name);
 
     expect(names.sort()).toEqual(['list/a.txt', 'list/b.txt']);
   });

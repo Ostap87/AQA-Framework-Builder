@@ -50,7 +50,8 @@ test.describe('Azure Test Plans reporter', () => {
   // A test linked to an Azure DevOps test case (replace 1 with the id of your test case in the plan of
   // AZURE_TEST_PLAN_ID): with the plan set, its result becomes the outcome of the test points of that case.
   test('is linked to its Azure DevOps test case', { annotation: { type: 'TestCase', description: '1' } }, () => {
-    expect(test.info().annotations.map(({ type, description }) => `${type}=${description}`)).toEqual(['TestCase=1']);
+    const links = test.info().annotations.map(({ type, description }) => `${type}=${description ?? ''}`);
+    expect(links).toEqual(['TestCase=1']);
   });
 });
 {{/if}}
