@@ -29,6 +29,7 @@ import { browsersOf } from './browsers.ts';
 import type { Browsers } from './browsers.ts';
 import { tsLayoutOf } from './layout.ts';
 import type { TsLayout } from './layout.ts';
+import { testRunnerOptionOf } from './test-runner.ts';
 
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
@@ -65,6 +66,12 @@ export interface TsTemplateContext {
   lang: 'en';
   /** The Node.js major of the `build` option. */
   runtimeVersion: number;
+  /** The test runner: the name and version of the option that owns the `testRunner` (plan 7g). */
+  runnerName: string;
+  runnerVersion: string;
+  /** The runner's configuration file and the argument that passes a run without tests (its `testRunner`). */
+  runnerConfigFile: string;
+  runnerPassWithNoTests: string;
   /** The package manager and its commands (npm unless an option of the `buildtool` step names another; plan 7b). */
   pm: PackageManager;
   /** The pnpm settings `pnpm-workspace.yaml` carries (`peer overrides`, `blocked build scripts`; plan 7c), or empty. */
@@ -228,11 +235,16 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
 
   let learn: TsLearnContext | null = null;
   const layout = tsLayoutOf(resolved);
+  const runner = testRunnerOptionOf(resolved);
   const base: Omit<TsTemplateContext, 'env' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
     lang: 'en',
     runtimeVersion: resolved.runtimeVersion,
+    runnerName: runner.option.name,
+    runnerVersion: runner.variant.version,
+    runnerConfigFile: runner.variant.testRunner!.configFile,
+    runnerPassWithNoTests: runner.variant.testRunner!.passWithNoTests,
     pm: packageManagerOf(resolved),
     pnpmSettings: pnpmSettingsSummary(resolved),
     browsers: browsersOf(resolved),

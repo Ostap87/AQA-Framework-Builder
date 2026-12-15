@@ -54,6 +54,65 @@ export function playwrightTaggedTests(report, tag) {
 }
 
 /**
+ * The runner of a generated project's test scripts (plan 7g), read from its `test` script (package.json data, never an
+ * option id): `playwright` (`playwright test …`), `vitest` (`vitest run …`) or `jest` (`node … jest/bin/jest.js …`).
+ * Throws on another command.
+ */
+export function nodeTestRunner(packageJson) {
+  const test = packageJson?.scripts?.test;
+  if (typeof test === 'string') {
+    if (/^playwright test\b/.test(test)) return 'playwright';
+    if (/^vitest\b/.test(test)) return 'vitest';
+    if (/(^|[\s/])jest(\.js)?(\s|$)/.test(test)) return 'jest';
+  }
+  throw new Error(`the harness cannot tell the test runner from the test script of package.json: ${JSON.stringify(test)}`);
+}
+
+/**
+ * The extra arguments of a counted run and its environment (plan 7g): the runner writes a JSON report to `reportPath`.
+ * Playwright: the list and JSON reporters, the path in PLAYWRIGHT_JSON_OUTPUT_NAME; Vitest: the default and JSON
+ * reporters, `--outputFile.json`; Jest: `--json --outputFile`. The arguments replace the configured reporters.
+ */
+export function nodeReportArguments(runner, reportPath) {
+  switch (runner) {
+    case 'playwright':
+      return { args: ['--reporter=list,json'], env: { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath } };
+    case 'vitest':
+      return { args: ['--reporter=default', '--reporter=json', `--outputFile.json=${reportPath}`], env: {} };
+    case 'jest':
+      return { args: ['--json', `--outputFile=${reportPath}`], env: {} };
+    default:
+      throw new Error(`unknown test runner "${runner}"`);
+  }
+}
+
+/**
+ * Tests a Vitest or Jest run executed according to its Jest-format JSON report: passed and failed tests. Tests a tag
+ * filter left out are reported as skipped (Vitest) or pending (Jest) and do not count. Throws without the counts.
+ */
+export function jestFormatExecutedTests(report) {
+  const keys = ['numPassedTests', 'numFailedTests'];
+  if (!keys.every((k) => Number.isInteger(report?.[k]))) {
+    throw new Error('the JSON report has no numPassedTests/numFailedTests counts');
+  }
+  return report.numPassedTests + report.numFailedTests;
+}
+
+/**
+ * Executed (passed or failed) tests of a Jest-format JSON report tagged `tag` (with or without its @): a Vitest tag
+ * (`tags` of the result) or the tag as a word of a Jest title (`fullName`). Throws without a `testResults` list.
+ */
+export function jestFormatTaggedExecuted(report, tag) {
+  if (!Array.isArray(report?.testResults)) throw new Error('the JSON report has no testResults list');
+  const bare = tag.replace(/^@/, '');
+  const inTitle = new RegExp(`(^|\\s)@${bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`);
+  return report.testResults
+    .flatMap((file) => file.assertionResults ?? [])
+    .filter((t) => (t.status === 'passed' || t.status === 'failed') && ((t.tags ?? []).includes(bare) || inTitle.test(t.fullName ?? '')))
+    .length;
+}
+
+/**
  * The first problem of the counts of a TypeScript combo, or undefined. Without `expect` (or with a smoke maximum
  * above 0) the smoke run must execute at least one test, as for Java; `smokeTestsMax: 0` allows an empty run (a
  * project without examples). `full` is the count of the full run (`npm test`).

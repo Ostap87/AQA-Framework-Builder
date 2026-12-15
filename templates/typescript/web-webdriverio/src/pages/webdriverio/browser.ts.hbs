@@ -1,0 +1,25 @@
+{{#if project.includeExamples}}
+import { remote } from 'webdriverio';
+import type { Browser } from 'webdriverio';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** The WebdriverIO capabilities of the browser in BROWSER, headless. */
+export function capabilities(): WebdriverIO.Capabilities {
+  switch (env.browser) {
+    case 'edge':
+      return { browserName: 'MicrosoftEdge', 'ms:edgeOptions': { args: ['--headless=new'] } };
+    case 'firefox':
+      return { browserName: 'firefox', 'moz:firefoxOptions': { args: ['-headless'] } };
+    default:
+      return { browserName: 'chrome', 'goog:chromeOptions': { args: ['--headless=new'] } };
+  }
+}
+
+/**
+ * Starts a browser session in WebdriverIO's standalone mode: WebdriverIO finds the installed browser and downloads the
+ * matching driver on first use. End it with `browser.deleteSession()`.
+ */
+export async function startBrowser(): Promise<Browser> {
+  return remote({ logLevel: 'warn', baseUrl: env.baseUrl, capabilities: capabilities() });
+}
+{{/if}}

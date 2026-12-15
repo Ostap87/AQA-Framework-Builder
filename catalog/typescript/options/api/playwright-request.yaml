@@ -23,6 +23,13 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The request fixture of Playwright Test makes the API calls; choose Playwright Test in the Test runner step, or fetch, axios, supertest or PactumJS for Vitest and Jest.
+      uk: API-запити виконує фікстура request із Playwright Test; оберіть Playwright Test на кроці Test runner або fetch, axios, supertest чи PactumJS для Vitest і Jest.
+    fixStep: runner
 default: true
 depth: full
 module: api

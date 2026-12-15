@@ -1,0 +1,25 @@
+{{#if project.includeExamples}}
+import type { Browser } from 'webdriverio';
+
+/** The login page of the demo app (WebdriverIO). */
+export class LoginPage {
+  constructor(private readonly browser: Browser) {}
+
+  async open(): Promise<void> {
+    await this.browser.url('/login.html');
+  }
+
+  async logIn(username: string, password: string): Promise<void> {
+    await this.browser.$('#username').setValue(username);
+    await this.browser.$('#password').setValue(password);
+    await this.browser.$('button=Log in').click();
+  }
+
+  /** The result of the last login attempt (welcome text or error), once the page shows one. */
+  async message(): Promise<string> {
+    const status = this.browser.$('[role="status"]');
+    await this.browser.waitUntil(async () => (await status.getText()) !== '', { timeout: 5_000 });
+    return status.getText();
+  }
+}
+{{/if}}

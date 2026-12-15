@@ -58,8 +58,10 @@ tests:
   stage: test
   script:
     - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=full; fi
+{{#if has.playwrightTest}}
     # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
     - if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
   artifacts:
     when: always
@@ -68,7 +70,9 @@ tests:
       junit:
         - test-results/junit.xml
     paths:
+{{#if has.playwrightTest}}
       - playwright-report/
+{{/if}}
       - test-results/
 {{#if has.allurePlaywright}}
       - allure-results/

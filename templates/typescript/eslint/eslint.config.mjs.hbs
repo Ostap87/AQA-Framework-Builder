@@ -1,7 +1,13 @@
+{{#if has.playwrightTest}}
 // ESLint flat configuration: the recommended rules of ESLint and typescript-eslint for every file, plus the
 // recommended Playwright rules for the specs. `{{@root.pm.run}} lint` checks the project.
 import js from '@eslint/js';
 import playwright from 'eslint-plugin-playwright';
+{{else}}
+// ESLint flat configuration: the recommended rules of ESLint and typescript-eslint for every file.
+// `{{@root.pm.run}} lint` checks the project.
+import js from '@eslint/js';
+{{/if}}
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
@@ -25,6 +31,7 @@ export default defineConfig(
     files: ['demo-sut/**/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },
+{{#if has.playwrightTest}}
   {
 {{fitList "    files: [" layout.testGlobs "],"}}
     extends: [playwright.configs['flat/recommended']],
@@ -33,4 +40,5 @@ export default defineConfig(
     rules: { 'playwright/no-skipped-test': ['warn', { allowConditional: true }] },
 {{/if}}
   },
+{{/if}}
 );

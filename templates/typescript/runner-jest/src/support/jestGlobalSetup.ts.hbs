@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+import { startDemoSut } from './demoSut.ts';
+
+/** The function that stops the demo app, for jestGlobalTeardown.ts (both run in Jest's main process). */
+export const STOP_DEMO_SUT = Symbol.for('{{project.artifactId}}.stopDemoSut');
+
+/** Jest's global setup: starts the demo app once before every test file. */
+export default async function globalSetup(): Promise<void> {
+  (globalThis as Record<symbol, unknown>)[STOP_DEMO_SUT] = await startDemoSut();
+}
+{{/if}}

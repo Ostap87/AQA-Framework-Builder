@@ -25,14 +25,18 @@ definitions:
           - node
         script:
           - {{@root.pm.installCi}}
+{{#if has.playwrightTest}}
           # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
           - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
           - if [ "${SUITE:-smoke}" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         # Bitbucket shows the JUnit results of test-results/junit.xml (it reads test-results/**/*.xml by itself).
         artifacts:
+{{#if has.playwrightTest}}
           - playwright-report/**
+{{/if}}
           - test-results/**
 {{#if has.allurePlaywright}}
           - allure-results/**
@@ -68,6 +72,8 @@ pipelines:
           name: Nightly full run
           script:
             - {{@root.pm.installCi}}
+{{#if has.playwrightTest}}
             - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
             - export ENV={{defaultEnv}}
             - {{@root.pm.test}}

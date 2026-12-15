@@ -12,7 +12,7 @@ The builder generates frameworks in two programming languages. Each language has
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
-| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test | single, multi-module (workspaces) |
+| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -26,6 +26,19 @@ npm run fb -- generate --language typescript --selection my-selection.json --out
 ```
 
 A selection without `language` is Java everywhere (old exports, share links and saved progress keep working).
+
+**TypeScript test runners and web engines (plan 7g).** Playwright Test stays the default runner. Vitest 5 and
+Jest 30 run the same API, database, protocol and Testcontainers examples: a generated `src/fixtures.ts` gives them the
+part of Playwright Test's API the examples use (`test` with `{ tag }`, `describe`, `beforeAll`/`afterAll`, `skip`,
+`expect`), the demo system starts in the runner's global setup, and the scripts keep their meaning (`test:smoke`,
+`test`, `test:docker`, passing with no tests when generated without examples). Vitest filters by native tags; Jest has
+none, so the tag goes into the test title and the scripts filter with `-t`. Jest runs as native ES modules with
+Node's type stripping (no ts-jest or Babel). With Vitest or Jest the options that need Playwright Test (Playwright
+browser tests, its request and WebSocket fixtures, the Allure and Monocart Playwright reporters, the browser projects
+and the tutorial) are unavailable, and the wizard says why. Web engines that run in any runner: WebdriverIO and
+Selenium WebDriver (`BROWSER` picks `chrome`, `edge` or `firefox`; the engine downloads its driver) and Stagehand,
+Browserbase's AI browser automation (not the Java option `stagehand`): its example pages use plain locators, and only
+`npm run test:ai` runs the `@ai` tests, which call an LLM with `STAGEHAND_API_KEY`.
 
 **What a TypeScript project contains.** `package.json` with exact versions (no lockfile in the download: the
 generated `init-git` script writes the chosen package manager's lockfile before the first commit), `tsconfig.json`, `playwright.config.ts`, page objects in
@@ -438,10 +451,13 @@ option: `node` on `PATH` when it matches, else the directory in `HARNESS_NODE_<m
 `HARNESS_NODE_26`), else the version `fnm` has installed (`fnm install 22`, `fnm install 26`); without it the combo
 SKIPs. The harness generates the project, installs it with its package manager (pnpm and Yarn through a Corepack the
 harness installs once per run), downloads Firefox/WebKit when the combo chose them, runs `typecheck` (and `lint` /
-`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from Playwright's
-JSON report, and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
+`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from the runner's
+JSON report (Playwright, Vitest or Jest, chosen from the project's `test` script; for Vitest and Jest the executed
+tests are the passed and failed ones), and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
 `fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
-`chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows). Each combo gets its own demo port from 4311. For
+`chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows); the WebDriver engines get `BROWSER` (default
+`edge` when `PW_CHANNEL` is `msedge`, else `chrome`), and Stagehand uses `STAGEHAND_BROWSER_PATH` when it is set (a
+Chromium without a policy that blocks extensions). Each combo gets its own demo port from 4311. For
 example, every TypeScript combo on Windows:
 
 ```powershell

@@ -25,6 +25,13 @@ license:
   note:
     en: No package is added; the Markdown file is generated into your project.
     uk: Жоден пакет не додається; Markdown-файл генерується у ваш проєкт.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The tutorial teaches Playwright Test step by step; choose Playwright Test in the Test runner step.
+      uk: Посібник крок за кроком навчає Playwright Test; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 default: false
 depth: full
 module: root

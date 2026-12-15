@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+import { Browser, Builder } from 'selenium-webdriver';
+import type { WebDriver } from 'selenium-webdriver';
+import { Options as ChromeOptions } from 'selenium-webdriver/chrome.js';
+import { Options as EdgeOptions } from 'selenium-webdriver/edge.js';
+import { Options as FirefoxOptions } from 'selenium-webdriver/firefox.js';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/**
+ * Starts a headless session of the browser in BROWSER: Selenium Manager finds the installed browser and downloads the
+ * matching driver on first use. End it with `driver.quit()`.
+ */
+export async function startDriver(): Promise<WebDriver> {
+  const builder = new Builder();
+  switch (env.browser) {
+    case 'edge': {
+      const options = new EdgeOptions();
+      options.addArguments('--headless=new');
+      builder.forBrowser(Browser.EDGE).setEdgeOptions(options);
+      break;
+    }
+    case 'firefox': {
+      const options = new FirefoxOptions();
+      options.addArguments('-headless');
+      builder.forBrowser(Browser.FIREFOX).setFirefoxOptions(options);
+      break;
+    }
+    default: {
+      const options = new ChromeOptions();
+      options.addArguments('--headless=new');
+      builder.forBrowser(Browser.CHROME).setChromeOptions(options);
+    }
+  }
+  return builder.build();
+}
+
+/** The absolute URL of `path` in the application under test. */
+export function urlOf(path: string): string {
+  return new URL(path, `${env.baseUrl}/`).toString();
+}
+{{/if}}

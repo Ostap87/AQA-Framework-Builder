@@ -1,0 +1,6 @@
+{{#if project.includeExamples}}
+import { startDemoSut } from './demoSut.ts';
+
+/** Vitest's global setup: starts the demo app once before every test file; the returned function stops it. */
+export default startDemoSut;
+{{/if}}
