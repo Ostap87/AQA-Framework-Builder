@@ -49,6 +49,11 @@
   },
   "preset": "automotive",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

@@ -49,6 +49,11 @@
   },
   "preset": "ecommerce",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

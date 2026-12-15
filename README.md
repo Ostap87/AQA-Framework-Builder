@@ -72,7 +72,9 @@ What the app offers:
   generated README (standards, tools that are not options, caveats). It only adds: it never overrides an option you
   chose, never pre-selects a paid or restrictive-license tool and never makes the selection invalid. Switching the
   domain withdraws what the previous one added and you have not touched; a starter keeps the domain. The CLI applies a
-  preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain.
+  preset with `--preset <id>`; the `preset` key of a selection file alone only labels the domain. TypeScript has the
+  same fourteen domains (plan 7i1b), recommending its own options (for example FHIR through fhir-kit-client, Faker,
+  Kafka, gRPC, SOAP) with notes rewritten for Node.js.
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the

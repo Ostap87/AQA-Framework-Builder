@@ -47,6 +47,11 @@
   },
   "preset": "sport-betting",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

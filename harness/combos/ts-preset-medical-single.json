@@ -49,6 +49,10 @@
   },
   "preset": "medical",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
   }
 }

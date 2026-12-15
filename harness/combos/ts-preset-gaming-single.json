@@ -55,6 +55,11 @@
   },
   "preset": "gaming",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 20,
+    "fullTestsMax": 20,
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

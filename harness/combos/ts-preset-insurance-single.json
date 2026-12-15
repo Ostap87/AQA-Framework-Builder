@@ -54,6 +54,10 @@
   },
   "preset": "insurance",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
   }
 }

@@ -53,6 +53,11 @@
   },
   "preset": "logistics",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 22,
+    "fullTestsMax": 22,
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

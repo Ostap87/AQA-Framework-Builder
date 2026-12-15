@@ -46,6 +46,10 @@
   },
   "preset": "edtech",
   "expect": {
-    "smokeTestsMin": 1
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
   }
 }
