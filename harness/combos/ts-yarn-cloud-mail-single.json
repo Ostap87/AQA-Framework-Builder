@@ -1,0 +1,63 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Cloud Mail Single",
+    "artifactId": "ts-yarn-cloud-mail-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarncloudmailsingle",
+    "version": "0.1.0",
+    "description": "The MinIO client, Google Cloud Storage and Mailpit without Nodemailer on Yarn and Node.js 24, without ESLint or Prettier",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [
+      "yarn"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "minio",
+      "google-cloud-storage",
+      "mailpit"
+    ],
+    "tms": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

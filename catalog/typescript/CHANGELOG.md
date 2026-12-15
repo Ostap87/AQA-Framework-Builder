@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.18 - 2026-12-15
+
+Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec. _(plan 7f1c2)_
+
+- The service tests are tagged @docker and run through test:docker against containers: RustFS as the S3-compatible server (MinIO no longer publishes server images), Azurite, fake-gcs-server and Mailpit. Without Docker they are skipped. The smoke examples need no service. Mailpit is the test mail server (the analog of GreenMail); Nodemailer sends the mail (the analog of Angus Mail).
+
+### Added
+
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`), step `utilities`: 3.1190.0.
+- **Azure Blob Storage** (`azure-storage-blob`), step `utilities`: 12.34.0.
+- **Google Cloud Storage** (`google-cloud-storage`), step `utilities`: 9.1.0.
+- **Mailpit** (`mailpit`), step `utilities`: 1.35.1.
+- **MinIO client** (`minio`), step `utilities`: 8.0.7.
+- **Nodemailer** (`nodemailer`), step `utilities`: 10.6.7.
+
 ## 2026.12.17 - 2026-12-15
 
 A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only. _(plan 7f1c1)_

@@ -4,6 +4,48 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.18
+    date: 2026-12-15
+    source: plan 7f1c2
+    summary:
+      en: "Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO client, Azure Blob Storage, Google Cloud Storage, Nodemailer and Mailpit, each with an example spec."
+      uk: "Хмарні сховища й пошта на кроці «Утиліти»: Amazon S3 (AWS SDK v3), клієнт MinIO, Azure Blob Storage, Google Cloud Storage, Nodemailer і Mailpit, кожна з прикладом специфікації."
+    notes:
+      - en: "The service tests are tagged @docker and run through test:docker against containers: RustFS as the S3-compatible server (MinIO no longer publishes server images), Azurite, fake-gcs-server and Mailpit. Without Docker they are skipped. The smoke examples need no service. Mailpit is the test mail server (the analog of GreenMail); Nodemailer sends the mail (the analog of Angus Mail)."
+        uk: "Тести із сервісами мають тег @docker і запускаються через test:docker проти контейнерів: RustFS як S3-сумісний сервер (MinIO більше не публікує образів сервера), Azurite, fake-gcs-server і Mailpit. Без Docker вони пропускаються. Smoke-прикладам не потрібен жоден сервіс. Mailpit — тестовий поштовий сервер (аналог GreenMail); Nodemailer надсилає листи (аналог Angus Mail)."
+    changes:
+      options:
+        added:
+          - id: aws-sdk-s3
+            name: AWS SDK for JavaScript v3 (Amazon S3)
+            step: utilities
+            status: active
+            versions: [ 3.1190.0 ]
+          - id: azure-storage-blob
+            name: Azure Blob Storage
+            step: utilities
+            status: active
+            versions: [ 12.34.0 ]
+          - id: google-cloud-storage
+            name: Google Cloud Storage
+            step: utilities
+            status: active
+            versions: [ 9.1.0 ]
+          - id: mailpit
+            name: Mailpit
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 8.0.7 ]
+          - id: nodemailer
+            name: Nodemailer
+            step: utilities
+            status: active
+            versions: [ 10.6.7 ]
   - catalogVersion: 2026.12.17
     date: 2026-12-15
     source: plan 7f1c1

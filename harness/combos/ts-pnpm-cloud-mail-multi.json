@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Cloud Mail Multi",
+    "artifactId": "ts-pnpm-cloud-mail-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmcloudmailmulti",
+    "version": "0.1.0",
+    "description": "Every cloud storage and mail utility as pnpm workspaces on Node.js 24; the @docker tests start the services with Testcontainers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [
+      "pnpm"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "aws-sdk-s3",
+      "minio",
+      "azure-storage-blob",
+      "google-cloud-storage",
+      "nodemailer",
+      "mailpit"
+    ],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}
