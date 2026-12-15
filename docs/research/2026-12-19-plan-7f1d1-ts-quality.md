@@ -46,7 +46,10 @@ and `secrets` (Gitleaks), as for Java.
   - `sonar-project.properties` sets `sonar.sources` and `sonar.tests` to `.`, marks the spec files as tests
     (`sonar.test.inclusions` from the layout's test globs, so `multi` is covered) and excludes them, the reports,
     `node_modules` and generated code from the sources. No coverage: it means nothing in a test framework.
-  - The job runs on pull requests and manual runs, not on schedules, and only when `SONAR_TOKEN` exists.
+  - The job never runs on schedules (nightly) and runs only when `SONAR_TOKEN` exists. GitHub Actions, Azure Pipelines
+    and GitLab run it on pull (merge) requests and manual runs, Bitbucket on pull requests only, CircleCI on every push,
+    Jenkins on every non-timer build and TeamCity on every commit — each the same as its test trigger (README lists the
+    chosen CIs).
 - **CI specifics.**
   - Azure Pipelines maps `$(VAR)` into `env` and unsets values that are still the literal `$(VAR)`.
   - Jenkins: a `Sonar` stage after the tests (not on timer builds, only with `SONAR_CREDENTIALS_ID`, through

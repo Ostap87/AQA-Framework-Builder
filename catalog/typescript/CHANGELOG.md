@@ -16,7 +16,7 @@ edit this file by hand.
 
 Dependency updates, secret scanning and Sonar in the Code quality step: Dependabot or Renovate, Gitleaks (a pre-commit hook and a CI job) and SonarQube Server / SonarQube Cloud (the SonarScanner for npm and a CI job). _(plan 7f1d1)_
 
-- The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems on pull requests and manual runs, never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host.
+- The step now groups its options: checks (ESLint, Prettier), dependency updates, the analysis platform and secret scanning. The Sonar and secret-scan jobs run in each of the seven CI systems with the CI's test trigger (GitHub Actions, Azure Pipelines and GitLab: pull requests and manual runs; Bitbucket: pull requests; CircleCI: every push; Jenkins and TeamCity: every build or commit), never on the nightly run; the Sonar job skips the analysis until the SONAR_TOKEN secret exists. Dependabot needs the GitHub host.
 
 ### Added
 

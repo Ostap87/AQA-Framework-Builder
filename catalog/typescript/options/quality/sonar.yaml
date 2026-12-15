@@ -5,11 +5,11 @@ name: SonarQube Server / SonarQube Cloud
 summary:
   en: >-
     Adds the SonarScanner for npm (@sonar/scan 5.1.0), a sonar-project.properties and a Sonar job to every chosen CI.
-    The job analyses main and test code on pull requests and manual runs once the SONAR_TOKEN secret exists; without it
-    the job is skipped.
+    The job analyses main and test code (never on the nightly run) once the SONAR_TOKEN secret exists; without it the
+    job is skipped.
   uk: >-
     Додає SonarScanner for npm (@sonar/scan 5.1.0), sonar-project.properties і завдання Sonar до кожного обраного CI.
-    Завдання аналізує основний і тестовий код на pull request і ручних запусках, щойно з'явиться секрет SONAR_TOKEN; без
+    Завдання аналізує основний і тестовий код (ніколи на нічному запуску), щойно з'явиться секрет SONAR_TOKEN; без
     нього завдання пропускається.
 details:
   en: >-

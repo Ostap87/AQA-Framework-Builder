@@ -1073,8 +1073,30 @@ The project key and name default to the `name` of `package.json` (`{{@root.pm.ex
 SonarQube Cloud usually expects `<organization>_<repository>`). Coverage is not measured: the tests check an application,
 not this code. {{#if has.ci}}The `sonar` job of the CI configuration{{#if has.jenkins}} (Jenkins: the `Sonar` stage after the tests, when
 `SONAR_CREDENTIALS_ID` names a "Secret text" credential){{/if}}{{#if has.teamcity}} (TeamCity: the `Sonar` build and the `env.SONAR_TOKEN`
-password parameter of the project){{/if}} runs the same on pull requests and manual runs once the `SONAR_TOKEN` secret is set (with
-`SONAR_HOST_URL`, `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it.
+password parameter of the project){{/if}} runs once the `SONAR_TOKEN` secret is set (with `SONAR_HOST_URL`, `SONAR_ORGANIZATION` and
+`SONAR_PROJECT_KEY` as optional variables), and skips the analysis without it. It never runs on the nightly run; otherwise:
+{{#if has.githubActions}}
+- GitHub Actions: on pull requests and manual runs;
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: on pull requests and "Run pipeline";
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: on merge requests and "Run pipeline";
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: on pull requests only (not in the custom pipelines);
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: on every push and "Trigger Pipeline";
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: on every build except the timer-triggered nightly one;
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: on every commit and "Run...".
+{{/if}}
+
 {{/if}}Branch and pull request analysis needs SonarQube Cloud or a commercial edition of SonarQube Server; the free Community
 Build analyses one branch.
 {{/if}}
@@ -1111,11 +1133,33 @@ files or in the secret store of the CI system; `.env.example` lists the variable
 other file.
 {{#if has.ci}}
 
-The CI configuration runs the same scan over the whole git history on pull requests and manual runs (not on the nightly
-run): the `secrets` job{{#if has.jenkins}} (Jenkins: the `Secret scan` stage, before the tests){{/if}}{{#if has.bitbucketPipelines}} (Bitbucket: the `Secret scan` step){{/if}}{{#if has.teamcity}} (TeamCity: the `Secret scan` build, on every commit){{/if}}. It downloads the
-gitleaks 8.30.1 release binary and checks its SHA-256 checksum; update the version, the URL and the checksum together. A
-large history can be limited with `--log-opts` (for example `--log-opts="origin/main..HEAD"`) or a baseline report
-(`--baseline-path`).
+The CI configuration runs the same scan over the whole git history, never on the nightly run: the `secrets`
+job{{#if has.jenkins}} (Jenkins: the `Secret scan` stage, before the tests){{/if}}{{#if has.bitbucketPipelines}} (Bitbucket: the `Secret scan` step){{/if}}{{#if has.teamcity}} (TeamCity: the `Secret scan` build){{/if}}. It runs:
+{{#if has.githubActions}}
+- GitHub Actions: on pull requests and manual runs;
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: on pull requests and "Run pipeline";
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: on merge requests and "Run pipeline";
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: on pull requests only (not in the custom pipelines);
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: on every push and "Trigger Pipeline";
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: on every build except the timer-triggered nightly one;
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: on every commit and "Run...".
+{{/if}}
+
+The job downloads the gitleaks 8.30.1 release binary and checks its SHA-256 checksum; update the version, the URL and the
+checksum together. A large history can be limited with `--log-opts` (for example `--log-opts="origin/main..HEAD"`) or a
+baseline report (`--baseline-path`).
 {{/if}}
 
 The [pre-commit](https://pre-commit.com/) framework can run the same check instead of `.githooks` (it does not install

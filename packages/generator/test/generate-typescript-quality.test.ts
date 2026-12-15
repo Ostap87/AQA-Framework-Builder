@@ -341,4 +341,13 @@ describe('README for the quality options (plan 7f1d1)', () => {
     expect(plain).not.toMatch(/Secret scanning|Dependency updates|SONAR_TOKEN|Renovate|Dependabot/);
     expect(text(ciTree('gitlab-ci', ['renovate']), 'README.md')).toContain('renovate.json');
   });
+
+  it('lists when the Sonar and secret-scan jobs run, for each chosen CI only', () => {
+    const triggers = (readme: string) => readme.split('\n').filter((line) => /^- [A-Za-z/ ]+: on /.test(line));
+    const bitbucket = text(ciTree('bitbucket-pipelines', ['sonar', 'gitleaks']), 'README.md');
+    expect(triggers(bitbucket)).toEqual(Array(2).fill('- Bitbucket Pipelines: on pull requests only (not in the custom pipelines);'));
+    const two = text(gen({ vcs: ['github'], ci: ['circleci', 'jenkins'], quality: ['sonar'] }), 'README.md');
+    expect(triggers(two)).toEqual(['- CircleCI: on every push and "Trigger Pipeline";', '- Jenkins: on every build except the timer-triggered nightly one;']);
+    expect(two).not.toMatch(/runs the same on pull requests/);
+  });
 });
