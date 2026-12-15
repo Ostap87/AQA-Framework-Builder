@@ -1041,7 +1041,7 @@ decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 
 {{/if}}
-{{#if (or has.eslint has.prettier has.sonar)}}
+{{#if (or has.eslint has.prettier has.biome has.sonar)}}
 ## Code quality
 
 {{#if has.eslint}}
@@ -1058,8 +1058,15 @@ decision, add a record with the next number and mark the old one `superseded`.
 - **Prettier** (`.prettierrc.json`, `.prettierignore`): `{{@root.pm.run}} format` formats the code, `{{@root.pm.run}} format:check` fails
   when a file is not formatted (the CI runs it). Markdown files are not formatted, so their wrapping stays as written.
 {{/if}}
+{{#if has.biome}}
+- **Biome** (`biome.json`): one tool for the lint and the formatting. `{{@root.pm.run}} lint` runs the recommended rules,
+  `{{@root.pm.run}} format` formats the code in the style of Prettier (single quotes, trailing commas, 120 columns),
+  `{{@root.pm.run}} format:check` fails when a file is not formatted (the CI runs both checks), and
+  `{{@root.pm.exec}} biome check --write .` fixes what it can. Markdown files, the lock file and the generated code are left
+  as written.
+{{/if}}
 {{#if has.sonar}}
-{{#if (or has.eslint has.prettier)}}
+{{#if (or has.eslint has.prettier has.biome)}}
 
 {{/if}}
 ### Sonar

@@ -320,7 +320,8 @@ test('the demo user is active', { tag: '@smoke' }, async () => {
 ```
 
 The summary now counts your tests as well, and the type check covers your new files.{{#if has.eslint}} `{{@root.pm.run}} lint` checks them
-with the project's ESLint rules.{{/if}}{{#if has.prettier}} `{{@root.pm.run}} format` formats them the way the rest of the code is formatted.{{/if}}
+with the project's ESLint rules.{{/if}}{{#if has.prettier}} `{{@root.pm.run}} format` formats them the way the rest of the code is formatted.{{/if}}{{#if has.biome}} `{{@root.pm.run}} lint` checks them
+with the Biome rules, and `{{@root.pm.run}} format` formats them the way the rest of the code is formatted.{{/if}}
 {{else}}
 
 This project was generated without example tests and without the demo application, so there are no exercises:

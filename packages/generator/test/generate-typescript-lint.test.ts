@@ -62,3 +62,52 @@ describe('strict type-checked ESLint rules (plan 7f1d2)', () => {
     expect(text(plain, 'README.md')).not.toContain('strict type-checked');
   });
 });
+
+describe('Biome (plan 7f1d2)', () => {
+  it('replaces ESLint and Prettier: it conflicts with both and gives the same lint and format scripts', () => {
+    expect(state({ quality: ['eslint'] }, 'biome')).toBe('disabled');
+    expect(state({ quality: ['prettier'] }, 'biome')).toBe('disabled');
+    expect(state({ quality: ['biome'] }, 'eslint')).toBe('disabled');
+    const manifest = JSON.parse(text(gen({ quality: ['biome'] }), 'package.json')) as Record<string, Record<string, string>>;
+    expect(manifest['devDependencies']).toMatchObject({ '@biomejs/biome': '2.6.11' });
+    expect(manifest['scripts']).toMatchObject({
+      lint: 'biome lint .',
+      format: 'biome format --write .',
+      'format:check': 'biome format .',
+    });
+  });
+
+  it('biome.json formats like the Prettier option and skips the lock file, the reports and the generated files', () => {
+    const tree = gen({ quality: ['biome'], buildtool: ['pnpm'], api: ['playwright-request', 'openapi'] });
+    expect(tree.has('.prettierrc.json') || tree.has('eslint.config.mjs')).toBe(false);
+    expect(text(tree, 'biome.json').endsWith('}\n')).toBe(true);
+    const config = JSON.parse(text(tree, 'biome.json')) as Record<string, any>;
+    expect(config['$schema']).toBe('https://biomejs.dev/schemas/2.6.11/schema.json');
+    expect(config['formatter']).toEqual({ indentStyle: 'space', indentWidth: 2, lineWidth: 120, lineEnding: 'lf' });
+    expect(config['javascript']['formatter']).toMatchObject({ quoteStyle: 'single', trailingCommas: 'all' });
+    expect(config['linter']).toEqual({ enabled: true, rules: { complexity: { useLiteralKeys: 'off' } } });
+    const includes = config['files']['includes'] as string[];
+    expect(includes[0]).toBe('**');
+    expect(includes).toEqual(
+      expect.arrayContaining(['!**/pnpm-lock.yaml', '!**/playwright-report', '!**/framework-builder.json', '!**/*.md']),
+    );
+    expect(includes).toContain('!**/src/api/openapi/schema.d.ts');
+    expect(includes.filter((glob) => glob.endsWith('/'))).toEqual([]);
+
+    const multi = gen({ quality: ['biome'], db: ['postgresql', 'drizzle'] }, 'multi');
+    const multiIncludes = (JSON.parse(text(multi, 'biome.json')) as Record<string, any>)['files']['includes'] as string[];
+    expect(multiIncludes).toContain('!**/package-lock.json');
+    expect(multiIncludes.find((glob) => glob.includes('drizzle/migrations'))).toMatch(/^!\*\*\/framework\/[^/]+\/src\/db\/drizzle\/migrations$/);
+  });
+
+  it('the CI, the pull request checklist and AGENTS.md run its lint and format check; the fixture gets a biome-ignore', () => {
+    const tree = gen({ quality: ['biome'], vcs: ['github'], ci: ['github-actions'], logging: ['pino'], patterns: ['agents-md'] });
+    for (const file of ['.github/workflows/tests.yml', '.github/pull_request_template.md', 'AGENTS.md']) {
+      expect(text(tree, file), file).toContain('npm run lint');
+      expect(text(tree, file), file).toContain('npm run format:check');
+    }
+    expect(text(tree, 'src/fixtures.ts')).toContain('// biome-ignore lint/correctness/noEmptyPattern:');
+    expect(text(tree, 'src/fixtures.ts')).not.toContain('eslint-disable');
+    expect(text(tree, 'README.md')).toContain('- **Biome** (`biome.json`)');
+  });
+});
