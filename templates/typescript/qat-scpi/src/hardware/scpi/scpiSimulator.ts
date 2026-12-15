@@ -49,8 +49,7 @@ export class ScpiSimulator {
     let buffer = '';
     socket.on('data', (chunk: string) => {
       buffer += chunk;
-      let end: number;
-      while ((end = buffer.indexOf('\n')) >= 0) {
+      for (let end = buffer.indexOf('\n'); end >= 0; end = buffer.indexOf('\n')) {
         const answer = this.handle(buffer.slice(0, end).trim());
         buffer = buffer.slice(end + 1);
         if (answer !== undefined) socket.write(`${answer}\n`);

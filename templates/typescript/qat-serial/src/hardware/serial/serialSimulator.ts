@@ -29,8 +29,7 @@ export class SerialSimulator {
     binding.write = async (buffer: Buffer) => {
       await write(buffer);
       pending += buffer.toString('utf8');
-      let end: number;
-      while ((end = pending.indexOf('\n')) >= 0) {
+      for (let end = pending.indexOf('\n'); end >= 0; end = pending.indexOf('\n')) {
         const command = pending.slice(0, end).replace(/\r$/, '');
         pending = pending.slice(end + 1);
         this.written.push(command);

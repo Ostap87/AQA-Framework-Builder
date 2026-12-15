@@ -44,6 +44,9 @@ export const test = base.extend<{ apiRequest: APIRequestContext }>({
     // Playwright needs the object pattern even when the fixture uses no other fixture.
     // eslint-disable-next-line no-empty-pattern
 {{/if}}
+{{#if has.biome}}
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright needs the object pattern even when the fixture uses no other fixture.
+{{/if}}
     async ({}, use, testInfo) => {
       const log = logger.child({ test: testInfo.titlePath.slice(1).join(' > ') });
       log.info('test started');

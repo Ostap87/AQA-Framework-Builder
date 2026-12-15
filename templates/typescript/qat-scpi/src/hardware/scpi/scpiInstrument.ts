@@ -39,8 +39,7 @@ export class ScpiInstrument implements Device {
     socket.on('error', () => socket.destroy());
     socket.on('data', (chunk: string) => {
       this.buffer += chunk;
-      let end: number;
-      while ((end = this.buffer.indexOf('\n')) >= 0) {
+      for (let end = this.buffer.indexOf('\n'); end >= 0; end = this.buffer.indexOf('\n')) {
         this.lines.push(this.buffer.slice(0, end).replace(/\r$/, ''));
         this.buffer = this.buffer.slice(end + 1);
       }
