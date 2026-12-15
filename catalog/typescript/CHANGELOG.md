@@ -16,7 +16,7 @@ edit this file by hand.
 
 A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only. _(plan 7f1c1)_
 
-- The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts only the test process, not the browser nor the request fixture.
+- The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts every call of the test process, the request fixture included, but not the browser.
 
 ### Added
 

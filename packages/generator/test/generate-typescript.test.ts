@@ -1492,6 +1492,16 @@ describe('utilities (plan 7f1c1)', () => {
     expect(text(tree(['jose']), 'README.md')).not.toContain('### lodash');
     expect(text(tree([]), 'README.md')).not.toContain('## Utilities');
   });
+
+  it('"Added by the chosen options" lists utilities only when they add files (a helper or an example spec)', () => {
+    const heading = 'Added by the chosen options';
+    const readme = (ids: string[], includeExamples: boolean): string => text(tree(ids, { includeExamples }), 'README.md');
+    expect(readme([], false)).not.toContain(heading);
+    expect(readme(['lodash', 'msw'], false)).not.toContain(heading);
+    expect(readme(['lodash'], true)).toContain(heading);
+    expect(readme(['ssh2'], false)).toContain(heading);
+    expect(readme(['pdfjs-dist'], false)).toContain(heading);
+  });
 });
 
 describe('databases (plan 7d)', () => {

@@ -14,8 +14,8 @@ async function exchangeRate(from: string, to: string): Promise<number> {
   return ((await response.json()) as { rate: number }).rate;
 }
 
-// MSW intercepts requests of the test process (fetch, http); the browser of a page test and Playwright's request
-// fixture are not intercepted (use page.route there).
+// While listening, MSW intercepts every HTTP call of the test process, Playwright's request fixture included, so keep
+// tests of a real API out of this describe. The browser of a page test is not intercepted (use page.route there).
 const server = setupServer(
   http.get('https://rates.example.test/v1/rates/:from/:to', ({ params }) =>
     HttpResponse.json({ rate: params['from'] === 'EUR' ? 1.08 : 1 }),

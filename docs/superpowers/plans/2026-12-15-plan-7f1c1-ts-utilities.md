@@ -69,6 +69,6 @@ byte-identical, and existing TypeScript selections change only by the catalog st
 - [x] Catalog test (step order) and generator tests (`utilities (plan 7f1c1)`).
 - [x] Combos `ts-utilities-single`, `ts-pnpm-utilities-multi` and `ts-yarn-utilities-single`.
 - [x] Generated projects: install, typecheck, lint, `format:check`, `test`, `test:smoke`.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
 - [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
-- [ ] Expert subagent review; findings fixed.
+- [x] Expert subagent review; findings fixed.

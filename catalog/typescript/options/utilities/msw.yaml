@@ -13,15 +13,17 @@ details:
   en: >-
     Why chosen: the usual API mocking library of JavaScript (MIT, types included), the counterpart of WireMock-style
     stubs and Mockito for Java clients; handlers describe the network (http.get from msw/http) and setupServer from
-    msw/node intercepts the requests. MSW intercepts only the test process: a page in the browser and Playwright's
-    request fixture are not intercepted (use page.route for the browser). What is generated: with the examples,
+    msw/node intercepts the requests. While it listens, MSW intercepts every call of the test process, Playwright's
+    request fixture included (keep real API tests out of that describe); a page in the browser is not intercepted (use
+    page.route there). What is generated: with the examples,
     tests/utilities/msw.spec.ts (listen with onUnhandledFrame 'error', a per-test override, resetHandlers). When not:
     the system under test runs as its own process (mock its dependencies with a stub server or WireMock in Docker).
   uk: >-
     Чому обирають: звична бібліотека моків API у JavaScript (MIT, типи вбудовані), аналог заглушок у стилі WireMock і
     Mockito для Java-клієнтів; обробники описують мережу (http.get з msw/http), а setupServer з msw/node перехоплює
-    запити. MSW перехоплює лише процес тестів: сторінку в браузері та фікстуру request з Playwright не перехоплено (для
-    браузера використовуйте page.route). Що генерується: із прикладами — tests/utilities/msw.spec.ts (listen з
+    запити. Поки сервер слухає, MSW перехоплює всі виклики процесу тестів, зокрема фікстуру request з Playwright
+    (тримайте тести справжнього API поза цим describe); сторінку в браузері не перехоплено (там — page.route). Що
+    генерується: із прикладами — tests/utilities/msw.spec.ts (listen з
     onUnhandledFrame 'error', перевизначення для одного тесту, resetHandlers). Коли не підходить: система, що
     тестується, працює окремим процесом (мокайте її залежності сервером-заглушкою чи WireMock у Docker).
 status: active

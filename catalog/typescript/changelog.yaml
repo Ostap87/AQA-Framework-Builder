@@ -11,8 +11,8 @@ entries:
       en: "A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only."
       uk: "Крок «Утиліти»: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker і Sinon, кожна з прикладом специфікації, та вбудовані помічники (expect.poll і toPass, retries, node:crypto, node:fs/promises) у переліку лише для читання."
     notes:
-      - en: "The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts only the test process, not the browser nor the request fixture."
-        uk: "Прикладам не потрібен жоден сервіс: PDF будується в коді, а SSH працює із сервером у процесі тестів. Скрипти встановлення ssh2 і cpu-features ніколи не запускаються. pdf.js потребує Node.js 22.13 або новішого, а MSW — 22.12 або новішого; MSW перехоплює лише процес тестів, а не браузер чи фікстуру request."
+      - en: "The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts every call of the test process, the request fixture included, but not the browser."
+        uk: "Прикладам не потрібен жоден сервіс: PDF будується в коді, а SSH працює із сервером у процесі тестів. Скрипти встановлення ssh2 і cpu-features ніколи не запускаються. pdf.js потребує Node.js 22.13 або новішого, а MSW — 22.12 або новішого; MSW перехоплює всі виклики процесу тестів, зокрема фікстуру request, але не браузер."
     changes:
       steps:
         added: [ utilities ]

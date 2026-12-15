@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.utilities has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -866,8 +866,9 @@ const server = setupServer(http.get('https://rates.example.test/v1/rates/:from/:
 server.listen({ onUnhandledFrame: 'error' });
 ```
 
-It does not intercept the browser nor Playwright's `request` fixture: mock browser calls with `page.route`. MSW 3 needs
-Node.js 22.12 or later.
+While the server listens, it intercepts every HTTP call of the test process, Playwright's `request` fixture included:
+keep tests that call a real API through `request` out of that `describe` (or listen with `onUnhandledFrame: 'bypass'`).
+It does not intercept the browser: mock browser calls with `page.route`. MSW 3 needs Node.js 22.12 or later.
 {{/if}}
 {{#if has.sinon}}
 

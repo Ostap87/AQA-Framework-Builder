@@ -5,8 +5,7 @@ Edge as the browser). Steps:
 
 - A prototype project with the eight libraries and one spec each ran 15 tests (8 smoke), the full project 22 tests,
   75 with `--repeat-each=5` and 15 on Node.js 22.24.
-- Three generated projects ran `typecheck`, `lint`, `format:check`, `test` and `test:smoke` (see
-  `docs/decisions.md`, R-T168).
+- Three generated projects ran `typecheck`, `lint`, `format:check`, `test` and `test:smoke` (see the "Перевірено" line of plan 7f1c1 in `docs/decisions.md`).
 
 The step is split in two. This stage (7f1c1) brings the libraries that work offline. Cloud storage (S3, Azure Blob,
 Google Cloud Storage, MinIO) and mail (nodemailer with Mailpit) need Docker emulators and come in stage 7f1c2.
@@ -52,8 +51,11 @@ Google Cloud Storage, MinIO) and mail (nodemailer with Mailpit) need Docker emul
 - **MSW 3.**
   - `http` and `HttpResponse` come from `msw/http`, `setupServer` from `msw/node`.
   - `onUnhandledRequest` is renamed to `onUnhandledFrame`.
-  - It intercepts `fetch` and `node:http` of the test process only. A page in the browser and Playwright's `request`
-    fixture (its own HTTP stack) are not intercepted, so the README points to `page.route` for the browser.
+  - It intercepts `fetch` and `node:http` of the test process, and Playwright's `request` fixture too: the fixture
+    runs in the worker on `node:http`, so while the server listens a `request.get` to a stubbed host gets the mock,
+    and with `onUnhandledFrame: 'error'` a call to a real service fails (found in review). The README says to keep
+    real API tests out of that `describe`.
+  - A page in the browser is not intercepted, so the README points to `page.route` for the browser.
   - The engines say `>=22.12.0`.
 - **Day.js plugins** are imported with their `.js` extension (`dayjs/plugin/utc.js`); without it Node.js ESM does not
   resolve them.
