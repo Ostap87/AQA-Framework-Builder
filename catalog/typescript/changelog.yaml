@@ -4,6 +4,18 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.21
+    date: 2026-12-15
+    source: plan 7i1a
+    summary:
+      en: "Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection."
+      uk: "Готові набори для TypeScript: «Web UI + API», «Лише API», «Мінімальний», «API + база даних», «QAT для обладнання» і «API та протоколи» задають усі кроки одразу на першому екрані майстра; кожен із них — комбінація harness, що збирає й тестує саме цей вибір."
+    notes:
+      - en: The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and Selenium are outside the TypeScript catalog). The web starters with non-functional checks and with infrastructure follow when those steps reach the TypeScript catalog.
+        uk: Java-набори «BDD із Cucumber», «Мобільні + API» і «TestNG + Selenium» не мають відповідника в TypeScript (BDD, мобільне тестування й Selenium поза каталогом TypeScript). Веб-набори з нефункціональними перевірками та з інфраструктурою з'являться, коли ці кроки потраплять до каталогу TypeScript.
+    changes:
+      starters:
+        added: [ api-db, api-only, hardware-qat, minimal, protocols, web-api ]
   - catalogVersion: 2026.12.20
     date: 2026-12-15
     source: plan 7f1d2

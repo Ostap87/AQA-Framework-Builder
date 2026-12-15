@@ -76,7 +76,8 @@ What the app offers:
 - **Starters.** The first step offers eleven preset selections (Web UI + API, API only, BDD with Cucumber,
   Minimal, TestNG + Selenium on Java 17, API + database, Mobile + API, Hardware QAT, API and protocols, Web with
   non-functional checks, Web with containers and infrastructure). A starter replaces the choices and keeps the
-  project details; the notice offers your previous selection back. Each starter is a harness combo.
+  project details; the notice offers your previous selection back. Each starter is a harness combo. TypeScript has
+  six of them (plan 7i1a): Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols.
 - **Compare options.** Each step has a "Compare options" table: license, pricing, status, version,
   Maven artifacts, constraints, the date the facts were verified and the documentation link. The Test runner,
   Web UI and Reports steps add sourced criteria (minimum Java, parallel execution, auto-waiting, browsers,

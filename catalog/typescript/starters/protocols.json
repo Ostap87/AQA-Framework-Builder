@@ -1,0 +1,60 @@
+{
+  "id": "protocols",
+  "order": 5,
+  "title": {
+    "en": "API and protocols",
+    "uk": "API та протоколи"
+  },
+  "summary": {
+    "en": "The Playwright request client with GraphQL, SOAP, gRPC, Protocol Buffers, WebSocket (ws) and Kafka on Playwright Test with Allure. Every protocol test talks to a local stub or an in-process server, so CI needs no external service; the Kafka broker test runs with Docker only.",
+    "uk": "Клієнт запитів Playwright із GraphQL, SOAP, gRPC, Protocol Buffers, WebSocket (ws) і Kafka на Playwright Test з Allure. Кожен тест протоколу звертається до локальної заглушки або вбудованого сервера, тож CI не потребує зовнішніх сервісів; тест брокера Kafka запускається лише з Docker."
+  },
+  "harnessCombo": "ts-starter-protocols-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [
+      "graphql-request",
+      "soap",
+      "grpc-js",
+      "protobufjs",
+      "ws",
+      "kafka"
+    ],
+    "db": [],
+    "hardware": [],
+    "assertions": [],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "utilities": [],
+    "tms": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  }
+}

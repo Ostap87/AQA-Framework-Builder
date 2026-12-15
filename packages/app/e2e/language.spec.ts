@@ -7,6 +7,7 @@ import {
   download,
   downloadBytes,
   exportSelection,
+  navButton,
   nextButton,
   openApp,
   STEP_TITLES,
@@ -51,8 +52,15 @@ test('TypeScript: pick the language, step through, choose Allure + ESLint + GitH
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, TS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(TS_STEP_TITLES[0]!);
-  // No starters or domain presets in the TypeScript catalog: those panels are not shown.
-  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+  // Plan 7i1a: the TypeScript starters, not the Java ones.
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText([
+    'Web UI + API',
+    'API only',
+    'Minimal',
+    'API + database',
+    'Hardware QAT',
+    'API and protocols',
+  ]);
 
   const choose: Record<string, RegExp> = {
     Reports: /^Allure Report \(allure-playwright\)/,
@@ -132,6 +140,25 @@ test('TypeScript (plan 7b): pnpm + Chromium and Firefox; the Project step has no
   expect(config).toContain("name: 'firefox'");
   expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('pnpm');
 
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  const starters = page.getByRole('region', { name: 'Start from a preset' });
+  await starters.getByRole('button', { name: 'Use Hardware QAT' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: Hardware QAT');
+  await expect(starters.locator('.starter.is-current')).toContainText('Hardware QAT');
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+
+  await navButton(page, 'Web UI').click();
+  await expect(page.getByRole('checkbox', { name: /Playwright/ })).not.toBeChecked();
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/modbus.spec.ts')).toContain('Modbus TCP procedure');
   const exported = await exportSelection(page);
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });

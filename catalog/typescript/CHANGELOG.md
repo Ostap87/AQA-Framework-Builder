@@ -12,6 +12,21 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.21 - 2026-12-15
+
+Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection. _(plan 7i1a)_
+
+- The Java starters BDD with Cucumber, Mobile + API and TestNG + Selenium have no TypeScript counterpart (BDD, mobile and Selenium are outside the TypeScript catalog). The web starters with non-functional checks and with infrastructure follow when those steps reach the TypeScript catalog.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `hardware-qat`.
+- Starter `minimal`.
+- Starter `protocols`.
+- Starter `web-api`.
+
 ## 2026.12.20 - 2026-12-15
 
 Stricter and faster code checks in the Code quality step: the strict type-checked rules of typescript-eslint, Biome (lint and format in one tool, instead of ESLint and Prettier), Knip (unused files, exports and dependencies) and a Husky + lint-staged pre-commit hook. _(plan 7f1d2)_

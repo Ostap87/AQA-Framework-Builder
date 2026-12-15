@@ -1,0 +1,54 @@
+{
+  "id": "api-db",
+  "order": 3,
+  "title": {
+    "en": "API + database",
+    "uk": "API + база даних"
+  },
+  "summary": {
+    "en": "The Playwright request client with JSON Schema validation (Ajv) and node-postgres against PostgreSQL in Testcontainers, on Playwright Test. The database tests need Docker.",
+    "uk": "Клієнт запитів Playwright із перевіркою JSON Schema (Ajv) і node-postgres до PostgreSQL у Testcontainers, на Playwright Test. Тестам бази даних потрібен Docker."
+  },
+  "harnessCombo": "ts-starter-api-db-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "ajv"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": []
+  }
+}

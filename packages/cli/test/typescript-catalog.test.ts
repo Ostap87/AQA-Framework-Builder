@@ -117,6 +117,21 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
     expect(resolved.runtimeVersion).toBe(24);
   });
 
+  it('has the starters of plan 7i1a in order, each equal to its harness combo and valid', () => {
+    const starters = ts.starters ?? [];
+    expect(starters.map((s) => s.id)).toEqual(['web-api', 'api-only', 'minimal', 'api-db', 'hardware-qat', 'protocols']);
+    for (const starter of starters) {
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${starter.harnessCombo}.json`), 'utf8'));
+      expect(combo.language, starter.id).toBe('typescript');
+      expect({ structure: starter.structure, choices: starter.choices }, starter.id).toEqual({ structure: combo.structure, choices: combo.choices });
+      // Every step is listed, so applying a starter never falls back to the step defaults.
+      expect(Object.keys(starter.choices).sort(), starter.id).toEqual([...TS_STEPS].sort());
+      expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices }), starter.id).toEqual([]);
+      expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).toMatch(/[Ѐ-ӿ]/);
+      expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
+    }
+  });
+
   it('pins one @types/node per Node.js major', () => {
     const typesNode = (id: string) => ts.options.find((o) => o.id === id)!.versions[0]!.packages!.find((p) => p.name === '@types/node')!.version;
     expect(typesNode('node-22')).toMatch(/^22\./);

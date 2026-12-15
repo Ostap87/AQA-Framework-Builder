@@ -122,12 +122,14 @@ describe('language picker (plan 7a)', () => {
     expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
   });
 
-  it('the first TypeScript step shows no domain or starter panel', async () => {
+  it('the first TypeScript step shows the TypeScript starters and no domain panel (plan 7i1a)', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
-    expect(screen.queryByText('Start from a preset')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).not.toBeNull();
     await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
-    expect(screen.queryByText('Start from a preset')).toBeNull();
+    expect(screen.queryByText('Start from a preset')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use Hardware QAT' })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).toBeNull();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: ts.steps[0]!.title.en })).toBeTruthy();
   });

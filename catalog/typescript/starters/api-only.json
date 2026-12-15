@@ -1,0 +1,55 @@
+{
+  "id": "api-only",
+  "order": 1,
+  "title": {
+    "en": "API only",
+    "uk": "Лише API"
+  },
+  "summary": {
+    "en": "The Playwright request client on Playwright Test and Node.js 24 without a browser, with Zod response schemas, Pino, Allure and GitHub Actions.",
+    "uk": "Клієнт запитів Playwright на Playwright Test і Node.js 24 без браузера, зі схемами відповідей Zod, Pino, Allure і GitHub Actions."
+  },
+  "harnessCombo": "ts-starter-api-only-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "zod"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [
+      "pino"
+    ],
+    "reports": [
+      "allure-playwright"
+    ],
+    "utilities": [],
+    "tms": [],
+    "patterns": [
+      "adr"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  }
+}
