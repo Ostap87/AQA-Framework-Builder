@@ -1,0 +1,14 @@
+id: logging
+order: 8
+title:
+  en: Logging
+  uk: Логування
+learn:
+  en: >-
+    Logs record what the framework did step by step. When a test fails on CI, the log is often the only way to see what
+    happened before the failure.
+  uk: >-
+    Логи записують, що фреймворк робив крок за кроком. Коли тест падає в CI, лог часто єдиний спосіб побачити, що
+    відбувалося перед падінням.
+select: single
+required: false

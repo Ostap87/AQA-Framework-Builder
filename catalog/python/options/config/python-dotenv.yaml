@@ -1,0 +1,44 @@
+id: python-dotenv
+step: config
+name: python-dotenv
+summary:
+  en: >-
+    python-dotenv 1.2.4 loads .env.<env> (ENV picks it, default dev) before the tests start, so local settings and
+    secrets need not be exported into the shell. Selected by default.
+  uk: >-
+    python-dotenv 1.2.4 завантажує .env.<env> (його обирає ENV, за замовчуванням dev) перед запуском тестів, тож
+    локальні налаштування й секрети не треба експортувати в оболонку. Обрано за замовчуванням.
+details:
+  en: >-
+    Why chosen: one file per environment keeps the base URL and other settings next to the code, .env.example lists
+    the keys, and a variable already set in the shell or by the CI wins over the file (load_dotenv does not override
+    by default). When not: every value comes from CI variables or a secret store; without python-dotenv the
+    configuration module reads os.environ only. BSD-3-Clause.
+  uk: >-
+    Чому обирають: окремий файл для кожного середовища тримає базову URL-адресу та інші налаштування поруч із кодом,
+    .env.example перелічує ключі, а змінна, уже задана в оболонці чи CI, має перевагу над файлом (load_dotenv типово
+    не перезаписує змінні). Коли не підходить: усі значення приходять зі змінних CI чи сховища секретів; без
+    python-dotenv модуль конфігурації читає лише os.environ. BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+default: true
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 1.2.4
+    artifacts: []
+    packages:
+      - name: python-dotenv
+        version: 1.2.4
+        dev: true
+# No template folder of its own: loading .env.<env> is part of templates/python/core (has.pythonDotenv).
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/python-dotenv/
+  - https://github.com/theskumar/python-dotenv
+docsUrl: https://saurabh-kumar.com/python-dotenv/

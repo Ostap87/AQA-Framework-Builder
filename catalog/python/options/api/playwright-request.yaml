@@ -1,0 +1,50 @@
+id: playwright-request
+step: api
+name: Playwright APIRequestContext
+summary:
+  en: >-
+    API tests through Playwright's APIRequestContext: a small API client for the demo service and a GET test marked
+    smoke. Adds playwright 1.66.0 and pytest-playwright 0.10.0, the same pins as Playwright browser tests, so the
+    project works with or without them.
+  uk: >-
+    API-тести через APIRequestContext із Playwright: невеликий API-клієнт для демо-сервісу і GET-тест з маркером
+    smoke. Додає playwright 1.66.0 і pytest-playwright 0.10.0 тих самих версій, що й браузерні тести Playwright, тож
+    проєкт працює як із ними, так і без них.
+details:
+  en: >-
+    Why chosen: one library serves the browser and the API, so a web test can prepare data through the API with the
+    same base URL, and responses are checked with the same expect() (to_be_ok); an API-only project works without
+    the browser tests option. Apache-2.0. When not: the team prefers a plain HTTP library outside Playwright; pick
+    Requests instead, or next to it.
+  uk: >-
+    Чому обирають: одна бібліотека обслуговує і браузер, і API, тож вебтест може підготувати дані через API з тією
+    самою базовою URL-адресою, а відповіді перевіряє той самий expect() (to_be_ok); проєкт лише з API-тестами працює
+    без опції браузерних тестів. Apache-2.0. Коли не підходить: команда віддає перевагу звичайній HTTP-бібліотеці поза
+    Playwright; оберіть Requests замість нього або поруч.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: true
+depth: full
+module: api
+versions:
+  - label: current
+    version: 1.66.0
+    artifacts: []
+    packages:
+      - name: playwright
+        version: 1.66.0
+        dev: true
+      - name: pytest-playwright
+        version: 0.10.0
+        dev: true
+# No template folder of its own: the API client and tests are part of templates/python/core (has.playwrightRequest).
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/playwright/
+  - https://pypi.org/project/pytest-playwright/
+  - https://playwright.dev/python/docs/api-testing
+docsUrl: https://playwright.dev/python/docs/api-testing
