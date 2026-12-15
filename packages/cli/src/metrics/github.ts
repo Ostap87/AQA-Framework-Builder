@@ -17,7 +17,8 @@ export interface GithubRepository {
   pushedAt: string;
 }
 
-/** `repository()` of a name GitHub does not know (404): a status finding in `fb status`, a failure in `fb metrics`. */
+/** `repository()` of a name GitHub does not know (404): a status finding in `fb status`, a failure in `fb metrics` (for a
+ * repository only a package manifest names, plan 7i2: left out, the package gets `repository: null`). */
 export class GithubNotFoundError extends Error {
   constructor(fullName: string) {
     super(`GitHub repository ${fullName} was not found`);

@@ -3,6 +3,8 @@ import { parseArgs } from 'node:util';
 import { loadOptionFiles } from '../fs-catalog.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpMavenClient } from '../freshness/maven.ts';
+import { httpNpmClient } from '../freshness/npm.ts';
+import type { NpmClient, NpmManifestClient } from '../freshness/npm.ts';
 import type { MavenClient, PomClient } from '../freshness/maven.ts';
 import { httpGithubClient } from '../metrics/github.ts';
 import type { GithubClient } from '../metrics/github.ts';
@@ -13,6 +15,8 @@ export const STATUS_USAGE = `Usage: fb status [--catalog <dir>] [--today YYYY-MM
 
   Reports the upstream status of every catalog library (plan 4b): archived, disabled, missing, renamed or inactive
   GitHub repositories (githubRepo) and Maven Central relocations of the catalog versions and of the newest releases.
+  npm packages (plan 7i2): deprecated catalog versions or latest releases, missing packages or versions, and the GitHub
+  repositories behind them (the npm repository field, the option's sourceUrls).
   Report only: the catalog is never changed and the exit code is 0 whatever is found.
   Set GITHUB_TOKEN or GH_TOKEN to raise the API rate limit (unauthenticated: 60 requests per hour).
   --catalog        catalog directory (default: catalog/java in the repository)
@@ -27,6 +31,8 @@ export interface StatusDeps {
   github?: GithubClient;
   maven?: MavenClient;
   pom?: PomClient;
+  /** The npm registry (plan 7i2); default: registry.npmjs.org. */
+  npm?: NpmClient & NpmManifestClient;
   now?: () => Date;
   env?: Record<string, string | undefined>;
   stdout: (text: string) => void;
@@ -66,6 +72,7 @@ export async function statusCommand(argv: string[], deps: StatusDeps): Promise<n
       github: deps.github ?? httpGithubClient(token === undefined ? {} : { token }),
       maven: deps.maven ?? http!,
       pom: deps.pom ?? http!,
+      npm: deps.npm ?? httpNpmClient(),
     },
     { today, inactiveDays: Number(inactiveText) },
   );

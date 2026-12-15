@@ -73,7 +73,7 @@ quay.io/keycloak/keycloak:26.8.2, hashicorp/vault:2.2.2, localstack/localstack:4
 ### Task 7: documentation and catalog version
 
 - [x] decisions R-T400 …, "Відкладені відомі обмеження (план 7h)", CONTRIBUTING (harness keys).
-- [x] catalogVersion 2026.12.10 and the changelog entry.
+- [x] catalogVersion 2026.12.13 (numbers 2026.12.10–12 taken by plans 7i2, 7g and T3) and the changelog entry.
 
 ### Task 8: review and checks
 

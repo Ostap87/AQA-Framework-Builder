@@ -82,7 +82,7 @@ export function plannedEdits(report: FreshnessReport): Map<string, ScalarEdit[]>
   for (const group of report.groups) {
     if (group.status !== 'bump' || group.proposed === undefined) continue;
     for (const target of group.targets) {
-      byFile.set(target.file, [...(byFile.get(target.file) ?? []), { path: target.path, value: group.proposed }]);
+      byFile.set(target.file, [...(byFile.get(target.file) ?? []), { path: target.path, value: `${target.prefix ?? ''}${group.proposed}` }]);
     }
   }
   for (const edits of byFile.values()) edits.push({ path: ['verifiedAt'], value: report.today });
@@ -124,11 +124,49 @@ export function reviewNotes(files: CatalogFile[], report: FreshnessReport): Revi
     if (group === undefined) continue;
     notes.push({
       optionId: u.optionId,
-      message: `variant ${u.variantLabel} shows ${u.version} without artifacts; ${group.coordinates[0]} moves to ${group.proposed}`,
+      message: `variant ${u.variantLabel} shows ${u.version} without ${group.registry === 'npm' ? 'packages' : 'artifacts'}; ${group.coordinates[0]} moves to ${group.proposed}`,
     });
   }
   const key = (n: ReviewNote): string => `${n.file ?? ''}\u0000${n.optionId}\u0000${String(n.line ?? 0).padStart(6, '0')}\u0000${n.message}`;
   return notes.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+/** A text file of the language's templates, its path relative to the repository (`templates/typescript/...`). */
+export interface TemplateFile {
+  path: string;
+  text: string;
+}
+
+/**
+ * The word a template line must also hold to count as a mention of an npm package's version (plan 7i2, R-T606): the
+ * scope of a scoped name (`@playwright/test` → `playwright`, as in the Playwright Docker image tag), else the name.
+ */
+export function packageKeyword(name: string): string {
+  const scoped = /^@([^/]+)\//.exec(name);
+  return (scoped === null ? name : scoped[1]!).toLowerCase();
+}
+
+/**
+ * Template lines that mention the old version of a bumped npm package (plan 7i2, R-T606): a version written outside
+ * the catalog (a Docker image tag, a CI cache key) that `--apply` does not rewrite. Only npm groups are matched.
+ */
+export function templateNotes(templates: TemplateFile[], report: FreshnessReport): ReviewNote[] {
+  const notes: ReviewNote[] = [];
+  for (const group of report.groups) {
+    if (group.registry !== 'npm' || group.status !== 'bump' || group.proposed === undefined) continue;
+    const escaped = group.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // A `v` may precede the version, as in a Docker image tag (`playwright:v1.65.2-noble`).
+    const version = new RegExp(`(?<![\\w.-])v?${escaped}(?![\\w]|\\.\\d)`);
+    const keywords = group.coordinates.map(packageKeyword);
+    const optionId = [...new Set(group.targets.map((t) => t.optionId))].sort().join(', ');
+    for (const file of templates) {
+      file.text.split('\n').forEach((content, i) => {
+        if (!version.test(content) || !keywords.some((k) => content.toLowerCase().includes(k))) return;
+        notes.push({ optionId, file: file.path, line: i + 1, message: `still mentions ${group.version} (now ${group.proposed}): ${content.trim()}` });
+      });
+    }
+  }
+  return notes;
 }
 
 export interface AppliedFile {

@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.10 - 2026-12-14
+## 2026.12.13 - 2026-12-14
 
 Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_
 
@@ -34,6 +34,13 @@ Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright imag
 - **Podman** (`podman`), step `infrastructure`: n/a.
 - **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
 - **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
+## 2026.12.10 - 2026-12-14
+
+Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_
+
+- metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package.
+- build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn.
 
 ## 2026.12.9 - 2026-12-14
 
