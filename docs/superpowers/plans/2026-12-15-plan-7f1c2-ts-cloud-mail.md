@@ -70,6 +70,6 @@ byte-identical, and existing TypeScript selections change only by the catalog st
 - [x] Generator tests (`listOf`, `cloud storage and mail (plan 7f1c2)`).
 - [x] Combos `ts-cloud-mail-npm-single`, `ts-pnpm-cloud-mail-multi` and `ts-yarn-cloud-mail-single`.
 - [x] Generated projects: install, typecheck, lint, `format:check`, `test`, `test:smoke`, `test:docker`.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
-- [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1` and `HARNESS_DOCKER=1`.
-- [ ] Expert subagent review; findings fixed.
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
+- [x] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1` and `HARNESS_DOCKER=1`.
+- [x] Expert subagent review; findings fixed.
