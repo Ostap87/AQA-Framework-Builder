@@ -122,9 +122,11 @@ export const ORACLE: SqlContainer = {
   },
 };
 {{/if}}
+{{#if (or has.knex has.typeorm (and (or has.drizzle has.kysely has.prisma) (or has.postgresql has.mysql has.mariadb has.mssql)))}}
 
 /** Every selected SQL database that runs in a container, for the specs that test each of them. */
 export const SQL_CONTAINERS: SqlContainer[] = [{{#if has.postgresql}}POSTGRESQL{{/if}}{{#if has.mysql}}{{#if has.postgresql}}, {{/if}}MYSQL{{/if}}{{#if has.mariadb}}{{#if (or has.postgresql has.mysql)}}, {{/if}}MARIADB{{/if}}{{#if has.mssql}}{{#if (or has.postgresql has.mysql has.mariadb)}}, {{/if}}MSSQL{{/if}}{{#if has.oracle}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}, {{/if}}ORACLE{{/if}}];
+{{/if}}
 {{/if}}
 {{/if}}
 {{/if}}
