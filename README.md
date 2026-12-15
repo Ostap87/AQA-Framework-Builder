@@ -544,6 +544,14 @@ versions" part of the G9 check; compatibility and "most used today" are still ch
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
 
+**npm (plan 7i2).** With `--catalog catalog/typescript` it checks the npm `packages` and the `packageManager` of
+every option against the npm registry (`packageManager` `yarn@…` as the package `@yarnpkg/cli-dist`). It proposes the
+newest release on the line that is not deprecated and not above the `latest` dist-tag; a pinned pre-release moves
+only to a later stage of the same release (`1.0.0-rc.6` → `rc.7` or `1.0.0`). A release whose `engines.node` drops a
+Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks both
+catalogs and opens one pull request; when only the TypeScript catalog changed, its harness gate runs the `ts-*`
+combos only.
+
 ### Catalog validation
 
 `fb validate` (`npm run catalog:validate`) runs every catalog check a contributor needs: YAML and JSON syntax, the
@@ -601,6 +609,12 @@ With `--older-than-days <n>`, `--write` keeps a `metrics.json` younger than `n` 
 request; the weekly bot uses 28, so the snapshot is renewed about once a month in its pull request (the harness
 does not run for a metrics-only change).
 
+With `--catalog catalog/typescript` (plan 7i2) it also reads the repository of every npm package from its registry
+manifest and the weekly downloads from `api.npmjs.org`, and writes `catalog/typescript/metrics.json` with
+`packages` (weekly downloads and repository per package); the wizard's comparison shows them next to the stars.
+A repository that only a package manifest names and GitHub does not know is left out (the package keeps
+`repository: null`); any other failed request still writes nothing.
+
 ### Upstream status
 
 `fb status` reports libraries that need a G9 review: GitHub repositories (`githubRepo`) that are archived,
@@ -613,6 +627,10 @@ node packages/cli/src/main.ts status                         # print the Markdow
 node packages/cli/src/main.ts status --json status.json --markdown status.md
 ```
 
+With `--catalog catalog/typescript` (plan 7i2) it reports deprecated package versions (and a deprecated `latest`),
+packages or versions missing from the npm registry, and checks the GitHub repositories named by the packages'
+manifests and the options' `sourceUrls` as well.
+
 The weekly bot runs it after the freshness check and keeps one issue, "Catalog status: libraries to review":
 created or updated while something is to review, closed when nothing is left.
 
@@ -621,6 +639,9 @@ created or updated while something is to review, closed when nothing is left.
 The harness writes `<HARNESS_OUT_DIR>/timings.json` (the first smoke run of every passed combo). After a full
 run, `node harness/build-times.mjs --date <YYYY-MM-DD>` turns it into `catalog/java/build-time.json`: min,
 median and max seconds per complexity level, with the command, the host and the basis the wizard shows.
+For TypeScript (plan 7i2) the harness also records the dependency install of every passed `ts-*` combo, and
+`node harness/build-times.mjs --language typescript` writes `catalog/typescript/build-time.json`: install plus the
+first smoke run, per level and per package manager (npm, pnpm, Yarn).
 
 ### Publishing to GitHub Pages
 

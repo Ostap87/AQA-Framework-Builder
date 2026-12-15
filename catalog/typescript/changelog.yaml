@@ -4,7 +4,7 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
-  - catalogVersion: 2026.12.10
+  - catalogVersion: 2026.12.11
     date: 2026-12-14
     source: plan 7g
     summary:
@@ -48,6 +48,18 @@ entries:
             step: web
             status: active
             versions: [ 10.2.0 ]
+  - catalogVersion: 2026.12.10
+    date: 2026-12-14
+    source: plan 7i2
+    summary:
+      en: "Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry."
+      uk: "Інструменти каталогу для npm: метрики GitHub і npm (завантаження за тиждень) і час збирання за менеджером пакетів у майстрі; бот свіжості, fb status і fb metrics перевіряють реєстр npm."
+    notes:
+      - en: "metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package."
+        uk: "metrics.json: зірки, останній push і останній реліз репозиторію кожного пакета, а також завантаження npm за тиждень для кожного пакета."
+      - en: "build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn."
+        uk: "build-time.json: встановлення залежностей і перший smoke-запуск за рівнем складності, виміряні harness для npm, pnpm і Yarn."
+    changes: {}
   - catalogVersion: 2026.12.9
     date: 2026-12-14
     source: plan 7d3

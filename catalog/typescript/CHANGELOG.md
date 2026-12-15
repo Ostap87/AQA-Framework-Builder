@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.10 - 2026-12-14
+## 2026.12.11 - 2026-12-14
 
 Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_
 
@@ -27,6 +27,13 @@ Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protoc
 - **Playwright-style test API for Vitest and Jest** (`test-adapter`), step `runner`: 1 (hidden companion option).
 - **Vitest** (`vitest`), step `runner`: 5.1.2.
 - **WebdriverIO** (`webdriverio`), step `web`: 10.2.0.
+
+## 2026.12.10 - 2026-12-14
+
+Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_
+
+- metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package.
+- build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn.
 
 ## 2026.12.9 - 2026-12-14
 

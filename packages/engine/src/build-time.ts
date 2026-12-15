@@ -36,7 +36,11 @@ export function summarizeBuildTimes(samples: BuildTimeSample[]): CatalogBuildTim
   return levels;
 }
 
-/** The measured smoke-run time of a complexity level, or `undefined` when the catalog has no measurement for it. */
-export function buildTimeFor(buildTime: CatalogBuildTime | undefined, level: ComplexityLevel): BuildTimeLevel | undefined {
-  return buildTime?.levels[level];
+/**
+ * The measured time of a complexity level, or `undefined` when the catalog has no measurement for it. With a
+ * `packageManager` (plan 7i2), its own measurement when the catalog has one, else the level over every package manager.
+ */
+export function buildTimeFor(buildTime: CatalogBuildTime | undefined, level: ComplexityLevel, packageManager?: string): BuildTimeLevel | undefined {
+  const own = packageManager === undefined ? undefined : buildTime?.packageManagers?.[packageManager as 'npm' | 'pnpm' | 'yarn']?.[level];
+  return own ?? buildTime?.levels[level];
 }

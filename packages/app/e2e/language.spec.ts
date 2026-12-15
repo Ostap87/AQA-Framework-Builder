@@ -7,6 +7,7 @@ import {
   download,
   downloadBytes,
   exportSelection,
+  navButton,
   nextButton,
   openApp,
   STEP_TITLES,
@@ -235,4 +236,30 @@ test('a TypeScript share link opens TypeScript; old stored Java progress (no lan
   await page.getByRole('button', { name: 'Restore my previous selection' }).click();
   await expectSteps(page, STEP_TITLES);
   await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+});
+
+test('TypeScript (plan 7i2): Compare options shows GitHub and npm downloads; the Project step estimates the build time per package manager', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+
+  // ESLint has no githubRepo of its own: the repository and the downloads come from its npm packages.
+  await navButton(page, 'Code quality').click();
+  await page.getByRole('button', { name: 'Compare options' }).click();
+  const table = page.getByRole('table', { name: 'Options of the step Code quality' });
+  await expect(table.getByRole('columnheader', { name: /^GitHub and npm \(as of \d{4}-\d{2}-\d{2}\)$/ })).toBeVisible();
+  const eslint = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /^ESLint/ }) });
+  await expect(eslint).toContainText(/[\d,]+ stars/);
+  await expect(eslint).toContainText(/eslint: [\d,]+ downloads a week/);
+
+  // npm is the default package manager; pnpm has its own measurement.
+  await navButton(page, 'Project').click();
+  const panel = page.getByRole('region', { name: 'Complexity' });
+  await expect(panel).toContainText(/Approximate build time: about \d+ s/);
+  await expect(panel).toContainText('Measured with npm.');
+  await navButton(page, 'Package manager').click();
+  await page.locator('label.card-label', { hasText: /^pnpm/ }).click();
+  await navButton(page, 'Project').click();
+  await expect(panel).toContainText(/Approximate build time: about \d+ s/);
+  await expect(panel).toContainText('Measured with pnpm.');
 });

@@ -37,3 +37,23 @@ describe('buildTimeFor', () => {
     expect(buildTimeFor(undefined, 'lean')).toBeUndefined();
   });
 });
+
+describe('buildTimeFor per package manager (plan 7i2)', () => {
+  const level = (median: number) => ({ combos: 1, minSeconds: median, medianSeconds: median, maxSeconds: median });
+  const buildTime: CatalogBuildTime = {
+    measuredAt: '2026-12-14',
+    command: '<package manager> install + <package manager> run test:smoke',
+    host: 'test',
+    basis: { en: 'b', uk: 'b' },
+    levels: { lean: level(30), moderate: level(60) },
+    packageManagers: { npm: { lean: level(20) }, pnpm: { lean: level(10), moderate: level(40) } },
+  };
+
+  it("prefers the package manager's own level, else the level over every package manager", () => {
+    expect(buildTimeFor(buildTime, 'lean', 'pnpm')?.medianSeconds).toBe(10);
+    expect(buildTimeFor(buildTime, 'moderate', 'npm')?.medianSeconds).toBe(60);
+    expect(buildTimeFor(buildTime, 'lean', 'yarn')?.medianSeconds).toBe(30);
+    expect(buildTimeFor(buildTime, 'lean')?.medianSeconds).toBe(30);
+    expect(buildTimeFor(buildTime, 'heavy', 'pnpm')).toBeUndefined();
+  });
+});
