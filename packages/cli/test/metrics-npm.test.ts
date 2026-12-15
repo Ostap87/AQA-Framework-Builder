@@ -106,7 +106,11 @@ describe('fb metrics with npm packages (plan 7i2)', () => {
       collectedAt: '2026-12-14',
       source: 'https://docs.github.com/en/rest/repos/repos#get-a-repository',
       repositories: Object.fromEntries(
-        ['pnpm/pnpm', 'yarnpkg/berry', 'knex/knex'].map((r) => [r, { url: `https://github.com/${r}`, stars: 1, archived: false, pushedAt: '2026-12-01', latestRelease: null }]),
+        // Every option's githubRepo (pnpm/pnpm, yarnpkg/berry, the infrastructure step of plan 7h, ...) plus knex/knex.
+        [...new Set([...catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])), 'knex/knex'])].map((r) => [
+          r,
+          { url: `https://github.com/${r}`, stars: 1, archived: false, pushedAt: '2026-12-01', latestRelease: null },
+        ]),
       ),
       downloadsSource: 'https://api.npmjs.org/downloads/point/last-week/',
       packages: { knex: { weeklyDownloads: 5, repository: 'knex/knex' } },
