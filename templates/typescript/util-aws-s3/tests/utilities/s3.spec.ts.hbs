@@ -22,8 +22,9 @@ test.describe('S3 client settings', () => {
   });
 
   test('an S3-compatible server gets the AWS_REGION or us-east-1', () => {
-    expect(s3Config({ S3_ENDPOINT: 'http://localhost:9000', AWS_REGION: 'eu-west-1' })).toMatchObject({ region: 'eu-west-1' });
-    expect(s3Config({ S3_ENDPOINT: 'http://localhost:9000' })).toMatchObject({ region: 'us-east-1' });
+    const server = { S3_ENDPOINT: 'http://localhost:9000' };
+    expect(s3Config({ ...server, AWS_REGION: 'eu-west-1' })).toMatchObject({ region: 'eu-west-1' });
+    expect(s3Config(server)).toMatchObject({ region: 'us-east-1' });
   });
 
   test('without an endpoint the AWS SDK finds the region itself unless S3_REGION overrides it', () => {
