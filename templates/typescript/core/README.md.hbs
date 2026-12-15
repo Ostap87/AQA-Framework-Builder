@@ -344,7 +344,7 @@ Allure TestOps: [allurectl](https://github.com/allure-framework/allurectl/releas
 `allure-results/` to Allure TestOps while they run:
 
 ```sh
-export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_TOKEN=<token> ALLURE_RESULTS=allure-results
+export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_RESULTS=allure-results ALLURE_TOKEN=<token>
 allurectl watch -- {{@root.pm.test}}
 ```
 
