@@ -20,7 +20,8 @@ import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, OptionId, ProjectInfo, ResolvedProject, Selection } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
-import type { Caveat, StackEntry } from '../render.ts';
+import type { Caveat, DomainNotes, StackEntry } from '../render.ts';
+import { domainNotes } from '../domain-notes.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrRecord } from '../adr.ts';
@@ -123,6 +124,8 @@ export interface TsTemplateContext {
   stack: StackEntry[];
   /** Warnings of the selected options (`warnWith`); empty when there are none. */
   caveats: Caveat[];
+  /** The domain preset of the selection for the README "Domain notes" (plan 7i1b, as for Java); `null` for Generic. */
+  domain: DomainNotes | null;
   generatorVersion: string;
   catalogVersion: string;
   stamp: TsStamp;
@@ -301,6 +304,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       version: variant.version,
     })),
     caveats: caveats(resolved),
+    domain: domainNotes(resolved),
     generatorVersion: meta.generatorVersion,
     catalogVersion: resolved.catalogVersion,
     stamp: {

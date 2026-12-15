@@ -1,0 +1,52 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Sport Betting Single",
+    "artifactId": "ts-preset-sport-betting-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetsportbettingsingle",
+    "version": "0.1.0",
+    "description": "The Sport / Betting domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "protocols": [
+      "ws",
+      "kafka"
+    ]
+  },
+  "preset": "sport-betting",
+  "expect": {
+    "smokeTestsMin": 1
+  }
+}

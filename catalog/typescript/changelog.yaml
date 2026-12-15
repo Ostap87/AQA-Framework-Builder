@@ -4,6 +4,18 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.22
+    date: 2026-12-15
+    source: plan 7i1b
+    summary:
+      en: "Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo."
+      uk: "Доменні пресети для TypeScript: чотирнадцять доменів Java-каталогу (медицина, здоров'я й фітнес, фінанси, страхування, автомобільна галузь, ставки на спорт, електронна комерція, телеком, держсектор, медіа, ігри, освіта, логістика, подорожі) попередньо вибирають свої опції TypeScript і додають до README розділ Domain notes; кожен із них — комбінація harness."
+    notes:
+      - en: Java options without a TypeScript counterpart in the catalog (Appium, axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check, HashiCorp Vault, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). Recommendations for the non-functional options follow when those options reach the TypeScript catalog.
+        uk: Java-опції без відповідника в каталозі TypeScript (Appium, axe, Gatling, ZAP, візуальне порівняння, OWASP Dependency-Check, HashiCorp Vault, Prowide, Bouncy Castle, Awaitility) не рекомендуються; натомість нотатки називають спосіб Node.js (expect.poll і toPass для очікування, node:crypto для криптографії). Рекомендації нефункціональних опцій з'являться, коли ці опції потраплять до каталогу TypeScript.
+    changes:
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
   - catalogVersion: 2026.12.21
     date: 2026-12-15
     source: plan 7i1a

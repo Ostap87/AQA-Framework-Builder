@@ -1,0 +1,54 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Medical Healthcare Single",
+    "artifactId": "ts-preset-medical-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetmedicalsingle",
+    "version": "0.1.0",
+    "description": "The Medical / Healthcare domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "protocols": [
+      "fhir-kit-client"
+    ],
+    "data": [
+      "faker"
+    ]
+  },
+  "preset": "medical",
+  "expect": {
+    "smokeTestsMin": 1
+  }
+}

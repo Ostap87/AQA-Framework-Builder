@@ -1,0 +1,51 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Preset Finance Banking FinTech Single",
+    "artifactId": "ts-preset-finance-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspresetfinancesingle",
+    "version": "0.1.0",
+    "description": "The Finance / Banking / FinTech domain preset applied to the default TypeScript selection on Node.js 24 in one package",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "api": [
+      "playwright-request"
+    ],
+    "build": [
+      "node-24"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "utilities": [
+      "jose"
+    ]
+  },
+  "preset": "finance",
+  "expect": {
+    "smokeTestsMin": 1
+  }
+}

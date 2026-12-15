@@ -262,6 +262,23 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 Put page objects in `{{pathOf "src/pages"}}`, API clients in `{{pathOf "src/api"}}` and specs in {{#if layout.multi}}the test modules{{else}}`{{pathOf "tests/"}}`{{/if}}. Mark the fast, essential checks with
 `{ tag: '@smoke' }`; `{{@root.pm.run}} test:smoke` runs only those.
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
 
 ## Environments and configuration
 

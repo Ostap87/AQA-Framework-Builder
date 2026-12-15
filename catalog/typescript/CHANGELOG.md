@@ -12,6 +12,29 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.22 - 2026-12-15
+
+Domain presets for TypeScript: the fourteen domains of the Java catalog (Medical, Health & Fitness, Finance, Insurance, Automotive, Sport betting, E-commerce, Telecom, Government, Media, Gaming, EdTech, Logistics, Travel) pre-select their TypeScript options and write Domain notes into the README, each one a harness combo. _(plan 7i1b)_
+
+- Java options without a TypeScript counterpart in the catalog (Appium, axe, Gatling, ZAP, visual comparison, OWASP Dependency-Check, HashiCorp Vault, Prowide, Bouncy Castle, Awaitility) are not recommended; the notes name the Node.js way instead (expect.poll and toPass for polling, node:crypto for cryptography). Recommendations for the non-functional options follow when those options reach the TypeScript catalog.
+
+### Added
+
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
 ## 2026.12.21 - 2026-12-15
 
 Starters for TypeScript: Web UI + API, API only, Minimal, API + database, Hardware QAT and API and protocols set every step at once on the wizard's first screen, each one a harness combo that builds and tests exactly that selection. _(plan 7i1a)_

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { applyRequiredDefaults, resolve, validateCatalog, validateSelection } from '@fb/engine';
+import { applyPreset, applyRequiredDefaults, defaultSelection, resolve, validateCatalog, validateSelection } from '@fb/engine';
 import type { Catalog } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { readCombo } from '../../../harness/combo.mjs';
@@ -45,8 +45,10 @@ const WITHOUT_PACKAGES = new Set([
 const PRERELEASE_PINS = new Set(['drizzle']);
 
 let ts: Catalog;
+let java: Catalog;
 beforeAll(async () => {
   ts = await loadCatalogFromDir(TS_DIR);
+  java = await loadCatalogFromDir(JAVA_DIR);
 });
 
 describe('TypeScript catalog (plan 7a Task 2)', () => {
@@ -129,6 +131,26 @@ describe('TypeScript catalog (plan 7a Task 2)', () => {
       expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: starter.structure, choices: starter.choices }), starter.id).toEqual([]);
       expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).toMatch(/[Ѐ-ӿ]/);
       expect(`${starter.title.uk} ${starter.summary.uk}`, starter.id).not.toMatch(/\?\?/);
+    }
+  });
+
+  it('has the fourteen domain presets of plan 7i1b in the Java order, each equal to its harness combo and valid', () => {
+    const presets = ts.presets ?? [];
+    expect(presets.map((p) => p.id)).toEqual(java.presets!.map((p) => p.id));
+    for (const preset of presets) {
+      expect(preset.harnessCombo, preset.id).toBe(`ts-preset-${preset.id}-single`);
+      const combo = JSON.parse(readFileSync(join(COMBOS, `${preset.harnessCombo}.json`), 'utf8'));
+      expect([combo.language, combo.structure, combo.preset], preset.id).toEqual(['typescript', 'single', preset.id]);
+      const base = defaultSelection(ts, combo.project);
+      const start = applyRequiredDefaults(ts, { ...base, language: 'typescript', structure: 'single', choices: { ...base.choices } });
+      expect(applyPreset(ts, start, preset.id).selection.choices, preset.id).toEqual(combo.choices);
+      expect(validateSelection(ts, { language: 'typescript', project: combo.project, structure: 'single', choices: combo.choices, preset: preset.id }), preset.id).toEqual([]);
+      const uk = [preset.title.uk, preset.summary.uk, ...preset.notes.map((n) => n.uk), ...preset.recommends.map((r) => r.reason.uk)].join(' ');
+      expect(uk, preset.id).toMatch(/[Ѐ-ӿ]/);
+      expect(uk, preset.id).not.toMatch(/\?\?/);
+      // Java-only tools are named only where no Node.js equivalent exists (EU DSS, the HL7 FHIR Validator).
+      const en = [preset.summary.en, ...preset.notes.map((n) => n.en), ...preset.recommends.map((r) => r.reason.en)].join(' ');
+      expect(en.replace(/\([^)]*\bJava\b[^)]*\)/g, ''), preset.id).not.toMatch(/\b(Java|JVM|JUnit|REST Assured|Awaitility|Gatling)\b/);
     }
   });
 
