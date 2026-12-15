@@ -1,6 +1,5 @@
-import { once } from 'node:events';
-import type { AddressInfo, Server } from 'node:net';
 import { ServerTCP } from 'modbus-serial';
+import { freePort } from '../qat/device.ts';
 
 /** The Modbus exception "illegal data address" (code 2), which modbus-serial sends for a thrown `modbusErrorCode`. */
 const illegalAddress = (address: number): Error =>
@@ -26,19 +25,27 @@ export class ModbusSimulator {
       if (address < 0 || address >= registers.length) throw illegalAddress(address);
       return address;
     };
-    const server = new ServerTCP(
-      {
-        getHoldingRegister: (address: number) => registers[checked(address)]!,
-        setRegister: (address: number, value: number) => {
-          registers[checked(address)] = value;
-        },
+    const vector = {
+      getHoldingRegister: (address: number) => registers[checked(address)]!,
+      setRegister: (address: number, value: number) => {
+        registers[checked(address)] = value;
       },
-      { host: '127.0.0.1', port: 0, unitID: ModbusSimulator.UNIT_ID },
-    );
-    await once(server, 'initialized');
-    // modbus-serial keeps its net.Server in `_server`; it is the only way to learn the port it got.
-    const { port } = (server as unknown as { _server: Server })._server.address() as AddressInfo;
-    return new ModbusSimulator(server, registers, port);
+    };
+    // modbus-serial reads port 0 as "not set" and listens on 502, so the simulator takes a free port first; another
+    // process may bind it in between, then the simulator tries the next free port.
+    for (let attempt = 1; ; attempt++) {
+      const port = await freePort();
+      const server = new ServerTCP(vector, { host: '127.0.0.1', port, unitID: ModbusSimulator.UNIT_ID });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          server.once('initialized', resolve);
+          server.once('serverError', reject);
+        });
+        return new ModbusSimulator(server, registers, port);
+      } catch (error) {
+        if (attempt === 3 || (error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+      }
+    }
   }
 
   /** Sets a holding register, as the device would (a new measurement). */

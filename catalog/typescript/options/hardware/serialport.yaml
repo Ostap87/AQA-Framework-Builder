@@ -19,9 +19,9 @@ details:
     whose other end answers every command line with your firmware function and lists the commands it received) and,
     with the examples, a smoke procedure that queries a firmware console with limits into a JSON test record (the
     shared QAT core) plus a test that lists the ports of the machine. The install script of the native binding is
-    blocked in package.json (npm) or pnpm-workspace.yaml (pnpm): the prebuilt binary is used and nothing is compiled.
-    When not: the port is opened by a web page (Web Serial in the browser), or the platform has no prebuilt binding
-    (then allow the script and install the build tools of node-gyp).
+    blocked in package.json (npm) or pnpm-workspace.yaml (pnpm), and Yarn 4 does not run it: the prebuilt binary is
+    used and nothing is compiled. When not: the port is opened by a web page (Web Serial in the browser), or the
+    platform has no prebuilt binding (then allow the script and install the build tools of node-gyp).
   uk: >-
     Чому обирають: serialport — бібліотека послідовних портів Node.js (MIT, типи вбудовані) з готовими нативними
     зв'язуваннями для Windows, Linux і macOS та SerialPortMock для тестів. Що генерується: SerialDevice (відкриття
@@ -29,7 +29,8 @@ details:
     SerialSimulator (SerialPortMock, інший кінець якого відповідає на кожен рядок команди вашою функцією прошивки й
     зберігає отримані команди) і, з прикладами, smoke-процедура, що опитує консоль прошивки з межами в JSON-запис тесту
     (спільне ядро QAT), а також тест, що перелічує порти машини. Скрипт встановлення нативного зв'язування заблоковано
-    в package.json (npm) або pnpm-workspace.yaml (pnpm): використовується готовий бінарник, нічого не компілюється.
+    в package.json (npm) або pnpm-workspace.yaml (pnpm), а Yarn 4 його не запускає: використовується готовий бінарник,
+    нічого не компілюється.
     Коли не підходить: порт відкриває вебсторінка (Web Serial у браузері) або для платформи немає готового
     зв'язування (тоді дозвольте скрипт і встановіть інструменти збирання node-gyp).
 status: active

@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.16 - 2026-12-15
+
+A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share. _(plan 7f1b)_
+
+- The examples run against local simulators, so no device is needed. serialport has prebuilt native bindings; pnpm and Yarn block its build script and the prebuilds still load. MQTT (Aedes) needs Node.js 22.19 or later and OPC UA 22.13 or later.
+
+### Added
+
+- Wizard step `hardware`.
+- **Modbus TCP (modbus-serial)** (`modbus-serial`), step `hardware`: 8.0.25.
+- **MQTT (MQTT.js)** (`mqtt`), step `hardware`: 5.17.0.
+- **SNMP (net-snmp)** (`net-snmp`), step `hardware`: 3.29.3.
+- **OPC UA (node-opcua)** (`node-opcua`), step `hardware`: 2.193.0.
+- **SCPI over TCP (generated)** (`scpi-socket`), step `hardware`: n/a.
+- **Serial ports (serialport)** (`serialport`), step `hardware`: 13.0.0.
+
 ## 2026.12.15 - 2026-12-15
 
 A Patterns step: it describes the patterns every project uses (Page Object, fixtures, Service Object, test isolation, one configuration module, reporters) and offers architecture decision records in docs/adr/, AGENTS.md (with CLAUDE.md) for AI coding agents and an Object Mother (UserMother) for named test users. _(plan 7f1a)_

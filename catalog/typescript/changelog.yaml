@@ -4,6 +4,50 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.16
+    date: 2026-12-15
+    source: plan 7f1b
+    summary:
+      en: "A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share."
+      uk: "Крок «Обладнання / QAT»: клієнти пристроїв і симулятори в процесі тестів для Modbus TCP, MQTT, OPC UA, SNMP, SCPI і послідовних портів та ядро QAT (межі з вердиктами «пройдено», «на межі» й «не пройдено», збирання всіх вимірювань перед вердиктом, JSON-докази), спільне для процедур."
+    notes:
+      - en: The examples run against local simulators, so no device is needed. serialport has prebuilt native bindings; pnpm and Yarn block its build script and the prebuilds still load. MQTT (Aedes) needs Node.js 22.19 or later and OPC UA 22.13 or later.
+        uk: Приклади працюють із локальними симуляторами, тож пристрій не потрібен. serialport має готові нативні збірки; pnpm і Yarn блокують його скрипт збирання, а готові збірки однаково завантажуються. MQTT (Aedes) потребує Node.js 22.19 або новішого, а OPC UA — 22.13 або новішого.
+    changes:
+      steps:
+        added: [ hardware ]
+      options:
+        added:
+          - id: modbus-serial
+            name: Modbus TCP (modbus-serial)
+            step: hardware
+            status: active
+            versions: [ 8.0.25 ]
+          - id: mqtt
+            name: MQTT (MQTT.js)
+            step: hardware
+            status: active
+            versions: [ 5.17.0 ]
+          - id: net-snmp
+            name: SNMP (net-snmp)
+            step: hardware
+            status: active
+            versions: [ 3.29.3 ]
+          - id: node-opcua
+            name: OPC UA (node-opcua)
+            step: hardware
+            status: active
+            versions: [ 2.193.0 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serialport
+            name: Serial ports (serialport)
+            step: hardware
+            status: active
+            versions: [ 13.0.0 ]
   - catalogVersion: 2026.12.15
     date: 2026-12-15
     source: plan 7f1a

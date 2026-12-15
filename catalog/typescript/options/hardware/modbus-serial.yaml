@@ -20,8 +20,9 @@ details:
     address with Modbus exception 2) and, with the examples, a smoke procedure that measures through the client against
     the simulator, with limits and a JSON test record (the shared QAT core). The library brings serialport as an
     optional dependency for Modbus RTU; the install script of its native binding is blocked in package.json (npm) or
-    pnpm-workspace.yaml (pnpm), the prebuilt binary is used. When not: Modbus RTU over RS-485 (modbus-serial supports
-    it, but there is no generated code or simulator for it here), or a device that speaks only a vendor protocol.
+    pnpm-workspace.yaml (pnpm), and Yarn 4 does not run it; the prebuilt binary is used. When not: Modbus RTU over
+    RS-485 (modbus-serial supports it, but there is no generated code or simulator for it here), or a device that
+    speaks only a vendor protocol.
   uk: >-
     Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а modbus-serial —
     найпоширеніша Modbus-бібліотека Node.js з promise-API, TCP-сервером для симуляторів і вбудованими типами (ISC). Що
@@ -30,6 +31,7 @@ details:
     Modbus-винятком 2) і, з прикладами, smoke-процедура, що вимірює через клієнт на симуляторі, з межами й
     JSON-записом тесту (спільне ядро QAT). Бібліотека тягне serialport як необов'язкову залежність для Modbus RTU;
     скрипт встановлення його нативного зв'язування заблоковано в package.json (npm) або pnpm-workspace.yaml (pnpm),
+    а Yarn 4 його не запускає,
     використовується готовий бінарник. Коли не підходить: Modbus RTU через RS-485 (modbus-serial його підтримує, але
     згенерованого коду й симулятора тут немає) або пристрій лише з протоколом виробника.
 status: active

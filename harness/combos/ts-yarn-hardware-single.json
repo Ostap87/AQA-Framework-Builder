@@ -1,0 +1,64 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Yarn Hardware Single",
+    "artifactId": "ts-yarn-hardware-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsyarnhardwaresingle",
+    "version": "0.1.0",
+    "description": "Modbus TCP, SNMP, SCPI and serial ports with the QAT core on Yarn and Node.js 22, API tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "buildtool": [
+      "yarn"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "hardware": [
+      "modbus-serial",
+      "net-snmp",
+      "scpi-socket",
+      "serialport"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true
+  }
+}
