@@ -50,6 +50,6 @@ net-snmp 3.29.3 (`@types/net-snmp` 3.23.0) and serialport 13.0.0.
 - [x] Catalog test (step order) and generator tests (`hardware and QAT (plan 7f1b)`).
 - [x] Combos `ts-hardware-single`, `ts-pnpm-hardware-multi` and `ts-yarn-hardware-single`; generated projects:
       install, typecheck, lint, `format:check`, `test`, `test:smoke`; the hardware specs 30 times with parallel workers.
-- [ ] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
+- [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
 - [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
-- [ ] Expert subagent review; findings fixed.
+- [x] Expert subagent review; findings fixed.
