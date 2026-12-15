@@ -41,6 +41,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: env.ci,
   retries: env.ci ? 2 : 0,
+{{#if (or has.allurePlaywright has.ci has.xray has.zephyrScale has.testrail has.monocartReporter has.reportportal has.qase has.azureTestPlans)}}
   reporter: [
     ['list'],
     ['html', { open: 'never' }],
@@ -70,6 +71,9 @@ export default defineConfig({
     ...azureTestPlansReporter(env.azureTestPlans, env.name),
 {{/if}}
   ],
+{{else}}
+  reporter: [['list'], ['html', { open: 'never' }]],
+{{/if}}
   use: {
     baseURL: env.baseUrl,
     trace: 'retain-on-failure',

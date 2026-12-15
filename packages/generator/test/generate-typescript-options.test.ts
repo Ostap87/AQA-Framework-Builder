@@ -147,6 +147,8 @@ describe('TypeScript option templates (plan 7a Task 4)', () => {
     const plain = gen(withChoices({ ci: [] }));
     expect(text(plain, 'tests/api/users.spec.ts')).not.toMatch(/schema|newUser/i);
     expect(text(plain, 'playwright.config.ts')).not.toContain('junit');
+    // Only the list and HTML reporters fit on one line, as Prettier prints them (plan 7f1d2).
+    expect(text(plain, 'playwright.config.ts')).toContain("  reporter: [['list'], ['html', { open: 'never' }]],\n");
     expect(text(plain, 'src/config/env.ts')).not.toMatch(/LOG_LEVEL|RUN_ID/);
   });
 
