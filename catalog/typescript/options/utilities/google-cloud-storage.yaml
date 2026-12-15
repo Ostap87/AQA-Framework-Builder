@@ -70,6 +70,7 @@ sourceUrls:
   - https://github.com/googleapis/nodejs-storage
   - https://www.npmjs.com/package/google-auth-library
   - https://www.npmjs.com/package/@testcontainers/gcloud
+  - https://www.npmjs.com/package/testcontainers
   - https://node.testcontainers.org/modules/gcloud/
   - https://hub.docker.com/r/fsouza/fake-gcs-server/tags
 docsUrl: https://cloud.google.com/nodejs/docs/reference/storage/latest
