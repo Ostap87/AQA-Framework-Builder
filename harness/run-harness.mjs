@@ -75,8 +75,9 @@
 //   (HTML, JUnit, Allure, Monocart as chosen), which must pass. Environment: ENV=dev, PW_CHANNEL from the environment
 //   (unset: msedge on Windows, chrome elsewhere), DEMO_SUT_PORT per combo (see harness/node-combo.mjs), so two combos
 //   never share a demo server. `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
-//   allows a project without examples (the npm scripts carry --pass-with-no-tests). TypeScript combos are not written to
-//   timings.json (the build-time estimate is Java's).
+//   allows a project without examples (the npm scripts carry --pass-with-no-tests). Plan 7i2: a passed TypeScript combo
+//   is written to timings.json under `typescript` (package manager, install and first smoke-run seconds), which
+//   `node harness/build-times.mjs --language typescript` turns into catalog/typescript/build-time.json.
 //   Plan 7c3: `docker` must be set exactly when the generated package.json has a test:docker script (Testcontainers tests
 //   tagged @docker). Then the smoke and full reports must hold no @docker test, not even a skipped one, and with
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
@@ -751,7 +752,9 @@ async function runNodeCombo(name) {
   if (pm.projectRootFile !== undefined && !existsSync(join(projectDir, pm.projectRootFile))) {
     writeFileSync(join(projectDir, pm.projectRootFile), '');
   }
+  const installStarted = performance.now();
   const installFailed = await npm(pm.install, `${pm.name} install`);
+  const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   if (installFailed) return installFailed;
   const counts = [`Node.js ${needed}`, pm.name];
   const downloads = harnessBrowserDownloads(selection.choices);
@@ -839,7 +842,8 @@ async function runNodeCombo(name) {
       counts.push(`${expect.scripts.join(', ')} skipped`);
     }
   }
-  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+  // Plan 7i2: the install and the first smoke run feed catalog/typescript/build-time.json (harness/build-times.mjs).
+  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, nodeTiming: { packageManager: pm.name, installSeconds, smokeSeconds } };
 }
 
 function allCombos() {
@@ -905,8 +909,11 @@ function writeTimings(rows) {
     rows.filter((r) => r.result === 'PASS' && r.smokeSeconds !== undefined).map((r) => [r.name, r.smokeSeconds]),
   );
   const host = { os: `${process.platform}-${process.arch}`, cpus: availableParallelism(), node: process.version };
+  // Plan 7i2: TypeScript combos under their own key (install and smoke seconds, package manager); Java stays in `combos`.
+  const node = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.nodeTiming !== undefined).map((r) => [r.name, r.nodeTiming]));
+  const typescript = Object.keys(node).length === 0 ? {} : { typescript: node };
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos }, null, 2)}\n`);
+  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript }, null, 2)}\n`);
 }
 
 process.exitCode = await main();

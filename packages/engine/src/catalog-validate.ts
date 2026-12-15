@@ -535,16 +535,26 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
-  // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories.
+  // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories,
+  // plus (plan 7i2) the repositories its npm package entries name; a package without an entry is normal.
   if (catalog.metrics !== undefined) {
     const repos = new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])));
     const collected = new Set(Object.keys(catalog.metrics.repositories ?? {}));
+    const packageRepos = new Map<string, string>();
+    for (const [name, entry] of Object.entries(catalog.metrics.packages ?? {})) {
+      if (entry?.repository !== null && entry?.repository !== undefined && !packageRepos.has(entry.repository)) packageRepos.set(entry.repository, name);
+    }
     for (const repo of [...repos].sort()) {
       if (!collected.has(repo)) issues.push({ message: `metrics: no entry for githubRepo '${repo}' (run fb metrics --write)`, ...at('metrics', undefined, '/repositories') });
     }
     for (const repo of [...collected].sort()) {
-      if (!repos.has(repo)) {
+      if (!repos.has(repo) && !packageRepos.has(repo)) {
         issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option`, ...at('metrics', undefined, jsonPointer('repositories', repo)) });
+      }
+    }
+    for (const [repo, name] of [...packageRepos].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (!collected.has(repo)) {
+        issues.push({ message: `metrics: package '${name}' names repository '${repo}' without an entry (run fb metrics --write)`, ...at('metrics', undefined, jsonPointer('packages', name)) });
       }
     }
   }

@@ -44,7 +44,8 @@ zaproxy/zap-stable), OSV-Scanner 2.7.1, testcontainers and @testcontainers/toxip
 
 - [x] Step `nonfunctional` and nine options (`axe-playwright`, `playwright-visual`, `k6`, `gatling-js`, `artillery`,
   `lighthouse`, `zap`, `dependency-audit`, `toxiproxy`); steps `quality` … `learning` move to 15 … 18.
-- [x] `catalogVersion` 2026.12.10 (plan 7d3 took 2026.12.9) with a changelog entry from `fb changelog add`.
+- [x] `catalogVersion` 2026.12.12 (7i2 took 2026.12.10, 7g 2026.12.11) with a changelog entry from `fb changelog add`
+  (`--today 2026-12-14`); the missing `metrics.json` entries of the step's repositories and packages added.
 
 ### Task 3: generator and templates
 

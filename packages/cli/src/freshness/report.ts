@@ -21,6 +21,7 @@ export function summaryCounts(report: FreshnessReport): Record<string, number> {
     heldBack: count('held-back'),
     upToDate: count('up-to-date'),
     error: count('error'),
+    engines: count('engines'),
     newLine: report.groups.filter((g) => g.newLine !== undefined).length,
     generatorUpdates: report.generatorPins.filter((p) => p.status === 'bump').length,
     stale: report.stale.length,
@@ -48,18 +49,32 @@ function table(header: string[], rows: string[][]): string[] {
 }
 
 /** The Markdown report: the pull request body of the weekly run and the output of a dry run. */
+/** The npm wording of the report (plan 7i2): only when the catalog has npm packages, so Maven reports do not change. */
+function npmIntro(report: FullReport): string {
+  const what = report.registries?.includes('maven') ? 'Maven Central versions of every catalog artifact and npm registry' : 'npm registry';
+  return (
+    `${what} versions of every catalog package (plan 7i2; rules G9/G11: no pre-releases except a pinned pre-release, ` +
+    `no deprecated versions, nothing above the \`latest\` dist-tag, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept, ` +
+    `\`engines.node\` keeps the Node.js majors of the catalog: ${(report.nodeMajors ?? []).join(', ') || 'none'}). `
+  );
+}
+
 export function renderMarkdown(report: FullReport): string {
   const counts = summaryCounts(report);
   const verb = report.applied ? 'Applied' : 'Proposed';
+  const npm = report.registries !== undefined;
+  const maven = !npm || report.registries!.includes('maven');
+  const label = npm && !maven ? 'Package' : 'Artifact';
   const lines: string[] = [
     `# Catalog freshness check (${report.today})`,
     '',
-    `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). ` +
+    `${npm ? npmIntro(report) : `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). `}` +
       `${report.applied ? 'This run edited the catalog.' : 'Dry run: nothing was written.'}`,
     '',
     `- Catalog version: ${report.catalogVersion}${report.nextCatalogVersion === undefined ? '' : ` → ${report.nextCatalogVersion}`}`,
-    `- Bumps: ${counts.bump}; pins to re-check: ${counts.pin}; held (\`versionHold\`): ${counts.held}; held back (too new): ${counts.heldBack}; up to date: ${counts.upToDate}; errors: ${counts.error}`,
-    `- New version lines available: ${counts.newLine}; generator constants with an update: ${counts.generatorUpdates}; options not verified for over 90 days: ${counts.stale}`,
+    `- Bumps: ${counts.bump}; pins to re-check: ${counts.pin}; held (\`versionHold\`): ${counts.held}; held back (too new): ${counts.heldBack}; ` +
+      `${npm ? `held for \`engines\`: ${counts.engines}; ` : ''}up to date: ${counts.upToDate}; errors: ${counts.error}`,
+    `- New version lines available: ${counts.newLine}; ${maven ? `generator constants with an update: ${counts.generatorUpdates}; ` : ''}options not verified for over 90 days: ${counts.stale}`,
     '',
   ];
   const groups = (status: GroupResult['status']): GroupResult[] => report.groups.filter((g) => g.status === status);
@@ -67,35 +82,48 @@ export function renderMarkdown(report: FullReport): string {
   lines.push(`## ${verb} bumps`, '');
   lines.push(
     ...table(
-      ['Artifact', 'Catalog', 'New', 'Released', 'Options'],
+      [label, 'Catalog', 'New', 'Released', 'Options'],
       groups('bump').map((g) => [coordinates(g), g.version, g.proposed!, g.proposedReleasedAt ?? '', options(g)]),
     ),
   );
   lines.push('## Held back (released too recently, G11)', '');
   lines.push(
     ...table(
-      ['Artifact', 'Catalog', 'Held back', 'Options'],
+      [label, 'Catalog', 'Held back', 'Options'],
       report.groups.filter((g) => g.heldBack.length > 0).map((g) => [coordinates(g), g.version, heldBack(g.heldBack), options(g)]),
     ),
   );
+  if (npm) {
+    lines.push('## Held: newer releases drop a Node.js major of the catalog (`engines.node`, not applied)', '');
+    lines.push(
+      ...table(
+        [label, 'Catalog', 'Skipped release', 'engines.node', 'Drops Node.js', 'Options'],
+        report.groups.flatMap((g) =>
+          (g.engines ?? []).map((e) => [coordinates(g), g.version, e.version, e.node ?? '', e.drops.join(', '), options(g)]),
+        ),
+      ),
+    );
+    lines.push('## Packages of one group that differ (bumped together only to a version every package has)', '');
+    lines.push(...table([label, 'Catalog', 'Note', 'Options'], report.groups.flatMap((g) => (g.notes ?? []).map((n) => [coordinates(g), g.version, n, options(g)]))));
+  }
   lines.push('## Pins to re-check by hand (not applied)', '');
-  lines.push(...table(['Artifact', 'Pin', 'Latest on the line', 'Options'], groups('pin').map((g) => [coordinates(g), g.version, g.proposed!, options(g)])));
+  lines.push(...table([label, 'Pin', 'Latest on the line', 'Options'], groups('pin').map((g) => [coordinates(g), g.version, g.proposed!, options(g)])));
   lines.push('## Held by the catalog (`versionHold`, not applied)', '');
   lines.push(
     ...table(
-      ['Artifact', 'Catalog', 'Latest on the line', 'Reason'],
+      [label, 'Catalog', 'Latest on the line', 'Reason'],
       groups('held').map((g) => [coordinates(g), g.version, g.proposed!, g.holds.join(' ')]),
     ),
   );
   lines.push('## New version lines (a G9/G11 ruling, never applied)', '');
   lines.push(
     ...table(
-      ['Artifact', 'Catalog', 'Newest release', 'Options'],
+      [label, 'Catalog', 'Newest release', 'Options'],
       report.groups.filter((g) => g.newLine !== undefined).map((g) => [coordinates(g), g.version, g.newLine!, options(g)]),
     ),
   );
-  lines.push('## Generator constants (`PLUGIN_VERSIONS` in `packages/generator/src/pom.ts`, edit by hand)', '');
-  lines.push(
+  if (maven) lines.push('## Generator constants (`PLUGIN_VERSIONS` in `packages/generator/src/pom.ts`, edit by hand)', '');
+  if (maven) lines.push(
     ...table(
       ['Constant', 'Artifact', 'Version', 'Status', 'New', 'New line'],
       report.generatorPins.map((p) => [
@@ -113,18 +141,23 @@ export function renderMarkdown(report: FullReport): string {
     ...report.generatorPins.filter((p) => p.status === 'error').map((p) => [p.key, p.version, p.errors.join('; ')]),
   ];
   lines.push('## Errors (not checked this run)', '');
-  lines.push(...table(['Artifact', 'Catalog', 'Error'], errors));
+  lines.push(...table([label, 'Catalog', 'Error'], errors));
   lines.push('## Review notes (mentions of an old version the bot does not rewrite)', '');
   lines.push(
     ...(report.reviewNotes.length === 0
       ? ['None.', '']
       : [...report.reviewNotes.map((n) => `- ${n.optionId}${n.file === undefined ? '' : ` (\`${n.file}\`:${n.line ?? ''})`}: ${n.message}`), '']),
   );
-  lines.push('## Not checked (no Maven artifact behind the version)', '');
+  lines.push(npm ? '## Not checked (no artifact or package behind the version)' : '## Not checked (no Maven artifact behind the version)', '');
   lines.push(
     ...table(
       ['Option', 'Variant', 'Version', 'Why'],
-      report.unchecked.map((u) => [u.optionId, u.variantLabel, u.version, u.reason === 'no-artifacts' ? 'no artifacts' : 'display version without a source']),
+      report.unchecked.map((u) => [
+        u.optionId,
+        u.variantLabel,
+        u.version,
+        u.reason === 'no-artifacts' ? (npm ? 'no artifacts or packages' : 'no artifacts') : 'display version without a source',
+      ]),
     ),
   );
   lines.push('## Options not verified for over 90 days (C1)', '');

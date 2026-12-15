@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.10 - 2026-12-14
+## 2026.12.12 - 2026-12-14
 
 Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
 
@@ -28,6 +28,13 @@ Non-functional checks: axe accessibility scans and Playwright screenshot compari
 - **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
 - **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
 - **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
+## 2026.12.10 - 2026-12-14
+
+Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_
+
+- metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package.
+- build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn.
 
 ## 2026.12.9 - 2026-12-14
 

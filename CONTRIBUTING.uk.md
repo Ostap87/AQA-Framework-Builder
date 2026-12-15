@@ -157,6 +157,19 @@ drizzle-kit), генеруються як є і вносяться в `.prettier
 типів Node і раннером Playwright: жодних декораторів (сутності TypeORM — через `EntitySchema`), а команда CLI в README
 йде через `{{@root.pm.exec}}` зі шляхами `pathOf`.
 
+**npm: бот свіжості, метрики й час збирання (план 7i2).** Щотижневий workflow «Catalog freshness»
+(`.github/workflows/catalog-freshness.yml`) перевіряє й каталог TypeScript у реєстрі npm і кладе оновлення обох
+каталогів в один pull request: новіший реліз тієї самої лінійки, не deprecated і не вище dist-tag `latest`;
+закріплений передреліз (Drizzle `1.0.0-rc.6`) переходить лише на пізнішу стадію того самого релізу або на стабільний.
+Реліз, чий `engines.node` втрачає одну з мажорних Node.js каталогу, потрапляє у звіт, але не застосовується. Версії,
+які бот не переписує (варіант без пакетів, що лише показує версію, версія в описі чи шаблоні), перелічено в «Review
+notes» його звіту: оновіть їх у pull request бота. Локально: `npm run fb -- freshness --catalog catalog/typescript`
+(з `--apply` — записати оновлення). Після злиття нових опцій TypeScript оновіть їхні метрики командою
+`npm run fb -- metrics --write --catalog catalog/typescript` (токен GitHub — лише зі змінної `GITHUB_TOKEN` або
+`GH_TOKEN`), а оцінку часу збирання — `npm run harness -- <комбінації ts-*>` і потім
+`node harness/build-times.mjs --language typescript --timings <тека виводу harness>/timings.json`; закомітьте
+`catalog/typescript/metrics.json` і `catalog/typescript/build-time.json`.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

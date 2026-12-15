@@ -12,6 +12,7 @@ import { fsTemplateSource } from './fs-templates.ts';
 import { changelogCommand, CHANGELOG_USAGE } from './changelog/command.ts';
 import { freshnessCommand, FRESHNESS_USAGE } from './freshness/command.ts';
 import type { MavenClient, PomClient } from './freshness/maven.ts';
+import type { NpmClient, NpmDownloadsClient, NpmManifestClient } from './freshness/npm.ts';
 import { metricsCommand, METRICS_USAGE } from './metrics/command.ts';
 import type { GithubClient } from './metrics/github.ts';
 import { statusCommand, STATUS_USAGE } from './status/command.ts';
@@ -196,6 +197,8 @@ export interface RunDeps {
   mavenClient?: MavenClient;
   pomClient?: PomClient;
   githubClient?: GithubClient;
+  /** The npm registry and downloads API (plan 7i2; tests). */
+  npmClient?: NpmClient & NpmManifestClient & NpmDownloadsClient;
   env?: Record<string, string | undefined>;
   now?: () => Date;
   /** Paths in `fb validate` output are relative to it (default: the process's working directory). */
@@ -218,6 +221,8 @@ export async function run(
       return await freshnessCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.mavenClient === undefined ? {} : { client: deps.mavenClient }),
+        ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
+        templatesRoot: join(REPO_ROOT, 'templates'),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         stdout: io.stdout,
       });
@@ -226,6 +231,7 @@ export async function run(
       return await metricsCommand(rest, {
         defaultCatalogDir: join(REPO_ROOT, 'catalog', 'java'),
         ...(deps.githubClient === undefined ? {} : { client: deps.githubClient }),
+        ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
@@ -237,6 +243,7 @@ export async function run(
         ...(deps.githubClient === undefined ? {} : { github: deps.githubClient }),
         ...(deps.mavenClient === undefined ? {} : { maven: deps.mavenClient }),
         ...(deps.pomClient === undefined ? {} : { pom: deps.pomClient }),
+        ...(deps.npmClient === undefined ? {} : { npm: deps.npmClient }),
         ...(deps.now === undefined ? {} : { now: deps.now }),
         ...(deps.env === undefined ? {} : { env: deps.env }),
         stdout: io.stdout,
