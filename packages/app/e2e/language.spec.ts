@@ -163,6 +163,23 @@ test('TypeScript (plan 7i1a): a starter sets every step, stays TypeScript, and t
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
+test('TypeScript (plan 7i1b): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), Faker (@faker-js/faker).');
+  await expect(picker(page).getByRole('radio', { name: 'TypeScript' })).toBeChecked();
+  await navButton(page, 'Project').click();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const readme = zipTexts(uiBytes, '/README.md');
+  expect(readme).toContain('## Domain notes: Medical / Healthcare');
+  expect(readme).toContain('- TestRail (not selected): ');
+  expect(zipTexts(uiBytes, '/package.json')).toContain('"fhir-kit-client"');
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('medical');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
 test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the ZIP matches the CLI', async ({ page }) => {
   await openApp(page);
   await picker(page).getByText('TypeScript', { exact: true }).click();

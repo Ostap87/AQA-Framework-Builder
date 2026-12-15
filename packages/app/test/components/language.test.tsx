@@ -122,7 +122,7 @@ describe('language picker (plan 7a)', () => {
     expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
   });
 
-  it('the first TypeScript step shows the TypeScript starters and no domain panel (plan 7i1a)', async () => {
+  it('the first TypeScript step shows the TypeScript starters and domains (plans 7i1a, 7i1b)', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
     expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).not.toBeNull();
@@ -130,8 +130,12 @@ describe('language picker (plan 7a)', () => {
     expect(screen.queryByText('Start from a preset')).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Use Hardware QAT' })).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Use BDD with Cucumber' })).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: ts.steps[0]!.title.en })).toBeTruthy();
+    const domain = screen.getByRole('combobox', { name: 'Domain of the system under test' });
+    expect([...(domain as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', ...ts.presets!.map((p) => p.id)]);
+    await user.selectOptions(domain, 'Medical / Healthcare');
+    expect(screen.getByRole('status').textContent).toContain('Domain set: Medical / Healthcare. Pre-selected: FHIR (fhir-kit-client), Faker (@faker-js/faker).');
+    expect(screen.getByText(/FHIR R4 is the interoperability standard/).textContent).toBe('💡 FHIR (fhir-kit-client) (selected): FHIR R4 is the interoperability standard of modern health systems.');
   });
 
   it('importing a TypeScript selection switches the wizard to TypeScript', async () => {
