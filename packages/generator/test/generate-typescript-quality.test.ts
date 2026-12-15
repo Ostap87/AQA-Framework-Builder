@@ -109,6 +109,8 @@ describe('Dependabot and Renovate (plan 7f1d1)', () => {
         'open-pull-requests-limit': 5,
         groups: { 'test-stack': { 'update-types': ['minor', 'patch'] } },
       });
+      // The generated .prettierrc.json has singleQuote, and prettier --check also formats YAML.
+      expect(text(tree, '.github/dependabot.yml')).not.toContain('"');
     }
     const noWorkflow = yamlOf(gen({ vcs: ['github'], ci: ['jenkins'], quality: ['dependabot'] }), '.github/dependabot.yml');
     expect(noWorkflow['updates'].map((u: Yaml) => u['package-ecosystem'])).toEqual(['npm']);
