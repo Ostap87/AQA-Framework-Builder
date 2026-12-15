@@ -43,7 +43,7 @@ versions:
     version: n/a
     artifacts: []
 templates: [quality-dependabot]
-verifiedAt: "2026-12-19"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 docsUrl: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference

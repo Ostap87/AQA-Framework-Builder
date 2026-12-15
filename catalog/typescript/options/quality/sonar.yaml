@@ -54,7 +54,7 @@ versions:
     scripts:
       sonar: sonar-scanner-npm
 templates: [quality-sonar]
-verifiedAt: "2026-12-19"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/@sonar/scan
   - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction

@@ -48,7 +48,7 @@ versions:
     version: n/a
     artifacts: []
 templates: [quality-renovate]
-verifiedAt: "2026-12-19"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://docs.renovatebot.com/
   - https://docs.renovatebot.com/modules/manager/npm/
