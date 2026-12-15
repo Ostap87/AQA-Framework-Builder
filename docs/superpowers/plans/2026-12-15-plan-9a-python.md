@@ -94,12 +94,14 @@ BOM; (2) ruff 0.17 reports unsorted imports (I001) — templates keep isort orde
   --junitxml=<out>/smoke.xml` → `uv run pytest --junitxml=<out>/full.xml`; counts from the JUnit XML (`tests`,
   `failures`, `errors`, `skipped`); `smokeTestsMin/Max`, `fullTestsMin/Max` expectations as TypeScript combos. Missing
   uv or Python → SKIP (FAIL with `HARNESS_REQUIRE_ALL`). uv is found through `HARNESS_UV` (path) else `uv` on PATH.
+- **R-P17** Build option ids are `python-312`, `python-313`, `python-314` (the option-id pattern
+  `^[a-z0-9]+(-[a-z0-9]+)*$` forbids dots; the pattern is not relaxed); the variant `version` stays `3.12`/`3.13`/`3.14`.
 
 ## Option ids and template folders (shared contract of streams B and C)
 
 | Step | Option id (default `*`) | Packages (`dev` = D) | `templates` |
 |---|---|---|---|
-| build | `python-3.12`, `python-3.13`, `python-3.14`* | — (`packageManager: uv@0.13.15`) | `[]` |
+| build | `python-312`, `python-313`, `python-314`* | — (`packageManager: uv@0.13.15`) | `[]` |
 | runner | `pytest`* | pytest 9.2.0 D | `[]` (core is always rendered) |
 | web | `playwright-web`* | pytest-playwright 0.10.0 D, playwright 1.66.0 D | `[]` (pages + web tests are in `core` under `has.web`) |
 | api | `playwright-request`* | — (Playwright `APIRequestContext`) | `[]` (api client + tests in `core` under `has.playwrightRequest`) |
