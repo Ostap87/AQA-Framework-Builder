@@ -77,8 +77,9 @@ test.describe('MinIO client against a bucket (container)', { tag: '@docker' }, (
     await client.putObject(bucket, 'list/a.txt', 'a');
     await client.putObject(bucket, 'list/b.txt', 'b');
 
-    const names: string[] = [];
-    for await (const item of client.listObjectsV2(bucket, 'list/', true)) if (item.name) names.push(item.name);
+    // A recursive listing has objects only, no prefixes.
+    const names: Array<string | undefined> = [];
+    for await (const item of client.listObjectsV2(bucket, 'list/', true)) names.push(item.name);
 
     expect(names.sort()).toEqual(['list/a.txt', 'list/b.txt']);
   });
