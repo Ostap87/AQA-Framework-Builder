@@ -1,0 +1,52 @@
+id: knip
+step: quality
+group: checks
+name: Knip
+summary:
+  en: >-
+    Knip 6.55.0 finds the files, exports and npm dependencies the project no longer uses: the knip script reads a
+    generated knip.json and fails when something is left over, and the CI runs it after the other checks.
+  uk: >-
+    Knip 6.55.0 знаходить файли, експорти та npm-залежності, якими проєкт більше не користується: скрипт knip читає
+    згенерований knip.json і падає, коли щось лишилося зайвим, а CI запускає його після інших перевірок.
+details:
+  en: >-
+    Why chosen: a test framework collects page objects, helpers and packages that outlive the tests that used them; Knip
+    reads the imports from the test files and lists what nothing reaches, and its plugins know Playwright, ESLint,
+    Prisma and the other tools of the project. The knip.json is built from the options: the entry
+    files of every workspace, an export used only in its own file is not reported, and the packages loaded by name
+    (a reporter in playwright.config.ts, a SQLite driver) are ignored. Without the example tests the unused
+    dependencies are warnings, because nothing imports them yet. ISC. When not: the framework is a library for other
+    repositories, where an unused export is its public API.
+  uk: >-
+    Чому обирають: тестовий фреймворк накопичує page object, помічники й пакети, що пережили тести, які ними
+    користувалися; Knip читає імпорти з тестових файлів і показує, до чого ніщо не доходить, а його плагіни знають
+    Playwright, ESLint, Prisma та інші інструменти проєкту. knip.json будується з опцій: вхідні файли кожного workspace,
+    експорт, що використовується лише у своєму файлі, не вважається зайвим, а пакети, які завантажуються за назвою
+    (репортер у playwright.config.ts, драйвер SQLite), ігноруються. Без прикладів тестів зайві залежності — лише
+    попередження, бо їх ще ніщо не імпортує. ISC. Коли не підходить: фреймворк є бібліотекою для інших репозиторіїв,
+    де невикористаний експорт — це його публічний API.
+status: active
+pricing:
+  model: free
+license:
+  spdx: ISC
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 6.55.0
+    artifacts: []
+    packages:
+      - name: knip
+        version: 6.55.0
+        dev: true
+    scripts:
+      knip: knip --no-config-hints
+templates: []
+verifiedAt: "2026-12-20"
+sourceUrls:
+  - https://www.npmjs.com/package/knip
+  - https://knip.dev/reference/configuration
+  - https://knip.dev/features/monorepos-and-workspaces
+docsUrl: https://knip.dev/overview/getting-started

@@ -363,7 +363,7 @@ Logs: every line the logger writes is JSON, printed with the test output and sto
 
 The CI configuration of this project runs the same npm scripts on a server: it
 installs the dependencies (`{{@root.pm.ci}}` once `{{@root.pm.lockFile}}` is committed), installs {{#if browsers.projects}}the browsers{{else}}Chromium{{/if}}, runs
-`{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}}, `{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every
+`{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}}, `{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every
 night. The reports are kept as build artifacts, so you can download the HTML report of a failed run. Push the project
 to your Git server and open the pipeline view of your CI to watch the first run. Chosen CI: {{stepOptions.ci}}.
 {{/if}}

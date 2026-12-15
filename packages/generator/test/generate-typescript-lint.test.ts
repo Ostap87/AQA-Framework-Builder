@@ -7,6 +7,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import { printJson } from '../src/typescript/knip-json.ts';
 
 // Plan 7f1d2: strict type-checked ESLint rules, Biome, Knip and Husky + lint-staged for TypeScript projects.
 
@@ -109,5 +110,86 @@ describe('Biome (plan 7f1d2)', () => {
     expect(text(tree, 'src/fixtures.ts')).toContain('// biome-ignore lint/correctness/noEmptyPattern:');
     expect(text(tree, 'src/fixtures.ts')).not.toContain('eslint-disable');
     expect(text(tree, 'README.md')).toContain('- **Biome** (`biome.json`)');
+  });
+});
+describe('Knip (plan 7f1d2)', () => {
+  it('prints JSON as Prettier and Biome do: objects expanded, an array on one line while the line fits 120 columns', () => {
+    const fits = Array.from({ length: 5 }, (_, i) => `package-${i}`);
+    const long = Array.from({ length: 12 }, (_, i) => `@scope/package-number-${i}`);
+    expect(printJson({ a: fits, b: {}, c: true, d: { e: long } })).toBe(
+      [
+        '{',
+        `  "a": [${fits.map((item) => JSON.stringify(item)).join(', ')}],`,
+        '  "b": {},',
+        '  "c": true,',
+        '  "d": {',
+        '    "e": [',
+        ...long.map((item, i) => `      ${JSON.stringify(item)}${i < long.length - 1 ? ',' : ''}`),
+        '    ]',
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+    const edge = 'x'.repeat(120 - '  "k": [""]'.length);
+    expect(printJson({ k: [edge] }).split('\n')[1]).toHaveLength(120);
+    expect(printJson({ k: [`${edge}x`] }).split('\n')).toHaveLength(6);
+  });
+
+  it('adds the knip script, the package and a knip.json with the entry files of a single project', () => {
+    const tree = gen({ quality: ['eslint', 'prettier', 'knip'] });
+    const manifest = JSON.parse(text(tree, 'package.json')) as Record<string, Record<string, string>>;
+    expect(manifest['devDependencies']).toMatchObject({ knip: '6.55.0' });
+    expect(manifest['scripts']?.['knip']).toBe('knip --no-config-hints');
+    expect(JSON.parse(text(tree, 'knip.json'))).toEqual({
+      $schema: 'https://unpkg.com/knip@6/schema.json',
+      entry: ['src/**/*.ts'],
+      ignoreExportsUsedInFile: true,
+    });
+    expect(gen({ quality: ['eslint'] }).has('knip.json')).toBe(false);
+  });
+
+  it('lists the workspaces, the Allure config, the Prisma config and the packages loaded by name', () => {
+    const tree = gen(
+      { quality: ['knip'], reports: ['allure-playwright', 'reportportal'], db: ['sqlite', 'prisma'] },
+      'multi',
+    );
+    const config = JSON.parse(text(tree, 'knip.json')) as Record<string, any>;
+    const workspaces = config['workspaces'] as Record<string, any>;
+    expect(workspaces['.']).toEqual({ entry: ['allurerc.mjs'] });
+    const withSources = Object.keys(workspaces).filter((dir) => dir !== '.');
+    expect(withSources.length).toBeGreaterThan(0);
+    for (const dir of withSources) {
+      expect([...tree.keys()].some((path) => path.startsWith(`${dir}/src/`)), dir).toBe(true);
+      expect(workspaces[dir]['entry']).toEqual(['src/**/*.ts']);
+    }
+    const prismaDirs = withSources.filter((dir) => workspaces[dir]['prisma'] !== undefined);
+    expect(prismaDirs).toHaveLength(1);
+    expect([...tree.keys()].some((path) => path.startsWith(`${prismaDirs[0]}/src/db/prisma/`) && path.endsWith('.config.ts'))).toBe(true);
+    const names = [...tree.keys()]
+      .filter((path) => path.endsWith('/package.json'))
+      .map((path) => (JSON.parse(text(tree, path)) as { name: string }).name);
+    expect(config['ignoreDependencies']).toEqual(
+      [...names, 'better-sqlite3', '@types/better-sqlite3', '@reportportal/agent-js-playwright'].sort((a, b) => (a < b ? -1 : 1)),
+    );
+    expect(config['rules']).toBeUndefined();
+  });
+
+  it('only warns about unused dependencies without the example tests', () => {
+    const resolved = resolve(catalog, { ...withChoices({ quality: ['knip'] }), project: { ...defaults.project, includeExamples: false } });
+    const config = JSON.parse(text(generate(resolved, TEMPLATES, META), 'knip.json')) as Record<string, unknown>;
+    expect(config['rules']).toEqual({ dependencies: 'warn', devDependencies: 'warn' });
+  });
+
+  it('the CI, the pull request checklist, AGENTS.md and the README run it; without Knip they do not mention it', () => {
+    const tree = gen({ quality: ['eslint', 'prettier', 'knip'], vcs: ['github'], ci: ['github-actions'], patterns: ['agents-md'] });
+    for (const file of ['.github/workflows/tests.yml', '.github/pull_request_template.md', 'AGENTS.md', 'README.md']) {
+      expect(text(tree, file), file).toContain('npm run knip');
+    }
+    expect(text(tree, '.github/workflows/tests.yml')).toMatch(/format check, Knip and the smoke suite/);
+    const without = gen({ quality: ['eslint', 'prettier'], vcs: ['github'], ci: ['github-actions'], patterns: ['agents-md'] });
+    for (const file of ['.github/workflows/tests.yml', '.github/pull_request_template.md', 'AGENTS.md', 'README.md']) {
+      expect(text(without, file), file).not.toMatch(/knip/i);
+    }
   });
 });

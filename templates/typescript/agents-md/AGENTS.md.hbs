@@ -10,7 +10,7 @@ TypeScript and Playwright Test{{#if has.playwrightWeb}} (web{{#if has.api}} and 
 - All tests: `{{pm.test}}`{{#each taggedRuns}}; tests tagged `@{{this}}` run only with `{{@root.pm.run}} test:{{this}}`{{/each}}.
 - One file or one test: `{{pm.exec}} playwright test <file>`, `{{pm.exec}} playwright test -g "<title>"`.
 - Environments: {{#each project.environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} {{pm.run}} test:smoke`).
-- Code checks, run them before you finish a change: `{{pm.run}} typecheck`{{#if checks.lint}}{{#if checks.format}}, `{{pm.run}} lint` and `{{pm.run}} format:check`{{else}} and `{{pm.run}} lint`{{/if}}{{else if checks.format}} and `{{pm.run}} format:check`{{/if}}.{{#if checks.format}} `{{pm.run}} format` fixes the formatting.{{/if}}
+- Code checks, run them before you finish a change: `{{pm.run}} typecheck`{{#if checks.lint}}{{#if checks.format}}, `{{pm.run}} lint` and `{{pm.run}} format:check`{{else}} and `{{pm.run}} lint`{{/if}}{{else if checks.format}} and `{{pm.run}} format:check`{{/if}}.{{#if checks.format}} `{{pm.run}} format` fixes the formatting.{{/if}}{{#if checks.knip}} `{{pm.run}} knip` lists unused files, exports and dependencies: remove them, or add a package that is loaded by name to `ignoreDependencies` in `knip.json`.{{/if}}
 {{#if project.includeExamples}}
 - The example tests need no external system: Playwright starts the offline demo application (`demo-sut/`) itself.
 {{/if}}

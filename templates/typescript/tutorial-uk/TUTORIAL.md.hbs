@@ -366,7 +366,7 @@ Monocart: запуск також записує звіт в одному фай
 
 CI-конфігурація цього проєкту запускає ті самі npm-скрипти на сервері: встановлює залежності
 (`{{@root.pm.ci}}`, щойно закомічено `{{@root.pm.lockFile}}`), встановлює {{#if browsers.projects}}браузери{{else}}Chromium{{/if}}, виконує `{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}},
-`{{@root.pm.run}} format:check`{{/if}} і `{{@root.pm.run}} test:smoke` на кожну зміну, а повний набір (`{{@root.pm.test}}`) — щоночі. Звіти зберігаються
+`{{@root.pm.run}} format:check`{{/if}}{{#if checks.knip}}, `{{@root.pm.run}} knip`{{/if}} і `{{@root.pm.run}} test:smoke` на кожну зміну, а повний набір (`{{@root.pm.test}}`) — щоночі. Звіти зберігаються
 як артефакти збірки, тож HTML-звіт невдалого запуску можна завантажити. Надішліть проєкт на свій Git-сервер і
 відкрийте сторінку пайплайнів вашого CI, щоб побачити перший запуск. Обраний CI: {{stepOptions.ci}}.
 {{/if}}

@@ -9,7 +9,8 @@
  * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
  * environment (rendered with that `env`), and `{{adr}}` one file per architecture decision record (plan 7f1a, as for Java). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
- * `*.sh` files and the git hooks (`.githooks/`) get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
+ * `*.sh` files and the git hooks (`.githooks/`) get mode 0755. `package.json` is built by `buildPackageJson`, never templated;
+ * so is the `knip.json` of the Knip option (`buildKnipJson`, from the files the templates produced).
  *
  * Template flags are derived generically, never from option id lists: `has.<option id>` for every resolved option, the
  * camelCase alias of a hyphenated id (`allure-playwright` → `has.allurePlaywright`), and `has.<step id>` for every step
@@ -25,6 +26,7 @@ import { adrRecords, LEARNING_STEP } from '../adr.ts';
 import type { AdrRecord } from '../adr.ts';
 import { buildPackageJson, packageScripts, pnpmSettingsSummary, taggedRunsOf, workspaceFiles } from './package-json.ts';
 import { packageManagerOf } from './package-manager.ts';
+import { buildKnipJson } from './knip-json.ts';
 import type { PackageManager } from './package-manager.ts';
 import { browsersOf } from './browsers.ts';
 import type { Browsers } from './browsers.ts';
@@ -346,6 +348,12 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   for (const { option } of resolved.options) {
     if (deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  // knip.json lists the entry files the templates produced, so it is built after them (and before the tutorials list it).
+  const knipOwner = resolved.options.find(({ variant }) => variant.scripts?.['knip'] !== undefined)?.option.id;
+  if (knipOwner !== undefined) {
+    emit('knip.json', buildKnipJson(resolved, [...files.keys()]), `option "${knipOwner}"`);
+    producedBy.set(knipOwner, [...(producedBy.get(knipOwner) ?? []), 'knip.json']);
   }
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
   for (const { option } of resolved.options) {

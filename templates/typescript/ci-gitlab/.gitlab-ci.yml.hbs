@@ -1,5 +1,5 @@
 # GitLab CI/CD pipeline for {{project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
-# - merge requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
+# - merge requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{@root.pm.test}})
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
 {{#if (or has.sonar has.gitleaks)}}
@@ -43,7 +43,7 @@ default:
   before_script:
     - {{@root.pm.installCi}}
 
-# Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}} and format check{{/if}} run on merge requests and manual pipelines, not on schedules.
+# Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}} run on merge requests and manual pipelines, not on schedules.
 checks:
   stage: test
   rules:
@@ -55,6 +55,9 @@ checks:
 {{/if}}
 {{#if checks.format}}
     - {{@root.pm.run}} format:check
+{{/if}}
+{{#if checks.knip}}
+    - {{@root.pm.run}} knip
 {{/if}}
 
 tests:

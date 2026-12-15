@@ -1,5 +1,5 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
-// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the chosen suite, smoke by default
+// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
@@ -81,7 +81,7 @@ pipeline {
     }
 
     stage('Checks') {
-      // Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}} and format check{{/if}}; skipped on the nightly run.
+      // Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}{{#if checks.knip}}, format check{{else}} and format check{{/if}}{{/if}}{{#if checks.knip}} and Knip{{/if}}; skipped on the nightly run.
       when {
         not { triggeredBy 'TimerTrigger' }
       }
@@ -92,6 +92,9 @@ pipeline {
 {{/if}}
 {{#if checks.format}}
         sh '{{@root.pm.run}} format:check'
+{{/if}}
+{{#if checks.knip}}
+        sh '{{@root.pm.run}} knip'
 {{/if}}
       }
     }
