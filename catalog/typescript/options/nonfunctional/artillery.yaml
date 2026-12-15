@@ -42,6 +42,16 @@ pricing:
 license:
   spdx: MPL-2.0
 constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: >-
+        The browser scenario of Artillery types its steps with Page from @playwright/test; choose Playwright Test in the
+        Test runner step.
+      uk: >-
+        Сценарій браузера Artillery описує кроки типом Page з @playwright/test; оберіть Playwright Test на кроці Test
+        runner.
+    fixStep: runner
   - type: warnWith
     options: [node-22]
     reason:

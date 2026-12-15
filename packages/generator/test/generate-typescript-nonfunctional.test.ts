@@ -203,4 +203,21 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       }
     });
   });
+
+  it('runs the specs of the Docker and config tools under Vitest and Jest; Lighthouse and Artillery need Playwright Test', () => {
+    const tools = ['k6', 'gatling-js', 'zap', 'dependency-audit', 'toxiproxy'];
+    const specs = ['k6', 'gatling', 'zap', 'toxiproxy'].map((tool) => `tests/nonfunctional/${tool}.spec.ts`);
+    for (const runner of ['vitest', 'jest']) {
+      const tree = gen(select({ runner: [runner], web: [], api: [], nonfunctional: tools }));
+      for (const spec of specs) {
+        expect(text(tree, spec), `${runner} ${spec}`).toContain("from '../../src/fixtures.ts'");
+        expect(text(tree, spec), `${runner} ${spec}`).not.toContain('@playwright/test');
+      }
+      // Toxiproxy calls the proxy with fetch: the adapter of Vitest and Jest has no request fixture.
+      expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).not.toMatch(/\(\{ request \}\)/);
+      for (const tool of ['lighthouse', 'artillery']) {
+        expect(() => resolve(catalog, select({ runner: [runner], web: [], api: [], nonfunctional: [tool] })), `${runner} ${tool}`).toThrow(`SELECTED_DISABLED(${tool})`);
+      }
+    }
+  });
 });

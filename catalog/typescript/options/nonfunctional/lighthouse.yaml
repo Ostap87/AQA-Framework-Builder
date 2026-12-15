@@ -37,6 +37,16 @@ pricing:
 license:
   spdx: Apache-2.0
 constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: >-
+        The Lighthouse launcher opens the browser with Playwright from @playwright/test; choose Playwright Test in the
+        Test runner step.
+      uk: >-
+        Лаунчер Lighthouse відкриває браузер через Playwright з @playwright/test; оберіть Playwright Test на кроці Test
+        runner.
+    fixStep: runner
   - type: warnWith
     options: [node-22]
     reason:

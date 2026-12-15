@@ -1,0 +1,71 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF Vitest Tools Single",
+    "artifactId": "ts-nf-vitest-tools-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfvitesttoolssingle",
+    "version": "0.1.0",
+    "description": "Vitest with k6, Gatling JS, ZAP, the dependency audit and Toxiproxy on Node.js 24 with npm, ESLint, Prettier and GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "vitest"
+    ],
+    "web": [],
+    "api": [
+      "fetch"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "k6",
+      "gatling-js",
+      "zap",
+      "dependency-audit",
+      "toxiproxy"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "scripts": [
+      "audit",
+      "perf:k6",
+      "perf:gatling",
+      "security:zap"
+    ]
+  }
+}
