@@ -51,4 +51,4 @@ sourceUrls:
   - https://docs.podman.io/en/latest/markdown/podman-compose.1.html
   - https://node.testcontainers.org/supported-container-runtimes/
 docsUrl: https://docs.podman.io/
-githubRepo: containers/podman
+githubRepo: podman-container-tools/podman
