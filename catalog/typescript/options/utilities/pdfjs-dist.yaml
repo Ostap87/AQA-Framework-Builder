@@ -1,0 +1,56 @@
+id: pdfjs-dist
+step: utilities
+group: documents
+name: pdf.js (pdfjs-dist)
+summary:
+  en: >-
+    pdf.js 6.5.438 reads the text of PDFs in tests: pdfText(bytes) in src/utilities/pdf.ts returns the text of every
+    page, so a test checks a downloaded invoice or report. With an example spec.
+  uk: >-
+    pdf.js 6.5.438 читає текст PDF у тестах: pdfText(bytes) у src/utilities/pdf.ts повертає текст кожної сторінки, тож
+    тест перевіряє завантажений рахунок чи звіт. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: Mozilla's PDF engine (Apache-2.0, types included), maintained with Firefox, the counterpart of PDFBox
+    for Java; pdf-parse wraps an older copy of it. Node.js loads its legacy build (pdfjs-dist/legacy/build/pdf.mjs).
+    What is generated: src/utilities/pdf.ts and, with the examples, tests/utilities/pdf.spec.ts, which builds a small
+    PDF in code, so no file is needed. When not: the test must check the layout or the images of a PDF (compare a
+    rendered page with toHaveScreenshot), or create PDFs (pdf-lib).
+  uk: >-
+    Чому обирають: PDF-рушій Mozilla (Apache-2.0, типи вбудовані), який розвивають разом із Firefox, аналог PDFBox для
+    Java; pdf-parse обгортає його старішу копію. Node.js завантажує його legacy-збірку
+    (pdfjs-dist/legacy/build/pdf.mjs). Що генерується: src/utilities/pdf.ts і, із прикладами,
+    tests/utilities/pdf.spec.ts, яка будує невеликий PDF у коді, тож файл не потрібен. Коли не підходить: тест має
+    перевіряти верстку чи зображення PDF (порівнюйте відображену сторінку через toHaveScreenshot) або створювати PDF
+    (pdf-lib).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        pdf.js 6 needs Node.js 22.13 or later (.nvmrc and CI take the latest 22.x); on an earlier 22.x npm warns about
+        the engine and reading a PDF may fail.
+      uk: >-
+        pdf.js 6 потребує Node.js 22.13 або новішого (.nvmrc і CI беруть найновіший 22.x); на ранішому 22.x npm
+        попереджає про рушій, і читання PDF може не спрацювати.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 6.5.438
+    artifacts: []
+    packages:
+      - name: pdfjs-dist
+        version: 6.5.438
+templates: [util-pdfjs]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://www.npmjs.com/package/pdfjs-dist
+  - https://github.com/mozilla/pdf.js
+  - https://www.npmjs.com/package/pdf-parse
+docsUrl: https://mozilla.github.io/pdf.js/

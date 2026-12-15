@@ -1,0 +1,58 @@
+id: msw
+step: utilities
+group: mocks
+name: Mock Service Worker (MSW)
+summary:
+  en: >-
+    MSW 3.0.10 mocks the HTTP APIs that code in the test process calls (fetch, http): answer a third-party call with a
+    stub, simulate an outage for one test. With an example spec.
+  uk: >-
+    MSW 3.0.10 мокає HTTP API, які викликає код у процесі тестів (fetch, http): відповісти заглушкою на виклик
+    стороннього сервісу, змоделювати збій для одного тесту. Із прикладом специфікації.
+details:
+  en: >-
+    Why chosen: the usual API mocking library of JavaScript (MIT, types included), the counterpart of WireMock-style
+    stubs and Mockito for Java clients; handlers describe the network (http.get from msw/http) and setupServer from
+    msw/node intercepts the requests. MSW intercepts only the test process: a page in the browser and Playwright's
+    request fixture are not intercepted (use page.route for the browser). What is generated: with the examples,
+    tests/utilities/msw.spec.ts (listen with onUnhandledFrame 'error', a per-test override, resetHandlers). When not:
+    the system under test runs as its own process (mock its dependencies with a stub server or WireMock in Docker).
+  uk: >-
+    Чому обирають: звична бібліотека моків API у JavaScript (MIT, типи вбудовані), аналог заглушок у стилі WireMock і
+    Mockito для Java-клієнтів; обробники описують мережу (http.get з msw/http), а setupServer з msw/node перехоплює
+    запити. MSW перехоплює лише процес тестів: сторінку в браузері та фікстуру request з Playwright не перехоплено (для
+    браузера використовуйте page.route). Що генерується: із прикладами — tests/utilities/msw.spec.ts (listen з
+    onUnhandledFrame 'error', перевизначення для одного тесту, resetHandlers). Коли не підходить: система, що
+    тестується, працює окремим процесом (мокайте її залежності сервером-заглушкою чи WireMock у Docker).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        MSW 3 needs Node.js 22.12 or later (.nvmrc and CI take the latest 22.x); on an earlier 22.x npm warns about the
+        engine and the mocks may not intercept.
+      uk: >-
+        MSW 3 потребує Node.js 22.12 або новішого (.nvmrc і CI беруть найновіший 22.x); на ранішому 22.x npm
+        попереджає про рушій, і моки можуть не перехоплювати запити.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.0.10
+    artifacts: []
+    packages:
+      - name: msw
+        version: 3.0.10
+        dev: true
+templates: [util-msw]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://www.npmjs.com/package/msw
+  - https://mswjs.io/docs/api/setup-server
+  - https://github.com/mswjs/msw
+docsUrl: https://mswjs.io/docs/

@@ -1,0 +1,30 @@
+{{#if project.includeExamples}}
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat.js';
+import utc from 'dayjs/plugin/utc.js';
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+dayjs.extend(utc);
+dayjs.extend(customParseFormat);
+
+test.describe('Day.js', () => {
+  test('builds dates relative to a fixed moment in UTC', { tag: '@smoke' }, () => {
+    const now = dayjs.utc('2026-03-31T10:15:00Z');
+
+    expect(now.add(1, 'month').format('YYYY-MM-DD')).toBe('2026-04-30');
+    expect(now.startOf('week').format('ddd YYYY-MM-DD')).toBe('Sun 2026-03-29');
+    expect(now.subtract(90, 'minute').toISOString()).toBe('2026-03-31T08:45:00.000Z');
+  });
+
+  test('parses the date format of the UI and checks the difference', () => {
+    const shown = dayjs.utc('05.04.2026 18:30', 'DD.MM.YYYY HH:mm', true);
+    expect(shown.isValid()).toBe(true);
+    expect(shown.diff(dayjs.utc('2026-04-01T00:00:00Z'), 'day')).toBe(4);
+    expect(dayjs.utc('31.02.2026 10:00', 'DD.MM.YYYY HH:mm', true).isValid()).toBe(false);
+  });
+});
+{{/if}}

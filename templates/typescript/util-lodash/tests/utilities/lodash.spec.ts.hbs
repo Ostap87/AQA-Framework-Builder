@@ -1,0 +1,34 @@
+{{#if project.includeExamples}}
+import lodash from 'lodash';
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+const orders = [
+  { id: 'o-1', customer: 'ann', total: 120, status: 'paid' },
+  { id: 'o-2', customer: 'bob', total: 40, status: 'open' },
+  { id: 'o-3', customer: 'ann', total: 75, status: 'paid' },
+  { id: 'o-4', customer: 'cid', total: 40, status: 'paid' },
+];
+
+test.describe('lodash', () => {
+  test('groups, sums and sorts test data', { tag: '@smoke' }, () => {
+    const totals = lodash.mapValues(lodash.groupBy(orders, 'customer'), (list) => lodash.sumBy(list, 'total'));
+    expect(totals).toEqual({ ann: 195, bob: 40, cid: 40 });
+
+    const sorted = lodash.orderBy(orders, ['total', 'id'], ['desc', 'asc']).map((order) => order.id);
+    expect(sorted).toEqual(['o-1', 'o-3', 'o-2', 'o-4']);
+  });
+
+  test('compares API payloads deeply and picks the fields under test', () => {
+    const response = { id: 7, name: 'demo', tags: ['a', 'b'], meta: { created: '2026-01-01', etag: 'x1' } };
+    const expected = { id: 7, name: 'demo', tags: ['a', 'b'] };
+
+    expect(lodash.isEqual(lodash.pick(response, ['id', 'name', 'tags']), expected)).toBe(true);
+    expect(lodash.get(response, 'meta.created')).toBe('2026-01-01');
+    expect(lodash.omit(response, 'meta')).toEqual(expected);
+  });
+});
+{{/if}}

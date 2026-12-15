@@ -1,7 +1,7 @@
 id: learning
 # As in the Java catalog (plan 5d, R-L1): the optional tutorial is the last step, because TUTORIAL.md describes the
 # files every other option produced.
-order: 20
+order: 21
 title:
   en: Tutorial
   uk: Навчальний посібник

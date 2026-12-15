@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.utilities has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -233,6 +233,15 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{#if has.hardware}}
 - `{{pathOf "src/hardware/"}}`: the QAT core, the device clients and their simulators{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/hardware/"}}`{{/if}}
+{{/if}}
+{{#if (or has.pdfjsDist has.ssh2)}}
+- `{{pathOf "src/utilities/"}}`: {{#if has.pdfjsDist}}the PDF text reader{{/if}}{{#if has.pdfjsDist}}{{#if has.ssh2}} and {{/if}}{{/if}}{{#if has.ssh2}}the SSH client and test server{{/if}}{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/utilities/"}}`{{/if}}
+{{else}}
+{{#if has.utilities}}
+{{#if project.includeExamples}}
+- `{{pathOf "tests/utilities/"}}`: one example spec per chosen utility library
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if (or has.kafka has.rabbitmq has.testcontainers)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
@@ -738,6 +747,142 @@ under test (DUT), measures values against limits and keeps a record of every mea
 
 Examples: the specs in `{{pathOf "tests/hardware/"}}`, one procedure per device against its simulator; to test a real
 device, point the device client at its address instead of the simulator's.
+{{/if}}
+
+{{/if}}
+{{#if has.utilities}}
+## Utilities
+
+Every project already has these helpers; they need no library:
+
+- **Waiting**: `await expect.poll(() => readStatus()).toBe('done')` repeats a check until it holds, and
+  `await expect(async () => { ... }).toPass()` repeats a block of assertions (instead of fixed sleeps).
+- **Retries**: `retries` in `playwright.config.ts` reruns a failed test (2 times on CI); a test that passes on a rerun is
+  reported as flaky.
+- **Cryptography**: `node:crypto` (`createHash`, `createHmac`, `randomUUID`, `generateKeyPairSync`, `sign`).
+- **Files**: `node:fs/promises` (`readFile`, `writeFile`, `mkdir`, `rm`, `cp`) and `node:path`.
+
+The libraries you selected are listed below.{{#if (or has.pdfjsDist has.ssh2)}} Their helpers are in `{{pathOf "src/utilities/"}}`.{{/if}}{{#if project.includeExamples}} Each has an example spec in `{{pathOf "tests/utilities/"}}`.{{/if}}
+{{#if has.lodash}}
+
+### lodash
+
+lodash shapes collections and objects: `lodash.groupBy`, `lodash.orderBy`, `lodash.sumBy`, `lodash.pick`, `lodash.get`,
+`lodash.isEqual`. It is a CommonJS package, so import its default export:
+
+```ts
+import lodash from 'lodash';
+
+const totals = lodash.mapValues(lodash.groupBy(orders, 'customer'), (list) => lodash.sumBy(list, 'total'));
+```
+{{/if}}
+{{#if has.dayjs}}
+
+### Day.js
+
+Day.js builds, parses and compares dates; plugins are imported with their `.js` extension:
+
+```ts
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc.js';
+
+dayjs.extend(utc);
+const due = dayjs.utc('2026-01-31T10:00:00Z').add(1, 'month').format('YYYY-MM-DD'); // 2026-02-28
+```
+{{/if}}
+{{#if has.cheerio}}
+
+### cheerio
+
+cheerio reads HTML without a browser (a server-rendered page, an e-mail, an export) with CSS selectors:
+
+```ts
+import * as cheerio from 'cheerio';
+
+const $ = cheerio.load(html);
+const products = $('#prices tbody tr td:first-child').map((_, cell) => $(cell).text()).get();
+```
+
+For a page that needs JavaScript to render, use Playwright's `page` instead.
+{{/if}}
+{{#if has.pdfjsDist}}
+
+### pdf.js
+
+`pdfText(bytes)` (`{{pathOf "src/utilities/pdf.ts"}}`) returns the text of every page of a PDF, read with pdf.js (`pdfjs-dist`):
+
+```ts
+const download = await page.waitForEvent('download');
+const pages = await pdfText(await readFile(await download.path()));
+expect(pages[0]).toContain('Invoice');
+```
+
+pdf.js 6 needs Node.js 22.13 or later.
+{{/if}}
+{{#if has.jose}}
+
+### jose
+
+jose signs, verifies and decodes JSON Web Tokens (`SignJWT`, `jwtVerify`, `decodeJwt`):
+
+```ts
+import { jwtVerify } from 'jose';
+
+const { payload } = await jwtVerify(token, secret, { issuer: 'https://auth.example.test' });
+expect(payload['role']).toBe('tester');
+```
+
+Keep real keys and secrets in the environment (`.env`), never in the code.
+{{/if}}
+{{#if has.ssh2}}
+
+### ssh2
+
+`SshClient` (`{{pathOf "src/utilities/ssh.ts"}}`) runs commands on a server over SSH, with a password or a private key, and
+returns `stdout`, `stderr` and the exit code:
+
+```ts
+const ssh = await SshClient.connect({ host, port: 22, username, password });
+try {
+  const result = await ssh.exec('systemctl is-active app');
+  expect(result.code).toBe(0);
+} finally {
+  ssh.close();
+}
+```
+
+`SshTestServer` (`{{pathOf "src/utilities/sshTestServer.ts"}}`) is an SSH server in the test process that answers a
+table of commands, so the example needs no host. The install scripts of `ssh2` and `cpu-features` never run: they only
+build an optional native cipher, and the pure JavaScript one works everywhere.
+{{/if}}
+{{#if has.msw}}
+
+### Mock Service Worker
+
+MSW (`msw/http`, `msw/node`) answers the HTTP calls that code in the test process makes with `fetch` or `node:http`:
+
+```ts
+const server = setupServer(http.get('https://rates.example.test/v1/rates/:from/:to', () => HttpResponse.json({ rate: 0.92 })));
+server.listen({ onUnhandledFrame: 'error' });
+```
+
+It does not intercept the browser nor Playwright's `request` fixture: mock browser calls with `page.route`. MSW 3 needs
+Node.js 22.12 or later.
+{{/if}}
+{{#if has.sinon}}
+
+### Sinon
+
+Sinon gives stubs, spies and fake timers to tests of helper code (retry loops, clients, builders); call
+`sinon.restore()` after each test:
+
+```ts
+const readStatus = sinon.stub<[], Promise<string>>().resolves('pending');
+readStatus.onCall(2).resolves('done');
+const clock = sinon.useFakeTimers();
+```
+
+For code that runs in the browser, use `page.clock` and `page.route` instead.
 {{/if}}
 
 {{/if}}

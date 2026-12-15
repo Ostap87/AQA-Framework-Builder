@@ -1,0 +1,44 @@
+{{#if project.includeExamples}}
+import { http, HttpResponse } from 'msw/http';
+import { setupServer } from 'msw/node';
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+/** Code under test: a client that calls a third-party API with Node.js fetch. */
+async function exchangeRate(from: string, to: string): Promise<number> {
+  const response = await fetch(`https://rates.example.test/v1/rates/${from}/${to}`);
+  if (!response.ok) throw new Error(`rates service answered ${response.status}`);
+  return ((await response.json()) as { rate: number }).rate;
+}
+
+// MSW intercepts requests of the test process (fetch, http); the browser of a page test and Playwright's request
+// fixture are not intercepted (use page.route there).
+const server = setupServer(
+  http.get('https://rates.example.test/v1/rates/:from/:to', ({ params }) =>
+    HttpResponse.json({ rate: params['from'] === 'EUR' ? 1.08 : 1 }),
+  ),
+);
+
+test.describe('Mock Service Worker', () => {
+  test.beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+
+  test.afterEach(() => server.resetHandlers());
+
+  test.afterAll(() => server.close());
+
+  test('answers a third-party API call with a mock', { tag: '@smoke' }, async () => {
+    expect(await exchangeRate('EUR', 'USD')).toBe(1.08);
+  });
+
+  test('simulates an outage for one test', async () => {
+    server.use(
+      http.get('https://rates.example.test/v1/rates/:from/:to', () => new HttpResponse(null, { status: 503 })),
+    );
+
+    await expect(exchangeRate('EUR', 'USD')).rejects.toThrow('rates service answered 503');
+  });
+});
+{{/if}}

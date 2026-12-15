@@ -1,0 +1,70 @@
+id: utilities
+order: 15
+title:
+  en: Utilities
+  uk: Утиліти
+learn:
+  en: >-
+    Utilities are helper libraries for everyday jobs in tests: shaping test data, dates, reading HTML and PDF documents,
+    JSON Web Tokens, commands on a server over SSH and mocks of third-party services. Playwright and Node.js already
+    cover waiting, retries, cryptography and files (listed here); add a library when a test needs it, not in advance.
+  uk: >-
+    Утиліти — допоміжні бібліотеки для щоденних задач у тестах: підготовка тестових даних, дати, читання HTML і
+    PDF-документів, JSON Web Token, команди на сервері через SSH і моки сторонніх сервісів. Очікування, повтори,
+    криптографію та файли вже покривають Playwright і Node.js (їх перелічено тут); додавайте бібліотеку, коли вона
+    потрібна тесту, а не наперед.
+select: multi
+required: false
+groups:
+  - id: helpers
+    title:
+      en: "Core helpers"
+      uk: "Базові помічники"
+  - id: documents
+    title:
+      en: "Documents and HTML"
+      uk: "Документи та HTML"
+  - id: security
+    title:
+      en: "Security and tokens"
+      uk: "Безпека та токени"
+  - id: ssh
+    title:
+      en: "SSH and remote hosts"
+      uk: "SSH і віддалені хости"
+  - id: mocks
+    title:
+      en: "Mocks and fakes"
+      uk: "Моки та підробки"
+# Plan 7f1c1 (R-T161): what the Java utilities Awaitility, Surefire rerun / TestNG retry, Bouncy Castle and Commons IO
+# do comes with every TypeScript project. They are not options; the wizard lists them read-only and the README
+# section "Utilities" shows them.
+defaults:
+  - id: waiting
+    title:
+      en: Waiting (expect.poll, toPass)
+      uk: Очікування (expect.poll, toPass)
+    summary:
+      en: Playwright's expect.poll and toPass retry a check until it holds or times out, as Awaitility does for Java.
+      uk: expect.poll і toPass у Playwright повторюють перевірку, доки вона не справдиться або не мине час, як Awaitility для Java.
+  - id: retries
+    title:
+      en: Retries of failed tests
+      uk: Повтори невдалих тестів
+    summary:
+      en: retries in playwright.config.ts reruns a failed test (2 times on CI) and marks it flaky when a rerun passes.
+      uk: retries у playwright.config.ts перезапускає невдалий тест (2 рази на CI) і позначає його нестабільним, якщо повтор пройшов.
+  - id: crypto
+    title:
+      en: Cryptography (node:crypto)
+      uk: Криптографія (node:crypto)
+    summary:
+      en: node:crypto hashes, signs, encrypts and makes keys and random values, without a library such as Bouncy Castle.
+      uk: node:crypto обчислює геші, підписує, шифрує, створює ключі й випадкові значення без бібліотеки на кшталт Bouncy Castle.
+  - id: files
+    title:
+      en: Files (node:fs/promises)
+      uk: Файли (node:fs/promises)
+    summary:
+      en: node:fs/promises reads, writes, copies and removes files and folders, as Commons IO does for Java.
+      uk: node:fs/promises читає, записує, копіює й видаляє файли та теки, як Commons IO для Java.

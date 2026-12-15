@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "SshClient" "src/utilities/ssh.ts"}}
+{{fitImport "SshTestServer" "src/utilities/sshTestServer.ts"}}
+
+test.describe('SSH (ssh2)', () => {
+  let server: SshTestServer;
+
+  test.beforeAll(async () => {
+    server = await SshTestServer.start({
+      username: 'tester',
+      password: 'test-only',
+      commands: { 'uname -s': 'Linux\n' },
+    });
+  });
+
+  test.afterAll(async () => {
+    await server.close();
+  });
+
+  test('runs a command over SSH and reads its output', { tag: '@smoke' }, async () => {
+    const ssh = await SshClient.connect({
+      host: '127.0.0.1',
+      port: server.port,
+      username: 'tester',
+      password: 'test-only',
+    });
+    try {
+      expect(await ssh.exec('uname -s')).toEqual({ stdout: 'Linux\n', stderr: '', code: 0 });
+      const unknown = await ssh.exec('reboot');
+      expect(unknown.code).toBe(127);
+      expect(unknown.stderr).toContain('unknown command');
+    } finally {
+      ssh.close();
+    }
+  });
+
+  test('rejects a wrong password', async () => {
+    await expect(
+      SshClient.connect({ host: '127.0.0.1', port: server.port, username: 'tester', password: 'wrong' }),
+    ).rejects.toThrow(/authentication/i);
+  });
+});
+{{/if}}

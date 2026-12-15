@@ -1373,6 +1373,127 @@ describe('hardware and QAT (plan 7f1b)', () => {
   });
 });
 
+describe('utilities (plan 7f1c1)', () => {
+  const ALL = ['lodash', 'dayjs', 'cheerio', 'pdfjs-dist', 'jose', 'ssh2', 'msw', 'sinon'];
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ utilities: ids, ...extra }, project)), TEMPLATES, META);
+  const SPEC: Record<string, string> = {
+    lodash: 'tests/utilities/lodash.spec.ts',
+    dayjs: 'tests/utilities/dayjs.spec.ts',
+    cheerio: 'tests/utilities/cheerio.spec.ts',
+    'pdfjs-dist': 'tests/utilities/pdf.spec.ts',
+    jose: 'tests/utilities/jose.spec.ts',
+    ssh2: 'tests/utilities/ssh.spec.ts',
+    msw: 'tests/utilities/msw.spec.ts',
+    sinon: 'tests/utilities/sinon.spec.ts',
+  };
+  const OWN: Record<string, string[]> = { 'pdfjs-dist': ['src/utilities/pdf.ts'], ssh2: ['src/utilities/ssh.ts', 'src/utilities/sshTestServer.ts'] };
+  const utilityPaths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('utilities/')).sort();
+
+  it('the utilities step comes after the reports, optional and multi-select, with groups and the built-in helpers', () => {
+    const ids = catalog.steps.map((s) => s.id);
+    expect(ids.indexOf('utilities')).toBe(ids.indexOf('reports') + 1);
+    expect(ids.indexOf('tms')).toBe(ids.indexOf('utilities') + 1);
+    const step = catalog.steps.find((s) => s.id === 'utilities')!;
+    expect(step.select).toBe('multi');
+    expect(step.required).toBe(false);
+    expect(step.groups?.map((g) => g.id)).toEqual(['helpers', 'documents', 'security', 'ssh', 'mocks']);
+    expect(step.defaults?.map((d) => d.id)).toEqual(['waiting', 'retries', 'crypto', 'files']);
+    const options = catalog.options.filter((o) => o.step === 'utilities');
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['cheerio', 'documents'],
+      ['dayjs', 'helpers'],
+      ['jose', 'security'],
+      ['lodash', 'helpers'],
+      ['msw', 'mocks'],
+      ['pdfjs-dist', 'documents'],
+      ['sinon', 'mocks'],
+      ['ssh2', 'ssh'],
+    ]);
+    expect(defaultSelection(catalog, defaults.project).choices['utilities'] ?? []).toEqual([]);
+  });
+
+  it('pins the libraries: the ones of src/ and the specs as dependencies, the mocks and the types as dev dependencies', () => {
+    const manifest = pkg(withChoices({ utilities: ALL }));
+    expect(manifest['dependencies']).toEqual({
+      cheerio: '1.2.0',
+      dayjs: '1.11.23',
+      dotenv: '18.0.10',
+      jose: '6.3.1',
+      lodash: '4.18.1',
+      'pdfjs-dist': '6.5.438',
+      ssh2: '1.17.0',
+    });
+    expect(manifest['devDependencies']).toMatchObject({
+      '@types/lodash': '4.17.28',
+      '@types/sinon': '22.0.2',
+      '@types/ssh2': '1.15.6',
+      msw: '3.0.10',
+      sinon: '22.1.0',
+    });
+  });
+
+  it('ssh2 never runs its install script nor that of cpu-features (npm and pnpm); the other utilities run none', () => {
+    expect(pkg(withChoices({ utilities: ['ssh2'] }))['allowScripts']).toEqual({ 'cpu-features': false, ssh2: false });
+    const pnpm = generate(resolveTs(withChoices({ utilities: ['ssh2'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("allowBuilds:\n  'cpu-features': false\n  'ssh2': false\n");
+    for (const id of ALL.filter((i) => i !== 'ssh2')) expect(pkg(withChoices({ utilities: [id] })), id).not.toHaveProperty('allowScripts');
+  });
+
+  it('pdf.js and MSW warn on Node.js 22 (they need a newer 22.x); the others do not', () => {
+    const on22 = evaluate(catalog, withChoices({ utilities: ALL, build: ['node-22'] }));
+    for (const id of ALL) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      const warnings = state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [];
+      expect(warnings, id).toEqual(['pdfjs-dist', 'msw'].includes(id) ? [expect.stringContaining('22.1')] : []);
+    }
+    const on24 = evaluate(catalog, withChoices({ utilities: ALL }));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the helpers of pdf.js and ssh2 always and one spec per library only with the examples', () => {
+    expect(utilityPaths(tree(ALL))).toEqual([...Object.values(OWN).flat(), ...Object.values(SPEC)].sort());
+    expect(utilityPaths(tree(ALL, { includeExamples: false }))).toEqual(Object.values(OWN).flat().sort());
+    for (const id of ALL) expect(utilityPaths(tree([id])), id).toEqual([...(OWN[id] ?? []), SPEC[id]!].sort());
+    expect(utilityPaths(tree([]))).toEqual([]);
+  });
+
+  it('the specs take test and expect from the fixtures with pino, from Playwright Test without; ssh2 is imported as a CommonJS default', () => {
+    const logged = tree(['jose'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/utilities/jose.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(ALL);
+    for (const spec of Object.values(SPEC)) expect(text(plain, spec), spec).toContain("import { expect, test } from '@playwright/test';");
+    expect(text(plain, 'tests/utilities/pdf.spec.ts')).toContain("import { pdfText } from '../../src/utilities/pdf.ts';");
+    expect(text(plain, 'src/utilities/ssh.ts')).toContain("import ssh2 from 'ssh2';");
+    expect(text(plain, 'tests/utilities/msw.spec.ts')).toContain("server.listen({ onUnhandledFrame: 'error' })");
+  });
+
+  it('multi-module: the helpers and the specs in the core module', () => {
+    const files = generate(resolveTs({ ...withChoices({ utilities: ALL }), structure: 'multi' }), TEMPLATES, META);
+    const paths = [...files.keys()];
+    expect(paths).toEqual(
+      expect.arrayContaining([
+        ...Object.values(OWN).flat().map((p) => `framework/framework-core/${p}`),
+        ...Object.values(SPEC).map((p) => `framework/framework-core/${p}`),
+      ]),
+    );
+    expect(text(files, 'framework/framework-core/tests/utilities/ssh.spec.ts')).toContain("import { SshClient } from '../../src/utilities/ssh.ts';");
+  });
+
+  it('the README describes the built-in helpers and each chosen library', () => {
+    const readme = text(tree(ALL), 'README.md');
+    expect(readme).toContain('## Utilities');
+    for (const name of ['expect.poll', 'toPass', 'retries', 'node:crypto', 'node:fs/promises']) expect(readme).toContain(name);
+    for (const name of ['### lodash', '### Day.js', '### cheerio', '### pdf.js', '### jose', '### ssh2', '### Mock Service Worker', '### Sinon']) {
+      expect(readme).toContain(name);
+    }
+    expect(readme).toContain('`src/utilities/`');
+    expect(text(tree(['jose']), 'README.md')).not.toContain('### lodash');
+    expect(text(tree([]), 'README.md')).not.toContain('## Utilities');
+  });
+});
+
 describe('databases (plan 7d)', () => {
   const SQL = ['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite'];
   const ALL = [...SQL, 'mongodb', 'ioredis', 'node-redis', 'testcontainers'];

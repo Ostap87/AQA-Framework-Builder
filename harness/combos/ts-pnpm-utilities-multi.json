@@ -1,0 +1,70 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Pnpm Utilities Multi",
+    "artifactId": "ts-pnpm-utilities-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tspnpmutilitiesmulti",
+    "version": "0.1.0",
+    "description": "Every utility as pnpm workspaces on Node.js 24, with the web and API examples",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "buildtool": [
+      "pnpm"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "utilities": [
+      "lodash",
+      "dayjs",
+      "cheerio",
+      "pdfjs-dist",
+      "jose",
+      "ssh2",
+      "msw",
+      "sinon"
+    ],
+    "tms": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullTestsMin": 20,
+    "fullTestsMax": 20,
+    "fullRunExceedsSmoke": true
+  }
+}
