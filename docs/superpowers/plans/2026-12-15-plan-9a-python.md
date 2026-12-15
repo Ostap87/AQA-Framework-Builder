@@ -11,7 +11,7 @@ project (`pyproject.toml`, PEP 621 + PEP 735 dependency groups), not an installa
 
 **Tech stack of the generated project** (PyPI, checked 2026-12-15, `files/py-stats.json` of the session): Python
 3.12 / 3.13 / 3.14 (default), uv 0.13.15, pytest 9.2.0, pytest-playwright 0.10.0, playwright 1.66.0, requests 2.34.2
-(+ types-requests 2.33.0.20261030), pydantic 2.14.4, jsonschema 4.26.0 (+ types-jsonschema 4.26.0.20261006),
+(ships its own types, R-P19), pydantic 2.14.4, jsonschema 4.26.0 (+ types-jsonschema 4.26.0.20261006),
 faker 40.69.0, python-dotenv 1.2.4, loguru 0.8.0, pytest-html 4.2.0, allure-pytest 2.16.2, ruff 0.17.7, mypy 2.4.1.
 
 **Spike (2026-12-15, `C:\Dev\tmp-pyspike`):** uv 0.13.15 + Python 3.14.11 + pytest 9.2.0 + pytest-playwright 0.10.0
@@ -98,6 +98,9 @@ BOM; (2) ruff 0.17 reports unsorted imports (I001) — templates keep isort orde
   `^[a-z0-9]+(-[a-z0-9]+)*$` forbids dots; the pattern is not relaxed); the variant `version` stays `3.12`/`3.13`/`3.14`.
 - **R-P18** `playwright-request` carries its own packages `playwright==1.66.0` and `pytest-playwright==0.10.0` (dev; identical
   pins dedup) and does not require `playwright-web`: an API-only project is valid, as in TypeScript.
+- **R-P19** The `requests` option has no `types-requests`: requests 2.34+ ships `py.typed` and the stubs (for
+  requests~=2.33) would shadow the inline hints. `types-jsonschema` stays (jsonschema 4.26.0 has no `py.typed`).
+- **R-P20** `github-actions` is the default CI option, as in Java and TypeScript.
 
 ## Option ids and template folders (shared contract of streams B and C)
 
@@ -107,7 +110,7 @@ BOM; (2) ruff 0.17 reports unsorted imports (I001) — templates keep isort orde
 | runner | `pytest`* | pytest 9.2.0 D | `[]` (core is always rendered) |
 | web | `playwright-web`* | pytest-playwright 0.10.0 D, playwright 1.66.0 D | `[]` (pages + web tests are in `core` under `has.web`) |
 | api | `playwright-request`* | — (Playwright `APIRequestContext`) | `[]` (api client + tests in `core` under `has.playwrightRequest`) |
-| api | `requests` | requests 2.34.2 D, types-requests 2.33.0.20261030 D | `[requests]` |
+| api | `requests` | requests 2.34.2 D | `[requests]` |
 | assertions | `pydantic` | pydantic 2.14.4 D | `[pydantic]` |
 | assertions | `jsonschema` | jsonschema 4.26.0 D, types-jsonschema 4.26.0.20261006 D | `[jsonschema]` |
 | data | `faker` | faker 40.69.0 D | `[faker]` |
@@ -118,7 +121,7 @@ BOM; (2) ruff 0.17 reports unsorted imports (I001) — templates keep isort orde
 | quality | `ruff` | ruff 0.17.7 D | `[]` |
 | quality | `mypy` | mypy 2.4.1 D | `[]` |
 | vcs | `github`*, `gitlab`, `bitbucket`, `azure-repos` | — | `[vcs-<id>]` |
-| ci | `github-actions`, `gitlab-ci`, `jenkins`, `azure-pipelines`, `circleci`, `teamcity`, `bitbucket-pipelines` | — | `[ci-github-actions]`, `[ci-gitlab]`, `[ci-jenkins]`, `[ci-azure-pipelines]`, `[ci-circleci]`, `[ci-teamcity]`, `[ci-bitbucket-pipelines]` |
+| ci | `github-actions`*, `gitlab-ci`, `jenkins`, `azure-pipelines`, `circleci`, `teamcity`, `bitbucket-pipelines` | — | `[ci-github-actions]`, `[ci-gitlab]`, `[ci-jenkins]`, `[ci-azure-pipelines]`, `[ci-circleci]`, `[ci-teamcity]`, `[ci-bitbucket-pipelines]` |
 | learning | `tutorial-en`, `tutorial-uk` | — | `[tutorial-en]`, `[tutorial-uk]` |
 
 All packages are `dev` (a test project has no runtime consumers; `uv sync` installs the `dev` group by default).
