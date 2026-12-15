@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -52,10 +52,15 @@ function edit(file: string, from: RegExp, to: string): void {
 // Each test copies and validates the whole catalog, which is slow under a parallel `npm test`.
 describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
   it('passes on the real catalog with the real templates and harness combos', async () => {
-    // Plan 7a: every language catalog of the repository, each verdict prefixed with its language.
+    // Plan 7a: every language catalog of the repository, each verdict prefixed with its language (folder order).
     const { code, lines } = await validate(REPO, []);
+    // Plan 9a: catalog/python comes with stream B; until the streams are merged the repo has Java and TypeScript only.
+    const python = existsSync(join(REPO, 'catalog', 'python'))
+      ? [expect.stringMatching(/^python: Catalog OK: \d+ options, 13 steps, 0 starters, 0 presets; \d+ harness combos\.$/)]
+      : [];
     expect(lines).toEqual([
       expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
+      ...python,
       expect.stringMatching(/^typescript: Catalog OK: \d+ options, \d+ steps, 0 starters, 0 presets; \d+ harness combos\.$/),
     ]);
     expect(code).toBe(0);

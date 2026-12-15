@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,15 +7,21 @@ import { inflateRawSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 import { parse } from 'yaml';
 import type { Download, Locator, Page } from '@playwright/test';
+import type { Language } from '@fb/engine';
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 
+/** Whether the repository has `catalog/<language>` (plan 9a: catalog/python lands at integration). */
+export const catalogExists = (language: Language): boolean =>
+  existsSync(join(REPO_ROOT, 'catalog', language, 'catalog.json'));
+
 /**
  * Catalog step titles (`en`) of a language in wizard order, read from catalog/<language>/steps/*.yaml (sorted by
- * `order`), so that adding or renumbering a step needs no change here. The Project step comes after them.
+ * `order`), so that adding or renumbering a step needs no change here. The Project step comes after them. Read it inside
+ * a test for a language whose catalog may be absent (plan 9a: Python), so the other specs still load.
  */
-export function stepTitles(language: 'java' | 'typescript'): readonly string[] {
+export function stepTitles(language: Language): readonly string[] {
   const dir = join(REPO_ROOT, 'catalog', language, 'steps');
   return readdirSync(dir)
     .filter((file) => file.endsWith('.yaml'))
