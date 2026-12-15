@@ -1,0 +1,79 @@
+id: husky
+step: quality
+group: hooks
+name: Husky + lint-staged
+summary:
+  en: >-
+    Husky 9.1.7 runs a pre-commit hook from .husky/pre-commit, and lint-staged fixes only the staged files there with
+    the chosen tools (ESLint, Prettier or Biome) before every commit; the install of the dependencies turns the hook on.
+  uk: >-
+    Husky 9.1.7 запускає pre-commit hook із .husky/pre-commit, а lint-staged у ньому виправляє лише додані до коміту
+    файли обраними інструментами (ESLint, Prettier чи Biome) перед кожним комітом; встановлення залежностей вмикає hook.
+details:
+  en: >-
+    Why chosen: the CI finds a lint or format problem minutes after the push, the hook finds it before the commit and
+    fixes what the tools can fix, so a pull request never fails only on formatting. Husky is the common way to keep git
+    hooks in an npm project (one small package, no dependencies, the hooks are committed in .husky/), and lint-staged
+    passes only the staged files to the tools, so a commit stays fast in a large project. The install script of
+    package.json (prepare; postinstall with Yarn, which runs no prepare) points Git at the hooks; with Gitleaks the hook
+    scans for secrets first. lint-staged 17 needs Node.js 22.22.1 or newer, so a Node.js 22 project gets lint-staged 16.
+    MIT. When not: the team does not want hooks on the developer machines (the CI checks are enough), or the hooks of
+    the repository are managed by another tool (lefthook, pre-commit).
+  uk: >-
+    Чому обирають: CI знаходить проблему лінтера чи форматування через кілька хвилин після push, а hook — ще до коміту
+    й виправляє те, що можуть виправити інструменти, тож pull request не падає лише через форматування. Husky —
+    поширений спосіб тримати git-хуки в npm-проєкті (один маленький пакет без залежностей, хуки закомічено в .husky/),
+    а lint-staged передає інструментам лише додані до коміту файли, тож коміт лишається швидким і у великому проєкті.
+    Скрипт встановлення в package.json (prepare; postinstall для Yarn, який не запускає prepare) вказує Git на хуки; з
+    Gitleaks hook спершу шукає секрети. lint-staged 17 потребує Node.js 22.22.1 або новішого, тож проєкт на Node.js 22
+    отримує lint-staged 16. MIT. Коли не підходить: команда не хоче хуків на машинах розробників (досить перевірок у
+    CI), або хуками репозиторію керує інший інструмент (lefthook, pre-commit).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [eslint, prettier, biome]
+    reason:
+      en: lint-staged runs the linter and the formatter of the project; choose ESLint, Prettier or Biome.
+      uk: lint-staged запускає лінтер і форматер проєкту; оберіть ESLint, Prettier або Biome.
+    fixStep: quality
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 9.1.7
+    requiresAnyOf: [node-24, node-26]
+    artifacts: []
+    packages:
+      - name: husky
+        version: 9.1.7
+        dev: true
+      - name: lint-staged
+        version: 17.7.0
+        dev: true
+    scripts:
+      prepare: husky
+  - label: previous
+    version: 9.1.7
+    artifacts: []
+    packages:
+      - name: husky
+        version: 9.1.7
+        dev: true
+      - name: lint-staged
+        version: 16.4.0
+        dev: true
+    scripts:
+      prepare: husky
+templates: [husky]
+verifiedAt: "2026-12-20"
+sourceUrls:
+  - https://www.npmjs.com/package/husky
+  - https://typicode.github.io/husky/get-started.html
+  - https://www.npmjs.com/package/lint-staged
+  - https://github.com/lint-staged/lint-staged#configuration
+docsUrl: https://typicode.github.io/husky/
+githubRepo: typicode/husky

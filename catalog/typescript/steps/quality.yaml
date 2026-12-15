@@ -19,6 +19,10 @@ groups:
     title:
       en: "Code checks (lint and format scripts)"
       uk: "Перевірки коду (скрипти lint і format)"
+  - id: hooks
+    title:
+      en: "Git hooks (before every commit)"
+      uk: "Git-хуки (перед кожним комітом)"
   - id: updates
     title:
       en: "Dependency updates"

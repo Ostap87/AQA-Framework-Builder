@@ -1041,7 +1041,7 @@ decision, add a record with the next number and mark the old one `superseded`.
 {{/if}}
 
 {{/if}}
-{{#if (or has.eslint has.prettier has.biome has.knip has.sonar)}}
+{{#if (or has.eslint has.prettier has.biome has.knip has.husky has.sonar)}}
 ## Code quality
 
 {{#if has.eslint}}
@@ -1071,8 +1071,15 @@ decision, add a record with the next number and mark the old one `superseded`.
   files itself. A package loaded by name (for example a reporter in `playwright.config.ts`) is not imported anywhere: add it
   to `ignoreDependencies`.{{#unless project.includeExamples}} Without the example tests the unused dependencies are only warnings.{{/unless}}
 {{/if}}
+{{#if has.husky}}
+- **Husky + lint-staged** (`.husky/pre-commit`, `.lintstagedrc.json`): before every commit{{#if has.gitleaks}}, after the secret scan of
+  `.githooks/pre-commit`,{{/if}} lint-staged runs {{#if has.biome}}`biome check --write`{{else if has.eslint}}`eslint --fix`{{#if has.prettier}} and `prettier --write`{{/if}}{{else}}`prettier --write`{{/if}} on the staged files only, adds the fixes
+  to the commit and stops the commit on a problem it cannot fix. `{{@root.pm.install}}` turns the hook on, also in a fresh
+  clone: the `{{#if (eq @root.pm.name "yarn")}}postinstall{{else}}prepare{{/if}}` script runs `husky`, which points `core.hooksPath` at `.husky/_`. `git commit --no-verify`
+  skips the hook once; `HUSKY=0` turns it off (for example on a build server).
+{{/if}}
 {{#if has.sonar}}
-{{#if (or has.eslint has.prettier has.biome has.knip)}}
+{{#if (or has.eslint has.prettier has.biome has.knip has.husky)}}
 
 {{/if}}
 ### Sonar
@@ -1125,9 +1132,10 @@ Build analyses one branch.
 
 [gitleaks](https://github.com/gitleaks/gitleaks) looks for passwords, tokens and keys before they reach the repository.
 `.gitleaks.toml` holds the configuration: the default gitleaks rules plus an allowlist for `node_modules/` and the test
-reports. `init-git.sh` / `init-git.ps1` point Git at `.githooks` (`core.hooksPath`, only when no other hooks path is
+reports. {{#if has.husky}}Husky runs `.githooks/pre-commit` first in `.husky/pre-commit` (see "Code quality"), so it scans the
+staged changes of every commit and stops a commit with a finding.{{else}}`init-git.sh` / `init-git.ps1` point Git at `.githooks` (`core.hooksPath`, only when no other hooks path is
 set), so `.githooks/pre-commit` scans the staged changes of every commit and stops a commit with a finding. In a clone
-made later, enable the hook once with `git config core.hooksPath .githooks`.
+made later, enable the hook once with `git config core.hooksPath .githooks`.{{/if}}
 
 The hook needs the `gitleaks` command on `PATH`; without it the hook prints a warning and lets the commit through.
 Install gitleaks 8.30.1 or later:

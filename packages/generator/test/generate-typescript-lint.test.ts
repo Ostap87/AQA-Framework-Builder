@@ -193,3 +193,72 @@ describe('Knip (plan 7f1d2)', () => {
     }
   });
 });
+
+describe('Husky + lint-staged (plan 7f1d2)', () => {
+  const manifestOf = (tree: FileTree): Record<string, Record<string, string>> =>
+    JSON.parse(text(tree, 'package.json')) as Record<string, Record<string, string>>;
+
+  it('needs a linter or a formatter; lint-staged 16 on Node.js 22, where lint-staged 17 may not run', () => {
+    expect(state({ quality: [] }, 'husky')).toBe('disabled');
+    for (const tool of ['eslint', 'prettier', 'biome']) expect(state({ quality: [tool] }, 'husky'), tool).not.toBe('disabled');
+    expect(manifestOf(gen({ quality: ['prettier', 'husky'] }))['devDependencies']).toMatchObject({ husky: '9.1.7', 'lint-staged': '17.7.0' });
+    expect(manifestOf(gen({ quality: ['prettier', 'husky'], build: ['node-22'] }))['devDependencies']).toMatchObject({
+      husky: '9.1.7',
+      'lint-staged': '16.4.0',
+    });
+  });
+
+  it('installs the hook from prepare; Yarn runs no prepare, so there it runs in postinstall, after the Prisma client', () => {
+    expect(manifestOf(gen({ quality: ['prettier', 'husky'] }))['scripts']).toMatchObject({ prepare: 'husky' });
+    expect(manifestOf(gen({ quality: ['prettier', 'husky'], buildtool: ['pnpm'] }))['scripts']).toMatchObject({ prepare: 'husky' });
+    const yarn = manifestOf(gen({ quality: ['prettier', 'husky'], buildtool: ['yarn'] }))['scripts']!;
+    expect(yarn['postinstall']).toBe('husky');
+    expect(yarn['prepare']).toBeUndefined();
+    const prisma = manifestOf(gen({ quality: ['prettier', 'husky'], buildtool: ['yarn'], db: ['sqlite', 'prisma'] }))['scripts']!;
+    expect(prisma['postinstall']).toBe('node src/db/prisma/generate.mjs && husky');
+    expect(manifestOf(gen({ quality: ['prettier'], buildtool: ['yarn'] }))['scripts']!['postinstall']).toBeUndefined();
+  });
+
+  it('lint-staged runs the chosen tools on the staged files, never two globs on one file', () => {
+    const config = (quality: string[]): unknown => JSON.parse(text(gen({ quality: [...quality, 'husky'] }), '.lintstagedrc.json'));
+    expect(config(['eslint', 'prettier'])).toEqual({
+      '*.{ts,mts,cts,js,mjs,cjs}': ['eslint --fix --no-warn-ignored', 'prettier --write'],
+      '*.{json,md,yml,yaml,graphql,gql,html,css}': 'prettier --write --ignore-unknown',
+    });
+    expect(config(['eslint', 'eslint-strict'])).toEqual({ '*.{ts,mts,cts,js,mjs,cjs}': 'eslint --fix --no-warn-ignored' });
+    expect(config(['prettier'])).toEqual({ '*': 'prettier --write --ignore-unknown' });
+    expect(config(['biome'])).toEqual({ '*': 'biome check --write --no-errors-on-unmatched --files-ignore-unknown=true' });
+    const tree = gen({ quality: ['eslint', 'prettier', 'husky'] });
+    expect(text(tree, '.lintstagedrc.json')).toBe(printJson(JSON.parse(text(tree, '.lintstagedrc.json'))));
+  });
+
+  it('the hook runs the gitleaks scan first; init-git turns Husky on instead of pointing Git at .githooks', () => {
+    const tree = gen({ quality: ['prettier', 'husky', 'gitleaks'] });
+    const hook = text(tree, '.husky/pre-commit');
+    expect(hook.trimEnd().split('\n').filter((line) => !line.startsWith('#'))).toEqual(['sh .githooks/pre-commit', 'lint-staged']);
+    expect(text(tree, '.githooks/pre-commit')).toContain('Husky runs it first in .husky/pre-commit.');
+    for (const script of ['init-git.sh', 'init-git.ps1']) {
+      expect(text(tree, script), script).toContain('node node_modules/husky/bin.js');
+      expect(text(tree, script), script).toContain("run 'npm install' to turn on the Husky pre-commit hook");
+      expect(text(tree, script), script).not.toContain('core.hooksPath .githooks');
+    }
+    expect(text(tree, 'README.md')).toContain('- **Husky + lint-staged** (`.husky/pre-commit`, `.lintstagedrc.json`)');
+    expect(text(tree, 'README.md')).toContain('Husky runs `.githooks/pre-commit` first');
+    expect(text(tree, 'README.md')).not.toContain('git config core.hooksPath .githooks');
+
+    const alone = text(gen({ quality: ['biome', 'husky'] }), '.husky/pre-commit');
+    expect(alone.trimEnd().split('\n').filter((line) => !line.startsWith('#'))).toEqual(['lint-staged']);
+    const leaksOnly = gen({ quality: ['gitleaks'] });
+    expect(text(leaksOnly, 'init-git.sh')).toContain('git config core.hooksPath .githooks');
+    expect(text(leaksOnly, '.githooks/pre-commit')).not.toMatch(/husky/i);
+    expect([...leaksOnly.keys()].some((path) => path.startsWith('.husky/') || path === '.lintstagedrc.json')).toBe(false);
+  });
+
+  it('README and AGENTS.md describe the hook; the Yarn README names postinstall', () => {
+    const tree = gen({ quality: ['eslint', 'prettier', 'husky'], patterns: ['agents-md'] });
+    expect(text(tree, 'README.md')).toMatch(/lint-staged runs `eslint --fix` and `prettier --write` on the staged files only/);
+    expect(text(tree, 'README.md')).toContain('the `prepare` script runs `husky`');
+    expect(text(tree, 'AGENTS.md')).toContain('A pre-commit hook (Husky + lint-staged)');
+    expect(text(gen({ quality: ['prettier', 'husky'], buildtool: ['yarn'] }), 'README.md')).toContain('the `postinstall` script runs `husky`');
+  });
+});

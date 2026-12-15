@@ -84,7 +84,7 @@ describe('buildPackageJson (plan 7a)', () => {
 
   it('every option script comes from a version variant (no script without data)', () => {
     const fromData = new Set(catalog.options.flatMap((o) => o.versions.flatMap((v) => Object.keys(v.scripts ?? {}))));
-    expect([...fromData].sort()).toEqual(['api:types', 'api:types:check', 'db:generate', 'format', 'format:check', 'knip', 'lint', 'postinstall', 'report:allure', 'sonar']);
+    expect([...fromData].sort()).toEqual(['api:types', 'api:types:check', 'db:generate', 'format', 'format:check', 'knip', 'lint', 'postinstall', 'prepare', 'report:allure', 'sonar']);
   });
 
   it('puts runtime libraries into dependencies, sorted by name', () => {

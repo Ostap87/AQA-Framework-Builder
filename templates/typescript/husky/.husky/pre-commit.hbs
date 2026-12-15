@@ -1,0 +1,9 @@
+# Husky runs this hook before every commit (git commit --no-verify skips it once).
+{{#if has.gitleaks}}
+# The secret scan first (.githooks/pre-commit, gitleaks), then lint-staged fixes and checks the staged files
+# (.lintstagedrc.json) and adds the fixes to the commit.
+sh .githooks/pre-commit
+{{else}}
+# lint-staged fixes and checks the staged files (.lintstagedrc.json) and adds the fixes to the commit.
+{{/if}}
+lint-staged

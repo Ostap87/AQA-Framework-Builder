@@ -7,7 +7,16 @@ if [ ! -d .git ]; then
   git init -q
   git symbolic-ref HEAD refs/heads/main
 fi
-{{#if has.gitleaks}}
+{{#if has.husky}}
+# Husky runs .husky/pre-commit before every commit ({{#if has.gitleaks}}the gitleaks scan, then {{/if}}lint-staged); it points core.hooksPath at
+# .husky/_ on every install of the dependencies.
+if [ -f node_modules/husky/bin.js ]; then
+  node node_modules/husky/bin.js
+  echo "Git hooks: core.hooksPath is $(git config --get core.hooksPath || true) (Husky)."
+else
+  echo "Git hooks: run '{{pm.install}}' to turn on the Husky pre-commit hook."
+fi
+{{else if has.gitleaks}}
 # The pre-commit hook in .githooks scans every commit for secrets (with gitleaks installed, see the README).
 hooks_path="$(git config --get core.hooksPath || true)"
 if [ -z "$hooks_path" ]; then

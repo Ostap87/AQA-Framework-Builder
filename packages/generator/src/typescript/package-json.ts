@@ -7,7 +7,8 @@
  * - `scripts`: `test`, `test:smoke` (`--grep @smoke`), `test:<tag>` for every tag of the variants' `taggedRuns`
  *   (plan 7c3, sorted, in one worker; `test` and `test:smoke` then skip those tags with `--grep-invert`), `typecheck`, then
  *   the `scripts` of the resolved options' version variants in resolution order (data, never option ids). Without
- *   example tests (`includeExamples: false`) the test scripts pass with no tests.
+ *   example tests (`includeExamples: false`) the test scripts pass with no tests. Yarn runs no `prepare` script of the
+ *   project, so with Yarn a `prepare` command runs in `postinstall` instead (after the `postinstall` of an option).
  *   A script names a file of the single layout as `{{path:<path>}}`; it becomes the placed path (plan 7c), so the
  *   command also fits a multi-module project.
  * - `dependencies` / `devDependencies`: the `packages` of the resolved variants (`dev: true` → devDependencies), sorted by
@@ -136,6 +137,13 @@ function collect(resolved: ResolvedProject): Collected {
   }
   for (const name of allowed) {
     if (blocked.has(name)) throw new Error(`The install scripts of "${name}" are both allowed and blocked.`);
+  }
+  // Yarn 2 and newer never run the project's own `prepare` on an install, only its `postinstall` (plan 7f1d2).
+  const prepare = scripts['prepare'];
+  if (prepare !== undefined && packageManagerOf(resolved).name === 'yarn') {
+    const postinstall = scripts['postinstall'];
+    scripts['postinstall'] = postinstall === undefined ? prepare : `${postinstall} && ${prepare}`;
+    delete scripts['prepare'];
   }
   return { scripts, packages, peers, pins, blocked: [...blocked].sort(byName), allowed: [...allowed].sort(byName) };
 }

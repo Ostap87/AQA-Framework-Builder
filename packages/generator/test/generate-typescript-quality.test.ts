@@ -69,9 +69,9 @@ function templateFiles(): [string, string][] {
 }
 
 describe('the quality step groups (plan 7f1d1)', () => {
-  it('has the Java groups: code checks, dependency updates, platforms and secret scanning', () => {
+  it('has the Java groups (code checks, dependency updates, platforms, secret scanning) and Git hooks (plan 7f1d2)', () => {
     const step = catalog.steps.find((s) => s.id === 'quality')!;
-    expect(step.groups?.map((g) => g.id)).toEqual(['checks', 'updates', 'platforms', 'secrets']);
+    expect(step.groups?.map((g) => g.id)).toEqual(['checks', 'hooks', 'updates', 'platforms', 'secrets']);
     const groupOf = (id: string): string | undefined => catalog.options.find((o) => o.id === id)?.group;
     expect(['eslint', 'prettier', 'dependabot', 'renovate', 'sonar', 'gitleaks'].map(groupOf)).toEqual([
       'checks',
