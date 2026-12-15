@@ -4,6 +4,60 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.17
+    date: 2026-12-15
+    source: plan 7f1c1
+    summary:
+      en: "A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only."
+      uk: "Крок «Утиліти»: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker і Sinon, кожна з прикладом специфікації, та вбудовані помічники (expect.poll і toPass, retries, node:crypto, node:fs/promises) у переліку лише для читання."
+    notes:
+      - en: "The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts only the test process, not the browser nor the request fixture."
+        uk: "Прикладам не потрібен жоден сервіс: PDF будується в коді, а SSH працює із сервером у процесі тестів. Скрипти встановлення ssh2 і cpu-features ніколи не запускаються. pdf.js потребує Node.js 22.13 або новішого, а MSW — 22.12 або новішого; MSW перехоплює лише процес тестів, а не браузер чи фікстуру request."
+    changes:
+      steps:
+        added: [ utilities ]
+      options:
+        added:
+          - id: cheerio
+            name: cheerio
+            step: utilities
+            status: active
+            versions: [ 1.2.0 ]
+          - id: dayjs
+            name: Day.js
+            step: utilities
+            status: active
+            versions: [ 1.11.23 ]
+          - id: jose
+            name: jose (JWT, JWS, JWE)
+            step: utilities
+            status: active
+            versions: [ 6.3.1 ]
+          - id: lodash
+            name: lodash
+            step: utilities
+            status: active
+            versions: [ 4.18.1 ]
+          - id: msw
+            name: Mock Service Worker (MSW)
+            step: utilities
+            status: active
+            versions: [ 3.0.10 ]
+          - id: pdfjs-dist
+            name: pdf.js (pdfjs-dist)
+            step: utilities
+            status: active
+            versions: [ 6.5.438 ]
+          - id: sinon
+            name: Sinon.JS
+            step: utilities
+            status: active
+            versions: [ 22.1.0 ]
+          - id: ssh2
+            name: ssh2
+            step: utilities
+            status: active
+            versions: [ 1.17.0 ]
   - catalogVersion: 2026.12.16
     date: 2026-12-15
     source: plan 7f1b

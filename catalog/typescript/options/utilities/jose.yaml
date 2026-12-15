@@ -37,7 +37,7 @@ versions:
       - name: jose
         version: 6.3.1
 templates: [util-jose]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/jose
   - https://github.com/panva/jose

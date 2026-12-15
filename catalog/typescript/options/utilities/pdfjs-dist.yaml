@@ -48,7 +48,7 @@ versions:
       - name: pdfjs-dist
         version: 6.5.438
 templates: [util-pdfjs]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/pdfjs-dist
   - https://github.com/mozilla/pdf.js

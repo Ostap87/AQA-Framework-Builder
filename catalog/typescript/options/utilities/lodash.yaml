@@ -40,7 +40,7 @@ versions:
         version: 4.17.28
         dev: true
 templates: [util-lodash]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/lodash
   - https://www.npmjs.com/package/@types/lodash

@@ -37,7 +37,7 @@ versions:
       - name: dayjs
         version: 1.11.23
 templates: [util-dayjs]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/dayjs
   - https://day.js.org/docs/en/plugin/plugin

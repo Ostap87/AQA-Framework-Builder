@@ -42,7 +42,7 @@ versions:
         version: 22.0.2
         dev: true
 templates: [util-sinon]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/sinon
   - https://sinonjs.org/releases/latest/

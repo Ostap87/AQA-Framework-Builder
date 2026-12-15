@@ -57,10 +57,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 9,
-    "smokeTestsMax": 9,
-    "fullTestsMin": 14,
-    "fullTestsMax": 14,
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
     "fullRunExceedsSmoke": true
   }
 }

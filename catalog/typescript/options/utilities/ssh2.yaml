@@ -48,7 +48,7 @@ versions:
     # The install script of ssh2 builds an optional native cipher binding; cpu-features is its optional dependency.
     blockedScripts: [cpu-features, ssh2]
 templates: [util-ssh2]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/ssh2
   - https://github.com/mscdex/ssh2

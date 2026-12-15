@@ -35,7 +35,7 @@ versions:
       - name: cheerio
         version: 1.2.0
 templates: [util-cheerio]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/cheerio
   - https://github.com/cheeriojs/cheerio

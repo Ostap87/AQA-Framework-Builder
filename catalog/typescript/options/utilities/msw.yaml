@@ -50,7 +50,7 @@ versions:
         version: 3.0.10
         dev: true
 templates: [util-msw]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/msw
   - https://mswjs.io/docs/api/setup-server

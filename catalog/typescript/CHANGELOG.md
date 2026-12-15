@@ -12,6 +12,24 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.17 - 2026-12-15
+
+A Utilities step: lodash, Day.js, cheerio, pdf.js, jose, ssh2, Mock Service Worker and Sinon, each with an example spec, and the built-in helpers (expect.poll and toPass, retries, node:crypto, node:fs/promises) listed read-only. _(plan 7f1c1)_
+
+- The examples need no service: the PDF is built in code and SSH runs against an in-process server. The install scripts of ssh2 and cpu-features never run. pdf.js needs Node.js 22.13 or later and MSW 22.12 or later; MSW intercepts only the test process, not the browser nor the request fixture.
+
+### Added
+
+- Wizard step `utilities`.
+- **cheerio** (`cheerio`), step `utilities`: 1.2.0.
+- **Day.js** (`dayjs`), step `utilities`: 1.11.23.
+- **jose (JWT, JWS, JWE)** (`jose`), step `utilities`: 6.3.1.
+- **lodash** (`lodash`), step `utilities`: 4.18.1.
+- **Mock Service Worker (MSW)** (`msw`), step `utilities`: 3.0.10.
+- **pdf.js (pdfjs-dist)** (`pdfjs-dist`), step `utilities`: 6.5.438.
+- **Sinon.JS** (`sinon`), step `utilities`: 22.1.0.
+- **ssh2** (`ssh2`), step `utilities`: 1.17.0.
+
 ## 2026.12.16 - 2026-12-15
 
 A Hardware / QAT step: device clients and in-process simulators for Modbus TCP, MQTT, OPC UA, SNMP, SCPI and serial ports, and a QAT core (limits with pass, marginal and fail, every measurement collected before the verdict, JSON evidence) the procedures share. _(plan 7f1b)_
