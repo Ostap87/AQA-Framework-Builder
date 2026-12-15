@@ -9,6 +9,10 @@ playwright/.cache/
 allure-results/
 allure-report/
 monocart-report/
+{{#if has.sonar}}
+# The working folder of the SonarScanner (sonar)
+.scannerwork/
+{{/if}}
 {{#if has.qase}}
 # The local report of the Qase reporter (QASE_MODE=report)
 build/qase-report/

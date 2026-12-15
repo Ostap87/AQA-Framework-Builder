@@ -9,7 +9,7 @@
  * `TsTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. The path token `{{env}}` produces one file per
  * environment (rendered with that `env`), and `{{adr}}` one file per architecture decision record (plan 7f1a, as for Java). Line endings are normalized: CRLF for `*.cmd` / `*.bat`, LF otherwise;
- * `*.sh` files get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
+ * `*.sh` files and the git hooks (`.githooks/`) get mode 0755. `package.json` is built by `buildPackageJson`, never templated.
  *
  * Template flags are derived generically, never from option id lists: `has.<option id>` for every resolved option, the
  * camelCase alias of a hyphenated id (`allure-playwright` → `has.allurePlaywright`), and `has.<step id>` for every step
@@ -287,7 +287,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
           : `Two templates produce "${path}" (the second is "${source}").`,
       );
     }
-    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+    files.set(path, path.endsWith('.sh') || path.startsWith('.githooks/') ? { content, mode: EXECUTABLE } : { content });
   };
 
   const seen = new Set<string>();

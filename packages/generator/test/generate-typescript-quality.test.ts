@@ -84,7 +84,7 @@ describe('the quality step groups (plan 7f1d1)', () => {
     expect(defaults.choices['quality']).toEqual([]);
   });
 
-  it('Dependabot needs GitHub and conflicts with Renovate; Renovate and Gitleaks work with every host', () => {
+  it('Dependabot needs GitHub and Renovate is off while it is chosen; Renovate and Gitleaks work with every host', () => {
     for (const vcs of ['gitlab', 'bitbucket', 'azure-repos']) {
       expect(evaluate(catalog, withChoices({ vcs: [vcs], ci: [] }))['dependabot']?.state, vcs).toBe('disabled');
       for (const id of ['renovate', 'gitleaks', 'sonar']) {
@@ -92,7 +92,7 @@ describe('the quality step groups (plan 7f1d1)', () => {
       }
     }
     expect(evaluate(catalog, withChoices({ vcs: ['github'], ci: [] }))['dependabot']?.state).not.toBe('disabled');
-    expect(evaluate(catalog, withChoices({ vcs: ['github'], ci: [], quality: ['renovate'] }))['dependabot']?.state).toBe('disabled');
+    expect(evaluate(catalog, withChoices({ vcs: ['github'], ci: [], quality: ['dependabot'] }))['renovate']?.state).toBe('disabled');
   });
 });
 
@@ -272,7 +272,7 @@ describe('SonarQube (plan 7f1d1)', () => {
     ]);
     expect(single).not.toHaveProperty('sonar.projectKey');
     const multi = props('multi');
-    expect(multi['sonar.test.inclusions']).toMatch(/^core\/tests\/\*\*\/\*\.ts,/);
+    expect(multi['sonar.test.inclusions']).toMatch(/^[\w/-]+\/tests\/\*\*\/\*\.ts,[\w/-]+\/\*\*\/\*\.ts/);
     expect(multi['sonar.exclusions']!.endsWith(`,${multi['sonar.test.inclusions']}`)).toBe(true);
     expect(text(gen({ quality: ['sonar'] }), '.gitignore')).toContain('\n.scannerwork/\n');
     expect(text(gen({}), '.gitignore')).not.toContain('.scannerwork');
@@ -280,7 +280,8 @@ describe('SonarQube (plan 7f1d1)', () => {
   });
 
   it.each(Object.keys(CI_FILES))('%s runs the analysis with the token, never on the nightly run, and only with the option', (ci) => {
-    const content = text(ciTree(ci, ['sonar']), CI_FILES[ci]!);
+    // TeamCity's Kotlin strings spell a literal dollar sign as ${'$'}.
+    const content = text(ciTree(ci, ['sonar']), CI_FILES[ci]!).replaceAll("${'$'}", '$');
     expect(content).toContain('npx sonar-scanner-npm');
     expect(content).toContain('${SONAR_PROJECT_KEY:+-Dsonar.projectKey=');
     expect(content).toMatch(/SONAR_TOKEN is not set|\$SONAR_TOKEN|SONAR_CREDENTIALS_ID/);

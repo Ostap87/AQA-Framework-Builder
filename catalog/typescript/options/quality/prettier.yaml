@@ -1,5 +1,6 @@
 id: prettier
 step: quality
+group: checks
 name: Prettier
 summary:
   en: >-

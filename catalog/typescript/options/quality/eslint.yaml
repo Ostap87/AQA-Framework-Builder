@@ -1,5 +1,6 @@
 id: eslint
 step: quality
+group: checks
 name: ESLint + typescript-eslint
 summary:
   en: >-

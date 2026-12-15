@@ -1,0 +1,9 @@
+# SonarScanner for npm (`{{@root.pm.run}} sonar`, https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/npm/introduction).
+# It reads SONAR_TOKEN and SONAR_HOST_URL from the environment (no URL means SonarQube Cloud, which also needs
+# SONAR_ORGANIZATION). The project key and name default to the package.json name; -Dsonar.projectKey=<key> overrides
+# the key. The specs are test code (the files of the Playwright rules of ESLint); coverage is not measured.
+sonar.sources=.
+sonar.tests=.
+sonar.test.inclusions={{#each layout.testGlobs}}{{#unless @first}},{{/unless}}{{this}}{{/each}}
+sonar.exclusions=node_modules/**,test-results/**,playwright-report/**,blob-report/**,allure-results/**,allure-report/**,monocart-report/**,.scannerwork/**{{#if has.openapi}},{{pathOf "src/api/openapi/schema.d.ts"}}{{/if}}{{#if has.prisma}},{{pathOf "src/db/prisma/generated/"}}**{{/if}}{{#each layout.testGlobs}},{{this}}{{/each}}
+sonar.sourceEncoding=UTF-8
