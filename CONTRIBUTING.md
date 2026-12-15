@@ -156,6 +156,19 @@ they are and listed in `.prettierignore`. Code must run without a build step und
 Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
 `{{@root.pm.exec}}` with `pathOf` paths.
 
+**npm: the freshness bot, metrics and build time (plan 7i2).** The weekly workflow "Catalog freshness"
+(`.github/workflows/catalog-freshness.yml`) checks the TypeScript catalog against the npm registry too and puts both
+catalogs' bumps into one pull request: a newer release of the same line that is not deprecated and not above the
+`latest` dist-tag; a pinned pre-release (Drizzle `1.0.0-rc.6`) moves only to a later stage of the same release or to
+the stable one. A release whose `engines.node` drops one of the catalog's Node.js majors is reported, not applied.
+Versions the bot does not rewrite (a variant without packages that only shows a version, a version in a description
+or a template) are listed under "Review notes" of its report: update them in the bot's pull request. Run it locally
+with `npm run fb -- freshness --catalog catalog/typescript` (add `--apply` to write the bumps). After new TypeScript
+options are merged, refresh their metrics with `npm run fb -- metrics --write --catalog catalog/typescript` (GitHub
+token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `npm run harness -- <ts-* combos>`
+followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
+`catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

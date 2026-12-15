@@ -1,6 +1,9 @@
 import { staleness } from '@fb/engine';
 import type { MavenClient, PomClient } from '../freshness/maven.ts';
 import { parseRelocation, relocationTarget } from '../freshness/maven.ts';
+import { githubRepoOf, NpmNotFoundError } from '../freshness/npm.ts';
+import type { NpmClient, NpmManifestClient } from '../freshness/npm.ts';
+import { compareNpmVersions } from '../freshness/semver.ts';
 import { collectTargets } from '../freshness/targets.ts';
 import type { CatalogFile } from '../freshness/targets.ts';
 import { compareVersions, isPreRelease } from '../freshness/version.ts';
@@ -9,6 +12,22 @@ import type { GithubClient } from '../metrics/github.ts';
 
 export type RepoFindingKind = 'archived' | 'disabled' | 'not-found' | 'renamed' | 'inactive' | 'error';
 export type ArtifactFindingKind = 'relocated' | 'relocated-later' | 'pom-not-found' | 'error';
+/** npm (plan 7i2): the catalog version or the `latest` release deprecated, the package or the version gone. */
+export type PackageFindingKind = 'deprecated' | 'deprecated-latest' | 'package-not-found' | 'version-not-found' | 'error';
+
+export interface PackageFinding {
+  kind: PackageFindingKind;
+  /** The npm package name. */
+  name: string;
+  /** The catalog version (`deprecated-latest`: the package's highest catalog version). */
+  version: string;
+  options: string[];
+  /** `deprecated-latest`: the `latest` release that is deprecated. */
+  release?: string;
+  /** The deprecation message (often names the successor of a renamed package). */
+  message?: string;
+  error?: string;
+}
 
 export interface RepoFinding {
   kind: RepoFindingKind;
@@ -44,6 +63,8 @@ export interface StatusReport {
   repositories: { checked: number; findings: RepoFinding[] };
   /** `checked`: distinct coordinate and version pairs; `coordinates`: distinct coordinates. */
   artifacts: { checked: number; coordinates: number; findings: ArtifactFinding[] };
+  /** npm packages (plan 7i2), only for a catalog with packages: `checked` name and version pairs, `names` packages. */
+  packages?: { checked: number; names: number; findings: PackageFinding[] };
   /** Findings that need a G9 review (R-P5): neither `inactive` nor `error`. */
   actionable: number;
 }
@@ -52,6 +73,8 @@ export interface StatusClients {
   github: GithubClient;
   maven: MavenClient;
   pom: PomClient;
+  /** The npm registry (plan 7i2); needed when the catalog has npm packages. */
+  npm?: NpmClient & NpmManifestClient;
 }
 
 export interface StatusOptions {
@@ -64,6 +87,9 @@ export const DEFAULT_INACTIVE_DAYS = 365;
 
 const REPO_ORDER: RepoFindingKind[] = ['archived', 'disabled', 'not-found', 'renamed', 'inactive', 'error'];
 const ARTIFACT_ORDER: ArtifactFindingKind[] = ['relocated', 'relocated-later', 'pom-not-found', 'error'];
+const PACKAGE_ORDER: PackageFindingKind[] = ['package-not-found', 'version-not-found', 'deprecated', 'deprecated-latest', 'error'];
+/** Paths of github.com that are not `owner/name` of a repository. */
+const NOT_OWNERS = new Set(['orgs', 'sponsors', 'features', 'topics', 'marketplace', 'advisories', 'apps', 'settings', 'collections']);
 
 const text = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
@@ -72,9 +98,19 @@ function add(map: Map<string, Set<string>>, key: string, value: string): void {
   map.set(key, (map.get(key) ?? new Set()).add(value));
 }
 
-async function checkRepositories(files: CatalogFile[], github: GithubClient, options: StatusOptions): Promise<RepoFinding[]> {
+async function checkRepositories(
+  files: CatalogFile[],
+  github: GithubClient,
+  options: StatusOptions,
+  derived: Map<string, Set<string>> = new Map(),
+): Promise<RepoFinding[]> {
   const byRepo = new Map<string, Set<string>>();
   for (const f of files) if (f.option.githubRepo !== undefined) add(byRepo, f.option.githubRepo, f.option.id);
+  // npm (plan 7i2): repositories behind the packages, under the spelling the catalog already uses (names are case-insensitive).
+  for (const [repo, ids] of derived) {
+    const known = [...byRepo.keys()].find((r) => r.toLowerCase() === repo.toLowerCase()) ?? repo;
+    for (const id of ids) add(byRepo, known, id);
+  }
   const findings: RepoFinding[] = [];
   await Promise.all(
     [...byRepo].map(async ([repo, ids]) => {
@@ -105,6 +141,7 @@ async function checkArtifacts(files: CatalogFile[], clients: StatusClients): Pro
   const byVersion = new Map<string, Set<string>>();
   const byCoordinate = new Map<string, Set<string>>();
   for (const t of collectTargets(files).targets) {
+    if (t.registry === 'npm') continue; // npm packages: checkPackages (plan 7i2)
     for (const c of t.coordinates) {
       add(byVersion, `${c}@${t.version}`, t.optionId);
       add(byCoordinate, c, t.optionId);
@@ -176,17 +213,103 @@ async function checkArtifacts(files: CatalogFile[], clients: StatusClients): Pro
   return { checked: byVersion.size, coordinates: byCoordinate.size, findings };
 }
 
+/**
+ * The npm packages of the catalog (plan 7i2, R-T607): the manifest of every catalog version (deprecated, gone) and the
+ * `latest` release of every package (deprecated), plus the GitHub repositories behind them: the manifest's
+ * `repository` and the option's `sourceUrls` on github.com.
+ */
+async function checkPackages(
+  files: CatalogFile[],
+  npm: (NpmClient & NpmManifestClient) | undefined,
+): Promise<{ packages: NonNullable<StatusReport['packages']>; repos: Map<string, Set<string>> } | undefined> {
+  const byVersion = new Map<string, Set<string>>();
+  const byName = new Map<string, Set<string>>();
+  for (const t of collectTargets(files).targets) {
+    if (t.registry !== 'npm') continue;
+    add(byVersion, `${t.coordinates[0]!}@${t.version}`, t.optionId);
+    add(byName, t.coordinates[0]!, t.optionId);
+  }
+  if (byName.size === 0) return undefined;
+  const repos = new Map<string, Set<string>>();
+  for (const f of files) {
+    if (!(f.option.versions ?? []).some((v) => (v.packages ?? []).length > 0 || v.packageManager !== undefined)) continue;
+    for (const url of f.option.sourceUrls ?? []) {
+      if (!/^https:\/\/github\.com\//.test(url)) continue;
+      const repo = githubRepoOf(url);
+      if (repo !== undefined && !NOT_OWNERS.has(repo.split('/')[0]!.toLowerCase())) add(repos, repo, f.option.id);
+    }
+  }
+  const findings: PackageFinding[] = [];
+  const notFound = new Set<string>();
+  const split = (key: string): [string, string] => {
+    const at = key.lastIndexOf('@');
+    return [key.slice(0, at), key.slice(at + 1)];
+  };
+  await Promise.all(
+    [...byVersion].map(async ([key, ids]) => {
+      const [name, version] = split(key);
+      const base = { name, version, options: [...ids].sort() };
+      try {
+        if (npm === undefined) throw new Error('no npm registry client');
+        const manifest = await npm.manifest(name, version);
+        if (manifest === undefined) {
+          try {
+            await npm.packument(name);
+            findings.push({ kind: 'version-not-found', ...base });
+          } catch (error) {
+            if (!(error instanceof NpmNotFoundError)) throw error;
+            notFound.add(name);
+            findings.push({ kind: 'package-not-found', ...base });
+          }
+          return;
+        }
+        if (manifest.githubRepo !== undefined) for (const id of ids) add(repos, manifest.githubRepo, id);
+        if (manifest.deprecated !== undefined) findings.push({ kind: 'deprecated', ...base, message: manifest.deprecated });
+      } catch (error) {
+        findings.push({ kind: 'error', ...base, error: errorText(error) });
+      }
+    }),
+  );
+  const deprecatedVersions = new Set(findings.filter((f) => f.kind === 'deprecated').map((f) => `${f.name}@${f.version}`));
+  await Promise.all(
+    [...byName].map(async ([name, ids]) => {
+      if (notFound.has(name) || npm === undefined) return;
+      const versions = [...byVersion.keys()].map(split).filter(([n]) => n === name).map(([, v]) => v);
+      const highest = versions.reduce((a, b) => (compareNpmVersions(a, b) >= 0 ? a : b));
+      if (deprecatedVersions.has(`${name}@${highest}`)) return;
+      try {
+        const packument = await npm.packument(name);
+        const latest = packument.distTags['latest'];
+        const release = packument.versions.find((v) => v.version === latest);
+        if (latest === undefined || release?.deprecated === undefined) return;
+        findings.push({ kind: 'deprecated-latest', name, version: highest, options: [...ids].sort(), release: latest, message: release.deprecated });
+      } catch (error) {
+        findings.push({ kind: 'error', name, version: highest, options: [...ids].sort(), error: errorText(error) });
+      }
+    }),
+  );
+  findings.sort(
+    (x, y) => PACKAGE_ORDER.indexOf(x.kind) - PACKAGE_ORDER.indexOf(y.kind) || text(x.name, y.name) || compareNpmVersions(x.version, y.version),
+  );
+  return { packages: { checked: byVersion.size, names: byName.size, findings }, repos };
+}
+
 /** The upstream status of every catalog library (plan 4b); a report only, the catalog is never changed. */
 export async function checkStatus(files: CatalogFile[], clients: StatusClients, options: StatusOptions): Promise<StatusReport> {
-  const [repoFindings, artifacts] = await Promise.all([checkRepositories(files, clients.github, options), checkArtifacts(files, clients)]);
+  const npm = await checkPackages(files, clients.npm);
+  const [repoFindings, artifacts] = await Promise.all([checkRepositories(files, clients.github, options, npm?.repos), checkArtifacts(files, clients)]);
   const repos = new Set(files.flatMap((f) => (f.option.githubRepo === undefined ? [] : [f.option.githubRepo])));
+  for (const repo of npm?.repos.keys() ?? []) if (![...repos].some((r) => r.toLowerCase() === repo.toLowerCase())) repos.add(repo);
   const actionable =
-    repoFindings.filter((f) => f.kind !== 'inactive' && f.kind !== 'error').length + artifacts.findings.filter((f) => f.kind !== 'error').length;
+    repoFindings.filter((f) => f.kind !== 'inactive' && f.kind !== 'error').length +
+    artifacts.findings.filter((f) => f.kind !== 'error').length +
+    (npm?.packages.findings.filter((f) => f.kind !== 'error').length ?? 0);
   return {
     today: options.today,
     inactiveDays: options.inactiveDays,
     repositories: { checked: repos.size, findings: repoFindings },
     artifacts,
+    ...(npm === undefined ? {} : { packages: npm.packages }),
     actionable,
   };
 }

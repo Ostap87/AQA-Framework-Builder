@@ -262,11 +262,23 @@ export interface RepoMetrics {
   latestRelease: { tag: string; publishedAt: string } | null;
 }
 
+/** npm metrics of a package (plan 7i2), written by `fb metrics` for a catalog with npm packages. */
+export interface PackageMetrics {
+  /** Downloads of the last 7 days (npm downloads API). */
+  weeklyDownloads: number;
+  /** `owner/name` of the package's GitHub repository (a key of `repositories`); `null` when not on GitHub. */
+  repository: string | null;
+}
+
 export interface CatalogMetrics {
   /** Date (YYYY-MM-DD) the metrics were collected. */
   collectedAt: string;
   source: string;
   repositories: Record<string, RepoMetrics>;
+  /** The npm downloads API (plan 7i2); present with `packages`. */
+  downloadsSource?: string;
+  /** npm packages (plan 7i2): absent for a catalog without packages; a package without an entry is normal. */
+  packages?: Record<string, PackageMetrics>;
 }
 
 /** Approximate smoke-run duration per complexity level (`build-time.json`, plan 3f2), measured by the harness. */
@@ -283,6 +295,8 @@ export interface CatalogBuildTime {
   host: string;
   basis: I18n;
   levels: Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>;
+  /** The same per package manager (plan 7i2, npm catalogs); the wizard prefers the selected one's. */
+  packageManagers?: Partial<Record<'npm' | 'pnpm' | 'yarn', Partial<Record<'lean' | 'moderate' | 'heavy', BuildTimeLevel>>>>;
 }
 
 export interface Step {
