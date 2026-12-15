@@ -96,6 +96,8 @@ BOM; (2) ruff 0.17 reports unsorted imports (I001) — templates keep isort orde
   uv or Python → SKIP (FAIL with `HARNESS_REQUIRE_ALL`). uv is found through `HARNESS_UV` (path) else `uv` on PATH.
 - **R-P17** Build option ids are `python-312`, `python-313`, `python-314` (the option-id pattern
   `^[a-z0-9]+(-[a-z0-9]+)*$` forbids dots; the pattern is not relaxed); the variant `version` stays `3.12`/`3.13`/`3.14`.
+- **R-P18** `playwright-request` carries its own packages `playwright==1.66.0` and `pytest-playwright==0.10.0` (dev; identical
+  pins dedup) and does not require `playwright-web`: an API-only project is valid, as in TypeScript.
 
 ## Option ids and template folders (shared contract of streams B and C)
 
