@@ -4,11 +4,11 @@ group: cloud
 name: AWS SDK for JavaScript v3 (Amazon S3)
 summary:
   en: >-
-    @aws-sdk/client-s3 3.1190.0 reads and writes objects in Amazon S3 or any S3-compatible storage: s3Client, putText,
+    @aws-sdk/client-s3 3.1189.0 reads and writes objects in Amazon S3 or any S3-compatible storage: s3Client, putText,
     getText, listKeys and deleteObject in src/utilities/s3.ts, with the settings from the environment, and an
     S3-compatible server in a container for the @docker tests that run with test:docker.
   uk: >-
-    @aws-sdk/client-s3 3.1190.0 читає й записує об'єкти в Amazon S3 або будь-якому S3-сумісному сховищі: s3Client,
+    @aws-sdk/client-s3 3.1189.0 читає й записує об'єкти в Amazon S3 або будь-якому S3-сумісному сховищі: s3Client,
     putText, getText, listKeys і deleteObject у src/utilities/s3.ts з налаштуваннями із середовища та S3-сумісний сервер
     у контейнері для тестів @docker, що запускаються через test:docker.
 details:
@@ -47,11 +47,11 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 3.1190.0
+    version: 3.1189.0
     artifacts: []
     packages:
       - name: "@aws-sdk/client-s3"
-        version: 3.1190.0
+        version: 3.1189.0
       - name: testcontainers
         version: 12.2.2
         dev: true

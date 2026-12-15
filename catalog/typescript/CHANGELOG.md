@@ -20,12 +20,12 @@ Cloud storage and mail in the Utilities step: Amazon S3 (AWS SDK v3), the MinIO 
 
 ### Added
 
-- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`), step `utilities`: 3.1190.0.
+- **AWS SDK for JavaScript v3 (Amazon S3)** (`aws-sdk-s3`), step `utilities`: 3.1189.0.
 - **Azure Blob Storage** (`azure-storage-blob`), step `utilities`: 12.34.0.
-- **Google Cloud Storage** (`google-cloud-storage`), step `utilities`: 9.1.0.
+- **Google Cloud Storage** (`google-cloud-storage`), step `utilities`: 9.0.0.
 - **Mailpit** (`mailpit`), step `utilities`: 1.35.1.
 - **MinIO client** (`minio`), step `utilities`: 8.0.7.
-- **Nodemailer** (`nodemailer`), step `utilities`: 10.6.7.
+- **Nodemailer** (`nodemailer`), step `utilities`: 10.6.6.
 
 ## 2026.12.17 - 2026-12-15
 

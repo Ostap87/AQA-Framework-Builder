@@ -20,7 +20,7 @@ entries:
             name: AWS SDK for JavaScript v3 (Amazon S3)
             step: utilities
             status: active
-            versions: [ 3.1190.0 ]
+            versions: [ 3.1189.0 ]
           - id: azure-storage-blob
             name: Azure Blob Storage
             step: utilities
@@ -30,7 +30,7 @@ entries:
             name: Google Cloud Storage
             step: utilities
             status: active
-            versions: [ 9.1.0 ]
+            versions: [ 9.0.0 ]
           - id: mailpit
             name: Mailpit
             step: utilities
@@ -45,7 +45,7 @@ entries:
             name: Nodemailer
             step: utilities
             status: active
-            versions: [ 10.6.7 ]
+            versions: [ 10.6.6 ]
   - catalogVersion: 2026.12.17
     date: 2026-12-15
     source: plan 7f1c1

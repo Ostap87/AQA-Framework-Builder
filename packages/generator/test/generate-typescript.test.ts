@@ -1545,13 +1545,13 @@ describe('cloud storage and mail (plan 7f1c2)', () => {
   it('pins the clients as dependencies and Testcontainers with its modules as dev dependencies', () => {
     const manifest = pkg(withChoices({ utilities: ALL }));
     expect(manifest['dependencies']).toEqual({
-      '@aws-sdk/client-s3': '3.1190.0',
+      '@aws-sdk/client-s3': '3.1189.0',
       '@azure/storage-blob': '12.34.0',
-      '@google-cloud/storage': '9.1.0',
+      '@google-cloud/storage': '9.0.0',
       dotenv: '18.0.10',
-      'google-auth-library': '11.4.1',
+      'google-auth-library': '11.4.0',
       minio: '8.0.7',
-      nodemailer: '10.6.7',
+      nodemailer: '10.6.6',
     });
     expect(manifest['devDependencies']).toMatchObject({
       '@testcontainers/azurite': '12.2.2',
@@ -1561,6 +1561,17 @@ describe('cloud storage and mail (plan 7f1c2)', () => {
     expect(manifest['devDependencies']).not.toHaveProperty('@types/nodemailer');
     expect(pkg(withChoices({ utilities: ['nodemailer'] }))['devDependencies']).not.toHaveProperty('testcontainers');
     expect(pkg(withChoices({ utilities: ['mailpit'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('Google Cloud Storage takes the project google-auth-library (one copy, so the pass-through client type fits)', () => {
+    expect(pkg(withChoices({ utilities: ['google-cloud-storage'] }))['overrides']).toEqual({
+      '@google-cloud/storage': { 'google-auth-library': '$google-auth-library' },
+    });
+    const pnpm = generate(resolveTs(withChoices({ utilities: ['google-cloud-storage'], buildtool: ['pnpm'] })), TEMPLATES, META);
+    expect(text(pnpm, 'pnpm-workspace.yaml')).toContain("overrides:\n  '@google-cloud/storage>google-auth-library': 11.4.0\n");
+    const yarn = JSON.parse(text(generate(resolveTs(withChoices({ utilities: ['google-cloud-storage'], buildtool: ['yarn'] })), TEMPLATES, META), 'package.json')) as Record<string, unknown>;
+    expect(yarn['resolutions']).toEqual({ '@google-cloud/storage/google-auth-library': '11.4.0' });
+    expect(pkg(withChoices({ utilities: ['aws-sdk-s3', 'minio', 'azure-storage-blob', 'nodemailer', 'mailpit'] }))).not.toHaveProperty('overrides');
   });
 
   it('the container options add test:docker and block the install scripts of the Testcontainers dependencies; Nodemailer does neither', () => {

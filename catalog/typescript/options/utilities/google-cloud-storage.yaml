@@ -4,24 +4,24 @@ group: cloud
 name: Google Cloud Storage
 summary:
   en: >-
-    @google-cloud/storage 9.1.0 reads and writes the files of Cloud Storage buckets: a public link made without a
+    @google-cloud/storage 9.0.0 reads and writes the files of Cloud Storage buckets: a public link made without a
     request in the smoke test and fake-gcs-server, an emulator, in a container for the @docker tests that run with
     test:docker.
   uk: >-
-    @google-cloud/storage 9.1.0 читає й записує файли кошиків Cloud Storage: публічне посилання без запиту в
+    @google-cloud/storage 9.0.0 читає й записує файли кошиків Cloud Storage: публічне посилання без запиту в
     smoke-тесті та fake-gcs-server, емулятор, у контейнері для тестів @docker, що запускаються через test:docker.
 details:
   en: >-
     Why chosen: Google's official Cloud Storage client (Apache-2.0), the counterpart of google-cloud-storage for Java,
     with its own types. The client always asks for Google credentials, so the emulator tests pass it PassThroughClient of
-    google-auth-library 11.4.1 (a dependency for that reason). What is generated: docker/dockerRuntime.ts and, with the
+    google-auth-library 11.4.0 (a dependency for that reason). What is generated: docker/dockerRuntime.ts and, with the
     examples, tests/utilities/gcs.spec.ts (smoke: a public link; @docker: fsouza/fake-gcs-server:1.56.1 through
     @testcontainers/gcloud 12.2.2, save with a content type, a listing by prefix, a missing file). When not: the files
     live in another cloud, or the tests reach them only through the product's own API.
   uk: >-
     Чому обирають: офіційний клієнт Cloud Storage від Google (Apache-2.0), аналог google-cloud-storage для Java, із
     власними типами. Клієнт завжди шукає облікові дані Google, тож тести з емулятором передають йому PassThroughClient
-    з google-auth-library 11.4.1 (тому вона — залежність). Що генерується: docker/dockerRuntime.ts і, із прикладами,
+    з google-auth-library 11.4.0 (тому вона — залежність). Що генерується: docker/dockerRuntime.ts і, із прикладами,
     tests/utilities/gcs.spec.ts (smoke: публічне посилання; @docker: fsouza/fake-gcs-server:1.56.1 через
     @testcontainers/gcloud 12.2.2, збереження з типом вмісту, перелік за префіксом, відсутній файл). Коли не підходить:
     файли лежать в іншій хмарі або тести звертаються до них лише через власний API продукту.
@@ -44,13 +44,16 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 9.1.0
+    version: 9.0.0
     artifacts: []
     packages:
       - name: "@google-cloud/storage"
-        version: 9.1.0
+        version: 9.0.0
+        # The example passes a google-auth-library client to Storage: one copy of the library keeps their types the same
+        # (pnpm and Yarn may otherwise resolve another version for @google-cloud/storage).
+        pinDependencies: [google-auth-library]
       - name: google-auth-library
-        version: 11.4.1
+        version: 11.4.0
       - name: testcontainers
         version: 12.2.2
         dev: true

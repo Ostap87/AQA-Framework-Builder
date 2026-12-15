@@ -4,10 +4,10 @@ group: mail
 name: Nodemailer
 summary:
   en: >-
-    nodemailer 10.6.7 builds and sends e-mail over SMTP; the example spec builds a message with headers and an attachment
+    nodemailer 10.6.6 builds and sends e-mail over SMTP; the example spec builds a message with headers and an attachment
     without a server.
   uk: >-
-    nodemailer 10.6.7 створює й надсилає електронні листи через SMTP; приклад специфікації створює лист із заголовками й
+    nodemailer 10.6.6 створює й надсилає електронні листи через SMTP; приклад специфікації створює лист із заголовками й
     вкладенням без сервера.
 details:
   en: >-
@@ -31,11 +31,11 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 10.6.7
+    version: 10.6.6
     artifacts: []
     packages:
       - name: nodemailer
-        version: 10.6.7
+        version: 10.6.6
 templates: [util-nodemailer]
 verifiedAt: "2026-12-15"
 sourceUrls:
