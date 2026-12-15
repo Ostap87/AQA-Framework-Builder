@@ -37,7 +37,7 @@ versions:
     version: 8.30.1
     artifacts: []
 templates: [quality-gitleaks]
-verifiedAt: "2026-12-19"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://github.com/gitleaks/gitleaks
   - https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1
