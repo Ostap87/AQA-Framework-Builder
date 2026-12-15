@@ -1,0 +1,85 @@
+# Bitbucket Pipelines for {{project.name}}; the steps run in Astral's uv image ghcr.io/astral-sh/uv (uv {{py.uv}}, Python {{py.version}} of .python-version).
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
+# - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
+# - custom pipeline "nightly-full": the full suite (uv run pytest); schedule it in Pipelines > Schedules (for example daily)
+image: ghcr.io/astral-sh/uv:{{py.uv}}-python{{py.version}}-trixie
+
+definitions:
+  caches:
+    uv: ~/.cache/uv
+  steps:
+{{#if (or has.ruff has.mypy)}}
+    - step: &checks
+        name: Checks
+        caches:
+          - uv
+        script:
+          - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+{{#if has.ruff}}
+          - uv run ruff check .
+          - uv run ruff format --check .
+{{/if}}
+{{#if has.mypy}}
+          - uv run mypy
+{{/if}}
+{{/if}}
+    - step: &tests
+        name: Tests
+        caches:
+          - uv
+        script:
+          # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+          - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+{{#if has.web}}
+          # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
+          - uv run playwright install --with-deps chromium
+{{/if}}
+          # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
+          - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
+          - if [ "${SUITE:-smoke}" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+        # Bitbucket shows the JUnit results of test-results/junit.xml (it reads test-results/**/*.xml by itself).
+        artifacts:
+          - test-results/**
+{{#if has.pytestHtml}}
+          - reports/**
+{{/if}}
+{{#if has.allurePytest}}
+          - allure-results/**
+{{/if}}
+
+pipelines:
+  pull-requests:
+    '**':
+{{#if (or has.ruff has.mypy)}}
+      - parallel:
+          - step: *checks
+          - step: *tests
+{{else}}
+      - step: *tests
+{{/if}}
+  custom:
+    run-tests:
+      - variables:
+          - name: SUITE
+            default: smoke
+            allowed-values:
+              - smoke
+              - full
+          - name: ENV
+            default: '{{defaultEnv}}'
+            allowed-values:
+{{#each project.environments}}
+              - '{{this}}'
+{{/each}}
+      - step: *tests
+    nightly-full:
+      - step:
+          <<: *tests
+          name: Nightly full run
+          script:
+            - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+{{#if has.web}}
+            - uv run playwright install --with-deps chromium
+{{/if}}
+            - export ENV={{defaultEnv}}
+            - uv run pytest
