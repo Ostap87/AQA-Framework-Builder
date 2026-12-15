@@ -1,0 +1,28 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import nodemailer from 'nodemailer';
+
+// Nodemailer builds and sends e-mail over SMTP; the stream transport builds a message without a server.
+test.describe('Nodemailer', () => {
+  test('a message is built with its headers and attachment without a server', { tag: '@smoke' }, async () => {
+    const transport = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'unix' });
+
+    const info = await transport.sendMail({
+      from: 'Shop <shop@example.com>',
+      to: 'anna@example.com',
+      subject: 'Order 1 confirmed',
+      text: 'Thank you for your order.',
+      attachments: [{ filename: 'invoice.txt', content: 'Invoice 1' }],
+    });
+    const raw = info.message.toString();
+
+    expect(info.envelope).toEqual({ from: 'shop@example.com', to: ['anna@example.com'] });
+    expect(raw).toContain('Subject: Order 1 confirmed');
+    expect(raw).toContain('Content-Disposition: attachment; filename=invoice.txt');
+  });
+});
+{{/if}}

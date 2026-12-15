@@ -37,7 +37,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 - Internet access for `{{@root.pm.install}}` (the packages are cached afterwards).
-{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - **Docker** (optional), only for `{{@root.pm.run}} test:docker`: Docker Desktop, Docker Engine, Podman or another runtime
   Testcontainers supports. Without it those tests skip themselves.
 {{/if}}
@@ -178,7 +178,7 @@ everything and links the modules. Playwright and TypeScript run from the root an
 ```
 {{/if}}
 
-{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
+{{#if (or has.axios has.fetch has.supertest has.pactum has.pact has.openapi has.zod has.ajv has.data has.logging has.protocols has.db has.hardware has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit (and has.utilities project.includeExamples) has.reportportal has.qase has.azureTestPlans has.objectMother has.adr has.agentsMd)}}
 Added by the chosen options (see "Framework modules"):
 
 {{#if has.axios}}
@@ -234,8 +234,8 @@ Added by the chosen options (see "Framework modules"):
 {{#if has.hardware}}
 - `{{pathOf "src/hardware/"}}`: the QAT core, the device clients and their simulators{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/hardware/"}}`{{/if}}
 {{/if}}
-{{#if (or has.pdfjsDist has.ssh2)}}
-- `{{pathOf "src/utilities/"}}`: {{#if has.pdfjsDist}}the PDF text reader{{/if}}{{#if has.pdfjsDist}}{{#if has.ssh2}} and {{/if}}{{/if}}{{#if has.ssh2}}the SSH client and test server{{/if}}{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/utilities/"}}`{{/if}}
+{{#if (or has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.mailpit)}}
+- `{{pathOf "src/utilities/"}}`: {{listOf has.pdfjsDist "the PDF text reader" has.ssh2 "the SSH client and test server" has.awsSdkS3 "the S3 client" (or has.awsSdkS3 has.minio) "the S3 test server" has.mailpit "the Mailpit client"}}{{#if project.includeExamples}}, with the specs in `{{pathOf "tests/utilities/"}}`{{/if}}
 {{else}}
 {{#if has.utilities}}
 {{#if project.includeExamples}}
@@ -243,7 +243,7 @@ Added by the chosen options (see "Framework modules"):
 {{/if}}
 {{/if}}
 {{/if}}
-{{#if (or has.kafka has.rabbitmq has.testcontainers)}}
+{{#if (or has.kafka has.rabbitmq has.testcontainers has.awsSdkS3 has.minio has.azureStorageBlob has.googleCloudStorage has.mailpit)}}
 - `{{pathOf "src/docker/"}}`: `dockerAvailable()`, with which the `@docker` tests skip themselves when Docker is not running
 {{/if}}
 {{#if has.playwrightWebsocket}}
@@ -762,7 +762,7 @@ Every project already has these helpers; they need no library:
 - **Cryptography**: `node:crypto` (`createHash`, `createHmac`, `randomUUID`, `generateKeyPairSync`, `sign`).
 - **Files**: `node:fs/promises` (`readFile`, `writeFile`, `mkdir`, `rm`, `cp`) and `node:path`.
 
-The libraries you selected are listed below.{{#if (or has.pdfjsDist has.ssh2)}} Their helpers are in `{{pathOf "src/utilities/"}}`.{{/if}}{{#if project.includeExamples}} Each has an example spec in `{{pathOf "tests/utilities/"}}`.{{/if}}
+The libraries you selected are listed below.{{#if (or has.pdfjsDist has.ssh2 has.awsSdkS3 has.minio has.mailpit)}} Their helpers are in `{{pathOf "src/utilities/"}}`.{{/if}}{{#if project.includeExamples}} Each has an example spec in `{{pathOf "tests/utilities/"}}`.{{/if}}
 {{#if has.lodash}}
 
 ### lodash
@@ -884,6 +884,104 @@ const clock = sinon.useFakeTimers();
 ```
 
 For code that runs in the browser, use `page.clock` and `page.route` instead.
+{{/if}}
+{{#if has.awsSdkS3}}
+
+### Amazon S3
+
+The AWS SDK for JavaScript v3 (`@aws-sdk/client-s3`) works with Amazon S3 and any S3-compatible storage. `s3Client()`
+(`{{pathOf "src/utilities/s3.ts"}}`) takes its settings from the environment: `S3_REGION` (or `AWS_REGION`) and, for an
+S3-compatible server, `S3_ENDPOINT` with path-style addresses; the keys come from the AWS default chain
+(`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role):
+
+```ts
+const s3 = s3Client();
+await putText(s3, 'test-data', 'orders/1.json', JSON.stringify(order), 'application/json');
+expect(await listKeys(s3, 'test-data', 'orders/')).toContain('orders/1.json');
+```
+
+The `@docker` tests run against `startS3TestServer()` (`{{pathOf "src/utilities/s3TestServer.ts"}}`): RustFS, an
+S3-compatible server, in a container. MinIO no longer publishes images of its server.
+{{/if}}
+{{#if has.minio}}
+
+### MinIO
+
+The MinIO client (`minio`) works with any S3-compatible storage (MinIO, Amazon S3, RustFS, Ceph). With the region set,
+it signs requests and links locally, without asking the server for it:
+
+```ts
+import * as Minio from 'minio';
+
+const client = new Minio.Client({ endPoint: 'storage.example.com', useSSL: true, accessKey, secretKey, region: 'us-east-1' });
+const link = await client.presignedGetObject('reports', 'daily.pdf', 600);
+```
+
+The `@docker` tests run against `startS3TestServer()` (`{{pathOf "src/utilities/s3TestServer.ts"}}`), an S3-compatible
+server in a container.
+{{/if}}
+{{#if has.azureStorageBlob}}
+
+### Azure Blob Storage
+
+`@azure/storage-blob` reads and writes the blobs of an Azure Storage account:
+
+```ts
+const service = BlobServiceClient.fromConnectionString(process.env['AZURE_STORAGE_CONNECTION_STRING'] ?? '');
+const blob = service.getContainerClient('reports').getBlockBlobClient('daily.json');
+await blob.upload(body, Buffer.byteLength(body), { blobHTTPHeaders: { blobContentType: 'application/json' } });
+```
+
+Against Azure, prefer a Microsoft Entra identity (`DefaultAzureCredential` of `@azure/identity`, not included) to the
+account key. The `@docker` tests run against Azurite, Microsoft's emulator of Azure Storage, through
+`@testcontainers/azurite`.
+{{/if}}
+{{#if has.googleCloudStorage}}
+
+### Google Cloud Storage
+
+`@google-cloud/storage` reads and writes the files of Cloud Storage buckets; `new Storage()` uses Application Default
+Credentials:
+
+```ts
+const storage = new Storage();
+const [contents] = await storage.bucket('reports').file('daily.json').download();
+```
+
+The `@docker` tests run against fake-gcs-server, an emulator, through `@testcontainers/gcloud`. An emulator needs no
+credentials, so the client gets `authClient: new PassThroughClient()` of `google-auth-library`; without it the client
+looks for Google credentials and fails.
+{{/if}}
+{{#if has.nodemailer}}
+
+### Nodemailer
+
+Nodemailer builds and sends e-mail over SMTP:
+
+```ts
+import nodemailer from 'nodemailer';
+
+const transport = nodemailer.createTransport({ host: process.env['SMTP_HOST'], port: 587, auth: { user, pass } });
+await transport.sendMail({ from: 'shop@example.com', to: 'anna@example.com', subject: 'Order 1', text: 'Thank you.' });
+```
+
+`streamTransport` builds a message without a server, so a test can check its headers and attachments.{{#if has.mailpit}}
+The `@docker` tests send through Mailpit over SMTP and read the message back.{{/if}}
+{{/if}}
+{{#if has.mailpit}}
+
+### Mailpit
+
+`startMailpit()` (`{{pathOf "src/utilities/mailpit.ts"}}`) starts Mailpit, an SMTP server that keeps every message, in
+a container; its `client` reads the messages through Mailpit's REST API:
+
+```ts
+const mail = await mailpit.client.waitForMessage('to:anna@example.com subject:"Order 1"');
+expect(mail.Text).toContain('Thank you');
+```
+
+Point the application under test at Mailpit's SMTP host and port to check the e-mails it sends. The tests run with
+`{{@root.pm.run}} test:docker`.
 {{/if}}
 
 {{/if}}

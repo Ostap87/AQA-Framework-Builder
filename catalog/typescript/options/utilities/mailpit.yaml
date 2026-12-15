@@ -1,0 +1,65 @@
+id: mailpit
+step: utilities
+group: mail
+name: Mailpit
+summary:
+  en: >-
+    Mailpit in a container catches the e-mail the tests or the product send: startMailpit and MailpitClient in
+    src/utilities/mailpit.ts (search, wait for a message, read its text and attachments, send, delete all), with
+    @docker tests that run with test:docker.
+  uk: >-
+    Mailpit у контейнері перехоплює листи, які надсилають тести або продукт: startMailpit і MailpitClient у
+    src/utilities/mailpit.ts (пошук, очікування листа, читання тексту й вкладень, надсилання, видалення всіх) і тести
+    @docker, що запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: an SMTP server for testing (MIT) that keeps every message and shows it through a REST API, the
+    counterpart of GreenMail for Java; MailHog, long the usual choice, is no longer maintained. It needs no npm package:
+    the helper starts axllent/mailpit:v1.35.1 through Testcontainers 12.2.2 and reads it with fetch. What is generated:
+    src/utilities/mailpit.ts, docker/dockerRuntime.ts and, with the examples, tests/utilities/mailpit.spec.ts (@docker:
+    over SMTP with Nodemailer when it is chosen, through the HTTP API, a wait that times out, delete all). When not: the
+    tests never check e-mail, or a mail provider's sandbox already serves the environment.
+  uk: >-
+    Чому обирають: SMTP-сервер для тестування (MIT), що зберігає кожен лист і показує його через REST API, аналог
+    GreenMail для Java; MailHog, довго звичний вибір, більше не підтримується. Йому не потрібен npm-пакет: помічник
+    запускає axllent/mailpit:v1.35.1 через Testcontainers 12.2.2 і читає його через fetch. Що генерується:
+    src/utilities/mailpit.ts, docker/dockerRuntime.ts і, із прикладами, tests/utilities/mailpit.spec.ts (@docker: через
+    SMTP з Nodemailer, якщо його обрано, через HTTP API, очікування до тайм-ауту, видалення всіх). Коли не підходить:
+    тести ніколи не перевіряють пошту або середовище вже має пісочницю поштового сервісу.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.35.1
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+    # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [util-mailpit, docker-tests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://github.com/axllent/mailpit
+  - https://hub.docker.com/r/axllent/mailpit/tags
+  - https://mailpit.axllent.org/docs/api-v1/
+  - https://github.com/mailhog/MailHog
+  - https://www.npmjs.com/package/testcontainers
+docsUrl: https://mailpit.axllent.org/docs/

@@ -6,13 +6,14 @@ title:
 learn:
   en: >-
     Utilities are helper libraries for everyday jobs in tests: shaping test data, dates, reading HTML and PDF documents,
-    JSON Web Tokens, commands on a server over SSH and mocks of third-party services. Playwright and Node.js already
-    cover waiting, retries, cryptography and files (listed here); add a library when a test needs it, not in advance.
+    JSON Web Tokens, commands on a server over SSH, mocks of third-party services, cloud storage and e-mail. Playwright
+    and Node.js already cover waiting, retries, cryptography and files (listed here); add a library when a test needs
+    it, not in advance.
   uk: >-
     Утиліти — допоміжні бібліотеки для щоденних задач у тестах: підготовка тестових даних, дати, читання HTML і
-    PDF-документів, JSON Web Token, команди на сервері через SSH і моки сторонніх сервісів. Очікування, повтори,
-    криптографію та файли вже покривають Playwright і Node.js (їх перелічено тут); додавайте бібліотеку, коли вона
-    потрібна тесту, а не наперед.
+    PDF-документів, JSON Web Token, команди на сервері через SSH, моки сторонніх сервісів, хмарні сховища й електронна
+    пошта. Очікування, повтори, криптографію та файли вже покривають Playwright і Node.js (їх перелічено тут);
+    додавайте бібліотеку, коли вона потрібна тесту, а не наперед.
 select: multi
 required: false
 groups:
@@ -36,6 +37,14 @@ groups:
     title:
       en: "Mocks and fakes"
       uk: "Моки та підробки"
+  - id: cloud
+    title:
+      en: "Cloud storage"
+      uk: "Хмарні сховища"
+  - id: mail
+    title:
+      en: "Mail"
+      uk: "Пошта"
 # Plan 7f1c1 (R-T161): what the Java utilities Awaitility, Surefire rerun / TestNG retry, Bouncy Castle and Commons IO
 # do comes with every TypeScript project. They are not options; the wizard lists them read-only and the README
 # section "Utilities" shows them.

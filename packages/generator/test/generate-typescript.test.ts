@@ -1397,9 +1397,9 @@ describe('utilities (plan 7f1c1)', () => {
     const step = catalog.steps.find((s) => s.id === 'utilities')!;
     expect(step.select).toBe('multi');
     expect(step.required).toBe(false);
-    expect(step.groups?.map((g) => g.id)).toEqual(['helpers', 'documents', 'security', 'ssh', 'mocks']);
+    expect(step.groups?.map((g) => g.id)).toEqual(['helpers', 'documents', 'security', 'ssh', 'mocks', 'cloud', 'mail']);
     expect(step.defaults?.map((d) => d.id)).toEqual(['waiting', 'retries', 'crypto', 'files']);
-    const options = catalog.options.filter((o) => o.step === 'utilities');
+    const options = catalog.options.filter((o) => o.step === 'utilities' && ALL.includes(o.id));
     expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
       ['cheerio', 'documents'],
       ['dayjs', 'helpers'],
@@ -1501,6 +1501,157 @@ describe('utilities (plan 7f1c1)', () => {
     expect(readme(['lodash'], true)).toContain(heading);
     expect(readme(['ssh2'], false)).toContain(heading);
     expect(readme(['pdfjs-dist'], false)).toContain(heading);
+  });
+});
+
+describe('cloud storage and mail (plan 7f1c2)', () => {
+  const ALL = ['aws-sdk-s3', 'minio', 'azure-storage-blob', 'google-cloud-storage', 'nodemailer', 'mailpit'];
+  const DOCKER = ALL.filter((id) => id !== 'nodemailer');
+  const tree = (ids: string[], project: Partial<Selection['project']> = {}, extra: Record<string, string[]> = {}): FileTree =>
+    generate(resolveTs(withChoices({ utilities: ids, ...extra }, project)), TEMPLATES, META);
+  const SPEC: Record<string, string> = {
+    'aws-sdk-s3': 'tests/utilities/s3.spec.ts',
+    minio: 'tests/utilities/minio.spec.ts',
+    'azure-storage-blob': 'tests/utilities/azureBlob.spec.ts',
+    'google-cloud-storage': 'tests/utilities/gcs.spec.ts',
+    nodemailer: 'tests/utilities/nodemailer.spec.ts',
+    mailpit: 'tests/utilities/mailpit.spec.ts',
+  };
+  const OWN: Record<string, string[]> = {
+    'aws-sdk-s3': ['src/utilities/s3.ts', 'src/utilities/s3TestServer.ts'],
+    minio: ['src/utilities/s3TestServer.ts'],
+    mailpit: ['src/utilities/mailpit.ts'],
+  };
+  const DOCKER_RUNTIME = 'src/docker/dockerRuntime.ts';
+  const paths = (files: FileTree): string[] => [...files.keys()].filter((p) => p.includes('utilities/') || p.includes('docker/')).sort();
+  const unique = (list: string[]): string[] => [...new Set(list)].sort();
+
+  it('adds the groups Cloud storage and Mail to the utilities step', () => {
+    const step = catalog.steps.find((s) => s.id === 'utilities')!;
+    expect(step.groups?.find((g) => g.id === 'cloud')?.title.en).toBe('Cloud storage');
+    expect(step.groups?.find((g) => g.id === 'mail')?.title.en).toBe('Mail');
+    const options = catalog.options.filter((o) => o.step === 'utilities' && ALL.includes(o.id));
+    expect(options.map((o) => [o.id, o.group]).sort()).toEqual([
+      ['aws-sdk-s3', 'cloud'],
+      ['azure-storage-blob', 'cloud'],
+      ['google-cloud-storage', 'cloud'],
+      ['mailpit', 'mail'],
+      ['minio', 'cloud'],
+      ['nodemailer', 'mail'],
+    ]);
+    expect(catalog.options.filter((o) => o.step === 'utilities').length).toBe(14);
+  });
+
+  it('pins the clients as dependencies and Testcontainers with its modules as dev dependencies', () => {
+    const manifest = pkg(withChoices({ utilities: ALL }));
+    expect(manifest['dependencies']).toEqual({
+      '@aws-sdk/client-s3': '3.1190.0',
+      '@azure/storage-blob': '12.34.0',
+      '@google-cloud/storage': '9.1.0',
+      dotenv: '18.0.10',
+      'google-auth-library': '11.4.1',
+      minio: '8.0.7',
+      nodemailer: '10.6.7',
+    });
+    expect(manifest['devDependencies']).toMatchObject({
+      '@testcontainers/azurite': '12.2.2',
+      '@testcontainers/gcloud': '12.2.2',
+      testcontainers: '12.2.2',
+    });
+    expect(manifest['devDependencies']).not.toHaveProperty('@types/nodemailer');
+    expect(pkg(withChoices({ utilities: ['nodemailer'] }))['devDependencies']).not.toHaveProperty('testcontainers');
+    expect(pkg(withChoices({ utilities: ['mailpit'] }))['dependencies']).toEqual({ dotenv: '18.0.10' });
+  });
+
+  it('the container options add test:docker and block the install scripts of the Testcontainers dependencies; Nodemailer does neither', () => {
+    for (const id of DOCKER) {
+      const manifest = pkg(withChoices({ utilities: [id] }));
+      expect((manifest['scripts'] as Record<string, string>)['test:docker'], id).toBe('playwright test --grep @docker --workers=1');
+      expect(manifest['allowScripts'], id).toEqual({ 'cpu-features': false, protobufjs: false, ssh2: false });
+    }
+    const mail = pkg(withChoices({ utilities: ['nodemailer'] }));
+    expect(mail['scripts']).not.toHaveProperty('test:docker');
+    expect(mail).not.toHaveProperty('allowScripts');
+  });
+
+  it('the container options warn on Node.js 22 (Testcontainers needs 22.22); Nodemailer does not', () => {
+    const on22 = evaluate(catalog, withChoices({ utilities: ALL, build: ['node-22'] }));
+    for (const id of ALL) {
+      const state = on22[id];
+      expect(state?.state, id).toBe('enabled');
+      const warnings = state?.state === 'enabled' ? state.warnings.map((w) => w.en) : [];
+      expect(warnings, id).toEqual(DOCKER.includes(id) ? [expect.stringContaining('22.22')] : []);
+    }
+    const on24 = evaluate(catalog, withChoices({ utilities: ALL }));
+    for (const id of ALL) expect(on24[id]?.state === 'enabled' ? on24[id].warnings : ['not enabled'], id).toEqual([]);
+  });
+
+  it('writes the helpers always, the Docker check with a container option and one spec per library only with the examples', () => {
+    const helpers = unique([...Object.values(OWN).flat(), DOCKER_RUNTIME]);
+    expect(paths(tree(ALL))).toEqual(unique([...helpers, ...Object.values(SPEC)]));
+    expect(paths(tree(ALL, { includeExamples: false }))).toEqual(helpers);
+    for (const id of ALL) {
+      const docker = DOCKER.includes(id) ? [DOCKER_RUNTIME] : [];
+      expect(paths(tree([id])), id).toEqual(unique([...(OWN[id] ?? []), ...docker, SPEC[id]!]));
+    }
+    expect(paths(tree(['aws-sdk-s3', 'minio'])).filter((p) => p.endsWith('s3TestServer.ts'))).toEqual(['src/utilities/s3TestServer.ts']);
+  });
+
+  it('the specs import the helpers, the fixtures with pino and skip the container tests without Docker', () => {
+    const logged = tree(['aws-sdk-s3'], {}, { logging: ['pino'] });
+    expect(text(logged, 'tests/utilities/s3.spec.ts')).toContain("import { expect, test } from '../../src/fixtures.ts';");
+    const plain = tree(ALL);
+    for (const spec of Object.values(SPEC)) expect(text(plain, spec), spec).toContain("import { expect, test } from '@playwright/test';");
+    for (const id of DOCKER) {
+      const spec = text(plain, SPEC[id]!);
+      expect(spec, id).toContain("import { dockerAvailable } from '../../src/docker/dockerRuntime.ts';");
+      expect(spec, id).toContain("{ tag: '@docker' }");
+      expect(spec, id).toContain("test.skip(!(await dockerAvailable()), 'Docker is not available');");
+    }
+    expect(text(plain, 'tests/utilities/s3.spec.ts')).toContain("from '../../src/utilities/s3.ts';");
+    expect(text(plain, 'tests/utilities/minio.spec.ts')).toContain("from '../../src/utilities/s3TestServer.ts';");
+    expect(text(plain, 'tests/utilities/gcs.spec.ts')).toContain('authClient: new PassThroughClient()');
+    expect(text(plain, 'src/utilities/s3TestServer.ts')).toContain("Wait.forHttp('/health/ready', S3_PORT)");
+    expect(text(plain, 'tests/utilities/nodemailer.spec.ts')).not.toContain('@docker');
+  });
+
+  it('the Mailpit spec sends over SMTP with Nodemailer when it is chosen, through the HTTP API otherwise', () => {
+    const both = text(tree(['nodemailer', 'mailpit']), 'tests/utilities/mailpit.spec.ts');
+    expect(both).toContain("import nodemailer from 'nodemailer';");
+    expect(both).toContain('a message sent over SMTP arrives');
+    expect(both).toContain('a message sent through the HTTP API');
+    const alone = text(tree(['mailpit']), 'tests/utilities/mailpit.spec.ts');
+    expect(alone).not.toContain('nodemailer');
+    expect(alone).toContain('a message sent through the HTTP API');
+  });
+
+  it('multi-module: the helpers, the Docker check and the specs in the core module', () => {
+    const files = generate(resolveTs({ ...withChoices({ utilities: ALL }), structure: 'multi' }), TEMPLATES, META);
+    expect([...files.keys()]).toEqual(
+      expect.arrayContaining(
+        [...Object.values(OWN).flat(), DOCKER_RUNTIME, ...Object.values(SPEC)].map((p) => `framework/framework-core/${p}`),
+      ),
+    );
+  });
+
+  it('the README describes each chosen library, Docker for the container tests and the helpers', () => {
+    const readme = text(tree(ALL), 'README.md');
+    for (const name of ['### Amazon S3', '### MinIO', '### Azure Blob Storage', '### Google Cloud Storage', '### Nodemailer', '### Mailpit']) {
+      expect(readme).toContain(name);
+    }
+    expect(readme).toContain('the S3 client, the S3 test server, and the Mailpit client');
+    expect(readme).toContain('`src/docker/`');
+    expect(readme).toContain('Docker');
+    expect(text(tree(['nodemailer']), 'README.md')).not.toContain('`src/docker/`');
+    expect(text(tree(['minio']), 'README.md')).not.toContain('### Amazon S3');
+    const ssh = text(generate(resolveTs(withChoices({ utilities: ['pdfjs-dist', 'ssh2'] })), TEMPLATES, META), 'README.md');
+    expect(ssh).toContain('the PDF text reader and the SSH client and test server');
+  });
+
+  it('"Added by the chosen options" lists a container option without the examples (its helpers and the Docker check)', () => {
+    const heading = 'Added by the chosen options';
+    expect(text(tree(['nodemailer'], { includeExamples: false }), 'README.md')).not.toContain(heading);
+    for (const id of DOCKER) expect(text(tree([id], { includeExamples: false }), 'README.md'), id).toContain(heading);
   });
 });
 

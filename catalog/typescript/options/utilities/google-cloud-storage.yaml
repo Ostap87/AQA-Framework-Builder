@@ -1,0 +1,72 @@
+id: google-cloud-storage
+step: utilities
+group: cloud
+name: Google Cloud Storage
+summary:
+  en: >-
+    @google-cloud/storage 9.1.0 reads and writes the files of Cloud Storage buckets: a public link made without a
+    request in the smoke test and fake-gcs-server, an emulator, in a container for the @docker tests that run with
+    test:docker.
+  uk: >-
+    @google-cloud/storage 9.1.0 читає й записує файли кошиків Cloud Storage: публічне посилання без запиту в
+    smoke-тесті та fake-gcs-server, емулятор, у контейнері для тестів @docker, що запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: Google's official Cloud Storage client (Apache-2.0), the counterpart of google-cloud-storage for Java,
+    with its own types. The client always asks for Google credentials, so the emulator tests pass it PassThroughClient of
+    google-auth-library 11.4.1 (a dependency for that reason). What is generated: docker/dockerRuntime.ts and, with the
+    examples, tests/utilities/gcs.spec.ts (smoke: a public link; @docker: fsouza/fake-gcs-server:1.56.1 through
+    @testcontainers/gcloud 12.2.2, save with a content type, a listing by prefix, a missing file). When not: the files
+    live in another cloud, or the tests reach them only through the product's own API.
+  uk: >-
+    Чому обирають: офіційний клієнт Cloud Storage від Google (Apache-2.0), аналог google-cloud-storage для Java, із
+    власними типами. Клієнт завжди шукає облікові дані Google, тож тести з емулятором передають йому PassThroughClient
+    з google-auth-library 11.4.1 (тому вона — залежність). Що генерується: docker/dockerRuntime.ts і, із прикладами,
+    tests/utilities/gcs.spec.ts (smoke: публічне посилання; @docker: fsouza/fake-gcs-server:1.56.1 через
+    @testcontainers/gcloud 12.2.2, збереження з типом вмісту, перелік за префіксом, відсутній файл). Коли не підходить:
+    файли лежать в іншій хмарі або тести звертаються до них лише через власний API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 9.1.0
+    artifacts: []
+    packages:
+      - name: "@google-cloud/storage"
+        version: 9.1.0
+      - name: google-auth-library
+        version: 11.4.1
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+      - name: "@testcontainers/gcloud"
+        version: 12.2.2
+        dev: true
+    # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [util-gcs, docker-tests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@google-cloud/storage
+  - https://github.com/googleapis/nodejs-storage
+  - https://www.npmjs.com/package/google-auth-library
+  - https://www.npmjs.com/package/@testcontainers/gcloud
+  - https://node.testcontainers.org/modules/gcloud/
+  - https://hub.docker.com/r/fsouza/fake-gcs-server/tags
+docsUrl: https://cloud.google.com/nodejs/docs/reference/storage/latest

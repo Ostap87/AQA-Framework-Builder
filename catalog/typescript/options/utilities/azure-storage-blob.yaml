@@ -1,0 +1,68 @@
+id: azure-storage-blob
+step: utilities
+group: cloud
+name: Azure Blob Storage
+summary:
+  en: >-
+    @azure/storage-blob 12.34.0 reads and writes the blobs of an Azure Storage account: a SAS signed locally in the smoke
+    test and Azurite, Microsoft's emulator, in a container for the @docker tests that run with test:docker.
+  uk: >-
+    @azure/storage-blob 12.34.0 читає й записує блоби облікового запису Azure Storage: SAS, підписаний локально, у
+    smoke-тесті та Azurite, емулятор від Microsoft, у контейнері для тестів @docker, що запускаються через test:docker.
+details:
+  en: >-
+    Why chosen: Microsoft's official Blob Storage client (MIT), the counterpart of azure-storage-blob for Java, with its
+    own types. What is generated: docker/dockerRuntime.ts and, with the examples, tests/utilities/azureBlob.spec.ts
+    (smoke: a read-only SAS; @docker: mcr.microsoft.com/azure-storage/azurite:3.38.0 through @testcontainers/azurite
+    12.2.2, upload with a content type, a listing by prefix, a missing blob). Against Azure, prefer a Microsoft Entra
+    identity (@azure/identity, not included) to the account key. When not: the files live in another cloud, or the tests
+    reach them only through the product's own API.
+  uk: >-
+    Чому обирають: офіційний клієнт Blob Storage від Microsoft (MIT), аналог azure-storage-blob для Java, із власними
+    типами. Що генерується: docker/dockerRuntime.ts і, із прикладами, tests/utilities/azureBlob.spec.ts (smoke: SAS лише
+    для читання; @docker: mcr.microsoft.com/azure-storage/azurite:3.38.0 через @testcontainers/azurite 12.2.2,
+    завантаження з типом вмісту, перелік за префіксом, відсутній блоб). В Azure краще використовувати ідентичність
+    Microsoft Entra (@azure/identity, не входить), а не ключ облікового запису. Коли не підходить: файли лежать в іншій
+    хмарі або тести звертаються до них лише через власний API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: core
+versions:
+  - label: current
+    version: 12.34.0
+    artifacts: []
+    packages:
+      - name: "@azure/storage-blob"
+        version: 12.34.0
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+      - name: "@testcontainers/azurite"
+        version: 12.2.2
+        dev: true
+    # The install scripts of the Testcontainers dependencies (SSH tunnels, a CPU feature probe, protobufjs) are not needed.
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [util-azure-blob, docker-tests]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/@azure/storage-blob
+  - https://github.com/Azure/azure-sdk-for-js/tree/main/sdk/storage/storage-blob
+  - https://www.npmjs.com/package/@testcontainers/azurite
+  - https://node.testcontainers.org/modules/azurite/
+  - https://mcr.microsoft.com/artifact/mar/azure-storage/azurite/tags
+docsUrl: https://learn.microsoft.com/en-us/javascript/api/overview/azure/storage-blob-readme

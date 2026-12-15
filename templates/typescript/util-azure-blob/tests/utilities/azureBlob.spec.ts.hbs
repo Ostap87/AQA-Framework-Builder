@@ -1,0 +1,86 @@
+{{#if project.includeExamples}}
+{{#if has.logging}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import {
+  BlobSASPermissions,
+  BlobServiceClient,
+  generateBlobSASQueryParameters,
+  RestError,
+  StorageSharedKeyCredential,
+} from '@azure/storage-blob';
+import type { ContainerClient } from '@azure/storage-blob';
+import { AzuriteContainer } from '@testcontainers/azurite';
+import type { StartedAzuriteContainer } from '@testcontainers/azurite';
+import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
+
+// Azurite, Microsoft's local emulator of Azure Storage.
+const AZURITE_IMAGE = 'mcr.microsoft.com/azure-storage/azurite:3.38.0';
+
+// Azure Blob Storage: a read-only SAS needs no service; the @docker tests run against Azurite through `test:docker`.
+test.describe('Azure Blob Storage', () => {
+  test('a read-only SAS for one blob is signed locally', { tag: '@smoke' }, () => {
+    const credential = new StorageSharedKeyCredential('testaccount', Buffer.from('test-key').toString('base64'));
+    const expiresOn = new Date(Date.now() + 10 * 60_000);
+
+    const sas = generateBlobSASQueryParameters(
+      { containerName: 'reports', blobName: 'daily.pdf', permissions: BlobSASPermissions.parse('r'), expiresOn },
+      credential,
+    );
+
+    expect(sas.permissions).toBe('r');
+    expect(sas.expiresOn?.toISOString().slice(0, 19)).toBe(expiresOn.toISOString().slice(0, 19));
+    expect(new URLSearchParams(sas.toString()).get('sig')).toBeTruthy();
+  });
+});
+
+test.describe('Azure Blob Storage (container)', { tag: '@docker' }, () => {
+  test.describe.configure({ mode: 'default' });
+  let azurite: StartedAzuriteContainer | undefined;
+  let container: ContainerClient;
+
+  test.beforeAll(async () => {
+    test.skip(!(await dockerAvailable()), 'Docker is not available');
+    test.setTimeout(300_000);
+    azurite = await new AzuriteContainer(AZURITE_IMAGE).withInMemoryPersistence().start();
+    // In the project: BlobServiceClient.fromConnectionString(process.env['AZURE_STORAGE_CONNECTION_STRING']).
+    const service = BlobServiceClient.fromConnectionString(azurite.getConnectionString());
+    container = service.getContainerClient('test-data');
+    await container.create();
+  });
+
+  test.afterAll(async () => {
+    await azurite?.stop();
+  });
+
+  test('an uploaded blob is downloaded with its content type', async () => {
+    const blob = container.getBlockBlobClient('orders/1.json');
+    await blob.upload('{"id":1}', 8, { blobHTTPHeaders: { blobContentType: 'application/json' } });
+
+    expect((await blob.downloadToBuffer()).toString('utf8')).toBe('{"id":1}');
+    expect((await blob.getProperties()).contentType).toBe('application/json');
+  });
+
+  test('the blobs under a prefix are listed', async () => {
+    for (const name of ['reports/a.txt', 'reports/b.txt', 'other/c.txt']) {
+      await container.getBlockBlobClient(name).upload(name, name.length);
+    }
+
+    const names: string[] = [];
+    for await (const blob of container.listBlobsFlat({ prefix: 'reports/' })) names.push(blob.name);
+
+    expect(names).toEqual(['reports/a.txt', 'reports/b.txt']);
+  });
+
+  test('a missing blob does not exist and reading it fails with 404', async () => {
+    const blob = container.getBlockBlobClient('missing.txt');
+
+    expect(await blob.exists()).toBe(false);
+    const error: unknown = await blob.downloadToBuffer().catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(RestError);
+    expect((error as RestError).statusCode).toBe(404);
+  });
+});
+{{/if}}

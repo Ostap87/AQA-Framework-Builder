@@ -1,0 +1,44 @@
+id: nodemailer
+step: utilities
+group: mail
+name: Nodemailer
+summary:
+  en: >-
+    nodemailer 10.6.7 builds and sends e-mail over SMTP; the example spec builds a message with headers and an attachment
+    without a server.
+  uk: >-
+    nodemailer 10.6.7 створює й надсилає електронні листи через SMTP; приклад специфікації створює лист із заголовками й
+    вкладенням без сервера.
+details:
+  en: >-
+    Why chosen: the e-mail library of Node.js (MIT-0) with its own types, the counterpart of Angus Mail (Jakarta Mail) for
+    Java: SMTP with TLS and login, HTML, attachments, and a stream transport that builds a message without sending it.
+    What is generated: with the examples, tests/utilities/nodemailer.spec.ts (smoke: the envelope, a header and an
+    attachment); with Mailpit, the @docker tests also send over SMTP and read the message back. When not: the product
+    sends its own e-mail and the tests only read it (choose Mailpit), or messages go through a provider's HTTP API.
+  uk: >-
+    Чому обирають: бібліотека електронної пошти для Node.js (MIT-0) із власними типами, аналог Angus Mail (Jakarta Mail)
+    для Java: SMTP з TLS і входом, HTML, вкладення та потоковий транспорт, що створює лист без надсилання. Що
+    генерується: із прикладами — tests/utilities/nodemailer.spec.ts (smoke: конверт, заголовок і вкладення); із Mailpit
+    тести @docker також надсилають лист через SMTP і читають його назад. Коли не підходить: продукт сам надсилає листи, а
+    тести лише читають їх (оберіть Mailpit), або листи йдуть через HTTP API поштового сервісу.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT-0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 10.6.7
+    artifacts: []
+    packages:
+      - name: nodemailer
+        version: 10.6.7
+templates: [util-nodemailer]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://www.npmjs.com/package/nodemailer
+  - https://github.com/nodemailer/nodemailer
+docsUrl: https://nodemailer.com/

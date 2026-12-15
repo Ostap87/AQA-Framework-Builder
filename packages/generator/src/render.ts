@@ -177,6 +177,15 @@ hbs.registerHelper('java', (value: unknown) => escapeJava(String(value)));
 hbs.registerHelper('or', (...args: unknown[]) => args.slice(0, -1).some(Boolean));
 
 hbs.registerHelper('and', (...args: unknown[]) => args.slice(0, -1).every(Boolean));
+// `{{listOf has.a "the A" has.b "the B"}}`: the labels whose condition holds as an English list ("the A", "the A and
+// the B", "the A, the B, and the C").
+hbs.registerHelper('listOf', (...args: unknown[]) => {
+  const pairs = args.slice(0, -1);
+  const labels: string[] = [];
+  for (let i = 0; i + 1 < pairs.length; i += 2) if (pairs[i]) labels.push(String(pairs[i + 1]));
+  if (labels.length < 3) return labels.join(' and ');
+  return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`;
+});
 // `{{#if (eq env "dev")}}`: strict equality of two values (used to branch on the environment name).
 hbs.registerHelper('eq', (a: unknown, b: unknown) => a === b);
 // `{{minorVersion "1.65.2"}}` -> `1.65`.
