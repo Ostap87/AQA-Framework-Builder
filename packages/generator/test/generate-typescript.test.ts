@@ -7,7 +7,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
-import { generateTypeScript, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
+import { generateTypeScript, ormDialectOf, tsTemplateFlags } from '../src/typescript/generate-ts.ts';
 import { buildPackageJson, packageScripts, pnpmSettingsSummary, workspaceFiles } from '../src/typescript/package-json.ts';
 import { browsersOf } from '../src/typescript/browsers.ts';
 import { packageManagerOf } from '../src/typescript/package-manager.ts';
@@ -2146,6 +2146,38 @@ describe('Prisma ORM (plan 7d4)', () => {
     const readme = text(tree(['postgresql', 'oracle', 'prisma', 'testcontainers']), 'README.md');
     expect(readme).toContain('**Prisma ORM**');
     expect(readme).toMatch(/Prisma[^]*on every database but Oracle in a container/);
+  });
+});
+
+describe('Drizzle and Prisma on one SQL dialect (plan 7f1d2)', () => {
+  const tree = (db: string[]): FileTree => generate(resolveTs(withChoices({ db })), TEMPLATES, META);
+  const files = ['src/db/drizzle/drizzle.ts', 'src/db/drizzle/users.ts', 'src/db/prisma/prisma.ts', 'src/db/prisma/users.ts'];
+
+  it('ormDialect is the one dialect (MariaDB and MySQL share one), else null; Oracle does not count', () => {
+    expect(ormDialectOf({ postgresql: true, oracle: true })).toBe('postgresql');
+    expect(ormDialectOf({ mysql: true, mariadb: true })).toBe('mysql');
+    expect(ormDialectOf({ sqlite: true })).toBe('sqlite');
+    expect(ormDialectOf({ postgresql: true, sqlite: true })).toBeNull();
+    expect(ormDialectOf({ oracle: true })).toBeNull();
+  });
+
+  it('takes the dialect directly: no switch with one case (an always-true comparison for the strict lint rules)', () => {
+    for (const dialect of ['postgresql', 'mariadb', 'mssql', 'sqlite']) {
+      const one = tree([dialect, 'drizzle', 'prisma', ...(dialect === 'sqlite' ? [] : ['testcontainers'])]);
+      for (const file of files) expect(text(one, file), `${dialect} ${file}`).not.toMatch(/switch \((dialect|provider|connection\.)/);
+    }
+    const sqlite = tree(['sqlite', 'drizzle', 'prisma']);
+    // node:sqlite migrates synchronously: no async function without an await.
+    expect(text(sqlite, 'src/db/drizzle/drizzle.ts')).toContain(
+      'export function migrateDrizzle(connection: DrizzleConnection): Promise<void> {',
+    );
+    expect(text(sqlite, 'src/db/drizzle/users.ts')).toContain('await connection.db.insert(sqliteUsers).values(user);');
+    expect(text(tree(['mariadb', 'drizzle']), 'src/db/drizzle/users.ts')).toContain('.from(mysqlUsers).where(eq(mysqlUsers.username, username));');
+    expect(text(tree(['postgresql', 'drizzle', 'testcontainers']), 'src/db/drizzle/drizzle.ts')).toContain(
+      '  await migratePostgres(connection.db, { migrationsFolder });',
+    );
+    const two = tree(['postgresql', 'sqlite', 'drizzle', 'prisma', 'testcontainers']);
+    for (const file of files) expect(text(two, file), file).toMatch(/switch \((dialect|provider|connection\.)/);
   });
 });
 

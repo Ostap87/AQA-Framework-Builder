@@ -47,6 +47,6 @@ the catalog stamp (and the template fixes of task 1, which are style-neutral for
   `ts-quality-eslint-strict-knip-husky-single` (npm, Node.js 24, ESLint strict, Prettier, Knip, Husky, Gitleaks),
   `ts-pnpm-biome-knip-husky-multi` (pnpm `multi`, Node.js 26, Biome, Knip, Husky) and
   `ts-yarn-eslint-husky-node22-single` (Yarn, Node.js 22, ESLint only, Husky with lint-staged 16).
-- [ ] **Task 6 — verification.** vitest, typecheck, app e2e, `catalog:validate`, identity check of every combo,
+- [x] **Task 6 — verification.** vitest, typecheck, app e2e, `catalog:validate`, identity check of every combo,
   harness of the three new combos with `HARNESS_GITLEAKS` (without Anaconda on the PATH, see the research).
-- [ ] **Task 7 — review** by a code-review subagent; fixes; records in `docs/decisions.md`.
+- [x] **Task 7 — review** by a code-review subagent; fixes; records in `docs/decisions.md`.

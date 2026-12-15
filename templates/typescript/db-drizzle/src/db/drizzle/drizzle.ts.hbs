@@ -105,6 +105,30 @@ export function drizzleDialect(url: string): DrizzleDialect {
  */
 export function openDrizzle(url: string): Promise<DrizzleConnection> {
   const dialect = drizzleDialect(url);
+{{#if ormDialect}}
+{{#if has.postgresql}}
+  const pool = new pg.Pool({ connectionString: url });
+  return Promise.resolve({ dialect, db: drizzlePostgres({ client: pool }), close: () => pool.end() });
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+  // mysql2 also talks to MariaDB; the pool connects on the first query.
+  const pool = createPool(url.replace(/^mariadb:/i, 'mysql:'));
+  return Promise.resolve({ dialect, db: drizzleMysql({ client: pool }), close: () => pool.end() });
+{{/if}}
+{{#if has.mssql}}
+  return new mssql.ConnectionPool(mssqlConfig(url))
+    .connect()
+    .then((pool) => ({ dialect, db: drizzleMssql({ client: pool }), close: () => pool.close() }));
+{{/if}}
+{{#if has.sqlite}}
+  const client = new DatabaseSync(sqlitePath(url));
+  const close = (): Promise<void> => {
+    client.close();
+    return Promise.resolve();
+  };
+  return Promise.resolve({ dialect, db: drizzleSqlite({ client }), close });
+{{/if}}
+{{else}}
   switch (dialect) {
 {{#if has.postgresql}}
     case 'postgresql': {
@@ -136,6 +160,7 @@ export function openDrizzle(url: string): Promise<DrizzleConnection> {
     }
 {{/if}}
   }
+{{/if}}
 }
 
 /** The SQL migrations drizzle-kit writes for `dialect` (see migrations/README.md). */
@@ -148,10 +173,29 @@ function migrationsOf(dialect: DrizzleDialect): string {
  * __drizzle_migrations table (in the `drizzle` schema on PostgreSQL and SQL Server). It takes no lock: migrate a
  * shared database once, before the tests.
  */
+{{#if (and ormDialect has.sqlite)}}
+export function migrateDrizzle(connection: DrizzleConnection): Promise<void> {
+  const migrationsFolder = migrationsOf(connection.dialect);
+  // drizzle-kit creates the folder with the first migration; node:sqlite is synchronous, and so is its migrator.
+  if (existsSync(migrationsFolder)) migrateSqlite(connection.db, { migrationsFolder });
+  return Promise.resolve();
+}
+{{else}}
 export async function migrateDrizzle(connection: DrizzleConnection): Promise<void> {
   const migrationsFolder = migrationsOf(connection.dialect);
   // drizzle-kit creates the folder of a dialect with its first migration.
   if (!existsSync(migrationsFolder)) return;
+{{#if ormDialect}}
+{{#if has.postgresql}}
+  await migratePostgres(connection.db, { migrationsFolder });
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+  await migrateMysql(connection.db, { migrationsFolder });
+{{/if}}
+{{#if has.mssql}}
+  await migrateMssql(connection.db, { migrationsFolder });
+{{/if}}
+{{else}}
   switch (connection.dialect) {
 {{#if has.postgresql}}
     case 'postgresql':
@@ -175,4 +219,6 @@ export async function migrateDrizzle(connection: DrizzleConnection): Promise<voi
       break;
 {{/if}}
   }
+{{/if}}
 }
+{{/if}}

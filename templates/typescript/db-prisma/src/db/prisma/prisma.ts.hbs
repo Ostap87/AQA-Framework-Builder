@@ -102,6 +102,22 @@ export function prismaProvider(url: string): PrismaProvider {
  */
 export function openPrisma(url: string): PrismaConnection {
   const provider = prismaProvider(url);
+{{#if ormDialect}}
+{{#if has.postgresql}}
+  const client = new PostgresqlClient({ adapter: new PrismaPg({ connectionString: url }) });
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+  // The MariaDB connector also talks to MySQL; it takes the mariadb scheme.
+  const client = new MysqlClient({ adapter: new PrismaMariaDb(url.replace(/^mysql:/i, 'mariadb:')) });
+{{/if}}
+{{#if has.mssql}}
+  const client = new MssqlClient({ adapter: new PrismaMssql(mssqlConfig(url)) });
+{{/if}}
+{{#if has.sqlite}}
+  const client = new SqliteClient({ adapter: new PrismaBetterSqlite3({ url: sqlitePath(url) }) });
+{{/if}}
+  return { provider, client, close: () => client.$disconnect() };
+{{else}}
   switch (provider) {
 {{#if has.postgresql}}
     case 'postgresql': {
@@ -129,6 +145,7 @@ export function openPrisma(url: string): PrismaConnection {
     }
 {{/if}}
   }
+{{/if}}
 }
 
 const execFileAsync = promisify(execFile);

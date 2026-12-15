@@ -109,6 +109,12 @@ export interface TsTemplateContext {
    */
   checks: TsChecks;
   /**
+   * The one SQL dialect of Drizzle and Prisma (`postgresql`, `mysql` for MySQL or MariaDB, `mssql`, `sqlite`) when the
+   * project selects exactly one, else `null` (plan 7f1d2): their code then takes it directly instead of a `switch` with
+   * one `case`, which the strict lint rules report as an always-true comparison.
+   */
+  ormDialect: string | null;
+  /**
    * The tags whose tests run only through their own `test:<tag>` script (plan 7c3: `docker`), sorted; empty when none.
    * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
    */
@@ -167,6 +173,17 @@ export function tsTemplateFlags(resolved: ResolvedProject): Record<string, boole
     has[option.step] = true;
   }
   return has;
+}
+
+/** See `TsTemplateContext.ormDialect`. */
+export function ormDialectOf(has: Record<string, boolean>): string | null {
+  const dialects = [
+    has['postgresql'] ? 'postgresql' : null,
+    has['mysql'] || has['mariadb'] ? 'mysql' : null,
+    has['mssql'] ? 'mssql' : null,
+    has['sqlite'] ? 'sqlite' : null,
+  ].filter((d) => d !== null);
+  return dialects.length === 1 ? dialects[0]! : null;
 }
 
 /** The selection with its keys in a fixed order, `language` first (the same order as `canonicalSelection`). */
@@ -250,6 +267,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   const layout = tsLayoutOf(resolved);
   const adrs = adrRecords(displayProject(resolved));
   const scripts = packageScripts(resolved);
+  const has = tsTemplateFlags(resolved);
   const base: Omit<TsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
@@ -259,7 +277,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     pnpmSettings: pnpmSettingsSummary(resolved),
     browsers: browsersOf(resolved),
     layout,
-    has: tsTemplateFlags(resolved),
+    has,
     adrs,
     defaultEnv,
     environments: project.environments,
@@ -274,6 +292,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     stepOptions: stepOptionNames(resolved),
     scripts: Object.entries(scripts).map(([name, command]) => ({ name, command })),
     checks: { lint: 'lint' in scripts, format: 'format:check' in scripts, knip: 'knip' in scripts },
+    ormDialect: ormDialectOf(has),
     taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
