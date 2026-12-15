@@ -9,7 +9,7 @@
 {{#if browsers.edge}}
 // Microsoft Edge must be installed on the agents: run `sudo {{@root.pm.exec}} playwright install msedge` once.
 {{/if}}
-// - Tests: every commit (VCS trigger): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite by default; "Run..." chooses the
+// - Tests: every commit (VCS trigger): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the smoke suite by default; "Run..." chooses the
 //   suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite ({{@root.pm.test}})
 {{#if has.sonar}}
@@ -72,7 +72,7 @@ object Npm {
 
 object Tests : BuildType({
     name = "Tests"
-    description = "Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite against the chosen environment"
+    description = "Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the chosen suite against the chosen environment"
     artifactRules = Npm.REPORTS.trimIndent()
 
     params {
@@ -96,10 +96,10 @@ object Tests : BuildType({
             name = "Checks"
             scriptContent = """
                 {{@root.pm.run}} typecheck
-{{#if has.eslint}}
+{{#if checks.lint}}
                 {{@root.pm.run}} lint
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
                 {{@root.pm.run}} format:check
 {{/if}}
             """.trimIndent()

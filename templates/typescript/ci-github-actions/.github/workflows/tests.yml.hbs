@@ -1,5 +1,5 @@
 # Runs the Playwright tests on Node.js {{runtimeVersion}} (.nvmrc):
-# - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
+# - pull requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - nightly at 02:00 UTC: the full suite ({{@root.pm.test}})
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
 {{#if (or has.sonar has.gitleaks)}}
@@ -81,13 +81,13 @@ jobs:
       - name: Type check
         if: github.event_name != 'schedule'
         run: {{@root.pm.run}} typecheck
-{{#if has.eslint}}
+{{#if checks.lint}}
 
       - name: Lint
         if: github.event_name != 'schedule'
         run: {{@root.pm.run}} lint
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
 
       - name: Check the formatting
         if: github.event_name != 'schedule'

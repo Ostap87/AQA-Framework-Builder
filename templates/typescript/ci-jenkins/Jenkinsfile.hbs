@@ -1,5 +1,5 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
-// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the chosen suite, smoke by default
+// - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
@@ -81,16 +81,16 @@ pipeline {
     }
 
     stage('Checks') {
-      // Type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}} and format check{{/if}}; skipped on the nightly run.
+      // Type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}} and format check{{/if}}; skipped on the nightly run.
       when {
         not { triggeredBy 'TimerTrigger' }
       }
       steps {
         sh '{{@root.pm.run}} typecheck'
-{{#if has.eslint}}
+{{#if checks.lint}}
         sh '{{@root.pm.run}} lint'
 {{/if}}
-{{#if has.prettier}}
+{{#if checks.format}}
         sh '{{@root.pm.run}} format:check'
 {{/if}}
       }

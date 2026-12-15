@@ -56,6 +56,13 @@ export interface TsStamp {
   selection: Selection;
 }
 
+/** The code-check scripts of a project (`TsTemplateContext.checks`). */
+export interface TsChecks {
+  lint: boolean;
+  format: boolean;
+  knip: boolean;
+}
+
 export interface TsTemplateContext {
   project: ProjectInfo;
   language: Language;
@@ -93,6 +100,12 @@ export interface TsTemplateContext {
   stepOptions: Record<string, string>;
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
+  /**
+   * The code checks the scripts provide, whichever option supplies them (plan 7f1d2): `lint` (a `lint` script),
+   * `format` (a `format:check` script) and `knip` (a `knip` script). The CI, the pull request templates and AGENTS.md
+   * run the scripts through these; only text about a tool itself uses `has.<option>`.
+   */
+  checks: TsChecks;
   /**
    * The tags whose tests run only through their own `test:<tag>` script (plan 7c3: `docker`), sorted; empty when none.
    * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
@@ -234,6 +247,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
   let learn: TsLearnContext | null = null;
   const layout = tsLayoutOf(resolved);
   const adrs = adrRecords(displayProject(resolved));
+  const scripts = packageScripts(resolved);
   const base: Omit<TsTemplateContext, 'env' | 'adr' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
@@ -256,7 +270,8 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
       packages: (variant.packages ?? []).map((p) => `${p.name}@${p.version}`).join(' '),
     })),
     stepOptions: stepOptionNames(resolved),
-    scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    scripts: Object.entries(scripts).map(([name, command]) => ({ name, command })),
+    checks: { lint: 'lint' in scripts, format: 'format:check' in scripts, knip: 'knip' in scripts },
     taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,

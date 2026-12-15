@@ -1198,7 +1198,7 @@ the first run opens an onboarding pull request. https://docs.renovatebot.com/
 ## Continuous integration
 
 The CI configuration installs Node.js {{runtimeVersion}}, runs `{{@root.pm.ci}}` when `{{@root.pm.lockFile}}` is committed (`{{@root.pm.install}}`
-otherwise), installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, runs `{{@root.pm.run}} typecheck`{{#if has.eslint}}, `{{@root.pm.run}} lint`{{/if}}{{#if has.prettier}},
+otherwise), installs {{#if browsers.projects}}the browsers ({{browsers.title}}){{else}}Playwright's Chromium{{/if}}, runs `{{@root.pm.run}} typecheck`{{#if checks.lint}}, `{{@root.pm.run}} lint`{{/if}}{{#if checks.format}},
 `{{@root.pm.run}} format:check`{{/if}} and `{{@root.pm.run}} test:smoke` on every change, and the full suite (`{{@root.pm.test}}`) every night. The JUnit
 results (`test-results/junit.xml`) go to the CI's test view, and `playwright-report/`, `test-results/`{{#if has.allurePlaywright}}, `allure-results/`{{/if}}{{#if has.monocartReporter}},
 `monocart-report/`{{/if}} are kept as artifacts. The first lines of each CI file explain its triggers and parameters.
