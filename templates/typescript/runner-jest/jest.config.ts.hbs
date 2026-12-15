@@ -6,12 +6,15 @@ import type { Config } from 'jest';
  * {{pathOf "src/config/env.ts"}}.
  */
 const config: Config = {
+  // The folders are set in roots, not in the glob: Jest turns <rootDir> in testMatch into a glob as it is, so on Windows
+  // a folder whose name starts with a dot (C:\work\.out) matched no spec.
 {{#if layout.multi}}
   // The specs of every module.
-  testMatch: ['<rootDir>/**/*.spec.ts'],
+  roots: ['<rootDir>'],
 {{else}}
-  testMatch: ['<rootDir>/tests/**/*.spec.ts'],
+  roots: ['<rootDir>/tests'],
 {{/if}}
+  testMatch: ['**/*.spec.ts'],
   testPathIgnorePatterns: ['/node_modules/'],
   extensionsToTreatAsEsm: ['.ts'],
   transform: { '^.+\\.ts$': '<rootDir>/jest.strip-types.mjs' },

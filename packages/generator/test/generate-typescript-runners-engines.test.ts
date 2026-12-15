@@ -74,6 +74,8 @@ describe('TypeScript runners (plan 7g)', () => {
     expect(scripts(tree)).toMatchObject({ test: jest, 'test:smoke': `${jest} -t @smoke` });
     expect(devDependencies(tree)).toMatchObject({ jest: '30.5.2', '@jest/globals': '30.5.2' });
     expect(text(tree, 'src/fixtures.ts')).toContain("from '@jest/globals'");
+    // <rootDir> in a testMatch glob matched nothing under a dot folder on Windows (harness\.out): the folder is a root.
+    expect(text(tree, 'jest.config.ts')).toContain("roots: ['<rootDir>/tests'],\n  testMatch: ['**/*.spec.ts'],");
   });
 
   it('without examples the scripts pass with no tests', () => {
