@@ -14,15 +14,16 @@ summary:
 details:
   en: >-
     Why chosen: the official S3 client of AWS (Apache-2.0), the counterpart of the AWS SDK for Java; modular, with its
-    own types. What is generated: src/utilities/s3.ts (S3_REGION or AWS_REGION, S3_ENDPOINT with path-style addresses,
-    keys from the AWS default chain), src/utilities/s3TestServer.ts (RustFS rustfs/rustfs:1.0.7, an S3-compatible
+    own types. What is generated: src/utilities/s3.ts (S3_REGION overrides the region the SDK finds itself, S3_ENDPOINT
+    with path-style addresses and a default region, keys from the AWS default chain), src/utilities/s3TestServer.ts (RustFS rustfs/rustfs:1.0.7, an S3-compatible
     server, through Testcontainers 12.2.2: MinIO no longer publishes images of its server and LocalStack's repository is
     archived), docker/dockerRuntime.ts and, with the examples, tests/utilities/s3.spec.ts (smoke: the settings; @docker:
     write, read, list, delete, a missing key). When not: the files live in another cloud, or the tests reach them only
     through the product's own API.
   uk: >-
     Чому обирають: офіційний S3-клієнт AWS (Apache-2.0), аналог AWS SDK для Java; модульний, із власними типами. Що
-    генерується: src/utilities/s3.ts (S3_REGION або AWS_REGION, S3_ENDPOINT з path-style адресами, ключі з типового
+    генерується: src/utilities/s3.ts (S3_REGION перекриває регіон, який SDK знаходить сам, S3_ENDPOINT з path-style
+    адресами та типовим регіоном, ключі з типового
     ланцюжка AWS), src/utilities/s3TestServer.ts (RustFS rustfs/rustfs:1.0.7, S3-сумісний сервер, через Testcontainers
     12.2.2: MinIO більше не публікує образів свого сервера, а репозиторій LocalStack архівовано), docker/dockerRuntime.ts
     і, із прикладами, tests/utilities/s3.spec.ts (smoke: налаштування; @docker: запис, читання, перелік, видалення,

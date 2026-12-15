@@ -40,6 +40,9 @@ The test services start through Testcontainers 12.2.2 (a dev dependency, as in p
   strategy polls `/health/ready`.
 - **S3 addresses.** A server in a container needs path-style addresses (`forcePathStyle: true`); the S3 helper turns
   them on whenever `S3_ENDPOINT` is set.
+- **S3 region.** An explicit region overrides the SDK's own lookup (`AWS_REGION`, a profile in `~/.aws/config`), and
+  without `followRegionRedirects` a request to a bucket in another region fails with a 301. The helper therefore sets
+  the region only from `S3_REGION`, or for an `S3_ENDPOINT` server (`AWS_REGION` or `us-east-1`).
 - **MinIO listing.** A recursive `listObjectsV2` yields objects only (no prefixes), so the spec collects the names in a
   loop without a condition (the Playwright ESLint rule `no-conditional-in-test`).
 - **Azure 404.** `RestError.code` is undefined for a missing blob; the spec checks `exists()` and `statusCode`.

@@ -1626,6 +1626,14 @@ describe('cloud storage and mail (plan 7f1c2)', () => {
     expect(text(plain, 'tests/utilities/nodemailer.spec.ts')).not.toContain('@docker');
   });
 
+  it('the S3 client leaves the AWS region to the SDK chain and defaults it only for an S3-compatible server', () => {
+    const s3 = text(tree(['aws-sdk-s3']), 'src/utilities/s3.ts');
+    expect(s3).toContain("environment['S3_REGION'] ?? (endpoint ? (environment['AWS_REGION'] ?? 'us-east-1') : undefined)");
+    expect(s3).toContain('...(region ? { region } : {})');
+    const spec = text(tree(['aws-sdk-s3']), 'tests/utilities/s3.spec.ts');
+    expect(spec).toContain('expect(s3Config({ AWS_REGION: \'eu-west-1\' })).toEqual({});');
+  });
+
   it('the Mailpit spec sends over SMTP with Nodemailer when it is chosen, through the HTTP API otherwise', () => {
     const both = text(tree(['nodemailer', 'mailpit']), 'tests/utilities/mailpit.spec.ts');
     expect(both).toContain("import nodemailer from 'nodemailer';");

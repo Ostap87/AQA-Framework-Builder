@@ -890,9 +890,10 @@ For code that runs in the browser, use `page.clock` and `page.route` instead.
 ### Amazon S3
 
 The AWS SDK for JavaScript v3 (`@aws-sdk/client-s3`) works with Amazon S3 and any S3-compatible storage. `s3Client()`
-(`{{pathOf "src/utilities/s3.ts"}}`) takes its settings from the environment: `S3_REGION` (or `AWS_REGION`) and, for an
-S3-compatible server, `S3_ENDPOINT` with path-style addresses; the keys come from the AWS default chain
-(`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role):
+(`{{pathOf "src/utilities/s3.ts"}}`) takes its settings from the environment. Without `S3_REGION` the AWS SDK finds
+the region itself (`AWS_REGION` or a profile in `~/.aws/config`); for an S3-compatible server, `S3_ENDPOINT` selects
+it with path-style addresses and the region defaults to `AWS_REGION` or `us-east-1`. The keys come from the AWS default
+chain (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role):
 
 ```ts
 const s3 = s3Client();

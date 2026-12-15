@@ -8,14 +8,16 @@ import {
 import type { S3ClientConfig } from '@aws-sdk/client-s3';
 
 /**
- * Client settings from the environment: `S3_REGION` (or `AWS_REGION`, default `us-east-1`) and, for an S3-compatible
- * server instead of AWS, `S3_ENDPOINT` with path-style addresses. The keys come from the AWS default chain
- * (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role).
+ * Client settings from the environment. `S3_REGION` overrides the region; without it the AWS SDK finds the region
+ * itself (`AWS_REGION`, a profile in `~/.aws/config`). For an S3-compatible server instead of AWS, `S3_ENDPOINT`
+ * selects it with path-style addresses and the region defaults to `AWS_REGION` or `us-east-1`. The keys come from the
+ * AWS default chain (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, a profile, SSO or a role).
  */
 export function s3Config(environment: NodeJS.ProcessEnv = process.env): S3ClientConfig {
   const endpoint = environment['S3_ENDPOINT'];
+  const region = environment['S3_REGION'] ?? (endpoint ? (environment['AWS_REGION'] ?? 'us-east-1') : undefined);
   return {
-    region: environment['S3_REGION'] ?? environment['AWS_REGION'] ?? 'us-east-1',
+    ...(region ? { region } : {}),
     ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
   };
 }

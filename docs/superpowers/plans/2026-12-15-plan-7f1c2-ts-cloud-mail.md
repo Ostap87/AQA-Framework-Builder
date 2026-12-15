@@ -21,7 +21,7 @@ byte-identical, and existing TypeScript selections change only by the catalog st
     `util-s3-server` (`src/utilities/s3TestServer.ts`, RustFS) write helpers.
   - `util-minio`, `util-azure-blob`, `util-gcs` and `util-nodemailer` write only specs, with the examples.
   - In `multi` everything goes to the core module.
-- **Generator.** A template helper `listOf` joins the chosen names of a list ("a, b and c").
+- **Generator.** A template helper `listOf` joins the chosen names of a list ("a, b, and c").
 - **Dependency pin.** `google-cloud-storage` pins `google-auth-library` for `@google-cloud/storage`
   (`pinDependencies`), so the project has one copy.
 - **README.** Sections for the six options; the "Added by the chosen options" and Docker lines name them.
