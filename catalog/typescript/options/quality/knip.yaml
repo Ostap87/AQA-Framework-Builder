@@ -44,7 +44,7 @@ versions:
     scripts:
       knip: knip --no-config-hints
 templates: []
-verifiedAt: "2026-12-20"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/knip
   - https://knip.dev/reference/configuration

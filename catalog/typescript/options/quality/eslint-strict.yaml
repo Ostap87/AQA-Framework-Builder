@@ -44,7 +44,7 @@ versions:
     version: 8.75.0
     artifacts: []
 templates: []
-verifiedAt: "2026-12-20"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://typescript-eslint.io/users/configs#strict-type-checked
   - https://typescript-eslint.io/getting-started/typed-linting

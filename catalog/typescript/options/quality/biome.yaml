@@ -51,7 +51,7 @@ versions:
       format: biome format --write .
       "format:check": biome format .
 templates: [biome]
-verifiedAt: "2026-12-20"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/@biomejs/biome
   - https://biomejs.dev/reference/configuration/

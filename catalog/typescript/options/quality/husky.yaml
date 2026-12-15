@@ -69,7 +69,7 @@ versions:
     scripts:
       prepare: husky
 templates: [husky]
-verifiedAt: "2026-12-20"
+verifiedAt: "2026-12-15"
 sourceUrls:
   - https://www.npmjs.com/package/husky
   - https://typicode.github.io/husky/get-started.html
