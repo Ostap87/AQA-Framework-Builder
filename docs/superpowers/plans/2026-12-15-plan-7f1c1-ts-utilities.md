@@ -70,5 +70,5 @@ byte-identical, and existing TypeScript selections change only by the catalog st
 - [x] Combos `ts-utilities-single`, `ts-pnpm-utilities-multi` and `ts-yarn-utilities-single`.
 - [x] Generated projects: install, typecheck, lint, `format:check`, `test`, `test:smoke`.
 - [x] Typecheck, all unit tests, `catalog:validate`, Java identity; app build and e2e.
-- [ ] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
+- [x] The new `ts-*` combos with `HARNESS_REQUIRE_ALL=1`.
 - [x] Expert subagent review; findings fixed.
