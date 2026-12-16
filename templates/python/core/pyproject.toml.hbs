@@ -60,9 +60,17 @@ testpaths = ["tests"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if (or has.kafka has.rabbitmq)}}
+    "docker: starts containers, left out of the default run ({{py.pm.run}}pytest -m docker)",
+{{/if}}
 ]
 addopts = [
     "--strict-markers",
+{{#if (or has.kafka has.rabbitmq)}}
+    # The docker tests start containers: `{{py.pm.run}}pytest -m docker` runs them (a later -m replaces this one).
+    "-m",
+    "not docker",
+{{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",

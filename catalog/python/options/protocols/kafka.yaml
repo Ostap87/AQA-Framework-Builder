@@ -1,0 +1,60 @@
+id: kafka
+step: protocols
+group: messaging
+name: Apache Kafka (confluent-kafka)
+summary:
+  en: >-
+    confluent-kafka 2.16 with a kafka_client helper (JSON events with keys and headers, create a topic, produce,
+    consume from the beginning with a timeout), smoke tests of the record mapping without a broker, and real-broker
+    tests through Testcontainers, marked docker and run with pytest -m docker.
+  uk: >-
+    confluent-kafka 2.16 з помічником kafka_client (JSON-події з ключами й заголовками, створення топіка,
+    надсилання, читання з початку з тайм-аутом), smoke-тести перетворення записів без брокера та тести зі справжнім
+    брокером через Testcontainers, позначені docker, що запускаються через pytest -m docker.
+details:
+  en: >-
+    Why chosen: the Kafka client Confluent maintains, built on librdkafka, with wheels that bundle librdkafka (Windows,
+    Linux, macOS) and its own type hints (Apache-2.0); kafka-python is slower and lags the broker protocol. What is
+    generated: protocols/kafka/kafka_client.py, tests/protocols/test_kafka.py (smoke: the event and record mapping;
+    docker: starts confluentinc/cp-kafka:8.4.1 in KRaft mode with testcontainers 4.15, produces and consumes events,
+    times out on an empty topic, rejects an event that is not JSON) and protocols/docker_runtime.py (the docker tests
+    skip themselves without a container runtime). The default pytest run and pytest -m smoke leave the docker tests
+    out; pytest -m docker runs them. When not: the product uses another broker, or the tests reach Kafka only through
+    a REST proxy or the product's own API.
+  uk: >-
+    Чому обирають: Kafka-клієнт, який підтримує Confluent, побудований на librdkafka, з wheel-пакетами, що містять
+    librdkafka (Windows, Linux, macOS), і власними підказками типів (Apache-2.0); kafka-python повільніший і
+    відстає від протоколу брокера. Що генерується: protocols/kafka/kafka_client.py, tests/protocols/test_kafka.py
+    (smoke: перетворення подій і записів; docker: запускає confluentinc/cp-kafka:8.4.1 у режимі KRaft через
+    testcontainers 4.15, надсилає й читає події, чекає до тайм-ауту на порожньому топіку, відхиляє подію, що не є
+    JSON) і protocols/docker_runtime.py (тести docker пропускаються без середовища контейнерів). Звичайний запуск
+    pytest і pytest -m smoke не запускають тести docker; їх запускає pytest -m docker. Коли не підходить: продукт
+    використовує інший брокер або тести звертаються до Kafka лише через REST-проксі чи власний API продукту.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 2.16.2
+    artifacts: []
+    packages:
+      - name: confluent-kafka
+        version: 2.16.2
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+templates: [protocols-package, docker-tests, kafka]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/confluent-kafka/
+  - https://docs.confluent.io/kafka-clients/python/current/overview.html
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/modules/kafka/README.html
+  - https://hub.docker.com/r/confluentinc/cp-kafka
+docsUrl: https://docs.confluent.io/kafka-clients/python/current/overview.html
+githubRepo: confluentinc/confluent-kafka-python
