@@ -3,7 +3,12 @@
 {{project.description}}
 
 Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}, managed with uv {{py.uv}}.
+{{#if py.multi}}
+Project `{{py.projectName}}`, version `{{py.projectVersion}}`: a uv workspace of {{py.modules.length}} modules, each a Python distribution with its own
+import package (see "Project structure").
+{{else}}
 Project `{{py.projectName}}`, version `{{py.projectVersion}}`; the framework code is the Python package `{{py.package}}`.
+{{/if}}
 {{#if has.learning}}
 
 New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
@@ -48,13 +53,17 @@ uv run pytest -m smoke
 ```
 
 {{#if project.includeExamples}}
-The smoke tests need no external system: while `BASE_URL` is not set, `tests/conftest.py` starts the offline demo
+The smoke tests need no external system: while `BASE_URL` is not set, `{{py.conftest}}` starts the offline demo
 application (`demo_sut/server.py`, standard library only) on a free port of 127.0.0.1 for the test session, and the
 {{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `uv run pytest` runs every test, not only the `smoke` ones.
 {{else}}
 The project was generated without example tests: `uv run pytest` and `uv run pytest -m smoke` pass with no tests (a
-hook in `tests/conftest.py` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
+hook in `{{py.conftest}}` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
+{{#if py.multi}}
+to the test modules (see "Project structure").
+{{else}}
 under `tests/` (see "Project structure").
+{{/if}}
 {{/if}}
 
 `uv sync` creates `uv.lock`: commit it. The versions in `pyproject.toml` are exact (`==`), and the lock file pins the
@@ -80,13 +89,51 @@ the dependency tree; if `uv lock` fails, the script stops with an error and comm
 | `uv run mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
+Run one file or one test: `uv run pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `uv run pytest -k "<part of a test name>"`.
 {{#if has.web}}
 Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest` (the Playwright Inspector).
 {{/if}}
 
 ## Project structure
 
+{{#if py.multi}}
+A uv workspace: every module is a Python distribution with its own `pyproject.toml` (its import package and the modules
+it depends on), and `uv sync` installs every module in place (editable), so a change in a module needs no reinstall.
+The root `pyproject.toml` pins the PyPI packages and holds the workspace (`[tool.uv.workspace]`, `[tool.uv.sources]`)
+and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}} for every module.
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         the workspace, the dependencies (exact versions) and the tool settings
+├── .python-version        the Python version uv uses ({{py.version}})
+├── conftest.py            fixtures of every test (pytest's root conftest.py)
+{{#if project.includeExamples}}
+├── demo_sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+{{#each py.tree}}
+{{prefix}}{{en}}
+{{/each}}
+```
+
+| Module | Folder | Distribution | Import package | Depends on |
+| --- | --- | --- | --- | --- |
+{{#each py.modules}}
+| {{name}} | `{{dir}}/` | `{{distribution}}` | `{{package}}` | {{dependsOnText}} |
+{{/each}}
+
+A framework module keeps its code in `src/<import package>/`, a test module its tests in `<import package>/`; the
+configuration test is in the core module's `tests/`. A module imports only the modules it depends on
+(`from {{py.packages.core}}.config.env import settings`){{#if has.mypy}}; mypy finds them through `mypy_path`{{/if}}. This README and TUTORIAL.md name
+the files by their place in a one-module project; in this project they are here:
+
+{{#each py.pathMap}}
+- `{{from}}` → `{{to}}`
+{{/each}}
+
+Put framework code (page objects, API clients, test data) in the framework modules, fixtures in `conftest.py` and
+tests in the test modules. Mark the fast, essential checks with `@pytest.mark.smoke`; `uv run pytest -m smoke` runs only
+those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── pyproject.toml         dependencies (exact versions) and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}}
@@ -120,6 +167,7 @@ The code in `src/` is not installed as a package: pytest imports it through `pyt
 Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
 and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `uv run pytest -m smoke` runs only
 those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+{{/if}}
 
 ## Environments and configuration
 

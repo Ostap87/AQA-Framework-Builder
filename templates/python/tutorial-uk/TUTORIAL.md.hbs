@@ -12,6 +12,30 @@ Builder згенерував саме для обраних вами інстр�
 потрібно. Пакети з точними версіями перелічено в `pyproject.toml`; там само лежать налаштування pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}} і
 mypy{{/if}}.
 
+{{#if py.multi}}
+Проєкт — це робочий простір (workspace) uv із модулів: кожен модуль — невеликий Python-дистрибутив із власним
+`pyproject.toml` та пакетом імпорту, і він залежить лише від модулів, які імпортує. `uv sync` установлює кожен модуль
+на місці (editable).
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         робочий простір, залежності та налаштування інструментів
+├── .python-version        версія Python ({{py.version}})
+├── conftest.py            фікстури кожного тесту
+{{#if project.includeExamples}}
+├── demo_sut/              офлайн-демозастосунок, який перевіряють приклади
+{{/if}}
+{{#each py.tree}}
+{{prefix}}{{uk}}
+{{/each}}
+```
+
+Посібник називає файли за їхнім місцем в одномодульному проєкті; у цьому проєкті вони тут:
+
+{{#each py.pathMap}}
+- `{{from}}` → `{{to}}`
+{{/each}}
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── pyproject.toml         залежності та налаштування інструментів
@@ -22,6 +46,7 @@ mypy{{/if}}.
 ├── {{py.srcTree}}код фреймворку: конфігурація{{#if has.web}}, page objects{{/if}}{{#if (or has.playwrightRequest has.requests)}}, API-клієнти{{/if}}
 └── tests/                 тести (test_*.py) та їхні фікстури (conftest.py)
 ```
+{{/if}}
 
 ## 2. Встановіть і запустіть smoke-тести
 
@@ -180,7 +205,7 @@ smoke-тестом, який відкриває стартову сторінк�
 
 from playwright.sync_api import Page
 
-from {{py.package}}.pages.base_page import BasePage
+from {{py.packages.ui}}.pages.base_page import BasePage
 
 
 class StartPage(BasePage):
@@ -199,7 +224,7 @@ class StartPage(BasePage):
 import pytest
 from playwright.sync_api import Page, expect
 
-from {{py.package}}.pages.start_page import StartPage
+from {{py.packages.ui}}.pages.start_page import StartPage
 
 
 @pytest.mark.smoke
@@ -232,7 +257,7 @@ id 1 і перевіряє, що статус — 200, ім'я користув�
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from {{py.package}}.api.users_api import UsersApi
+from {{py.packages.api}}.api.users_api import UsersApi
 
 
 @pytest.mark.smoke
@@ -263,7 +288,7 @@ def test_the_demo_user_is_active(api_request: APIRequestContext) -> None:
 
 import pytest
 
-from {{py.package}}.api.requests_client import RequestsClient
+from {{py.packages.api}}.api.requests_client import RequestsClient
 
 
 @pytest.mark.smoke

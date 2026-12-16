@@ -1,0 +1,254 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { resolve } from '@fb/engine';
+import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+import type { FileTree } from '../src/generate.ts';
+import { generatePython } from '../src/python/generate-py.ts';
+import { pyLayoutOf } from '../src/python/layout.ts';
+import { HATCHLING } from '../src/python/workspace.ts';
+
+// Plan 9b, stream F: the multi-module layout of a Python project (a uv workspace, one distribution per module).
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
+
+let catalog: Catalog;
+let defaults: Selection;
+beforeAll(async () => {
+  const loaded = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+  // catalog/python offers only `single` until the coordinator enables `multi` (plan 9b).
+  catalog = { ...loaded, structures: ['single', 'multi'] };
+  defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+});
+
+const multi = (
+  choices: Record<string, string[]> = {},
+  moduleRenames?: Record<string, string>,
+  project: Partial<Selection['project']> = {},
+): Selection => ({
+  ...defaults,
+  structure: 'multi',
+  project: { ...defaults.project, ...project },
+  choices: { ...defaults.choices, ...choices },
+  ...(moduleRenames === undefined ? {} : { moduleRenames }),
+});
+const resolvePy = (selection: Selection): ResolvedProject => resolve(catalog, selection);
+const layoutOf = (selection: Selection) => pyLayoutOf(resolvePy(selection));
+const generatePy = (selection: Selection): FileTree =>
+  generatePython(resolvePy(selection), TEMPLATES, { generatorVersion: '0.1.0' });
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const PKG = 'py_defaults_single';
+const DIST = 'py-defaults-single';
+const WEB_ONLY = { api: [] };
+const API_ONLY = { web: [] };
+const ALL_CORE = {
+  data: ['faker'],
+  logging: ['loguru'],
+  assertions: ['pydantic', 'jsonschema'],
+  quality: ['ruff', 'mypy'],
+};
+
+describe('Python layout (plan 9b, stream F)', () => {
+  it('single: every path stays as it is and every import package is the framework package', () => {
+    const layout = layoutOf(defaults);
+    expect(layout.multi).toBe(false);
+    expect(layout.modules).toEqual([]);
+    for (const path of [`src/${PKG}/pages/login_page.py`, 'tests/conftest.py', 'tests/web/test_login.py', 'README.md']) {
+      expect(layout.place(path)).toBe(path);
+    }
+    expect(layout.packages).toEqual({ core: PKG, ui: PKG, api: PKG });
+  });
+
+  it('multi with a web and an API tool: framework and test modules, distributions, import packages, dependencies', () => {
+    const layout = layoutOf(multi());
+    expect(layout.multi).toBe(true);
+    expect(
+      layout.modules.map((m) => [m.name, m.dir, m.distribution, m.package, m.importRoot, m.dependencies]),
+    ).toEqual([
+      ['framework-core', 'framework/framework-core', `${DIST}-framework-core`, `${PKG}_core`, 'framework/framework-core/src', []],
+      ['framework-ui', 'framework/framework-ui', `${DIST}-framework-ui`, `${PKG}_ui`, 'framework/framework-ui/src', [`${DIST}-framework-core`]],
+      ['framework-api', 'framework/framework-api', `${DIST}-framework-api`, `${PKG}_api`, 'framework/framework-api/src', [`${DIST}-framework-core`]],
+      ['ui-tests', 'tests/ui-tests', `${DIST}-ui-tests`, `${PKG}_ui_tests`, 'tests/ui-tests', [`${DIST}-framework-core`, `${DIST}-framework-ui`]],
+      ['api-tests', 'tests/api-tests', `${DIST}-api-tests`, `${PKG}_api_tests`, 'tests/api-tests', [`${DIST}-framework-core`, `${DIST}-framework-api`]],
+      [
+        'e2e-tests',
+        'tests/e2e-tests',
+        `${DIST}-e2e-tests`,
+        `${PKG}_e2e_tests`,
+        'tests/e2e-tests',
+        [`${DIST}-framework-core`, `${DIST}-framework-ui`, `${DIST}-framework-api`],
+      ],
+    ]);
+    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api` });
+  });
+
+  it('multi: places the framework code, the tests and the root files', () => {
+    const { place } = layoutOf(multi());
+    expect(place(`src/${PKG}/__init__.py`)).toBe(`framework/framework-core/src/${PKG}_core/__init__.py`);
+    expect(place(`src/${PKG}/config/env.py`)).toBe(`framework/framework-core/src/${PKG}_core/config/env.py`);
+    expect(place(`src/${PKG}/pages/login_page.py`)).toBe(`framework/framework-ui/src/${PKG}_ui/pages/login_page.py`);
+    expect(place(`src/${PKG}/api/users_api.py`)).toBe(`framework/framework-api/src/${PKG}_api/api/users_api.py`);
+    expect(place('tests/web/test_login.py')).toBe(`tests/ui-tests/${PKG}_ui_tests/test_login.py`);
+    expect(place('tests/api/__init__.py')).toBe(`tests/api-tests/${PKG}_api_tests/__init__.py`);
+    expect(place('tests/e2e/test_new_user.py')).toBe(`tests/e2e-tests/${PKG}_e2e_tests/test_new_user.py`);
+    expect(place('tests/conftest.py')).toBe('conftest.py');
+    expect(place('tests/test_config.py')).toBe('framework/framework-core/tests/test_config.py');
+    expect(place('tests/__init__.py')).toBe('framework/framework-core/tests/__init__.py');
+    for (const path of ['pyproject.toml', 'demo_sut/server.py', '.github/workflows/tests.yml', 'README.md']) {
+      expect(place(path)).toBe(path);
+    }
+  });
+
+  it('multi web-only and API-only: one-child groups collapse, a missing module falls back to the core module', () => {
+    const web = layoutOf(multi(WEB_ONLY));
+    expect(web.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-ui', 'ui-tests']);
+    expect(web.place(`src/${PKG}/api/paths.py`)).toBe(`framework/framework-core/src/${PKG}_core/api/paths.py`);
+    expect(web.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_core` });
+    const api = layoutOf(multi(API_ONLY));
+    expect(api.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-api', 'api-tests']);
+    expect(api.place('tests/api/test_users.py')).toBe(`api-tests/${PKG}_api_tests/test_users.py`);
+    expect(api.place('tests/web/test_login.py')).toBe('framework/framework-core/tests/web/test_login.py');
+  });
+
+  it('multi with renamed modules: folders and distributions follow the names, import packages do not', () => {
+    const layout = layoutOf(multi({}, { framework: 'libs', 'framework-ui': 'web-kit', tests: 'suites', 'ui-tests': 'web' }));
+    expect(layout.modules.map((m) => [m.dir, m.distribution, m.package])).toEqual([
+      ['libs/framework-core', `${DIST}-framework-core`, `${PKG}_core`],
+      ['libs/web-kit', `${DIST}-web-kit`, `${PKG}_ui`],
+      ['libs/framework-api', `${DIST}-framework-api`, `${PKG}_api`],
+      ['suites/web', `${DIST}-web`, `${PKG}_ui_tests`],
+      ['suites/api-tests', `${DIST}-api-tests`, `${PKG}_api_tests`],
+      ['suites/e2e-tests', `${DIST}-e2e-tests`, `${PKG}_e2e_tests`],
+    ]);
+  });
+
+  it('multi: an import package that is a reserved name gets the _pkg suffix (R-P21)', () => {
+    // pydantic requires pydantic-core, whose import name is `pydantic_core`.
+    const layout = layoutOf(multi({ assertions: ['pydantic'] }, undefined, { artifactId: 'pydantic' }));
+    expect(layout.packages).toEqual({ core: 'pydantic_core_pkg', ui: 'pydantic_ui', api: 'pydantic_api' });
+    expect(layoutOf(multi({}, undefined, { artifactId: 'pydantic' })).packages.core).toBe('pydantic_core');
+  });
+
+  it('multi: rejects distribution names that clash and the module name "reports"', () => {
+    expect(() => layoutOf(multi({ reports: ['allure-pytest'] }, { 'ui-tests': 'pytest' }, { artifactId: 'allure' }))).toThrow(
+      'Module "pytest" would be the distribution "allure-pytest", the name of a PyPI package of the project. Rename the module.',
+    );
+    expect(() => layoutOf(multi({}, { 'ui-tests': 'reports' }))).toThrow(
+      'Module name "reports" is reserved for Python projects',
+    );
+    expect(() => layoutOf(multi({}, { 'ui-tests': 'web-', 'api-tests': 'web' }))).toThrow(
+      'Modules "web-" and "web" would be the same distribution',
+    );
+  });
+});
+
+describe('generatePython multi (plan 9b, stream F)', () => {
+  it('writes one pyproject.toml per module with its own distribution and the modules it depends on', () => {
+    const tree = generatePy(multi());
+    expect(text(tree, 'framework/framework-core/pyproject.toml')).toBe(
+      [
+        '[project]',
+        `name = "${DIST}-framework-core"`,
+        'version = "0.1.0"',
+        'description = "Module framework-core of Py Defaults Single: configuration and the code every module shares."',
+        'requires-python = ">=3.14"',
+        'dependencies = []',
+        '',
+        '[build-system]',
+        `requires = ["${HATCHLING}"]`,
+        'build-backend = "hatchling.build"',
+        '',
+        '[tool.hatch.build.targets.wheel]',
+        `packages = ["src/${PKG}_core"]`,
+        '',
+      ].join('\n'),
+    );
+    const e2e = text(tree, 'tests/e2e-tests/pyproject.toml');
+    expect(e2e).toContain(
+      `dependencies = [\n    "${DIST}-framework-core",\n    "${DIST}-framework-ui",\n    "${DIST}-framework-api",\n]\n`,
+    );
+    expect(e2e).toContain(`packages = ["${PKG}_e2e_tests"]`);
+    expect(HATCHLING).toMatch(/^hatchling==\d+\.\d+\.\d+$/);
+  });
+
+  it('the root pyproject.toml is the uv workspace: members, workspace sources, test paths and tool settings', () => {
+    const tree = generatePy(multi(ALL_CORE));
+    const root = text(tree, 'pyproject.toml');
+    const members = ['framework-core', 'framework-ui', 'framework-api', 'ui-tests', 'api-tests', 'e2e-tests'];
+    expect(root).toContain(`dependencies = [\n${members.map((m) => `    "${DIST}-${m}",\n`).join('')}]\n`);
+    expect(root).toContain(
+      '[tool.uv.workspace]\nmembers = [\n    "framework/framework-core",\n    "framework/framework-ui",\n    "framework/framework-api",\n    "tests/ui-tests",\n    "tests/api-tests",\n    "tests/e2e-tests",\n]\n',
+    );
+    expect(root).toContain(`[tool.uv.sources]\n${members.map((m) => `${DIST}-${m} = { workspace = true }\n`).join('')}`);
+    expect(root).toContain(
+      'testpaths = [\n    "framework/framework-core/tests",\n    "tests/ui-tests",\n    "tests/api-tests",\n    "tests/e2e-tests",\n]\n',
+    );
+    expect(root).toContain(
+      'pythonpath = [\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n]\n',
+    );
+    expect(root).toContain(
+      'src = [\n    ".",\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n    "tests/ui-tests",\n    "tests/api-tests",\n    "tests/e2e-tests",\n]\n',
+    );
+    expect(root).toContain(
+      'mypy_path = [\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n]\n',
+    );
+    expect(root).toContain('files = [\n    "conftest.py",\n    "demo_sut",\n    "framework",\n    "tests",\n]\n');
+    expect(root).not.toContain('testpaths = ["tests"]');
+  });
+
+  it('places the generated files and imports the framework code from the package of its module', () => {
+    const tree = generatePy(multi(ALL_CORE));
+    const paths = [...tree.keys()];
+    expect(paths).not.toContain('tests/conftest.py');
+    expect(paths.filter((p) => p.startsWith('src/'))).toEqual([]);
+    for (const path of [
+      'conftest.py',
+      `framework/framework-core/src/${PKG}_core/__init__.py`,
+      `framework/framework-core/src/${PKG}_core/py.typed`,
+      `framework/framework-core/src/${PKG}_core/config/env.py`,
+      `framework/framework-core/src/${PKG}_core/schemas/user.schema.json`,
+      `framework/framework-ui/src/${PKG}_ui/__init__.py`,
+      `framework/framework-ui/src/${PKG}_ui/py.typed`,
+      `framework/framework-api/src/${PKG}_api/api/api_client.py`,
+      'framework/framework-core/tests/test_config.py',
+      `tests/ui-tests/${PKG}_ui_tests/test_login.py`,
+      `tests/e2e-tests/${PKG}_e2e_tests/__init__.py`,
+    ]) {
+      expect(paths).toContain(path);
+    }
+    expect(text(tree, `framework/framework-core/src/${PKG}_core/config/env.py`)).toContain(
+      'PROJECT_ROOT: Final = Path(__file__).resolve().parents[5]',
+    );
+    expect(text(tree, `tests/e2e-tests/${PKG}_e2e_tests/test_new_user.py`)).toContain(
+      `from ${PKG}_api.api.users_api import UsersApi\nfrom ${PKG}_core.data.users import new_user\nfrom ${PKG}_ui.pages.login_page import LoginPage\n`,
+    );
+    expect(text(tree, `framework/framework-ui/src/${PKG}_ui/pages/home_page.py`)).toContain(
+      `from ${PKG}_ui.pages.base_page import BasePage`,
+    );
+    const conftest = text(tree, 'conftest.py');
+    expect(conftest).toContain(`from demo_sut.server import running_demo_sut\nfrom ${PKG}_core.config.env import settings\n`);
+    expect(text(tree, 'README.md')).toContain(`| framework-ui | \`framework/framework-ui/\` | \`${DIST}-framework-ui\` | \`${PKG}_ui\` | framework-core |`);
+  });
+
+  it('without examples: every module still has its package, the root conftest looks for tests in every test path', () => {
+    const tree = generatePy(multi({}, undefined, { includeExamples: false }));
+    expect(text(tree, `tests/ui-tests/${PKG}_ui_tests/__init__.py`)).toMatch(/^""".+"""\n$/);
+    const conftest = text(tree, 'conftest.py');
+    expect(conftest).toContain('PROJECT_DIR / "tests/e2e-tests",\n)');
+    expect(conftest).not.toContain('TESTS_DIR');
+  });
+
+  it('single output is unchanged by the layout', () => {
+    const tree = generatePy(defaults);
+    expect(text(tree, `src/${PKG}/config/env.py`)).toContain('PROJECT_ROOT: Final = Path(__file__).resolve().parents[3]');
+    expect(text(tree, 'pyproject.toml')).toContain('pythonpath = ["src"]\ntestpaths = ["tests"]\n');
+    expect([...tree.keys()].some((p) => p.endsWith('/pyproject.toml'))).toBe(false);
+  });
+});

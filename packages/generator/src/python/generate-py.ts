@@ -34,6 +34,9 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
+import { pyLayoutOf } from './layout.ts';
+import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import type { PyLayoutFacts } from './workspace.ts';
 
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
@@ -76,9 +79,11 @@ export interface PyTemplateContext {
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts;
+  py: PyFacts & PyLayoutFacts;
   /** The output path of the file being rendered. */
   file: string;
+  /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
+  rootDepth: number;
   /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
@@ -239,10 +244,23 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with python-dotenv every environment has a .env.<env> file. Rename the environment.`,
     );
   }
-  const py = pythonFacts(resolved);
+  const facts = pythonFacts(resolved);
+  const layout = pyLayoutOf(resolved);
+  const py: PyFacts & PyLayoutFacts = {
+    ...facts,
+    ...pyLayoutFacts(layout, facts.package, project.includeExamples),
+    ...(layout.multi
+      ? {
+          // The root depends on every module (uv installs them, editable, from the workspace), the modules on none of the
+          // PyPI packages: those stay in the root's dev group.
+          dependencies: [...layout.modules.map((m) => m.distribution), ...facts.dependencies],
+          packageBeforeDemoSut: layout.packages.core < 'demo_sut',
+        }
+      : {}),
+  };
 
   let learn: PyLearnContext | null = null;
-  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file'> = {
+  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file' | 'rootDepth'> = {
     project,
     language: resolved.language,
     lang: 'en',
@@ -309,9 +327,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       const expand = expandPath(outRel, source, py.package);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
       for (const env of envs) {
-        const path = expand(env);
+        const path = layout.place(expand(env));
         const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
+        const content = isTemplate
+          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path, rootDepth: path.split('/').length - 1 })
+          : raw;
         if (isTemplate && content.trim() === '') continue;
         emit(path, normalizeLineEndings(path, content), source);
         const produced = producedBy.get(ownerId) ?? [];
@@ -332,6 +352,10 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  const moduleProject = { name: project.name, version: py.projectVersion, python: py.version };
+  for (const { path, content, ifAbsent } of pyModuleFiles(layout, moduleProject)) {
+    if (!ifAbsent || !files.has(path)) emit(path, content, 'the module layout');
   }
   return files;
 }

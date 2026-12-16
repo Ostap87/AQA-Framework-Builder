@@ -9,11 +9,11 @@ import uuid
 
 from playwright.sync_api import APIRequestContext, Page, expect
 
-from {{py.package}}.api.users_api import UsersApi
+from {{py.packages.api}}.api.users_api import UsersApi
 {{#if has.faker}}
-from {{py.package}}.data.users import new_user
+from {{py.packages.core}}.data.users import new_user
 {{/if}}
-from {{py.package}}.pages.login_page import LoginPage
+from {{py.packages.ui}}.pages.login_page import LoginPage
 
 
 def test_a_user_created_through_the_api_logs_in(api_request: APIRequestContext, page: Page) -> None:
