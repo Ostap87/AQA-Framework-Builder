@@ -12,6 +12,28 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.2 - 2026-12-16
+
+Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or one pip install -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout. _(plan 9b)_
+
+- pip writes no lockfile, so transitive versions are resolved at every install; with Poetry in multi, run poetry lock after editing a module's pyproject.toml (poetry check --lock does not see it).
+- Python 3.15 is not the default: libraries added by the user may not have wheels for it yet.
+
+### Added
+
+- Wizard step `browsers`.
+- Wizard step `buildtool`.
+- **Chromium / Chrome** (`chrome`), step `browsers`: n/a.
+- **Microsoft Edge** (`edge`), step `browsers`: n/a.
+- **Firefox (Playwright)** (`firefox`), step `browsers`: n/a.
+- **pip** (`pip`), step `buildtool`: 26.3.1.
+- **Poetry** (`poetry`), step `buildtool`: 2.5.3.
+- **pytest-rerunfailures (retries)** (`pytest-rerunfailures`), step `runner`: 16.7.
+- **pytest-timeout (per-test timeout)** (`pytest-timeout`), step `runner`: 2.4.0.
+- **pytest-xdist (parallel tests)** (`pytest-xdist`), step `runner`: 3.9.0.
+- **Python 3.15** (`python-315`), step `build`: 3.15.
+- **WebKit (Playwright)** (`webkit`), step `browsers`: n/a.
+
 ## 2026.12.1 - 2026-12-15
 
 First Python catalog: Python 3.12/3.13/3.14 with uv, pytest with Playwright web and API tests or requests, response validation with Pydantic or jsonschema, test data, configuration, logging, reports, code quality, four code hosts, seven CIs and tutorials. _(plan 9a)_

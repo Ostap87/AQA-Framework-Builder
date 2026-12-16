@@ -1621,7 +1621,6 @@
 - pip не має аналога `sync`: у `.venv`, який агент Jenkins/TeamCity зберігає між збірками, лишаються пакети, вилучені з `pyproject.toml` (`python -m venv .venv` поверх наявного середовища його не очищає).
 - Поточні Debian stable (trixie) і Ubuntu LTS не мають пакета `python3.14-venv`; Python 3.14 на таких агентах ставлять окремо (deadsnakes, власна збірка), і модуль `venv` там може постачатися інакше.
 - Генератор не встановлює Poetry: розробник ставить закріплену версію сам (`pipx install poetry==2.5.3`), інша версія Poetry не перевіряється.
-- Changelog каталогу Python для кроку `buildtool` і опцій `poetry`, `pip` не оновлено (поза зоною потоку; `catalog:validate` повідомляє про це).
 - Engine перевіряє зіткнення з PyPI за плоским надмножинним списком `PYTHON_REQUIRED_DISTRIBUTIONS`: у штучних випадках він може відхилити назву, яку генератор прийняв би, або порахувати назву проєкту інакше; тест генератора стежить за повнотою списку, запобіжник у генераторі лишається.
 - Помилки назв модулів Python прив'язані до поля `artifactId` (окремого поля для модулів у engine немає), тож wizard показує їх на кроці project.
 - `multi` з Poetry і pip додано потоком G (R-P59–R-P69); harness-комбо `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi`, `py-pip-jenkins-teamcity-multi` не обирають кроку браузерів і плагінів потоку D — `multi` з ними перевірено вручну (uv, Poetry, pip), не через harness.
