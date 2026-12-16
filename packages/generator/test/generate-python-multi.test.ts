@@ -552,3 +552,23 @@ describe('the e2e module without the Playwright request client (plan 9b, QI4)', 
     }
   });
 });
+describe('README "Run one file" with requests alone (plan 9b, item 17)', () => {
+  const runOne = (tree: FileTree): string => text(tree, 'README.md').match(/^Run one file or one test: `[^`]*`/m)![0];
+
+  it('names the requests example, the file that exists, in single and multi', () => {
+    for (const structure of ['single', 'multi'] as const) {
+      const selection = multi({ web: [], api: ['requests'] });
+      const tree = generatePy(structure === 'multi' ? selection : { ...selection, structure: 'single' });
+      const path = structure === 'multi' ? `api-tests/${PKG}_api_tests/test_users_requests.py` : 'tests/api/test_users_requests.py';
+      expect(tree.has(path), structure).toBe(true);
+      expect(runOne(tree), structure).toBe(`Run one file or one test: \`uv run pytest ${path}\``);
+      const docstring = text(tree, path).split('\n')[0]!;
+      expect(docstring, structure).not.toContain('test_users.py');
+    }
+  });
+
+  it('keeps test_users.py when the Playwright request client is there', () => {
+    const tree = generatePy(multi({ web: [], api: ['playwright-request', 'requests'] }));
+    expect(runOne(tree)).toBe(`Run one file or one test: \`uv run pytest api-tests/${PKG}_api_tests/test_users.py\``);
+  });
+});

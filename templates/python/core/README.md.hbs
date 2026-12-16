@@ -109,7 +109,7 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):

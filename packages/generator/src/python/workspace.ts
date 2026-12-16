@@ -72,8 +72,11 @@ export interface PyLayoutFacts {
   tree: PyTreeLine[];
   /** Single-layout folders and files → where they are in this project, for README.md and TUTORIAL.md. */
   pathMap: { from: string; to: string }[];
-  /** The output paths of the example web and API tests (README.md, "Run one file"). */
-  paths: { webTest: string; apiTest: string };
+  /**
+   * The output paths of the example web and API tests (README.md, "Run one file"): `requestsTest` is the API example
+   * when the Playwright request client (`apiTest`) is not chosen.
+   */
+  paths: { webTest: string; apiTest: string; requestsTest: string };
 }
 
 const textList = (items: string[]): string =>
@@ -161,7 +164,11 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     envPy: layout.place(`src/${pkg}/config/env.py`),
     tree: treeLines(layout.modules),
     pathMap,
-    paths: { webTest: layout.place('tests/web/test_login.py'), apiTest: layout.place('tests/api/test_users.py') },
+    paths: {
+      webTest: layout.place('tests/web/test_login.py'),
+      apiTest: layout.place('tests/api/test_users.py'),
+      requestsTest: layout.place('tests/api/test_users_requests.py'),
+    },
   };
 }
 
