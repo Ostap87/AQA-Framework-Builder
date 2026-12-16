@@ -1,0 +1,15 @@
+"""SQLite through sqlite3 of the standard library: `open_sqlite(url)` for sqlite::memory: or sqlite:path/to/file.db."""
+
+import sqlite3
+
+from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+
+
+def to_sqlite_statement(query: Sql) -> Statement:
+    """The statement for sqlite3: the markers are ?, as in `sql()`."""
+    return to_statement(query, lambda _: "?")
+
+
+def open_sqlite(url: str) -> SqlDatabase:
+    """A connection to the SQLite database of `url` (a new, empty one for sqlite::memory:), in autocommit mode."""
+    return DbApiDatabase(sqlite3.connect(url[len("sqlite:") :], autocommit=True), to_sqlite_statement)

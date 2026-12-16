@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+"""MySQL and MariaDB through PyMySQL (db/mysql.py): the statement needs no server.{{#if has.testcontainers}}
+
+The users tests run on {{#if has.mysql}}MySQL{{/if}}{{#if (eq has.mysql has.mariadb)}} and {{/if}}{{#if has.mariadb}}MariaDB{{/if}} in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.{{/if}}
+"""
+
+import pytest
+
+from {{py.packages.db}}.db.mysql import to_mysql_statement
+from {{py.packages.db}}.db.sql import Statement, sql
+
+
+@pytest.mark.smoke
+def test_the_markers_are_percent_s_and_a_percent_is_doubled() -> None:
+    statement = to_mysql_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    assert statement == Statement("SELECT %s AS id, '100%%' AS share WHERE %s = %s", (7, "a", "b"))
+{{/if}}

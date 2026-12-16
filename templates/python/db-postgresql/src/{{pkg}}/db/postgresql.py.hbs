@@ -1,0 +1,15 @@
+"""PostgreSQL through psycopg 3: `open_postgresql(url)` for postgresql://user:password@host:5432/database."""
+
+import psycopg
+
+from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+
+
+def to_postgresql_statement(query: Sql) -> Statement:
+    """The statement for psycopg: the markers are %s, and every % of the text is doubled (psycopg formats it)."""
+    return to_statement(query, lambda _: "%s", escape_percent=True)
+
+
+def open_postgresql(url: str) -> SqlDatabase:
+    """A connection to PostgreSQL for `url` (postgresql:// or postgres://, as libpq reads it), in autocommit mode."""
+    return DbApiDatabase(psycopg.connect(url, autocommit=True), to_postgresql_statement)

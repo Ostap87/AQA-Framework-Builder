@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+"""The parts every SQL driver shares (db/sql.py, db/database.py); they need no database server."""
+
+import re
+
+import pytest
+
+from {{py.packages.db}}.db.database import database_schemes, mask_url, open_database
+from {{py.packages.db}}.db.sql import Statement, sql, to_statement
+
+
+@pytest.mark.smoke
+def test_a_value_becomes_a_bind_parameter_never_text_in_the_sql() -> None:
+    username = "x' OR '1'='1"
+
+    statement = to_statement(sql("SELECT * FROM users WHERE id = ? AND username = ?", 7, username), lambda n: f"${n}")
+
+    assert statement == Statement("SELECT * FROM users WHERE id = $1 AND username = $2", (7, username))
+
+
+def test_a_statement_without_values_has_no_placeholders() -> None:
+    assert to_statement(sql("SELECT 1"), lambda _: "?") == Statement("SELECT 1", ())
+
+
+def test_markers_and_values_must_match_in_number() -> None:
+    with pytest.raises(ValueError, match=r"has 1 \? markers and 2 values"):
+        sql("SELECT * FROM users WHERE id = ?", 1, 2)
+
+
+@pytest.mark.smoke
+def test_the_password_is_masked_in_messages_and_logs() -> None:
+    assert mask_url("postgresql://app:s3cret@db:5432/tests") == "postgresql://app:***@db:5432/tests"
+    assert mask_url("mssql://db:1433/tests?password=s3cret&encrypt=false") == "mssql://db:1433/tests?password=***&encrypt=false"
+
+
+def test_a_url_of_no_selected_driver_is_rejected_without_its_password() -> None:
+    schemes = ", ".join(database_schemes())
+    message = f'No driver for the database URL "ftp://app:***@db/tests"; it starts with one of: {schemes}'
+
+    with pytest.raises(ValueError, match=re.escape(message)):
+        open_database("ftp://app:s3cret@db/tests")
+
+
+def test_an_empty_url_asks_for_db_url() -> None:
+    with pytest.raises(ValueError, match="No database URL: set DB_URL"):
+        open_database("")
+{{/if}}

@@ -1,0 +1,74 @@
+"""`open_database(url)`: a connection to the SQL database of DB_URL, through the driver its scheme selects."""
+
+import re
+from collections.abc import Callable
+
+{{#if has.mssql}}
+from {{py.packages.db}}.db.mssql import open_mssql
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+from {{py.packages.db}}.db.mysql import open_mysql
+{{/if}}
+{{#if has.oracle}}
+from {{py.packages.db}}.db.oracle import open_oracle
+{{/if}}
+{{#if has.postgresql}}
+from {{py.packages.db}}.db.postgresql import open_postgresql
+{{/if}}
+from {{py.packages.db}}.db.sql import SqlDatabase
+{{#if has.sqlite}}
+from {{py.packages.db}}.db.sqlite import open_sqlite
+{{/if}}
+
+_USER_PASSWORD = re.compile(r"(//[^/@:\s]*):[^/@\s]*@")
+_PASSWORD_PARAMETER = re.compile(r"((?:password|pwd)=)[^&;\s]*", re.IGNORECASE)
+
+
+def mask_url(url: str) -> str:
+    """The URL with the password replaced by *** (user:password@host, password= and pwd=), for messages and logs."""
+    return _PASSWORD_PARAMETER.sub(r"\1***", _USER_PASSWORD.sub(r"\1:***@", url, count=1))
+
+
+DRIVERS: dict[str, Callable[[str], SqlDatabase]] = {
+{{#if has.postgresql}}
+    "postgresql": open_postgresql,
+    "postgres": open_postgresql,
+{{/if}}
+{{#if has.mysql}}
+    "mysql": open_mysql,
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": open_mysql,
+{{/if}}
+{{#if has.mssql}}
+    "mssql": open_mssql,
+{{/if}}
+{{#if has.oracle}}
+    "oracle": open_oracle,
+{{/if}}
+{{#if has.sqlite}}
+    "sqlite": open_sqlite,
+{{/if}}
+}
+"""The driver of each URL scheme (the text before the first colon)."""
+
+
+def database_schemes() -> list[str]:
+    """How the URLs `open_database` accepts start, for example postgresql:// or sqlite:."""
+    return [f"{scheme}:" if scheme == "sqlite" else f"{scheme}://" for scheme in DRIVERS]
+
+
+def open_database(url: str) -> SqlDatabase:
+    """A connection to the SQL database of `url` (`settings.db_url`, DB_URL); its scheme selects the driver.
+
+    Raises ValueError for an empty URL or a scheme of no selected driver (the message masks the password). Close the
+    connection when the tests are done.
+    """
+    if url.strip() == "":
+        raise ValueError("No database URL: set DB_URL")
+    scheme = url.partition(":")[0].lower() if ":" in url else ""
+    open_driver = DRIVERS.get(scheme)
+    if open_driver is None:
+        schemes = ", ".join(database_schemes())
+        raise ValueError(f'No driver for the database URL "{mask_url(url)}"; it starts with one of: {schemes}')
+    return open_driver(url)

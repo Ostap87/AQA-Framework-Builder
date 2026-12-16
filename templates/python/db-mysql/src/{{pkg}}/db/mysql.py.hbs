@@ -1,0 +1,26 @@
+"""MySQL and MariaDB through PyMySQL: `open_mysql(url)` for mysql:// or mariadb://user:password@host:3306/database."""
+
+from urllib.parse import unquote, urlsplit
+
+import pymysql
+
+from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+
+
+def to_mysql_statement(query: Sql) -> Statement:
+    """The statement for PyMySQL: the markers are %s, and every % of the text is doubled (PyMySQL formats it)."""
+    return to_statement(query, lambda _: "%s", escape_percent=True)
+
+
+def open_mysql(url: str) -> SqlDatabase:
+    """A connection to MySQL or MariaDB for `url` (the user and the password may be percent-encoded), in autocommit mode."""
+    parts = urlsplit(url)
+    connection = pymysql.connect(
+        host=parts.hostname or "localhost",
+        port=parts.port or 3306,
+        user=unquote(parts.username or ""),
+        password=unquote(parts.password or ""),
+        database=unquote(parts.path.lstrip("/")) or None,
+        autocommit=True,
+    )
+    return DbApiDatabase(connection, to_mysql_statement)

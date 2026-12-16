@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+"""Oracle through python-oracledb (db/oracle.py): the statement needs no server.{{#if has.testcontainers}}
+
+The users tests run on Oracle in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.{{/if}}
+"""
+
+import pytest
+
+from {{py.packages.db}}.db.oracle import to_oracle_statement
+from {{py.packages.db}}.db.sql import Statement, sql
+
+
+@pytest.mark.smoke
+def test_the_markers_are_numbered() -> None:
+    statement = to_oracle_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    assert statement == Statement("SELECT :1 AS id, '100%' AS share WHERE :2 = :3", (7, "a", "b"))
+{{/if}}

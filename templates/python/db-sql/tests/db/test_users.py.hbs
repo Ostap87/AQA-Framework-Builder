@@ -1,0 +1,44 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""The users contract on the plain SQL repository (SqlUsers), on every database of `sql_target`."""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.db}}.db.database import open_database
+{{#if has.alembic}}
+from {{py.packages.db}}.db.migrate import migrate, migrate_down
+from {{py.packages.db}}.db.users import DEMO_USER, SqlUsers
+{{else}}
+from {{py.packages.db}}.db.users import DEMO_USER, SqlUsers, create_users_table, drop_users_table
+{{/if}}
+
+from .users_contract import SqlTarget, UsersContract
+
+
+class TestSqlUsers(UsersContract):
+    @pytest.fixture
+    def users(self, sql_target: SqlTarget) -> Iterator[SqlUsers]:
+        """A fresh users table{{#if has.alembic}} from the migrations{{/if}} with DEMO_USER, removed after the test."""
+{{#if has.alembic}}
+        migrate(sql_target.url)
+{{/if}}
+        database = open_database(sql_target.url)
+        try:
+{{#unless has.alembic}}
+            create_users_table(database)
+{{/unless}}
+            users = SqlUsers(database)
+            users.add(DEMO_USER)
+            yield users
+        finally:
+{{#if has.alembic}}
+            database.close()
+            migrate_down(sql_target.url)
+{{else}}
+            drop_users_table(database)
+            database.close()
+{{/if}}
+{{/if}}
+{{/if}}

@@ -1,0 +1,26 @@
+"""SQL Server through pymssql: `open_mssql(url)` for mssql://user:password@host:1433/database."""
+
+from urllib.parse import unquote, urlsplit
+
+import pymssql
+
+from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+
+
+def to_mssql_statement(query: Sql) -> Statement:
+    """The statement for pymssql: the markers are %s; a % of the text stays as it is (pymssql does not format it)."""
+    return to_statement(query, lambda _: "%s")
+
+
+def open_mssql(url: str) -> SqlDatabase:
+    """A connection to SQL Server for `url` (the user and the password may be percent-encoded), in autocommit mode."""
+    parts = urlsplit(url)
+    connection = pymssql.connect(
+        server=parts.hostname or "localhost",
+        port=str(parts.port or 1433),
+        user=unquote(parts.username or ""),
+        password=unquote(parts.password or ""),
+        database=unquote(parts.path.lstrip("/")),
+        autocommit=True,
+    )
+    return DbApiDatabase(connection, to_mssql_statement)

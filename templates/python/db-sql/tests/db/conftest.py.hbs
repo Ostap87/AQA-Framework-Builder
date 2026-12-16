@@ -1,0 +1,90 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""Fixtures of the database tests: `sql_target`, every selected SQL database the users tests run on."""
+
+from collections.abc import Iterator
+
+import pytest
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+
+from {{py.packages.db}}.db.containers import SQL_CONTAINERS, docker_available
+{{/if}}
+{{/if}}
+
+from .users_contract import SqlTarget
+
+SQL_TARGETS = [
+{{#if has.testcontainers}}
+{{#if has.postgresql}}
+    pytest.param("postgresql", marks=pytest.mark.docker),
+{{/if}}
+{{#if has.mysql}}
+    pytest.param("mysql", marks=pytest.mark.docker),
+{{/if}}
+{{#if has.mariadb}}
+    pytest.param("mariadb", marks=pytest.mark.docker),
+{{/if}}
+{{#if has.mssql}}
+    pytest.param("mssql", marks=pytest.mark.docker),
+{{/if}}
+{{#if has.oracle}}
+    pytest.param("oracle", marks=pytest.mark.docker),
+{{/if}}
+{{/if}}
+{{#if has.sqlite}}
+    "sqlite",
+{{/if}}
+]
+"""The databases, by the scheme of their URL{{#if has.testcontainers}}; those in a container are marked docker{{/if}}."""
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+
+DUPLICATE_ERRORS = {
+{{#if has.postgresql}}
+    "postgresql": "duplicate key value violates unique constraint",
+{{/if}}
+{{#if has.mysql}}
+    "mysql": "Duplicate entry",
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": "Duplicate entry",
+{{/if}}
+{{#if has.mssql}}
+    "mssql": "Violation of UNIQUE KEY constraint",
+{{/if}}
+{{#if has.oracle}}
+    "oracle": "ORA-00001",
+{{/if}}
+}
+"""The error each database reports for a duplicate unique key."""
+{{/if}}
+{{/if}}
+
+
+@pytest.fixture(scope="session", params=SQL_TARGETS)
+def sql_target(request: pytest.FixtureRequest{{#if has.sqlite}}, tmp_path_factory: pytest.TempPathFactory{{/if}}) -> Iterator[SqlTarget]:
+    """One SQL database for the session{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}, its container started once; pytest runs the tests of one database after
+    another, so one container runs at a time{{/if}}{{/if}}."""
+    name: str = request.param
+{{#if has.sqlite}}
+    if name == "sqlite":
+        # A file, not :memory:, so that every connection of the session opens the same database.
+        path = tmp_path_factory.mktemp("sqlite") / "tests.db"
+        yield SqlTarget(name, f"sqlite:{path.as_posix()}", "UNIQUE constraint failed")
+        return
+{{/if}}
+{{#if has.testcontainers}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+    if not docker_available():
+        pytest.skip("Docker is not available")
+    with SQL_CONTAINERS[name]() as url:
+        yield SqlTarget(name, url, DUPLICATE_ERRORS[name])
+{{else}}
+    raise ValueError(f"No SQL target {name!r}")
+{{/if}}
+{{else}}
+    raise ValueError(f"No SQL target {name!r}")
+{{/if}}
+{{/if}}
+{{/if}}

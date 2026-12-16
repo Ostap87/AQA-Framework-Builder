@@ -1,0 +1,41 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""The checks of the example users table, the same for every SQL database and library.
+
+A test class inherits `UsersContract` and gives a `users` fixture: the table of `sql_target`, fresh for every test, with
+DEMO_USER added. The name does not start with Test, so pytest collects the checks only in the classes that inherit them.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+
+from {{py.packages.db}}.db.users import DEMO_USER, User, Users
+
+
+@dataclass(frozen=True)
+class SqlTarget:
+    """A SQL database the users tests run on: its scheme, its URL and the error of a duplicate unique key."""
+
+    name: str
+    url: str
+    duplicate_error: str
+    """A regular expression that the error of a duplicate unique key matches."""
+
+
+class UsersContract:
+    """The users checks; a test class inherits them and gives a `users` fixture."""
+
+    def test_a_user_is_found_by_username(self, users: Users) -> None:
+        assert users.find_by_username(DEMO_USER.username) == DEMO_USER
+
+    def test_an_unknown_username_finds_no_user(self, users: Users) -> None:
+        assert users.find_by_username("nobody") is None
+
+    def test_a_duplicate_username_is_rejected_by_the_unique_key(self, users: Users, sql_target: SqlTarget) -> None:
+        duplicate = User(2, DEMO_USER.username, "Another User")
+
+        with pytest.raises(Exception, match=sql_target.duplicate_error):
+            users.add(duplicate)
+{{/if}}
+{{/if}}
