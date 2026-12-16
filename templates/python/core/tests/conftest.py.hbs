@@ -64,7 +64,7 @@ def api_base_url() -> str:
 {{#if py.browsers.chosen}}
 
 
-# The browsers of the web tests: the id suffix of a test (`[edge]`) → the Playwright browser type and the channel of
+# The browsers of the web tests: the id suffix of a test (`[edge]`) -> the Playwright browser type and the channel of
 # an installed browser (None: Playwright's own build). Every web test runs once per entry; `-k edge` runs one browser.
 BROWSERS: dict[str, tuple[str, str | None]] = {
 {{#each py.browsers.targets}}
@@ -74,7 +74,7 @@ BROWSERS: dict[str, tuple[str, str | None]] = {
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Runs the web tests in every browser of BROWSERS, unless --browser names Playwright's chromium, firefox or webkit."""
+    """Runs the web tests in every browser of BROWSERS, unless --browser picks Playwright browsers for this run."""
     if not config.option.browser:
         config.option.browser = list(BROWSERS)
 

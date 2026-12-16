@@ -124,13 +124,14 @@ worker has its own browser{{#if project.includeExamples}} and its own demo appli
 {{#if has.pytestRerunfailures}}
 pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
 passes on a rerun is reported as passed with its reruns counted. `uv run pytest --reruns 0` turns the reruns off, for
-instance to see a flaky test fail.
+instance to see a flaky test fail.{{#if has.ci}} In `test-results/junit.xml` every rerun is one more `<testcase>` without a failure,
+so the test tab of a CI counts it as a passed test.{{/if}}
 {{/if}}
 {{#if has.pytestTimeout}}
 pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` in `[tool.pytest.ini_options]`, the
 fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `uv run pytest --timeout 0` turns the
-limit off. On Windows pytest-timeout can only end the whole pytest process, so the run stops at the first test that
-exceeds the limit, without a report.
+limit off. On Windows pytest-timeout can only end the whole process: {{#if has.pytestXdist}}pytest-xdist replaces the worker and reports
+the test as crashed{{else}}the run stops at the first test that exceeds the limit, without a report{{/if}}.
 {{/if}}
 
 ## Project structure

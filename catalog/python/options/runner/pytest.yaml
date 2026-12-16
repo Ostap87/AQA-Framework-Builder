@@ -5,11 +5,11 @@ summary:
   en: >-
     pytest 9.2.0: tests under tests/, shared fixtures in tests/conftest.py, a smoke marker (uv run pytest -m smoke)
     with --strict-markers, and an offline demo app that conftest.py starts on a free local port before the tests. The
-    runner of this catalog; the other options of this step are pytest plugins.
+    default and only runner of this catalog.
   uk: >-
     pytest 9.2.0: тести в tests/, спільні фікстури в tests/conftest.py, маркер smoke (uv run pytest -m smoke) з
     --strict-markers та офлайн демозастосунок, який conftest.py запускає на вільному локальному порту перед тестами.
-    Раннер цього каталогу; інші опції цього кроку — плагіни pytest.
+    Раннер за замовчуванням і єдиний у цьому каталозі.
 details:
   en: >-
     Why chosen: the most widely used test runner for Python; a failed plain assert shows the compared values, fixtures
