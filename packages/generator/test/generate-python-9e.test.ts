@@ -206,7 +206,7 @@ describe('Python catalog, plan 9e (stream J)', () => {
       const tree = generatePy(select({ reports: ['reportportal'], ci: ['github-actions'] }));
       const plugin = text(tree, `src/${PKG}/reporting/report_portal.py`);
       expect(plugin).toContain('def report_portal_options(');
-      expect(text(tree, 'tests/conftest.py')).toContain(`pytest_plugins = ["${PKG}.reporting.report_portal"]`);
+      expect(text(tree, 'tests/conftest.py')).toContain(`pytest_plugins = [\n    "${PKG}.reporting.report_portal",\n]`);
       expect(text(tree, 'pyproject.toml')).toContain('rp_launch = "py-defaults-single"');
       expect(text(tree, '.env.example')).toContain('RP_ENABLE=\n');
       const workflow = text(tree, '.github/workflows/tests.yml');
@@ -304,7 +304,7 @@ describe('Python catalog, plan 9e (stream J)', () => {
     }
     expect(pathOf(tree, 'reporting/tms.py')).toBe(`framework/framework-core/src/${PKG}_core/reporting/tms.py`);
     expect(text(tree, 'conftest.py')).toContain(
-      `pytest_plugins = ["${PKG}_core.reporting.report_portal", "${PKG}_core.reporting.tms"]`,
+      `pytest_plugins = [\n    "${PKG}_core.reporting.report_portal",\n    "${PKG}_core.reporting.tms",\n]`,
     );
     expect(text(tree, pathOf(tree, 'data/factories.py'))).toContain(`from ${PKG}_core.data.users import`);
   });

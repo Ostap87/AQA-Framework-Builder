@@ -2,12 +2,12 @@
 
 A factory holds the valid default of an entity once and fills the fields it is not told about from their types; a test
 overrides only the fields it checks (`UserFactory.build(email=...)`), builds lists (`UserFactory.batch(3)`) and takes
-related objects from their own factories; `OrderFactory.with_items(3)` builds an order with three items. Every id carries
+related objects from their own factories; `OrderFactory.with_items(3)` builds an order with three items. Every id
 {{#if has.faker}}
-the run id: a user id has a random part (Faker's unique_id()), an order id a prefix of this worker process, so
+carries the run id: a user id has a random part (Faker's unique_id()), an order id a prefix of this worker process, so
 parallel workers never build the same id.
 {{else}}
-a prefix of this worker process, so parallel workers never build the same id.
+carries a prefix of this worker process, so parallel workers never build the same id.
 {{/if}}
 """
 

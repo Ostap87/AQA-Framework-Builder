@@ -9,7 +9,18 @@ import pytest
 from {{py.packages.core}}.config.env import settings
 {{/if}}
 from {{py.packages.core}}.data import data_files
-from {{py.packages.core}}.data.data_files import DataUser{{#if has.dataCsv}}, users_from_csv{{/if}}{{#if has.dataJson}}, users_from_json{{/if}}{{#if has.dataYaml}}, users_from_yaml{{/if}}
+from {{py.packages.core}}.data.data_files import (
+    DataUser,
+{{#if has.dataCsv}}
+    users_from_csv,
+{{/if}}
+{{#if has.dataJson}}
+    users_from_json,
+{{/if}}
+{{#if has.dataYaml}}
+    users_from_yaml,
+{{/if}}
+)
 
 NAMES = ["Ada Lovelace", "Grace Hopper", "Alan Turing"]
 
@@ -40,7 +51,9 @@ def test_every_user_of_the_csv_file_has_an_address_of_the_test_domain(user: Data
 
 
 def test_csv_headers_ignore_case_spaces_and_a_byte_order_mark(scratch_data_dir: Path) -> None:
-    (scratch_data_dir / "users.csv").write_text(" ID ,Name,EMAIL\nu-1,Ada Lovelace,ada@example.test\n", encoding="utf-8-sig")
+    (scratch_data_dir / "users.csv").write_text(
+        " ID ,Name,EMAIL\nu-1,Ada Lovelace,ada@example.test\n", encoding="utf-8-sig"
+    )
     assert users_from_csv("users.csv") == [DataUser("u-1", "Ada Lovelace", "ada@example.test")]
 
 

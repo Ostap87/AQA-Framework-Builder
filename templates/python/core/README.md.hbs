@@ -376,7 +376,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.pyhamcrest}}
 - **PyHamcrest**{{#if project.includeExamples}} (`tests/test_hamcrest.py`){{/if}}: `assert_that(value, matcher)` with composable matchers (`has_entries`,
-  `contains_inanyorder`, `all_of`, ...); a failure names the part of the value that does not match.
+  `contains_inanyorder`, `is_not`, ...); a failure names the part of the value that does not match.
 {{/if}}
 {{#if has.dirtyEquals}}
 - **dirty-equals**{{#if project.includeExamples}} (`tests/test_dirty_equals.py`){{/if}}: `IsPositiveInt`, `IsStr(regex=...)`, `IsPartialDict(...)` and
@@ -389,15 +389,15 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.factoryBoy}}
 - **factory_boy** (`src/{{py.package}}/data/factories.py`): `UserFactory.build(username="...")` and
-  `OrderFactory.build(user=user, item_count=3)` build test objects (frozen dataclasses); the fields a test does not pass
-  get {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}}, the user of an order comes from
-  `UserFactory` and its total follows its items. `UserFactory.build_batch(5)` builds five users.
+  `OrderFactory.build(user=user, item_count=3)` build test objects (frozen dataclasses). The fields a test does not pass
+  get {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}};
+  the user of an order comes from `UserFactory` and its total follows its items. `UserFactory.build_batch(5)` builds five users.
 {{/if}}
 {{#if has.polyfactory}}
 - **polyfactory** (`src/{{py.package}}/data/factories.py`): `UserFactory.build(username="...")`, `OrderFactory.build(user=user)` and
-  `OrderFactory.with_items(3)` build test objects (frozen dataclasses); the fields a test does not pass get
-  {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}}, the user of an order comes from `UserFactory`
-  and its total follows its items. `UserFactory.batch(5)` builds five users.
+  `OrderFactory.with_items(3)` build test objects (frozen dataclasses). The fields a test does not pass get
+  {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}};
+  the user of an order comes from `UserFactory` and its total follows its items. `UserFactory.batch(5)` builds five users.
 {{/if}}
 {{#if has.hypothesis}}
 - **Hypothesis** (`src/{{py.package}}/data/strategies.py`): `@given(users())` runs a test with many generated users (100 by
@@ -405,17 +405,18 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   `.hypothesis/` (git-ignored) and tries them first on the next run.
 {{/if}}
 {{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}
-- **Test data files** (`src/{{py.package}}/data/data_files.py`): {{#if has.dataCsv}}`users_from_csv("users.csv")`{{#if (or has.dataJson has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataJson}}`users_from_json("users.json")`{{#if (or has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataYaml}}`users_from_yaml("users.yaml")`{{#if has.dataExcel}}, {{/if}}{{/if}}{{#if has.dataExcel}}`users_from_excel("users.xlsx")`{{/if}}
+- **Test data files** (`src/{{py.package}}/data/data_files.py`):
+  {{#if has.dataCsv}}`users_from_csv("users.csv")`{{#if (or has.dataJson has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataJson}}`users_from_json("users.json")`{{#if (or has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataYaml}}`users_from_yaml("users.yaml")`{{#if has.dataExcel}}, {{/if}}{{/if}}{{#if has.dataExcel}}`users_from_excel("users.xlsx")`{{/if}}
   read a file of `testdata/<ENV>/` (the folder of the selected environment) and return its users (`DataUser`: id, name,
   email); pass the list to `@pytest.mark.parametrize` to run a test once per user. A missing file raises
   FileNotFoundError with its path, a record without a field a ValueError that names both.{{#if has.dataExcel}} `write_workbook(path, users)`
   writes an Excel workbook{{#if project.includeExamples}} (the example writes its workbook in the test, so no binary file is committed){{/if}}.{{/if}}
 {{/if}}
 {{#if has.pydanticSettings}}
-- **pydantic-settings** (`src/{{py.package}}/config/validation.py`): `env.py` calls `validate_environment()`{{#if has.pythonDotenv}} after loading
-  `.env.<env>`{{/if}}; it checks that `BASE_URL` and `API_BASE_URL` are URLs{{#if py.browsers.channelEnv}}, `PW_CHANNEL` is `msedge` or `chrome`{{/if}}{{#if has.logging}}, `LOG_LEVEL` is a level of the logger{{/if}}{{#if has.reportportal}},
-  `RP_ENABLE` is `true` or `false`{{/if}}, and stops the run with the names of the wrong variables (not their values, which may be secrets). A
-  blank value counts as not set.
+- **pydantic-settings** (`src/{{py.package}}/config/validation.py`): `env.py` calls `validate_environment()`{{#if has.pythonDotenv}} after
+  loading `.env.<env>`{{/if}}. It checks that `BASE_URL` and `API_BASE_URL` are URLs{{#if py.browsers.channelEnv}}, `PW_CHANNEL` is `msedge` or `chrome`{{/if}}{{#if has.logging}},
+  `LOG_LEVEL` is a level of the logger{{/if}}{{#if has.reportportal}}, `RP_ENABLE` is `true` or `false`{{/if}}, and stops the run with the
+  names of the wrong variables (not their values, which may be secrets). A blank value counts as not set.
 {{/if}}
 {{#if has.loguru}}
 - **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
@@ -437,7 +438,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **Xray** (`src/{{py.package}}/reporting/tms.py`): `@pytest.mark.xray("PROJ-1", requirements="PROJ-7")` links a test to the Xray
   test PROJ-1 and the stories it covers (several keys separated by commas); the plugin writes them as the properties
   `test_key` and `requirements` of the test in `test-results/junit.xml`. Import the report into Xray Cloud with its REST
-  API: authenticate with a client id and secret (Jira > Apps > Xray > API Keys), then send the report:
+  API: authenticate with the client id and secret of an Xray API key, then send the report:
 
   ```bash
   token=$(curl -fsS -X POST -H 'Content-Type: application/json' \
@@ -455,7 +456,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{#if has.zephyrScale}}
 - **Zephyr Scale**: the case key at the start of a test function name links it to its test case (`def PROJ_T1_...`
   for PROJ-T1; `pyproject.toml` makes pytest collect these functions too). Send `test-results/junit.xml`, zipped, to
-  Zephyr Scale Cloud with an API access token (your profile > Zephyr API keys); `autoCreateTestCases=true` creates a
+  Zephyr Scale Cloud with an API access token; `autoCreateTestCases=true` creates a
   case for every other test:
 
   ```bash
@@ -489,7 +490,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   project. The reporter sends nothing while `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`,
   `QASE_TESTOPS_PROJECT` (the project code) and `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of
   that project while the tests run.{{#if has.githubActions}} The GitHub Actions workflow sets `QASE_MODE=testops` once the
-  QASE_TESTOPS_API_TOKEN secret exists (the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
+  QASE_TESTOPS_API_TOKEN secret exists (the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}{{#if has.mypy}} qase-pytest has no
+  type hints, so under mypy strict the `@qase.id(...)` line carries `# type: ignore[untyped-decorator]`.{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
 - **Allure TestOps**: `allurectl watch -- {{py.pm.run}}pytest` (allurectl 2.24.4 from
@@ -505,7 +507,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   task that calls pytest) and publishes their results to the plan.
 {{/if}}
 
-{{/if}}{{#if (or has.ruff has.mypy)}}
+{{/if}}
+{{#if (or has.ruff has.mypy)}}
 ## Code quality
 
 {{#if has.ruff}}

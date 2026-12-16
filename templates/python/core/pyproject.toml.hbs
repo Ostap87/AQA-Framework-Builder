@@ -126,6 +126,10 @@ known-first-party = [{{#each py.ruffFirstParty}}{{#unless @first}}, {{/unless}}{
 [tool.mypy]
 python_version = "{{py.version}}"
 strict = true
+{{#if has.factoryBoy}}
+# factory_boy's declarations (LazyAttribute, Sequence, SubFactory, ...) have no type hints.
+untyped_calls_exclude = ["factory"]
+{{/if}}
 {{#if py.multi}}
 mypy_path = [
 {{#each py.mypyPath}}
@@ -147,5 +151,12 @@ files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
 [[tool.mypy.overrides]]
 module = ["qase", "qase.*"]
 ignore_missing_imports = true
+{{/if}}
+{{#if has.factoryBoy}}
+
+# factory_boy's package namespace (factory.Factory, factory.Sequence, ...) re-exports its modules without __all__.
+[[tool.mypy.overrides]]
+module = ["factory"]
+implicit_reexport = true
 {{/if}}
 {{/if}}

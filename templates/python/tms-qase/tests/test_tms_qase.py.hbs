@@ -7,7 +7,7 @@ from qase.pytest import qase
 
 
 @pytest.mark.smoke
-@qase.id(1)
+@qase.id(1)  # type: ignore[untyped-decorator]
 def test_is_linked_to_its_qase_case(request: pytest.FixtureRequest) -> None:
     marker = request.node.get_closest_marker("qase_id")
     assert marker is not None

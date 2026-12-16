@@ -1,9 +1,11 @@
 {{#if project.includeExamples}}
 """Examples of matchers (PyHamcrest) on an inline user record."""
 
+from collections.abc import Mapping
+from typing import TypedDict
+
 import pytest
 from hamcrest import (
-    all_of,
     assert_that,
     contains_inanyorder,
     ends_with,
@@ -13,24 +15,34 @@ from hamcrest import (
     is_not,
     starts_with,
 )
+from hamcrest.core.matcher import Matcher
 
-USER = {"id": 7, "username": "ada", "email": "ada@example.test", "roles": ["admin", "tester"]}
+
+class User(TypedDict):
+    id: int
+    username: str
+    email: str
+    roles: list[str]
+
+
+USER: User = {"id": 7, "username": "ada", "email": "ada@example.test", "roles": ["admin", "tester"]}
 
 
 @pytest.mark.smoke
 def test_matchers_describe_the_expected_record() -> None:
-    assert_that(
-        USER,
-        has_entries(
-            id=instance_of(int),
-            email=all_of(starts_with("ada"), ends_with("@example.test")),
-            roles=contains_inanyorder("tester", "admin"),
-        ),
+    record: Matcher[Mapping[str, object]] = has_entries(
+        id=instance_of(int),
+        roles=contains_inanyorder("tester", "admin"),
     )
-    assert_that(USER, is_not(has_key("password")))
+    assert_that(USER, record)
+    assert_that(USER["email"], starts_with("ada"))
+    assert_that(USER["email"], ends_with("@example.test"))
+    no_password: Matcher[Mapping[str, object]] = is_not(has_key("password"))
+    assert_that(USER, no_password)
 
 
 def test_a_mismatch_describes_the_expected_and_the_actual_value() -> None:
+    wrong_name: Matcher[Mapping[str, object]] = has_entries(username="grace")
     with pytest.raises(AssertionError, match="value for 'username' was 'ada'"):
-        assert_that(USER, has_entries(username="grace"))
+        assert_that(USER, wrong_name)
 {{/if}}

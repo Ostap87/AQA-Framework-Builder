@@ -33,7 +33,14 @@ from demo_sut.server import running_demo_sut
 {{/if}}
 {{#if (or has.reportportal has.xray has.testrail)}}
 
-pytest_plugins = [{{#if has.reportportal}}"{{py.packages.core}}.reporting.report_portal"{{/if}}{{#if (or has.xray has.testrail)}}{{#if has.reportportal}}, {{/if}}"{{py.packages.core}}.reporting.tms"{{/if}}]
+pytest_plugins = [
+{{#if has.reportportal}}
+    "{{py.packages.core}}.reporting.report_portal",
+{{/if}}
+{{#if (or has.xray has.testrail)}}
+    "{{py.packages.core}}.reporting.tms",
+{{/if}}
+]
 {{/if}}
 
 
