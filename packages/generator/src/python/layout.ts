@@ -1,6 +1,6 @@
 /**
- * Where the files of a Python project go (plan 9b): one project (`single`) or a uv workspace with one distribution per
- * module of the engine's module tree (`multi`).
+ * Where the files of a Python project go (plan 9b): one project (`single`) or one distribution per module of the
+ * engine's module tree (`multi`), which the package manager installs in place.
  *
  * Templates are written for the single layout (`src/<package>/pages/login_page.py`, `tests/web/test_login.py`); `place`
  * maps such a path to the output path. In `multi`:

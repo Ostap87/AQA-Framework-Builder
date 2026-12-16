@@ -258,8 +258,8 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
       ? {
-          // The root depends on every module (uv installs them, editable, from the workspace), the modules on none of the
-          // PyPI packages: those stay in the root's dev group.
+          // The root depends on every module (the package manager installs them in place, package-manager.ts), the modules
+          // on none of the PyPI packages: those stay in the root's dev group.
           dependencies: [...layout.modules.map((m) => m.distribution), ...facts.dependencies],
           packageBeforeDemoSut: layout.packages.core < 'demo_sut',
         }

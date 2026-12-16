@@ -10,7 +10,8 @@
  * the tools from `.venv` after activating it (on a developer machine) or as `.venv/bin/<tool>` (CI).
  */
 import type { ResolvedProject } from '@fb/engine';
-import { pythonDependencies, pythonVersionOf, uvVersionOf } from './pyproject.ts';
+import { pyLayoutOf } from './layout.ts';
+import { pythonDependencies, pythonVersionOf, tomlString, uvVersionOf } from './pyproject.ts';
 
 export type PythonPackageManagerName = 'uv' | 'poetry' | 'pip';
 
@@ -52,7 +53,10 @@ export interface PythonPackageManager {
   cachePrune: string;
   /** `# Everything the tests need is a development dependency: <devGroupNote>.` in pyproject.toml. */
   devGroupNote: string;
-  /** The `[tool.*]` table of pyproject.toml with its comment; empty for pip. */
+  /**
+   * The `[tool.*]` tables of pyproject.toml with their comment; empty for pip. In `multi` they also name the modules (a uv
+   * workspace, Poetry path dependencies); pip's installs name them instead (`-e <module>`).
+   */
   toolSection: string;
   /** The first lines of .gitignore (the virtual environment and the CI caches in the checkout). */
   gitignoreHead: string;
@@ -99,14 +103,35 @@ export interface PythonPackageManager {
   tutorialEn: { about: string; install: string; ciInstalls: string };
   tutorialUk: { about: string; install: string; ciInstalls: string };
   /**
+   * How the tool installs the modules of a `multi` project (R-P36), for README.md and TUTORIAL.md: `whole` names the
+   * project (`a uv workspace` of N modules), `readme` opens "Project structure" (the sentence goes on with "and the
+   * settings of pytest"), `*Pyproject` describe the root pyproject.toml in the project trees.
+   */
+  multi: {
+    whole: string;
+    readme: string;
+    readmePyproject: string;
+    tutorialEn: string;
+    tutorialEnPyproject: string;
+    tutorialUk: string;
+    tutorialUkPyproject: string;
+  };
+  /**
    * The phrases of the catalog texts (step learn texts and option summaries, written for uv, the default) that name uv,
-   * and what README and TUTORIAL say instead with this tool (`pythonCatalogText`); none for uv.
+   * and what README and TUTORIAL say instead with this tool (`pythonCatalogText`); none for uv. In `multi` pip's own
+   * `pip install --group dev` also names the modules (`-e <module> …`).
    */
   catalogPhrases: [RegExp, string][];
 }
 
 /** A two-part PEP 440 release (`pip@27.0`) is a version too: pip numbers its releases so. */
 const SPEC = /^(poetry|pip)@([0-9]+\.[0-9]+(?:\.[0-9]+)?)$/;
+
+/** A module of a `multi` project as the package manager installs it: its folder and its distribution (`[project] name`). */
+export interface PythonPmModule {
+  dir: string;
+  distribution: string;
+}
 
 /** The package manager of the resolved project; throws on two `buildtool` options or on a tool it does not know. */
 export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackageManager {
@@ -123,11 +148,15 @@ export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackage
   const python = pythonVersionOf(resolved);
   const { main, dev } = pythonDependencies(resolved);
   const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='))?.slice('playwright=='.length) ?? '';
-  if (found === undefined) return uv(uvVersionOf(resolved), python, playwright);
+  const modules: PythonPmModule[] = pyLayoutOf(resolved).modules.map(({ dir, distribution }) => ({ dir, distribution }));
+  if (found === undefined) return uv(uvVersionOf(resolved), python, playwright, modules);
   const match = SPEC.exec(found.spec);
   if (match === null) throw new Error(`Option "${found.option}" names "${found.spec}", not a Python package manager (poetry@x.y[.z], pip@x.y[.z]).`);
-  return match[1] === 'poetry' ? poetry(match[2]!, python, playwright) : pip(match[2]!, python, playwright);
+  return match[1] === 'poetry' ? poetry(match[2]!, python, playwright, modules) : pip(match[2]!, python, playwright, modules);
 }
+
+/** `distribution` as a key of a TOML table (`[tool.uv.sources]`, `[tool.poetry.dependencies]`). */
+const tomlKey = (key: string): string => (/^[A-Za-z0-9_-]+$/.test(key) ? key : tomlString(key));
 
 /** A catalog text (step learn text, option summary) as README and TUTORIAL show it with `pm` (see `catalogPhrases`). */
 export function pythonCatalogText(pm: PythonPackageManager, text: string): string {
@@ -161,7 +190,27 @@ const catalogPhrases = (
 const UV_INSTALL = 'if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi';
 const UV_AGENT_INSTALL = 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi';
 
-function uv(version: string, python: string, playwright: string): PythonPackageManager {
+function uv(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
+  const toolSection =
+    modules.length === 0
+      ? [
+          '# A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.',
+          '[tool.uv]',
+          'package = false',
+        ]
+      : [
+          '# A uv workspace: the root is not a package, every module is a member that uv installs in place (editable).',
+          '[tool.uv]',
+          'package = false',
+          '',
+          '[tool.uv.workspace]',
+          'members = [',
+          ...modules.map((m) => `    ${tomlString(m.dir)},`),
+          ']',
+          '',
+          '[tool.uv.sources]',
+          ...modules.map((m) => `${tomlKey(m.distribution)} = { workspace = true }`),
+        ];
   return {
     name: 'uv',
     title: 'uv',
@@ -180,11 +229,7 @@ function uv(version: string, python: string, playwright: string): PythonPackageM
     installSummary: 'uv sync --locked once uv.lock is committed',
     cachePrune: 'uv cache prune --ci',
     devGroupNote: '`uv sync` installs the "dev" group by default',
-    toolSection: [
-      '# A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.',
-      '[tool.uv]',
-      'package = false',
-    ].join('\n'),
+    toolSection: toolSection.join('\n'),
     gitignoreHead: [
       '# The virtual environment uv creates (uv.lock is committed)',
       '.venv/',
@@ -298,6 +343,26 @@ function uv(version: string, python: string, playwright: string): PythonPackageM
       ].join('\n'),
       ciInstalls: `встановлює uv ${version} і залежності\n(\`uv sync --locked\`, щойно закомічено \`uv.lock\`)`,
     },
+    multi: {
+      whole: 'a uv workspace',
+      readme: [
+        'A uv workspace: every module is a Python distribution with its own `pyproject.toml` (its import package and the modules',
+        'it depends on), and `uv sync` installs every module in place (editable), so a change in a module needs no reinstall.',
+        'The root `pyproject.toml` pins the PyPI packages and holds the workspace (`[tool.uv.workspace]`, `[tool.uv.sources]`)',
+      ].join('\n'),
+      readmePyproject: 'the workspace, the dependencies (exact versions) and the tool settings',
+      tutorialEn: [
+        'The project is a uv workspace of modules: each module is a small Python distribution with its own `pyproject.toml`',
+        'and import package, and depends only on the modules it imports. `uv sync` installs every module in place.',
+      ].join('\n'),
+      tutorialEnPyproject: 'the workspace, the dependencies and the tool settings',
+      tutorialUk: [
+        'Проєкт — це робочий простір (workspace) uv із модулів: кожен модуль — невеликий Python-дистрибутив із власним',
+        '`pyproject.toml` та пакетом імпорту, і він залежить лише від модулів, які імпортує. `uv sync` установлює кожен модуль',
+        'на місці (editable).',
+      ].join('\n'),
+      tutorialUkPyproject: 'робочий простір, залежності та налаштування інструментів',
+    },
     catalogPhrases: [],
   };
 }
@@ -323,8 +388,26 @@ const depsCommand = (python: string, playwright: string): string =>
   `python${python} -m venv ~/playwright && ~/playwright/bin/pip install playwright==${playwright} && sudo ~/playwright/bin/playwright`;
 const officialImage = (python: string): string => `python:${python}-trixie`;
 
-function poetry(version: string, python: string, playwright: string): PythonPackageManager {
+function poetry(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
   const install = `pipx install poetry==${version}`;
+  // Poetry 2.5 enriches the PEP 621 dependencies of the root (every module) with their source: a folder, installed in
+  // place (`develop = true`). A module's own dependencies on other modules resolve to these root entries.
+  const toolSection =
+    modules.length === 0
+      ? [
+          '# A test project, not a library: Poetry installs the dependencies only; the code in src/ is imported through `pythonpath`.',
+          '[tool.poetry]',
+          'package-mode = false',
+        ]
+      : [
+          '# The root is not a package (`package-mode = false`): Poetry installs the dependencies and every module from its',
+          '# folder, in place (editable: `develop = true`).',
+          '[tool.poetry]',
+          'package-mode = false',
+          '',
+          '[tool.poetry.dependencies]',
+          ...modules.map((m) => `${tomlKey(m.distribution)} = { path = ${tomlString(m.dir)}, develop = true }`),
+        ];
   return {
     name: 'poetry',
     title: 'Poetry',
@@ -344,11 +427,7 @@ function poetry(version: string, python: string, playwright: string): PythonPack
     installSummary: 'poetry sync, from poetry.lock once it is committed',
     cachePrune: '',
     devGroupNote: '`poetry install` installs the "dev" group by default',
-    toolSection: [
-      '# A test project, not a library: Poetry installs the dependencies only; the code in src/ is imported through `pythonpath`.',
-      '[tool.poetry]',
-      'package-mode = false',
-    ].join('\n'),
+    toolSection: toolSection.join('\n'),
     gitignoreHead: [
       '# The virtual environment Poetry creates (poetry.toml; poetry.lock is committed)',
       '.venv/',
@@ -463,6 +542,27 @@ function poetry(version: string, python: string, playwright: string): PythonPack
       ].join('\n'),
       ciInstalls: `встановлює Poetry ${version} і залежності\n(\`poetry sync\` — з \`poetry.lock\`, щойно його закомічено)`,
     },
+    multi: {
+      whole: 'a Poetry project',
+      readme: [
+        'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
+        'on), and `poetry install` installs every module in place (editable: a path dependency with `develop = true`), so a',
+        'change in a module needs no reinstall. The root `pyproject.toml` pins the PyPI packages and holds the path',
+        'dependencies of the modules (`[tool.poetry.dependencies]`)',
+      ].join('\n'),
+      readmePyproject: 'the modules, the dependencies (exact versions) and the tool settings',
+      tutorialEn: [
+        'The project is made of modules: each module is a small Python distribution with its own `pyproject.toml` and import',
+        'package, and depends only on the modules it imports. `poetry install` installs every module in place (editable).',
+      ].join('\n'),
+      tutorialEnPyproject: 'the modules, the dependencies and the tool settings',
+      tutorialUk: [
+        'Проєкт складається з модулів: кожен модуль — невеликий Python-дистрибутив із власним `pyproject.toml` та пакетом',
+        'імпорту, і він залежить лише від модулів, які імпортує. `poetry install` установлює кожен модуль на місці',
+        '(editable).',
+      ].join('\n'),
+      tutorialUkPyproject: 'модулі, залежності та налаштування інструментів',
+    },
     catalogPhrases: catalogPhrases('poetry run ', {
       en: {
         tool: `Poetry ${version} creates the virtual environment and installs the packages (poetry install)`,
@@ -480,20 +580,26 @@ function poetry(version: string, python: string, playwright: string): PythonPack
   };
 }
 
-function pip(version: string, python: string, playwright: string): PythonPackageManager {
+function pip(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
+  // In `multi` every module is an editable requirement of the same install as the dev group (`-e <folder>`), so pip
+  // resolves their dependencies on one another from these folders, never from PyPI.
+  const multi = modules.length > 0;
+  const group = ['--group dev', ...modules.map((m) => `-e ${m.dir}`)].join(' ');
+  /** The install as prose shows it (the full command is in README's Quick start). */
+  const groupText = multi ? 'pip install --group dev -e <module> …' : 'pip install --group dev';
   const venv = (interpreter: string): string =>
-    `${interpreter} -m venv .venv && .venv/bin/python -m pip install pip==${version} && .venv/bin/pip install --group dev`;
+    `${interpreter} -m venv .venv && .venv/bin/python -m pip install pip==${version} && .venv/bin/pip install ${group}`;
   const bash = [
     `python${python} -m venv .venv    # Git Bash on Windows: py -${python} -m venv .venv`,
     '. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate',
-    `python -m pip install pip==${version}`, 'pip install --group dev'];
+    `python -m pip install pip==${version}`, `pip install ${group}`];
   // No Activate.ps1: the default execution policy of Windows (Restricted) blocks scripts, and the next lines would run the
   // global Python. The installs name the .venv interpreter; the PATH line makes the later commands run from .venv.
   const activate = '$env:PATH = "$PWD\\.venv\\Scripts;$env:PATH"';
   const powershell = [
     `py -${python} -m venv .venv`,
     `.venv\\Scripts\\python -m pip install pip==${version}`,
-    '.venv\\Scripts\\python -m pip install --group dev',
+    `.venv\\Scripts\\python -m pip install ${group}`,
     `${activate}    # .venv first on PATH in this terminal, no activation script needed`,
   ];
   return {
@@ -503,15 +609,17 @@ function pip(version: string, python: string, playwright: string): PythonPackage
     titleVersion: `pip ${version}`,
     lockFile: '',
     lockOnly: '',
-    sync: 'pip install --group dev',
+    sync: `pip install ${group}`,
     run: '',
     ciRun: '.venv/bin/',
     agentRun: '.venv/bin/',
     ciInstall: venv('python'),
     containerInstall: venv('python'),
     agentInstall: venv(`python${python}`),
-    installNote: `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
-    installSummary: 'pip install --group dev into .venv',
+    installNote: multi
+      ? `A virtual environment .venv with pip ${version}: the exact versions of pyproject.toml, every module in place, no lockfile.`
+      : `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+    installSummary: multi ? 'pip install --group dev -e <every module> into .venv' : 'pip install --group dev into .venv',
     cachePrune: '',
     devGroupNote: '`pip install --group dev` installs the "dev" group',
     toolSection: '',
@@ -565,11 +673,13 @@ function pip(version: string, python: string, playwright: string): PythonPackage
         'resolved at every install, so two machines may install different ones. Activate `.venv/` in every new terminal',
         `(\`. .venv/bin/activate\`; PowerShell, in the project folder: \`${activate}\`) before the commands below.`,
       ].join('\n'),
-      installRow: '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
+      installRow: multi
+        ? '| `pip install --group dev -e <module> …` | installs the pinned packages (the `dev` group) and every module (editable) into the active `.venv/` |'
+        : '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
         `- installs Python ${python} (from \`.python-version\`);`,
-        `- creates \`.venv/\` with pip ${version} and runs \`pip install --group dev\`;`,
+        `- creates \`.venv/\` with pip ${version} and runs \`${groupText}\`;`,
       ].join('\n'),
     },
     tutorialEn: {
@@ -594,7 +704,9 @@ function pip(version: string, python: string, playwright: string): PythonPackage
         'dependencies of the pinned packages are resolved at every install. Activate `.venv/` again in every new terminal (the',
         'second line in bash, the last one in PowerShell).',
       ].join('\n'),
-      ciInstalls: `creates \`.venv/\` with pip ${version} and installs\nthe dependencies (\`pip install --group dev\`)`,
+      ciInstalls: multi
+        ? `creates \`.venv/\` with pip ${version} and installs\nthe dependencies and the modules (\`${groupText}\`)`
+        : `creates \`.venv/\` with pip ${version} and installs\nthe dependencies (\`pip install --group dev\`)`,
     },
     tutorialUk: {
       about: [
@@ -618,21 +730,42 @@ function pip(version: string, python: string, playwright: string): PythonPackage
         'закріплених пакетів визначаються під час кожного встановлення. Активуйте `.venv/` знову в кожному новому терміналі',
         '(другий рядок у bash, останній у PowerShell).',
       ].join('\n'),
-      ciInstalls: `створює \`.venv/\` з pip ${version} і встановлює\nзалежності (\`pip install --group dev\`)`,
+      ciInstalls: multi
+        ? `створює \`.venv/\` з pip ${version} і встановлює\nзалежності та модулі (\`${groupText}\`)`
+        : `створює \`.venv/\` з pip ${version} і встановлює\nзалежності (\`pip install --group dev\`)`,
+    },
+    multi: {
+      whole: 'a project',
+      readme: [
+        'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
+        'on), and pip installs every module in place (editable: `pip install -e <module>` for each, see "Quick start"), so a',
+        'change in a module needs no reinstall. The root `pyproject.toml` pins the PyPI packages (pip installs its `dev` group)',
+      ].join('\n'),
+      readmePyproject: 'the dependencies (exact versions) and the tool settings',
+      tutorialEn: [
+        'The project is made of modules: each module is a small Python distribution with its own `pyproject.toml` and import',
+        'package, and depends only on the modules it imports. pip installs every module in place (`-e`).',
+      ].join('\n'),
+      tutorialEnPyproject: 'the dependencies and the tool settings',
+      tutorialUk: [
+        'Проєкт складається з модулів: кожен модуль — невеликий Python-дистрибутив із власним `pyproject.toml` та пакетом',
+        'імпорту, і він залежить лише від модулів, які імпортує. pip установлює кожен модуль на місці (editable, `-e`).',
+      ].join('\n'),
+      tutorialUkPyproject: 'залежності та налаштування інструментів',
     },
     catalogPhrases: catalogPhrases('', {
       en: {
-        tool: `pip ${version} installs the packages into the virtual environment .venv (pip install --group dev)`,
-        ci: `Python of .python-version, a virtual environment .venv with pip ${version} and pip install --group dev (no lockfile)`,
+        tool: `pip ${version} installs the packages into the virtual environment .venv (${groupText})`,
+        ci: `Python of .python-version, a virtual environment .venv with pip ${version} and ${groupText} (no lockfile)`,
         venv:
           'pip, the package manager of the generated project, installs the exact package versions from pyproject.toml into the virtual environment .venv; .python-version names the Python version for every machine and the CI, and Python itself is installed separately.',
       },
       uk: {
-        tool: `pip ${version} встановлює пакети у віртуальне середовище .venv (pip install --group dev)`,
-        ci: `Python з .python-version, віртуальне середовище .venv з pip ${version} і pip install --group dev (без lock-файла)`,
+        tool: `pip ${version} встановлює пакети у віртуальне середовище .venv (${groupText})`,
+        ci: `Python з .python-version, віртуальне середовище .venv з pip ${version} і ${groupText} (без lock-файла)`,
         venv:
           'pip, менеджер пакетів згенерованого проєкту, встановлює точні версії пакетів із pyproject.toml у віртуальне середовище .venv; .python-version вказує версію Python для кожної машини та CI, а сам Python установлюють окремо.',
       },
-    }),
+    }).concat(multi ? [[/pip install --group dev(?! -e )/g, groupText]] : []),
   };
 }
