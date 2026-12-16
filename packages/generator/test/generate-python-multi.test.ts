@@ -136,7 +136,7 @@ describe('Python layout (plan 9b, stream F)', () => {
     expect(layoutOf(multi({}, undefined, { artifactId: 'pydantic' })).packages.core).toBe('pydantic_core');
   });
 
-  it('multi: rejects distribution names that clash and the module name "reports"', () => {
+  it('multi: rejects distribution names that clash and the folder names .gitignore ignores', () => {
     expect(() => layoutOf(multi({ reports: ['allure-pytest'] }, { 'ui-tests': 'pytest' }, { artifactId: 'allure' }))).toThrow(
       'Module "pytest" would be the distribution "allure-pytest", the name of a PyPI package of the project. Rename the module.',
     );
@@ -243,6 +243,20 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     const conftest = text(tree, 'conftest.py');
     expect(conftest).toContain('PROJECT_DIR / "tests/e2e-tests",\n)');
     expect(conftest).not.toContain('TESTS_DIR');
+  });
+
+  it('README.md and TUTORIAL.md draw the module tree and map the single-layout paths to the modules', () => {
+    const tree = generatePy(multi({ ...WEB_ONLY, learning: ['tutorial-uk'] }, { 'ui-tests': 'web' }));
+    const tutorial = text(tree, 'TUTORIAL.md');
+    expect(tutorial).toContain(
+      '├── framework/\n│   ├── framework-core/    конфігурація та код, спільний для всіх модулів\n│   └── framework-ui/      page objects вебзастосунку\n└── web/                   вебтести\n```',
+    );
+    expect(tutorial).toContain(`- \`tests/web/\` → \`web/${PKG}_ui_tests/\``);
+    expect(tutorial).toContain(`from ${PKG}_ui.pages.base_page import BasePage`);
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('└── web/                   web tests\n```');
+    expect(readme).toContain(`\`uv run pytest web/${PKG}_ui_tests/test_login.py\``);
+    expect(readme).toContain('This README and TUTORIAL.md name the files');
   });
 
   it('single output is unchanged by the layout', () => {

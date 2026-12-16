@@ -74,7 +74,7 @@ const TEST_KINDS: [folder: string, kind: string][] = [
   ['api', 'tests-api'],
   ['e2e', 'tests-e2e'],
 ];
-/** Folders the Python .gitignore ignores at any depth: a module there would never be committed. */
+/** Folders the Python .gitignore ignores at any depth that the engine does not reserve: a module there would never be committed. */
 const RESERVED_MODULE_NAMES = new Set(['reports']);
 
 const under = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);

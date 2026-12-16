@@ -26,7 +26,7 @@ const KIND_TEXT: Record<string, I18n> = {
   api: { en: 'clients of the API under test', uk: 'клієнти API, що тестується' },
   'tests-ui': { en: 'web tests', uk: 'вебтести' },
   'tests-api': { en: 'API tests', uk: 'API-тести' },
-  'tests-e2e': { en: 'end-to-end tests: the API and the browser in one test', uk: 'наскрізні тести: API і браузер в одному тесті' },
+  'tests-e2e': { en: 'end-to-end tests (the API and the browser together)', uk: 'наскрізні тести (API і браузер разом)' },
 };
 
 export interface PyModuleView extends PyModule {
@@ -97,8 +97,8 @@ function treeLines(modules: PyModule[]): PyTreeLine[] {
       const prefix = text === undefined ? `${head}${name}` : `${head}${name}`.padEnd(TREE_COLUMN - 1) + ' ';
       lines.push({
         prefix,
-        en: text === undefined ? '' : `${text.en} (\`${module!.package}\`)`,
-        uk: text === undefined ? '' : `${text.uk} (\`${module!.package}\`)`,
+        en: text?.en ?? '',
+        uk: text?.uk ?? '',
       });
       walk(folder, `${indent}${last ? '    ' : '│   '}`);
     });

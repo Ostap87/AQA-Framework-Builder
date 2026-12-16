@@ -123,8 +123,10 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 
 A framework module keeps its code in `src/<import package>/`, a test module its tests in `<import package>/`; the
 configuration test is in the core module's `tests/`. A module imports only the modules it depends on
-(`from {{py.packages.core}}.config.env import settings`){{#if has.mypy}}; mypy finds them through `mypy_path`{{/if}}. This README and TUTORIAL.md name
-the files by their place in a one-module project; in this project they are here:
+(`from {{py.packages.core}}.config.env import settings`){{#if has.mypy}}; mypy finds them through `mypy_path`{{/if}}.
+
+{{#if has.learning}}This README and TUTORIAL.md name{{else}}This README names{{/if}} the files by their place in a one-module project; in this
+project they are here:
 
 {{#each py.pathMap}}
 - `{{from}}` → `{{to}}`
