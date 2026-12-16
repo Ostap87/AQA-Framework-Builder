@@ -489,3 +489,35 @@ describe('stream G QA fixes (plan 9b)', () => {
     }
   });
 });
+describe('CI quoting of every tool and structure (plan 9b, RI2)', () => {
+  const TOOLS: Record<string, Record<string, string[]>> = { uv: {}, poetry: { buildtool: ['poetry'] }, pip: { buildtool: ['pip'] } };
+  const BROWSERS = { browsers: ['chrome', 'edge', 'firefox'], quality: ['ruff', 'mypy'] };
+  for (const [tool, choices] of Object.entries(TOOLS)) {
+    for (const structure of ['single', 'multi'] as const) {
+      it(`${tool} ${structure}: Jenkins sh strings, TeamCity raw strings and YAML files survive their quoting`, () => {
+        for (const [ci, { file, yaml, vcs }] of Object.entries(CI_FILES)) {
+          const selection = multi({ ...choices, ...BROWSERS, ci: [ci], vcs: [vcs] });
+          const content = text(generatePy(structure === 'multi' ? selection : { ...selection, structure: 'single' }), file);
+          const where = `${tool} ${structure} ${ci}`;
+          if (yaml) expect(() => parse(content), where).not.toThrow();
+          if (ci === 'jenkins') {
+            // Groovy interpolates "…" (and $ in it): every step is sh '…' or sh '''…'''.
+            expect(content, where).not.toMatch(/\bsh\s+"/);
+            for (const [, triple, value] of content.matchAll(/\bsh\s+('''|')([\s\S]*?)\1/g)) {
+              if (triple === "'") expect(value, where).not.toContain('\n');
+            }
+            for (const line of content.split('\n').filter((l) => /^\s*sh '(?!'')/.test(l))) {
+              expect(line, where).toMatch(/^\s*sh '[^']*'$/);
+            }
+          }
+          if (ci === 'teamcity') {
+            // A Kotlin raw string expands $name and ${…}: none is intended in the scripts.
+            const raw = [...content.matchAll(/"""([\s\S]*?)"""/g)].map((m) => m[1]!);
+            expect(raw.length, where).toBeGreaterThan(0);
+            for (const value of raw) expect(value, where).not.toContain('$');
+          }
+        }
+      });
+    }
+  }
+});

@@ -263,6 +263,14 @@ describe('Python CI integration fixes (plan 9b, RI5, RI6, RI8, QI2)', () => {
     }
   });
 
+  it('QI1: the CI option texts name the chosen browsers, Chromium only as the default', () => {
+    const ci = catalog.options.filter((o) => o.step === 'ci');
+    expect(ci).toHaveLength(7);
+    for (const option of ci) {
+      expect(option.summary.en.replace(/\s+/g, ' '), option.id).toContain("the chosen browsers (Playwright's Chromium by default)");
+      expect(option.summary.uk.replace(/\s+/g, ' '), option.id).toContain('обрані браузери (типово Chromium від Playwright)');
+    }
+  });
   it('RI8: README lists the CI files that pin the Python version', () => {
     const readme = (buildtool: string, ci: string[], vcs: string): string => text(gen({ ...tool(buildtool), vcs: [vcs], ci }), 'README.md');
     const sentence = (files: string): string => `\nPython 3.14 is also written in ${files}: change it there too when you change \`.python-version\`.\n`;

@@ -3,15 +3,15 @@ step: ci
 name: TeamCity (Kotlin DSL)
 summary:
   en: >-
-    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL): uv with the Python version of .python-version,
-    uv sync --locked once uv.lock is committed (uv sync before), Playwright's Chromium when browser tests are chosen
-    (the agent needs its system libraries, installed once), then Ruff and mypy when chosen and uv run pytest -m smoke
-    with JUnit XML in test-results/junit.xml. Reports are kept as build artifacts.
+    TeamCity project settings in .teamcity/settings.kts (Kotlin DSL): uv with the Python version of .python-version, uv
+    sync --locked once uv.lock is committed (uv sync before), the chosen browsers (Playwright's Chromium by default)
+    when browser tests are chosen (the agent needs their system libraries, installed once), then Ruff and mypy when
+    chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports are kept as build artifacts.
   uk: >-
     Налаштування проєкту TeamCity у .teamcity/settings.kts (Kotlin DSL): uv з версією Python з .python-version, uv sync
-    --locked, щойно uv.lock закомічено (до того — uv sync), Chromium від Playwright, якщо обрано браузерні тести
-    (системні бібліотеки для нього агенту встановлюють один раз), далі Ruff і mypy, якщо їх обрано, та uv run pytest -m
-    smoke з JUnit XML у test-results/junit.xml. Звіти зберігаються як артефакти збірки.
+    --locked, щойно uv.lock закомічено (до того — uv sync), обрані браузери (типово Chromium від Playwright), якщо
+    обрано браузерні тести (системні бібліотеки для них агенту встановлюють один раз), далі Ruff і mypy, якщо їх обрано,
+    та uv run pytest -m smoke з JUnit XML у test-results/junit.xml. Звіти зберігаються як артефакти збірки.
 details:
   en: >-
     Why chosen: your company runs TeamCity, which works with every code host; the build configuration is versioned with

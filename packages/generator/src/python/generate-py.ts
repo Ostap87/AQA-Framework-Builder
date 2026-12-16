@@ -2,8 +2,9 @@
  * The Python + pytest generator (plan 9a): a `ResolvedProject` of the Python catalog plus the `templates/python` tree
  * → the files of the generated project.
  *
- * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without what only npm projects have (package.json,
- * workspaces, package managers, browsers, the multi-module layout): template folders are `core` followed by the
+ * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without package.json: the package manager (uv, Poetry,
+ * pip: `package-manager.ts`), the browsers (`browsers.ts`) and the multi-module layout (`layout.ts`, `workspace.ts`)
+ * are Python's own. Template folders are `core` followed by the
  * `templates` of every resolved option (resolution order, each folder once; the options of the Learning step last,
  * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
  * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made

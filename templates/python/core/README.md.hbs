@@ -20,7 +20,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{py.pm.readme.prerequisites}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
-- **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
+- **The browser{{#unless py.browsers.single}}s{{/unless}} of the web tests: {{py.browsers.title}}.** Every web test runs in {{#if py.browsers.single}}it{{else}}each of them{{/if}}:
 {{#if py.browsers.download}}
   - Playwright's own {{py.browsers.downloadTitle}}: `{{py.pm.run}}playwright install {{py.browsers.download}}` (once per machine);
 {{/if}}
