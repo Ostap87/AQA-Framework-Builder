@@ -76,9 +76,9 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
-  /** The browsers of the web tests (plan 9b, R-P34; `browsers.ts`). */
+  /** The browsers of the web tests (plan 9b, R-P37; `browsers.ts`). */
   browsers: PyBrowsers;
-  /** The package manager: uv by default, Poetry or pip (plan 9b, R-P35). */
+  /** The package manager: uv by default, Poetry or pip (plan 9b, R-P42). */
   pm: PythonPackageManager;
 }
 

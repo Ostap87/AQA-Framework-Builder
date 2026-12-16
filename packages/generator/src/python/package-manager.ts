@@ -1,5 +1,5 @@
 /**
- * The package manager of a generated Python project (plan 9b, R-P35): uv when no option of the `buildtool` step is
+ * The package manager of a generated Python project (plan 9b, R-P42): uv when no option of the `buildtool` step is
  * resolved (its version is the `uv@x.y.z` of the `build` variant, R-P4), otherwise the `packageManager` of the resolved
  * `buildtool` variant (`poetry@2.5.3`, `pip@26.3.1`). The commands and texts are a property of the tool, not of a catalog
  * option, so they live here, keyed by the tool's name; the templates read them as `py.pm.*` and never branch on the tool

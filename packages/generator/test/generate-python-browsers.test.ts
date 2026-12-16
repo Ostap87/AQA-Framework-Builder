@@ -10,7 +10,7 @@ import type { FileTree } from '../src/generate.ts';
 import { browsersOf } from '../src/python/browsers.ts';
 import { PYTHON_DEFAULTS } from './fixtures/python-catalog.ts';
 
-// Plan 9b, stream D: Python 3.15 (R-P32), the pytest plugins of the runner step (R-P33) and the browsers step (R-P34),
+// Plan 9b, stream D: Python 3.15 (R-P33), the pytest plugins of the runner step (R-P34) and the browsers step (R-P37),
 // against the real catalog/python.
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
@@ -45,7 +45,7 @@ const addopts = (tree: FileTree): string[] => {
     .map((line) => line.replace(/^"|",$/g, ''));
 };
 
-describe('Python 3.15 (R-P32)', () => {
+describe('Python 3.15 (R-P33)', () => {
   it('is offered next to 3.12-3.14, and 3.14 stays the default', () => {
     const build = catalog.options.filter((o) => o.step === 'build').map((o) => o.id);
     expect(build).toEqual(['python-312', 'python-313', 'python-314', 'python-315']);
@@ -64,7 +64,7 @@ describe('Python 3.15 (R-P32)', () => {
   });
 });
 
-describe('pytest plugins of the runner step (R-P33)', () => {
+describe('pytest plugins of the runner step (R-P34)', () => {
   const PLUGINS = { 'pytest-xdist': '3.9.0', 'pytest-rerunfailures': '16.7.0', 'pytest-timeout': '2.4.0' };
 
   it('the step is multi-select; pytest is required and the default; each plugin needs pytest', () => {
@@ -164,7 +164,7 @@ describe('pytest plugins of the runner step (R-P33)', () => {
   });
 });
 
-describe('browsers step (R-P34)', () => {
+describe('browsers step (R-P37)', () => {
   it('offers chrome, edge, firefox and webkit after Web UI, none by default, each needing Playwright web', () => {
     const step = catalog.steps.find((s) => s.id === 'browsers')!;
     expect(step).toMatchObject({ order: 5, select: 'multi', required: false });
