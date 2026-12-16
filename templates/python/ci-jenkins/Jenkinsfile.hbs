@@ -1,7 +1,16 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
-// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the chosen suite, smoke by default
+// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the chosen suite, smoke by default
 // - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest)
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+// - the nightly build and "Build with Parameters": the non-functional checks (stage Non-functional)
+{{/if}}
+{{#if has.sonar}}
+// - every build except the nightly one: the Sonar analysis, when SONAR_CREDENTIALS_ID is set (stage Sonar)
+{{/if}}
+{{#if has.gitleaks}}
+// - every build except the nightly one first runs the secret scan (gitleaks)
+{{/if}}
 {{py.pm.ci.jenkinsNote}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
@@ -17,7 +26,7 @@
 // `{{py.pm.ci.depsCommand}} install-deps chromium`. The build downloads Chromium itself.
 {{/if}}
 {{/if}}
-// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+// Plugins used: Pipeline, JUnit, Timestamper{{#if has.sonar}}, Credentials Binding{{/if}}, Workspace Cleanup.
 pipeline {
   agent any
 
@@ -38,6 +47,28 @@ pipeline {
   }
 
   stages {
+{{#if has.gitleaks}}
+    stage('Secret scan') {
+      // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
+      // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
+      // before the tests. The agent needs curl, tar and sha256sum.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+        sh '''
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl -sSfL -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+          "$dir/gitleaks" git --redact --verbose --no-banner .
+        '''
+      }
+    }
+
+{{/if}}
     stage('Install') {
       steps {
         script {
@@ -58,10 +89,14 @@ pipeline {
 {{/if}}
       }
     }
-{{#if (or has.ruff has.mypy)}}
+{{#if (or has.ruff has.mypy extraChecks.length)}}
 
     stage('Checks') {
-      // {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}}; skipped on the nightly run.
+{{#if (or has.ruff has.mypy)}}
+      // {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}}{{#if extraChecks.length}}, the code checks{{/if}}; skipped on the nightly run.
+{{else}}
+      // The code checks; skipped on the nightly run.
+{{/if}}
       when {
         not { triggeredBy 'TimerTrigger' }
       }
@@ -73,6 +108,9 @@ pipeline {
 {{#if has.mypy}}
         sh '{{py.pm.agentRun}}mypy'
 {{/if}}
+{{#each extraChecks}}
+        sh '{{@root.py.pm.agentRun}}{{command}}'
+{{/each}}
       }
     }
 {{/if}}
@@ -82,12 +120,65 @@ pipeline {
         sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
       }
     }
+{{#if has.sonar}}
+
+    stage('Sonar') {
+      // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
+      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
+      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner
+      // downloads its Java runtime from the server and reads these variables from the environment.
+      when {
+        allOf {
+          not { triggeredBy 'TimerTrigger' }
+          expression { env.SONAR_CREDENTIALS_ID }
+        }
+      }
+      steps {
+        withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')]) {
+          sh '{{py.pm.agentRun}}pysonar'
+        }
+      }
+    }
+{{/if}}
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+
+    stage('Non-functional') {
+      // The non-functional checks run on the nightly build and on manual builds; each runs even when an earlier one failed.
+{{#if has.zap}}
+      // The ZAP scan needs Docker on the agent; without it the test is skipped.
+{{/if}}
+{{#if has.toxiproxy}}
+      // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+{{/if}}
+{{#if has.visualComparator}}
+      // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
+{{/if}}
+      when {
+        anyOf {
+          triggeredBy 'TimerTrigger'
+          triggeredBy cause: 'UserIdCause'
+        }
+      }
+      steps {
+{{#if has.pipAudit}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{py.pm.agentRun}}pip-audit --skip-editable'
+        }
+{{/if}}
+{{#each ciTaggedRuns}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{@root.py.pm.agentRun}}pytest -m {{this}}'
+        }
+{{/each}}
+      }
+    }
+{{/if}}
   }
 
   post {
     always {
       junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}', allowEmptyArchive: true
+      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }
