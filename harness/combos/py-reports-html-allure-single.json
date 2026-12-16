@@ -1,0 +1,56 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Reports Html Allure Single",
+    "artifactId": "py-reports-html-allure-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyreportshtmlalluresingle",
+    "version": "0.1.0",
+    "description": "pytest-html and Allure reports together",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [
+      "pytest-html",
+      "allure-pytest"
+    ],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

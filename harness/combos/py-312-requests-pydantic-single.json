@@ -1,0 +1,54 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py 312 Requests Pydantic Single",
+    "artifactId": "py-312-requests-pydantic-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.py312requestspydanticsingle",
+    "version": "0.1.0",
+    "description": "Python 3.12 with Requests next to the Playwright request client and Pydantic models, without a CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "requests"
+    ],
+    "assertions": [
+      "pydantic"
+    ],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

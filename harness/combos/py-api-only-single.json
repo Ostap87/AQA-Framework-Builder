@@ -1,0 +1,51 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Api Only Single",
+    "artifactId": "py-api-only-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyapionlysingle",
+    "version": "0.1.0",
+    "description": "API only (Playwright APIRequestContext, no web step) on Python 3.13, otherwise catalog defaults, in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-313"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 4,
+    "fullTestsMax": 4,
+    "fullRunExceedsSmoke": true
+  }
+}

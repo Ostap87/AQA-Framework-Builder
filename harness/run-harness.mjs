@@ -91,8 +91,35 @@
 //   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
 //   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
 //   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
+// - Python combos (`"language": "python"`, files py-*.json; plan 9a R-P16) run in `runPythonCombo`: a check that the
+//   running uv (`uv --version`) is the one the catalog pins (the `packageManager` `uv@x.y.z` of the build option's
+//   variant in catalog/python, R-P4; a mismatch FAILs), the same generation (and secret scan), a check that the generated .python-version holds the build option's version (python-314 ->
+//   3.14), then `uv sync`. Every later command runs the project's `.venv` interpreter without syncing again:
+//   `uv run --no-sync python -P -m <module>`, after a probe that the interpreter is the `.venv`'s and that pytest (and
+//   ruff, mypy when chosen) are installed in it, so a tool missing from the venv FAILs instead of a copy on PATH
+//   running. Then the static checks of the quality choices (`ruff check .` and `ruff format --check .` with ruff,
+//   `mypy` with mypy), `pytest -m smoke` and `pytest`, each with `--junitxml=<out>/<combo>.<run>.xml` (it wins over the
+//   project's own --junitxml in addopts). The executed tests are counted from that JUnit XML: `tests` minus `skipped` of
+//   the top-level suites (deselected tests are not in it; failures and errors already fail the run). After the full
+//   run, the reports the combo's options promise (R-P12) must exist: `reports/report.html` with pytest-html, an
+//   `allure-results` directory with allure-pytest, not empty unless the full run executed no test (both cleared before
+//   the full run). uv is the binary in HARNESS_UV,
+//   else `uv` on PATH; every uv command runs with UV_PYTHON_DOWNLOADS=never and UV_MANAGED_PYTHON=1, and without the
+//   variables that change the interpreter (UV_PYTHON, UV_PYTHON_PREFERENCE, VIRTUAL_ENV, Conda, PYTHONHOME, ...) or the
+//   sync (UV_NO_DEV, UV_FROZEN, UV_NO_SYNC, UV_OFFLINE, ...; see python-combo.mjs), so the Python is a uv-managed one of
+//   .python-version and never one from PATH; UV_PYTHON_INSTALL_DIR, UV_CACHE_DIR and the index settings are kept.
+//   Without uv, or without a uv-managed Python of the combo's version (`uv python find`; install it with
+//   `uv python install 3.12 3.13 3.14`), the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). Environment: ENV=dev,
+//   PW_CHANNEL as for TypeScript combos (the generated conftest starts the demo app on an ephemeral port, R-P9), and
+//   PLAYWRIGHT_BROWSERS_PATH=<out>/<combo>.browsers, an empty directory removed after the run: no downloaded browser can
+//   stand in for the PW_CHANNEL one.
+//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project
+//   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Python combos are
+//   not written to timings.json.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
@@ -101,8 +128,15 @@ import {
   defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, nodeCheckScripts, nodeCountProblem,
   nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
+import {
+  catalogUvVersion, junitCounts, junitExecutedTests, pythonCheckCommands, pythonExpectProblems, pythonReportOutputs,
+  pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvRunModule, uvVenvProbe, uvVersionProblem,
+  venvProbeProblem,
+} from './python-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
+import { loadCatalogFromDir } from '../packages/cli/src/fs-catalog.ts';
+import { pickVariant } from '../packages/engine/src/versions.ts';
 
 const HARNESS_DIR = import.meta.dirname;
 const REPO_ROOT = join(HARNESS_DIR, '..');
@@ -807,6 +841,186 @@ async function runNodeCombo(name) {
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }
 
+/**
+ * The uv executable and its environment for a Python combo of version `needed` (plan 9a R-P16; see the header), or a
+ * reason to skip: uv must run and must find a uv-managed Python `needed` without downloading it.
+ */
+function uvFor(needed) {
+  const uv = uvExecutable(process.env);
+  const env = uvEnvironment(process.env);
+  const detail = (result) => {
+    const text = (result.error?.message ?? result.stderr ?? '').trim().split(/\r?\n/).filter(Boolean).slice(-3).join(' | ');
+    return text ? `: ${text}` : '';
+  };
+  const version = spawnSync(uv, ['--version'], { encoding: 'utf8', env });
+  if (version.error || version.status !== 0) {
+    const where = process.env.HARNESS_UV ? `HARNESS_UV=${process.env.HARNESS_UV} does not run` : 'HARNESS_UV not set, no uv on PATH';
+    return { skip: `uv not found (${where}${detail(version)})` };
+  }
+  const find = spawnSync(uv, ['python', 'find', '--no-project', needed], { encoding: 'utf8', env });
+  if (find.error || find.status !== 0) {
+    const installDir = process.env.UV_PYTHON_INSTALL_DIR ?? 'not set';
+    return { skip: `no uv-managed Python ${needed} (uv python install ${needed}; UV_PYTHON_INSTALL_DIR ${installDir}${detail(find)})` };
+  }
+  return { uv, env, versionOutput: version.stdout, version: version.stdout.trim().split(/\s+/).slice(0, 2).join(' ') };
+}
+
+function appendLog(logPath, text) {
+  appendFileSync(logPath, text.endsWith('\n') ? text : `${text}\n`);
+}
+
+/** Whether two paths name the same directory (symbolic links resolved; case-insensitive on Windows). */
+function samePath(a, b) {
+  const canonical = (p) => {
+    let real = resolvePath(p);
+    try {
+      real = realpathSync.native(real);
+    } catch {
+      // A path that does not exist compares as written.
+    }
+    return process.platform === 'win32' ? real.toLowerCase() : real;
+  };
+  return canonical(a) === canonical(b);
+}
+
+/** Runs a Python combo (plan 9a R-P16; see the header). */
+async function runPythonCombo(name) {
+  const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
+  const problems = pythonExpectProblems(expect);
+  if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
+  if (selection.project?.artifactId !== name) {
+    return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };
+  }
+  const buildOption = selection.choices?.build?.[0];
+  const needed = pythonVersionOf(buildOption);
+  if (!needed) return { result: 'FAIL', note: `cannot read the Python version from build option "${buildOption ?? ''}"` };
+  const uvSetup = uvFor(needed);
+  if (uvSetup.skip) {
+    return REQUIRE_ALL
+      ? { result: 'FAIL', note: `would SKIP, but HARNESS_REQUIRE_ALL=1 requires every combo to run: ${uvSetup.skip}` }
+      : { result: 'SKIP', note: uvSetup.skip };
+  }
+  // R-P4: the catalog is the source of truth of the uv version (the setup-uv `version` of the workflows follows it).
+  let catalogUv;
+  try {
+    catalogUv = catalogUvVersion(await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python')), selection.choices, pickVariant);
+  } catch (error) {
+    catalogUv = { problem: `cannot read catalog/python: ${error instanceof Error ? error.message : error}` };
+  }
+  if (catalogUv.problem) return { result: 'FAIL', note: catalogUv.problem };
+  const uvProblem = uvVersionProblem(uvSetup.versionOutput, catalogUv.version);
+  if (uvProblem) return { result: 'FAIL', note: uvProblem };
+
+  const projectDir = join(OUT_DIR, name);
+  const logPath = join(OUT_DIR, `${name}.log`);
+  rmSync(projectDir, { recursive: true, force: true });
+  rmSync(logPath, { force: true });
+  mkdirSync(OUT_DIR, { recursive: true });
+  const selectionPath = join(OUT_DIR, `${name}.selection.json`);
+  writeFileSync(selectionPath, `${JSON.stringify(selection, null, 2)}\n`);
+  const generated = await runLogged(
+    process.execPath,
+    [CLI, 'generate', '--selection', selectionPath, '--out', OUT_DIR],
+    { cwd: REPO_ROOT },
+    logPath,
+  );
+  if (generated.code !== 0) return { result: 'FAIL', note: 'generation failed', logPath };
+  const fail = (note) => ({ result: 'FAIL', note, logPath });
+
+  if (GITLEAKS) {
+    const scan = await runLogged(GITLEAKS, ['dir', projectDir, '--no-banner', '--redact'], { cwd: projectDir }, logPath);
+    if (scan.code !== 0) {
+      return fail(scan.error ? `gitleaks did not run: ${scan.error}` : `gitleaks found secrets in the generated project (exit code ${scan.code})`);
+    }
+  }
+
+  // uv sync takes the Python of .python-version (R-P16): it must be the build option's.
+  const pythonVersionFile = join(projectDir, '.python-version');
+  const pinned = existsSync(pythonVersionFile) ? readFileSync(pythonVersionFile, 'utf8').trim() : undefined;
+  if (pinned !== needed) return fail(`.python-version is ${pinned === undefined ? 'missing' : `"${pinned}"`}, expected "${needed}"`);
+
+  // An empty browsers directory: the run proves PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
+  const browsersDir = join(OUT_DIR, `${name}.browsers`);
+  rmSync(browsersDir, { recursive: true, force: true });
+  mkdirSync(browsersDir, { recursive: true });
+  try {
+    return await runPythonProject({ name, expect, selection, needed, uvSetup, projectDir, logPath, browsersDir, fail });
+  } finally {
+    rmSync(browsersDir, { recursive: true, force: true });
+  }
+}
+
+/** The uv part of `runPythonCombo`, in the generated project `projectDir`. */
+async function runPythonProject({ name, expect, selection, needed, uvSetup, projectDir, logPath, browsersDir, fail }) {
+  const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
+  const env = { ...uvSetup.env, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  const uv = async (args, run) => {
+    const outcome = await runLogged(uvSetup.uv, args, { cwd: projectDir, env }, logPath);
+    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `uv exit code ${outcome.code} (${run})`);
+  };
+
+  const syncFailed = await uv(['sync'], 'uv sync');
+  if (syncFailed) return syncFailed;
+  const counts = [`Python ${needed}`, uvSetup.version];
+  const checks = pythonCheckCommands(selection.choices);
+  const modules = ['pytest', ...new Set(checks.map(([module]) => module))];
+  const venvDir = join(projectDir, '.venv');
+  const probe = spawnSync(uvSetup.uv, uvVenvProbe(modules), { cwd: projectDir, env, encoding: 'utf8' });
+  appendLog(logPath, `> uv ${uvVenvProbe(modules).join(' ')}\n${probe.stdout ?? ''}${probe.stderr ?? ''}`);
+  if (probe.error || probe.status !== 0) {
+    return fail(`the virtual environment probe failed (${probe.error?.message ?? `uv exit code ${probe.status}`})`);
+  }
+  const probeProblem = venvProbeProblem(probe.stdout, venvDir, samePath);
+  if (probeProblem) return fail(probeProblem);
+  for (const [module, ...args] of checks) {
+    const failed = await uv(uvRunModule(module, args), `${module} ${args.join(' ')}`.trim());
+    if (failed) return failed;
+  }
+  counts.push(`checks: ${checks.length > 0 ? checks.map((c) => c.join(' ')).join(', ') : 'none'}`);
+
+  // The JUnit report goes next to the log, outside the project; the command line's --junitxml wins over the one in
+  // the project's addopts (R-P12), whose other reporters (pytest-html, Allure) still run.
+  const countedRun = async (markers, run) => {
+    const reportPath = join(OUT_DIR, `${name}.${run}.xml`);
+    rmSync(reportPath, { force: true });
+    const failed = await uv(uvRunModule('pytest', [...markers, `--junitxml=${reportPath}`]), `${run} run`);
+    if (failed) return { failed };
+    if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JUnit XML report (${reportPath})`) };
+    try {
+      return { executed: junitExecutedTests(junitCounts(readFileSync(reportPath, 'utf8'))) };
+    } catch (error) {
+      return { failed: fail(`the ${run} run's JUnit XML report: ${error instanceof Error ? error.message : error}`) };
+    }
+  };
+  const smokeStarted = performance.now();
+  const smoke = await countedRun(['-m', 'smoke'], 'smoke');
+  const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
+  if (smoke.failed) return smoke.failed;
+  // The full run alone must write the reports its options promise (R-P12).
+  const reportOutputs = pythonReportOutputs(selection.choices);
+  for (const output of reportOutputs) rmSync(join(projectDir, output.path), { recursive: true, force: true });
+  const full = await countedRun([], 'full');
+  if (full.failed) return full.failed;
+  for (const output of reportOutputs) {
+    const path = join(projectDir, output.path);
+    const stat = existsSync(path) ? statSync(path) : undefined;
+    const found = stat?.isFile()
+      ? { type: 'file' }
+      : stat?.isDirectory()
+        ? { type: 'directory', entries: readdirSync(path).length }
+        : stat
+          ? { type: 'other' }
+          : undefined;
+    const problem = reportOutputProblem(output, found, full.executed);
+    if (problem) return fail(problem);
+  }
+  counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
+  if (reportOutputs.length > 0) counts.push(`reports: ${reportOutputs.map((o) => o.path).join(', ')}`);
+  const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
+  if (countProblem) return fail(countProblem);
+  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+}
+
 function allCombos() {
   return readdirSync(COMBOS_DIR)
     .filter((f) => f.endsWith('.json'))
@@ -839,7 +1053,9 @@ async function main() {
     const started = performance.now();
     let outcome;
     try {
-      outcome = comboLanguage(name) === 'typescript' ? await runNodeCombo(name) : await runCombo(name);
+      const language = comboLanguage(name);
+      outcome =
+        language === 'typescript' ? await runNodeCombo(name) : language === 'python' ? await runPythonCombo(name) : await runCombo(name);
     } catch (error) {
       outcome = { result: 'FAIL', note: error instanceof Error ? error.message : String(error) };
     }
