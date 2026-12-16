@@ -1,0 +1,20 @@
+{{#if project.includeExamples}}
+"""Property-based tests of the users API: Schemathesis generates requests from users.yaml and checks the responses.
+
+Only valid requests: the demo API echoes any JSON object it gets, so `users_schema(negative=True)`, which expects
+invalid requests to be rejected, finds that it accepts them (and that it answers 404, not 405, to undocumented methods).
+"""
+
+from typing import Any
+
+from schemathesis import Case
+
+from {{py.packages.api}}.api.openapi.schemathesis_schema import users_schema
+
+schema = users_schema()
+
+
+@schema.parametrize()
+def test_the_users_api_conforms_to_users_yaml(case: Case[Any], api_base_url: str) -> None:
+    case.call_and_validate(base_url=api_base_url)
+{{/if}}
