@@ -22,7 +22,7 @@ import { pythonCatalog as py } from '../fixtures/python-catalog.ts';
 
 const java = bundledCatalogFor('java')!;
 const ts = bundledCatalogFor('typescript')!;
-/** Plan 9a: the three languages, Python as an in-memory catalog (catalog/python lands with stream B). */
+/** Plan 9a: the three languages, Python as a small in-memory catalog. */
 const three: readonly Catalog[] = [java, ts, py];
 
 function fakeStorage(initial: Record<string, string> = {}): Storage {
@@ -63,9 +63,8 @@ function changedJavaState(): AppState {
 }
 
 describe('bundled languages', () => {
-  it('offers Java first, then TypeScript, then Python (plan 9a, once catalog/python is bundled)', () => {
-    const languages = bundledCatalogs.map((c) => c.language);
-    expect(languages).toEqual(languages.includes('python') ? ['java', 'typescript', 'python'] : ['java', 'typescript']);
+  it('offers Java first, then TypeScript, then Python (plan 9a)', () => {
+    expect(bundledCatalogs.map((c) => c.language)).toEqual(['java', 'typescript', 'python']);
     expect(ts.structures).toEqual(['single', 'multi']);
     expect(supportedStructures(java)).toEqual(['single', 'multi']);
     expect(supportedStructures(ts)).toEqual(['single', 'multi']);

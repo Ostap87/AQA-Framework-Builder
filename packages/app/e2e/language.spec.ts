@@ -3,17 +3,16 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
   buildButton,
-  catalogExists,
   cliZip,
   download,
   downloadBytes,
   exportSelection,
   nextButton,
   openApp,
+  PY_STEP_TITLES,
   STEP_TITLES,
   stepHeading,
   stepNav,
-  stepTitles,
   TS_STEP_TITLES,
   zipTexts,
 } from './helpers.ts';
@@ -168,10 +167,6 @@ test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the Z
 });
 
 test('Python (plan 9a): pick the language, step through, and the ZIP has pyproject.toml with requires-python, as the CLI builds it', async ({ page }) => {
-  // Temporary guard (plan 9a): catalog/python lands with stream B; integration removes it. The step titles are read
-  // here, not at module load, so the other specs load without the catalog.
-  test.skip(!catalogExists('python'), 'catalog/python lands at integration');
-  const PY_STEP_TITLES = stepTitles('python');
   expect(PY_STEP_TITLES).toContain('CI/CD');
   await openApp(page);
   // The defaults are unchanged, so the switch needs no confirmation.

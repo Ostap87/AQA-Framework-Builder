@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { Selection } from '@fb/engine';
 import { App } from '../../src/App.tsx';
-import { bundledCatalogFor, bundledCatalogs } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalogFor } from '../../src/data/catalog-bundle.ts';
 import { LANGUAGES_KEY, STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { exportJson } from '../../src/model/transfer.ts';
@@ -36,13 +36,11 @@ describe('language picker (plan 7a)', () => {
     expect(screen.queryByRole('group', { name: 'Programming language' })).toBeNull();
   });
 
-  it('offers Java (checked) and TypeScript in the header; switching from the defaults needs no confirmation', async () => {
+  it('offers Java (checked), TypeScript and Python in the header; switching from the defaults needs no confirmation', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
     const radios = within(picker()).getAllByRole('radio');
-    // Plan 9a: Python joins once catalog/python is bundled (the in-memory test below covers it before that).
-    const bundledPython = bundledCatalogs.some((c) => c.language === 'python');
-    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', ...(bundledPython ? ['Python'] : [])]);
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', 'Python']);
     expect(within(picker()).getByRole('radio', { name: 'Java' })).toHaveProperty('checked', true);
 
     await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));

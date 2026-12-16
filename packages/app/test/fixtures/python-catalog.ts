@@ -1,7 +1,7 @@
 import type { Catalog, Option, Step } from '@fb/engine';
 
-// Plan 9a: catalog/python lands with stream B, so the app tests of the third language use this in-memory catalog,
-// shaped like R-P1 (catalog.json) and the option-id table of the plan (a few options of three steps).
+// Plan 9a: a small in-memory Python catalog for the app tests of the third language, shaped like R-P1 (catalog.json)
+// and the option-id table of the plan (a few options of three steps).
 
 const step = (id: string, order: number, en: string, select: Step['select'], required: boolean): Step => ({
   id,

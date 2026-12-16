@@ -8,7 +8,7 @@ import { loadCatalogFromDir } from '../src/fs-catalog.ts';
 import { languageDirs, run } from '../src/main.ts';
 
 // Plan 7a, Task 1: the CLI picks catalog/<language> and templates/<language>; `fb validate` checks every catalog.
-// Plan 9a: the same for Python, the third language (an in-memory-style fixture: catalog/python lands with stream B).
+// Plan 9a: the same for Python, the third language.
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const project: ProjectInfo = {

@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,14 +12,9 @@ import type { Language } from '@fb/engine';
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
 
-/** Whether the repository has `catalog/<language>` (plan 9a: catalog/python lands at integration). */
-export const catalogExists = (language: Language): boolean =>
-  existsSync(join(REPO_ROOT, 'catalog', language, 'catalog.json'));
-
 /**
  * Catalog step titles (`en`) of a language in wizard order, read from catalog/<language>/steps/*.yaml (sorted by
- * `order`), so that adding or renumbering a step needs no change here. The Project step comes after them. Read it inside
- * a test for a language whose catalog may be absent (plan 9a: Python), so the other specs still load.
+ * `order`), so that adding or renumbering a step needs no change here. The Project step comes after them.
  */
 export function stepTitles(language: Language): readonly string[] {
   const dir = join(REPO_ROOT, 'catalog', language, 'steps');
@@ -34,6 +29,8 @@ export function stepTitles(language: Language): readonly string[] {
 export const STEP_TITLES: readonly string[] = stepTitles('java');
 /** The TypeScript steps (plan 7a). */
 export const TS_STEP_TITLES: readonly string[] = stepTitles('typescript');
+/** The Python steps (plan 9a). */
+export const PY_STEP_TITLES: readonly string[] = stepTitles('python');
 
 /** The heading of the current step (focusable, tabindex -1); the first step also has the starters heading. */
 export const stepHeading = (page: Page): Locator => page.locator('main h2[tabindex="-1"]');

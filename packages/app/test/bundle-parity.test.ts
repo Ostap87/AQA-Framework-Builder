@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Language } from '@fb/engine';
@@ -12,10 +12,7 @@ const LANGUAGES = readdirSync(join(ROOT, 'catalog'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name as Language)
   .sort();
-// Plan 9a: catalog/python comes with stream B; until the streams are merged the repo has Java and TypeScript only.
-const EXPECTED_LANGUAGES: Language[] = existsSync(join(ROOT, 'catalog', 'python'))
-  ? ['java', 'typescript', 'python']
-  : ['java', 'typescript'];
+const EXPECTED_LANGUAGES: Language[] = ['java', 'typescript', 'python'];
 
 describe('bundled catalog', () => {
   it('deep-equals the catalog loaded from disk', async () => {
