@@ -11,7 +11,7 @@
  */
 import type { ResolvedProject } from '@fb/engine';
 import { pyLayoutOf } from './layout.ts';
-import { pythonDependencies, pythonVersionOf, tomlString, uvVersionOf } from './pyproject.ts';
+import { pythonDependencies, pythonUpperBoundOf, pythonVersionOf, tomlString, uvVersionOf } from './pyproject.ts';
 
 export type PythonPackageManagerName = 'uv' | 'poetry' | 'pip';
 
@@ -154,7 +154,9 @@ export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackage
   if (found === undefined) return uv(uvVersionOf(resolved), python, playwright, modules);
   const match = SPEC.exec(found.spec);
   if (match === null) throw new Error(`Option "${found.option}" names "${found.spec}", not a Python package manager (poetry@x.y[.z], pip@x.y[.z]).`);
-  return match[1] === 'poetry' ? poetry(match[2]!, python, playwright, modules) : pip(match[2]!, python, playwright, modules);
+  return match[1] === 'poetry'
+    ? poetry(match[2]!, python, playwright, modules, pythonUpperBoundOf(resolved))
+    : pip(match[2]!, python, playwright, modules);
 }
 
 /** `distribution` as a key of a TOML table (`[tool.uv.sources]`, `[tool.poetry.dependencies]`). */
@@ -391,16 +393,32 @@ const depsCommand = (python: string, playwright: string): string =>
   `python${python} -m venv ~/playwright && ~/playwright/bin/pip install playwright==${playwright} && sudo ~/playwright/bin/playwright`;
 const officialImage = (python: string): string => `python:${python}-trixie`;
 
-function poetry(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
+function poetry(
+  version: string,
+  python: string,
+  playwright: string,
+  modules: PythonPmModule[],
+  upper: { below: string; distributions: string[] } | undefined,
+): PythonPackageManager {
   const install = `pipx install poetry==${version}`;
   // Poetry 2.5 enriches the PEP 621 dependencies of the root (every module) with their source: a folder, installed in
   // place (`develop = true`). A module's own dependencies on other modules resolve to these root entries.
+  // Poetry locks for every Python of `requires-python`; a package that supports only Python below a version fails that
+  // lock unless `python` of [tool.poetry.dependencies] narrows the range (uv and pip read `requires-python` only).
+  const lockRange =
+    upper === undefined
+      ? []
+      : [
+          `# ${upper.distributions.join(', ')} ${upper.distributions.length === 1 ? 'supports' : 'support'} Python below ${upper.below} only: Poetry locks for that range.`,
+          `python = ${tomlString(`>=${python},<${upper.below}`)}`,
+        ];
   const toolSection =
     modules.length === 0
       ? [
           '# A test project, not a library: Poetry installs the dependencies only; the code in src/ is imported through `pythonpath`.',
           '[tool.poetry]',
           'package-mode = false',
+          ...(lockRange.length === 0 ? [] : ['', '[tool.poetry.dependencies]', ...lockRange]),
         ]
       : [
           '# The root is not a package (`package-mode = false`): Poetry installs the dependencies and every module from its',
@@ -409,6 +427,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
           'package-mode = false',
           '',
           '[tool.poetry.dependencies]',
+          ...lockRange,
           ...modules.map((m) => `${tomlKey(m.distribution)} = { path = ${tomlString(m.dir)}, develop = true }`),
         ];
   return {

@@ -280,24 +280,54 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
 
 /**
  * The import names and requirements of the PyPI distributions the Python catalog pins, by normalized name (PEP 503),
- * read from the `RECORD` files and `uv tree` of a project with every option. A distribution not listed here imports
- * as its normalized name with `-` → `_` and requires nothing known.
+ * read from the `RECORD` files and `uv tree` of a project with every option, and the upper bound of its `Requires-Python`
+ * (`pythonBelow`) when it has one. A distribution not listed here imports as its normalized name with `-` → `_`,
+ * requires nothing known and supports every later Python.
  */
-const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requires?: readonly string[] }>> = {
+const DISTRIBUTIONS: Readonly<
+  Record<string, { imports?: readonly string[]; requires?: readonly string[]; pythonBelow?: string }>
+> = {
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
+  anyio: { requires: ['idna'] },
   attrs: { imports: ['attr', 'attrs'] },
+  cffi: { imports: ['_cffi_backend', 'cffi'], requires: ['pycparser'] },
+  deepdiff: { requires: ['orderly-set'] },
+  docker: { requires: ['pywin32', 'requests', 'urllib3'] },
   faker: { requires: ['tzdata'] },
+  'fhir-core': { requires: ['pydantic'] },
+  'fhir-resources': { imports: ['fhir'], requires: ['fhir-core'] },
+  gql: { requires: ['anyio', 'graphql-core', 'tenacity', 'yarl'] },
+  'graphql-core': { imports: ['graphql'] },
+  grpcio: { imports: ['grpc'], requires: ['typing-extensions'] },
+  'grpcio-tools': { imports: ['grpc_tools'], requires: ['grpcio', 'protobuf'] },
+  httpcore: { requires: ['certifi', 'h11'] },
+  httpcore2: { requires: ['h11', 'truststore'] },
+  httpx: { requires: ['anyio', 'certifi', 'httpcore', 'idna'] },
+  httpx2: { requires: ['anyio', 'httpcore2', 'idna', 'truststore'] },
+  hypothesis: {
+    imports: ['_hypothesis_ftz_detector', '_hypothesis_globals', '_hypothesis_pytestplugin', 'hypothesis'],
+    requires: ['sortedcontainers'],
+  },
+  'hypothesis-graphql': { requires: ['graphql-core', 'hypothesis'] },
   jinja2: { requires: ['markupsafe'] },
   jsonschema: { requires: ['attrs', 'jsonschema-specifications', 'referencing', 'rpds-py'] },
   'jsonschema-specifications': { requires: ['referencing'] },
   librt: { requires: ['mypy-extensions'] },
   loguru: { requires: ['colorama', 'win32-setctime'] },
+  'markdown-it-py': { imports: ['markdown_it'], requires: ['mdurl'] },
   mypy: {
     imports: ['mypy', 'mypyc'],
     requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'typing-extensions'],
   },
+  'openapi-python-client': {
+    pythonBelow: '4.0',
+    requires: ['attrs', 'colorama', 'httpx2', 'jinja2', 'pydantic', 'ruamel-yaml', 'ruff', 'shellingham', 'typer'],
+  },
+  'pact-python': { imports: ['pact'], requires: ['pact-python-ffi'] },
+  'pact-python-ffi': { imports: ['pact_ffi'], requires: ['cffi'] },
   playwright: { requires: ['greenlet'] },
+  protobuf: { imports: ['google'] },
   pydantic: { requires: ['annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection'] },
   'pydantic-core': { requires: ['typing-extensions'] },
   pytest: { imports: ['_pytest', 'py', 'pytest'], requires: ['colorama', 'iniconfig', 'packaging', 'pluggy', 'pygments'] },
@@ -309,11 +339,33 @@ const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requ
   'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
+  pywin32: {
+    imports: ['adodbapi', 'isapi', 'pythoncom', 'pythonwin', 'pywin32_system32', 'win32', 'win32com', 'win32comext'],
+  },
+  pyyaml: { imports: ['_yaml', 'yaml'] },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },
   requests: { requires: ['certifi', 'charset-normalizer', 'idna', 'urllib3'] },
+  'requests-file': { requires: ['requests'] },
+  'requests-toolbelt': { requires: ['requests'] },
+  rich: { requires: ['markdown-it-py', 'pygments'] },
   'rpds-py': { imports: ['rpds'] },
+  'ruamel-yaml': { imports: ['ruamel'] },
+  schemathesis: {
+    requires: [
+      'anyio', 'click', 'harfile', 'hypothesis', 'hypothesis-graphql', 'jsonschema-rs', 'pyrate-limiter', 'pytest',
+      'pyyaml', 'requests', 'rich', 'typing-extensions', 'werkzeug',
+    ],
+  },
+  testcontainers: { requires: ['docker', 'python-dotenv', 'typing-extensions', 'urllib3', 'wrapt'] },
+  typer: { requires: ['annotated-doc', 'colorama', 'rich', 'shellingham'] },
+  'types-grpcio': { imports: [] },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
+  'types-m3u8': { imports: [] },
+  'types-protobuf': { imports: [] },
   'typing-inspection': { requires: ['typing-extensions'] },
+  werkzeug: { requires: ['markupsafe'] },
+  yarl: { requires: ['idna', 'multidict', 'propcache'] },
+  zeep: { requires: ['attrs', 'isodate', 'lxml', 'platformdirs', 'requests', 'requests-file', 'requests-toolbelt'] },
 };
 
 const RESERVED = new Set([...PYTHON_KEYWORDS, ...PROJECT_TOP_LEVEL_NAMES, ...PYTHON_STDLIB_MODULES]);
@@ -353,6 +405,28 @@ export function pythonDistributionsOf(resolved: ResolvedProject): string[] {
     for (const pkg of variant.packages ?? []) visit(normalizeDistribution(pkg.name));
   }
   return [...found].sort();
+}
+
+/**
+ * The lowest upper bound of `Requires-Python` among the distributions of the resolved options (`4.0` for
+ * `openapi-python-client`), with the distributions that set it; `undefined` when none has one.
+ */
+export function pythonUpperBoundOf(resolved: ResolvedProject): { below: string; distributions: string[] } | undefined {
+  let found: { below: string; distributions: string[] } | undefined;
+  const parts = (version: string): number[] => version.split('.').map(Number);
+  const compare = (a: string, b: string): number => {
+    const [x, y] = [parts(a), parts(b)];
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
+    return 0;
+  };
+  for (const distribution of pythonDistributionsOf(resolved)) {
+    const below = DISTRIBUTIONS[distribution]?.pythonBelow;
+    if (below === undefined) continue;
+    const order = found === undefined ? -1 : compare(below, found.below);
+    if (order < 0) found = { below, distributions: [distribution] };
+    else if (order === 0) found!.distributions.push(distribution);
+  }
+  return found;
 }
 
 /** The top-level import names of a PyPI distribution (normalized name). */

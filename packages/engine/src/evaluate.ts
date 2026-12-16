@@ -225,7 +225,11 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'referencing', 'rpds-py', 'mypy-extensions', 'colorama', 'win32-setctime', 'ast-serialize', 'librt', 'pathspec',
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
-  'charset-normalizer', 'idna', 'urllib3', 'execnet',
+  'charset-normalizer', 'idna', 'urllib3', 'execnet', 'annotated-doc', 'anyio', 'cffi', 'click', 'docker', 'h11',
+  'harfile', 'httpcore', 'httpcore2', 'hypothesis', 'hypothesis-graphql', 'isodate', 'jsonschema-rs', 'lxml',
+  'markdown-it-py', 'mdurl', 'multidict', 'orderly-set', 'pact-python-ffi', 'platformdirs', 'propcache', 'pycparser',
+  'pyrate-limiter', 'pywin32', 'pyyaml', 'requests-file', 'requests-toolbelt', 'rich', 'ruamel-yaml', 'shellingham',
+  'sortedcontainers', 'tenacity', 'truststore', 'typer', 'werkzeug', 'wrapt', 'yarl',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */
