@@ -277,7 +277,17 @@ describe('generatePython (plan 9a)', () => {
       }
       expect(text(tree, 'README.md')).toContain("# Shop node { sh 'x' } //\n\nOne two three \n");
     }
-    const tree = gen(withChoices({ ci: ['jenkins'] }, { name }));
+    // The engine rejects these names (validateProject), so the generator's own defence is checked past resolve().
+    const jenkins = resolvePy(withChoices({ ci: ['jenkins'] }));
+    const tree = generatePython(
+      {
+        ...jenkins,
+        project: { ...jenkins.project, name },
+        selection: { ...jenkins.selection, project: { ...jenkins.selection.project, name } },
+      },
+      TEMPLATES,
+      META,
+    );
     expect(text(tree, 'Jenkinsfile').split('\n')[0]).toBe("// Jenkins declarative pipeline for Shop node { sh 'x' } // (Linux agents).");
     expect(JSON.parse(text(tree, 'framework-builder.json')).selection.project.name).toBe(name);
   });
