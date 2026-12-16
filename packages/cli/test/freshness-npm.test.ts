@@ -233,12 +233,21 @@ describe('fb freshness --catalog with npm packages (plan 7i2)', () => {
       if (t.registry === 'npm') catalogPackages.set(t.coordinates[0]!, (catalogPackages.get(t.coordinates[0]!) ?? new Set()).add(t.version));
     }
     const packages = Object.fromEntries([...catalogPackages].map(([name, versions]) => [name, { versions: Object.fromEntries([...versions].map((v) => [v, OLD])) }]));
-    packages['knex'] = { versions: { '3.3.0': OLD, '3.3.1': OLD } };
+    // The test copies the real catalog, so it reads what it depends on from the copy instead of fixing it here: the
+    // current Knex version, and a --today that is not before the newest changelog entry or Knex's verifiedAt (a later
+    // catalog would otherwise make the new changelog entry dated before an older one).
+    const current = [...catalogPackages.get('knex')!][0]!;
+    const [major, minor, patch] = current.split('.').map(Number);
+    const next = `${major}.${minor}.${patch! + 1}`;
+    const changelogDates = [...readFileSync(join(dir, 'changelog.yaml'), 'utf8').matchAll(/^\s+date: (\d{4}-\d{2}-\d{2})/gm)].map((m) => m[1]!);
+    const knexVerifiedAt = /^verifiedAt: "(\d{4}-\d{2}-\d{2})"/m.exec(knex)![1]!;
+    const today = [TODAY, knexVerifiedAt, ...changelogDates].sort().at(-1)!;
+    packages['knex'] = { versions: { [current]: OLD, [next]: OLD } };
     const maven = fakeClient({});
     const out: string[] = [];
     const json = join(tmp, 'fresh.json');
     mkdirSync(join(tmp, 'templates'), { recursive: true });
-    const code = await freshnessCommand(['--apply', '--catalog', dir, '--today', TODAY, '--json', json, '--markdown', join(tmp, 'fresh.md')], {
+    const code = await freshnessCommand(['--apply', '--catalog', dir, '--today', today, '--json', json, '--markdown', join(tmp, 'fresh.md')], {
       defaultCatalogDir: dir,
       client: maven,
       npm: fakeNpm(packages),
@@ -246,16 +255,16 @@ describe('fb freshness --catalog with npm packages (plan 7i2)', () => {
     });
     expect(code).toBe(0);
     expect(maven.calls).toEqual([]);
-    expect(out.join('')).toMatch(/^freshness 2026-12-14: 1 bump\(s\) applied, 0 pin\(s\), 0 held, 0 held back, 0 held for engines, 0 error\(s\)/);
+    expect(out.join('')).toMatch(new RegExp(`^freshness ${today}: 1 bump\\(s\\) applied, 0 pin\\(s\\), 0 held, 0 held back, 0 held for engines, 0 error\\(s\\)`));
     const report = JSON.parse(readFileSync(json, 'utf8')) as FullReport;
     expect(report.generatorPins).toEqual([]);
     expect(report.changedFiles).toEqual(['catalog.json', 'options/db/knex.yaml', 'changelog.yaml', 'CHANGELOG.md']);
     const after = readFileSync(join(dir, 'options', 'db', 'knex.yaml'), 'utf8');
-    expect(after).toBe(knex.replace(/version: 3\.3\.0/g, 'version: 3.3.1').replace('verifiedAt: "2026-12-14"', `verifiedAt: "${TODAY}"`));
-    expect(report.reviewNotes.some((n) => n.optionId === 'knex' && n.message.startsWith('still mentions 3.3.0'))).toBe(true);
+    expect(after).toBe(knex.replaceAll(`version: ${current}`, `version: ${next}`).replace(/^verifiedAt: "[^"]*"/m, `verifiedAt: "${today}"`));
+    expect(report.reviewNotes.some((n) => n.optionId === 'knex' && n.message.startsWith(`still mentions ${current}`))).toBe(true);
     const version = JSON.parse(readFileSync(join(dir, 'catalog.json'), 'utf8')).catalogVersion as string;
     expect(version).toBe(report.nextCatalogVersion);
-    expect(readFileSync(join(dir, 'changelog.yaml'), 'utf8')).toContain('`knex` 3.3.0 → 3.3.1 (options: knex).');
+    expect(readFileSync(join(dir, 'changelog.yaml'), 'utf8')).toContain(`\`knex\` ${current} → ${next} (options: knex).`);
   });
 });
 
