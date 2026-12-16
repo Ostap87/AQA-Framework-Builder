@@ -357,9 +357,11 @@ export function uvPoetry(version, args) {
  * does: each `{ command, args, run }`. `uv` is the harness's uv, `python` the uv-managed interpreter of the combo's
  * version (`uv python find`), `venv` the `.venv` interpreter (`venvPython`). uv: `uv sync`. Poetry (run by uv, never
  * installed): `poetry env use <python>` (so no Python from PATH), then `poetry install` (it writes poetry.lock). pip:
- * `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`.
+ * `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`, in a multi project with every module as an
+ * editable requirement (`-e <dir>` for each of `modules`, the folders of the modules; plan 9b, stream G). uv and Poetry
+ * find the modules in pyproject.toml (the workspace, the path dependencies).
  */
-export function pythonInstallCommands(tool, { uv, python, venv, version }) {
+export function pythonInstallCommands(tool, { uv, python, venv, version, modules = [] }) {
   if (tool === 'poetry') {
     return [
       { command: uv, args: uvPoetry(version, ['env', 'use', python]), run: 'poetry env use' },
@@ -367,13 +369,66 @@ export function pythonInstallCommands(tool, { uv, python, venv, version }) {
     ];
   }
   if (tool === 'pip') {
+    const editable = modules.flatMap((dir) => ['-e', dir]);
     return [
       { command: python, args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
       { command: venv, args: ['-m', 'pip', 'install', `pip==${version}`], run: `pip install pip==${version}` },
-      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev', ...editable], run: ['pip install --group dev', ...editable].join(' ') },
     ];
   }
   return [{ command: uv, args: ['sync'], run: 'uv sync' }];
+}
+
+/**
+ * The modules of a multi project from the `pyproject.toml` of each (`pyprojects`: `{ dir, text }`, `dir` the folder
+ * relative to the project, with `/`): `{ modules: [{ dir, package }] }` sorted by folder, `package` the import package
+ * the module's wheel holds (`[tool.hatch.build.targets.wheel] packages`, its last path segment), or `{ problem }`.
+ */
+export function pythonModulesOf(pyprojects) {
+  const modules = [];
+  for (const { dir, text } of pyprojects) {
+    const table = /^\[tool\.hatch\.build\.targets\.wheel\]\s*$([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(String(text))?.[1] ?? '';
+    const path = /^packages\s*=\s*\[\s*"([^"]+)"/m.exec(table)?.[1];
+    if (path === undefined) return { problem: `${dir}/pyproject.toml names no package of the module ([tool.hatch.build.targets.wheel] packages)` };
+    modules.push({ dir, package: path.slice(path.lastIndexOf('/') + 1) });
+  }
+  return { modules: modules.sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0)) };
+}
+
+// Prints {package: the file it imports from, or null} as JSON.
+const PACKAGES_PROBE =
+  'import importlib.util, json, sys; ' +
+  'print(json.dumps({p: getattr(importlib.util.find_spec(p), "origin", None) for p in sys.argv[1:]}))';
+
+/** The probe `modulesInPlaceProblem` reads, run as `pythonVenvProbe` runs its own: where each of `packages` imports from. */
+export function pythonPackagesProbe(tool, { uv, venv }, packages) {
+  const args = ['-P', '-c', PACKAGES_PROBE, ...packages];
+  return tool === 'uv' ? { command: uv, args: ['run', '--no-sync', 'python', ...args] } : { command: venv, args };
+}
+
+const slashes = (path) => String(path).replace(/\\/g, '/').replace(/\/+$/, '');
+
+/**
+ * Why the output of `pythonPackagesProbe` shows a module that is not installed in place (editable) from its folder in
+ * `projectDir` (a copy in the venv, or not installed at all), or undefined. `inside(path, folder)` says whether a file is
+ * in a folder (case-insensitive on Windows); by default it compares the paths with `/`.
+ */
+export function modulesInPlaceProblem(stdout, projectDir, modules, inside = (path, folder) => slashes(path).startsWith(`${slashes(folder)}/`)) {
+  let probe;
+  try {
+    probe = JSON.parse(String(stdout).trim().split(/\r?\n/).at(-1) ?? '');
+  } catch {
+    probe = undefined;
+  }
+  if (probe === null || typeof probe !== 'object' || Array.isArray(probe)) {
+    return `the module probe printed no result (${String(stdout).trim() || 'nothing'})`;
+  }
+  const wrong = modules.flatMap(({ dir, package: pkg }) => {
+    const origin = probe[pkg];
+    if (typeof origin !== 'string') return [`${pkg} (${dir}) is not installed`];
+    return inside(origin, `${slashes(projectDir)}/${dir}`) ? [] : [`${pkg} (${dir}) imports from ${origin}`];
+  });
+  return wrong.length > 0 ? `not installed in place: ${wrong.join('; ')}` : undefined;
 }
 
 /**
