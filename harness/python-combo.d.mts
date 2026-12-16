@@ -80,6 +80,11 @@ export function pythonVenvProbe(tool: PythonTool, tools: PythonTools, modules: s
 export function pythonModulesOf(
   pyprojects: { dir: string; text: string }[],
 ): { modules: PythonModule[]; problem?: undefined } | { problem: string; modules?: undefined };
+/** The `-e <dir>` folders of README.md's `pip install --group dev` line, all of `moduleDirs` and no other. */
+export function pipEditablesOf(
+  readme: string,
+  moduleDirs: string[],
+): { dirs: string[]; problem?: undefined } | { problem: string; dirs?: undefined };
 /** The probe that prints, as JSON, where each of `packages` imports from. */
 export function pythonPackagesProbe(tool: PythonTool, tools: PythonTools, packages: string[]): PythonCommand;
 /** Why the probe's output shows a module not installed in place from its folder in `projectDir`; undefined when all are. */

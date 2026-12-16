@@ -118,7 +118,7 @@
 //   With an option of the buildtool step (plan 9b) the package manager is the `packageManager` of its catalog variant
 //   (`poetry@x.y[.z]`, `pip@x.y[.z]`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
 //   package-mode = false; uv, pip: no [tool.poetry]). Poetry is never installed: uv runs the pinned one
-//   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry install` (poetry.toml keeps
+//   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry sync` (poetry.toml keeps
 //   the environment in .venv). pip: `<uv-managed Python> -m venv .venv`, `.venv` python `-m pip install pip==x.y.z`,
 //   then `-m pip install --group dev`. The `poetry --version` or `pip --version` must show the catalog's pin (PEP 440:
 //   27.0 is 27.0.0); the probe, the checks and both pytest runs then use the `.venv` interpreter directly
@@ -126,7 +126,8 @@
 //   A multi project (plan 9b, stream G): its modules are the folders below the root with a pyproject.toml (outside
 //   hidden folders), each with the import package of its `[tool.hatch.build.targets.wheel] packages`. uv and Poetry
 //   install them from the root pyproject.toml (the workspace, the path dependencies); pip gets `-e <folder>` for each
-//   in the same `pip install --group dev`. After the venv probe every module's package must import from its own
+//   in the same `pip install --group dev`, in the order of README.md's Quick start, which must name every module (a
+//   module left out fails the combo). After the venv probe every module's package must import from its own
 //   folder (installed in place, editable), not from a copy in .venv.
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
@@ -148,7 +149,7 @@ import {
 import {
   catalogPackageManager, catalogUvVersion, junitCounts, junitExecutedTests, packageManagerEnvironment,
   packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonExpectProblems,
-  modulesInPlaceProblem, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
+  modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
@@ -997,25 +998,28 @@ async function runPythonCombo(name) {
   if (pyprojectProblem) return fail(pyprojectProblem);
   const projectModules = pythonModulesOf(modulePyprojects(projectDir));
   if (projectModules.problem) return fail(projectModules.problem);
+  // pip installs the modules the README names, in its order: a module the README leaves out fails the combo (RG5).
+  const editables = pm.tool === 'pip' ? pipEditablesOf(readFileSync(join(projectDir, 'README.md'), 'utf8'), projectModules.modules.map((m) => m.dir)) : { dirs: [] };
+  if (editables.problem) return fail(editables.problem);
 
   // An empty browsers directory: the run proves PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
   const browsersDir = join(OUT_DIR, `${name}.browsers`);
   rmSync(browsersDir, { recursive: true, force: true });
   mkdirSync(browsersDir, { recursive: true });
   try {
-    return await runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules: projectModules.modules });
+    return await runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules: projectModules.modules, editables: editables.dirs });
   } finally {
     rmSync(browsersDir, { recursive: true, force: true });
   }
 }
 
 /** The package manager part of `runPythonCombo` (uv, Poetry or pip), in the generated project `projectDir`. */
-async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules }) {
+async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules, editables }) {
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
   const env = { ...packageManagerEnvironment(pm.tool, process.env), ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
   const tools = {
     uv: uvSetup.uv, python: uvSetup.python, venv: venvPython(projectDir, process.platform), version: pm.version,
-    modules: projectModules.map((m) => m.dir),
+    modules: editables,
   };
   const exec = async ({ command, args }, run) => {
     const outcome = await runLogged(command, args, { cwd: projectDir, env }, logPath);

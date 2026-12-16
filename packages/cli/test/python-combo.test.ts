@@ -11,6 +11,7 @@ import {
   packageManagerEnvironment,
   packageManagerVersionCommand,
   packageManagerVersionProblem,
+  pipEditablesOf,
   pyprojectPackageManagerProblem,
   pythonCheckCommands,
   pythonExpectProblems,
@@ -272,7 +273,7 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonInstallCommands('uv', { ...tools, version: undefined })).toEqual([{ command: 'C:/uv/uv.exe', args: ['sync'], run: 'uv sync' }]);
     expect(pythonInstallCommands('poetry', tools)).toEqual([
       { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'env', 'use', 'C:/uv/python/python.exe'], run: 'poetry env use' },
-      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'install'], run: 'poetry install' },
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'sync'], run: 'poetry sync' },
     ]);
     expect(pythonInstallCommands('pip', { ...tools, version: '26.3.1' })).toEqual([
       { command: 'C:/uv/python/python.exe', args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
@@ -295,6 +296,20 @@ describe('harness/python-combo.mjs', () => {
     });
     expect(pythonInstallCommands('uv', tools)).toEqual(pythonInstallCommands('uv', { ...tools, modules: [] }));
     expect(pythonInstallCommands('poetry', { ...tools, version: '2.5.3' })).toEqual(pythonInstallCommands('poetry', { ...tools, version: '2.5.3', modules: undefined }));
+  });
+  it('multi (RG5, QG4): pip installs the modules README.md names, in its order, and every discovered module must be there', () => {
+    const readme = (line: string): string => `# P\n\n- Internet access for \`${line}\`.\n\n\`\`\`bash\npython3.14 -m venv .venv\n${line}\n\`\`\`\n`;
+    const dirs = ['framework/framework-core', 'tests/ui-tests'];
+    const listed = readme('pip install --group dev -e tests/ui-tests -e framework/framework-core');
+    expect(pipEditablesOf(listed, dirs)).toEqual({ dirs: ['tests/ui-tests', 'framework/framework-core'] });
+    expect(pipEditablesOf(readme('pip install --group dev'), [])).toEqual({ dirs: [] });
+    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests'), dirs).problem).toBe(
+      'README.md installs the modules -e tests/ui-tests, missing framework/framework-core',
+    );
+    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests -e odd -e framework/framework-core'), dirs).problem).toBe(
+      'README.md installs the modules -e tests/ui-tests -e odd -e framework/framework-core, odd is no module',
+    );
+    expect(pipEditablesOf('# P\n', dirs).problem).toBe('README.md shows no `pip install --group dev` line');
   });
   it('multi: reads the modules and their import packages from the module pyproject.toml files', () => {
     const module = (packages: string): string =>

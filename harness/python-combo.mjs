@@ -356,16 +356,17 @@ export function uvPoetry(version, args) {
  * The commands that install the project's dependencies into its `.venv` with `tool` (plan 9b), as the generated README
  * does: each `{ command, args, run }`. `uv` is the harness's uv, `python` the uv-managed interpreter of the combo's
  * version (`uv python find`), `venv` the `.venv` interpreter (`venvPython`). uv: `uv sync`. Poetry (run by uv, never
- * installed): `poetry env use <python>` (so no Python from PATH), then `poetry install` (it writes poetry.lock). pip:
- * `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`, in a multi project with every module as an
- * editable requirement (`-e <dir>` for each of `modules`, the folders of the modules; plan 9b, stream G). uv and Poetry
- * find the modules in pyproject.toml (the workspace, the path dependencies).
+ * installed): `poetry env use <python>` (so no Python from PATH), then `poetry sync` as the CI runs it (it writes
+ * poetry.lock when it is missing). pip: `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`, in a
+ * multi project with every module as an editable requirement (`-e <dir>` for each of `modules`, the folders in the order
+ * of README.md, `pipEditablesOf`; plan 9b, stream G). uv and Poetry find the modules in pyproject.toml (the workspace,
+ * the path dependencies).
  */
 export function pythonInstallCommands(tool, { uv, python, venv, version, modules = [] }) {
   if (tool === 'poetry') {
     return [
       { command: uv, args: uvPoetry(version, ['env', 'use', python]), run: 'poetry env use' },
-      { command: uv, args: uvPoetry(version, ['install']), run: 'poetry install' },
+      { command: uv, args: uvPoetry(version, ['sync']), run: 'poetry sync' },
     ];
   }
   if (tool === 'pip') {
@@ -379,6 +380,25 @@ export function pythonInstallCommands(tool, { uv, python, venv, version, modules
   return [{ command: uv, args: ['sync'], run: 'uv sync' }];
 }
 
+/**
+ * The modules a pip project installs as editable requirements, as its README.md shows them (`-e <dir>` of the first
+ * line that starts with `pip install --group dev`, the bash Quick start): `{ dirs }` in the README's order, or `{ problem }`
+ * when the README leaves out one of `moduleDirs` (the modules found on disk) or names a folder that is no module (RG5).
+ */
+export function pipEditablesOf(readme, moduleDirs) {
+  const line = /^pip install --group dev\b(.*)$/m.exec(String(readme));
+  if (!line) return { problem: 'README.md shows no `pip install --group dev` line' };
+  const dirs = [...line[1].matchAll(/(?:^|\s)-e\s+(\S+)/g)].map((m) => m[1]);
+  const missing = moduleDirs.filter((dir) => !dirs.includes(dir));
+  const extra = dirs.filter((dir) => !moduleDirs.includes(dir));
+  if (missing.length === 0 && extra.length === 0) return { dirs };
+  const listed = dirs.map((dir) => `-e ${dir}`).join(' ');
+  const why = [
+    ...(missing.length > 0 ? [`missing ${missing.join(', ')}`] : []),
+    ...(extra.length > 0 ? [`${extra.join(', ')} ${extra.length === 1 ? 'is no module' : 'are no modules'}`] : []),
+  ];
+  return { problem: `README.md installs the modules ${listed}, ${why.join('; ')}` };
+}
 /**
  * The modules of a multi project from the `pyproject.toml` of each (`pyprojects`: `{ dir, text }`, `dir` the folder
  * relative to the project, with `/`): `{ modules: [{ dir, package }] }` sorted by folder, `package` the import package
