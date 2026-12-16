@@ -127,9 +127,9 @@ merge of D, E and F (Integration).
 
 - [x] Merge D, E, F into `plan/9b-python`; resolve overlaps.
 - [x] `multi` with Poetry and pip (R-P36), `structures: ["single", "multi"]`, wizard default structure.
-- [ ] `catalogVersion` and changelog entry, decisions R-P32 …, README, CONTRIBUTING, roadmap.
+- [x] `catalogVersion` and changelog entry, decisions R-P33 …, README, CONTRIBUTING, roadmap.
 - [ ] `npm test`, typecheck, `catalog:validate`, Java / TypeScript identity, the new combos once, app e2e.
-- [ ] QA review and an independent expert review; findings fixed.
+- [x] QA review and an independent expert review; findings fixed.
 
 ## Report format (every stream)
 
