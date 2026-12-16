@@ -105,7 +105,8 @@ export interface PythonPackageManager {
   /**
    * How the tool installs the modules of a `multi` project (R-P59, R-P60), for README.md and TUTORIAL.md: `whole`
    * names the project (`a uv workspace` of N modules), `readme` opens "Project structure" (the sentence goes on with
-   * "and the settings of pytest"), `*Pyproject` describe the root pyproject.toml in the project trees.
+   * "and the settings of pytest"), `*Pyproject` describe the root pyproject.toml in the project trees, `envRoot` the
+   * project root in the comment of env.py.
    */
   multi: {
     whole: string;
@@ -115,6 +116,7 @@ export interface PythonPackageManager {
     tutorialEnPyproject: string;
     tutorialUk: string;
     tutorialUkPyproject: string;
+    envRoot: string;
   };
   /**
    * The phrases of the catalog texts (step learn texts and option summaries, written for uv, the default) that name uv,
@@ -362,6 +364,7 @@ function uv(version: string, python: string, playwright: string, modules: Python
         'на місці (editable).',
       ].join('\n'),
       tutorialUkPyproject: 'робочий простір, залежності та налаштування інструментів',
+      envRoot: 'the uv workspace root',
     },
     catalogPhrases: [],
   };
@@ -496,7 +499,10 @@ function poetry(version: string, python: string, playwright: string, modules: Py
         'file pins the versions of their dependencies too, so every machine and the CI install the same tree (`poetry install`',
         'uses it and fails when it is out of date; `poetry lock` updates it).',
       ].join('\n'),
-      installRow: '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) |',
+      installRow:
+        modules.length === 0
+          ? '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) |'
+          : '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) and every module (editable, `develop = true`) |',
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
         `- installs Python ${python} (from \`.python-version\`) and Poetry ${version};`,
@@ -547,21 +553,27 @@ function poetry(version: string, python: string, playwright: string, modules: Py
       readme: [
         'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
         'on), and `poetry install` installs every module in place (editable: a path dependency with `develop = true`), so a',
-        'change in a module needs no reinstall. The root `pyproject.toml` pins the PyPI packages and holds the path',
-        'dependencies of the modules (`[tool.poetry.dependencies]`)',
+        'change in a module needs no reinstall. Add a PyPI package to the root `pyproject.toml`, not to a module: neither',
+        '`poetry check --lock` nor `poetry sync` notices a change in a module\'s `pyproject.toml`, so',
+        'run `poetry lock` after editing a module\'s `pyproject.toml`. The root `pyproject.toml` pins the PyPI packages and',
+        'holds the path dependencies of the modules (`[tool.poetry.dependencies]`)',
       ].join('\n'),
       readmePyproject: 'the modules, the dependencies (exact versions) and the tool settings',
       tutorialEn: [
         'The project is made of modules: each module is a small Python distribution with its own `pyproject.toml` and import',
         'package, and depends only on the modules it imports. `poetry install` installs every module in place (editable).',
+        'Add PyPI packages to the root `pyproject.toml`; after editing a module\'s `pyproject.toml`, run `poetry lock`',
+        '(`poetry sync` does not notice the change).',
       ].join('\n'),
       tutorialEnPyproject: 'the modules, the dependencies and the tool settings',
       tutorialUk: [
         'Проєкт складається з модулів: кожен модуль — невеликий Python-дистрибутив із власним `pyproject.toml` та пакетом',
         'імпорту, і він залежить лише від модулів, які імпортує. `poetry install` установлює кожен модуль на місці',
-        '(editable).',
+        '(editable). PyPI-пакети додавайте в кореневий `pyproject.toml`;',
+        'після зміни `pyproject.toml` модуля виконайте `poetry lock` (`poetry sync` цієї зміни не помічає).',
       ].join('\n'),
       tutorialUkPyproject: 'модулі, залежності та налаштування інструментів',
+      envRoot: 'the folder of the root pyproject.toml',
     },
     catalogPhrases: catalogPhrases('poetry run ', {
       en: {
@@ -621,7 +633,9 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       : `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
     installSummary: multi ? 'pip install --group dev -e <every module> into .venv' : 'pip install --group dev into .venv',
     cachePrune: '',
-    devGroupNote: '`pip install --group dev` installs the "dev" group',
+    devGroupNote: multi
+      ? '`pip install --group dev -e <module> …` installs the "dev" group and every module'
+      : '`pip install --group dev` installs the "dev" group',
     toolSection: '',
     gitignoreHead: [
       '# The virtual environment of the project (pip writes no lock file)',
@@ -648,13 +662,13 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       jenkinsNote: [
         `// The agent needs Python ${python} (python${python} on its PATH, with its venv module: the python${python}-venv package on Debian`,
         `// and Ubuntu): the build creates the virtual environment .venv with pip ${version}, which installs the exact versions of`,
-        '// pyproject.toml (pip writes no lockfile).',
+        `// pyproject.toml${multi ? ' and every module in place' : ''} (pip writes no lockfile).`,
       ].join('\n'),
       jenkinsSetup: '',
       teamcityNote: [
         `// Linux agents with Python ${python} (python${python} on the PATH, with its venv module: the python${python}-venv package on Debian`,
         `// and Ubuntu): the build creates the virtual environment .venv with pip ${version}, which installs the exact versions of`,
-        '// pyproject.toml (pip writes no lockfile).',
+        `// pyproject.toml${multi ? ' and every module in place' : ''} (pip writes no lockfile).`,
       ].join('\n'),
       teamcitySetup: '',
       teamcityObject: 'Pip',
@@ -670,7 +684,9 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       setupPowershell: powershell.join('\n'),
       lockParagraph: [
         'pip writes no lock file: the versions in `pyproject.toml` are exact (`==`), but the versions of their dependencies are',
-        'resolved at every install, so two machines may install different ones. Activate `.venv/` in every new terminal',
+        'resolved at every install, so two machines may install different ones. The project does not use `pip lock`: it is',
+        `experimental in pip ${version}, and its \`pylock.toml\` is valid only for the Python version and platform it was written`,
+        'on. Activate `.venv/` in every new terminal',
         `(\`. .venv/bin/activate\`; PowerShell, in the project folder: \`${activate}\`) before the commands below.`,
       ].join('\n'),
       installRow: multi
@@ -739,7 +755,9 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       readme: [
         'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
         'on), and pip installs every module in place (editable: `pip install -e <module>` for each, see "Quick start"), so a',
-        'change in a module needs no reinstall. The root `pyproject.toml` pins the PyPI packages (pip installs its `dev` group)',
+        'change in a module needs no reinstall. Always install every module with the one command of "Quick start": the',
+        'modules depend on one another by name only, so pip looks for a module left out on PyPI, and',
+        '`pip install -e .` of the root alone fails. The root `pyproject.toml` pins the PyPI packages (pip installs its `dev` group)',
       ].join('\n'),
       readmePyproject: 'the dependencies (exact versions) and the tool settings',
       tutorialEn: [
@@ -752,6 +770,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         'імпорту, і він залежить лише від модулів, які імпортує. pip установлює кожен модуль на місці (editable, `-e`).',
       ].join('\n'),
       tutorialUkPyproject: 'залежності та налаштування інструментів',
+      envRoot: 'the folder of the root pyproject.toml',
     },
     catalogPhrases: catalogPhrases('', {
       en: {
