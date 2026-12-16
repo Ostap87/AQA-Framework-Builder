@@ -5,15 +5,15 @@ from collections.abc import Iterator
 
 import pytest
 
-from {{py.package}}.api.requests_client import RequestsClient
+from {{py.packages.api}}.api.requests_client import RequestsClient
 {{#if has.faker}}
-from {{py.package}}.data.users import new_user
+from {{py.packages.core}}.data.users import new_user
 {{/if}}
 {{#if has.jsonschema}}
-from {{py.package}}.schemas.json_schema import assert_json_schema
+from {{py.packages.core}}.schemas.json_schema import assert_json_schema
 {{/if}}
 {{#if has.pydantic}}
-from {{py.package}}.schemas.user import User
+from {{py.packages.core}}.schemas.user import User
 {{/if}}
 
 

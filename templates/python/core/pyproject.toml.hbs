@@ -21,6 +21,35 @@ dev = [
 {{/each}}
 ]
 
+{{#if py.multi}}
+# A uv workspace: the root is not a package, every module is a member that uv installs in place (editable).
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+{{#each py.modules}}
+    {{json dir}},
+{{/each}}
+]
+
+[tool.uv.sources]
+{{#each py.modules}}
+{{sourceKey}} = { workspace = true }
+{{/each}}
+
+[tool.pytest.ini_options]
+pythonpath = [
+{{#each py.pythonpath}}
+    {{json this}},
+{{/each}}
+]
+testpaths = [
+{{#each py.testpaths}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
 # A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.
 [tool.uv]
 package = false
@@ -28,6 +57,7 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+{{/if}}
 markers = [
     "smoke: fast, essential checks (uv run pytest -m smoke)",
 ]
@@ -57,17 +87,43 @@ addopts = [
 [tool.ruff]
 target-version = "{{py.target}}"
 line-length = 120
+{{#if py.multi}}
+src = [
+{{#each py.ruffSrc}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
 src = [".", "src"]
+{{/if}}
 
 [tool.ruff.lint]
 # pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade, flake8-pytest-style
 select = ["E", "F", "I", "B", "UP", "PT"]
+{{#if py.ruffFirstParty.length}}
+
+[tool.ruff.lint.isort]
+known-first-party = [{{#each py.ruffFirstParty}}{{#unless @first}}, {{/unless}}{{json this}}{{/each}}]
+{{/if}}
 {{/if}}
 {{#if has.mypy}}
 
 [tool.mypy]
 python_version = "{{py.version}}"
 strict = true
+{{#if py.multi}}
+mypy_path = [
+{{#each py.mypyPath}}
+    {{json this}},
+{{/each}}
+]
+files = [
+{{#each py.mypyFiles}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
 mypy_path = "src"
 files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
 {{/if}}

@@ -3,7 +3,7 @@
 {{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
 from collections.abc import Iterator
 {{/if}}
-{{#unless project.includeExamples}}
+{{#unless (or project.includeExamples py.multi)}}
 from pathlib import Path
 {{/unless}}
 {{#if has.web}}
@@ -20,9 +20,9 @@ from playwright.sync_api import APIRequestContext, Playwright
 from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
-from {{py.package}}.config.env import settings
+from {{py.packages.core}}.config.env import settings
 {{#if has.loguru}}
-from {{py.package}}.log.logger import logger
+from {{py.packages.core}}.log.logger import logger
 {{/if}}
 {{#if project.includeExamples}}
 {{#if py.packageBeforeDemoSut}}
@@ -92,6 +92,28 @@ def _log_test(request: pytest.FixtureRequest) -> Iterator[None]:
 {{#unless project.includeExamples}}
 
 
+{{#if py.multi}}
+def _has_test_files(config: pytest.Config) -> bool:
+    """Whether a test file exists in a test path of pyproject.toml (`testpaths`: the test modules)."""
+    folders = [config.rootpath / folder for folder in config.getini("testpaths")]
+    patterns = ("test_*.py", "*_test.py")
+    return any(path.is_file() for folder in folders for pattern in patterns for path in folder.rglob(pattern))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitCode) -> None:
+    """No tests yet is not a failure: while the test modules have no test files, exit status 5 becomes 0.
+
+    Once a test file exists, collecting no tests (a typo in -m or -k, for example) fails with exit status 5 again.
+    """
+    if exitstatus != pytest.ExitCode.NO_TESTS_COLLECTED or _has_test_files(session.config):
+        return
+    session.exitstatus = pytest.ExitCode.OK
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    if reporter is not None:
+        reporter.write_line(
+            "No test files in the test modules yet: exit status 5 (no tests collected) is reported as 0.", yellow=True
+        )
+{{else}}
 TESTS_DIR = Path(__file__).resolve().parent
 
 
@@ -112,4 +134,5 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitC
         reporter.write_line(
             "No test files under tests/ yet: exit status 5 (no tests collected) is reported as 0.", yellow=True
         )
+{{/if}}
 {{/unless}}
