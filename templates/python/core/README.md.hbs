@@ -356,6 +356,94 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 
 {{/if}}
+{{#if (or has.httpx has.deepdiff has.pact has.schemathesis has.openapi)}}
+## API modules
+
+{{#if has.httpx}}
+- **httpx** (`{{py.packages.api}}.api.httpx_client`): `HttpxClient(base_url)` is a synchronous httpx client for the API
+  base URL with a 10-second timeout; it returns every status, so tests check the status themselves.
+{{/if}}
+{{#if has.deepdiff}}
+- **DeepDiff** (`{{py.packages.api}}.api.json_diff`): `assert_json_equals(actual, expected)` compares two JSON bodies
+  and fails with every difference by its path (`ignore_order`, `ignore_paths`, `ignore_extra_fields` relax it);
+  `json_diff` returns the differences without failing.
+{{/if}}
+{{#if has.pact}}
+- **Pact** (`{{py.packages.api}}.api.pact.contract`): `consumer_pact(provider)` holds the interactions this framework
+  expects of a provider and writes them to `pacts/` (ignored by git); `verify_provider(provider, base_url, pact_dir)`
+  replays them against the provider.
+  `PACT_DO_NOT_TRACK` is set, so no usage statistics are sent.
+{{/if}}
+{{#if has.schemathesis}}
+- **Schemathesis** (`{{py.packages.api}}.api.openapi.schemathesis_schema`): `users_schema()` loads the OpenAPI
+  description `users.yaml` for property-based tests that check every response against it. Hypothesis keeps the failing
+  examples in `.hypothesis/` (ignored by git) and replays them first.
+{{/if}}
+{{#if has.openapi}}
+- **openapi-python-client** (`{{py.packages.api}}.api.openapi`): `users_client/` is the client generated from
+  `users.yaml` and committed; `users_api(base_url)` returns it for the API base URL. After a change of `users.yaml` run
+  {{#if py.multi}}`{{py.pm.run}}python -m {{py.packages.api}}.api.openapi.regenerate`{{else}}`{{py.pm.run}}python src/{{py.package}}/api/openapi/regenerate.py`{{/if}}; `--check` only reports whether the
+  committed client is out of date{{#if project.includeExamples}} (a test runs that check){{/if}}.
+{{/if}}
+
+{{/if}}
+{{#if has.protocols}}
+## Protocol modules
+
+{{#if has.gql}}
+- **GraphQL** (`{{py.packages.protocols}}.protocols.graphql`): `create_graphql_client(url)` is a gql client;
+  `graphql_errors` reads the errors of a response.
+{{/if}}
+{{#if has.grpc}}
+- **gRPC** (`{{py.packages.protocols}}.protocols.grpc`): `load_proto` compiles `users.proto` at run time;
+  `UserServiceClient(address)` calls the users service without TLS.
+{{/if}}
+{{#if has.protobuf}}
+- **Protocol Buffers** (`{{py.packages.protocols}}.protocols.protobuf.protobuf_codec`): `encode_message` and
+  `decode_message` for the message types of `events.proto`.
+{{/if}}
+{{#if has.avro}}
+- **Avro** (`{{py.packages.protocols}}.protocols.avro.avro_codec`): `encode_avro` and `decode_avro` with the schema
+  `user-event.avsc`; `avro_errors` lists why a record does not match it.
+{{/if}}
+{{#if has.kafka}}
+- **Kafka** (`{{py.packages.protocols}}.protocols.kafka.kafka_client`): `produce` and `consume_events` send and read
+  JSON events with keys and headers through confluent-kafka.
+{{/if}}
+{{#if has.rabbitmq}}
+- **RabbitMQ** (`{{py.packages.protocols}}.protocols.rabbitmq.rabbit_client`): `RabbitConnection.open(url)` publishes JSON
+  events to a queue and reads them back (`next_events`) through pika.
+{{/if}}
+{{#if has.websockets}}
+- **WebSockets** (`{{py.packages.protocols}}.protocols.websocket`): `with open_websocket(url) as client` opens a connection;
+  `client.send` sends a message and `client.next_message` reads the next one with a timeout.
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- **Playwright WebSocket mock** (`{{py.packages.ui}}.pages.websocket.route_websocket`): `mock_websocket(page, url, on_connect=..., reply=...)`
+  answers the WebSockets a page opens to `url` in a browser test, without a server.
+{{/if}}
+{{#if has.soap}}
+- **SOAP** (`{{py.packages.protocols}}.protocols.soap.soap_client`): `create_soap_service` reads `users.wsdl` with zeep;
+  `soap_call` calls an operation.
+{{/if}}
+{{#if has.fhir}}
+- **FHIR** (`{{py.packages.protocols}}.protocols.fhir.fhir_client`): `read_resource` and `search_resources` return
+  typed FHIR R4B resources (fhir.resources); `FhirError` carries the OperationOutcome of a failed request.
+{{/if}}
+{{#if has.streamingManifests}}
+- **Streaming manifests** (`{{py.packages.protocols}}.protocols.streaming.manifests`): `parse_hls` (m3u8) and
+  `parse_dash` (mpegdash) read HLS playlists and DASH MPDs; `dash_segments` lists the segments of a SegmentTemplate.
+{{/if}}
+{{#if (or has.kafka has.rabbitmq)}}
+{{#if project.includeExamples}}
+
+The {{#if has.kafka}}Kafka{{#if has.rabbitmq}} and {{/if}}{{/if}}{{#if has.rabbitmq}}RabbitMQ{{/if}} tests that start a broker
+in a container (Testcontainers, they need Docker) are marked `docker` and left out of the default run:
+`{{py.pm.run}}pytest -m docker` runs them.
+{{/if}}
+{{/if}}
+
+{{/if}}
 {{#if (or has.ruff has.mypy)}}
 ## Code quality
 

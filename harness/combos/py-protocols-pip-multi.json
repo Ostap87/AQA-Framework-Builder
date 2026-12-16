@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Protocols Pip Multi",
+    "artifactId": "py-protocols-pip-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyprotocolspipmulti",
+    "version": "0.1.0",
+    "description": "pip multi with every protocol option without a browser (GraphQL, gRPC, protobuf, Avro, Kafka, RabbitMQ, WebSockets, SOAP, FHIR, HLS/DASH manifests); the docker tests are left out of the default run",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-313"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [],
+    "protocols": [
+      "gql",
+      "grpc",
+      "protobuf",
+      "avro",
+      "kafka",
+      "rabbitmq",
+      "websockets",
+      "soap",
+      "fhir",
+      "streaming-manifests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true
+  }
+}

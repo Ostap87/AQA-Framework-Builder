@@ -1,0 +1,177 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { resolve } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+import type { FileTree } from '../src/generate.ts';
+import { generatePython } from '../src/python/generate-py.ts';
+
+// Plan 9c, stream H: the API options beyond the first two and the protocols step of the Python catalog.
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
+
+let catalog: Catalog;
+let defaults: Selection;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+  defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+});
+
+const PKG = 'py_defaults_single';
+const PROTOCOLS = [
+  'gql', 'grpc', 'protobuf', 'avro', 'kafka', 'rabbitmq', 'websockets', 'playwright-websocket', 'soap', 'fhir',
+  'streaming-manifests',
+];
+const API = ['playwright-request', 'httpx', 'pact', 'deepdiff', 'schemathesis', 'openapi'];
+
+const select = (
+  choices: Record<string, string[]>,
+  more: { structure?: 'multi'; includeExamples?: boolean } = {},
+): Selection => ({
+  ...defaults,
+  ...(more.structure === undefined ? {} : { structure: more.structure }),
+  project: { ...defaults.project, ...(more.includeExamples === undefined ? {} : { includeExamples: more.includeExamples }) },
+  choices: { ...defaults.choices, ...choices },
+});
+const generatePy = (selection: Selection): FileTree =>
+  generatePython(resolve(catalog, selection), TEMPLATES, { generatorVersion: '0.1.0' });
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const paths = (tree: FileTree): string[] => [...tree.keys()];
+
+describe('Python protocols step (plan 9c, stream H)', () => {
+  it('every protocol brings its client under protocols/ and its tests under tests/protocols/', () => {
+    const tree = generatePy(select({ protocols: PROTOCOLS }));
+    for (const dir of ['graphql', 'grpc', 'protobuf', 'avro', 'kafka', 'rabbitmq', 'websocket', 'soap', 'fhir', 'streaming']) {
+      expect(paths(tree).some((p) => p.startsWith(`src/${PKG}/protocols/${dir}/`))).toBe(true);
+    }
+    for (const test of ['graphql', 'grpc', 'protobuf', 'avro', 'kafka', 'rabbitmq', 'websocket', 'soap', 'fhir', 'streaming']) {
+      expect(tree.has(`tests/protocols/test_${test}.py`)).toBe(true);
+    }
+    expect(tree.has(`src/${PKG}/pages/websocket/route_websocket.py`)).toBe(true);
+    expect(tree.has('tests/web/test_websocket_route.py')).toBe(true);
+  });
+
+  it('without a protocol option there is no protocols package and no docker marker', () => {
+    const tree = generatePy(defaults);
+    expect(paths(tree).filter((p) => p.includes('/protocols/') || p.includes('websocket'))).toEqual([]);
+    expect(text(tree, 'pyproject.toml')).not.toContain('docker');
+  });
+
+  it('kafka and rabbitmq add the docker marker and leave the docker tests out of the default run', () => {
+    for (const protocol of ['kafka', 'rabbitmq']) {
+      const pyproject = text(generatePy(select({ protocols: [protocol] })), 'pyproject.toml');
+      expect(pyproject).toContain('"docker: starts containers, left out of the default run (uv run pytest -m docker)",');
+      expect(pyproject).toContain('    "-m",\n    "not docker",\n');
+    }
+    expect(text(generatePy(select({ protocols: ['grpc', 'soap'] })), 'pyproject.toml')).not.toContain('not docker');
+  });
+
+  it('without examples a protocol keeps its client but no test', () => {
+    const tree = generatePy(select({ protocols: ['grpc', 'kafka'] }, { includeExamples: false }));
+    expect(paths(tree).filter((p) => p.startsWith('tests/protocols/'))).toEqual([]);
+    expect(tree.has(`src/${PKG}/protocols/grpc/grpc_client.py`)).toBe(true);
+    expect(tree.has(`src/${PKG}/protocols/kafka/kafka_client.py`)).toBe(true);
+  });
+
+  it('multi: protocols go to framework-protocols and protocols-tests, the WebSocket mock to the ui module', () => {
+    const tree = generatePy(select({ protocols: ['websockets', 'playwright-websocket'] }, { structure: 'multi' }));
+    const multiPkg = (module: string): string => `${PKG}_${module}`;
+    expect(tree.has(`framework/framework-protocols/src/${multiPkg('protocols')}/protocols/websocket/websocket_client.py`)).toBe(
+      true,
+    );
+    expect(tree.has(`tests/protocols-tests/${multiPkg('protocols_tests')}/test_websocket.py`)).toBe(true);
+    expect(tree.has(`framework/framework-ui/src/${multiPkg('ui')}/pages/websocket/route_websocket.py`)).toBe(true);
+    expect(text(tree, 'pyproject.toml')).toContain('"framework/framework-protocols",');
+  });
+});
+
+describe('Python API options (plan 9c, stream H)', () => {
+  it('the api package comes with any API option; the shared paths only with an HTTP client', () => {
+    const pactOnly = generatePy(select({ web: [], api: ['pact'] }));
+    expect(pactOnly.has(`src/${PKG}/api/__init__.py`)).toBe(true);
+    expect(pactOnly.has(`src/${PKG}/api/pact/contract.py`)).toBe(true);
+    expect(pactOnly.has(`src/${PKG}/api/paths.py`)).toBe(false);
+    const httpxOnly = generatePy(select({ web: [], api: ['httpx'] }));
+    expect(httpxOnly.has(`src/${PKG}/api/paths.py`)).toBe(true);
+    expect(httpxOnly.has(`src/${PKG}/api/api_client.py`)).toBe(false);
+    const none = generatePy(select({ web: ['playwright-web'], api: [] }));
+    expect(paths(none).filter((p) => p.startsWith(`src/${PKG}/api/`) || p.startsWith('tests/api/'))).toEqual([]);
+  });
+
+  it('pact and schemathesis ignore what they write: pacts/ and .hypothesis/', () => {
+    const gitignore = (api: string[]): string => text(generatePy(select({ api })), '.gitignore');
+    expect(gitignore(['pact'])).toContain('\npacts/\n');
+    expect(gitignore(['schemathesis'])).toContain('\n.hypothesis/\n');
+    expect(gitignore(['playwright-request'])).not.toMatch(/pacts\/|\.hypothesis\//);
+  });
+
+  it('schemathesis and openapi share the users spec; each brings it alone', () => {
+    for (const api of [['schemathesis'], ['openapi']]) {
+      expect(generatePy(select({ api })).has(`src/${PKG}/api/openapi/users.yaml`)).toBe(true);
+    }
+    const both = generatePy(select({ api: ['schemathesis', 'openapi'] }));
+    expect(paths(both).filter((p) => p.endsWith('/users.yaml'))).toEqual([`src/${PKG}/api/openapi/users.yaml`]);
+  });
+
+  it('openapi: the committed client is excluded from ruff and relaxed for mypy', () => {
+    const pyproject = text(generatePy(select({ api: ['openapi'], quality: ['ruff', 'mypy'] })), 'pyproject.toml');
+    expect(pyproject).toContain('extend-exclude = ["**/api/openapi/users_client"]');
+    expect(pyproject).toContain(
+      `module = ["${PKG}.api.openapi.users_client", "${PKG}.api.openapi.users_client.*"]\nignore_errors = true`,
+    );
+    expect(text(generatePy(defaults), 'pyproject.toml')).not.toContain('users_client');
+  });
+
+  it('openapi: the regenerate command runs the script in single and the module in multi', () => {
+    const single = text(generatePy(select({ api: ['openapi'] })), `src/${PKG}/api/openapi/regenerate.py`);
+    expect(single).toContain(`    uv run python src/${PKG}/api/openapi/regenerate.py\n`);
+    const multi = generatePy(select({ api: ['openapi'] }, { structure: 'multi' }));
+    const regenerate = text(multi, `framework/framework-api/src/${PKG}_api/api/openapi/regenerate.py`);
+    expect(regenerate).toContain(`    uv run python -m ${PKG}_api.api.openapi.regenerate\n`);
+  });
+
+  it('every API option works with Poetry and pip in multi', () => {
+    for (const tool of ['poetry', 'pip']) {
+      const tree = generatePy(select({ buildtool: [tool], api: API, protocols: PROTOCOLS }, { structure: 'multi' }));
+      expect(tree.has(`tests/api-tests/${PKG}_api_tests/test_users_pact.py`)).toBe(true);
+      expect(text(tree, 'pyproject.toml')).not.toContain('uv run');
+    }
+  });
+
+  it('openapi: Poetry locks for Python below 4.0 (openapi-python-client), uv and pip keep requires-python', () => {
+    const range = 'python = ">=3.14,<4.0"';
+    const single = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] })), 'pyproject.toml');
+    expect(single).toContain(`package-mode = false\n\n[tool.poetry.dependencies]\n`);
+    expect(single).toContain(`# openapi-python-client supports Python below 4.0 only: Poetry locks for that range.\n${range}\n`);
+    const multi = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] }, { structure: 'multi' })), 'pyproject.toml');
+    expect(multi).toMatch(/\[tool\.poetry\.dependencies\]\n# openapi-python-client [^\n]+\npython = ">=3\.14,<4\.0"\npy-defaults-single-framework-core = /);
+    expect(text(generatePy(select({ buildtool: ['poetry'], api: ['httpx'] })), 'pyproject.toml')).not.toContain('[tool.poetry.dependencies]');
+    for (const tool of [[], ['pip']]) {
+      expect(text(generatePy(select({ buildtool: tool, api: ['openapi'] })), 'pyproject.toml')).not.toContain(range);
+    }
+  });
+});
+
+describe('Python README of the API and protocol modules (plan 9c, stream H)', () => {
+  it('lists the chosen modules by import package and the docker run, only when chosen', () => {
+    const multi = generatePy(select({ api: ['openapi'], protocols: ['kafka', 'playwright-websocket'] }, { structure: 'multi' }));
+    const readme = text(multi, 'README.md');
+    expect(readme).toContain(`- **openapi-python-client** (\`${PKG}_api.api.openapi\`)`);
+    expect(readme).toContain(`\`uv run python -m ${PKG}_api.api.openapi.regenerate\``);
+    expect(readme).toContain(`- **Kafka** (\`${PKG}_protocols.protocols.kafka.kafka_client\`)`);
+    expect(readme).toContain(`(\`${PKG}_ui.pages.websocket.route_websocket\`)`);
+    expect(readme).toContain('The Kafka tests that start a broker');
+    const noExamples = text(generatePy(select({ protocols: ['kafka'] }, { includeExamples: false })), 'README.md');
+    expect(noExamples).toContain('## Protocol modules');
+    expect(noExamples).not.toContain('tests that start a broker');
+    const plain = text(generatePy(defaults), 'README.md');
+    expect(plain).not.toMatch(/## API modules|## Protocol modules/);
+  });
+});
