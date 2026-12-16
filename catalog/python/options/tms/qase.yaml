@@ -51,7 +51,7 @@ versions:
         version: 9.0.5
         dev: true
 templates: [tms-qase]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/qase-pytest/
   - https://github.com/qase-tms/qase-python/tree/main/qase-pytest

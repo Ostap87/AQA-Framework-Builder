@@ -58,7 +58,7 @@ versions:
     artifacts: []
 # No template folder of its own: the testPlan job is in the Azure Pipelines file (has.azureTestPlans) and the README.
 templates: []
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://learn.microsoft.com/en-us/azure/devops/test/associate-automated-test-with-test-case?view=azure-devops
   - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-test-plan-v0?view=azure-pipelines

@@ -49,12 +49,12 @@ depth: wired
 module: root
 versions:
   - label: current
-    version: n/a
+    version: 2.24.4
     artifacts: []
 # No template folder of its own: the allurectl steps are in the GitHub Actions workflow (has.allureTestops) and the
 # README.
 templates: []
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://github.com/allure-framework/allurectl/releases
   - https://docs.qameta.io/allure-testops/ecosystem/allurectl/

@@ -37,7 +37,7 @@ versions:
         version: 0.11.0
         dev: true
 templates: [dirty-equals]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/dirty-equals/
   - https://github.com/samuelcolvin/dirty-equals

@@ -127,11 +127,11 @@ jobs:
           artifact: test-reports
 {{#if has.azureTestPlans}}
 
-  # Runs the automated test cases of the given test plan with pytest and publishes the results to that plan. The task
-  # (a preview) calls pytest from the PATH, so the job puts the project's .venv/bin first.
+  # Runs the automated test cases of the given test plan with pytest and publishes the results to that plan; never in a
+  # pull request build. The task (a preview) calls pytest from the PATH, so the job puts the project's .venv/bin first.
   - job: testPlan
     displayName: Azure Test Plans
-    condition: ne('$\{{ parameters.testPlan }}', 'none')
+    condition: and(ne(variables['Build.Reason'], 'PullRequest'), ne('$\{{ parameters.testPlan }}', 'none'))
     steps:
 {{py.pm.ci.azureSetup}}
 

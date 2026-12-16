@@ -34,7 +34,7 @@ versions:
     version: n/a
     artifacts: []
 templates: [data-package, data-files]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://docs.python.org/3/library/csv.html
 docsUrl: https://docs.python.org/3/library/csv.html

@@ -31,7 +31,7 @@ from {{py.packages.core}}.log.logger import logger
 from demo_sut.server import running_demo_sut
 {{/if}}
 {{/if}}
-{{#if (or has.reportportal has.xray has.testrail)}}
+{{#if (or has.reportportal has.xray has.testrail has.zephyrScale)}}
 
 pytest_plugins = [
 {{#if has.reportportal}}
@@ -39,6 +39,9 @@ pytest_plugins = [
 {{/if}}
 {{#if (or has.xray has.testrail)}}
     "{{py.packages.core}}.reporting.tms",
+{{/if}}
+{{#if has.zephyrScale}}
+    "{{py.packages.core}}.reporting.zephyr",
 {{/if}}
 ]
 {{/if}}

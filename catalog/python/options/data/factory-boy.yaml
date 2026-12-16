@@ -49,7 +49,7 @@ versions:
         version: 3.3.3
         dev: true
 templates: [data-package, factory-boy]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/factory-boy/
   - https://github.com/FactoryBoy/factory_boy

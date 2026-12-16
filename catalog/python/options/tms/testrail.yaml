@@ -40,10 +40,10 @@ depth: wired
 module: core
 versions:
   - label: current
-    version: n/a
+    version: 1.16.1
     artifacts: []
 templates: [reporting, tms-junit, tms-testrail]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/trcli/
   - https://github.com/gurock/trcli

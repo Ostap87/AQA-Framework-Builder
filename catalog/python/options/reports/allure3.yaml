@@ -45,7 +45,7 @@ versions:
     artifacts: []
 # No template folder of its own: the README commands of templates/python/core change (has.allure3).
 templates: []
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://registry.npmjs.org/allure
   - https://allurereport.org/docs/v3/migrate/

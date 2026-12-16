@@ -42,7 +42,7 @@ versions:
         version: 2.16.4
         dev: true
 templates: [pydantic-settings]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/pydantic-settings/
   - https://github.com/pydantic/pydantic-settings

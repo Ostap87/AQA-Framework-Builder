@@ -17,7 +17,8 @@ details:
     JUnit XML files (POST /v2/automations/executions/junit with a Bearer API access token), which pytest writes to
     test-results/junit.xml. As in the Java and TypeScript catalogs, a result is linked to a test case by the case key
     at the start of the test name, and autoCreateTestCases=true turns the other tests into new cases. pytest collects
-    only test_* functions by default, so pyproject.toml adds the pattern [A-Z]*_T[0-9]* to python_functions. Pricing:
+    only test_* functions by default, so pyproject.toml adds the pattern [A-Z]*_T[0-9]* to python_functions, and a
+    small pytest plugin applies the patterns with their case on every OS (pytest ignores case on Windows). Pricing:
     Zephyr is a paid Jira app, priced by the number of Jira users. When not: your team does not use Jira, or uses
     Zephyr Squad (another product and API).
   uk: >-
@@ -25,7 +26,8 @@ details:
     zip-архів файлів JUnit XML (POST /v2/automations/executions/junit з Bearer-токеном доступу до API), які pytest
     пише в test-results/junit.xml. Як і в каталогах Java і TypeScript, результат пов'язується з тест-кейсом ключем
     кейсу на початку назви тесту, а autoCreateTestCases=true робить інші тести новими кейсами. За замовчуванням pytest
-    збирає лише функції test_*, тож pyproject.toml додає шаблон [A-Z]*_T[0-9]* до python_functions. Ціна: Zephyr —
+    збирає лише функції test_*, тож pyproject.toml додає шаблон [A-Z]*_T[0-9]* до python_functions, а невеликий
+    плагін pytest застосовує шаблони з урахуванням регістру на кожній ОС (у Windows pytest регістр ігнорує). Ціна: Zephyr —
     платний застосунок Jira, ціна залежить від кількості користувачів Jira. Коли не підходить: команда не працює з
     Jira або використовує Zephyr Squad (інший продукт і API).
 status: active
@@ -45,8 +47,8 @@ versions:
   - label: current
     version: n/a
     artifacts: []
-templates: [tms-zephyr-scale]
-verifiedAt: "2026-12-17"
+templates: [reporting, tms-zephyr-scale]
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://support.smartbear.com/zephyr-scale-cloud/api-docs/
   - https://support.smartbear.com/zephyr-scale-cloud/docs/en/test-automation/test-automation-with-junit.html

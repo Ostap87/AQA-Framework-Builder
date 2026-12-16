@@ -54,9 +54,9 @@ describe('Python catalog, plan 9e (stream J)', () => {
   it('pins the packages of every new option in the dev group', () => {
     const cases: [Record<string, string[]>, string[]][] = [
       [{ assertions: ['assertpy', 'pyhamcrest', 'dirty-equals'] }, ['assertpy==2.36.1', 'pyhamcrest==2.1.0', 'dirty-equals==0.11.0']],
-      [{ data: ['factory-boy', 'hypothesis'] }, ['factory-boy==3.3.3', 'hypothesis==6.177.0']],
+      [{ data: ['factory-boy', 'hypothesis'] }, ['factory-boy==3.3.3', 'hypothesis==6.173.3']],
       [{ data: ['polyfactory'] }, ['polyfactory==3.5.0']],
-      [{ data: ['data-excel', 'data-yaml'] }, ['openpyxl==3.1.5', 'pyyaml==6.0.5']],
+      [{ data: ['data-excel', 'data-yaml'] }, ['openpyxl==3.1.5', 'defusedxml==0.7.1', 'pyyaml==6.0.4']],
       [{ config: ['python-dotenv', 'pydantic-settings'] }, ['pydantic-settings==2.16.4']],
       [{ logging: ['structlog'] }, ['structlog==26.1.0']],
       [{ reports: ['reportportal'] }, ['pytest-reportportal==5.6.13']],
@@ -67,10 +67,10 @@ describe('Python catalog, plan 9e (stream J)', () => {
       for (const pin of pins) expect(pyproject).toContain(`    "${pin}",\n`);
     }
     const typed = text(generatePy(select({ data: ['data-excel', 'data-yaml'], quality: ['mypy'] })), 'pyproject.toml');
-    expect(typed).toContain('"types-openpyxl==3.1.5.20261216"');
-    expect(typed).toContain('"types-pyyaml==6.0.12.20261216"');
+    expect(typed).toContain('"types-openpyxl==3.1.5.20261204"');
+    expect(typed).toContain('"types-pyyaml==6.0.12.20261206"');
     const csv = text(generatePy(select({ data: ['data-csv', 'data-json'] })), 'pyproject.toml');
-    expect(csv).not.toMatch(/openpyxl|pyyaml/);
+    expect(csv).not.toMatch(/openpyxl|defusedxml|pyyaml/);
   });
 
   it('the new options are valid only in the documented combinations', () => {
@@ -214,52 +214,142 @@ describe('Python catalog, plan 9e (stream J)', () => {
       expect(parseYaml(workflow)).toBeTruthy();
     });
 
-    it('allure3 builds the report from allure-results with npx', () => {
+    it('allure3 builds the report from allure-results with npx, the README and the tutorials name its version', () => {
       const readme = text(generatePy(select({ reports: ['allure-pytest', 'allure3'] })), 'README.md');
       expect(readme).toContain('npx allure@3.34.1 generate allure-results');
+      for (const tutorial of ['tutorial-en', 'tutorial-uk']) {
+        const withAllure3 = text(generatePy(select({ reports: ['allure-pytest', 'allure3'], learning: [tutorial] })), 'TUTORIAL.md');
+        expect(withAllure3, tutorial).toContain('`npx allure@3.34.1 generate allure-results --open --host 127.0.0.1`');
+        expect(withAllure3, tutorial).not.toContain('allure serve');
+        const allure2 = text(generatePy(select({ reports: ['allure-pytest'], learning: [tutorial] })), 'TUTORIAL.md');
+        expect(allure2, tutorial).toContain('`allure serve allure-results`');
+      }
     });
   });
 
   describe('test management', () => {
     it('xray and testrail: markers become JUnit properties, the JUnit report is on without CI', () => {
       const xray = generatePy(select({ tms: ['xray'], ci: [] }));
-      expect(text(xray, `src/${PKG}/reporting/tms.py`)).toContain('def properties_of(');
-      expect(text(xray, 'tests/test_tms_xray.py')).toContain('@pytest.mark.xray("PROJ-1", requirements="PROJ-7")');
+      const plugin = text(xray, `src/${PKG}/reporting/tms.py`);
+      expect(plugin).toContain('def properties_of(');
+      // A list of requirements becomes the keys separated by commas, not the text of the list.
+      expect(plugin).toContain('properties.append(("requirements", _requirements(mark)))');
+      expect(plugin).toContain('return ",".join(value)');
+      const example = text(xray, 'tests/test_tms_xray.py');
+      expect(example).toContain('@pytest.mark.xray("PROJ-1", requirements="PROJ-7")');
+      expect(example).toContain('[("test_key", "PROJ-1"), ("requirements", "PROJ-7,PROJ-8")]');
       expect(text(xray, 'pyproject.toml')).toContain('"--junitxml=test-results/junit.xml"');
       const testrail = generatePy(select({ tms: ['testrail'] }));
+      expect(text(testrail, `src/${PKG}/reporting/tms.py`)).not.toContain('_requirements');
       expect(text(testrail, 'tests/test_tms_testrail.py')).toContain('@pytest.mark.testrail("C1")');
       expect(text(testrail, 'pyproject.toml').match(/--junitxml/g)).toHaveLength(1);
     });
 
-    it('zephyr-scale: test functions named after the case key are collected', () => {
+    it('zephyr-scale: test functions named after the case key are collected, with their case on every OS', () => {
       const tree = generatePy(select({ tms: ['zephyr-scale'] }));
       expect(text(tree, 'pyproject.toml')).toContain('python_functions = ["test_*", "[A-Z]*_T[0-9]*"]');
       expect(text(tree, 'tests/test_tms_zephyr.py')).toContain('def PROJ_T1_');
+      // pytest matches python_functions with fnmatch, which ignores case on Windows; the plugin applies fnmatchcase.
+      const plugin = text(tree, `src/${PKG}/reporting/zephyr.py`);
+      expect(plugin).toContain('name.startswith(pattern) or fnmatchcase(name, pattern)');
+      expect(plugin).toContain('@pytest.hookimpl(wrapper=True)\ndef pytest_pycollect_makeitem(');
+      expect(text(tree, 'tests/conftest.py')).toContain(`pytest_plugins = [\n    "${PKG}.reporting.zephyr",\n]`);
+      expect(text(tree, 'tests/test_tms_zephyr.py')).toContain('def make_t1_note() -> str:');
+      const other = generatePy(select({ tms: ['xray'] }));
+      expect([...other.keys()].some((path) => path.endsWith('reporting/zephyr.py'))).toBe(false);
     });
 
     it('qase: the example links a test with @qase.id and mypy accepts the untyped package', () => {
       const tree = generatePy(select({ tms: ['qase'], quality: ['mypy'] }));
       expect(text(tree, 'tests/test_tms_qase.py')).toContain('@qase.id(1)');
-      expect(text(tree, 'pyproject.toml')).toContain('module = ["qase", "qase.*"]');
+      const pyproject = text(tree, 'pyproject.toml');
+      expect(pyproject).toContain('module = ["qase", "qase.*"]');
+      // Only the warning about the module `pytest`, with its exact message.
+      expect(pyproject).toContain(
+        'filterwarnings = [\n    "ignore:Module already imported so cannot be rewritten; pytest$:pytest.PytestAssertRewriteWarning",\n]',
+      );
+      expect(text(generatePy(select({ tms: ['xray'] })), 'pyproject.toml')).not.toContain('filterwarnings');
     });
 
-    it('GitHub Actions: every secret reaches only its own step, the job sees only whether it exists', () => {
-      const tree = generatePy(select({ tms: ['xray'], reports: ['allure-pytest'] }));
-      const workflow = text(tree, '.github/workflows/tests.yml');
-      const parsed = parseYaml(workflow) as { jobs: { tests: { env: Record<string, string>; steps: { name?: string; env?: Record<string, string> }[] } } };
-      expect(parsed.jobs.tests.env.HAS_XRAY_CLIENT_ID).toBe("${{ secrets.XRAY_CLIENT_ID != '' }}");
-      const upload = parsed.jobs.tests.steps.find((step) => step.name === 'Import the results into Xray');
-      expect(upload?.env?.XRAY_CLIENT_SECRET).toBe('${{ secrets.XRAY_CLIENT_SECRET }}');
-      const secretSteps = parsed.jobs.tests.steps.filter((step) => JSON.stringify(step).includes('secrets.XRAY'));
-      expect(secretSteps.map((step) => step.name)).toEqual(['Import the results into Xray']);
-      for (const id of ['testrail', 'zephyr-scale', 'qase']) {
-        const other = text(generatePy(select({ tms: [id] })), '.github/workflows/tests.yml');
-        expect(parseYaml(other), id).toBeTruthy();
+    type Step = { name?: string; uses?: string; if?: string; shell?: string; env?: Record<string, string>; run?: string; with?: Record<string, string> };
+    type Job = { needs?: string; if?: string; permissions?: Record<string, string>; env?: Record<string, string>; outputs?: Record<string, string>; steps: Step[] };
+    const workflowOf = (choices: Record<string, string[]>, project: Partial<Selection['project']> = {}) => {
+      const workflow = text(generatePy(select(choices, 'single', project)), '.github/workflows/tests.yml');
+      return { workflow, jobs: (parseYaml(workflow) as { jobs: Record<string, Job> }).jobs };
+    };
+    const NON_PR = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')";
+
+    it('GitHub Actions: the JUnit report goes to the TMS from a separate job, never from a pull request', () => {
+      for (const id of ['xray', 'zephyr-scale', 'testrail']) {
+        const { jobs } = workflowOf({ tms: [id] });
+        const tests = jobs.tests as Job;
+        const upload = jobs['tms-upload'] as Job;
+        expect(tests.outputs?.junit, id).toBe('${{ steps.junit.outcome }}');
+        expect(JSON.stringify(tests), id).not.toMatch(/XRAY|ZEPHYR|TESTRAIL/);
+        expect(upload.needs, id).toBe('tests');
+        expect(upload.if, id).toBe(`\${{ !cancelled() && ${NON_PR} && needs.tests.outputs.junit == 'success' }}`);
+        expect(upload.permissions, id).toEqual({});
+        expect(upload.steps.some((step) => step.uses?.startsWith('actions/checkout')), id).toBe(false);
+        expect(upload.steps[0]?.uses, id).toBe('actions/download-artifact@v8');
+        for (const step of upload.steps.slice(1)) {
+          expect(step.shell, id).toBe('bash');
+          expect(step.run?.startsWith('set -euo pipefail\n'), id).toBe(true);
+        }
       }
-      const testops = text(generatePy(select({ tms: ['allure-testops'], reports: ['allure-pytest'] })), '.github/workflows/tests.yml');
-      expect(testops).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
-      expect(testops).toContain('allurectl/releases/download/2.24.4/allurectl_linux_amd64');
-      expect(parseYaml(testops)).toBeTruthy();
+      const { jobs } = workflowOf({ tms: ['xray'] });
+      expect(jobs['tms-upload']?.env?.HAS_XRAY).toBe("${{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}");
+      const xray = jobs['tms-upload']?.steps.find((step) => step.name === 'Import the results into Xray');
+      expect(xray?.run).toContain(`if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi`);
+      expect(xray?.run).toContain('| curl -fsS -X POST -H \'Content-Type: application/json\' --data @- ');
+      expect(xray?.run).toContain("printf 'Authorization: Bearer %s\\n' \"$token\" \\\n");
+      for (const id of ['qase', 'allure-testops']) {
+        const { workflow, jobs: other } = workflowOf({ tms: [id], reports: ['allure-pytest'] });
+        expect(other['tms-upload'], id).toBeUndefined();
+        expect(workflow, id).toContain(NON_PR);
+      }
+      expect(workflowOf({}).jobs['tms-upload']).toBeUndefined();
+    });
+
+    it('GitHub Actions: no secret on a command line, the project name reaches the shell only as a variable', () => {
+      const name = `O'Brien \${{ github.token }} "x" $(id) Suite`;
+      const { workflow, jobs } = workflowOf({ tms: ['testrail'] }, { name });
+      const step = jobs['tms-upload']?.steps.find((found) => found.name === 'Send the results to TestRail');
+      expect(step?.env?.TR_CLI_KEY).toBe('${{ secrets.TESTRAIL_API_KEY }}');
+      expect(step?.env?.TR_CLI_HOST).toBe('${{ vars.TESTRAIL_URL }}');
+      // A GitHub expression literal: the runner reads ${{ inside it as text.
+      expect(step?.env?.PROJECT_NAME).toBe(`\${{ 'O''Brien \${{ github.token }} "x" $(id) Suite' }}`);
+      expect(step?.run).toContain('pipx run --spec trcli==1.16.1 trcli -y parse_junit ');
+      expect(step?.run).toContain('--title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER"');
+      expect(workflow).not.toMatch(/ -k |--key|O'Brien[^']/);
+      const readme = text(generatePy(select({ tms: ['testrail'] }, 'single', { name })), 'README.md');
+      expect(readme).toContain("--title 'Test run'");
+      expect(readme.split('\n').filter((line) => line.includes('trcli') && line.includes('Brien'))).toEqual([]);
+      expect(readme).toContain('# TR_CLI_KEY');
+    });
+
+    it('GitHub Actions: allurectl is checked by its SHA-256 before it runs, only on the nightly and manual runs', () => {
+      const { workflow, jobs } = workflowOf({ tms: ['allure-testops'], reports: ['allure-pytest'] });
+      expect(workflow).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
+      expect(workflow).toContain('allurectl/releases/download/2.24.4/allurectl_linux_amd64');
+      expect(workflow).toContain(
+        'echo "c295d3b0a88ad9687abb3a16198eb8e9f145b92427c53c48176ade58411da848  $RUNNER_TEMP/allurectl/allurectl" | sha256sum -c -',
+      );
+      expect(jobs.tests?.env?.HAS_ALLURE_TOKEN).toBe(`\${{ ${NON_PR} && secrets.ALLURE_TOKEN != '' }}`);
+      const versioned = (version: string): Catalog => ({
+        ...catalog,
+        options: catalog.options.map((option) =>
+          option.id === 'allure-testops'
+            ? { ...option, versions: option.versions.map((variant) => ({ ...variant, version })) }
+            : option,
+        ),
+      });
+      const selection = select({ tms: ['allure-testops'], reports: ['allure-pytest'] });
+      expect(() => generatePython(resolve(versioned('2.24.5'), selection), TEMPLATES, { generatorVersion: '0.1.0' })).toThrow(
+        'No SHA-256 of allurectl 2.24.5',
+      );
+      expect(() => generatePython(resolve(versioned('n/a'), selection), TEMPLATES, { generatorVersion: '0.1.0' })).toThrow(
+        'not the version of its tool',
+      );
     });
 
     it('azure-test-plans: the pipeline runs the test cases of a plan with the AzureTestPlan task', () => {
@@ -267,6 +357,9 @@ describe('Python catalog, plan 9e (stream J)', () => {
         const tree = generatePy(select({ tms: ['azure-test-plans'], ci: ['azure-pipelines'], buildtool }));
         const pipeline = text(tree, 'azure-pipelines.yml');
         expect(pipeline).toContain("    condition: eq('${{ parameters.testPlan }}', 'none')");
+        expect(pipeline).toContain(
+          "    condition: and(ne(variables['Build.Reason'], 'PullRequest'), ne('${{ parameters.testPlan }}', 'none'))",
+        );
         expect(pipeline).toContain('testLanguageInput: Python');
         const parsed = parseYaml(pipeline) as { parameters: { name: string }[]; jobs: unknown[] };
         expect(parsed.parameters.map((parameter) => parameter.name)).toEqual(['env', 'suite', 'testPlan', 'testSuite', 'testConfiguration']);
@@ -307,5 +400,15 @@ describe('Python catalog, plan 9e (stream J)', () => {
       `pytest_plugins = [\n    "${PKG}_core.reporting.report_portal",\n    "${PKG}_core.reporting.tms",\n]`,
     );
     expect(text(tree, pathOf(tree, 'data/factories.py'))).toContain(`from ${PKG}_core.data.users import`);
+  });
+
+  it('multi: the README names the example assertion tests by their place in the core module', () => {
+    const tree = generatePy(select({ assertions: ['assertpy', 'pyhamcrest', 'dirty-equals'] }, 'multi'));
+    const readme = text(tree, 'README.md');
+    for (const file of ['test_assertpy.py', 'test_hamcrest.py', 'test_dirty_equals.py']) {
+      expect(pathOf(tree, file)).toBe(`framework/framework-core/tests/${file}`);
+      expect(readme, file).toContain(`framework/framework-core/tests/${file}`);
+      expect(readme, file).not.toContain(` tests/${file}`);
+    }
   });
 });

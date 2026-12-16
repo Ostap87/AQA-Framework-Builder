@@ -41,7 +41,7 @@ versions:
         version: 26.1.0
         dev: true
 templates: [structlog]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/structlog/
   - https://github.com/hynek/structlog

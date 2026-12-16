@@ -3,10 +3,10 @@ step: data
 name: Hypothesis (property-based tests)
 summary:
   en: >-
-    Hypothesis 6.177.0 generates the inputs of a test: a users() strategy in the framework's data/strategies.py and a
+    Hypothesis 6.173.3 generates the inputs of a test: a users() strategy in the framework's data/strategies.py and a
     property test that checks many generated values and shrinks a failure to its smallest example.
   uk: >-
-    Hypothesis 6.177.0 генерує вхідні дані тесту: стратегія users() у data/strategies.py фреймворку і property-тест,
+    Hypothesis 6.173.3 генерує вхідні дані тесту: стратегія users() у data/strategies.py фреймворку і property-тест,
     що перевіряє багато згенерованих значень і зменшує помилку до найменшого прикладу.
 details:
   en: >-
@@ -30,14 +30,14 @@ depth: full
 module: core
 versions:
   - label: current
-    version: 6.177.0
+    version: 6.173.3
     artifacts: []
     packages:
       - name: hypothesis
-        version: 6.177.0
+        version: 6.173.3
         dev: true
 templates: [data-package, hypothesis]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/hypothesis/
   - https://github.com/HypothesisWorks/hypothesis

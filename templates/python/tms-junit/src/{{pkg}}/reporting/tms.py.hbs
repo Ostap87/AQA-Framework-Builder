@@ -3,7 +3,8 @@
 A marker of a test becomes a <property> of its test case in the JUnit report:
 {{#if has.xray}}
 `@pytest.mark.xray("PROJ-1", requirements="PROJ-7")` writes test_key (the Xray test) and requirements (the stories the
-test covers, several keys separated by commas), which the Xray import of the JUnit report reads.
+test covers: one key, several keys separated by commas, or a list such as ["PROJ-7", "PROJ-8"]), which the Xray import
+of the JUnit report reads.
 {{/if}}
 {{#if has.testrail}}
 `@pytest.mark.testrail("C1")` writes test_id (the TestRail case), which `trcli parse_junit --case-matcher property`
@@ -21,6 +22,20 @@ def _key(mark: pytest.Mark) -> str:
     if len(mark.args) != 1 or not isinstance(mark.args[0], str):
         raise pytest.UsageError(f"@pytest.mark.{mark.name} takes one key (a string), got {mark.args!r}.")
     return mark.args[0]
+{{#if has.xray}}
+
+
+def _requirements(mark: pytest.Mark) -> str:
+    """The requirements of an xray marker as Xray reads them: the keys separated by commas."""
+    value = mark.kwargs["requirements"]
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (list, tuple)) and value and all(isinstance(key, str) for key in value):
+        return ",".join(value)
+    raise pytest.UsageError(
+        f"@pytest.mark.xray takes requirements as a key or a list of keys (strings), got {value!r}."
+    )
+{{/if}}
 
 
 def properties_of(marks: Iterable[pytest.Mark]) -> list[tuple[str, str]]:
@@ -31,7 +46,7 @@ def properties_of(marks: Iterable[pytest.Mark]) -> list[tuple[str, str]]:
         if mark.name == "xray":
             properties.append(("test_key", _key(mark)))
             if "requirements" in mark.kwargs:
-                properties.append(("requirements", str(mark.kwargs["requirements"])))
+                properties.append(("requirements", _requirements(mark)))
 {{/if}}
 {{#if has.testrail}}
         if mark.name == "testrail":

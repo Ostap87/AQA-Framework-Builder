@@ -46,7 +46,7 @@ versions:
         version: 3.5.0
         dev: true
 templates: [data-package, polyfactory]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/polyfactory/
   - https://github.com/litestar-org/polyfactory

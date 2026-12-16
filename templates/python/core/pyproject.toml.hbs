@@ -42,7 +42,8 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}
 {{#if has.zephyrScale}}
-# Zephyr Scale: a test named after its case key (PROJ_T1_...) is collected too.
+# Zephyr Scale: a test named after its case key (PROJ_T1_...) is collected too; reporting/zephyr.py keeps the case of
+# these patterns on Windows as well.
 python_functions = ["test_*", "[A-Z]*_T[0-9]*"]
 {{/if}}
 markers = [
@@ -89,6 +90,13 @@ addopts = [
     "--reruns-delay=1",
 {{/if}}
 ]
+{{#if has.qase}}
+# qase-pytest ships qase/pytest/ without qase/__init__.py (another qase package has it), so pytest takes its files for
+# the module `pytest`, imported long before, and warns that it cannot rewrite its asserts: only that warning is ignored.
+filterwarnings = [
+    "ignore:Module already imported so cannot be rewritten; pytest$:pytest.PytestAssertRewriteWarning",
+]
+{{/if}}
 {{#if has.pytestTimeout}}
 # pytest-timeout: a test (with its fixtures) fails after 120 seconds; `{{py.pm.run}}pytest --timeout 0` turns this off.
 timeout = 120

@@ -1,0 +1,28 @@
+"""Collects the test functions named after their Zephyr Scale case key (PROJ_T1_...) with their case on every OS.
+
+pyproject.toml adds `[A-Z]*_T[0-9]*` to python_functions. pytest matches those patterns with fnmatch, which ignores case
+on Windows, so there it would also collect helper functions such as `make_t1_note`. This hook keeps a function only
+when its name matches a pattern of python_functions with its case, as pytest does on Linux and macOS.
+"""
+
+from collections.abc import Generator, Iterable
+from fnmatch import fnmatchcase
+from inspect import isclass
+
+import pytest
+
+
+def matches_python_functions(patterns: Iterable[str], name: str) -> bool:
+    """Whether the name starts with a pattern of python_functions or matches its glob, with its case (as in pytest)."""
+    return any(name.startswith(pattern) or fnmatchcase(name, pattern) for pattern in patterns)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_pycollect_makeitem(
+    collector: pytest.Module | pytest.Class, name: str, obj: object
+) -> Generator[None, object, object]:
+    """Drops a function that pytest collected only because fnmatch ignored the case of its name."""
+    result = yield
+    if result is None or isclass(obj) or matches_python_functions(collector.config.getini("python_functions"), name):
+        return result
+    return None

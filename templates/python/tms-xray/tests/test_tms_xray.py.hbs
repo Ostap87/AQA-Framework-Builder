@@ -13,4 +13,9 @@ from {{py.packages.core}}.reporting.tms import properties_of
 def test_is_linked_to_its_xray_test_and_requirement(request: pytest.FixtureRequest) -> None:
     assert properties_of(request.node.iter_markers()) == [("test_key", "PROJ-1"), ("requirements", "PROJ-7")]
     assert ("test_key", "PROJ-1") in request.node.user_properties
+
+
+def test_writes_a_list_of_requirements_separated_by_commas() -> None:
+    mark = pytest.mark.xray("PROJ-1", requirements=["PROJ-7", "PROJ-8"]).mark
+    assert properties_of([mark]) == [("test_key", "PROJ-1"), ("requirements", "PROJ-7,PROJ-8")]
 {{/if}}

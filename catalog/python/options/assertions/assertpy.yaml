@@ -35,7 +35,7 @@ versions:
         version: 2.36.1
         dev: true
 templates: [assertpy]
-verifiedAt: "2026-12-17"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/assertpy/
   - https://github.com/assertpy/assertpy

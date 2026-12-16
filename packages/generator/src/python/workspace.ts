@@ -67,8 +67,8 @@ export interface PyLayoutFacts {
   tree: PyTreeLine[];
   /** Single-layout folders and files → where they are in this project, for README.md and TUTORIAL.md. */
   pathMap: { from: string; to: string }[];
-  /** The output paths of the example web and API tests (README.md, "Run one file"). */
-  paths: { webTest: string; apiTest: string };
+  /** The output paths of the example web and API tests (README.md, "Run one file") and of the example assertion tests. */
+  paths: { webTest: string; apiTest: string; assertpyTest: string; hamcrestTest: string; dirtyEqualsTest: string };
 }
 
 const textList = (items: string[]): string =>
@@ -155,7 +155,13 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     envPy: layout.place(`src/${pkg}/config/env.py`),
     tree: treeLines(layout.modules),
     pathMap,
-    paths: { webTest: layout.place('tests/web/test_login.py'), apiTest: layout.place('tests/api/test_users.py') },
+    paths: {
+      webTest: layout.place('tests/web/test_login.py'),
+      apiTest: layout.place('tests/api/test_users.py'),
+      assertpyTest: layout.place('tests/test_assertpy.py'),
+      hamcrestTest: layout.place('tests/test_hamcrest.py'),
+      dirtyEqualsTest: layout.place('tests/test_dirty_equals.py'),
+    },
   };
 }
 

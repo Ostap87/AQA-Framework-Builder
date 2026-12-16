@@ -351,8 +351,14 @@ pytest-html: кожен запуск записує звіт в одному ф�
 {{/if}}
 {{#if has.allurePytest}}
 
+{{#if has.allure3}}
+Allure: запуск також записує сирі результати в `allure-results/`. Allure Report 3 — це npm-пакет `allure` (потрібен
+Node.js 22.18 або новіший): `npx allure@{{py.tools.allure3}} generate allure-results --open --host 127.0.0.1` будує звіт в
+`allure-report/` і відкриває його в браузері (`--host 127.0.0.1`: сервер звіту доступний лише з цього комп'ютера).
+{{else}}
 Allure: запуск також записує сирі результати в `allure-results/`. Побудуйте й відкрийте звіт за допомогою Allure CLI
 (https://allurereport.org/docs/install/): `allure serve allure-results`.
+{{/if}}
 {{/if}}
 {{#if has.logging}}
 
