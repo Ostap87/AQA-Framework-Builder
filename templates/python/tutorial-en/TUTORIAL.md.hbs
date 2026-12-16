@@ -51,6 +51,23 @@ This tutorial names the files by their place in a one-module project; in this pr
 {{py.pm.tutorialEn.install}}
 
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+The web tests run in every browser chosen for the project: {{py.browsers.title}}. Each web test runs once per browser,
+and the end of its id names the browser (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); the table `BROWSERS` in `{{py.conftest}}` lists them.
+{{#if py.browsers.download}}
+Let Playwright download its own {{py.browsers.downloadTitle}} once:
+
+```bash
+{{py.pm.run}}playwright install {{py.browsers.download}}
+```
+
+{{/if}}
+{{#if py.browsers.edge}}
+The `edge` tests launch the Microsoft Edge installed on the computer; where it is missing, `{{py.pm.run}}playwright install
+msedge` installs it (with administrator rights).
+
+{{/if}}
+{{else}}
 The web tests need a browser. Either let Playwright download its own Chromium once (about 150 MB):
 
 ```bash
@@ -67,6 +84,7 @@ export PW_CHANNEL=msedge        # macOS, Linux, Git Bash
 $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
 
+{{/if}}
 {{/if}}
 Now run the smoke tests, the fast checks that show the framework works:
 
@@ -346,7 +364,7 @@ Logs: every line the logger writes is printed with the output of a failed test a
 
 ## 7. Continuous integration
 
-The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.web}}, installs Chromium{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
+The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.web}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
 change, and the full suite (`{{py.pm.ciRun}}pytest`) every night. The reports are kept as build artifacts, so you can download
 them for a failed run. Push the project to your Git server and open the pipeline view of your CI to watch the first run.
 Chosen CI: {{stepOptions.ci}}.

@@ -1,8 +1,13 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
-{{py.pm.ci.teamcityNote}}{{#if has.web}} The agents also need the Linux
-// libraries of Playwright's Chromium: install them once per agent {{py.pm.ci.depsWhere}} with
-// `{{py.pm.ci.depsCommand}} install-deps chromium`.{{/if}}
+{{py.pm.ci.teamcityNote}}{{#if has.web}}{{#if py.browsers.download}} The agents also need the Linux
+// libraries of Playwright's {{py.browsers.downloadTitle}}: install them once per agent {{py.pm.ci.depsWhere}} with
+// `{{py.pm.ci.depsCommand}} install-deps {{py.browsers.download}}`.{{/if}}{{/if}}
+{{#if has.web}}
+{{#if py.browsers.edge}}
+// Microsoft Edge must be installed on the agents: run `{{py.pm.ci.depsCommand}} install msedge` once.
+{{/if}}
+{{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite ({{py.pm.ciRun}}pytest)
@@ -22,14 +27,16 @@ project {
 
 // Shared by both build types (an object: build types may not read script values).
 object {{py.pm.ci.teamcityObject}} {
-    // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.web}} and Playwright's Chromium{{/if}}.
+    // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.web}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
 {{#if py.pm.ci.teamcitySetup}}
         {{py.pm.ci.teamcitySetup}}
 {{/if}}
         {{py.pm.agentInstall}}
 {{#if has.web}}
-        {{py.pm.agentRun}}playwright install chromium
+{{#if py.browsers.download}}
+        {{py.pm.agentRun}}playwright install {{py.browsers.download}}
+{{/if}}
 {{/if}}
     """
 

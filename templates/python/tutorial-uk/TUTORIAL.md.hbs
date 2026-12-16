@@ -51,6 +51,24 @@ mypy{{/if}}.
 {{py.pm.tutorialUk.install}}
 
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+Вебтести запускаються в кожному браузері, обраному для проєкту: {{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}. Кожен вебтест виконується один раз
+для кожного браузера, і кінець його ідентифікатора називає браузер (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); їх перелічує таблиця `BROWSERS` у
+`{{py.conftest}}`.
+{{#if py.browsers.download}}
+Дозвольте Playwright один раз завантажити власні браузери:
+
+```bash
+{{py.pm.run}}playwright install {{py.browsers.download}}
+```
+
+{{/if}}
+{{#if py.browsers.edge}}
+Тести `edge` запускають Microsoft Edge, установлений на комп'ютері; якщо його немає, `{{py.pm.run}}playwright install msedge`
+установить його (потрібні права адміністратора).
+
+{{/if}}
+{{else}}
 Для вебтестів потрібен браузер. Або дозвольте Playwright один раз завантажити власний Chromium (близько 150 МБ):
 
 ```bash
@@ -67,6 +85,7 @@ export PW_CHANNEL=msedge        # macOS, Linux, Git Bash
 $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
 
+{{/if}}
 {{/if}}
 Тепер запустіть smoke-тести — швидкі перевірки, які показують, що фреймворк працює:
 
@@ -346,7 +365,7 @@ Allure: запуск також записує сирі результати в 
 
 ## 7. Безперервна інтеграція
 
-CI-конфігурація цього проєкту запускає ті самі команди на сервері: {{py.pm.tutorialUk.ciInstalls}}{{#if has.web}}, встановлює Chromium{{/if}}, виконує {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke`
+CI-конфігурація цього проєкту запускає ті самі команди на сервері: {{py.pm.tutorialUk.ciInstalls}}{{#if has.web}}, встановлює {{#if py.browsers.chosen}}браузери ({{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}){{else}}Chromium{{/if}}{{/if}}, виконує {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke`
 на кожну зміну, а повний набір (`{{py.pm.ciRun}}pytest`) — щоночі. Звіти зберігаються як артефакти збірки, тож звіти
 невдалого запуску можна завантажити. Надішліть проєкт на свій Git-сервер і відкрийте сторінку пайплайнів вашого CI,
 щоб побачити перший запуск. Обраний CI: {{stepOptions.ci}}.

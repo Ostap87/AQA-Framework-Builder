@@ -81,7 +81,20 @@ addopts = [
 {{#if has.allurePytest}}
     "--alluredir=allure-results",
 {{/if}}
+{{#if has.pytestXdist}}
+    # pytest-xdist: a worker process per CPU; `{{py.pm.run}}pytest -n 0` runs the tests in this process (-s, breakpoint()).
+    "--numprocesses=auto",
+{{/if}}
+{{#if has.pytestRerunfailures}}
+    # pytest-rerunfailures: a failed test runs up to two more times; `--reruns 0` turns this off (--pdb needs it).
+    "--reruns=2",
+    "--reruns-delay=1",
+{{/if}}
 ]
+{{#if has.pytestTimeout}}
+# pytest-timeout: a test (with its fixtures) fails after 120 seconds; `{{py.pm.run}}pytest --timeout 0` turns this off.
+timeout = 120
+{{/if}}
 {{#if has.ruff}}
 
 [tool.ruff]

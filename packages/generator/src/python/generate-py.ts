@@ -36,6 +36,8 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
+import { browsersOf } from './browsers.ts';
+import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
@@ -74,6 +76,8 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The browsers of the web tests (plan 9b, R-P34; `browsers.ts`). */
+  browsers: PyBrowsers;
   /** The package manager: uv by default, Poetry or pip (plan 9b, R-P35). */
   pm: PythonPackageManager;
 }
@@ -231,6 +235,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
   };
 }
