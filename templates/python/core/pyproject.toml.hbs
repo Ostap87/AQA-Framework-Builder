@@ -60,9 +60,17 @@ testpaths = ["tests"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if has.testcontainers}}
+    "docker: needs Docker, a throwaway database container ({{py.pm.run}}pytest -m docker)",
+{{/if}}
 ]
 addopts = [
     "--strict-markers",
+{{#if has.testcontainers}}
+    # The docker tests run only with `{{py.pm.run}}pytest -m docker` (a -m on the command line replaces this one).
+    "-m",
+    "not docker",
+{{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",
