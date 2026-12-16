@@ -1,0 +1,47 @@
+"""A client of the API under test on HTTPX (its synchronous client)."""
+
+from typing import Any
+
+import httpx
+
+from {{py.packages.api}}.api.paths import relative_path
+{{#if has.loguru}}
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("httpx")
+{{/if}}
+
+
+class HttpxClient:
+    """Sends requests to the API base URL of the selected environment.
+
+    Paths are relative to the base URL, without a leading slash: `users/1`. A URL with a scheme or a host, a leading
+    slash or a backslash raises ValueError (see `relative_path`), so the headers set on `client` (for example an
+    Authorization header) never go to another host. Every status is returned (HTTPX raises for 4xx/5xx only on
+    `response.raise_for_status()`), so the tests check the status themselves; a request times out after `timeout`
+    seconds unless the call passes its own `timeout`. HTTPX follows no redirects unless the call passes
+    `follow_redirects=True`.
+    """
+
+    def __init__(self, base_url: str, timeout: float = 10.0) -> None:
+        self.client = httpx.Client(base_url=f"{base_url.rstrip('/')}/", timeout=timeout)
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        response = self.client.request(method, relative_path(path), **kwargs)
+{{#if has.loguru}}
+        elapsed_ms = response.elapsed.total_seconds() * 1000
+        _log.debug("API call {} {} -> {} in {:.0f} ms", method, path, response.status_code, elapsed_ms)
+{{/if}}
+        return response
+
+    def get(self, path: str, **kwargs: Any) -> httpx.Response:
+        return self.request("GET", path, **kwargs)
+
+    def post(self, path: str, **kwargs: Any) -> httpx.Response:
+        return self.request("POST", path, **kwargs)
+
+    def delete(self, path: str, **kwargs: Any) -> httpx.Response:
+        return self.request("DELETE", path, **kwargs)
+
+    def close(self) -> None:
+        self.client.close()
