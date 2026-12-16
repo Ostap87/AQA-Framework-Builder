@@ -44,7 +44,8 @@ releases, pinned; verify on PyPI on the day), pytest-xdist, pytest-rerunfailures
 > `docs/decisions.md` from R-P33 in stream order; the summaries below are superseded by the stream rulings there.
 > Plan R-P32 → R-P33, R-P33 → R-P34, R-P34 → R-P37, R-P35 → R-P41 … R-P43, R-P45 … R-P50, R-P36 → R-P51 … R-P58, R-P37 → R-P44.
 > Stream D: R-P38 … R-P43 → R-P33 … R-P38, R-P60 → R-P39, R-P61 → R-P40. Stream E: R-P44 … R-P49 → R-P41 … R-P46,
-> R-P59 … R-P62 → R-P47 … R-P50. Stream F: R-P50 … R-P57 → R-P51 … R-P58. Stream G: from R-P59.
+> R-P59 … R-P62 → R-P47 … R-P50. Stream F: R-P50 … R-P57 → R-P51 … R-P58. Stream G: R-P70 … R-P75 → R-P59 … R-P64,
+> its QA fixes → R-P65 … R-P69 (the plan R-P36 also maps to R-P59 … R-P69).
 
 - **R-P32** Python 3.15: option `python-315` (build id scheme R-P17); 3.14 stays the default.
 - **R-P33** pytest plugins are add-ons of the `runner` step: the step becomes `select: multi` (pytest stays required and
@@ -125,7 +126,7 @@ merge of D, E and F (Integration).
 ### Integration (coordinator)
 
 - [x] Merge D, E, F into `plan/9b-python`; resolve overlaps.
-- [ ] `multi` with Poetry and pip (R-P36), `structures: ["single", "multi"]`, wizard default structure.
+- [x] `multi` with Poetry and pip (R-P36), `structures: ["single", "multi"]`, wizard default structure.
 - [ ] `catalogVersion` and changelog entry, decisions R-P32 …, README, CONTRIBUTING, roadmap.
 - [ ] `npm test`, typecheck, `catalog:validate`, Java / TypeScript identity, the new combos once, app e2e.
 - [ ] QA review and an independent expert review; findings fixed.

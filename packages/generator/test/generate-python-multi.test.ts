@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import { buildModuleTree, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
@@ -20,9 +21,7 @@ const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
 let catalog: Catalog;
 let defaults: Selection;
 beforeAll(async () => {
-  const loaded = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
-  // catalog/python offers only `single` until the coordinator enables `multi` (plan 9b).
-  catalog = { ...loaded, structures: ['single', 'multi'] };
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
   defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
 });
 
@@ -325,5 +324,159 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(text(tree, `src/${PKG}/config/env.py`)).toContain('PROJECT_ROOT: Final = Path(__file__).resolve().parents[3]');
     expect(text(tree, 'pyproject.toml')).toContain('pythonpath = ["src"]\ntestpaths = ["tests"]\n');
     expect([...tree.keys()].some((p) => p.endsWith('/pyproject.toml'))).toBe(false);
+  });
+});
+
+// Plan 9b, stream G: `multi` with each package manager (R-P59, R-P60): uv a workspace, Poetry path dependencies
+// installed in place (`develop = true`), pip an editable install (`-e`) of every module next to the dev group.
+const MODULE_DIRS = ['framework/framework-core', 'framework/framework-ui', 'framework/framework-api', 'tests/ui-tests', 'tests/api-tests', 'tests/e2e-tests'];
+const moduleName = (dir: string): string => dir.slice(dir.indexOf('/') + 1);
+const EDITABLE = MODULE_DIRS.map((dir) => `-e ${dir}`).join(' ');
+/** A pip install of the dev group that leaves the modules out. */
+const PIP_WITHOUT_MODULES = /install --group dev(?! -e )/;
+const UV_COMMAND = /\buv (sync|run|lock|cache)\b|\buvx\b|setup-uv|astral\.sh\/uv/;
+const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
+  'github-actions': { file: '.github/workflows/tests.yml', yaml: true, vcs: 'github' },
+  'gitlab-ci': { file: '.gitlab-ci.yml', yaml: true, vcs: 'gitlab' },
+  jenkins: { file: 'Jenkinsfile', yaml: false, vcs: 'github' },
+  'azure-pipelines': { file: 'azure-pipelines.yml', yaml: true, vcs: 'azure-repos' },
+  circleci: { file: '.circleci/config.yml', yaml: true, vcs: 'github' },
+  teamcity: { file: '.teamcity/settings.kts', yaml: false, vcs: 'github' },
+  'bitbucket-pipelines': { file: 'bitbucket-pipelines.yml', yaml: true, vcs: 'bitbucket' },
+};
+
+describe('generatePython multi with Poetry and pip (plan 9b, stream G)', () => {
+  it('catalog/python offers both structures, single first (the wizard default)', () => {
+    expect(catalog.structures).toEqual(['single', 'multi']);
+  });
+
+  it('Poetry: the root names every module as a path dependency that Poetry installs in place', () => {
+    const tree = generatePy(multi({ buildtool: ['poetry'], ...ALL_CORE }));
+    const root = text(tree, 'pyproject.toml');
+    expect(root).toContain(
+      `[tool.poetry]\npackage-mode = false\n\n[tool.poetry.dependencies]\n${MODULE_DIRS.map((dir) => `${DIST}-${moduleName(dir)} = { path = "${dir}", develop = true }\n`).join('')}\n[tool.pytest.ini_options]\n`,
+    );
+    expect(root).toContain(`dependencies = [\n${MODULE_DIRS.map((dir) => `    "${DIST}-${moduleName(dir)}",\n`).join('')}]\n`);
+    expect(root).not.toContain('[tool.uv');
+    expect(root).not.toContain('\n\n\n');
+    expect(text(tree, 'framework/framework-ui/pyproject.toml')).toContain(`requires = ["${HATCHLING}"]`);
+    expect(text(tree, 'init-git.sh')).toContain('if ! poetry lock; then');
+    expect(tree.has('poetry.toml')).toBe(true);
+  });
+
+  it('pip: no tool section; the install names every module as an editable requirement next to the dev group', () => {
+    const tree = generatePy(multi({ buildtool: ['pip'], ...ALL_CORE, learning: ['tutorial-en'] }));
+    const root = text(tree, 'pyproject.toml');
+    expect(root).not.toMatch(/\[tool\.(uv|poetry)/);
+    expect(root).not.toContain('\n\n\n');
+    expect(root).toContain('[dependency-groups]\ndev = [');
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain(`\npip install --group dev ${EDITABLE}\n`);
+    expect(readme).toContain(`\n.venv\\Scripts\\python -m pip install --group dev ${EDITABLE}\n`);
+    expect(text(tree, 'TUTORIAL.md')).toContain(`\npip install --group dev ${EDITABLE}\n`);
+    for (const path of ['README.md', 'TUTORIAL.md']) expect(text(tree, path), path).not.toMatch(PIP_WITHOUT_MODULES);
+    expect(text(tree, 'init-git.sh')).not.toMatch(/lock/);
+  });
+
+  for (const [ci, { file, yaml, vcs }] of Object.entries(CI_FILES)) {
+    it(`${ci}: the CI file installs every module with uv, Poetry and pip`, () => {
+      const ciFile = (buildtool: string[]): string => text(generatePy(multi({ buildtool, vcs: [vcs], ci: [ci], quality: ['ruff', 'mypy'] })), file);
+      const [uv, poetry, pip] = [ciFile([]), ciFile(['poetry']), ciFile(['pip'])];
+      for (const [name, content] of [['uv', uv], ['poetry', poetry], ['pip', pip]] as const) {
+        expect(content, `${ci} ${name}`).not.toMatch(/\n\n\n/);
+        if (yaml) expect(() => parse(content), `${ci} ${name}`).not.toThrow();
+        if (name !== 'uv') expect(content, `${ci} ${name}`).not.toMatch(UV_COMMAND);
+      }
+      expect(uv).toContain('uv sync --locked');
+      expect(poetry).toContain('poetry sync');
+      expect(pip).toContain(`pip install --group dev ${EDITABLE}`);
+      expect(pip).not.toMatch(PIP_WITHOUT_MODULES);
+    });
+  }
+
+  it('README and TUTORIAL describe the modules with the chosen tool, uv keeps its workspace', () => {
+    for (const learning of ['tutorial-en', 'tutorial-uk']) {
+      for (const tool of ['poetry', 'pip']) {
+        const tree = generatePy(multi({ buildtool: [tool], learning: [learning] }));
+        // Only the buildtool step and its option may name uv (the default they replace), as in a single project.
+        const tutorial = text(tree, 'TUTORIAL.md').replace(/\n### [^\n]*\n\n[^\n]*Poetry \(poetry\.lock\)[\s\S]*?(?=\n### )/, '');
+        expect(tutorial, `${tool} ${learning}`).not.toMatch(/\buv\b/);
+        const readme = text(tree, 'README.md').replace(/\n\| (Poetry|pip) \|[^\n]*/, '');
+        expect(readme, `${tool} README`).not.toMatch(/\buv\b/);
+        expect(readme, tool).toContain('installs every module in place (editable');
+      }
+      const uv = generatePy(multi({ learning: [learning] }));
+      expect(text(uv, 'README.md')).toContain('a uv workspace of 6 modules');
+      expect(text(uv, 'README.md')).toContain('`uv sync` installs every module in place (editable)');
+    }
+    const poetry = generatePy(multi({ buildtool: ['poetry'], learning: ['tutorial-uk'] }));
+    expect(text(poetry, 'README.md')).toContain('`develop = true`');
+    expect(text(poetry, 'TUTORIAL.md')).toContain('`poetry install` установлює кожен модуль');
+    const pip = generatePy(multi({ buildtool: ['pip'], learning: ['tutorial-en'] }));
+    expect(text(pip, 'TUTORIAL.md')).toContain('installs every module in place (`-e`)');
+  });
+});
+describe('stream G QA fixes (plan 9b)', () => {
+  const tools = [[], ['poetry'], ['pip']] as const;
+  const envPyOf = (tree: FileTree): string => text(tree, [...tree.keys()].find((path) => path.endsWith('/config/env.py')) ?? 'env.py');
+
+  it('RG1: the multi-command scripts of Azure Pipelines and TeamCity stop at the first failing command', () => {
+    for (const structure of ['single', 'multi'] as const) {
+      for (const buildtool of tools) {
+        const choices = { buildtool: [...buildtool], quality: ['ruff', 'mypy'] };
+        const selection = (ci: string, vcs: string): Selection =>
+          structure === 'multi' ? multi({ ...choices, ci: [ci], vcs: [vcs] }) : { ...defaults, choices: { ...defaults.choices, ...choices, ci: [ci], vcs: [vcs] } };
+        const azure = text(generatePy(selection('azure-pipelines', 'azure-repos')), 'azure-pipelines.yml');
+        expect(azure, `${structure} ${buildtool}`).toMatch(/- bash: \|\n {10}set -e\n {10}[^\n]*ruff check \./);
+        const teamcity = text(generatePy(selection('teamcity', 'github')), '.teamcity/settings.kts');
+        expect(teamcity, `${structure} ${buildtool}`).toContain('const val INSTALL = """\n        set -e\n');
+        expect(teamcity, `${structure} ${buildtool}`).toMatch(/name = "Checks"\n {12}scriptContent = """\n {16}set -e\n {16}[^\n]*ruff check \./);
+      }
+    }
+  });
+
+  it('RG2, QG2: Poetry multi says a module pyproject change needs poetry lock and that the install covers the modules', () => {
+    for (const learning of ['tutorial-en', 'tutorial-uk']) {
+      const tree = generatePy(multi({ buildtool: ['poetry'], learning: [learning] }));
+      const readme = text(tree, 'README.md');
+      expect(readme).toContain('Add a PyPI package to the root `pyproject.toml`');
+      expect(readme).toContain('run `poetry lock` after editing a module\'s `pyproject.toml`');
+      expect(readme).toContain('| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) and every module (editable, `develop = true`) |');
+      expect(text(tree, 'TUTORIAL.md'), learning).toContain('`poetry lock`');
+    }
+    expect(text(generatePy(multi({ buildtool: ['poetry'], learning: ['tutorial-uk'] })), 'TUTORIAL.md')).toContain(
+      'після зміни `pyproject.toml` модуля виконайте `poetry lock`',
+    );
+    expect(text(generatePy({ ...defaults, choices: { ...defaults.choices, buildtool: ['poetry'] } }), 'README.md')).toContain(
+      '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) |',
+    );
+  });
+
+  it('RG3, RG4, RG8, QG3: pip multi installs all modules with one command everywhere it says so', () => {
+    const tree = generatePy(multi({ buildtool: ['pip'], ci: ['jenkins'], vcs: ['github'] }));
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('Always install every module with the one command of "Quick start"');
+    expect(readme).toContain('`pip install -e .` of the root alone fails');
+    expect(readme).toContain('`pip lock`');
+    expect(readme).toContain('`pylock.toml`');
+    const root = text(tree, 'pyproject.toml');
+    expect(root).toContain('# Everything the tests need is a development dependency: `pip install --group dev -e <module> …` installs the "dev" group and every module.');
+    expect(root).not.toMatch(PIP_WITHOUT_MODULES);
+    expect(text(tree, 'Jenkinsfile')).toContain('which installs the exact versions of\n// pyproject.toml and every module in place (pip writes no lockfile).');
+    expect(text(generatePy(multi({ buildtool: ['pip'], ci: ['teamcity'], vcs: ['github'] })), '.teamcity/settings.kts')).toContain(
+      'which installs the exact versions of\n// pyproject.toml and every module in place (pip writes no lockfile).',
+    );
+    const single = generatePy({ ...defaults, choices: { ...defaults.choices, buildtool: ['pip'] } });
+    expect(text(single, 'README.md')).toContain('`pylock.toml`');
+    expect(text(single, 'pyproject.toml')).toContain('development dependency: `pip install --group dev` installs the "dev" group.');
+  });
+
+  it('QG1: the env.py of a multi project names the root with the chosen tool', () => {
+    expect(envPyOf(generatePy(multi()))).toContain('# The project root (the uv workspace root): ');
+    for (const buildtool of [['poetry'], ['pip']]) {
+      const envPy = envPyOf(generatePy(multi({ buildtool })));
+      expect(envPy, `${buildtool}`).toContain('# The project root (the folder of the root pyproject.toml): ');
+      expect(envPy, `${buildtool}`).not.toMatch(/\buv\b/);
+    }
   });
 });
