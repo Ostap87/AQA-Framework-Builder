@@ -353,8 +353,10 @@ describe('generatePython multi (plan 9b, stream F)', () => {
 const MODULE_DIRS = ['framework/framework-core', 'framework/framework-ui', 'framework/framework-api', 'tests/ui-tests', 'tests/api-tests', 'tests/e2e-tests'];
 const moduleName = (dir: string): string => dir.slice(dir.indexOf('/') + 1);
 const EDITABLE = MODULE_DIRS.map((dir) => `-e ${dir}`).join(' ');
-/** A pip install of the dev group that leaves the modules out. */
-const PIP_WITHOUT_MODULES = /install --group dev(?! -e )/;
+/** RI3: pip installs the dev group, then every module without its dependencies (never looked up on PyPI). */
+const PIP_MODULES = `pip install --no-deps ${EDITABLE}`;
+/** A pip install of the dev group that ends a command line, and no module install follows. */
+const PIP_WITHOUT_MODULES = /install --group dev(?=['"]?$)(?!\n(\.venv\\Scripts\\python -m )?pip install --no-deps -e )/m;
 const UV_COMMAND = /\buv (sync|run|lock|cache)\b|\buvx\b|setup-uv|astral\.sh\/uv/;
 const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
   'github-actions': { file: '.github/workflows/tests.yml', yaml: true, vcs: 'github' },
@@ -391,10 +393,12 @@ describe('generatePython multi with Poetry and pip (plan 9b, stream G)', () => {
     expect(root).not.toMatch(/\[tool\.(uv|poetry)/);
     expect(root).not.toContain('\n\n\n');
     expect(root).toContain('[dependency-groups]\ndev = [');
+    // RI3: the root of a pip project names no module: pip never installs the root, and --no-deps skips the module names.
+    expect(root).toContain('requires-python = ">=3.14"\ndependencies = []\n');
     const readme = text(tree, 'README.md');
-    expect(readme).toContain(`\npip install --group dev ${EDITABLE}\n`);
-    expect(readme).toContain(`\n.venv\\Scripts\\python -m pip install --group dev ${EDITABLE}\n`);
-    expect(text(tree, 'TUTORIAL.md')).toContain(`\npip install --group dev ${EDITABLE}\n`);
+    expect(readme).toContain(`\npip install --group dev\n${PIP_MODULES}\n`);
+    expect(readme).toContain(`\n.venv\\Scripts\\python -m pip install --group dev\n.venv\\Scripts\\python -m ${PIP_MODULES}\n`);
+    expect(text(tree, 'TUTORIAL.md')).toContain(`\npip install --group dev\n${PIP_MODULES}\n`);
     for (const path of ['README.md', 'TUTORIAL.md']) expect(text(tree, path), path).not.toMatch(PIP_WITHOUT_MODULES);
     expect(text(tree, 'init-git.sh')).not.toMatch(/lock/);
   });
@@ -410,8 +414,11 @@ describe('generatePython multi with Poetry and pip (plan 9b, stream G)', () => {
       }
       expect(uv).toContain('uv sync --locked');
       expect(poetry).toContain('poetry sync');
-      expect(pip).toContain(`pip install --group dev ${EDITABLE}`);
+      expect(pip).toContain(`.venv/bin/pip install --group dev && .venv/bin/${PIP_MODULES}`);
       expect(pip).not.toMatch(PIP_WITHOUT_MODULES);
+      // RI4: a TeamCity or Jenkins agent keeps the checkout, so the CI recreates .venv.
+      expect(pip).toContain('-m venv --clear .venv');
+      expect(pip).not.toMatch(/-m venv \.venv/);
     });
   }
 
@@ -460,7 +467,8 @@ describe('stream G QA fixes (plan 9b)', () => {
     for (const learning of ['tutorial-en', 'tutorial-uk']) {
       const tree = generatePy(multi({ buildtool: ['poetry'], learning: [learning] }));
       const readme = text(tree, 'README.md');
-      expect(readme).toContain('Add a PyPI package to the root `pyproject.toml`');
+      expect(readme).toContain('Add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root\n`pyproject.toml`');
+      expect(text(tree, 'TUTORIAL.md'), learning).toContain('[dependency-groups] dev');
       expect(readme).toContain('run `poetry lock` after editing a module\'s `pyproject.toml`');
       expect(readme).toContain('| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) and every module (editable, `develop = true`) |');
       expect(text(tree, 'TUTORIAL.md'), learning).toContain('`poetry lock`');
@@ -476,12 +484,13 @@ describe('stream G QA fixes (plan 9b)', () => {
   it('RG3, RG4, RG8, QG3: pip multi installs all modules with one command everywhere it says so', () => {
     const tree = generatePy(multi({ buildtool: ['pip'], ci: ['jenkins'], vcs: ['github'] }));
     const readme = text(tree, 'README.md');
-    expect(readme).toContain('Always install every module with the one command of "Quick start"');
-    expect(readme).toContain('`pip install -e .` of the root alone fails');
+    expect(readme).toContain('Always install with both commands of "Quick start", every module included');
+    expect(readme).toContain('the root is no package (`pip install -e .` fails)');
+    expect(readme).toContain('add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root `pyproject.toml`,\nnot to a module');
     expect(readme).toContain('`pip lock`');
     expect(readme).toContain('`pylock.toml`');
     const root = text(tree, 'pyproject.toml');
-    expect(root).toContain('# Everything the tests need is a development dependency: `pip install --group dev -e <module> …` installs the "dev" group and every module.');
+    expect(root).toContain('# Everything the tests need is a development dependency: `pip install --group dev` installs the "dev" group,\n# then `pip install --no-deps -e <module> …` every module.');
     expect(root).not.toMatch(PIP_WITHOUT_MODULES);
     expect(text(tree, 'Jenkinsfile')).toContain('which installs the exact versions of\n// pyproject.toml and every module in place (pip writes no lockfile).');
     expect(text(generatePy(multi({ buildtool: ['pip'], ci: ['teamcity'], vcs: ['github'] })), '.teamcity/settings.kts')).toContain(
@@ -499,5 +508,88 @@ describe('stream G QA fixes (plan 9b)', () => {
       expect(envPy, `${buildtool}`).toContain('# The project root (the folder of the root pyproject.toml): ');
       expect(envPy, `${buildtool}`).not.toMatch(/\buv\b/);
     }
+  });
+});
+describe('CI quoting of every tool and structure (plan 9b, RI2)', () => {
+  const TOOLS: Record<string, Record<string, string[]>> = { uv: {}, poetry: { buildtool: ['poetry'] }, pip: { buildtool: ['pip'] } };
+  const BROWSERS = { browsers: ['chrome', 'edge', 'firefox'], quality: ['ruff', 'mypy'] };
+  for (const [tool, choices] of Object.entries(TOOLS)) {
+    for (const structure of ['single', 'multi'] as const) {
+      it(`${tool} ${structure}: Jenkins sh strings, TeamCity raw strings and YAML files survive their quoting`, () => {
+        for (const [ci, { file, yaml, vcs }] of Object.entries(CI_FILES)) {
+          const selection = multi({ ...choices, ...BROWSERS, ci: [ci], vcs: [vcs] });
+          const content = text(generatePy(structure === 'multi' ? selection : { ...selection, structure: 'single' }), file);
+          const where = `${tool} ${structure} ${ci}`;
+          if (yaml) expect(() => parse(content), where).not.toThrow();
+          if (ci === 'jenkins') {
+            // Groovy interpolates "…" (and $ in it): every step is sh '…' or sh '''…'''.
+            expect(content, where).not.toMatch(/\bsh\s+"/);
+            for (const [, triple, value] of content.matchAll(/\bsh\s+('''|')([\s\S]*?)\1/g)) {
+              if (triple === "'") expect(value, where).not.toContain('\n');
+            }
+            for (const line of content.split('\n').filter((l) => /^\s*sh '(?!'')/.test(l))) {
+              expect(line, where).toMatch(/^\s*sh '[^']*'$/);
+            }
+          }
+          if (ci === 'teamcity') {
+            // A Kotlin raw string expands $name and ${…}: none is intended in the scripts.
+            const raw = [...content.matchAll(/"""([\s\S]*?)"""/g)].map((m) => m[1]!);
+            expect(raw.length, where).toBeGreaterThan(0);
+            for (const value of raw) expect(value, where).not.toContain('$');
+          }
+        }
+      });
+    }
+  }
+});
+describe('the e2e module without the Playwright request client (plan 9b, QI4)', () => {
+  const E2E_LINE = /^.*e2e-tests\/ .*$/m;
+  const NOTE_EN = "; no example: it creates its user with Playwright's request client";
+  const NOTE_UK = '; без прикладу: він створює користувача клієнтом запитів Playwright';
+
+  it('keeps the module (as TypeScript does) and says in the trees that it has no example', () => {
+    const tree = generatePy(multi({ api: ['requests'], learning: ['tutorial-en'] }));
+    const files = [...tree.keys()].filter((p) => p.startsWith('tests/e2e-tests/')).sort();
+    expect(files).toEqual([`tests/e2e-tests/${PKG}_e2e_tests/__init__.py`, 'tests/e2e-tests/pyproject.toml']);
+    for (const doc of ['README.md', 'TUTORIAL.md']) {
+      expect(text(tree, doc).match(E2E_LINE)![0], doc).toContain(`end-to-end tests (the API and the browser together)${NOTE_EN}`);
+    }
+    const uk = generatePy(multi({ api: ['requests'], learning: ['tutorial-uk'] }));
+    expect(text(uk, 'TUTORIAL.md').match(E2E_LINE)![0]).toContain(`наскрізні тести (API і браузер разом)${NOTE_UK}`);
+  });
+
+  it('writes no note when the example is there or when the project has no examples', () => {
+    const withExample = generatePy(multi({ api: ['playwright-request', 'requests'], learning: ['tutorial-en'] }));
+    const noExamples = generatePy(multi({ api: ['requests'], learning: ['tutorial-uk'] }, undefined, { includeExamples: false }));
+    for (const [tree, doc] of [
+      [withExample, 'README.md'],
+      [withExample, 'TUTORIAL.md'],
+      [noExamples, 'README.md'],
+      [noExamples, 'TUTORIAL.md'],
+    ] as const) {
+      const line = text(tree, doc).match(E2E_LINE)![0];
+      expect(line, doc).not.toContain(NOTE_EN);
+      expect(line, doc).not.toContain(NOTE_UK);
+    }
+  });
+});
+describe('README "Run one file" with requests alone (plan 9b, item 17)', () => {
+  const runOne = (tree: FileTree): string => text(tree, 'README.md').match(/^Run one file or one test: `[^`]*`/m)![0];
+
+  it('names the requests example, the file that exists, in single and multi', () => {
+    for (const structure of ['single', 'multi'] as const) {
+      const selection = multi({ web: [], api: ['requests'] });
+      const tree = generatePy(structure === 'multi' ? selection : { ...selection, structure: 'single' });
+      const path = structure === 'multi' ? `api-tests/${PKG}_api_tests/test_users_requests.py` : 'tests/api/test_users_requests.py';
+      expect(tree.has(path), structure).toBe(true);
+      expect(runOne(tree), structure).toBe(`Run one file or one test: \`uv run pytest ${path}\``);
+      const docstring = text(tree, path).split('\n')[0]!;
+      expect(docstring, structure).not.toContain('test_users.py');
+    }
+  });
+
+  it('keeps test_users.py when the Playwright request client is there', () => {
+    const tree = generatePy(multi({ web: [], api: ['playwright-request', 'requests'] }));
+    expect(runOne(tree)).toBe(`Run one file or one test: \`uv run pytest api-tests/${PKG}_api_tests/test_users.py\``);
   });
 });

@@ -20,7 +20,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{py.pm.readme.prerequisites}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
-- **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
+- **The browser{{#unless py.browsers.single}}s{{/unless}} of the web tests: {{py.browsers.title}}.** Every web test runs in {{#if py.browsers.single}}it{{else}}each of them{{/if}}:
 {{#if py.browsers.download}}
   - Playwright's own {{py.browsers.downloadTitle}}: `{{py.pm.run}}playwright install {{py.browsers.download}}` (once per machine);
 {{/if}}
@@ -37,6 +37,10 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - Playwright's own Chromium: `{{py.pm.run}}playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
+{{/if}}
+{{#if dockerHelper}}
+- **Docker** (optional), for the tests that start containers: a running Docker engine (Docker Desktop, or Docker
+  Engine on Linux). Without one these tests skip themselves; on CI (`CI` set) or with `REQUIRE_DOCKER=1` they fail.
 {{/if}}
 - Internet access for `{{py.pm.sync}}` (the packages are cached afterwards).
 
@@ -99,11 +103,15 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | Command | What it does |
 | --- | --- |
 {{py.pm.readme.installRow}}
+{{#if taggedRuns.length}}
+| `{{py.pm.run}}pytest` | runs every test except the tagged ones ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}) |
+{{else}}
 | `{{py.pm.run}}pytest` | runs every test |
-| `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
-{{#if has.testcontainers}}
-| `{{py.pm.run}}pytest -m docker` | runs the tests marked `@pytest.mark.docker` (a throwaway database in a Docker container); the other commands leave them out |
 {{/if}}
+| `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
+{{#each taggedRuns}}
+| `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}` | runs only the tests marked `@pytest.mark.{{this}}`{{#if @root.has.pytestXdist}}, in one process{{/if}} |
+{{/each}}
 {{#if has.ruff}}
 | `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
 | `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
@@ -112,7 +120,19 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+{{#if taggedRuns.length}}
+The tagged tests stay out of the other runs: `addopts` in `pyproject.toml` has `-m "{{taggedRunsDeselect}}"`, and an `-m` on
+the command line replaces it. Never mark a tagged test `smoke` as well: `{{py.pm.run}}pytest -m smoke` would run it.
+
+{{/if}}
+{{#if dockerHelper}}
+A test that needs Docker calls `require_docker()` of `{{dockerHelper.path}}` in a fixture or in the test
+(`from {{dockerHelper.module}} import require_docker`), never at import time: it skips the test when no Docker engine
+answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=0` turns that off), so a CI job
+without Docker cannot pass unnoticed.
+
+{{/if}}
+Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
@@ -208,7 +228,7 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
@@ -456,6 +476,9 @@ On every change the CI configuration:
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
 each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+{{#if py.ciPythonPinText}}
+Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
+{{/if}}
 
 {{/if}}
 ## Technology stack

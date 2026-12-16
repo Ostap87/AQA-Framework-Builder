@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 
 /**
  * `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos), and
- * `docker` (plan 9d): the project has Testcontainers tests marked docker.
+ * `docker` (plan 9b, R-P119): the project has tests tagged docker, out of the default run.
  */
 export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
@@ -28,15 +28,89 @@ export function pythonExpectProblems(expect) {
 }
 
 /**
- * Why `expect.docker` does not match the generated pyproject.toml (`text`), or undefined (plan 9d): it must be set exactly
- * when the pytest markers declare `docker` (Testcontainers tests).
+ * The tags of the tagged runs (plan 9b, R-P119) in a generated pyproject.toml (`text`): the marker expression after
+ * `"-m",` in addopts, `not docker` or `not (docker or perf)`; empty without one.
  */
-export function pythonDockerProblem(expect, text) {
-  const declared = /^\s*"docker:/m.test(String(text));
-  if (Boolean(expect?.docker) === declared) return undefined;
-  return declared
-    ? 'pyproject.toml declares the docker marker: set "expect.docker": true'
-    : '"expect.docker" is set, but pyproject.toml declares no docker marker';
+export function pythonTaggedRunsOf(text) {
+  const filter = /^\s*"-m",\s*\n\s*"not \(?([^"()]*)\)?",\s*$/m.exec(String(text));
+  return filter ? filter[1].split(' or ').map((tag) => tag.trim()).filter(Boolean) : [];
+}
+
+/** Why `expect.docker` does not match the `tags` of the project, or undefined: it must be set exactly when docker is one. */
+export function pythonDockerProblem(expect, tags) {
+  const tagged = tags.includes('docker');
+  if (Boolean(expect?.docker) === tagged) return undefined;
+  return tagged
+    ? 'pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true'
+    : '"expect.docker" is set, but pyproject.toml has no docker tag';
+}
+
+/**
+ * The pytest arguments that select the tests of `tags`; in one process (`-n 0`) when the project's addopts start
+ * pytest-xdist workers (`text`: its pyproject.toml), as the README tells for a tagged run.
+ */
+export function pythonTaggedRunArgs(tags, text) {
+  return ['-m', tags.join(' or '), ...(/^\s*"--numprocesses=/m.test(String(text)) ? ['-n', '0'] : [])];
+}
+
+/** The node ids `pytest --collect-only -q` prints, one per line (the summary and blank lines are not ids). */
+export function collectedNodeIds(stdout) {
+  return String(stdout)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.includes('::') && !/\s/.test(line.split('[')[0]));
+}
+
+/**
+ * The `classname` and `name` pytest's JUnit report gives the test of `nodeId` (`mangle_test_address` of
+ * _pytest/junitxml.py): the path with `/` → `.` and without `.py`, the classes, then the name with its parameters.
+ */
+export function junitCaseOfNodeId(nodeId) {
+  const open = nodeId.indexOf('[');
+  const path = open < 0 ? nodeId : nodeId.slice(0, open);
+  const params = open < 0 ? '' : nodeId.slice(open);
+  const names = path.split('::');
+  names[0] = names[0].replace(/\//g, '.').replace(/\.py$/, '');
+  names[names.length - 1] += params;
+  return { classname: names.slice(0, -1).join('.'), name: names[names.length - 1] };
+}
+
+const XML_ENTITIES = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' };
+const unescapeXml = (value) =>
+  value.replace(/&(quot|apos|lt|gt|amp|#x[0-9a-fA-F]+|#\d+);/g, (_, entity) =>
+    entity.startsWith('#x') ? String.fromCodePoint(parseInt(entity.slice(2), 16))
+      : entity.startsWith('#') ? String.fromCodePoint(Number(entity.slice(1)))
+        : XML_ENTITIES[entity]);
+
+/** The `classname` and `name` of every `<testcase>` of a JUnit XML report (comments and CDATA ignored). */
+export function junitTestCases(xml) {
+  const text = String(xml).replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  const cases = [];
+  for (const [, closing, name, attributes] of text.matchAll(XML_TAG)) {
+    if (closing || name !== 'testcase') continue;
+    const attribute = (key) => {
+      const value = new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attributes);
+      return value ? unescapeXml(value[1] ?? value[2]) : '';
+    };
+    cases.push({ classname: attribute('classname'), name: attribute('name') });
+  }
+  return cases;
+}
+
+/**
+ * Why the `run` (smoke, full) is wrong to have reported tagged tests, or undefined (RI-9d-5): `nodeIds` are the tagged
+ * tests (`pytest --co -q -m <tags>`), `xml` the run's JUnit report. A reported test ran or was skipped, so the default
+ * filter (or `-m smoke` on a test also marked smoke) let it in.
+ */
+export function taggedLeakProblem(nodeIds, xml, run) {
+  const reported = new Set(junitTestCases(xml).map(({ classname, name }) => `${classname}\u0000${name}`));
+  const leaked = nodeIds.filter((id) => {
+    const { classname, name } = junitCaseOfNodeId(id);
+    return reported.has(`${classname}\u0000${name}`);
+  });
+  if (leaked.length === 0) return undefined;
+  const shown = leaked.slice(0, 5).join(', ') + (leaked.length > 5 ? `, ... (${leaked.length - 5} more)` : '');
+  return `the ${run} run ran ${leaked.length} tagged test${leaked.length === 1 ? '' : 's'}, which only its -m run may run: ${shown}`;
 }
 
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
@@ -362,26 +436,29 @@ export function packageManagerEnvironment(tool, env) {
   return base;
 }
 
-/** The `uv` arguments that run Poetry `version` (`uv tool run --from poetry==x.y.z poetry ...`), without installing it. */
-export function uvPoetry(version, args) {
-  return ['tool', 'run', '--from', `poetry==${version}`, 'poetry', ...args];
+/**
+ * The `uv` arguments that run Poetry `version` on `python` (`uv tool run --python <python> --from poetry==x.y.z poetry
+ * ...`), without installing it: Poetry runs on the combo's Python, as in CI, not on whatever Python uv picks (RI7).
+ */
+export function uvPoetry(version, python, args) {
+  return ['tool', 'run', '--python', python, '--from', `poetry==${version}`, 'poetry', ...args];
 }
 
 /**
  * The commands that install the project's dependencies into its `.venv` with `tool` (plan 9b), as the generated README
  * does: each `{ command, args, run }`. `uv` is the harness's uv, `python` the uv-managed interpreter of the combo's
  * version (`uv python find`), `venv` the `.venv` interpreter (`venvPython`). uv: `uv sync`. Poetry (run by uv, never
- * installed): `poetry env use <python>` (so no Python from PATH), then `poetry sync` as the CI runs it (it writes
- * poetry.lock when it is missing). pip: `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`, in a
- * multi project with every module as an editable requirement (`-e <dir>` for each of `modules`, the folders in the order
- * of README.md, `pipEditablesOf`; plan 9b, stream G). uv and Poetry find the modules in pyproject.toml (the workspace,
+ * installed, on `python`): `poetry env use <python>` (so no Python from PATH), then `poetry sync` as the CI runs it (it
+ * writes poetry.lock when it is missing). pip: `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`;
+ * in a multi project then `pip install --no-deps -e <dir> ...` for each of `modules` (the folders in the order of
+ * README.md, `pipEditablesOf`; plan 9b, stream G, RI3). uv and Poetry find the modules in pyproject.toml (the workspace,
  * the path dependencies).
  */
 export function pythonInstallCommands(tool, { uv, python, venv, version, modules = [] }) {
   if (tool === 'poetry') {
     return [
-      { command: uv, args: uvPoetry(version, ['env', 'use', python]), run: 'poetry env use' },
-      { command: uv, args: uvPoetry(version, ['sync']), run: 'poetry sync' },
+      { command: uv, args: uvPoetry(version, python, ['env', 'use', python]), run: 'poetry env use' },
+      { command: uv, args: uvPoetry(version, python, ['sync']), run: 'poetry sync' },
     ];
   }
   if (tool === 'pip') {
@@ -389,7 +466,10 @@ export function pythonInstallCommands(tool, { uv, python, venv, version, modules
     return [
       { command: python, args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
       { command: venv, args: ['-m', 'pip', 'install', `pip==${version}`], run: `pip install pip==${version}` },
-      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev', ...editable], run: ['pip install --group dev', ...editable].join(' ') },
+      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+      ...(editable.length > 0
+        ? [{ command: venv, args: ['-m', 'pip', 'install', '--no-deps', ...editable], run: ['pip install --no-deps', ...editable].join(' ') }]
+        : []),
     ];
   }
   return [{ command: uv, args: ['sync'], run: 'uv sync' }];
@@ -397,12 +477,14 @@ export function pythonInstallCommands(tool, { uv, python, venv, version, modules
 
 /**
  * The modules a pip project installs as editable requirements, as its README.md shows them (`-e <dir>` of the first
- * line that starts with `pip install --group dev`, the bash Quick start): `{ dirs }` in the README's order, or `{ problem }`
- * when the README leaves out one of `moduleDirs` (the modules found on disk) or names a folder that is no module (RG5).
+ * line that starts with `pip install --no-deps`, the bash Quick start): `{ dirs }` in the README's order (none without
+ * modules), or `{ problem }` when the README leaves out one of `moduleDirs` (the modules found on disk) or names a folder
+ * that is no module (RG5).
  */
 export function pipEditablesOf(readme, moduleDirs) {
-  const line = /^pip install --group dev\b(.*)$/m.exec(String(readme));
-  if (!line) return { problem: 'README.md shows no `pip install --group dev` line' };
+  const line = /^pip install --no-deps\b(.*)$/m.exec(String(readme));
+  if (!line && moduleDirs.length === 0) return { dirs: [] };
+  if (!line) return { problem: 'README.md shows no `pip install --no-deps -e <module>` line' };
   const dirs = [...line[1].matchAll(/(?:^|\s)-e\s+(\S+)/g)].map((m) => m[1]);
   const missing = moduleDirs.filter((dir) => !dirs.includes(dir));
   const extra = dirs.filter((dir) => !moduleDirs.includes(dir));
@@ -470,8 +552,8 @@ export function modulesInPlaceProblem(stdout, projectDir, modules, inside = (pat
  * The command whose output `packageManagerVersionProblem` reads: `poetry --version` (run by uv) or the `.venv`'s
  * `pip --version`; undefined for uv (`uvVersionProblem` checks it before the generation).
  */
-export function packageManagerVersionCommand(tool, { uv, venv, version }) {
-  if (tool === 'poetry') return { command: uv, args: uvPoetry(version, ['--version']) };
+export function packageManagerVersionCommand(tool, { uv, python, venv, version }) {
+  if (tool === 'poetry') return { command: uv, args: uvPoetry(version, python, ['--version']) };
   if (tool === 'pip') return { command: venv, args: ['-m', 'pip', '--version'] };
   return undefined;
 }

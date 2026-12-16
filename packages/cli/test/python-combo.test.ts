@@ -6,8 +6,11 @@ import {
   UV_SYNC_VARS,
   catalogPackageManager,
   catalogUvVersion,
+  collectedNodeIds,
+  junitCaseOfNodeId,
   junitCounts,
   junitExecutedTests,
+  junitTestCases,
   packageManagerEnvironment,
   packageManagerVersionCommand,
   packageManagerVersionProblem,
@@ -22,9 +25,12 @@ import {
   pythonPackagesProbe,
   modulesInPlaceProblem,
   pythonReportOutputs,
+  pythonTaggedRunArgs,
+  pythonTaggedRunsOf,
   pythonVenvProbe,
   pythonVersionOf,
   reportOutputProblem,
+  taggedLeakProblem,
   uvEnvironment,
   uvExecutable,
   uvRunModule,
@@ -95,18 +101,18 @@ describe('harness/python-combo.mjs', () => {
     expect(() => junitCounts('')).toThrow(/testsuite/);
   });
 
-  it('accepts the expect keys of a TypeScript combo, docker included (plan 9d)', () => {
+  it('accepts the expect keys of a TypeScript combo, docker included', () => {
     expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker']);
+    expect(pythonExpectProblems({ fullRunExceedsSmoke: false, docker: true })).toEqual([]);
     expect(pythonExpectProblems(undefined)).toEqual([]);
-    expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true, docker: true })).toEqual([]);
+    expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true })).toEqual([]);
     expect(pythonExpectProblems({ smokeTestsMax: 0, fullTestsMax: 0 })).toEqual([]);
   });
 
   it('rejects unknown keys, bad counts and bad flags in expect', () => {
     expect(pythonExpectProblems([])).toEqual(['"expect" must be an object']);
     expect(pythonExpectProblems(null)).toEqual(['"expect" must be an object']);
-    expect(pythonExpectProblems({ mobile: true, verify: true })).toEqual([
-      '"expect" key "mobile" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
+    expect(pythonExpectProblems({ verify: true })).toEqual([
       '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
     ]);
     expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toEqual([
@@ -117,14 +123,72 @@ describe('harness/python-combo.mjs', () => {
     ]);
   });
 
-  it('requires expect.docker exactly when pyproject.toml declares the docker marker (plan 9d)', () => {
-    const withMarker = '[tool.pytest.ini_options]\nmarkers = [\n    "smoke: fast checks",\n    "docker: needs Docker, a throwaway container (pytest -m docker)",\n]\n';
-    const without = '[tool.pytest.ini_options]\nmarkers = [\n    "smoke: fast checks",\n]\naddopts = ["-m", "smoke or docker"]\n';
-    expect(pythonDockerProblem({ docker: true }, withMarker)).toBeUndefined();
-    expect(pythonDockerProblem({}, without)).toBeUndefined();
-    expect(pythonDockerProblem(undefined, without)).toBeUndefined();
-    expect(pythonDockerProblem({}, withMarker)).toBe('pyproject.toml declares the docker marker: set "expect.docker": true');
-    expect(pythonDockerProblem({ docker: true }, without)).toBe('"expect.docker" is set, but pyproject.toml declares no docker marker');
+  describe('tagged runs (plan 9b, R-P119)', () => {
+    const PYPROJECT = [
+      'markers = [',
+      '    "smoke: fast, essential checks (uv run pytest -m smoke)",',
+      '    "docker: left out of the default run (uv run pytest -m docker)",',
+      '    "perf: left out of the default run (uv run pytest -m perf)",',
+      ']',
+      'addopts = [',
+      '    "--strict-markers",',
+      '    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m docker`).',
+      '    "-m",',
+      '    "not (docker or perf)",',
+      '    "--numprocesses=auto",',
+      ']',
+    ].join('\n');
+    const SINGLE = 'addopts = [\n    "--strict-markers",\n    "-m",\n    "not docker",\n]\n';
+
+    it('reads the tags the default run leaves out from the addopts filter', () => {
+      expect(pythonTaggedRunsOf(PYPROJECT)).toEqual(['docker', 'perf']);
+      expect(pythonTaggedRunsOf(SINGLE)).toEqual(['docker']);
+      expect(pythonTaggedRunsOf('addopts = [\n    "--strict-markers",\n]\n')).toEqual([]);
+    });
+
+    it('expect.docker is set exactly when docker is a tag', () => {
+      expect(pythonDockerProblem({ docker: true }, ['docker', 'perf'])).toBeUndefined();
+      expect(pythonDockerProblem(undefined, ['perf'])).toBeUndefined();
+      expect(pythonDockerProblem({ docker: false }, [])).toBeUndefined();
+      expect(pythonDockerProblem({}, ['docker'])).toBe('pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true');
+      expect(pythonDockerProblem({ docker: true }, ['perf'])).toBe('"expect.docker" is set, but pyproject.toml has no docker tag');
+    });
+
+    it('selects the tagged tests in one process when pytest-xdist is configured', () => {
+      expect(pythonTaggedRunArgs(['docker', 'perf'], PYPROJECT)).toEqual(['-m', 'docker or perf', '-n', '0']);
+      expect(pythonTaggedRunArgs(['docker'], SINGLE)).toEqual(['-m', 'docker']);
+    });
+
+    it('reads the node ids of `pytest --co -q`, without the summary', () => {
+      const out = 'tests/db/test_sql.py::test_insert\ntests/db/test_sql.py::TestRows::test_read[sqlite-1]\n\n2/9 tests collected (7 deselected) in 0.31s\n';
+      expect(collectedNodeIds(out)).toEqual(['tests/db/test_sql.py::test_insert', 'tests/db/test_sql.py::TestRows::test_read[sqlite-1]']);
+      expect(collectedNodeIds('no tests collected (9 deselected) in 0.2s\n')).toEqual([]);
+    });
+
+    it('maps a node id to the classname and name pytest writes into the JUnit report', () => {
+      expect(junitCaseOfNodeId('tests/db/test_sql.py::test_insert')).toEqual({ classname: 'tests.db.test_sql', name: 'test_insert' });
+      expect(junitCaseOfNodeId('framework/m/tests/test_a.py::TestRows::test_read[a::b/c]')).toEqual({
+        classname: 'framework.m.tests.test_a.TestRows',
+        name: 'test_read[a::b/c]',
+      });
+    });
+
+    it('reads the test cases of a JUnit report, attributes unescaped', () => {
+      const xml = '<testsuites><testsuite tests="2"><testcase classname="t.test_a" name="test_x[&quot;a&quot; &amp; b]"/>' +
+        "<testcase name='test_y' classname='t.test_a'><skipped/></testcase></testsuite></testsuites>";
+      expect(junitTestCases(xml)).toEqual([
+        { classname: 't.test_a', name: 'test_x["a" & b]' },
+        { classname: 't.test_a', name: 'test_y' },
+      ]);
+    });
+
+    it('reports tagged tests that a run executed or skipped, which the default filter must leave out', () => {
+      const ids = ['tests/test_a.py::test_two', 'tests/test_b.py::test_docker'];
+      const xml = PYTEST_JUNIT.replace(/classname="test_a"/g, 'classname="tests.test_a"');
+      expect(taggedLeakProblem(ids, xml, 'smoke')).toBe('the smoke run ran 1 tagged test, which only its -m run may run: tests/test_a.py::test_two');
+      expect(taggedLeakProblem(['tests/test_b.py::test_docker'], xml, 'full')).toBeUndefined();
+      expect(taggedLeakProblem([], xml, 'full')).toBeUndefined();
+    });
   });
 
   it('reads the Python version of a build option', () => {
@@ -284,8 +348,8 @@ describe('harness/python-combo.mjs', () => {
     const tools = { uv: 'C:/uv/uv.exe', python: 'C:/uv/python/python.exe', venv: 'C:/p/.venv/Scripts/python.exe', version: '2.5.3' };
     expect(pythonInstallCommands('uv', { ...tools, version: undefined })).toEqual([{ command: 'C:/uv/uv.exe', args: ['sync'], run: 'uv sync' }]);
     expect(pythonInstallCommands('poetry', tools)).toEqual([
-      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'env', 'use', 'C:/uv/python/python.exe'], run: 'poetry env use' },
-      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'sync'], run: 'poetry sync' },
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--python', 'C:/uv/python/python.exe', '--from', 'poetry==2.5.3', 'poetry', 'env', 'use', 'C:/uv/python/python.exe'], run: 'poetry env use' },
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--python', 'C:/uv/python/python.exe', '--from', 'poetry==2.5.3', 'poetry', 'sync'], run: 'poetry sync' },
     ]);
     expect(pythonInstallCommands('pip', { ...tools, version: '26.3.1' })).toEqual([
       { command: 'C:/uv/python/python.exe', args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
@@ -295,33 +359,38 @@ describe('harness/python-combo.mjs', () => {
     expect(packageManagerVersionCommand('uv', tools)).toBeUndefined();
     expect(packageManagerVersionCommand('poetry', tools)).toEqual({
       command: 'C:/uv/uv.exe',
-      args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', '--version'],
+      args: ['tool', 'run', '--python', 'C:/uv/python/python.exe', '--from', 'poetry==2.5.3', 'poetry', '--version'],
     });
     expect(packageManagerVersionCommand('pip', tools)).toEqual({ command: 'C:/p/.venv/Scripts/python.exe', args: ['-m', 'pip', '--version'] });
   });
   it('multi (plan 9b, stream G): pip installs every module as an editable requirement next to the dev group, uv and Poetry from pyproject.toml', () => {
     const tools = { uv: 'uv', python: 'python', venv: 'venv-python', version: '26.3.1', modules: ['framework/framework-core', 'tests/ui-tests'] };
-    expect(pythonInstallCommands('pip', tools).at(-1)).toEqual({
-      command: 'venv-python',
-      args: ['-m', 'pip', 'install', '--group', 'dev', '-e', 'framework/framework-core', '-e', 'tests/ui-tests'],
-      run: 'pip install --group dev -e framework/framework-core -e tests/ui-tests',
-    });
+    // RI3: the dev group first, then the modules without their dependencies (pip never looks for a module on PyPI).
+    expect(pythonInstallCommands('pip', tools).slice(-2)).toEqual([
+      { command: 'venv-python', args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+      {
+        command: 'venv-python',
+        args: ['-m', 'pip', 'install', '--no-deps', '-e', 'framework/framework-core', '-e', 'tests/ui-tests'],
+        run: 'pip install --no-deps -e framework/framework-core -e tests/ui-tests',
+      },
+    ]);
     expect(pythonInstallCommands('uv', tools)).toEqual(pythonInstallCommands('uv', { ...tools, modules: [] }));
     expect(pythonInstallCommands('poetry', { ...tools, version: '2.5.3' })).toEqual(pythonInstallCommands('poetry', { ...tools, version: '2.5.3', modules: undefined }));
   });
   it('multi (RG5, QG4): pip installs the modules README.md names, in its order, and every discovered module must be there', () => {
-    const readme = (line: string): string => `# P\n\n- Internet access for \`${line}\`.\n\n\`\`\`bash\npython3.14 -m venv .venv\n${line}\n\`\`\`\n`;
+    const readme = (modules: string): string =>
+      `# P\n\n- Internet access for \`pip install --group dev\`.\n\n\`\`\`bash\npython3.14 -m venv .venv\npip install --group dev\n${modules}\n\`\`\`\n`;
     const dirs = ['framework/framework-core', 'tests/ui-tests'];
-    const listed = readme('pip install --group dev -e tests/ui-tests -e framework/framework-core');
+    const listed = readme('pip install --no-deps -e tests/ui-tests -e framework/framework-core');
     expect(pipEditablesOf(listed, dirs)).toEqual({ dirs: ['tests/ui-tests', 'framework/framework-core'] });
-    expect(pipEditablesOf(readme('pip install --group dev'), [])).toEqual({ dirs: [] });
-    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests'), dirs).problem).toBe(
+    expect(pipEditablesOf(readme(''), [])).toEqual({ dirs: [] });
+    expect(pipEditablesOf(readme('pip install --no-deps -e tests/ui-tests'), dirs).problem).toBe(
       'README.md installs the modules -e tests/ui-tests, missing framework/framework-core',
     );
-    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests -e odd -e framework/framework-core'), dirs).problem).toBe(
+    expect(pipEditablesOf(readme('pip install --no-deps -e tests/ui-tests -e odd -e framework/framework-core'), dirs).problem).toBe(
       'README.md installs the modules -e tests/ui-tests -e odd -e framework/framework-core, odd is no module',
     );
-    expect(pipEditablesOf('# P\n', dirs).problem).toBe('README.md shows no `pip install --group dev` line');
+    expect(pipEditablesOf(readme(''), dirs).problem).toBe('README.md shows no `pip install --no-deps -e <module>` line');
   });
   it('multi: reads the modules and their import packages from the module pyproject.toml files', () => {
     const module = (packages: string): string =>

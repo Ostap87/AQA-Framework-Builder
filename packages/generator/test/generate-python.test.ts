@@ -340,6 +340,10 @@ describe('pyproject helpers (plan 9a)', () => {
     expect(pythonDependencies(resolved).dev.filter((d) => d.startsWith('playwright=='))).toEqual(['playwright==1.66.0']);
     const clash = withPackages('loguru', [{ name: 'Playwright', version: '1.65.0', dev: true }]);
     expect(() => pythonDependencies(clash)).toThrow('PyPI package "Playwright" has two versions');
+    // Only the dev group is installed (plan 9b): the generator refuses a runtime package.
+    expect(() => generatePython(withPackages('faker', [{ name: 'Faker', version: '40.69.0' }]), TEMPLATES, META)).toThrow(
+      'PyPI package Faker==40.69.0 has no dev: true',
+    );
   });
 
   it('plan 9d: writes the extras of a package, the union over the options, and follows what the extras require', () => {

@@ -114,7 +114,9 @@ export interface VersionVariant {
   /**
    * Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. `docker`: `test` and
    * `test:smoke` skip the tests tagged `@<tag>` (`--grep-invert`) and the script `test:<tag>` runs only them, as a Maven
-   * profile of the Java catalog. Never `smoke`.
+   * profile of the Java catalog. In the Python catalog (plan 9b) a tag is a pytest marker that the addopts filter
+   * `-m "not (...)"` leaves out (`pytest -m <tag>` runs it), and `docker` brings the `require_docker()` helper.
+   * Never `smoke`.
    */
   taggedRuns?: string[];
   /**

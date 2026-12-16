@@ -2,7 +2,7 @@
 name = {{py.nameToml}}
 version = "{{py.projectVersion}}"
 description = {{py.descriptionToml}}
-requires-python = ">={{py.version}}"
+requires-python = ">={{py.version}}{{py.pm.requiresPythonUpper}}"
 {{#if py.dependencies.length}}
 dependencies = [
 {{#each py.dependencies}}
@@ -43,16 +43,16 @@ testpaths = ["tests"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
-{{#if has.testcontainers}}
-    "docker: needs Docker, a throwaway database container ({{py.pm.run}}pytest -m docker)",
-{{/if}}
+{{#each taggedRuns}}
+    "{{this}}: left out of the default run ({{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}})",
+{{/each}}
 ]
 addopts = [
     "--strict-markers",
-{{#if has.testcontainers}}
-    # The docker tests run only with `{{py.pm.run}}pytest -m docker` (a -m on the command line replaces this one).
+{{#if taggedRuns.length}}
+    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m {{taggedRuns.[0]}}`).
     "-m",
-    "not docker",
+    "{{taggedRunsDeselect}}",
 {{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.

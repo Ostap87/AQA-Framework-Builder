@@ -293,7 +293,7 @@
             "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
           },
           "taggedRuns": {
-            "description": "Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. docker: test and test:smoke skip the tests tagged @<tag> and the npm script test:<tag> runs only them. Never smoke.",
+            "description": "Tags whose tests run only in a run of their own (TypeScript catalog, plan 7c3), e.g. docker: test and test:smoke skip the tests tagged @<tag> and the npm script test:<tag> runs only them; Python catalog (plan 9b): a pytest marker that the addopts filter -m \"not (...)\" leaves out, run with pytest -m <tag>, and docker brings the require_docker() helper. Never smoke.",
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,
