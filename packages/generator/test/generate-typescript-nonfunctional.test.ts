@@ -84,7 +84,10 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
     // The Docker images and the OSV-Scanner release are pinned to the version of their option.
     expect(text(tree, 'tests/nonfunctional/k6/k6Command.ts')).toContain("'grafana/k6:2.4.0'");
     expect(text(tree, 'tests/nonfunctional/zap/zap.ts')).toContain("'zaproxy/zap-stable:2.17.1'");
-    expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).toContain("'ghcr.io/shopify/toxiproxy:2.13.0'");
+    expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).toContain("const TOXIPROXY_VERSION = '2.13.0';");
+    expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).toContain('`ghcr.io/shopify/toxiproxy:${TOXIPROXY_VERSION}`');
+    // The service behind the proxy is Toxiproxy's own API: no host port forwarding (R-T511).
+    expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).not.toContain('TestContainers.exposeHostPorts(');
     for (const ignore of ['.gitignore', '.prettierignore', 'eslint.config.mjs']) {
       if (!tree.has(ignore)) continue;
       expect(text(tree, ignore), ignore).toContain('nonfunctional-reports/');

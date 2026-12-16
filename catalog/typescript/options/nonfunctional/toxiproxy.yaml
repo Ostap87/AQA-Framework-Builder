@@ -15,21 +15,21 @@ details:
   en: >-
     Why chosen: Toxiproxy (Shopify) is the standard TCP fault-injection proxy for tests, and the Testcontainers module
     starts it in one line and drives it through toxiproxy-node-client. What is generated:
-    tests/nonfunctional/toxiproxy.spec.ts (@docker; skipped when Docker is not available): an HTTP service in the test
-    process on a free port, the ghcr.io/shopify/toxiproxy:2.13.0 container, a proxy to the service through
-    Testcontainers' host port forwarding, a request through the proxy, a latency toxic that a request with a short
-    timeout must hit, and a disabled proxy that a request must fail on; the same pattern fits a database, a broker or a
-    service the project calls. Licence: MIT (Toxiproxy, Testcontainers), ISC (toxiproxy-node-client). When not: no
-    Docker on the test machines, or fault injection is done at the infrastructure level (a service mesh, chaos
-    tooling).
+    tests/nonfunctional/toxiproxy.spec.ts (@docker; skipped when Docker is not available): the
+    ghcr.io/shopify/toxiproxy:2.13.0 container, a proxy to the HTTP API of Toxiproxy itself as the service (no service
+    on this machine, so nothing but Docker is needed), a request through the proxy, a latency toxic that a request with
+    a short timeout must hit, and a disabled proxy that a request must fail on; the same pattern fits a database, a
+    broker or a service the project calls. Licence: MIT (Toxiproxy, Testcontainers), ISC (toxiproxy-node-client).
+    When not: no Docker on the test machines, or fault injection is done at the infrastructure level (a service mesh,
+    chaos tooling).
   uk: >-
     Чому обирають: Toxiproxy (Shopify) — стандартний проксі для впровадження збоїв TCP у тестах, а модуль
     Testcontainers запускає його одним рядком і керує ним через toxiproxy-node-client. Що генерується:
-    tests/nonfunctional/toxiproxy.spec.ts (@docker; пропускається, коли Docker недоступний): HTTP-сервіс у процесі
-    тесту на вільному порту, контейнер ghcr.io/shopify/toxiproxy:2.13.0, проксі до сервісу через перенаправлення
-    портів хоста Testcontainers, запит через проксі, токсин затримки, на який має натрапити запит із коротким
-    тайм-аутом, і вимкнений проксі, на якому запит має впасти; той самий підхід підходить для бази даних, брокера чи
-    сервісу, який викликає проєкт. Ліцензія: MIT (Toxiproxy, Testcontainers), ISC (toxiproxy-node-client). Коли не
+    tests/nonfunctional/toxiproxy.spec.ts (@docker; пропускається, коли Docker недоступний): контейнер
+    ghcr.io/shopify/toxiproxy:2.13.0, проксі до HTTP API самого Toxiproxy як сервісу (сервіс на цій машині не потрібен,
+    тож вистачає Docker), запит через проксі, токсин затримки, на який має натрапити запит із коротким тайм-аутом, і
+    вимкнений проксі, на якому запит має впасти; той самий підхід підходить для бази даних, брокера чи сервісу, який
+    викликає проєкт. Ліцензія: MIT (Toxiproxy, Testcontainers), ISC (toxiproxy-node-client). Коли не
     підходить: на тестових машинах немає Docker, або збої впроваджують на рівні інфраструктури (service mesh,
     інструменти chaos-тестування).
 status: active

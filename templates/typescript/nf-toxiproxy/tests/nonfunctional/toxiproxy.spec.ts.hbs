@@ -1,7 +1,4 @@
 {{#if project.includeExamples}}
-import { createServer } from 'node:http';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 {{#if (or has.pino has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
@@ -9,19 +6,20 @@ import { expect, test } from '@playwright/test';
 {{/if}}
 import { ToxiProxyContainer } from '@testcontainers/toxiproxy';
 import type { CreatedProxy, StartedToxiProxyContainer } from '@testcontainers/toxiproxy';
-import { TestContainers } from 'testcontainers';
 import type { ICreateToxicBody, Latency } from 'toxiproxy-node-client';
 import { dockerAvailable } from '{{importOf "src/docker/dockerRuntime.ts"}}';
 
-const TOXIPROXY_IMAGE = 'ghcr.io/shopify/toxiproxy:{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}';
+const TOXIPROXY_VERSION = '{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}';
+const TOXIPROXY_IMAGE = `ghcr.io/shopify/toxiproxy:${TOXIPROXY_VERSION}`;
 
 // Resilience with Toxiproxy: a proxy in a container in front of a service adds faults, and the client must notice them.
-// The service here is an HTTP server in the test process; the same proxy fits a database, a broker or an API the
-// project calls (point createProxy's upstream at it). The tests run through `{{@root.pm.run}} test:docker`.
+// The service here is the HTTP API of Toxiproxy itself (port 8474 in the same container), so the example needs nothing
+// but Docker; point createProxy's upstream at a database, a broker or an API the project calls instead. A service on
+// this machine needs TestContainers.exposeHostPorts and the same testcontainers package as @testcontainers/toxiproxy.
+// The tests run through `{{@root.pm.run}} test:docker`.
 test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
   test.describe.configure({ mode: 'default' });
 
-  let service: Server | undefined;
   let toxiproxy: StartedToxiProxyContainer | undefined;
   let proxy: CreatedProxy;
   let proxyUrl: string;
@@ -29,20 +27,13 @@ test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
   test.beforeAll(async () => {
     test.skip(!(await dockerAvailable()), 'Docker is not available');
     test.setTimeout(300_000);
-    const server = createServer((_, response) => response.end('pong'));
-    service = server;
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const port = (server.address() as AddressInfo).port;
-    // The container reaches the service on this machine as host.testcontainers.internal.
-    await TestContainers.exposeHostPorts(port);
     toxiproxy = await new ToxiProxyContainer(TOXIPROXY_IMAGE).start();
-    proxy = await toxiproxy.createProxy({ name: 'service', upstream: `host.testcontainers.internal:${port}` });
-    proxyUrl = `http://${proxy.host}:${proxy.port}/`;
+    proxy = await toxiproxy.createProxy({ name: 'service', upstream: 'localhost:8474' });
+    proxyUrl = `http://${proxy.host}:${proxy.port}/version`;
   });
 
   test.afterAll(async () => {
     await toxiproxy?.stop();
-    service?.close();
   });
 
 {{#if has.testAdapter}}
@@ -51,10 +42,11 @@ test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
     const response = await fetch(proxyUrl);
 {{else}}
   test('a request through the proxy reaches the service', async ({ request }) => {
-    const response = await request.get(proxyUrl);
+    // The Toxiproxy API refuses browser user agents (its CSRF guard), and the request fixture sends one.
+    const response = await request.get(proxyUrl, { headers: { 'user-agent': 'toxiproxy-example' } });
 {{/if}}
 
-    expect(await response.text()).toBe('pong');
+    expect(await response.text()).toContain(TOXIPROXY_VERSION);
   });
 
   test('added latency makes a request with a short timeout fail', async ({{#unless has.testAdapter}}{ request }{{/unless}}) => {

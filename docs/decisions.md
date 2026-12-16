@@ -1239,8 +1239,10 @@
   У CI — OSV-Scanner v2.7.1: GitHub Actions — `google/osv-scanner-action/osv-scanner-action@v2.7.1`, інші — образ
   `ghcr.io/google/osv-scanner:v2.7.1` (`scan source --lockfile=<lock-файл>`; падає на будь-якій вразливості).
 - ✅ **Рішення R-T511:** Toxiproxy 2.13.0 через `@testcontainers/toxiproxy` 12.2.2 і `toxiproxy-node-client` 4.1.0:
-  тег `@docker` (`test:docker`), сервіс — HTTP-сервер у процесі тесту, доступний з контейнера через
-  `TestContainers.exposeHostPorts`.
+  тег `@docker` (`test:docker`). Сервіс за проксі — HTTP API самого Toxiproxy (`localhost:8474` у тому ж контейнері).
+  Спочатку це був HTTP-сервер у процесі тесту через `TestContainers.exposeHostPorts`, але Yarn ставив
+  `@testcontainers/toxiproxy` власний вкладений `testcontainers` 12.2.3 поруч із закріпленим 12.2.2. Тунель до
+  хоста створював інший екземпляр модуля, і проксі отримував ECONNRESET (див. R-T518).
 - ✅ **Рішення R-T512:** відсутній еталон знімка: звичайний прогін записує його й падає; harness запускає кожен
   `test:<tag>` (крім docker) двічі — спершу з `--update-snapshots=all`, потім із точною кількістю тестів
   (`expect.taggedRuns`). Скрипта `visual:update` немає: README дає `<pm exec> playwright test --grep @visual
@@ -1266,11 +1268,13 @@
 - ✅ **Рішення R-T518:** сумісність із раннерами Vitest і Jest (план 7g, злито 2026-12-15). Специфікації k6,
   Gatling JS, ZAP і Toxiproxy беруть `test`/`expect` з `src/fixtures.ts` за `has.testAdapter`, як приклади інших
   кроків. З адаптером Toxiproxy звертається до проксі через `fetch` з `AbortSignal.timeout`, бо фікстури `request`
-  адаптер не має. З Playwright Test лишається фікстура `request`: варіант із `fetch` там падав у CI на Ubuntu
-  («fetch failed», `8584fc4`), а під Vitest і Jest на тому ж раннері проходив; причину не встановлено. Lighthouse (лаунчер відкриває браузер через `@playwright/test`) і Artillery (сценарій браузера
-  типізовано `Page` з `@playwright/test`) отримали `requiresAnyOf: [playwright-test]`. axe і порівняння знімків уже
-  вимагали `playwright-web`. Нові комбінації: `ts-nf-vitest-tools-single` (Vitest, npm, Node 24; k6, Gatling JS, ZAP,
-  аудит, Toxiproxy) і `ts-nf-jest-tools-multi` (Jest, pnpm, Node 26, `multi`; k6, ZAP, Toxiproxy).
+  адаптер не має; з Playwright Test лишається фікстура `request`. Падіння «fetch failed» у CI на Ubuntu (`8584fc4`)
+  спричинив не `fetch`: падала лише Yarn-комбінація, бо там два екземпляри `testcontainers` (R-T511).
+  Lighthouse (лаунчер відкриває браузер через `@playwright/test`) і Artillery (сценарій браузера типізовано `Page` з
+  `@playwright/test`) отримали `requiresAnyOf: [playwright-test]`. axe і порівняння знімків уже вимагали
+  `playwright-web`. Нові комбінації: `ts-nf-vitest-tools-single` (Vitest, npm, Node 24; k6, Gatling JS, ZAP, аудит,
+  Toxiproxy) і `ts-nf-jest-tools-multi` (Jest, pnpm, Node 26, `multi`; k6, ZAP, Toxiproxy). Harness не вважає
+  тегованими запусками `test:cloud` (план 7h, `expect.cloud`) і `test:ai` (план 7g: тести @ai harness не запускає).
 - 🔵 Рев'ю незалежним субагентом (диф від `80ac979`, 9 згенерованих проєктів, без запусків): високих знахідок немає;
   чотири середні виправлено — (1) README і CI розходились щодо еталонів знімків, а `PW_CHANNEL=chrome` задачі
   перемикав `test:visual` на Chrome: тепер `env -u PW_CHANNEL` для `test:visual` у CI, крім GitHub Actions (окреме
