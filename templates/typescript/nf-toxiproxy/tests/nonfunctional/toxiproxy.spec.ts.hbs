@@ -17,8 +17,7 @@ const TOXIPROXY_IMAGE = 'ghcr.io/shopify/toxiproxy:{{#each options}}{{#if (eq id
 
 // Resilience with Toxiproxy: a proxy in a container in front of a service adds faults, and the client must notice them.
 // The service here is an HTTP server in the test process; the same proxy fits a database, a broker or an API the
-// project calls (point createProxy's upstream at it). The tests run through `{{@root.pm.run}} test:docker`. They call
-// the proxy with fetch, not Playwright's request fixture, so they run under every test runner.
+// project calls (point createProxy's upstream at it). The tests run through `{{@root.pm.run}} test:docker`.
 test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
   test.describe.configure({ mode: 'default' });
 
@@ -46,13 +45,19 @@ test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
     service?.close();
   });
 
+{{#if has.testAdapter}}
+  // The test API of src/fixtures.ts has no request fixture: the tests call the proxy with fetch.
   test('a request through the proxy reaches the service', async () => {
     const response = await fetch(proxyUrl);
+{{else}}
+  test('a request through the proxy reaches the service', async ({ request }) => {
+    const response = await request.get(proxyUrl);
+{{/if}}
 
     expect(await response.text()).toBe('pong');
   });
 
-  test('added latency makes a request with a short timeout fail', async () => {
+  test('added latency makes a request with a short timeout fail', async ({{#unless has.testAdapter}}{ request }{{/unless}}) => {
     const latency: ICreateToxicBody<Latency> = {
       name: 'slow-service',
       type: 'latency',
@@ -62,16 +67,24 @@ test.describe('resilience through Toxiproxy', { tag: '@docker' }, () => {
     };
     const toxic = await proxy.instance.addToxic(latency);
     try {
+{{#if has.testAdapter}}
       await expect(fetch(proxyUrl, { signal: AbortSignal.timeout(500) })).rejects.toThrow(/timeout/i);
+{{else}}
+      await expect(request.get(proxyUrl, { timeout: 500 })).rejects.toThrow(/timeout/i);
+{{/if}}
     } finally {
       await toxic.remove();
     }
   });
 
-  test('a cut connection makes the request fail', async () => {
+  test('a cut connection makes the request fail', async ({{#unless has.testAdapter}}{ request }{{/unless}}) => {
     await proxy.setEnabled(false);
     try {
+{{#if has.testAdapter}}
       await expect(fetch(proxyUrl, { signal: AbortSignal.timeout(2_000) })).rejects.toThrow();
+{{else}}
+      await expect(request.get(proxyUrl, { timeout: 2_000 })).rejects.toThrow();
+{{/if}}
     } finally {
       await proxy.setEnabled(true);
     }

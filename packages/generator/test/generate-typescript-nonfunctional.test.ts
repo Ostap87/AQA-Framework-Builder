@@ -215,6 +215,10 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
       }
       // Toxiproxy calls the proxy with fetch: the adapter of Vitest and Jest has no request fixture.
       expect(text(tree, 'tests/nonfunctional/toxiproxy.spec.ts')).not.toMatch(/\(\{ request \}\)/);
+      // Under Playwright Test it keeps the request fixture (the fetch variant failed in the Linux CI there, R-T518).
+      if (runner === 'jest') {
+        expect(text(gen(select({ nonfunctional: ['toxiproxy'] })), 'tests/nonfunctional/toxiproxy.spec.ts')).toContain('request.get(proxyUrl');
+      }
       for (const tool of ['lighthouse', 'artillery']) {
         expect(() => resolve(catalog, select({ runner: [runner], web: [], api: [], nonfunctional: [tool] })), `${runner} ${tool}`).toThrow(`SELECTED_DISABLED(${tool})`);
       }

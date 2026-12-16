@@ -150,7 +150,7 @@ describe('harness/node-combo.mjs', () => {
     expect(nodeExpectProblems({ scripts: ['audit', 1] })).toEqual(['"expect.scripts" must be a non-empty list of script names']);
   });
 
-  it('finds the tagged runs of a package.json but smoke and docker, and checks them against expect (plan 7f2)', () => {
+  it('finds the tagged runs of a package.json but smoke, docker, cloud and ai, and checks them against expect (plan 7f2)', () => {
     const packageJson = {
       scripts: {
         test: 'playwright test --grep-invert "@a11y|@docker|@visual"',
@@ -163,6 +163,10 @@ describe('harness/node-combo.mjs', () => {
     };
     expect(nodeTaggedRuns(packageJson)).toEqual(['a11y', 'visual']);
     expect(nodeTaggedRuns({ scripts: { test: 'playwright test', 'test:smoke': 'playwright test --grep @smoke' } })).toEqual([]);
+    // test:ai (plan 7g: never run by the harness) and test:cloud (plan 7h: expect.cloud) are not tagged runs.
+    expect(
+      nodeTaggedRuns({ scripts: { 'test:ai': 'playwright test --grep @ai --workers=1', 'test:cloud': 'playwright test --grep @cloud --workers=1' } }),
+    ).toEqual([]);
     expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2 }, scripts: ['perf:k6'] }, packageJson)).toBeUndefined();
     expect(nodeRunsProblem({ taggedRuns: { a11y: 2 } }, packageJson)).toBe(
       'package.json has test:visual: set its count in "expect.taggedRuns"',
