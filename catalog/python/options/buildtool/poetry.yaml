@@ -1,0 +1,54 @@
+id: poetry
+step: buildtool
+name: Poetry
+summary:
+  en: >-
+    Poetry 2.5.3 instead of uv: poetry install creates .venv and writes poetry.lock, poetry run pytest runs the tests.
+    pyproject.toml keeps the standard [project] and [dependency-groups] tables; Python itself is installed separately.
+  uk: >-
+    Poetry 2.5.3 замість uv: poetry install створює .venv і записує poetry.lock, poetry run pytest запускає тести.
+    pyproject.toml зберігає стандартні таблиці [project] і [dependency-groups]; сам Python установлюють окремо.
+details:
+  en: >-
+    Why chosen: the team already works with Poetry, its lockfile and its commands, and wants the same tool in the test
+    project; Poetry 2 reads the standard [project] table (PEP 621) and the dev group of [dependency-groups] (PEP 735),
+    which it installs by default. What is generated: [tool.poetry] package-mode = false in pyproject.toml (Poetry
+    installs the dependencies only, as the project is not a package), poetry.toml that keeps the virtual environment in
+    .venv of the project, Poetry commands in the README, the tutorial and the CI files (poetry install, poetry run
+    pytest), and init-git writes and commits poetry.lock (poetry lock). Install Poetry once per machine with pipx
+    install poetry==2.5.3; poetry install fails when poetry.lock is out of date with pyproject.toml. When not: the
+    machines have no Python of the project's version and nobody should install it by hand (uv installs it), or the
+    team has no Poetry experience: uv is faster and needs a single tool. MIT, free.
+  uk: >-
+    Чому обирають: команда вже працює з Poetry, його lock-файлом і командами й хоче той самий інструмент у тестовому
+    проєкті; Poetry 2 читає стандартну таблицю [project] (PEP 621) і групу dev з [dependency-groups] (PEP 735), яку
+    встановлює за замовчуванням. Що генерується: [tool.poetry] package-mode = false у pyproject.toml (Poetry встановлює
+    лише залежності, бо проєкт не є пакетом), poetry.toml, що тримає віртуальне середовище в .venv проєкту, команди
+    Poetry в README, туторіалі та файлах CI (poetry install, poetry run pytest), а init-git записує й комітить
+    poetry.lock (poetry lock). Установіть Poetry один раз на машині командою pipx install poetry==2.5.3; poetry install
+    падає, коли poetry.lock застарів щодо pyproject.toml. Коли не підходить: на машинах немає Python потрібної версії і
+    ніхто не має встановлювати його вручну (uv установлює його сам) або команда не має досвіду з Poetry: uv швидший і
+    обходиться одним інструментом. MIT, безкоштовно.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.5.3
+    artifacts: []
+    packageManager: poetry@2.5.3
+# poetry.toml (the virtual environment in .venv); [tool.poetry] is part of pyproject.toml in templates/python/core.
+templates: [poetry]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/poetry/
+  - https://python-poetry.org/docs/managing-dependencies/
+  - https://python-poetry.org/docs/basic-usage/#operating-modes
+  - https://python-poetry.org/docs/configuration/#virtualenvsin-project
+docsUrl: https://python-poetry.org/docs/
+githubRepo: python-poetry/poetry

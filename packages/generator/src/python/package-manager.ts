@@ -1,0 +1,557 @@
+/**
+ * The package manager of a generated Python project (plan 9b, R-P35): uv when no option of the `buildtool` step is
+ * resolved (its version is the `uv@x.y.z` of the `build` variant, R-P4), otherwise the `packageManager` of the resolved
+ * `buildtool` variant (`poetry@2.5.3`, `pip@26.3.1`). The commands and texts are a property of the tool, not of a catalog
+ * option, so they live here, keyed by the tool's name; the templates read them as `py.pm.*` and never branch on the tool
+ * (only on whether a field is empty). The uv entries are the texts of plan 9a, so a uv project stays byte-identical.
+ *
+ * Multi-line fields (`ci.githubSetup`, `readme.prerequisites`, ...) carry their own indentation and stand on a line of
+ * their own in the templates. Poetry keeps the virtual environment in `.venv` of the project (`poetry.toml`); pip runs
+ * the tools from `.venv` after activating it (on a developer machine) or as `.venv/bin/<tool>` (CI).
+ */
+import type { ResolvedProject } from '@fb/engine';
+import { pythonDependencies, pythonVersionOf, uvVersionOf } from './pyproject.ts';
+
+export type PythonPackageManagerName = 'uv' | 'poetry' | 'pip';
+
+/** The step of the package manager options (the build option names uv). */
+export const PACKAGE_MANAGER_STEP = 'buildtool';
+
+/** What the templates know about the package manager of a Python project (`{{py.pm.run}}pytest`). */
+export interface PythonPackageManager {
+  name: PythonPackageManagerName;
+  /** The name as written in prose: uv, Poetry, pip. */
+  title: string;
+  /** The pinned version (`0.13.15`, `2.5.3`, `26.3.1`). */
+  version: string;
+  /** `uv 0.13.15`, `Poetry 2.5.3`, `pip 26.3.1`. */
+  titleVersion: string;
+  /** The lockfile the tool writes and init-git commits; empty for pip, which writes none. */
+  lockFile: string;
+  /** Writes the lockfile without installing anything (init-git); empty for pip. */
+  lockOnly: string;
+  /** The install on a developer machine (`uv sync`, `poetry install`, `pip install --group dev` in the active .venv). */
+  sync: string;
+  /** The prefix of a command run on a developer machine: `uv run `, `poetry run `, empty for pip (.venv is active). */
+  run: string;
+  /** The prefix of a command run in CI with the tool on the PATH: `uv run `, `poetry run `, `.venv/bin/`. */
+  ciRun: string;
+  /** The prefix of a command run on a Jenkins or TeamCity agent, where the build installs the tool into the checkout. */
+  agentRun: string;
+  /** The CI install line when the tool (uv, Poetry) or Python (pip) is on the PATH (GitHub Actions, Azure Pipelines). */
+  ciInstall: string;
+  /** The CI install line in a container image that has Python or uv only (GitLab, Bitbucket, CircleCI). */
+  containerInstall: string;
+  /** The install line of a Jenkins or TeamCity agent, after `ci.jenkinsSetup` / `ci.teamcitySetup`. */
+  agentInstall: string;
+  /** One sentence above the CI install line. */
+  installNote: string;
+  /** The CI install in a few words (CircleCI's command description, TeamCity's comment). */
+  installSummary: string;
+  /** Cleans the tool's cache at the end of a GitLab job (uv only). */
+  cachePrune: string;
+  /** `# Everything the tests need is a development dependency: <devGroupNote>.` in pyproject.toml. */
+  devGroupNote: string;
+  /** The `[tool.*]` table of pyproject.toml with its comment; empty for pip. */
+  toolSection: string;
+  /** The first lines of .gitignore (the virtual environment and the CI caches in the checkout). */
+  gitignoreHead: string;
+  ci: {
+    /** The container image of GitLab, Bitbucket and CircleCI. */
+    image: string;
+    /** The image in the first line of those files (`the jobs run in <imageText>.`). */
+    imageText: string;
+    /** The CircleCI executor. */
+    executor: string;
+    /** The GitHub Actions steps that set up the tool and Python, before the install. */
+    githubSetup: string;
+    /** The Azure Pipelines steps that set up the tool and Python, before the install. */
+    azureSetup: string;
+    /** The GitLab variables of the caches, with their comment. */
+    gitlabVariables: string;
+    gitlabCacheNote: string;
+    gitlabCacheKeyFiles: string[];
+    gitlabCachePaths: string[];
+    bitbucketCacheName: string;
+    bitbucketCachePath: string;
+    /** The Jenkinsfile lines that install the tool into the workspace, `// ` comment lines included. */
+    jenkinsNote: string;
+    jenkinsSetup: string;
+    /** The TeamCity comment lines on the agent and the tool (the end of the last line is in the template). */
+    teamcityNote: string;
+    teamcitySetup: string;
+    /** The Kotlin object of the TeamCity install script (`Uv.INSTALL`). */
+    teamcityObject: string;
+    /** Where the agent's administrator runs `depsCommand install-deps chromium`. */
+    depsWhere: string;
+    /** The Playwright command an administrator runs once on a Jenkins or TeamCity agent (`… install-deps chromium`). */
+    depsCommand: string;
+  };
+  readme: {
+    prerequisites: string;
+    setupBash: string;
+    setupPowershell: string;
+    lockParagraph: string;
+    installRow: string;
+    pythonVersionNote: string;
+    ciInstall: string;
+  };
+  tutorialEn: { about: string; install: string; ciInstalls: string };
+  tutorialUk: { about: string; install: string; ciInstalls: string };
+}
+
+const SPEC = /^(poetry|pip)@([0-9]+\.[0-9]+\.[0-9]+)$/;
+
+/** The package manager of the resolved project; throws on two `buildtool` options or on a tool it does not know. */
+export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackageManager {
+  let found: { spec: string; option: string } | undefined;
+  for (const { option, variant } of resolved.options) {
+    if (option.step !== PACKAGE_MANAGER_STEP || variant.packageManager === undefined) continue;
+    if (found !== undefined) {
+      throw new Error(
+        `Two package managers are selected: ${found.spec} (option "${found.option}") and ${variant.packageManager} (option "${option.id}").`,
+      );
+    }
+    found = { spec: variant.packageManager, option: option.id };
+  }
+  const python = pythonVersionOf(resolved);
+  const { main, dev } = pythonDependencies(resolved);
+  const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='))?.slice('playwright=='.length) ?? '';
+  if (found === undefined) return uv(uvVersionOf(resolved), python, playwright);
+  const match = SPEC.exec(found.spec);
+  if (match === null) throw new Error(`Option "${found.option}" names "${found.spec}", not a Python package manager (poetry@x.y.z, pip@x.y.z).`);
+  return match[1] === 'poetry' ? poetry(match[2]!, python, playwright) : pip(match[2]!, python, playwright);
+}
+
+const UV_INSTALL = 'if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi';
+const UV_AGENT_INSTALL = 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi';
+
+function uv(version: string, python: string, playwright: string): PythonPackageManager {
+  return {
+    name: 'uv',
+    title: 'uv',
+    version,
+    titleVersion: `uv ${version}`,
+    lockFile: 'uv.lock',
+    lockOnly: 'uv lock',
+    sync: 'uv sync',
+    run: 'uv run ',
+    ciRun: 'uv run ',
+    agentRun: '.uv/bin/uv run ',
+    ciInstall: UV_INSTALL,
+    containerInstall: UV_INSTALL,
+    agentInstall: UV_AGENT_INSTALL,
+    installNote: 'The locked install once uv.lock is committed; a plain install (that resolves the versions) before.',
+    installSummary: 'uv sync --locked once uv.lock is committed',
+    cachePrune: 'uv cache prune --ci',
+    devGroupNote: '`uv sync` installs the "dev" group by default',
+    toolSection: [
+      '# A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.',
+      '[tool.uv]',
+      'package = false',
+    ].join('\n'),
+    gitignoreHead: [
+      '# The virtual environment uv creates (uv.lock is committed)',
+      '.venv/',
+      '',
+      '# uv installed and cached by CI jobs inside the checkout',
+      '.uv/',
+      '.uv-cache/',
+    ].join('\n'),
+    ci: {
+      image: `ghcr.io/astral-sh/uv:${version}-python${python}-trixie`,
+      imageText: `Astral's uv image ghcr.io/astral-sh/uv (uv ${version}, Python ${python} of .python-version)`,
+      executor: 'uv',
+      githubSetup: [
+        `      # uv installs Python ${python} of .python-version by itself; the uv cache is kept between runs.`,
+        '      - uses: astral-sh/setup-uv@v10.4.2',
+        '        with:',
+        `          version: '${version}'`,
+      ].join('\n'),
+      azureSetup: [
+        `      # The official installer of uv ${version}; uv installs Python ${python} of .python-version by itself.`,
+        '      - bash: |',
+        `          curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="$(Agent.ToolsDirectory)/uv-${version}" sh`,
+        `          echo "##vso[task.prependpath]$(Agent.ToolsDirectory)/uv-${version}"`,
+        `        displayName: Install uv ${version}`,
+      ].join('\n'),
+      gitlabVariables: [
+        '  # The uv cache lives in the project directory, so GitLab can cache it; the build directory is a separate mount, so',
+        '  # uv copies the packages instead of hard-linking them.',
+        '  UV_CACHE_DIR: $CI_PROJECT_DIR/.uv-cache',
+        '  UV_LINK_MODE: copy',
+      ].join('\n'),
+      gitlabCacheNote: 'A new cache when uv.lock or pyproject.toml changes; GitLab ignores uv.lock in the key until it is committed.',
+      gitlabCacheKeyFiles: ['uv.lock', 'pyproject.toml'],
+      gitlabCachePaths: ['.uv-cache/'],
+      bitbucketCacheName: 'uv',
+      bitbucketCachePath: '~/.cache/uv',
+      jenkinsNote: [
+        `// The build installs uv ${version} into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv`,
+        `// installs Python ${python} of .python-version when the agent does not have it.`,
+      ].join('\n'),
+      jenkinsSetup: `sh '''curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh'''`,
+      teamcityNote: [
+        `// Linux agents with curl: the build installs uv ${version} into the checkout directory (.uv/bin, with the official installer),`,
+        `// and uv installs Python ${python} of .python-version when the agent does not have it.`,
+      ].join('\n'),
+      teamcitySetup: `curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh`,
+      teamcityObject: 'Uv',
+      depsWhere: '(uv on its PATH)',
+      depsCommand: `sudo uvx --from playwright==${playwright} playwright`,
+    },
+    readme: {
+      prerequisites: [
+        `- **uv ${version}** or newer (check with \`uv --version\`): it installs Python ${python} (\`.python-version\`) when the machine`,
+        '  does not have it, creates the virtual environment `.venv/` and installs the pinned packages. Install it once per',
+        '  machine, one of these ways ([installation guide](https://docs.astral.sh/uv/getting-started/installation/)):',
+        '  - macOS, Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh` (or `brew install uv`);',
+        '  - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (or',
+        '    `winget install --id=astral-sh.uv -e`).',
+      ].join('\n'),
+      setupBash: 'uv sync',
+      setupPowershell: 'uv sync',
+      lockParagraph: [
+        '`uv sync` creates `uv.lock`: commit it. The versions in `pyproject.toml` are exact (`==`), and the lock file pins the',
+        'versions of their dependencies too, so every machine and the CI install the same tree (`uv sync --locked` uses it and',
+        'fails when it is out of date).',
+      ].join('\n'),
+      installRow: '| `uv sync` | creates `.venv/` and installs the pinned packages (the `dev` group) |',
+      pythonVersionNote: 'the Python version uv uses',
+      ciInstall: [
+        `- installs uv ${version} and Python ${python} (from \`.python-version\`);`,
+        '- runs `uv sync --locked` when `uv.lock` is committed, `uv sync` otherwise;',
+      ].join('\n'),
+    },
+    tutorialEn: {
+      about: [
+        `A Python ${python} project, run by pytest. uv manages it: it installs Python and the packages into a virtual`,
+        'environment (`.venv/`), and `uv run <command>` runs a command inside it, so you never activate the environment by hand.',
+      ].join('\n'),
+      install: [
+        'You need **uv**: `uv --version` shows yours. If the command is not found, install it once (see',
+        'https://docs.astral.sh/uv/getting-started/installation/). You do not need to install Python yourself: uv downloads',
+        `Python ${python} when the machine does not have it. Open a terminal in the project folder and install the dependencies`,
+        'once:',
+        '',
+        '```bash',
+        'uv sync',
+        '```',
+        '',
+        'uv reads `pyproject.toml`, creates `.venv/`, installs the packages and writes `uv.lock`, the exact tree it installed.',
+        'Commit `uv.lock`, so every machine and the CI install the same versions.',
+      ].join('\n'),
+      ciInstalls: `installs uv ${version} and the dependencies\n(\`uv sync --locked\` once \`uv.lock\` is committed)`,
+    },
+    tutorialUk: {
+      about: [
+        `Проєкт на Python ${python}, тести запускає pytest. Проєктом керує uv: він установлює Python і пакети у віртуальне`,
+        'середовище (`.venv/`), а `uv run <команда>` запускає команду всередині нього, тож активувати середовище вручну не',
+        'потрібно.',
+      ].join('\n'),
+      install: [
+        'Потрібен **uv**: `uv --version` покаже вашу версію. Якщо команду не знайдено, встановіть uv один раз (див.',
+        'https://docs.astral.sh/uv/getting-started/installation/). Сам Python установлювати не треба: uv завантажить Python',
+        `${python}, якщо його немає на машині. Відкрийте термінал у теці проєкту й один раз установіть залежності:`,
+        '',
+        '```bash',
+        'uv sync',
+        '```',
+        '',
+        'uv читає `pyproject.toml`, створює `.venv/`, установлює пакети й записує `uv.lock` — точне дерево встановлених',
+        'пакетів. Закомітьте `uv.lock`, щоб кожна машина й CI встановлювали ті самі версії.',
+      ].join('\n'),
+      ciInstalls: `встановлює uv ${version} і залежності\n(\`uv sync --locked\`, щойно закомічено \`uv.lock\`)`,
+    },
+  };
+}
+
+/** The steps of GitHub Actions and Azure Pipelines that put Python of `.python-version` on the PATH. */
+const githubPython = (cache: string): string[] => [
+  '      - uses: actions/setup-python@v7',
+  '        with:',
+  '          python-version-file: .python-version',
+  `          cache: ${cache}`,
+  '          cache-dependency-path: pyproject.toml',
+];
+const azurePython = (python: string): string[] => [
+  '      - task: UsePythonVersion@0',
+  '        inputs:',
+  `          versionSpec: '${python}'`,
+  `        displayName: Use Python ${python}`,
+];
+/** An administrator's one-off virtual environment with Playwright, for `playwright install-deps` on an agent. */
+const depsCommand = (python: string, playwright: string): string =>
+  `python${python} -m venv ~/playwright && ~/playwright/bin/pip install playwright==${playwright} && sudo ~/playwright/bin/playwright`;
+const officialImage = (python: string): string => `python:${python}-trixie`;
+
+function poetry(version: string, python: string, playwright: string): PythonPackageManager {
+  const install = `pipx install poetry==${version}`;
+  return {
+    name: 'poetry',
+    title: 'Poetry',
+    version,
+    titleVersion: `Poetry ${version}`,
+    lockFile: 'poetry.lock',
+    lockOnly: 'poetry lock',
+    sync: 'poetry install',
+    run: 'poetry run ',
+    ciRun: 'poetry run ',
+    agentRun: '.poetry/bin/poetry run ',
+    ciInstall: 'poetry install',
+    containerInstall: `pip install poetry==${version} && poetry install`,
+    agentInstall: `.poetry/bin/poetry env use python${python} && .poetry/bin/poetry install`,
+    installNote: 'Poetry installs from poetry.lock once it is committed (and fails when it is out of date); it resolves the versions before.',
+    installSummary: 'poetry install, from poetry.lock once it is committed',
+    cachePrune: '',
+    devGroupNote: '`poetry install` installs the "dev" group by default',
+    toolSection: [
+      '# A test project, not a library: Poetry installs the dependencies only; the code in src/ is imported through `pythonpath`.',
+      '[tool.poetry]',
+      'package-mode = false',
+    ].join('\n'),
+    gitignoreHead: [
+      '# The virtual environment Poetry creates (poetry.toml; poetry.lock is committed)',
+      '.venv/',
+      '',
+      '# Poetry installed and the pip and Poetry caches of CI jobs inside the checkout',
+      '.poetry/',
+      '.pip-cache/',
+      '.poetry-cache/',
+    ].join('\n'),
+    ci: {
+      image: officialImage(python),
+      imageText: `the official Python image python (Python ${python} of .python-version) with Poetry ${version}`,
+      executor: 'python',
+      githubSetup: [
+        `      # Poetry ${version} (pipx comes with the runner), then Python ${python} of .python-version; Poetry's cache is kept between runs.`,
+        '      - name: Install Poetry',
+        `        run: ${install}`,
+        '',
+        ...githubPython('poetry'),
+      ].join('\n'),
+      azureSetup: [
+        `      # Python ${python} of .python-version, then Poetry ${version} (pipx comes with the agent).`,
+        ...azurePython(python),
+        '',
+        `      - bash: ${install}`,
+        `        displayName: Install Poetry ${version}`,
+      ].join('\n'),
+      gitlabVariables: [
+        '  # pip and Poetry keep their caches in the project directory, so GitLab can cache them.',
+        '  PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache',
+        '  POETRY_CACHE_DIR: $CI_PROJECT_DIR/.poetry-cache',
+      ].join('\n'),
+      gitlabCacheNote: 'A new cache when poetry.lock or pyproject.toml changes; GitLab ignores poetry.lock in the key until it is committed.',
+      gitlabCacheKeyFiles: ['poetry.lock', 'pyproject.toml'],
+      gitlabCachePaths: ['.pip-cache/', '.poetry-cache/'],
+      bitbucketCacheName: 'poetry',
+      bitbucketCachePath: '~/.cache/pypoetry',
+      jenkinsNote: [
+        `// The agent needs Python ${python} (python${python} on its PATH): the build installs Poetry ${version} into the workspace (the virtual`,
+        '// environment .poetry), and Poetry installs the packages into .venv.',
+      ].join('\n'),
+      jenkinsSetup: `sh 'python${python} -m venv .poetry && .poetry/bin/pip install poetry==${version}'`,
+      teamcityNote: [
+        `// Linux agents with Python ${python} (python${python} on the PATH): the build installs Poetry ${version} into the checkout directory`,
+        '// (the virtual environment .poetry), and Poetry installs the packages into .venv.',
+      ].join('\n'),
+      teamcitySetup: `python${python} -m venv .poetry && .poetry/bin/pip install poetry==${version}`,
+      teamcityObject: 'Poetry',
+      depsWhere: `(Python ${python} on its PATH)`,
+      depsCommand: depsCommand(python, playwright),
+    },
+    readme: {
+      prerequisites: [
+        `- **Python ${python}** (\`.python-version\`; check with \`python${python} --version\`, on Windows \`py -${python} --version\`).`,
+        `- **Poetry ${version}** (check with \`poetry --version\`): it creates the virtual environment \`.venv/\` (\`poetry.toml\`) and`,
+        `  installs the pinned packages. Install it once per machine with [pipx](https://pipx.pypa.io/): \`${install}\``,
+        '  ([installation guide](https://python-poetry.org/docs/#installation)). If Poetry picks another Python version, run',
+        `  \`poetry env use ${python}\` once.`,
+      ].join('\n'),
+      setupBash: 'poetry install',
+      setupPowershell: 'poetry install',
+      lockParagraph: [
+        '`poetry install` creates `poetry.lock`: commit it. The versions in `pyproject.toml` are exact (`==`), and the lock',
+        'file pins the versions of their dependencies too, so every machine and the CI install the same tree (`poetry install`',
+        'uses it and fails when it is out of date; `poetry lock` updates it).',
+      ].join('\n'),
+      installRow: '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) |',
+      pythonVersionNote: 'the Python version of the project',
+      ciInstall: [
+        `- installs Python ${python} (from \`.python-version\`) and Poetry ${version};`,
+        '- runs `poetry install`, which installs from `poetry.lock` once it is committed;',
+      ].join('\n'),
+    },
+    tutorialEn: {
+      about: [
+        `A Python ${python} project, run by pytest. Poetry manages it: it installs the packages into a virtual environment`,
+        '(`.venv/`), and `poetry run <command>` runs a command inside it, so you never activate the environment by hand.',
+      ].join('\n'),
+      install: [
+        `You need **Python ${python}** and **Poetry ${version}**: \`poetry --version\` shows yours. If the command is not found,`,
+        `install Poetry once with pipx: \`${install}\` (see https://python-poetry.org/docs/#installation). Open a terminal`,
+        'in the project folder and install the dependencies once:',
+        '',
+        '```bash',
+        'poetry install',
+        '```',
+        '',
+        'Poetry reads `pyproject.toml`, creates `.venv/`, installs the packages and writes `poetry.lock`, the exact tree it',
+        'installed. Commit `poetry.lock`, so every machine and the CI install the same versions.',
+      ].join('\n'),
+      ciInstalls: `installs Poetry ${version} and the dependencies\n(\`poetry install\`, from \`poetry.lock\` once it is committed)`,
+    },
+    tutorialUk: {
+      about: [
+        `Проєкт на Python ${python}, тести запускає pytest. Проєктом керує Poetry: він установлює пакети у віртуальне`,
+        'середовище (`.venv/`), а `poetry run <команда>` запускає команду всередині нього, тож активувати середовище вручну',
+        'не потрібно.',
+      ].join('\n'),
+      install: [
+        `Потрібні **Python ${python}** і **Poetry ${version}**: \`poetry --version\` покаже вашу версію. Якщо команду не знайдено,`,
+        `встановіть Poetry один раз через pipx: \`${install}\` (див. https://python-poetry.org/docs/#installation).`,
+        'Відкрийте термінал у теці проєкту й один раз установіть залежності:',
+        '',
+        '```bash',
+        'poetry install',
+        '```',
+        '',
+        'Poetry читає `pyproject.toml`, створює `.venv/`, установлює пакети й записує `poetry.lock` — точне дерево',
+        'встановлених пакетів. Закомітьте `poetry.lock`, щоб кожна машина й CI встановлювали ті самі версії.',
+      ].join('\n'),
+      ciInstalls: `встановлює Poetry ${version} і залежності\n(\`poetry install\` — з \`poetry.lock\`, щойно його закомічено)`,
+    },
+  };
+}
+
+function pip(version: string, python: string, playwright: string): PythonPackageManager {
+  const venv = (interpreter: string): string =>
+    `${interpreter} -m venv .venv && .venv/bin/python -m pip install pip==${version} && .venv/bin/pip install --group dev`;
+  const bash = [
+    `python${python} -m venv .venv    # Git Bash on Windows: py -${python} -m venv .venv`,
+    '. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate',
+    `python -m pip install pip==${version}`, 'pip install --group dev'];
+  const powershell = [`py -${python} -m venv .venv`, '.venv\\Scripts\\Activate.ps1', `python -m pip install pip==${version}`, 'pip install --group dev'];
+  return {
+    name: 'pip',
+    title: 'pip',
+    version,
+    titleVersion: `pip ${version}`,
+    lockFile: '',
+    lockOnly: '',
+    sync: 'pip install --group dev',
+    run: '',
+    ciRun: '.venv/bin/',
+    agentRun: '.venv/bin/',
+    ciInstall: venv('python'),
+    containerInstall: venv('python'),
+    agentInstall: venv(`python${python}`),
+    installNote: `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+    installSummary: 'pip install --group dev into .venv',
+    cachePrune: '',
+    devGroupNote: '`pip install --group dev` installs the "dev" group',
+    toolSection: '',
+    gitignoreHead: [
+      '# The virtual environment of the project (pip writes no lock file)',
+      '.venv/',
+      '',
+      "# pip's cache of CI jobs inside the checkout",
+      '.pip-cache/',
+    ].join('\n'),
+    ci: {
+      image: officialImage(python),
+      imageText: `the official Python image python (Python ${python} of .python-version) with pip ${version}`,
+      executor: 'python',
+      githubSetup: [`      # Python ${python} of .python-version; pip's download cache is kept between runs.`, ...githubPython('pip')].join('\n'),
+      azureSetup: [`      # Python ${python} of .python-version.`, ...azurePython(python)].join('\n'),
+      gitlabVariables: [
+        '  # pip keeps its download cache in the project directory, so GitLab can cache it.',
+        '  PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache',
+      ].join('\n'),
+      gitlabCacheNote: 'A new cache when pyproject.toml changes.',
+      gitlabCacheKeyFiles: ['pyproject.toml'],
+      gitlabCachePaths: ['.pip-cache/'],
+      bitbucketCacheName: 'pip-packages',
+      bitbucketCachePath: '~/.cache/pip',
+      jenkinsNote: [
+        `// The agent needs Python ${python} (python${python} on its PATH): the build creates the virtual environment .venv with pip`,
+        `// ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+      ].join('\n'),
+      jenkinsSetup: '',
+      teamcityNote: [
+        `// Linux agents with Python ${python} (python${python} on the PATH): the build creates the virtual environment .venv with pip`,
+        `// ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+      ].join('\n'),
+      teamcitySetup: '',
+      teamcityObject: 'Pip',
+      depsWhere: `(Python ${python} on its PATH)`,
+      depsCommand: depsCommand(python, playwright),
+    },
+    readme: {
+      prerequisites: [
+        `- **Python ${python}** (\`.python-version\`; check with \`python${python} --version\`, on Windows \`py -${python} --version\`): its`,
+        `  \`venv\` module creates the virtual environment \`.venv/\`, and pip ${version} installs the pinned packages into it.`,
+      ].join('\n'),
+      setupBash: bash.join('\n'),
+      setupPowershell: powershell.join('\n'),
+      lockParagraph: [
+        'pip writes no lock file: the versions in `pyproject.toml` are exact (`==`), but the versions of their dependencies are',
+        'resolved at every install, so two machines may install different ones. Activate `.venv/` in every new terminal',
+        '(`. .venv/bin/activate`; PowerShell: `.venv\\Scripts\\Activate.ps1`) before the commands below.',
+      ].join('\n'),
+      installRow: '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
+      pythonVersionNote: 'the Python version of the project',
+      ciInstall: [
+        `- installs Python ${python} (from \`.python-version\`);`,
+        `- creates \`.venv/\` with pip ${version} and runs \`pip install --group dev\`;`,
+      ].join('\n'),
+    },
+    tutorialEn: {
+      about: [
+        `A Python ${python} project, run by pytest. Its packages live in a virtual environment (\`.venv/\`) that pip installs`,
+        'them into; activate the environment in every new terminal, and the commands below run inside it.',
+      ].join('\n'),
+      install: [
+        `You need **Python ${python}**: \`python${python} --version\` shows yours (on Windows: \`py -${python} --version\`). Open a`,
+        'terminal in the project folder, create the virtual environment `.venv/`, activate it and install the dependencies',
+        'once:',
+        '',
+        '```bash',
+        ...bash,
+        '```',
+        '',
+        '```powershell',
+        ...powershell,
+        '```',
+        '',
+        'pip reads the `dev` group of `pyproject.toml` and installs the packages into `.venv/`. It writes no lock file: the',
+        'dependencies of the pinned packages are resolved at every install. Activate `.venv/` again in every new terminal.',
+      ].join('\n'),
+      ciInstalls: `creates \`.venv/\` with pip ${version} and installs\nthe dependencies (\`pip install --group dev\`)`,
+    },
+    tutorialUk: {
+      about: [
+        `Проєкт на Python ${python}, тести запускає pytest. Його пакети лежать у віртуальному середовищі (\`.venv/\`), куди їх`,
+        'установлює pip; активуйте середовище в кожному новому терміналі, і команди нижче виконуватимуться всередині нього.',
+      ].join('\n'),
+      install: [
+        `Потрібен **Python ${python}**: \`python${python} --version\` покаже вашу версію (у Windows: \`py -${python} --version\`).`,
+        'Відкрийте термінал у теці проєкту, створіть віртуальне середовище `.venv/`, активуйте його й один раз установіть',
+        'залежності:',
+        '',
+        '```bash',
+        ...bash,
+        '```',
+        '',
+        '```powershell',
+        ...powershell,
+        '```',
+        '',
+        'pip читає групу `dev` з `pyproject.toml` і встановлює пакети в `.venv/`. Lock-файла він не записує: залежності',
+        'закріплених пакетів визначаються під час кожного встановлення. Активуйте `.venv/` знову в кожному новому терміналі.',
+      ].join('\n'),
+      ciInstalls: `створює \`.venv/\` з pip ${version} і встановлює\nзалежності (\`pip install --group dev\`)`,
+    },
+  };
+}

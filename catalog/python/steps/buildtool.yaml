@@ -1,0 +1,29 @@
+id: buildtool
+# Plan 9b (R-P35): uv stays the default package manager (no option chosen here), the Python counterpart of the
+# TypeScript package manager step; Poetry and pip are opt-in, so every existing selection, share link and starter keeps
+# generating the same uv project.
+order: 2
+title:
+  en: Package manager
+  uk: Менеджер пакетів
+learn:
+  en: >-
+    The package manager creates the virtual environment .venv, installs the PyPI packages that pyproject.toml pins with
+    exact versions and runs the tools inside that environment. Without a choice here the project uses uv, which also
+    installs Python itself and pins the whole dependency tree in uv.lock; Poetry (poetry.lock) and pip (no lockfile)
+    are the alternatives. The tests, the settings in pyproject.toml and the reports are the same with each of them.
+  uk: >-
+    Менеджер пакетів створює віртуальне середовище .venv, встановлює PyPI-пакети, точні версії яких закріплено в
+    pyproject.toml, і запускає інструменти всередині цього середовища. Без вибору на цьому кроці проєкт використовує
+    uv, який також встановлює сам Python і фіксує все дерево залежностей в uv.lock; альтернативи — Poetry
+    (poetry.lock) і pip (без lock-файла). Тести, налаштування в pyproject.toml і звіти з кожним із них однакові.
+select: single
+required: false
+defaults:
+  - id: uv
+    title:
+      en: uv
+      uk: uv
+    summary:
+      en: Without Poetry or pip the project uses uv, which also installs Python (uv.lock, uv sync, uv run).
+      uk: Без Poetry чи pip проєкт використовує uv, який також встановлює Python (uv.lock, uv sync, uv run).

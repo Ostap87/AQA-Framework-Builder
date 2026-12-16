@@ -22,6 +22,8 @@ import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
+import { pythonPackageManagerOf } from './package-manager.ts';
+import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
   pep440VersionOf,
@@ -69,6 +71,8 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The package manager: uv by default, Poetry or pip (plan 9b, R-P35). */
+  pm: PythonPackageManager;
 }
 
 export interface PyTemplateContext {
@@ -222,6 +226,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    pm: pythonPackageManagerOf(resolved),
   };
 }
 

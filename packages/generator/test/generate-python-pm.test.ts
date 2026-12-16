@@ -1,0 +1,166 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { resolve } from '@fb/engine';
+import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { readCombo } from '../../../harness/combo.mjs';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import { pythonPackageManagerOf } from '../src/python/package-manager.ts';
+
+// Plan 9b, Task E: the package manager step of Python projects (uv by default, Poetry, pip).
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
+const META = { generatorVersion: '0.1.0' };
+
+let catalog: Catalog;
+let defaults: Selection;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+  defaults = readCombo(join(ROOT, 'harness', 'combos', 'py-defaults-single.json')).selection as Selection;
+});
+
+const selection = (choices: Record<string, string[]>): Selection => ({ ...defaults, choices: { ...defaults.choices, ...choices } });
+const resolved = (choices: Record<string, string[]>): ResolvedProject => resolve(catalog, selection(choices));
+const gen = (choices: Record<string, string[]>): FileTree => generate(resolved(choices), TEMPLATES, META);
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+
+const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
+  'github-actions': { file: '.github/workflows/tests.yml', yaml: true, vcs: 'github' },
+  'gitlab-ci': { file: '.gitlab-ci.yml', yaml: true, vcs: 'gitlab' },
+  jenkins: { file: 'Jenkinsfile', yaml: false, vcs: 'github' },
+  'azure-pipelines': { file: 'azure-pipelines.yml', yaml: true, vcs: 'azure-repos' },
+  circleci: { file: '.circleci/config.yml', yaml: true, vcs: 'github' },
+  teamcity: { file: '.teamcity/settings.kts', yaml: false, vcs: 'github' },
+  'bitbucket-pipelines': { file: 'bitbucket-pipelines.yml', yaml: true, vcs: 'bitbucket' },
+};
+const FULL = { quality: ['ruff', 'mypy'], learning: ['tutorial-en'] };
+/** A command of uv in a generated text (not the word in prose such as "uv.lock" or "instead of uv"). */
+const UV_COMMAND = /\buv (sync|run|lock|cache)\b|\buvx\b|setup-uv|astral\.sh\/uv/;
+/** A generated document without the parts that quote the catalog texts (they name uv): README's stack table, TUTORIAL's stack. */
+const ownText = (tree: FileTree, path: string): string =>
+  text(tree, path)
+    .split('\n## Technology stack\n')[0]!
+    .replace(/\n## 4\. [^\n]*\n[\s\S]*?(?=\n## 5\. )/, '');
+
+describe('Python package manager (plan 9b, Task E)', () => {
+  it('uv without a choice: the uv table of plan 9a', () => {
+    const pm = pythonPackageManagerOf(resolved({}));
+    expect(pm).toMatchObject({ name: 'uv', title: 'uv', lockFile: 'uv.lock', lockOnly: 'uv lock', run: 'uv run ' });
+    expect(pm.version).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+$/);
+    const tree = gen(FULL);
+    expect(text(tree, 'pyproject.toml')).toContain('[tool.uv]\npackage = false\n');
+    expect(text(tree, 'init-git.sh')).toContain('if ! uv lock; then');
+    expect(tree.get('init-git.sh')?.mode).toBe(0o755);
+    expect(text(tree, 'init-git.ps1')).toContain("if (-not (Test-Path -Path 'uv.lock')) {");
+    expect(text(tree, 'README.md')).toContain('\nuv sync\n');
+    expect(tree.has('poetry.toml')).toBe(false);
+  });
+
+  it('Poetry: package-mode = false, .venv in the project, poetry commands and poetry.lock', () => {
+    const pm = pythonPackageManagerOf(resolved({ buildtool: ['poetry'] }));
+    expect(pm).toMatchObject({ name: 'poetry', title: 'Poetry', version: '2.5.3', lockFile: 'poetry.lock', lockOnly: 'poetry lock', run: 'poetry run ' });
+    const tree = gen({ buildtool: ['poetry'], ...FULL });
+    const pyproject = text(tree, 'pyproject.toml');
+    expect(pyproject).toContain('[tool.poetry]\npackage-mode = false\n');
+    expect(pyproject).not.toContain('[tool.uv]');
+    expect(pyproject).toContain('[dependency-groups]\ndev = [');
+    expect(text(tree, 'poetry.toml')).toContain('[virtualenvs]\nin-project = true\n');
+    expect(text(tree, '.gitignore')).toContain('.venv/\n');
+    const sh = text(tree, 'init-git.sh');
+    expect(sh).toContain('if [ ! -f poetry.lock ]; then');
+    expect(sh).toContain('if ! poetry lock; then');
+    expect(text(tree, 'init-git.ps1')).toContain('        poetry lock\n');
+    for (const path of ['README.md', 'TUTORIAL.md']) {
+      const doc = ownText(tree, path);
+      expect(doc, path).toContain('poetry install');
+      expect(doc, path).toContain('poetry run pytest -m smoke');
+      expect(doc, path).toContain('pipx install poetry==2.5.3');
+      expect(doc, path).not.toMatch(UV_COMMAND);
+    }
+    expect(text(tree, 'README.md')).toContain('Test automation framework on Python 3.14 with pytest');
+    expect(text(tree, 'README.md')).toContain(', managed with Poetry 2.5.3.');
+    expect(text(tree, '.github/pull_request_template.md')).toContain('`poetry run pytest -m smoke`');
+    expect(text(tree, 'demo_sut/server.py')).toContain('`poetry run python -m demo_sut.server [port]`');
+  });
+
+  it('pip: a venv with the pinned pip, the dev group, no lockfile and no tool section', () => {
+    const pm = pythonPackageManagerOf(resolved({ buildtool: ['pip'] }));
+    expect(pm).toMatchObject({ name: 'pip', title: 'pip', version: '26.3.1', lockFile: '', lockOnly: '', run: '' });
+    const tree = gen({ buildtool: ['pip'], ...FULL });
+    const pyproject = text(tree, 'pyproject.toml');
+    expect(pyproject).not.toMatch(/\[tool\.(uv|poetry)\]/);
+    expect(pyproject).not.toContain('\n\n\n');
+    expect(pyproject).toContain('"smoke: fast, essential checks (pytest -m smoke)"');
+    const sh = text(tree, 'init-git.sh');
+    expect(sh).not.toMatch(/lock/);
+    expect(sh).toContain('git add -A\n');
+    expect(text(tree, 'init-git.ps1')).not.toMatch(/lock/);
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain(
+      'python3.14 -m venv .venv    # Git Bash on Windows: py -3.14 -m venv .venv\n. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate\npython -m pip install pip==26.3.1\npip install --group dev\n',
+    );
+    expect(readme).toContain('py -3.14 -m venv .venv\n.venv\\Scripts\\Activate.ps1\n');
+    expect(readme).toContain('pip writes no lock file');
+    expect(readme).toContain('\npytest -m smoke\n');
+    for (const path of ['README.md', 'TUTORIAL.md']) expect(ownText(tree, path), path).not.toMatch(UV_COMMAND);
+    expect(tree.has('poetry.toml')).toBe(false);
+  });
+
+  for (const [ci, { file, yaml, vcs }] of Object.entries(CI_FILES)) {
+    it(`${ci}: the CI file installs and runs with Poetry and with pip`, () => {
+      const poetry = text(gen({ buildtool: ['poetry'], vcs: [vcs], ci: [ci], ...FULL }), file);
+      const pip = text(gen({ buildtool: ['pip'], vcs: [vcs], ci: [ci], ...FULL }), file);
+      for (const [name, content] of [['poetry', poetry], ['pip', pip]] as const) {
+        expect(content, `${ci} ${name}`).not.toMatch(UV_COMMAND);
+        expect(content, `${ci} ${name}`).not.toContain('.uv/');
+        expect(content, `${ci} ${name}`).not.toMatch(/\n\n\n/);
+        if (yaml) expect(() => parse(content), `${ci} ${name}`).not.toThrow();
+      }
+      expect(poetry).toContain('poetry==2.5.3');
+      expect(poetry).toContain('poetry install');
+      expect(poetry).toMatch(/poetry run pytest -m smoke/);
+      expect(pip).toContain('-m venv .venv');
+      expect(pip).toContain('pip install pip==26.3.1');
+      expect(pip).toContain('pip install --group dev');
+      expect(pip).toContain('.venv/bin/pytest -m smoke');
+      expect(pip).toContain('.venv/bin/ruff check .');
+    });
+  }
+
+  it('the container CI files run in the official Python image with Poetry and pip', () => {
+    const image = (ci: string, buildtool: string): unknown => {
+      const doc = parse(text(gen({ buildtool: [buildtool], vcs: [CI_FILES[ci]!.vcs], ci: [ci] }), CI_FILES[ci]!.file)) as Record<string, any>;
+      return ci === 'gitlab-ci' ? doc.default.image : ci === 'circleci' ? doc.executors.python.docker[0].image : doc.image;
+    };
+    for (const ci of ['gitlab-ci', 'circleci', 'bitbucket-pipelines']) {
+      expect(image(ci, 'poetry'), ci).toBe('python:3.14-trixie');
+      expect(image(ci, 'pip'), ci).toBe('python:3.14-trixie');
+    }
+  });
+
+  it('GitHub Actions: setup-python with the Poetry or pip cache', () => {
+    const steps = (buildtool: string): Array<Record<string, any>> =>
+      (parse(text(gen({ buildtool: [buildtool] }), '.github/workflows/tests.yml')) as Record<string, any>).jobs.tests.steps;
+    const poetry = steps('poetry');
+    const setup = poetry.findIndex((s) => s.uses === 'actions/setup-python@v7');
+    expect(poetry.findIndex((s) => s.run === 'pipx install poetry==2.5.3')).toBeLessThan(setup);
+    expect(poetry[setup]!.with).toEqual({ 'python-version-file': '.python-version', cache: 'poetry', 'cache-dependency-path': 'pyproject.toml' });
+    expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7')!.with.cache).toBe('pip');
+  });
+
+  it('throws on two package managers and on a tool it does not know', () => {
+    const poetry = resolved({ buildtool: ['poetry'] });
+    const pip = resolved({ buildtool: ['pip'] }).options.find(({ option }) => option.step === 'buildtool')!;
+    expect(() => pythonPackageManagerOf({ ...poetry, options: [...poetry.options, pip] })).toThrow(/Two package managers/);
+    const unknown = poetry.options.map((o) => (o.option.step === 'buildtool' ? { ...o, variant: { ...o.variant, packageManager: 'pdm@2.0.0' } } : o));
+    expect(() => pythonPackageManagerOf({ ...poetry, options: unknown })).toThrow(/pdm@2\.0\.0/);
+  });
+});
