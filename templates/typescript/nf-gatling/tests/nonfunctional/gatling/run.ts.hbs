@@ -1,0 +1,31 @@
+// `{{@root.pm.run}} perf:gatling`: builds and runs demoSut.gatling.ts with the Gatling CLI against {{#if project.includeExamples}}the demo SUT (started when DEMO_SUT
+// is true) or {{/if}}BASE_URL; the HTML report goes to nonfunctional-reports/gatling. The first run downloads the Gatling JS
+// bundle with its own GraalVM (about 400 MB) into ~/.gatling, or into GATLING_HOME when set. PERF_USERS (default 5) and PERF_SECONDS (default 5) set the load.
+import { join, relative } from 'node:path';
+import { PROJECT_ROOT, binOf, reportsDir, runTool, withTarget } from '../support/tools.ts';
+
+const results = reportsDir('gatling');
+const fromRoot = (path: string): string => relative(PROJECT_ROOT, path).replace(/\\/g, '/');
+
+process.exitCode = await withTarget((baseUrl) =>
+  runTool(process.execPath, [
+    binOf('@gatling.io/cli', 'gatling'),
+    'run',
+    '--sources-folder',
+    fromRoot(import.meta.dirname),
+    '--simulation',
+    'demoSut',
+    '--bundle-file',
+    fromRoot(join(results, 'bundle.js')),
+    '--results-folder',
+    fromRoot(results),
+    '--non-interactive',
+    ...(process.env['GATLING_HOME'] ? ['--gatling-home', process.env['GATLING_HOME']] : []),
+    // Parameters of the simulation (getParameter), passed to the JVM as system properties.
+    `baseUrl=${baseUrl}`,
+    `users=${process.env['PERF_USERS'] ?? '5'}`,
+    `seconds=${process.env['PERF_SECONDS'] ?? '5'}`,
+    // The JVM's selector pipe uses a Unix domain socket in the temp folder; some Windows setups refuse it there.
+    `jdk.net.unixdomain.tmpdir=${fromRoot(results)}`,
+  ]),
+);

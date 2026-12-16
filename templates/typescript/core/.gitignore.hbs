@@ -9,6 +9,15 @@ playwright/.cache/
 allure-results/
 allure-report/
 monocart-report/
+{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}
+
+# The reports of the non-functional tools (perf:*, lighthouse, security:zap)
+nonfunctional-reports/
+{{/if}}
+{{#if has.artillery}}
+# The Artillery processor bundled by the perf:artillery script
+{{pathOf "tests/nonfunctional/artillery/dist/"}}
+{{/if}}
 {{#if has.pact}}
 
 # The pact files the consumer contract tests write (shared with the provider through a pact broker, not git)

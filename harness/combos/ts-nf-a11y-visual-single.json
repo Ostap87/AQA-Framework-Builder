@@ -1,0 +1,71 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF A11y Visual Single",
+    "artifactId": "ts-nf-a11y-visual-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfa11yvisualsingle",
+    "version": "0.1.0",
+    "description": "axe, Playwright screenshot comparison and Lighthouse on npm and Node.js 24, with ESLint and Prettier and GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "playwright-visual",
+      "lighthouse"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true,
+    "docker": false,
+    "taggedRuns": {
+      "a11y": 2,
+      "visual": 2
+    },
+    "scripts": [
+      "lighthouse"
+    ]
+  }
+}

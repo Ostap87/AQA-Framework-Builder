@@ -1,0 +1,39 @@
+id: nonfunctional
+order: 14
+title:
+  en: Non-functional testing
+  uk: Нефункціональне тестування
+learn:
+  en: >-
+    Non-functional tests check how the system works rather than what it does: speed under load (performance),
+    accessibility, visual changes, security and resilience to failures. The everyday test and test:smoke runs only check
+    their configuration; the real checks run through their own npm scripts (test:a11y, test:visual, perf:*,
+    security:zap, lighthouse, audit), so the everyday run stays fast and needs no network.
+  uk: >-
+    Нефункціональні тести перевіряють не що робить система, а як вона працює: швидкість під навантаженням
+    (продуктивність), доступність, візуальні зміни, безпеку й стійкість до збоїв. Щоденні запуски test і test:smoke
+    лише перевіряють їхню конфігурацію; справжні перевірки запускаються власними npm-скриптами (test:a11y, test:visual,
+    perf:*, security:zap, lighthouse, audit), тож щоденний запуск лишається швидким і не потребує мережі.
+select: multi
+required: false
+groups:
+  - id: a11y
+    title:
+      en: "Accessibility (a11y)"
+      uk: "Доступність (a11y)"
+  - id: visual
+    title:
+      en: "Visual comparison"
+      uk: "Візуальне порівняння"
+  - id: perf
+    title:
+      en: "Performance"
+      uk: "Продуктивність"
+  - id: security
+    title:
+      en: "Security"
+      uk: "Безпека"
+  - id: resilience
+    title:
+      en: "Resilience"
+      uk: "Стійкість до збоїв"

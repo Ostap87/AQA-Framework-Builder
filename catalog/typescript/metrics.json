@@ -22,6 +22,26 @@
         "publishedAt": "2019-09-04"
       }
     },
+    "GoogleChrome/lighthouse": {
+      "url": "https://github.com/GoogleChrome/lighthouse",
+      "stars": 31372,
+      "archived": false,
+      "pushedAt": "2026-12-13",
+      "latestRelease": {
+        "tag": "v13.8.0",
+        "publishedAt": "2026-12-09"
+      }
+    },
+    "Shopify/toxiproxy": {
+      "url": "https://github.com/Shopify/toxiproxy",
+      "stars": 12604,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v2.13.0",
+        "publishedAt": "2026-10-14"
+      }
+    },
     "Vermonster/fhir-kit-client": {
       "url": "https://github.com/Vermonster/fhir-kit-client",
       "stars": 189,
@@ -70,6 +90,16 @@
       "latestRelease": {
         "tag": "v2.4.4",
         "publishedAt": "2026-12-11"
+      }
+    },
+    "artilleryio/artillery": {
+      "url": "https://github.com/artilleryio/artillery",
+      "stars": 9137,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "artillery-2.0.34",
+        "publishedAt": "2026-08-14"
       }
     },
     "aws/aws-sdk-js-v3": {
@@ -129,6 +159,16 @@
         "publishedAt": "2026-12-03"
       }
     },
+    "dequelabs/axe-core-npm": {
+      "url": "https://github.com/dequelabs/axe-core-npm",
+      "stars": 743,
+      "archived": false,
+      "pushedAt": "2026-12-09",
+      "latestRelease": {
+        "tag": "v4.14.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "drizzle-team/drizzle-orm": {
       "url": "https://github.com/drizzle-team/drizzle-orm",
       "stars": 36540,
@@ -157,6 +197,36 @@
       "latestRelease": {
         "tag": "v10.6.0",
         "publishedAt": "2026-08-14"
+      }
+    },
+    "gatling/gatling-js": {
+      "url": "https://github.com/gatling/gatling-js",
+      "stars": 3,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v3.16.102",
+        "publishedAt": "2026-11-25"
+      }
+    },
+    "google/osv-scanner": {
+      "url": "https://github.com/google/osv-scanner",
+      "stars": 11779,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v2.7.1",
+        "publishedAt": "2026-11-09"
+      }
+    },
+    "grafana/k6": {
+      "url": "https://github.com/grafana/k6",
+      "stars": 32559,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v2.4.0",
+        "publishedAt": "2026-11-12"
       }
     },
     "graffle-js/graffle": {
@@ -197,6 +267,16 @@
       "latestRelease": {
         "tag": "v2.2.2",
         "publishedAt": "2026-11-12"
+      }
+    },
+    "ihsw/toxiproxy-node-client": {
+      "url": "https://github.com/ihsw/toxiproxy-node-client",
+      "stars": 49,
+      "archived": false,
+      "pushedAt": "2026-09-07",
+      "latestRelease": {
+        "tag": "v4.1.0",
+        "publishedAt": "2026-04-28"
       }
     },
     "keycloak/keycloak": {
@@ -575,6 +655,16 @@
         "tag": "@yarnpkg/cli/4.19.0",
         "publishedAt": "2026-11-21"
       }
+    },
+    "zaproxy/zaproxy": {
+      "url": "https://github.com/zaproxy/zaproxy",
+      "stars": 16477,
+      "archived": false,
+      "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "v2.17.1",
+        "publishedAt": "2026-11-29"
+      }
     }
   },
   "downloadsSource": "https://api.npmjs.org/downloads/point/last-week/",
@@ -582,6 +672,10 @@
     "@aws-sdk/client-secrets-manager": {
       "weeklyDownloads": 25132523,
       "repository": "aws/aws-sdk-js-v3"
+    },
+    "@axe-core/playwright": {
+      "weeklyDownloads": 30629560,
+      "repository": "dequelabs/axe-core-npm"
     },
     "@azure/identity": {
       "weeklyDownloads": 28438973,
@@ -602,6 +696,18 @@
     "@faker-js/faker": {
       "weeklyDownloads": 27947904,
       "repository": "faker-js/faker"
+    },
+    "@gatling.io/cli": {
+      "weeklyDownloads": 84760,
+      "repository": "gatling/gatling-js"
+    },
+    "@gatling.io/core": {
+      "weeklyDownloads": 85142,
+      "repository": "gatling/gatling-js"
+    },
+    "@gatling.io/http": {
+      "weeklyDownloads": 85001,
+      "repository": "gatling/gatling-js"
     },
     "@grpc/grpc-js": {
       "weeklyDownloads": 96379377,
@@ -659,6 +765,10 @@
       "weeklyDownloads": 1919174,
       "repository": "testcontainers/testcontainers-node"
     },
+    "@testcontainers/toxiproxy": {
+      "weeklyDownloads": 125573,
+      "repository": "testcontainers/testcontainers-node"
+    },
     "@testcontainers/vault": {
       "weeklyDownloads": 5788,
       "repository": "testcontainers/testcontainers-node"
@@ -669,6 +779,10 @@
     },
     "@types/fhir": {
       "weeklyDownloads": 915579,
+      "repository": "DefinitelyTyped/DefinitelyTyped"
+    },
+    "@types/k6": {
+      "weeklyDownloads": 2074556,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/m3u8-parser": {
@@ -714,6 +828,10 @@
     "amqplib": {
       "weeklyDownloads": 4717325,
       "repository": "amqp-node/amqplib"
+    },
+    "artillery": {
+      "weeklyDownloads": 489747,
+      "repository": "artilleryio/artillery"
     },
     "avsc": {
       "weeklyDownloads": 3773162,
@@ -775,6 +893,10 @@
       "weeklyDownloads": 33264054,
       "repository": "kysely-org/kysely"
     },
+    "lighthouse": {
+      "weeklyDownloads": 8927490,
+      "repository": "GoogleChrome/lighthouse"
+    },
     "m3u8-parser": {
       "weeklyDownloads": 1575156,
       "repository": "videojs/m3u8-parser"
@@ -831,6 +953,10 @@
       "weeklyDownloads": 88331760,
       "repository": "pinojs/pino"
     },
+    "playwright-core": {
+      "weeklyDownloads": 224875510,
+      "repository": "microsoft/playwright"
+    },
     "pnpm": {
       "weeklyDownloads": 390582206,
       "repository": "pnpm/pnpm"
@@ -866,6 +992,10 @@
     "testcontainers": {
       "weeklyDownloads": 12659489,
       "repository": "testcontainers/testcontainers-node"
+    },
+    "toxiproxy-node-client": {
+      "weeklyDownloads": 181013,
+      "repository": "ihsw/toxiproxy-node-client"
     },
     "typeorm": {
       "weeklyDownloads": 7901475,

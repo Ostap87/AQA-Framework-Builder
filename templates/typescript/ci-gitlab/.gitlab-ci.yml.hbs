@@ -2,7 +2,9 @@
 # - merge requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{@root.pm.test}})
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
-workflow:
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
+# - pipeline schedules and "Run pipeline": the non-functional checks (job nonfunctional{{#if has.dependencyAudit}}, osv-scanner{{/if}}), not on merge requests
+{{/if}}workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "schedule"
@@ -79,4 +81,58 @@ tests:
 {{/if}}
 {{#if has.monocartReporter}}
       - monocart-report/
+{{/if}}
+{{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
+
+# {{#if (or has.k6 has.zap)}}The tools of {{#if has.k6}}perf:k6{{/if}}{{#if has.zap}}{{#if has.k6}} and {{/if}}security:zap{{/if}} run in Docker, which the node image job has no daemon for: run them on a machine
+# with Docker, or add a Docker-in-Docker service. {{/if}}Each check runs even when an earlier one failed; the job fails if any did.{{#if has.playwrightVisual}}
+# The screenshot baselines of test:visual must come from this image (see the README).{{/if}}
+nonfunctional:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+{{#if (or has.lighthouse has.artillery)}}
+  variables:
+    # {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}} run in Google Chrome, installed below{{#if has.playwrightVisual}}; test:visual keeps Playwright's Chromium{{/if}}.
+    PW_CHANNEL: chrome
+{{/if}}
+  script:
+{{#if (or has.axePlaywright has.playwrightVisual has.lighthouse has.artillery)}}
+    - {{@root.pm.exec}} playwright install --with-deps{{#if (or has.axePlaywright has.playwrightVisual)}} {{@root.browsers.install}}{{/if}}{{#if (or has.lighthouse has.artillery)}} chrome{{/if}}
+{{/if}}
+    - status=0
+{{#each taggedRuns}}
+{{#unless (eq this "docker")}}
+    - {{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}} || status=1
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+{{#unless (or (eq this "perf:k6") (eq this "security:zap"))}}
+    - {{@root.pm.run}} {{this}} || status=1
+{{/unless}}
+{{/each}}
+    - exit $status
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - nonfunctional-reports/
+      - playwright-report/
+      - test-results/
+{{/if}}
+{{#if has.dependencyAudit}}
+
+# OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database (https://osv.dev) and fails on any known vulnerability.
+osv-scanner:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "merge_request_event"
+  image:
+    name: ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}}
+    entrypoint: ['']
+  cache: []
+  before_script: []
+  script:
+    # Nothing to scan until {{@root.pm.lockFile}} is committed.
+    - if [ -f {{@root.pm.lockFile}} ]; then /osv-scanner scan source --lockfile={{@root.pm.lockFile}}; else echo "{{@root.pm.lockFile}} is not committed"; fi
 {{/if}}

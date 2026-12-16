@@ -1,0 +1,79 @@
+id: axe-playwright
+step: nonfunctional
+group: a11y
+name: axe-core for Playwright
+summary:
+  en: >-
+    Accessibility checks with Deque @axe-core/playwright 4.14.1 in the Playwright page: an AccessibilityChecker that
+    scans a page against WCAG 2.2 AA and attaches the violations to the report, a smoke check of the login page and a
+    full scan of the demo pages in test:a11y.
+  uk: >-
+    Перевірки доступності через Deque @axe-core/playwright 4.14.1 у сторінці Playwright: AccessibilityChecker, що сканує
+    сторінку за WCAG 2.2 AA і додає порушення до звіту, smoke-перевірка сторінки входу й повне сканування
+    демосторінок у test:a11y.
+details:
+  en: >-
+    Why chosen: axe-core is the de-facto accessibility rules engine (Lighthouse uses it too), and Deque's Playwright
+    binding injects it into the page the test already opened, with no extra service. What is generated:
+    pages/a11y/AccessibilityChecker.ts (runs axe with the WCAG 2.0/2.1/2.2 A and AA tags, attaches the violations with
+    impact, rule, help link and the failing elements as JSON to the test report) and tests/web/accessibility.spec.ts:
+    the smoke check fails on a critical or serious violation of the login page, the tests tagged @a11y fail on any
+    violation of every demo page and run only in test:a11y (one worker); test and test:smoke leave them out. Licence:
+    MPL-2.0. When not: automatic rules cover about half of WCAG, keyboard and screen reader checks stay manual.
+  uk: >-
+    Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а обгортка
+    Deque для Playwright впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу. Що генерується:
+    pages/a11y/AccessibilityChecker.ts (запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA, додає порушення з
+    впливом, правилом, посиланням на довідку й елементами, що не пройшли, як JSON до звіту тесту) і
+    tests/web/accessibility.spec.ts: smoke-перевірка падає на критичному чи серйозному порушенні сторінки входу, тести
+    з тегом @a11y падають на будь-якому порушенні кожної демосторінки й запускаються лише в test:a11y (один воркер);
+    test і test:smoke їх не запускають. Ліцензія: MPL-2.0. Коли не підходить: автоматичні правила покривають приблизно
+    половину WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: axe-core for Playwright scans a Playwright page; choose Playwright in the Web UI step.
+      uk: axe-core для Playwright сканує сторінку Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        @axe-core/playwright 4.14 asks for Node.js 22.12 or newer: an older Node.js 22 release warns on install
+        (EBADENGINE); update Node.js 22 or choose Node.js 24.
+      uk: >-
+        @axe-core/playwright 4.14 потребує Node.js 22.12 або новішого: старіший випуск Node.js 22 попереджає під час
+        встановлення (EBADENGINE); оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.14.1
+    artifacts: []
+    packages:
+      - name: "@axe-core/playwright"
+        version: 4.14.1
+        dev: true
+      # The peer dependency of @axe-core/playwright, pinned to the Playwright of the catalog: otherwise the package
+      # manager installs the latest playwright-core next to Playwright's own, and their Page types do not match.
+      - name: playwright-core
+        version: 1.65.2
+        dev: true
+    taggedRuns: [a11y]
+templates: [nf-axe]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@axe-core/playwright
+  - https://www.npmjs.com/package/playwright-core
+  - https://www.npmjs.com/package/axe-core
+  - https://github.com/dequelabs/axe-core-npm/tree/develop/packages/playwright
+  - https://playwright.dev/docs/accessibility-testing
+docsUrl: https://playwright.dev/docs/accessibility-testing
+githubRepo: dequelabs/axe-core-npm

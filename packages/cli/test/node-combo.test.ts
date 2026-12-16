@@ -13,6 +13,8 @@ import {
   nodeHomeVar,
   nodeMajorOf,
   nodeReportArguments,
+  nodeRunsProblem,
+  nodeTaggedRuns,
   nodeTestRunner,
   playwrightExecutedTests,
   playwrightTaggedTests,
@@ -135,6 +137,47 @@ describe('harness/node-combo.mjs', () => {
     expect(harnessBrowserDownloads({ browsers: ['chrome', 'edge', 'firefox', 'webkit'] })).toEqual(['firefox', 'webkit']);
     expect(harnessBrowserDownloads({ browsers: ['edge'] })).toEqual([]);
     expect(harnessBrowserDownloads({})).toEqual([]);
+  });
+
+  it('validates expect.taggedRuns and expect.scripts (plan 7f2)', () => {
+    expect(nodeExpectProblems({ taggedRuns: { a11y: 2, visual: 0 }, scripts: ['perf:k6', 'audit'] })).toEqual([]);
+    expect(nodeExpectProblems({ taggedRuns: { a11y: -1 } })).toEqual(['"expect.taggedRuns" must map each tag to a non-negative integer']);
+    expect(nodeExpectProblems({ taggedRuns: [2] })).toEqual(['"expect.taggedRuns" must map each tag to a non-negative integer']);
+    expect(nodeExpectProblems({ taggedRuns: { docker: 1 } })).toEqual([
+      '"expect.taggedRuns" must not list docker or smoke (they have keys of their own)',
+    ]);
+    expect(nodeExpectProblems({ scripts: [] })).toEqual(['"expect.scripts" must be a non-empty list of script names']);
+    expect(nodeExpectProblems({ scripts: ['audit', 1] })).toEqual(['"expect.scripts" must be a non-empty list of script names']);
+  });
+
+  it('finds the tagged runs of a package.json but smoke, docker, cloud and ai, and checks them against expect (plan 7f2)', () => {
+    const packageJson = {
+      scripts: {
+        test: 'playwright test --grep-invert "@a11y|@docker|@visual"',
+        'test:smoke': 'playwright test --grep @smoke --grep-invert "@a11y|@docker|@visual"',
+        'test:visual': 'playwright test --grep @visual --workers=1',
+        'test:docker': 'playwright test --grep @docker --workers=1',
+        'test:a11y': 'playwright test --grep @a11y --workers=1 --pass-with-no-tests',
+        'perf:k6': 'node tests/nonfunctional/k6/run.ts',
+      },
+    };
+    expect(nodeTaggedRuns(packageJson)).toEqual(['a11y', 'visual']);
+    expect(nodeTaggedRuns({ scripts: { test: 'playwright test', 'test:smoke': 'playwright test --grep @smoke' } })).toEqual([]);
+    // test:ai (plan 7g: never run by the harness) and test:cloud (plan 7h: expect.cloud) are not tagged runs.
+    expect(
+      nodeTaggedRuns({ scripts: { 'test:ai': 'playwright test --grep @ai --workers=1', 'test:cloud': 'playwright test --grep @cloud --workers=1' } }),
+    ).toEqual([]);
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2 }, scripts: ['perf:k6'] }, packageJson)).toBeUndefined();
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2 } }, packageJson)).toBe(
+      'package.json has test:visual: set its count in "expect.taggedRuns"',
+    );
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2, perf: 1 } }, packageJson)).toBe(
+      '"expect.taggedRuns" lists perf, but package.json has no such test:<tag> script',
+    );
+    expect(nodeRunsProblem({ taggedRuns: { a11y: 2, visual: 2 }, scripts: ['lighthouse'] }, packageJson)).toBe(
+      '"expect.scripts" lists lighthouse, not in package.json',
+    );
+    expect(nodeRunsProblem(undefined, { scripts: { test: 'playwright test' } })).toBeUndefined();
   });
 });
 

@@ -17,6 +17,13 @@ export function defaultBrowserChannel(platform: string): string;
 export const DEMO_SUT_BASE_PORT: number;
 /** The DEMO_SUT_PORT of combo `name` among `names` (every TypeScript combo). */
 export function demoSutPort(name: string, names: string[]): number;
+/** The tags of the `test:<tag>` scripts that run only @<tag> tests, without smoke and docker (plan 7f2); sorted. */
+export function nodeTaggedRuns(packageJson: { scripts?: Record<string, string> }): string[];
+/** The first problem of `expect.taggedRuns` and `expect.scripts` against a generated package.json, or undefined. */
+export function nodeRunsProblem(
+  expect: { taggedRuns?: Record<string, number>; scripts?: string[] } | undefined,
+  packageJson: { scripts?: Record<string, string> },
+): string | undefined;
 /** The npm check scripts to run: typecheck, then lint and format:check when defined. */
 export function nodeCheckScripts(packageJson: unknown): string[];
 /** The Node.js major of a build option (`node-24` -> 24), or undefined. */

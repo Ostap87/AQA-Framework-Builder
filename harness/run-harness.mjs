@@ -83,6 +83,10 @@
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
 //   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
 //   docker run was skipped.
+//   Plan 7f2: every other `test:<tag>` script (test:a11y, test:visual) needs its exact count in `expect.taggedRuns`; each
+//   runs once with --update-snapshots=all (recording the screenshot baselines), then counted. With
+//   HARNESS_NONFUNCTIONAL=1 the scripts of `expect.scripts` (perf:k6, lighthouse, security:zap, audit, …) must pass too;
+//   without it the harness prints that they were skipped.
 //   Plan 7h: likewise `cloud` must be set exactly when package.json has a test:cloud script (tests tagged @cloud: browser
 //   farms, identity providers, AWS); the smoke and full reports must hold no @cloud test, and a further `test:cloud` run
 //   must pass, list at least one @cloud test (none without examples) and execute none: without credentials every cloud
@@ -112,7 +116,7 @@ import { acquireLock, lockPath } from './lock.mjs';
 import {
   defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
   jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
-  nodeReportArguments, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
+  nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -143,6 +147,7 @@ const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
+const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
@@ -730,6 +735,8 @@ async function runNodeCombo(name) {
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
   };
   const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
+  const runsProblem = nodeRunsProblem(expect, packageJson);
+  if (runsProblem) return fail(runsProblem);
   for (const tag of ['docker', 'cloud']) {
     const hasRun = typeof packageJson.scripts?.[`test:${tag}`] === 'string';
     if (Boolean(expect?.[tag]) !== hasRun) {
@@ -835,6 +842,19 @@ async function runNodeCombo(name) {
   if (smoke.cloud > 0) return fail(`the smoke run ran ${smoke.cloud} cloud tests (tagged @cloud)`);
   if (full.cloud > 0) return fail(`the full run ran ${full.cloud} cloud tests (tagged @cloud)`);
 
+  // Plan 7f2: every other tagged run (test:a11y, test:visual) runs twice: first recording the screenshot baselines
+  // (--update-snapshots=all; a missing one fails a normal run), then as the user runs it, with an exact count.
+  for (const tag of nodeTaggedRuns(packageJson)) {
+    const recorded = await npm(pm.run(`test:${tag}`, ['--update-snapshots=all']), `test:${tag} --update-snapshots=all`);
+    if (recorded) return recorded;
+    const run = await countedRun(`test:${tag}`, tag);
+    if (run.failed) return run.failed;
+    if (run.executed !== expect.taggedRuns[tag]) {
+      return fail(`the test:${tag} run executed ${run.executed} tests, expected ${expect.taggedRuns[tag]}`);
+    }
+    counts.push(`${tag}: ${run.executed} tests`);
+  }
+
   // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
   const reportersFailed = await npm(pm.run('test'), 'run with the configured reporters');
   if (reportersFailed) return reportersFailed;
@@ -851,6 +871,21 @@ async function runNodeCombo(name) {
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');
+    }
+  }
+  // Plan 7f2: the tool scripts (load tests, Lighthouse, ZAP, the audit) need Docker, downloads or minutes each, so they
+  // run only with HARNESS_NONFUNCTIONAL=1.
+  if (expect?.scripts) {
+    if (RUN_NONFUNCTIONAL) {
+      for (const script of expect.scripts) {
+        const started = performance.now();
+        const failed = await npm(pm.run(script), `${pm.name} run ${script}`);
+        if (failed) return failed;
+        counts.push(`${script} ok (${((performance.now() - started) / 1000).toFixed(0)}s)`);
+      }
+    } else {
+      console.log(`  ${expect.scripts.join(', ')} skipped (HARNESS_NONFUNCTIONAL not set)`);
+      counts.push(`${expect.scripts.join(', ')} skipped`);
     }
   }
   if (expect?.cloud) {

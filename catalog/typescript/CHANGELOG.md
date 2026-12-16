@@ -12,6 +12,23 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.14 - 2026-12-14
+
+Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
+
+### Added
+
+- Wizard step `nonfunctional`.
+- **Artillery** (`artillery`), step `nonfunctional`: 2.0.34.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.1.
+- **Dependency audit (package manager and OSV-Scanner)** (`dependency-audit`), step `nonfunctional`: 2.7.1.
+- **Gatling JS** (`gatling-js`), step `nonfunctional`: 3.16.102.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Lighthouse** (`lighthouse`), step `nonfunctional`: 13.8.0.
+- **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
+- **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
 ## 2026.12.13 - 2026-12-14
 
 Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_

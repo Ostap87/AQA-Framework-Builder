@@ -1,0 +1,54 @@
+id: dependency-audit
+step: nonfunctional
+group: security
+name: Dependency audit (package manager and OSV-Scanner)
+summary:
+  en: >-
+    Known-vulnerability scan of the project's npm packages: the audit script runs the package manager's own audit (npm
+    audit, pnpm audit, yarn npm audit) and fails on a high or critical advisory; the CI files add OSV-Scanner 2.7.1 over
+    the lockfile.
+  uk: >-
+    Сканування npm-пакетів проєкту на відомі вразливості: скрипт audit запускає власний аудит менеджера пакетів (npm
+    audit, pnpm audit, yarn npm audit) і падає на бюлетені рівня high чи critical; CI-файли додають OSV-Scanner 2.7.1
+    для lockfile.
+details:
+  en: >-
+    Why chosen: the analogue of OWASP Dependency-Check for npm. Every package manager queries the npm registry's
+    advisory database with no key and no download of a whole database, and OSV-Scanner (Google) adds the OSV database,
+    which merges GitHub, npm and other advisories. What is generated: the audit script for the chosen package manager
+    (npm audit --audit-level=high; pnpm audit --audit-level high; yarn npm audit --all --recursive --severity high for
+    Yarn 4), the README section and, in the CI files, OSV-Scanner over the lockfile: the official GitHub Action on
+    GitHub Actions, the ghcr.io/google/osv-scanner:v2.7.1 image elsewhere. The level high matches failBuildOnCVSS 7 of
+    the Java option. Licence: Apache-2.0 (OSV-Scanner). When not: the repository host already scans dependencies
+    (Dependabot, GitLab dependency scanning, Snyk).
+  uk: >-
+    Чому обирають: аналог OWASP Dependency-Check для npm. Кожен менеджер пакетів звертається до бази бюлетенів реєстру
+    npm без ключа й без завантаження цілої бази, а OSV-Scanner (Google) додає базу OSV, що об'єднує бюлетені GitHub,
+    npm та інших. Що генерується: скрипт audit для обраного менеджера пакетів (npm audit --audit-level=high; pnpm audit
+    --audit-level high; yarn npm audit --all --recursive --severity high для Yarn 4), розділ README і, у CI-файлах,
+    OSV-Scanner для lockfile: офіційний GitHub Action у GitHub Actions, образ ghcr.io/google/osv-scanner:v2.7.1 в
+    інших. Рівень high відповідає failBuildOnCVSS 7 опції Java. Ліцензія: Apache-2.0 (OSV-Scanner). Коли не підходить:
+    хостинг репозиторію вже сканує залежності (Dependabot, сканування залежностей GitLab, Snyk).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 2.7.1
+    artifacts: []
+    scripts:
+      audit: "{{pm:audit}}"
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://docs.npmjs.com/cli/commands/npm-audit
+  - https://pnpm.io/cli/audit
+  - https://yarnpkg.com/cli/npm/audit
+  - https://github.com/google/osv-scanner/releases
+  - https://github.com/google/osv-scanner-action
+  - https://google.github.io/osv-scanner/
+docsUrl: https://google.github.io/osv-scanner/
+githubRepo: google/osv-scanner

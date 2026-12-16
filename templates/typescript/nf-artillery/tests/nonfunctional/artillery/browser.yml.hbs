@@ -1,0 +1,18 @@
+# An Artillery load scenario in real browsers (Artillery's Playwright engine): every virtual user runs a function of
+# flows.ts. `{{@root.pm.run}} perf:artillery` (run.ts) sets BASE_URL and PW_CHANNEL (the installed Edge or Chrome).
+config:
+  target: '\{{ $env.BASE_URL }}'
+  phases:
+    - duration: 5
+      arrivalRate: 1
+  engines:
+    playwright:
+      launchOptions:
+        channel: '\{{ $env.PW_CHANNEL }}'
+  processor: ./flows.ts
+  ensure:
+    maxErrorRate: 1
+scenarios:
+  - name: Browser flow
+    engine: playwright
+    testFunction: {{#if project.includeExamples}}logIn{{else}}openHome{{/if}}

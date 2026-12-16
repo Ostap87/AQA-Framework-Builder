@@ -1195,6 +1195,97 @@
 - 🔵 Після злиття `plan/ts-parity` з планом 7i2 (`e52b2ac`, 2026-12-15): `catalogVersion` TypeScript — `2026.12.13` (2026.12.10 зайняв план 7i2, 2026.12.11 і 2026.12.12 закріплено за планом 7g і T3; дата запису журналу — 2026-12-14, бо тест свіжості 7i2 працює з `--today 2026-12-14`). Перевірка `metrics.json` плану 7i2 вимагає записів для кожного `githubRepo`: виконано `fb metrics --write --catalog catalog/typescript` (58 репозиторіїв, 78 пакетів); репозиторій Podman переїхав до `podman-container-tools/podman`. Тест 7i2 `metrics-npm.test.ts` перелічував репозиторії каталогу вручну — тепер бере `githubRepo` усіх опцій. 256 комбінацій згенеровано з `e52b2ac` і 261 — з гілки: 220 Java ідентичні байт у байт, 36 `ts-*` відрізняються лише штампом `2026.12.10` → `2026.12.13`. `fb validate` OK, typecheck чистий; `npm test` — 113 файлів, 2527 тестів, 22 упали (21 тайм-аут під навантаженням і `metrics-npm`, виправлено); повторно 6 файлів — 329 тестів PASS, 5 тестів `upgrade-command.test.ts` з тайм-аутом 60 с падають і на базі.
 - 🔵 Після злиття `plan/ts-parity` з планом 7g (`49e7e5b`, 2026-12-15): `catalogVersion` лишається `2026.12.13`, запис журналу — над 2026.12.11. Конфлікти: `run-harness.mjs` (підрахунок `@cloud` додано і для звітів Vitest/Jest), розділ тегованих прогонів у `README.md.hbs` (`@docker` з варіантом Jest, `@cloud`, `@ai` — кожен тег дає той самий текст, що й до злиття), журнали, `decisions.md`. Нове рішення R-T413: опції інфраструктури вимагають Playwright Test. 262 комбінації згенеровано з `49e7e5b` і 267 — з гілки: 220 Java ідентичні байт у байт, 42 `ts-*` відрізняються лише штампом `2026.12.11` → `2026.12.13`. `fb validate` OK (TypeScript: 99 опцій, 18 кроків, 47 комбінацій; Java: 196 опцій, 220 комбінацій), typecheck чистий; `npm test` — 114 файлів, 2548 тестів, 11 упали з тайм-аутом під навантаженням (`cli.test.ts`, `upgrade-command.test.ts`, `generate-retries.test.ts`); повторно з `--testTimeout=180000` — 58/58 PASS. Гарнес після злиття локально не запускався.
 
+**Повторна перевірка (2026-12-14, план 7f2: паритет TypeScript — нефункціональні перевірки)**
+
+План — `docs/superpowers/plans/2026-12-14-plan-7f2-ts-nonfunctional.md`, дослідження —
+`docs/research/2026-12-14-plan-7f2-ts-nonfunctional.md`. Аналог кроку Java `nonfunctional` (план 3j).
+
+- ✅ **Рішення R-T500:** крок `nonfunctional` (order 14, після `reports`, перед `quality`; `select: multi`, як у
+  Java) з дев'ятьма опціями: `axe-playwright`, `playwright-visual`, `k6`, `gatling-js`, `artillery`, `lighthouse`,
+  `zap`, `dependency-audit`, `toxiproxy`; кроки `quality`…`learning` зсунуто на 15…19 (разом із кроком
+  `infrastructure` плану 7h, тепер 18). axe-selenium не зроблено — ціна помилки: низька.
+- ✅ **Рішення R-T501:** axe і порівняння знімків — запуски за тегами (`taggedRuns: [a11y]`, `[visual]`): скрипти
+  `test:a11y`, `test:visual`, а `test` і `test:smoke` їх виключають (аналог профілів Java `-Pa11y`/`-Pvisual`, R-P4).
+  У smoke лишається одна перевірка axe — сторінка входу без порушень critical/serious; знімки в smoke не входять.
+- ✅ **Рішення R-T502:** кожен інструмент — окремий скрипт package.json (`perf:k6`, `perf:gatling`, `perf:artillery`,
+  `lighthouse`, `security:zap`, `audit`), не в `test`/`test:smoke`; лаунчери `tests/nonfunctional/<tool>/run.ts`
+  виконуються `node` напряму (Node.js 22.18+/24/26 прибирає типи), тож без tsx і без npx. Чисті функції (команди
+  Docker, пороги) — в окремих модулях, які перевіряють `@smoke`-специфікації конфігурації, не запускаючи інструмент.
+- ✅ **Рішення R-T503:** з прикладами лаунчер сам запускає демо-SUT (`DEMO_SUT=true`), якщо той ще не відповідає на
+  `/health`, і зупиняє його; з `DEMO_SUT=false` або без прикладів перевіряє `BASE_URL`. Звіти —
+  `nonfunctional-reports/<tool>/` (у `.gitignore`, `.prettierignore` і ігноруваннях ESLint).
+- ✅ **Рішення R-T504:** k6 за замовчуванням працює в Docker-образі `grafana/k6:<version опції>` (нічого не
+  встановлювати); `K6_BINARY=local` запускає k6 з PATH. Linux — `--network host`, Docker Desktop (Windows, macOS) —
+  `host.docker.internal`. Сценарій — TypeScript, який k6 2.x виконує сам; типи — `@types/k6`.
+- ✅ **Рішення R-T505:** версії Docker-образів (k6, ZAP, Toxiproxy, OSV-Scanner, образ Playwright для знімків)
+  закріплено полем `version` опції, яке читають шаблони (прецедент Kafka), без розширення `option.schema.json` — схема
+  спільна з Java і не змінювалась.
+- ✅ **Рішення R-T506:** Gatling JS 3.16.102 (`@gatling.io/core`, `http`, `cli`): CLI завантажує бандл із власною
+  GraalVM (~400 МБ) у `~/.gatling` або в `GATLING_HOME` (лаунчер передає `--gatling-home`), JDK не потрібен. На Windows
+  JVM відмовлялась відкривати Unix-сокет у теці temp користувача — лаунчер передає
+  `jdk.net.unixdomain.tmpdir=<тека звітів>`. Перевірено на Node 22.24.0, 24.24.0, 26.15.0 — `warnWith` не потрібен.
+- ✅ **Рішення R-T507:** Artillery 2.0.34: HTTP-сценарій (YAML) і сценарій браузера (рушій Playwright, флоу в
+  `flows.ts`) у встановленому Edge/Chrome (`PW_CHANNEL`). Скрипти встановлення `@playwright/browser-chromium`
+  (завантаження Chromium), `unix-dgram`, `fsevents`, `protobufjs` заблоковано (`blockedScripts`). Процесор Artillery
+  бандлить у CommonJS — лаунчер пише `dist/package.json` з `"type": "commonjs"`.
+- ✅ **Рішення R-T508:** Lighthouse 13.8.0 підключається до браузера, який запускає Playwright з
+  `--remote-debugging-port` (Edge/Chrome через `PW_CHANNEL` або Chromium Playwright) — chrome-launcher і завантаження
+  браузерів не потрібні; поріг категорій — у `lighthouseConfig.ts`.
+- ✅ **Рішення R-T509:** ZAP — базове (пасивне) сканування `zaproxy/zap-stable` у Docker (`zap-baseline.py -I`);
+  лаунчер друкує попередження за ризиком і падає на High; код виходу ≥ 2 або відсутній звіт — помилка сканування.
+- ✅ **Рішення R-T510:** `dependency-audit` — скрипт `audit` через новий заповнювач `{{pm:audit}}` (поле
+  `PackageManager.audit`): npm `npm audit --audit-level=high`, pnpm `pnpm audit --audit-level high`, Yarn 4
+  `yarn npm audit --all --recursive --severity high`. Валідатор каталогу приймає лише `{{path:…}}` і `{{pm:audit}}`.
+  У CI — OSV-Scanner v2.7.1: GitHub Actions — `google/osv-scanner-action/osv-scanner-action@v2.7.1`, інші — образ
+  `ghcr.io/google/osv-scanner:v2.7.1` (`scan source --lockfile=<lock-файл>`; падає на будь-якій вразливості).
+- ✅ **Рішення R-T511:** Toxiproxy 2.13.0 через `@testcontainers/toxiproxy` 12.2.2 і `toxiproxy-node-client` 4.1.0:
+  тег `@docker` (`test:docker`). Сервіс за проксі — HTTP API самого Toxiproxy (`localhost:8474` у тому ж контейнері).
+  Спочатку це був HTTP-сервер у процесі тесту через `TestContainers.exposeHostPorts`, але Yarn ставив
+  `@testcontainers/toxiproxy` власний вкладений `testcontainers` 12.2.3 поруч із закріпленим 12.2.2. Тунель до
+  хоста створював інший екземпляр модуля, і проксі отримував ECONNRESET (див. R-T518).
+- ✅ **Рішення R-T512:** відсутній еталон знімка: звичайний прогін записує його й падає; harness запускає кожен
+  `test:<tag>` (крім docker) двічі — спершу з `--update-snapshots=all`, потім із точною кількістю тестів
+  (`expect.taggedRuns`). Скрипта `visual:update` немає: README дає `<pm exec> playwright test --grep @visual
+  --update-snapshots=all`. Еталони CI записуються в образі `mcr.microsoft.com/playwright:v1.65.2-noble`.
+- ✅ **Рішення R-T513:** `HARNESS_NONFUNCTIONAL=1` запускає скрипти з `expect.scripts` комбінації; без змінної
+  harness друкує, що їх пропущено (результат комбінації — не SKIP). Без змінної поведінка harness не змінюється.
+- ✅ **Рішення R-T514:** CI — окреме завдання `nonfunctional` (нічне й ручне, не на PR), кожна перевірка після
+  невдалої теж (`if: '!cancelled()'` або `|| status=1`). GitHub Actions: Chrome образу раннера (`PW_CHANNEL=chrome`),
+  окреме завдання `visual` у контейнері образу Playwright. Azure Pipelines, Jenkins, TeamCity — з Docker на агенті.
+  GitLab, CircleCI, Bitbucket (завдання в образі node без демона Docker) — без `perf:k6` і `security:zap`
+  (коментар у файлі), OSV-Scanner — окремим завданням в його образі; Chrome встановлює `playwright install chrome`.
+- ✅ **Рішення R-T515:** `axe-playwright` закріплює й `playwright-core` 1.65.2 (peer-залежність `@axe-core/playwright`):
+  інакше npm ставить останній `playwright-core` поруч із власним Playwright, і типи `Page` не збігаються.
+- ✅ **Рішення R-T516:** контекст генератора `stepScripts` — імена скриптів опцій за кроками (порожній список для
+  кроку без скриптів: шаблони компілюються в strict-режимі); у `multi` `tests/nonfunctional/**` → модуль
+  `tests-nonfunctional` (тека `tests/nonfunctional-tests`).
+- ✅ **Рішення R-T517:** комбінації `ts-nf-a11y-visual-single` (npm, Node 24), `ts-nf-load-multi` (pnpm, `multi`,
+  Node 22), `ts-nf-security-single` (Yarn, Node 26, PostgreSQL, Testcontainers, `docker: true`),
+  `ts-nf-no-examples-single` (усі опції без прикладів, 0/0/0); `catalogVersion` TypeScript — `2026.12.14`
+  (`2026.12.10` зайняв план 7i2, `2026.12.11` — план 7g, `2026.12.13` — план 7h). У `metrics.json` (план 7i2) додано лише відсутні записи
+  9 репозиторіїв і 10 пакетів кроку, зібрані `fb metrics --write --today 2026-12-14` на копії каталогу; наявні записи
+  не змінено.
+- ✅ **Рішення R-T518:** сумісність із раннерами Vitest і Jest (план 7g, злито 2026-12-15). Специфікації k6,
+  Gatling JS, ZAP і Toxiproxy беруть `test`/`expect` з `src/fixtures.ts` за `has.testAdapter`, як приклади інших
+  кроків. З адаптером Toxiproxy звертається до проксі через `fetch` з `AbortSignal.timeout`, бо фікстури `request`
+  адаптер не має; з Playwright Test лишається фікстура `request`. Падіння «fetch failed» у CI на Ubuntu (`8584fc4`)
+  спричинив не `fetch`: падала лише Yarn-комбінація, бо там два екземпляри `testcontainers` (R-T511).
+  Lighthouse (лаунчер відкриває браузер через `@playwright/test`) і Artillery (сценарій браузера типізовано `Page` з
+  `@playwright/test`) отримали `requiresAnyOf: [playwright-test]`. axe і порівняння знімків уже вимагали
+  `playwright-web`. Нові комбінації: `ts-nf-vitest-tools-single` (Vitest, npm, Node 24; k6, Gatling JS, ZAP, аудит,
+  Toxiproxy) і `ts-nf-jest-tools-multi` (Jest, pnpm, Node 26, `multi`; k6, ZAP, Toxiproxy). Harness не вважає
+  тегованими запусками `test:cloud` (план 7h, `expect.cloud`) і `test:ai` (план 7g: тести @ai harness не запускає).
+- 🔵 Рев'ю незалежним субагентом (диф від `80ac979`, 9 згенерованих проєктів, без запусків): високих знахідок немає;
+  чотири середні виправлено — (1) README і CI розходились щодо еталонів знімків, а `PW_CHANNEL=chrome` задачі
+  перемикав `test:visual` на Chrome: тепер `env -u PW_CHANNEL` для `test:visual` у CI, крім GitHub Actions (окреме
+  завдання в образі Playwright), і README описує середовище кожного CI; (2) Jenkins пропускав стадію нефункціональних
+  перевірок після впалих тестів — `Tests` у `catchError`, коли стадія є; (3) окремі завдання OSV-Scanner (GitLab,
+  CircleCI, Bitbucket) падали без закоміченого lock-файлу — тепер пропускають сканування; (4) README обіцяв, що
+  `PERF_USERS`/`PERF_SECONDS` керують Artillery, — тепер ні. Низькі: `warnWith node-22` (22.18+) для k6, Gatling JS і
+  ZAP; без порожньої задачі в CI без Docker, коли обрано лише k6/ZAP; шапка GitHub Actions за тією ж умовою, що й
+  завдання; у Bitbucket OSV-Scanner — паралельний крок; тест каталогу на рівність версій Playwright (раннер,
+  `playwright-core` для axe, образ знімків); примітка про Docker Desktop для Linux; граматика коментарів, en/uk.
+
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
 - ~~Прапорець `managedOnly` (закріплення версій лише в `dependencyManagement`)~~ — зроблено в плані 3b2 (2026-12-04).
@@ -1626,3 +1717,21 @@
 - **Хмарні скрипти BrowserStack і Sauce Labs не фільтрують теги:** `test:browserstack` і `test:sauce` запускають усі тести проєкту, зокрема `@docker` і `@cloud`; потрібне обмеження задається в `browserstack.yml` або `.sauce/config.yml`.
 - **Corepack в образі — `corepack@latest`** (як у CI, R-T33): для pnpm і Yarn версія Corepack у збірці образу не закріплена.
 - **Інфраструктура лише з Playwright Test** (R-T413): з Vitest або Jest опції кроку недоступні з поясненням; Docker-образ для WebdriverIO чи Selenium і тести секретів та OIDC через `src/fixtures.ts` — окремий план.
+
+## Відкладені відомі обмеження (план 7f2)
+
+- **axe-selenium не зроблено:** план 7g додав рушії Selenium WebDriver і WebdriverIO, але не опцію axe для них.
+  axe-core для цих рушіїв лишається окремою задачею.
+- **Lighthouse і Artillery — лише з Playwright Test** (R-T518): з Vitest або Jest майстер їх не пропускає.
+- **Ліцензія GraalVM у бандлі Gatling JS — НЕ ПЕРЕВІРЕНО:** бандл містить Oracle GraalVM 25; умови її ліцензії для
+  комерційного використання не перевірено, опис опції так і каже.
+- **k6 — AGPL-3.0-only:** бінарник і образ запускаються як окремий процес, код проєкту не лінкується; юридичну оцінку
+  не робили.
+- **Знімки еталонів залежать від ОС і шрифтів:** еталони Windows не підходять для Linux; CI-еталони треба записати в
+  образі Playwright (GitHub Actions) або в образі завдання іншого CI.
+- **У GitLab CI, CircleCI і Bitbucket Pipelines `perf:k6` і `security:zap` не запускаються** — немає демона Docker у
+  завданні образу node; потрібен Docker-in-Docker або машина з Docker.
+- **OSV-Scanner падає на будь-якій відомій вразливості** (без порога важливості); `audit` — лише high і critical.
+- **Під час прототипування випадково запущено сторонній npm-пакет `gatling@2.0.0`** (`npx gatling` у теці без
+  `@gatling.io/cli`, MIT, nfriedly/node-gatling); процеси зупинено, кеш npx у профілі користувача не чистили (правило
+  «не чіпати глобальні кеші»).

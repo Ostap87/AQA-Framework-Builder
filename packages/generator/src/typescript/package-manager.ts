@@ -44,6 +44,11 @@ export interface PackageManager {
   run: string;
   /** Runs the `test` script. */
   test: string;
+  /**
+   * Checks the installed packages against the registry's advisories and fails on a high or critical one (plan 7f2: the
+   * `audit` script of the dependency audit, `{{pm:audit}}` in a catalog script).
+   */
+  audit: string;
   /** Runs a binary of an installed package: `{{pm.exec}} playwright test`. */
   exec: string;
   /** The lockfile the package manager writes. */
@@ -82,6 +87,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         lockOnly: 'npm install --package-lock-only --ignore-scripts',
         run: 'npm run',
         test: 'npm test',
+        audit: 'npm audit --audit-level=high',
         exec: 'npx',
         lockFile: 'package-lock.json',
         setup: '',
@@ -102,6 +108,7 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         lockOnly: 'pnpm install --lockfile-only --ignore-scripts',
         run: 'pnpm run',
         test: 'pnpm test',
+        audit: 'pnpm audit --audit-level high',
         exec: 'pnpm exec',
         lockFile: 'pnpm-lock.yaml',
         setup: COREPACK_SETUP,
@@ -122,6 +129,8 @@ function commands(name: PackageManagerName, version: string): PackageManager {
         lockOnly: 'yarn install --mode=update-lockfile',
         run: 'yarn run',
         test: 'yarn test',
+        // Yarn 4: `yarn audit` of Yarn 1 is `yarn npm audit`; --all and --recursive cover the dev and transitive packages.
+        audit: 'yarn npm audit --all --recursive --severity high',
         exec: 'yarn',
         lockFile: 'yarn.lock',
         setup: COREPACK_SETUP,

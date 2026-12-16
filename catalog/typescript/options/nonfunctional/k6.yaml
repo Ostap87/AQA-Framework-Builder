@@ -1,0 +1,86 @@
+id: k6
+step: nonfunctional
+group: perf
+name: Grafana k6
+summary:
+  en: >-
+    Load testing with Grafana k6 2.4.0, which runs TypeScript scenarios natively: a short scenario of the demo SUT pages
+    with thresholds on errors and the 95th percentile, typed with @types/k6 2.4.1 and run by perf:k6 in the
+    grafana/k6:2.4.0 Docker image (or an installed k6 with K6_BINARY=local).
+  uk: >-
+    Навантажувальне тестування з Grafana k6 2.4.0, що виконує сценарії TypeScript нативно: короткий сценарій сторінок
+    демо-SUT з порогами помилок і 95-го перцентиля, типізований @types/k6 2.4.1, запускається perf:k6 в Docker-образі
+    grafana/k6:2.4.0 (або встановленим k6 з K6_BINARY=local).
+details:
+  en: >-
+    Why chosen: k6 is a widely used open-source load tool with scenarios in JavaScript or TypeScript, executors with a
+    constant arrival rate and thresholds that fail the run. k6 is a Go binary, not an npm package: perf:k6 runs the
+    pinned grafana/k6 image by default, so every machine and the CI use the same version without an install, and
+    K6_BINARY=local runs a k6 on the PATH instead. What is generated: tests/nonfunctional/k6/demoSut.k6.ts (constant
+    arrival rate of PERF_USERS users per second for PERF_SECONDS seconds, defaults 5 and 5; thresholds: under 1 %
+    failed requests and a 95th percentile under 2 s), k6/run.ts (starts the demo SUT when it is on, mounts the scenario
+    into the container, reaches the host through host.docker.internal on Windows and macOS and the host network on
+    Linux, writes the summary to nonfunctional-reports/k6) and a smoke test that the scenario compiles and the Docker
+    command is right. Licence: AGPL-3.0 (k6, run as a separate tool: the project does not link it), MIT (@types/k6).
+    When not: no Docker and no k6 install is possible, or the load must come from many machines (Grafana Cloud k6,
+    paid).
+  uk: >-
+    Чому обирають: k6 — поширений відкритий інструмент навантаження зі сценаріями на JavaScript чи TypeScript,
+    виконавцями зі сталою частотою прибуття і порогами, за порушення яких запуск завершується з помилкою. k6 — бінарник
+    на Go, а не npm-пакет: perf:k6 типово запускає закріплений образ grafana/k6, тож кожна машина й CI використовують ту
+    саму версію без встановлення, а K6_BINARY=local запускає k6 із PATH. Що генерується:
+    tests/nonfunctional/k6/demoSut.k6.ts (стала частота PERF_USERS користувачів за секунду протягом PERF_SECONDS секунд,
+    типово 5 і 5; пороги: менше 1 % невдалих запитів і 95-й перцентиль менше 2 с), k6/run.ts (запускає демо-SUT, коли
+    його ввімкнено, монтує сценарій у контейнер, звертається до хоста через host.docker.internal у Windows і macOS та
+    через мережу хоста в Linux, пише підсумок у nonfunctional-reports/k6) і smoke-тест, що сценарій компілюється, а
+    команда Docker правильна. Ліцензія: AGPL-3.0 (k6, запускається як окремий інструмент: проєкт його не підключає), MIT
+    (@types/k6). Коли не підходить: немає ні Docker, ні можливості встановити k6, або навантаження має йти з багатьох
+    машин (Grafana Cloud k6, платний).
+status: active
+pricing:
+  model: free
+  note:
+    en: >-
+      k6 is free; Grafana Cloud k6 (distributed load, dashboards) is a paid service the generated project does not use.
+    uk: >-
+      k6 безкоштовний; Grafana Cloud k6 (розподілене навантаження, дашборди) — платний сервіс, який проєкт не
+      використовує.
+license:
+  spdx: AGPL-3.0-only
+  note:
+    en: The k6 binary is AGPL-3.0 and runs as a separate tool (a Docker image or a binary); @types/k6 is MIT.
+    uk: >-
+      Бінарник k6 має ліцензію AGPL-3.0 і запускається як окремий інструмент (Docker-образ чи бінарник); @types/k6 —
+      MIT.
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        The perf:k6 launcher runs as a .ts file with plain node, which needs Node.js 22.18 or newer; an older Node.js 22
+        release fails with ERR_UNKNOWN_FILE_EXTENSION: update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Лаунчер perf:k6 запускається як .ts-файл звичайним node, а це потребує Node.js 22.18 або новішого; старіший
+        випуск Node.js 22 падає з ERR_UNKNOWN_FILE_EXTENSION: оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.4.0
+    artifacts: []
+    packages:
+      - name: "@types/k6"
+        version: 2.4.1
+        dev: true
+    scripts:
+      "perf:k6": node {{path:tests/nonfunctional/k6/run.ts}}
+templates: [nf-support, nf-k6]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/@types/k6
+  - https://hub.docker.com/r/grafana/k6/tags
+  - https://github.com/grafana/k6/releases
+  - https://grafana.com/docs/k6/latest/using-k6/javascript-typescript-compatibility-mode/
+  - https://github.com/grafana/k6/blob/master/LICENSE.md
+docsUrl: https://grafana.com/docs/k6/latest/
+githubRepo: grafana/k6

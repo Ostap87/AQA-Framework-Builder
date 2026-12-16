@@ -87,10 +87,17 @@ describe('buildPackageJson (plan 7a)', () => {
     expect([...fromData].sort()).toEqual([
       'api:types',
       'api:types:check',
+      // Plan 7f2: the tool scripts of the nonfunctional step.
+      'audit',
       'format',
       'format:check',
+      'lighthouse',
       'lint',
+      'perf:artillery',
+      'perf:gatling',
+      'perf:k6',
       'report:allure',
+      'security:zap',
       // Plan 7h: the cloud runs of the infrastructure step.
       'test:azure',
       'test:browserstack',

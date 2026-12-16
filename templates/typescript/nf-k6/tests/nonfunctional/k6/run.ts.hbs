@@ -1,0 +1,22 @@
+// `{{@root.pm.run}} perf:k6`: runs demoSut.k6.ts against {{#if project.includeExamples}}the demo SUT (started when DEMO_SUT is true) or {{/if}}BASE_URL and writes the summary
+// to nonfunctional-reports/k6/summary.json. By default k6 runs in its Docker image; K6_BINARY=local runs the k6 on the
+// PATH instead. PERF_USERS (default 5) and PERF_SECONDS (default 5) set the load.
+import { join } from 'node:path';
+import { reportsDir, runTool, withTarget } from '../support/tools.ts';
+import { K6_SCRIPT, k6DockerCommand } from './k6Command.ts';
+
+const reportDir = reportsDir('k6', true);
+const users = process.env['PERF_USERS'] ?? '5';
+const seconds = process.env['PERF_SECONDS'] ?? '5';
+
+process.exitCode = await withTarget((baseUrl) => {
+  if (process.env['K6_BINARY'] !== 'local') {
+    return runTool('docker', k6DockerCommand({ baseUrl, scriptDir: import.meta.dirname, reportDir, users, seconds }));
+  }
+  const summary = join(reportDir, 'summary.json');
+  return runTool('k6', ['run', '--summary-export', summary, join(import.meta.dirname, K6_SCRIPT)], {
+    BASE_URL: baseUrl,
+    PERF_USERS: users,
+    PERF_SECONDS: seconds,
+  });
+});

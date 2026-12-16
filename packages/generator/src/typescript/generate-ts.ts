@@ -96,6 +96,11 @@ export interface TsTemplateContext {
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
   /**
+   * The names of the npm scripts the resolved options of each step add, in resolution order (plan 7f2:
+   * `{{#each stepScripts.nonfunctional}}` lists the runs of the CI's non-functional job); a step without scripts has an empty list.
+   */
+  stepScripts: Record<string, string[]>;
+  /**
    * The tags whose tests run only through their own `test:<tag>` script (plan 7c3: `docker`), sorted; empty when none.
    * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
    */
@@ -190,6 +195,15 @@ function normalizeLineEndings(path: string, content: string): string {
   return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
 }
 
+function stepScriptNames(resolved: ResolvedProject): Record<string, string[]> {
+  // Every step has a list (empty without scripts): the templates are compiled in strict mode, so a missing key throws.
+  const names: Record<string, string[]> = Object.fromEntries(resolved.catalog.steps.map((step) => [step.id, []]));
+  for (const { option, variant } of resolved.options) {
+    for (const name of Object.keys(variant.scripts ?? {})) (names[option.step] ??= []).push(name);
+  }
+  return names;
+}
+
 function stepOptionNames(resolved: ResolvedProject): Record<string, string> {
   const names: Record<string, string[]> = {};
   for (const { option } of resolved.options) (names[option.step] ??= []).push(option.name);
@@ -262,6 +276,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     })),
     stepOptions: stepOptionNames(resolved),
     scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    stepScripts: stepScriptNames(resolved),
     taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
