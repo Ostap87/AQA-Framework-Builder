@@ -5,8 +5,18 @@
 // The build installs uv {{py.uv}} into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv
 // installs Python {{py.version}} of .python-version when the agent does not have it.
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+// The agent needs the Linux libraries of Playwright's {{py.browsers.downloadTitle}}: install them once on the agent (uv on its PATH) with
+// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps {{py.browsers.download}}`. The build downloads {{py.browsers.downloadTitle}} itself.
+{{/if}}
+{{#if py.browsers.edge}}
+// Microsoft Edge must be installed on the agent: run `sudo uvx --from playwright=={{py.playwright}} playwright install msedge` once.
+{{/if}}
+{{else}}
 // The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent (uv on its PATH) with
 // `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`. The build downloads Chromium itself.
+{{/if}}
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
@@ -41,7 +51,9 @@ pipeline {
         // The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
         sh 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi'
 {{#if has.web}}
-        sh '.uv/bin/uv run playwright install chromium'
+{{#if py.browsers.download}}
+        sh '.uv/bin/uv run playwright install {{py.browsers.download}}'
+{{/if}}
 {{/if}}
       }
     }

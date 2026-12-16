@@ -11,7 +11,9 @@ from typing import Any
 {{/if}}
 
 import pytest
-{{#if has.playwrightRequest}}
+{{#if py.browsers.chosen}}
+from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
+{{else if has.playwrightRequest}}
 from playwright.sync_api import APIRequestContext, Playwright
 {{/if}}
 
@@ -59,6 +61,40 @@ def api_base_url() -> str:
     return settings.api_base_url
 {{/if}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+
+
+# The browsers of the web tests: the id suffix of a test (`[edge]`) → the Playwright browser type and the channel of
+# an installed browser (None: Playwright's own build). Every web test runs once per entry; `-k edge` runs one browser.
+BROWSERS: dict[str, tuple[str, str | None]] = {
+{{#each py.browsers.targets}}
+    "{{name}}": ("{{engine}}", {{channel}}),
+{{/each}}
+}
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Runs the web tests in every browser of BROWSERS, unless --browser names Playwright's chromium, firefox or webkit."""
+    if not config.option.browser:
+        config.option.browser = list(BROWSERS)
+
+
+@pytest.fixture(scope="session")
+def browser_type(playwright: Playwright, browser_name: str) -> BrowserType:
+    """The Playwright browser type of the browser of the test (Microsoft Edge and Chrome are Chromium)."""
+    engine = BROWSERS[browser_name][0] if browser_name in BROWSERS else browser_name
+    found: BrowserType = getattr(playwright, engine)
+    return found
+
+
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any]:
+    """Launches the installed browser of the entry (msedge; PW_CHANNEL for chromium) instead of Playwright's build."""
+    channel = BROWSERS[browser_name][1] if browser_name in BROWSERS else None
+    if channel is None:
+        return browser_type_launch_args
+    return {**browser_type_launch_args, "channel": channel}
+{{else}}
 
 
 @pytest.fixture(scope="session")
@@ -67,6 +103,7 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
     if settings.browser_channel is None:
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": settings.browser_channel}
+{{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}
 

@@ -1,9 +1,14 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
 // Linux agents with curl: the build installs uv {{py.uv}} into the checkout directory (.uv/bin, with the official installer),
-// and uv installs Python {{py.version}} of .python-version when the agent does not have it.{{#if has.web}} The agents also need the Linux
-// libraries of Playwright's Chromium: install them once per agent (uv on its PATH) with
-// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`.{{/if}}
+// and uv installs Python {{py.version}} of .python-version when the agent does not have it.{{#if has.web}}{{#if py.browsers.download}} The agents also need the Linux
+// libraries of Playwright's {{py.browsers.downloadTitle}}: install them once per agent (uv on its PATH) with
+// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps {{py.browsers.download}}`.{{/if}}{{/if}}
+{{#if has.web}}
+{{#if py.browsers.edge}}
+// Microsoft Edge must be installed on the agents: run `sudo uvx --from playwright=={{py.playwright}} playwright install msedge` once.
+{{/if}}
+{{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
 // - Nightly full run: every night at 02:00 (server time), the full suite (uv run pytest)
@@ -23,12 +28,14 @@ project {
 
 // Shared by both build types (an object: build types may not read script values).
 object Uv {
-    // Installs uv {{py.uv}}, then the dependencies (uv sync --locked once uv.lock is committed){{#if has.web}} and Playwright's Chromium{{/if}}.
+    // Installs uv {{py.uv}}, then the dependencies (uv sync --locked once uv.lock is committed){{#if has.web}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
         curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh
         if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi
 {{#if has.web}}
-        .uv/bin/uv run playwright install chromium
+{{#if py.browsers.download}}
+        .uv/bin/uv run playwright install {{py.browsers.download}}
+{{/if}}
 {{/if}}
     """
 

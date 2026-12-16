@@ -64,8 +64,8 @@ tests:
   script:
     - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=full; fi
 {{#if has.web}}
-    # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
-    - uv run playwright install --with-deps chromium
+    # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
+    - uv run playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
     - if [ "$SUITE" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
   artifacts:

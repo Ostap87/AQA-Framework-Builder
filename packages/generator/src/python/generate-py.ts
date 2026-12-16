@@ -34,6 +34,8 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
+import { browsersOf } from './browsers.ts';
+import type { PyBrowsers } from './browsers.ts';
 
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
@@ -69,6 +71,8 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The browsers of the web tests (plan 9b, R-P34; `browsers.ts`). */
+  browsers: PyBrowsers;
 }
 
 export interface PyTemplateContext {
@@ -222,6 +226,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    browsers: browsersOf(resolved),
   };
 }
 

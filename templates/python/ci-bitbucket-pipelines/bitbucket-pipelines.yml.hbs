@@ -31,8 +31,8 @@ definitions:
           # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
           - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
 {{#if has.web}}
-          # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
-          - uv run playwright install --with-deps chromium
+          # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
+          - uv run playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
@@ -79,7 +79,7 @@ pipelines:
           script:
             - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
 {{#if has.web}}
-            - uv run playwright install --with-deps chromium
+            - uv run playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
             - export ENV={{defaultEnv}}
             - uv run pytest

@@ -2,7 +2,7 @@
 
 {{project.description}}
 
-Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}, managed with uv {{py.uv}}.
+Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq id "pytest")}}{{name}} {{version}}{{/if}}{{/each}}, managed with uv {{py.uv}}.
 Project `{{py.projectName}}`, version `{{py.projectVersion}}`; the framework code is the Python package `{{py.package}}`.
 {{#if has.learning}}
 
@@ -19,9 +19,24 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (or
     `winget install --id=astral-sh.uv -e`).
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+- **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
+{{#if py.browsers.download}}
+  - Playwright's own {{py.browsers.downloadTitle}}: `uv run playwright install {{py.browsers.download}}` (once per machine);
+{{/if}}
+{{#if py.browsers.edge}}
+  - Microsoft Edge installed on the machine (the `edge` tests launch it, nothing is downloaded); where it is missing,
+    `uv run playwright install msedge` installs it (with administrator rights);
+{{/if}}
+{{#if py.browsers.channelEnv}}
+  - instead of Playwright's Chromium, an installed Google Chrome or Microsoft Edge: set `PW_CHANNEL=chrome` or
+    `PW_CHANNEL=msedge` (it changes the `chromium` tests only).
+{{/if}}
+{{else}}
 - **A Chromium-based browser** for the web tests, one of:
   - Playwright's own Chromium: `uv run playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
+{{/if}}
 {{/if}}
 - Internet access for `uv sync` (the packages are cached afterwards).
 
@@ -32,7 +47,13 @@ macOS, Linux, Git Bash:
 ```bash
 uv sync
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+uv run playwright install {{py.browsers.download}}
+{{/if}}
+{{else}}
 uv run playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
 {{/if}}
 uv run pytest -m smoke
 ```
@@ -42,7 +63,13 @@ Windows PowerShell:
 ```powershell
 uv sync
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+uv run playwright install {{py.browsers.download}}
+{{/if}}
+{{else}}
 $env:PW_CHANNEL = 'msedge'          # or: uv run playwright install chromium
+{{/if}}
 {{/if}}
 uv run pytest -m smoke
 ```
@@ -82,7 +109,28 @@ the dependency tree; if `uv lock` fails, the script stops with an error and comm
 
 Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}): `uv run pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs
+the tests of one browser, and `uv run pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that
+Playwright browser instead of the list in `tests/conftest.py`.
+{{/if}}
 Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest` (the Playwright Inspector).
+{{/if}}
+{{#if has.pytestXdist}}
+pytest-xdist runs the tests in parallel, one worker process per CPU (`--numprocesses=auto` in `pyproject.toml`); each
+worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `uv run pytest -n 0` runs them in one process, which
+`--pdb` and `-s` need (xdist turns them off in the workers).
+{{/if}}
+{{#if has.pytestRerunfailures}}
+pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
+passes on a rerun is reported as passed with its reruns counted. `uv run pytest --reruns 0` turns the reruns off, for
+instance to see a flaky test fail.
+{{/if}}
+{{#if has.pytestTimeout}}
+pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` in `[tool.pytest.ini_options]`, the
+fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `uv run pytest --timeout 0` turns the
+limit off. On Windows pytest-timeout can only end the whole pytest process, so the run stops at the first test that
+exceeds the limit, without a report.
 {{/if}}
 
 ## Project structure
@@ -234,7 +282,7 @@ On every change the CI configuration:
 - installs uv {{py.uv}} and Python {{py.version}} (from `.python-version`);
 - runs `uv sync --locked` when `uv.lock` is committed, `uv sync` otherwise;
 {{#if has.web}}
-- installs Playwright's Chromium for the browser tests;
+- installs {{#if py.browsers.chosen}}the browsers of the web tests ({{py.browsers.title}}){{else}}Playwright's Chromium for the browser tests{{/if}};
 {{/if}}
 {{#if has.ruff}}
 - checks the code with `uv run ruff check .` and `uv run ruff format --check .`;

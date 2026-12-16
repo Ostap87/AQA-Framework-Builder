@@ -48,8 +48,8 @@ jobs:
         run: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
 {{#if has.web}}
 
-      - name: Install Playwright's Chromium and its system libraries
-        run: uv run playwright install --with-deps chromium
+      - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+        run: uv run playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
 {{#if has.ruff}}
 

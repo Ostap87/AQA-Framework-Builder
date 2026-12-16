@@ -58,7 +58,7 @@ export const PYTHON_KEYWORDS: readonly string[] = [
 export const PROJECT_TOP_LEVEL_NAMES: readonly string[] = ['conftest', 'demo_sut', 'src', 'tests'];
 
 /**
- * The union of `sys.stdlib_module_names` of Python 3.12, 3.13 and 3.14 that an artifactId can spell (lowercase): with
+ * The union of `sys.stdlib_module_names` of Python 3.12 to 3.15 that an artifactId can spell (lowercase): with
  * `pythonpath = ["src"]` a framework package `src/logging` would shadow the standard library.
  */
 export const PYTHON_STDLIB_MODULES: readonly string[] = [
@@ -185,6 +185,7 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
   'posixpath',
   'pprint',
   'profile',
+  'profiling',
   'pstats',
   'pty',
   'pwd',
@@ -303,6 +304,9 @@ const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requ
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
   'pytest-playwright': { requires: ['playwright', 'pytest', 'python-slugify'] },
+  'pytest-rerunfailures': { requires: ['packaging', 'pytest'] },
+  'pytest-timeout': { requires: ['pytest'] },
+  'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },

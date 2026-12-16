@@ -1,0 +1,57 @@
+id: pytest-timeout
+step: runner
+name: pytest-timeout (per-test timeout)
+summary:
+  en: >-
+    pytest-timeout 2.4.0: a test that runs longer than 120 seconds, its fixtures included, fails instead of hanging
+    the run (timeout = 120 in [tool.pytest.ini_options]); uv run pytest --timeout 0 turns it off for one run.
+  uk: >-
+    pytest-timeout 2.4.0: тест, що триває понад 120 секунд разом із фікстурами, падає замість того, щоб завісити
+    запуск (timeout = 120 у [tool.pytest.ini_options]); uv run pytest --timeout 0 вимикає його на один запуск.
+details:
+  en: >-
+    Why chosen: a hung test (a page that never loads, a request without an answer) would otherwise hold the CI job
+    until the CI system kills it, without a report. On Linux and macOS the timeout fails only that test and the run
+    goes on; on Windows the plugin has no signals, so it prints the stacks of all threads and ends the whole pytest
+    process. What is generated: the pytest-timeout dev dependency and timeout = 120 in [tool.pytest.ini_options]; the
+    README shows --timeout 0 and @pytest.mark.timeout for a slower test. When not: you debug step by step (a debugger
+    pause counts towards the timeout; pytest-timeout detects the common debuggers and skips the timeout then); your
+    tests legitimately take longer than two minutes. MIT.
+  uk: >-
+    Чому обирають: тест, що завис (сторінка, яка ніколи не завантажиться, запит без відповіді), інакше тримає задачу CI,
+    доки її не зупинить сама CI-система, без звіту. У Linux і macOS тайм-аут валить лише цей тест, а запуск триває;
+    у Windows плагін не має сигналів, тож друкує стеки всіх потоків і завершує весь процес pytest. Що генерується:
+    dev-залежність pytest-timeout і timeout = 120 у [tool.pytest.ini_options]; README показує --timeout 0 і
+    @pytest.mark.timeout для повільнішого тесту. Коли не підходить: ви налагоджуєте покроково (пауза в налагоджувачі
+    рахується в тайм-аут; pytest-timeout розпізнає поширені налагоджувачі й тоді пропускає тайм-аут); ваші тести
+    справді тривають довше за дві хвилини. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [pytest]
+    reason:
+      en: A pytest plugin needs pytest; choose pytest in the Test runner step.
+      uk: Плагіну pytest потрібен pytest; оберіть pytest на кроці «Тест-раннер».
+    fixStep: runner
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.4.0
+    artifacts: []
+    packages:
+      - name: pytest-timeout
+        version: 2.4.0
+        dev: true
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/pytest-timeout/
+  - https://github.com/pytest-dev/pytest-timeout#readme
+docsUrl: https://github.com/pytest-dev/pytest-timeout#readme
+githubRepo: pytest-dev/pytest-timeout

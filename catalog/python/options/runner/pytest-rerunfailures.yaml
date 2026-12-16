@@ -1,0 +1,58 @@
+id: pytest-rerunfailures
+step: runner
+name: pytest-rerunfailures (retries)
+summary:
+  en: >-
+    pytest-rerunfailures 16.7: a failed test runs again, up to two more times with a one-second pause (--reruns=2
+    --reruns-delay=1 in the addopts of pyproject.toml); uv run pytest --reruns 0 turns the retries off for one run.
+  uk: >-
+    pytest-rerunfailures 16.7: тест, що впав, запускається знову — ще до двох разів із паузою в одну секунду
+    (--reruns=2 --reruns-delay=1 в addopts файлу pyproject.toml); uv run pytest --reruns 0 вимикає повтори на один
+    запуск.
+details:
+  en: >-
+    Why chosen: browser tests against a shared environment fail now and then for reasons outside the test (a slow
+    page, a network blip); a retry keeps such a failure from failing the build, and the summary still counts the
+    reruns (R), so a flaky test stays visible. A test passes if any attempt passes. What is generated: the
+    pytest-rerunfailures dev dependency and --reruns=2 --reruns-delay=1 in addopts, for local and CI runs; the README
+    shows --reruns 0 (with --pdb the plugin turns the retries off itself). When not: a retry hides a real intermittent
+    bug you want to see at once; a failing test is slow, and three attempts triple the wait. MPL-2.0.
+  uk: >-
+    Чому обирають: браузерні тести на спільному середовищі час від часу падають із причин поза тестом (повільна
+    сторінка, збій мережі); повтор не дає такому падінню зламати збірку, а підсумок усе одно рахує повтори (R), тож
+    нестабільний тест лишається помітним. Тест проходить, якщо пройшла будь-яка спроба. Що генерується: dev-залежність
+    pytest-rerunfailures і --reruns=2 --reruns-delay=1 в addopts — для локальних запусків і CI; README показує
+    --reruns 0 (з --pdb плагін сам вимикає повтори). Коли не підходить: повтор ховає справжню плаваючу помилку,
+    яку ви хочете бачити одразу; тест, що падає, повільний, і три спроби втричі подовжують очікування. MPL-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [pytest]
+    reason:
+      en: A pytest plugin needs pytest; choose pytest in the Test runner step.
+      uk: Плагіну pytest потрібен pytest; оберіть pytest на кроці «Тест-раннер».
+    fixStep: runner
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: "16.7"
+    artifacts: []
+    # PyPI calls the release 16.7; the schema wants three parts, and PEP 440 makes ==16.7.0 the same pin as ==16.7.
+    packages:
+      - name: pytest-rerunfailures
+        version: 16.7.0
+        dev: true
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/pytest-rerunfailures/
+  - https://pytest-rerunfailures.readthedocs.io/latest/cli.html
+  - https://pytest-rerunfailures.readthedocs.io/latest/configuration.html
+docsUrl: https://pytest-rerunfailures.readthedocs.io/latest/
+githubRepo: pytest-dev/pytest-rerunfailures
