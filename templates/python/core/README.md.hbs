@@ -84,7 +84,17 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 
 Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
-Debug: `{{py.pm.run}}pytest --headed`, `{{py.pm.run}}pytest --slowmo 500`, `PWDEBUG=1 {{py.pm.run}}pytest` (the Playwright Inspector).
+Debug: `{{py.pm.run}}pytest --headed`, `{{py.pm.run}}pytest --slowmo 500`; the Playwright Inspector:
+
+```bash
+PWDEBUG=1 {{py.pm.run}}pytest
+```
+
+```powershell
+$env:PWDEBUG = '1'; {{py.pm.run}}pytest
+```
+
+In PowerShell the variable stays set for the session: `Remove-Item Env:PWDEBUG` turns the Inspector off again.
 {{/if}}
 
 ## Project structure

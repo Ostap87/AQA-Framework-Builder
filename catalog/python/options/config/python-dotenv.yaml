@@ -11,13 +11,13 @@ summary:
 details:
   en: >-
     Why chosen: one file per environment keeps the base URL and other settings next to the code, .env.example lists
-    the keys, and a variable already set in the shell or by the CI wins over the file (load_dotenv does not override
-    by default). When not: every value comes from CI variables or a secret store; without python-dotenv the
+    the keys, and a variable set in the shell or by the CI wins over the file (a blank variable takes the file's
+    value). When not: every value comes from CI variables or a secret store; without python-dotenv the
     configuration module reads os.environ only. BSD-3-Clause.
   uk: >-
     Чому обирають: окремий файл для кожного середовища тримає базову URL-адресу та інші налаштування поруч із кодом,
-    .env.example перелічує ключі, а змінна, уже задана в оболонці чи CI, має перевагу над файлом (load_dotenv типово
-    не перезаписує змінні). Коли не підходить: усі значення приходять зі змінних CI чи сховища секретів; без
+    .env.example перелічує ключі, а змінна, задана в оболонці чи CI, має перевагу над файлом (порожня змінна бере
+    значення з файлу). Коли не підходить: усі значення приходять зі змінних CI чи сховища секретів; без
     python-dotenv модуль конфігурації читає лише os.environ. BSD-3-Clause.
 status: active
 pricing:
@@ -25,6 +25,7 @@ pricing:
 license:
   spdx: BSD-3-Clause
 default: true
+envFiles: true
 depth: wired
 module: core
 versions:

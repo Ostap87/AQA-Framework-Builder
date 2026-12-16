@@ -58,6 +58,7 @@ Required: `id`, `step`, `name`, `summary`, `details`, `status`, `pricing`, `lice
 | `module` | the Maven module of a multi-module project that receives it (`core`, `ui`, `api`, `db`, …, `root`) |
 | `default` | only when it should be pre-selected; never for a paid or restrictive tool |
 | `group` | a group declared by the step, when the step has groups |
+| `envFiles` | `true` only when the option writes a `.env.<environment>` file for every environment next to `.env.example` (Python: python-dotenv); the environment name `example` is then rejected |
 | `docsUrl`, `githubRepo` | official documentation; `owner/name` of the GitHub repository (then run `npm run fb -- metrics --write`) |
 | `criteria` | values of the step's comparison criteria, when the step declares them |
 
