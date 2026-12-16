@@ -1,0 +1,13 @@
+# SonarScanner for Python (`{{py.pm.run}}pysonar`, https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-python).
+# It reads SONAR_TOKEN and SONAR_HOST_URL from the environment (no URL means SonarQube Cloud, which also needs
+# SONAR_ORGANIZATION); an environment variable (SONAR_PROJECT_KEY for sonar.projectKey) or a command-line flag
+# (-Dsonar.projectKey=<key>) overrides a value of this file. The test files (sonar.test.inclusions) are test code;
+# coverage is not measured.
+sonar.projectKey={{project.artifactId}}
+sonar.projectName={{project.name}}
+sonar.sources=.
+sonar.tests=.
+sonar.test.inclusions=**/test_*.py,**/*_test.py,**/conftest.py
+sonar.exclusions=.venv/**,.uv/**,.poetry/**,**/__pycache__/**,test-results/**,reports/**,allure-results/**,allure-report/**,nonfunctional-reports/**,.scannerwork/**,**/test_*.py,**/*_test.py,**/conftest.py
+sonar.python.version={{py.version}}
+sonar.sourceEncoding=UTF-8

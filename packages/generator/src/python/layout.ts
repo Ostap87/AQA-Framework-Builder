@@ -61,6 +61,7 @@ const SUFFIXES: Record<string, string> = {
   'tests-ui': 'ui-tests',
   'tests-api': 'api-tests',
   'tests-e2e': 'e2e-tests',
+  'tests-nonfunctional': 'nonfunctional-tests',
 };
 const LIBRARY_KINDS = new Set(['core', 'ui', 'api']);
 /** Single-layout folder under `src/<package>/` → the framework module kind it goes to. */
@@ -73,6 +74,7 @@ const TEST_KINDS: [folder: string, kind: string][] = [
   ['web', 'tests-ui'],
   ['api', 'tests-api'],
   ['e2e', 'tests-e2e'],
+  ['nonfunctional', 'tests-nonfunctional'],
 ];
 /**
  * Folders the Python .gitignore ignores at any depth that the engine does not reserve: a module or group folder there

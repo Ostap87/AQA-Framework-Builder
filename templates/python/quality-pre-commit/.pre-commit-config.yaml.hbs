@@ -1,0 +1,76 @@
+# pre-commit (https://pre-commit.com): `{{py.pm.run}}pre-commit install` (init-git.sh / init-git.ps1 run it) makes git run
+# these hooks on the staged files before every commit; `{{py.pm.run}}pre-commit run --all-files` checks every file.
+# The local hooks run the tools pinned in pyproject.toml from the project environment (`language: unsupported`: no
+# second copy of a tool, no second version to keep up to date). Skip the hooks once: git commit --no-verify.
+{{#if (eq py.pm.name "pip")}}
+# The hooks find the tools on PATH: commit from a shell (or an IDE) that uses the activated .venv.
+{{/if}}
+repos:
+  - repo: local
+    hooks:
+{{#if has.ruff}}
+      - id: ruff-check
+        name: ruff check
+        entry: {{py.pm.run}}ruff check --fix --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: {{py.pm.run}}ruff format --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+{{/if}}
+{{#if has.mypy}}
+      - id: mypy
+        name: mypy
+        entry: {{py.pm.run}}mypy
+        language: unsupported
+        types_or: [python, pyi]
+        pass_filenames: false
+{{/if}}
+{{#if has.pyright}}
+      - id: pyright
+        name: pyright
+        entry: {{py.pm.run}}pyright
+        language: unsupported
+        types_or: [python, pyi]
+        pass_filenames: false
+{{/if}}
+{{#if has.bandit}}
+      - id: bandit
+        name: bandit
+        entry: {{py.pm.run}}bandit -c pyproject.toml -q
+        language: unsupported
+        types: [python]
+{{/if}}
+{{#if has.vulture}}
+      - id: vulture
+        name: vulture
+        entry: {{py.pm.run}}vulture
+        language: unsupported
+        types: [python]
+        pass_filenames: false
+{{/if}}
+{{#if has.deptry}}
+      - id: deptry
+        name: deptry
+        entry: {{py.pm.run}}deptry .
+        language: unsupported
+        files: (^|/)(pyproject\.toml|.*\.py)$
+        pass_filenames: false
+{{/if}}
+{{#unless (or has.ruff has.mypy has.pyright has.bandit has.vulture has.deptry)}}
+      - id: check-toml
+        name: pyproject.toml is valid TOML
+        entry: {{py.pm.run}}python -c "import sys, tomllib; [tomllib.load(open(f, 'rb')) for f in sys.argv[1:]]"
+        language: unsupported
+        types: [toml]
+{{/unless}}
+{{#if has.gitleaks}}
+  # Scans the staged changes for secrets (.gitleaks.toml holds the rules). pre-commit builds gitleaks from source on
+  # the first run and downloads Go when Go is missing (internet access); skip it once with SKIP=gitleaks.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+{{/if}}

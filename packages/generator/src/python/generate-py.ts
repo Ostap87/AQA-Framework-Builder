@@ -8,21 +8,24 @@
  * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
  * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. Path tokens: `{{env}}` produces one file per environment
- * (rendered with that `env`), `{{pkg}}` is the import package of the framework code (R-P5). Line endings are LF (CRLF
- * for `*.cmd` / `*.bat`); `*.sh` files get mode 0755. `pyproject.toml` is the `core/pyproject.toml.hbs` template (R-P6).
+ * (rendered with that `env`), `{{pkg}}` is the import package of the framework code (R-P5), `{{adr}}` one file per
+ * architecture decision record (plan 9f, as for TypeScript). Line endings are LF (CRLF for `*.cmd` / `*.bat`); `*.sh`
+ * files and the git hooks (`.githooks/`) get mode 0755. `pyproject.toml` is the `core/pyproject.toml.hbs` template (R-P6).
  *
  * Template flags are the TypeScript ones: `has.<option id>`, its camelCase alias (`allure-pytest` →
  * `has.allurePytest`) and `has.<step id>` for every step with a resolved option.
  */
-import { optionWarnings } from '@fb/engine';
+import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
-import { LEARNING_STEP } from '../adr.ts';
+import { adrRecords, LEARNING_STEP } from '../adr.ts';
+import type { AdrOption, AdrRecord } from '../adr.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
-import { pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
+import { taggedRunsOf } from '../typescript/package-json.ts';
+import { PACKAGE_MANAGER_STEP, pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
 import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
@@ -45,7 +48,7 @@ import type { PyLayoutFacts } from './workspace.ts';
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
-const PATH_TOKENS = new Set(['env', 'pkg']);
+const PATH_TOKENS = new Set(['env', 'pkg', 'adr']);
 const TREE_COLUMN = 23;
 
 /** What the templates know about Python, uv and `pyproject.toml`. */
@@ -96,6 +99,16 @@ export interface PyTemplateContext {
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
   env: string;
+  /** The decision records of the selection (`docs/adr/`; plan 9f), with the commands of the package manager. */
+  adrs: AdrRecord[];
+  /** The record a `{{adr}}` file is rendered for; elsewhere `null`. */
+  adr: AdrRecord | null;
+  /** The pytest markers of the tagged runs (`perf`, `docker`...): out of the default run, each run with `pytest -m <tag>`. */
+  taggedRuns: string[];
+  /** The tagged runs of the CI's non-functional job: all but `docker` and `visual` (they need Docker or fixed fonts). */
+  ciTaggedRuns: string[];
+  /** The checks of the quality step after Ruff and mypy (plan 9f): a CI step title and the command, without `run`. */
+  extraChecks: { title: string; command: string }[];
   /** The first configured environment, used when `ENV` is not set. */
   defaultEnv: string;
   environments: string[];
@@ -199,11 +212,41 @@ function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[
   return { steps };
 }
 
-function expandPath(path: string, sourcePath: string, pkg: string): (env: string) => string {
+/**
+ * The decision records of `resolved` with the run commands of its package manager (`uv run mypy` → `poetry run mypy`),
+ * except the record of the package manager step, whose options name their own tools.
+ */
+function pythonAdrRecords(resolved: ResolvedProject, pm: PythonPackageManager): AdrRecord[] {
+  const texts = <T extends AdrOption>(o: T): T => ({
+    ...o,
+    summary: pythonCatalogText(pm, o.summary),
+    why: pythonCatalogText(pm, o.why),
+    whenNot: pythonCatalogText(pm, o.whenNot),
+  });
+  return adrRecords(displayProject(resolved)).map((record) =>
+    record.file.endsWith(`-${PACKAGE_MANAGER_STEP}`)
+      ? record
+      : { ...record, chosen: record.chosen.map(texts), considered: record.considered.map(texts) },
+  );
+}
+
+const EXTRA_CHECKS: readonly (readonly [id: string, title: string, command: string])[] = [
+  ['pyright', 'Type check with Pyright', 'pyright'],
+  ['bandit', 'Scan the code with Bandit', 'bandit -c pyproject.toml -r . -q'],
+  ['vulture', 'Find dead code with Vulture', 'vulture'],
+  ['deptry', 'Check the dependencies with deptry', 'deptry .'],
+];
+
+function extraChecksOf(resolved: ResolvedProject): { title: string; command: string }[] {
+  const chosen = new Set(resolved.options.map(({ option }) => option.id));
+  return EXTRA_CHECKS.filter(([id]) => chosen.has(id)).map(([, title, command]) => ({ title, command }));
+}
+function expandPath(path: string, sourcePath: string, pkg: string): (values: { env: string; adr: string }) => string {
   for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
     if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
   }
-  return (env) => path.replace(/\{\{env\}\}/g, env).replace(/\{\{pkg\}\}/g, pkg);
+  return (values) =>
+    path.replace(/\{\{(env|adr)\}\}/g, (_, name: 'env' | 'adr') => values[name]).replace(/\{\{pkg\}\}/g, pkg);
 }
 
 function normalizeLineEndings(path: string, content: string): string {
@@ -271,12 +314,16 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   };
 
   let learn: PyLearnContext | null = null;
-  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file' | 'rootDepth'> = {
+  const base: Omit<PyTemplateContext, 'env' | 'adr' | 'learn' | 'file' | 'rootDepth'> = {
     project,
     language: resolved.language,
     lang: 'en',
     py,
     has: tsTemplateFlags(resolved),
+    adrs: pythonAdrRecords(resolved, py.pm),
+    taggedRuns: taggedRunsOf(resolved),
+    ciTaggedRuns: taggedRunsOf(resolved).filter((tag) => tag !== 'docker' && tag !== 'visual'),
+    extraChecks: extraChecksOf(resolved),
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({
@@ -315,7 +362,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   const files: FileTree = new Map();
   const emit = (path: string, content: string, source: string): void => {
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
-    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+    files.set(path, path.endsWith('.sh') || path.startsWith('.githooks/') ? { content, mode: EXECUTABLE } : { content });
   };
 
   const seen = new Set<string>();
@@ -337,11 +384,12 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
       const expand = expandPath(outRel, source, py.package);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
-      for (const env of envs) {
-        const path = layout.place(expand(env));
+      const records: (AdrRecord | null)[] = outRel.includes('{{adr}}') ? base.adrs : [null];
+      for (const [env, adr] of envs.flatMap((e) => records.map((r) => [e, r] as const))) {
+        const path = layout.place(expand({ env, adr: adr?.file ?? '' }));
         const raw = templates.read(source);
         const content = isTemplate
-          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path, rootDepth: path.split('/').length - 1 })
+          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, adr, learn, file: path, rootDepth: path.split('/').length - 1 })
           : raw;
         if (isTemplate && content.trim() === '') continue;
         emit(path, normalizeLineEndings(path, content), source);

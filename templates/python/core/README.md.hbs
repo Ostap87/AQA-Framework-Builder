@@ -108,6 +108,27 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 {{#if has.mypy}}
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
+{{#if has.pyright}}
+| `{{py.pm.run}}pyright` | checks the types with Pyright |
+{{/if}}
+{{#if has.bandit}}
+| `{{py.pm.run}}bandit -c pyproject.toml -r . -q` | scans the code for security issues |
+{{/if}}
+{{#if has.vulture}}
+| `{{py.pm.run}}vulture` | finds unused code |
+{{/if}}
+{{#if has.deptry}}
+| `{{py.pm.run}}deptry .` | checks that the imports and the declared dependencies match |
+{{/if}}
+{{#if has.preCommit}}
+| `{{py.pm.run}}pre-commit run --all-files` | runs the git hooks on every file |
+{{/if}}
+{{#each taggedRuns}}
+| `{{@root.py.pm.run}}pytest -m {{this}}` | runs the `{{this}}` tests, which the default run leaves out (see "Non-functional tests") |
+{{/each}}
+{{#if has.pipAudit}}
+| `{{py.pm.run}}pip-audit --skip-editable` | checks the installed packages for known vulnerabilities |
+{{/if}}
 
 Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
@@ -290,7 +311,7 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
-`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{else}}{{#if has.objectMother}}, `RUN_ID`{{/if}}{{/if}}{{#if has.visualComparator}}, `UPDATE_BASELINES`{{/if}}.
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
@@ -328,6 +349,84 @@ Allure: allure-pytest writes `allure-results/`; build the report with the [Allur
 pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.
 {{/unless}}
 
+{{#if has.nonfunctional}}
+## Non-functional tests
+
+{{#if taggedRuns.length}}
+The non-functional tests carry a pytest marker each ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}): `addopts` in `pyproject.toml` leaves
+them out of `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke`, and `{{py.pm.run}}pytest -m <marker>` runs only those (the `-m` of
+the command line replaces the filter of `pyproject.toml`). Their smoke tests check the helpers without the external tool
+and run with the other smoke tests. The reports go to `nonfunctional-reports/` (git-ignored{{#if has.ci}}, kept as a CI artifact{{/if}}).
+
+{{/if}}
+{{#if has.axePlaywright}}
+- **Accessibility, axe-core** (`{{py.pm.run}}pytest -m a11y`): `AccessibilityChecker(page).scan(name)` in
+  `src/{{py.package}}/pages/a11y.py` runs the WCAG 2.0, 2.1 and 2.2 A and AA rules on the open page and writes the
+  violations to `nonfunctional-reports/a11y/<name>.json`; `blocking(violations)` keeps the critical and serious ones,
+  which fail the test.{{#if project.includeExamples}} Example: `tests/web/test_accessibility.py`.{{/if}} Automatic rules
+  find about half of the WCAG issues; keyboard use and screen readers still need a manual check.
+{{/if}}
+{{#if has.visualComparator}}
+- **Screenshot comparison, pixelmatch** (`{{py.pm.run}}pytest -m visual`): `VisualComparator(baseline_dir, browser_name).check(page, name)`
+  in `src/{{py.package}}/pages/visual.py` compares a full-page screenshot with the baseline `<name>-<browser>.png`;
+  more than 0.1% of different pixels fails the test, and the actual and the diff images go to
+  `nonfunctional-reports/visual/`. A missing baseline is recorded and fails the test once: check the image and
+  commit it. `UPDATE_BASELINES=1` records every screenshot as the new baseline (in PowerShell
+  `$env:UPDATE_BASELINES = '1'`, then `Remove-Item Env:UPDATE_BASELINES`). Baselines depend on the browser, the OS
+  and the fonts: record them where the visual tests run{{#if has.ci}} (the CI leaves the `visual` tests out, since its machines
+  render differently){{/if}}.{{#if project.includeExamples}} Example: `tests/web/test_visual.py`, baselines in
+  `tests/web/visual-baselines/`.{{/if}}
+{{/if}}
+{{#if has.locust}}
+- **Load, Locust** (`{{py.pm.run}}pytest -m perf`): `tests/nonfunctional/locustfile.py` describes the users;
+  `tests/nonfunctional/test_load.py` runs Locust headless in its own process (gevent must not patch the pytest
+  process) for ten seconds against `BASE_URL`{{#if project.includeExamples}} or the demo application{{/if}} and fails when more than 1% of the requests
+  fail or the 95th percentile is above 500 ms. The CSV and HTML reports are in `nonfunctional-reports/locust/`. The
+  Locust web UI: `{{py.pm.run}}locust -f tests/nonfunctional/locustfile.py --host <url>`.
+{{/if}}
+{{#if has.zap}}
+- **Security scan, ZAP** (`{{py.pm.run}}pytest -m security`): `tests/nonfunctional/test_zap.py` runs the ZAP baseline scan
+  (the `zaproxy/zap-stable` Docker image; it only spiders the site and reads the responses) against `BASE_URL`{{#if project.includeExamples}} or
+  the demo application{{/if}}, writes `zap-report.json` and `zap-report.html` to `nonfunctional-reports/zap/`, prints the
+  alerts and fails on a High alert or a FAIL of the scan (its warnings do not fail it). It needs Docker and skips without it; the container reaches a
+  local application as `host.docker.internal`. Run the active ZAP full scan only against a disposable environment.
+{{/if}}
+{{#if has.toxiproxy}}
+- **Network faults, Toxiproxy** (`{{py.pm.run}}pytest -m docker`): `tests/nonfunctional/test_toxiproxy.py` starts the
+  `ghcr.io/shopify/toxiproxy` container with Testcontainers, sends requests through a proxy and checks how the client
+  behaves with added latency and with the connection cut. It needs Docker and skips without it; Testcontainers
+  removes the container after the run.
+{{/if}}
+{{#if has.pipAudit}}
+- **Dependency audit, pip-audit**: `{{py.pm.run}}pip-audit --skip-editable` checks the installed packages against the
+  Python Packaging Advisory Database and OSV and fails on any known vulnerability (`--skip-editable` leaves out this
+  project's own {{#if py.multi}}modules{{else}}package{{/if}}). It needs internet access.
+{{/if}}
+
+{{/if}}
+{{#if has.patterns}}
+## Patterns
+
+{{#if has.pageObject}}
+- **Page fixtures** (`src/{{py.package}}/pages/pages.py`, `tests/web/conftest.py`): the `pages` fixture is a `Pages` object
+  that creates each page object once per test (`pages.get(LoginPage)`, `pages.open(LoginPage)` also opens it){{#if project.includeExamples}}, and
+  the fixtures `home_page` and `login_page` give a test its page objects by name (`tests/web/test_page_fixtures.py`){{/if}}.
+{{/if}}
+{{#if has.objectMother}}
+- **Object Mother** (`src/{{py.package}}/data/user_mother.py`): `UserMother.standard()`, `UserMother.admin()` and
+  `UserMother.with_email(email)` return ready-made test users with a unique id{{#if has.faker}} (built with Faker's `new_user()`){{/if}}, so a test names the
+  kind of user it needs instead of building one.{{#if project.includeExamples}} Example: `tests/test_user_mother.py`.{{/if}}
+{{/if}}
+{{#if has.adr}}
+- **Architecture decision records** (`docs/adr/`): one record per step of the selection, with the chosen tools, the
+  alternatives and why; add a numbered record for each new decision and list it in `docs/adr/README.md`.
+{{/if}}
+{{#if has.agentsMd}}
+- **AGENTS.md**: the commands, the layout and the conventions of this project for coding agents (`CLAUDE.md` imports
+  it for Claude Code); keep it up to date with the project.
+{{/if}}
+
+{{/if}}
 {{#if (or has.requests has.pydantic has.jsonschema has.faker has.loguru)}}
 ## Framework modules
 
@@ -356,7 +455,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 
 {{/if}}
-{{#if (or has.ruff has.mypy)}}
+{{#if (or has.ruff has.mypy has.quality)}}
 ## Code quality
 
 {{#if has.ruff}}
@@ -368,6 +467,67 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of {{#if py.multi}}{{py.mypyFilesText}}{{else}}`src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}{{/if}}; `{{py.pm.run}}mypy`
   checks the project (the CI runs it).
 {{/if}}
+{{#if has.pyright}}
+- **Pyright** (`[tool.pyright]` in `pyproject.toml`): a second type checker (the one of the VS Code Python extension),
+  in standard mode; `{{py.pm.run}}pyright` checks the project{{#if has.ci}} (the CI runs it){{/if}}. The `pyright` package downloads a
+  Node.js runtime into its cache on the first run, so that run needs internet access.
+{{/if}}
+{{#if has.bandit}}
+- **Bandit** (`[tool.bandit]` in `pyproject.toml`): finds common security issues in the code (a shell command, an
+  unchecked URL, a weak hash); `{{py.pm.run}}bandit -c pyproject.toml -r . -q` scans the project{{#if has.ci}} (the CI runs it){{/if}}. `assert`
+  (B101) is allowed, since pytest checks with it; mark a reviewed line with `# nosec B<id>  # <reason>` (Bandit reads the
+  words after `nosec` up to the next `#` as test ids).
+{{/if}}
+{{#if has.vulture}}
+- **Vulture** (`[tool.vulture]` in `pyproject.toml`): finds unused functions, classes and variables with a confidence
+  of 80% or more; `{{py.pm.run}}vulture` checks the project{{#if has.ci}} (the CI runs it){{/if}}. Code used only by name (a fixture, a
+  page object method kept for later) can be listed in a whitelist file added to `paths`.
+{{/if}}
+{{#if has.deptry}}
+- **deptry** (`[tool.deptry]` in `pyproject.toml`): checks that every imported package is declared in `pyproject.toml`
+  and every declared one is used; `{{py.pm.run}}deptry .` checks the project{{#if has.ci}} (the CI runs it){{/if}}.
+{{/if}}
+{{#if has.preCommit}}
+- **pre-commit** (`.pre-commit-config.yaml`): runs the checks of the project on the staged files before every commit.
+  `./init-git.sh` (or `.\init-git.ps1`) installs the hook; in a clone, run `{{py.pm.run}}pre-commit install` once.
+  `{{py.pm.run}}pre-commit run --all-files` checks every file; `git commit --no-verify` skips the hook in an emergency.
+{{#if has.gitleaks}}
+  On the first run pre-commit builds the gitleaks hook from source (it downloads Go when Go is missing), which takes a
+  few minutes and needs internet access (see "Secret scanning").
+{{/if}}
+{{/if}}
+{{#if has.sonar}}
+- **SonarQube** (`sonar-project.properties`): the code analysis of SonarQube Server or SonarQube Cloud.
+  `{{py.pm.run}}pysonar` runs it locally with `SONAR_TOKEN` (and `SONAR_HOST_URL` for a SonarQube Server) set;
+  {{#if has.ci}}the CI runs it when the `SONAR_TOKEN` secret exists. {{/if}}The scanner downloads a Java runtime from the server; `.scannerwork/` is
+  its git-ignored working folder.
+{{/if}}
+{{#if has.dependabot}}
+- **Dependabot** (`.github/dependabot.yml`): GitHub opens a pull request every week for each new version of a
+  dependency{{#if has.githubActions}} and of a GitHub Action{{/if}}; turn on "Dependabot version updates" in the repository settings.
+{{/if}}
+{{#if has.renovate}}
+- **Renovate** (`renovate.json`): the Renovate app (https://github.com/apps/renovate, or a self-hosted Renovate) opens
+  pull requests for new versions of the dependencies, grouped as configured; it reads `pyproject.toml`{{#if py.pm.lockFile}} and
+  `{{py.pm.lockFile}}`{{/if}}.
+{{/if}}
+
+{{/if}}
+{{#if has.gitleaks}}
+## Secret scanning
+
+gitleaks (`.gitleaks.toml`: the default rules, without the generated folders) looks for passwords, keys and tokens.
+{{#if has.preCommit}}
+The pre-commit hook scans the staged changes before every commit (`{{py.pm.run}}pre-commit run gitleaks --all-files` scans
+every file); on the first run pre-commit builds gitleaks from source and downloads Go when Go is missing.
+{{else}}
+`.githooks/pre-commit` scans the staged changes before every commit with the `gitleaks` binary
+(https://github.com/gitleaks/gitleaks/releases, or `brew install gitleaks`, `winget install gitleaks`); `./init-git.sh`
+(or `.\init-git.ps1`) turns it on with `git config core.hooksPath .githooks`; in a clone, run that command once.
+Without gitleaks on the PATH the hook warns and lets the commit through.
+{{/if}}
+`gitleaks git --redact --verbose .` scans the whole history{{#if has.ci}}, as the CI does{{/if}}. A finding that is no secret: add
+`# gitleaks:allow` to its line or its fingerprint to `.gitleaksignore`.
 
 {{/if}}
 {{#if has.ci}}
@@ -385,11 +545,31 @@ On every change the CI configuration:
 {{#if has.mypy}}
 - checks the types with `{{py.pm.ciRun}}mypy`;
 {{/if}}
+{{#each extraChecks}}
+- runs `{{@root.py.pm.ciRun}}{{command}}`;
+{{/each}}
 - runs the smoke tests: `{{py.pm.ciRun}}pytest -m smoke`.
 
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
 each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+{{#if (or ciTaggedRuns.length has.pipAudit)}}
+
+Nightly and on manual runs, never on {{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests, a separate non-functional job runs{{#each ciTaggedRuns}} `{{@root.py.pm.ciRun}}pytest -m {{this}}`{{#unless @last}},{{/unless}}{{/each}}{{#if has.pipAudit}}{{#if ciTaggedRuns.length}} and{{/if}} `{{py.pm.ciRun}}pip-audit --skip-editable`{{/if}},
+each after a failed one too, and keeps `nonfunctional-reports/`.{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
+locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}
+{{/if}}
+{{#if has.sonar}}
+
+The Sonar job runs `{{py.pm.ciRun}}pysonar` when the `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` selects a SonarQube
+Server, none means SonarQube Cloud with `SONAR_ORGANIZATION`; `SONAR_PROJECT_KEY` overrides the key of
+`sonar-project.properties`); without the secret it reports the skip and passes.
+{{/if}}
+{{#if has.gitleaks}}
+
+The secret scan job downloads the pinned gitleaks release (checksum checked) and scans the whole git history on
+{{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests and manual runs.
+{{/if}}
 
 {{/if}}
 ## Technology stack

@@ -11,6 +11,18 @@ if (-not (Test-Path -Path '.git')) {
     Invoke-Git init -q
     Invoke-Git symbolic-ref HEAD refs/heads/main
 }
+{{#if has.gitleaks}}
+{{#unless has.preCommit}}
+# The pre-commit hook in .githooks scans every commit for secrets (with gitleaks installed, see the README).
+$hooksPath = git config --get core.hooksPath
+if (-not $hooksPath) {
+    Invoke-Git config core.hooksPath .githooks
+    Write-Output 'Git hooks: core.hooksPath is .githooks (the gitleaks pre-commit hook).'
+} elseif ($hooksPath -ne '.githooks') {
+    Write-Warning "Git hooks: core.hooksPath is already $hooksPath, so .githooks/pre-commit is not used; add it to your hooks yourself."
+}
+{{/unless}}
+{{/if}}
 {{#if py.pm.lockFile}}
 # Commit the lock file with the project, so every machine and the CI install the same dependency tree.
 if (-not (Test-Path -Path '{{py.pm.lockFile}}')) {
@@ -27,9 +39,28 @@ if (-not (Test-Path -Path '{{py.pm.lockFile}}')) {
     }
 }
 {{/if}}
+{{#if has.preCommit}}
+# pre-commit runs the checks of .pre-commit-config.yaml on the staged files before every commit.
+try {
+    {{py.pm.run}}pre-commit install
+    $hooked = $LASTEXITCODE -eq 0
+} catch {
+    $hooked = $false
+}
+if ($hooked) {
+    Write-Output 'Git hooks: the pre-commit hooks are installed (.git/hooks/pre-commit).'
+} else {
+    Write-Warning "Git hooks: could not install the pre-commit hooks; install the dependencies ({{py.pm.sync}}), then run '{{py.pm.run}}pre-commit install'."
+}
+{{/if}}
 Invoke-Git add -A
 # Windows file systems do not store the executable bit: record it for the Unix script.
 Invoke-Git update-index --chmod=+x init-git.sh
+{{#if has.gitleaks}}
+{{#unless has.preCommit}}
+Invoke-Git update-index --chmod=+x .githooks/pre-commit
+{{/unless}}
+{{/if}}
 
 git diff --cached --quiet
 if ($LASTEXITCODE -eq 0) {

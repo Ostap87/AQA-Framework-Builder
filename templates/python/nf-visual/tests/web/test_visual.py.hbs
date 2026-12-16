@@ -1,0 +1,42 @@
+{{#if project.includeExamples}}
+"""Visual comparison of the demo pages with their baselines in visual-baselines/ (one file per page and browser).
+
+The visual-marked tests run only with `{{py.pm.run}}pytest -m visual`; the first run records the missing baselines and
+fails, the next runs compare. Re-record them all with UPDATE_BASELINES=1. The smoke test checks the comparison itself.
+"""
+
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page
+
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+from {{py.packages.ui}}.pages.visual import VisualComparator, compare, screenshot
+
+BASELINES = Path(__file__).with_name("visual-baselines")
+
+
+@pytest.mark.smoke
+def test_the_comparison_detects_a_changed_page(page: Page) -> None:
+    LoginPage(page).open()
+    before = screenshot(page)
+
+    assert compare(screenshot(page), before).matches
+    page.evaluate("document.body.style.background = 'black'")
+    assert not compare(screenshot(page), before).matches
+
+
+@pytest.mark.visual
+def test_the_home_page_looks_as_recorded(page: Page, browser_name: str) -> None:
+    HomePage(page).open()
+
+    assert VisualComparator(BASELINES, browser_name).check(page, "home").matches
+
+
+@pytest.mark.visual
+def test_the_login_page_looks_as_recorded(page: Page, browser_name: str) -> None:
+    LoginPage(page).open()
+
+    assert VisualComparator(BASELINES, browser_name).check(page, "login").matches
+{{/if}}

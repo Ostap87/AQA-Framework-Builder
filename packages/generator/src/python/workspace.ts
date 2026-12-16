@@ -27,6 +27,10 @@ const KIND_TEXT: Record<string, I18n> = {
   'tests-ui': { en: 'web tests', uk: 'вебтести' },
   'tests-api': { en: 'API tests', uk: 'API-тести' },
   'tests-e2e': { en: 'end-to-end tests (the API and the browser together)', uk: 'наскрізні тести (API і браузер разом)' },
+  'tests-nonfunctional': {
+    en: 'non-functional tests (load, security, resilience)',
+    uk: 'нефункціональні тести (навантаження, безпека, стійкість до збоїв)',
+  },
 };
 
 export interface PyModuleView extends PyModule {
@@ -134,7 +138,13 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     if (libraries.some((m) => m.kind === 'api')) pathMap.push({ from: `src/${pkg}/api/`, to: folderOf(`src/${pkg}/api`) });
     pathMap.push({ from: 'tests/conftest.py', to: layout.place('tests/conftest.py') });
     pathMap.push({ from: 'tests/test_config.py', to: layout.place('tests/test_config.py') });
-    for (const [folder, kind] of [['web', 'tests-ui'], ['api', 'tests-api'], ['e2e', 'tests-e2e']] as const) {
+    const testFolders = [
+      ['web', 'tests-ui'],
+      ['api', 'tests-api'],
+      ['e2e', 'tests-e2e'],
+      ['nonfunctional', 'tests-nonfunctional'],
+    ] as const;
+    for (const [folder, kind] of testFolders) {
       if (tests.some((m) => m.kind === kind)) pathMap.push({ from: `tests/${folder}/`, to: folderOf(`tests/${folder}`) });
     }
   }

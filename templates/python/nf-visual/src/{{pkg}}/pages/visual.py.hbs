@@ -1,0 +1,81 @@
+"""Visual comparison: a screenshot of the page is compared pixel by pixel with its recorded baseline (pixelmatch).
+
+A missing baseline is recorded and fails the test, as in Playwright; UPDATE_BASELINES=1 records every screenshot as the
+new baseline. Baselines depend on the browser, the OS and the fonts: record them where the visual tests run.
+"""
+
+import io
+from dataclasses import dataclass
+from pathlib import Path
+
+from PIL import Image
+from pixelmatch.contrib.PIL import pixelmatch
+from playwright.sync_api import Page
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT, settings
+
+MAX_DIFF_RATIO = 0.001
+"""The share of the pixels that may differ (anti-aliasing and font rendering); a changed heading differs in more."""
+REPORTS_DIR = PROJECT_ROOT / "nonfunctional-reports" / "visual"
+
+
+class MissingBaselineError(AssertionError):
+    """A screenshot had no baseline yet: it is recorded now; review and commit it."""
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """The result of a comparison: how many of the pixels differ."""
+
+    mismatched: int
+    total: int
+
+    @property
+    def ratio(self) -> float:
+        return self.mismatched / self.total if self.total else 0.0
+
+    @property
+    def matches(self) -> bool:
+        return self.ratio <= MAX_DIFF_RATIO
+
+
+def screenshot(page: Page) -> Image.Image:
+    """A full-page screenshot without animations and without the text cursor."""
+    png = page.screenshot(full_page=True, animations="disabled", caret="hide")
+    return Image.open(io.BytesIO(png)).convert("RGBA")
+
+
+def compare(actual: Image.Image, baseline: Image.Image, diff: Image.Image | None = None) -> Comparison:
+    """Compares two images; images of different sizes differ in every pixel."""
+    total = actual.width * actual.height
+    if actual.size != baseline.size:
+        return Comparison(total, total)
+    return Comparison(pixelmatch(actual, baseline, diff, threshold=0.1), total)
+
+
+class VisualComparator:
+    """Checks screenshots against the baselines `<name>-<browser>.png` of `baseline_dir`."""
+
+    def __init__(self, baseline_dir: Path, browser_name: str) -> None:
+        self.baseline_dir = baseline_dir
+        self.browser_name = browser_name
+
+    def check(self, page: Page, name: str) -> Comparison:
+        """Compares the page that is open with its baseline; on a mismatch writes the actual and the diff images."""
+        file = f"{name}-{self.browser_name}.png"
+        baseline_file = self.baseline_dir / file
+        actual = screenshot(page)
+        if settings.update_baselines or not baseline_file.is_file():
+            missing = not baseline_file.is_file()
+            baseline_file.parent.mkdir(parents=True, exist_ok=True)
+            actual.save(baseline_file)
+            if missing and not settings.update_baselines:
+                raise MissingBaselineError(f"No baseline {baseline_file} yet: recorded it; check it and commit it")
+            return Comparison(0, actual.width * actual.height)
+        diff = Image.new("RGBA", actual.size)
+        result = compare(actual, Image.open(baseline_file).convert("RGBA"), diff)
+        if not result.matches:
+            REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+            actual.save(REPORTS_DIR / file.replace(".png", "-actual.png"))
+            diff.save(REPORTS_DIR / file.replace(".png", "-diff.png"))
+        return result
