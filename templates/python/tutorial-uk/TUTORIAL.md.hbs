@@ -22,7 +22,7 @@ mypy{{/if}}.
 ├── demo_sut/              офлайн-демозастосунок, який перевіряють приклади
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{uk}}
+{{prefix}}{{uk}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; без прикладу: він створює користувача клієнтом запитів Playwright{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 

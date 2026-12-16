@@ -140,7 +140,8 @@ describe('Python package manager (plan 9b, Task E)', () => {
         const uv = text(gen({ vcs: [vcs], ci: [ci], ...FULL }), file);
         expect(uv, ci).not.toContain('-venv');
       }
-      expect(pip).toContain('-m venv .venv');
+      // RI4: a kept checkout (TeamCity, a Jenkins workspace) gets a fresh .venv on every build.
+      expect(pip).toContain('-m venv --clear .venv');
       expect(pip).toContain('pip install pip==26.3.1');
       expect(pip).toContain('pip install --group dev');
       expect(pip).toContain('.venv/bin/pytest -m smoke');
@@ -210,4 +211,97 @@ describe('Python package manager (plan 9b, Task E)', () => {
     const unknown = poetry.options.map((o) => (o.option.step === 'buildtool' ? { ...o, variant: { ...o.variant, packageManager: 'pdm@2.0.0' } } : o));
     expect(() => pythonPackageManagerOf({ ...poetry, options: unknown })).toThrow(/pdm@2\.0\.0/);
   });
+});
+
+describe('Python CI integration fixes (plan 9b, RI5, RI6, RI8, QI2)', () => {
+  /** uv is the default: no buildtool option. */
+  const tool = (buildtool: string): Record<string, string[]> => (buildtool === 'uv' ? {} : { buildtool: [buildtool] });
+  const ciText = (ci: string, buildtool: string): string => text(gen({ ...tool(buildtool), vcs: [CI_FILES[ci]!.vcs], ci: [ci] }), CI_FILES[ci]!.file);
+
+  it('RI5: the uv installer is downloaded to a file before it runs, so a failed download fails the step', () => {
+    for (const ci of ['azure-pipelines', 'jenkins', 'teamcity']) {
+      const content = ciText(ci, 'uv');
+      expect(content, ci).not.toMatch(/install\.sh \|/);
+      expect(content, ci).toMatch(/curl --proto '=https' --tlsv1\.2 -LsSf (--create-dirs )?-o \S+ https:\/\/astral\.sh\/uv\/[0-9.]+\/install\.sh/);
+    }
+    expect(ciText('azure-pipelines', 'uv')).toMatch(
+      /- bash: \|\n {10}set -e\n {10}curl [^\n]*-o "\$\(Agent\.TempDirectory\)\/uv-install\.sh" https:[^\n]*\n {10}env UV_UNMANAGED_INSTALL="\$\(Agent\.ToolsDirectory\)\/uv-[0-9.]+" sh "\$\(Agent\.TempDirectory\)\/uv-install\.sh"\n/,
+    );
+    expect(ciText('jenkins', 'uv')).toMatch(/-o \.uv\/install\.sh https:[^\n]* && env UV_UNMANAGED_INSTALL="\$WORKSPACE\/\.uv\/bin" sh \.uv\/install\.sh'''/);
+    expect(ciText('teamcity', 'uv')).toMatch(
+      /-o \.uv\/install\.sh https:[^\n]* && env UV_UNMANAGED_INSTALL="%teamcity\.build\.checkoutDir%\/\.uv\/bin" sh \.uv\/install\.sh\n/,
+    );
+  });
+
+  it('RI6: the agent note runs uvx through sudo by its full path (sudo has its own PATH)', () => {
+    for (const ci of ['jenkins', 'teamcity']) {
+      const content = ciText(ci, 'uv');
+      expect(content, ci).toMatch(/`sudo "\$\(command -v uvx\)" --from playwright==[0-9.]+ playwright install-deps chromium`/);
+      expect(content, ci).not.toContain('sudo uvx');
+    }
+  });
+
+  it('RI8, QI2: a CI file that pins the Python version says to keep it in sync with .python-version', () => {
+    const pinned = ['gitlab-ci', 'circleci', 'bitbucket-pipelines'];
+    for (const ci of pinned) {
+      expect(ciText(ci, 'uv').split('\n')[0], ci).toMatch(/ghcr\.io\/astral-sh\/uv \(uv [0-9.]+, Python 3\.14: keep it in sync with \.python-version\)\.$/);
+      expect(ciText(ci, 'poetry').split('\n')[0], ci).toMatch(
+        /the official Docker image `python:3\.14-trixie` \(Python 3\.14: keep it in sync with \.python-version\) with Poetry 2\.5\.3\.$/,
+      );
+      expect(ciText(ci, 'pip').split('\n')[0], ci).toMatch(
+        /the official Docker image `python:3\.14-trixie` \(Python 3\.14: keep it in sync with \.python-version\) with pip [0-9.]+\.$/,
+      );
+    }
+    expect(ciText('azure-pipelines', 'uv').split('\n')[0]).toMatch(/ and Python 3\.14 \(\.python-version\)\.$/);
+    for (const buildtool of ['poetry', 'pip']) {
+      const azure = ciText('azure-pipelines', buildtool);
+      expect(azure.split('\n')[0], buildtool).toMatch(/ and Python 3\.14 \(keep it in sync with \.python-version\)\.$/);
+      expect(azure, buildtool).toContain('      # Python 3.14 (keep it in sync with .python-version)');
+      for (const ci of [...pinned, 'azure-pipelines', 'jenkins', 'teamcity']) {
+        expect(ciText(ci, buildtool), `${ci} ${buildtool}`).not.toMatch(/Python 3\.14 of \.python-version/);
+      }
+    }
+  });
+
+  it('QI1: the CI option texts name the chosen browsers, Chromium only as the default', () => {
+    const ci = catalog.options.filter((o) => o.step === 'ci');
+    expect(ci).toHaveLength(7);
+    for (const option of ci) {
+      expect(option.summary.en.replace(/\s+/g, ' '), option.id).toContain("the chosen browsers (Playwright's Chromium by default)");
+      expect(option.summary.uk.replace(/\s+/g, ' '), option.id).toContain('обрані браузери (типово Chromium від Playwright)');
+    }
+  });
+  it('RI8: README lists the CI files that pin the Python version', () => {
+    const readme = (buildtool: string, ci: string[], vcs: string): string => text(gen({ ...tool(buildtool), vcs: [vcs], ci }), 'README.md');
+    const sentence = (files: string): string => `\nPython 3.14 is also written in ${files}: change it there too when you change \`.python-version\`.\n`;
+    expect(readme('uv', ['github-actions'], 'github')).not.toContain('is also written in');
+    expect(readme('poetry', ['github-actions'], 'github')).not.toContain('is also written in');
+    expect(readme('uv', ['gitlab-ci'], 'gitlab')).toContain(sentence('`.gitlab-ci.yml`'));
+    expect(readme('uv', ['jenkins', 'teamcity'], 'github')).not.toContain('is also written in');
+    expect(readme('pip', ['jenkins', 'teamcity', 'circleci'], 'github')).toContain(sentence('`.circleci/config.yml`, `Jenkinsfile` and `.teamcity/settings.kts`'));
+    expect(readme('poetry', ['azure-pipelines'], 'azure-repos')).toContain(sentence('`azure-pipelines.yml`'));
+    expect(readme('poetry', ['github-actions'], 'github')).toContain('- installs Python 3.14 and Poetry 2.5.3;');
+  });
+});
+describe('requires-python of Poetry projects (plan 9b, item 16)', () => {
+  // Poetry's solver checks every Python the project allows: with ">=3.14" it rejects a package whose Requires-Python
+  // is "<4" (polyfactory, cyclonedx-python-lib of pip-audit), so a Poetry project caps it below 4.
+  for (const [buildtool, expected] of [
+    ['uv', 'requires-python = ">=3.14"\n'],
+    ['poetry', 'requires-python = ">=3.14,<4"\n'],
+    ['pip', 'requires-python = ">=3.14"\n'],
+  ] as const) {
+    it(`${buildtool}: ${expected.trim()} in the root and in every module pyproject.toml`, () => {
+      const choices: Record<string, string[]> = buildtool === 'uv' ? {} : { buildtool: [buildtool] };
+      for (const structure of ['single', 'multi'] as const) {
+        const tree = generate(resolve(catalog, { ...selection(choices), structure }), TEMPLATES, META);
+        const pyprojects = [...tree.keys()].filter((p) => p === 'pyproject.toml' || p.endsWith('/pyproject.toml'));
+        expect(pyprojects.length, structure).toBe(structure === 'multi' ? 7 : 1);
+        for (const path of pyprojects) {
+          const lines = text(tree, path).split('\n').filter((l) => l.startsWith('requires-python'));
+          expect(lines, `${structure} ${path}`).toEqual([expected.trim()]);
+        }
+      }
+    });
+  }
 });

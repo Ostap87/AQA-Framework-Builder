@@ -39,6 +39,11 @@ export interface PyTreeLine {
   prefix: string;
   en: string;
   uk: string;
+  /**
+   * The line of the e2e test module: the templates note that it has no example when the API client is not Playwright's
+   * (the example creates its user with it; TypeScript keeps the module empty the same way, QI4).
+   */
+  e2e: boolean;
 }
 
 /** What the templates know about the layout (`py.multi`, `py.packages.core`, ...). */
@@ -67,8 +72,19 @@ export interface PyLayoutFacts {
   tree: PyTreeLine[];
   /** Single-layout folders and files → where they are in this project, for README.md and TUTORIAL.md. */
   pathMap: { from: string; to: string }[];
-  /** The output paths of the example web and API tests (README.md, "Run one file") and of the example assertion tests. */
-  paths: { webTest: string; apiTest: string; assertpyTest: string; hamcrestTest: string; dirtyEqualsTest: string };
+  /**
+   * The output paths of the example web and API tests (README.md, "Run one file"): `requestsTest` is the API example
+   * when the Playwright request client (`apiTest`) is not chosen. The `*Test` assertion paths are the example
+   * assertion tests.
+   */
+  paths: {
+    webTest: string;
+    apiTest: string;
+    requestsTest: string;
+    assertpyTest: string;
+    hamcrestTest: string;
+    dirtyEqualsTest: string;
+  };
 }
 
 const textList = (items: string[]): string =>
@@ -104,6 +120,7 @@ function treeLines(modules: PyModule[]): PyTreeLine[] {
         prefix,
         en: text?.en ?? '',
         uk: text?.uk ?? '',
+        e2e: module?.kind === 'tests-e2e',
       });
       walk(folder, `${indent}${last ? '    ' : '│   '}`);
     });
@@ -158,6 +175,7 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     paths: {
       webTest: layout.place('tests/web/test_login.py'),
       apiTest: layout.place('tests/api/test_users.py'),
+      requestsTest: layout.place('tests/api/test_users_requests.py'),
       assertpyTest: layout.place('tests/test_assertpy.py'),
       hamcrestTest: layout.place('tests/test_hamcrest.py'),
       dirtyEqualsTest: layout.place('tests/test_dirty_equals.py'),
@@ -180,6 +198,8 @@ export interface PyModuleProject {
   version: string;
   /** The Python version (`3.14`). */
   python: string;
+  /** What follows `>=<python>` in `requires-python` (`,<4` with Poetry, package-manager.ts). */
+  pythonUpper: string;
 }
 
 /** The `pyproject.toml` of a module (see the module comment). */
@@ -191,7 +211,7 @@ export function modulePyproject(module: PyModule, project: PyModuleProject): str
     `name = ${tomlString(module.distribution)}`,
     `version = ${tomlString(project.version)}`,
     `description = ${tomlString(`Module ${module.name} of ${project.name}: ${text}.`)}`,
-    `requires-python = ${tomlString(`>=${project.python}`)}`,
+    `requires-python = ${tomlString(`>=${project.python}${project.pythonUpper}`)}`,
     `dependencies = ${tomlArray(module.dependencies)}`,
     '',
     '[build-system]',

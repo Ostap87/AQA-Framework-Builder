@@ -267,6 +267,14 @@ describe('browsers step (R-P37)', () => {
     );
   });
 
+  it('QI3: with one browser the README speaks of that browser in the singular', () => {
+    const one = text(gen({ browsers: ['firefox'] }), 'README.md');
+    expect(one).toContain('- **The browser of the web tests: Firefox.** Every web test runs in it:\n');
+    expect(one).not.toContain('each of them');
+    expect(text(gen({ browsers: ['chrome', 'edge'] }), 'README.md')).toContain(
+      '- **The browsers of the web tests: Chromium and Microsoft Edge.** Every web test runs in each of them:\n',
+    );
+  });
   it('PW_CHANNEL is documented and read only where a chromium entry uses it', () => {
     for (const browsers of [['edge'], ['firefox'], ['webkit'], ['edge', 'firefox']]) {
       const tree = gen({ browsers });
