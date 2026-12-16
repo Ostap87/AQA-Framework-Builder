@@ -303,12 +303,14 @@ function uv(version: string, python: string, playwright: string): PythonPackageM
 }
 
 /** The steps of GitHub Actions and Azure Pipelines that put Python of `.python-version` on the PATH. */
-const githubPython = (cache: string): string[] => [
+const githubPython = (cache: string, dependencyFiles: string[]): string[] => [
   '      - uses: actions/setup-python@v7.1.0',
   '        with:',
   '          python-version-file: .python-version',
   `          cache: ${cache}`,
-  '          cache-dependency-path: pyproject.toml',
+  ...(dependencyFiles.length === 1
+    ? [`          cache-dependency-path: ${dependencyFiles[0]}`]
+    : ['          cache-dependency-path: |', ...dependencyFiles.map((file) => `            ${file}`)]),
 ];
 const azurePython = (python: string): string[] => [
   '      - task: UsePythonVersion@0',
@@ -334,11 +336,12 @@ function poetry(version: string, python: string, playwright: string): PythonPack
     run: 'poetry run ',
     ciRun: 'poetry run ',
     agentRun: '.poetry/bin/poetry run ',
-    ciInstall: 'poetry install',
-    containerInstall: `pip install poetry==${version} && poetry install`,
-    agentInstall: `.poetry/bin/poetry env use python${python} && .poetry/bin/poetry install`,
-    installNote: 'Poetry installs from poetry.lock once it is committed (and fails when it is out of date); it resolves the versions before.',
-    installSummary: 'poetry install, from poetry.lock once it is committed',
+    // poetry sync (Poetry 2.x) removes the packages no longer in poetry.lock from a .venv the CI cache or the agent kept.
+    ciInstall: 'poetry sync',
+    containerInstall: `pip install poetry==${version} && poetry sync`,
+    agentInstall: `.poetry/bin/poetry env use python${python} && .poetry/bin/poetry sync`,
+    installNote: 'Poetry syncs .venv with poetry.lock once it is committed (and fails when it is out of date); it resolves the versions before.',
+    installSummary: 'poetry sync, from poetry.lock once it is committed',
     cachePrune: '',
     devGroupNote: '`poetry install` installs the "dev" group by default',
     toolSection: [
@@ -364,7 +367,7 @@ function poetry(version: string, python: string, playwright: string): PythonPack
         '      - name: Install Poetry',
         `        run: ${install}`,
         '',
-        ...githubPython('poetry'),
+        ...githubPython('poetry', ['pyproject.toml', 'poetry.lock']),
       ].join('\n'),
       azureSetup: [
         `      # Python ${python} of .python-version, then Poetry ${version} (pipx comes with the agent).`,
@@ -384,17 +387,19 @@ function poetry(version: string, python: string, playwright: string): PythonPack
       bitbucketCacheName: 'poetry',
       bitbucketCachePath: '~/.cache/pypoetry',
       jenkinsNote: [
-        `// The agent needs Python ${python} (python${python} on its PATH): the build installs Poetry ${version} into the workspace (the virtual`,
-        '// environment .poetry), and Poetry installs the packages into .venv.',
+        `// The agent needs Python ${python} (python${python} on its PATH, with its venv module: the python${python}-venv package on Debian`,
+        `// and Ubuntu): the build installs Poetry ${version} into the workspace (the virtual environment .poetry), and Poetry`,
+        '// installs the packages into .venv.',
       ].join('\n'),
       jenkinsSetup: `sh 'python${python} -m venv .poetry && .poetry/bin/pip install poetry==${version}'`,
       teamcityNote: [
-        `// Linux agents with Python ${python} (python${python} on the PATH): the build installs Poetry ${version} into the checkout directory`,
-        '// (the virtual environment .poetry), and Poetry installs the packages into .venv.',
+        `// Linux agents with Python ${python} (python${python} on the PATH, with its venv module: the python${python}-venv package on Debian`,
+        `// and Ubuntu): the build installs Poetry ${version} into the checkout directory (the virtual environment .poetry), and`,
+        '// Poetry installs the packages into .venv.',
       ].join('\n'),
       teamcitySetup: `python${python} -m venv .poetry && .poetry/bin/pip install poetry==${version}`,
       teamcityObject: 'Poetry',
-      depsWhere: `(Python ${python} on its PATH)`,
+      depsWhere: `(python${python} with its venv module on its PATH, see above)`,
       depsCommand: depsCommand(python, playwright),
     },
     readme: {
@@ -416,7 +421,7 @@ function poetry(version: string, python: string, playwright: string): PythonPack
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
         `- installs Python ${python} (from \`.python-version\`) and Poetry ${version};`,
-        '- runs `poetry install`, which installs from `poetry.lock` once it is committed;',
+        '- runs `poetry sync`, which installs from `poetry.lock` once it is committed and removes the packages no longer in it;',
       ].join('\n'),
     },
     tutorialEn: {
@@ -436,7 +441,7 @@ function poetry(version: string, python: string, playwright: string): PythonPack
         'Poetry reads `pyproject.toml`, creates `.venv/`, installs the packages and writes `poetry.lock`, the exact tree it',
         'installed. Commit `poetry.lock`, so every machine and the CI install the same versions.',
       ].join('\n'),
-      ciInstalls: `installs Poetry ${version} and the dependencies\n(\`poetry install\`, from \`poetry.lock\` once it is committed)`,
+      ciInstalls: `installs Poetry ${version} and the dependencies\n(\`poetry sync\`, from \`poetry.lock\` once it is committed)`,
     },
     tutorialUk: {
       about: [
@@ -456,18 +461,18 @@ function poetry(version: string, python: string, playwright: string): PythonPack
         'Poetry читає `pyproject.toml`, створює `.venv/`, установлює пакети й записує `poetry.lock` — точне дерево',
         'встановлених пакетів. Закомітьте `poetry.lock`, щоб кожна машина й CI встановлювали ті самі версії.',
       ].join('\n'),
-      ciInstalls: `встановлює Poetry ${version} і залежності\n(\`poetry install\` — з \`poetry.lock\`, щойно його закомічено)`,
+      ciInstalls: `встановлює Poetry ${version} і залежності\n(\`poetry sync\` — з \`poetry.lock\`, щойно його закомічено)`,
     },
     catalogPhrases: catalogPhrases('poetry run ', {
       en: {
         tool: `Poetry ${version} creates the virtual environment and installs the packages (poetry install)`,
-        ci: `Python of .python-version and Poetry ${version}, poetry install (from poetry.lock once it is committed)`,
+        ci: `Python of .python-version and Poetry ${version}, poetry sync (from poetry.lock once it is committed)`,
         venv:
           'Poetry, the package manager of the generated project, creates the virtual environment in .venv and installs the exact package versions from pyproject.toml; .python-version names the Python version for every machine and the CI, and Python itself is installed separately.',
       },
       uk: {
         tool: `Poetry ${version} створює віртуальне середовище й встановлює пакети (poetry install)`,
-        ci: `Python з .python-version і Poetry ${version}, poetry install (з poetry.lock, щойно його закомічено)`,
+        ci: `Python з .python-version і Poetry ${version}, poetry sync (з poetry.lock, щойно його закомічено)`,
         venv:
           'Poetry, менеджер пакетів згенерованого проєкту, створює віртуальне середовище в .venv і встановлює точні версії пакетів із pyproject.toml; .python-version вказує версію Python для кожної машини та CI, а сам Python установлюють окремо.',
       },
@@ -521,7 +526,7 @@ function pip(version: string, python: string, playwright: string): PythonPackage
       image: officialImage(python),
       imageText: `the official Python image python (Python ${python} of .python-version) with pip ${version}`,
       executor: 'python',
-      githubSetup: [`      # Python ${python} of .python-version; pip's download cache is kept between runs.`, ...githubPython('pip')].join('\n'),
+      githubSetup: [`      # Python ${python} of .python-version; pip's download cache is kept between runs.`, ...githubPython('pip', ['pyproject.toml'])].join('\n'),
       azureSetup: [`      # Python ${python} of .python-version.`, ...azurePython(python)].join('\n'),
       gitlabVariables: [
         '  # pip keeps its download cache in the project directory, so GitLab can cache it.',
@@ -533,17 +538,19 @@ function pip(version: string, python: string, playwright: string): PythonPackage
       bitbucketCacheName: 'pip-packages',
       bitbucketCachePath: '~/.cache/pip',
       jenkinsNote: [
-        `// The agent needs Python ${python} (python${python} on its PATH): the build creates the virtual environment .venv with pip`,
-        `// ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+        `// The agent needs Python ${python} (python${python} on its PATH, with its venv module: the python${python}-venv package on Debian`,
+        `// and Ubuntu): the build creates the virtual environment .venv with pip ${version}, which installs the exact versions of`,
+        '// pyproject.toml (pip writes no lockfile).',
       ].join('\n'),
       jenkinsSetup: '',
       teamcityNote: [
-        `// Linux agents with Python ${python} (python${python} on the PATH): the build creates the virtual environment .venv with pip`,
-        `// ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
+        `// Linux agents with Python ${python} (python${python} on the PATH, with its venv module: the python${python}-venv package on Debian`,
+        `// and Ubuntu): the build creates the virtual environment .venv with pip ${version}, which installs the exact versions of`,
+        '// pyproject.toml (pip writes no lockfile).',
       ].join('\n'),
       teamcitySetup: '',
       teamcityObject: 'Pip',
-      depsWhere: `(Python ${python} on its PATH)`,
+      depsWhere: `(python${python} with its venv module on its PATH, see above)`,
       depsCommand: depsCommand(python, playwright),
     },
     readme: {

@@ -81,6 +81,7 @@ describe('Python package manager (plan 9b, Task E)', () => {
     for (const path of ['README.md', 'TUTORIAL.md']) {
       const doc = ownText(tree, path);
       expect(doc, path).toContain('poetry install');
+      expect(doc, path).toContain('poetry sync');
       expect(doc, path).toContain('poetry run pytest -m smoke');
       expect(doc, path).toContain('pipx install poetry==2.5.3');
       expect(doc, path).not.toMatch(UV_COMMAND);
@@ -129,8 +130,16 @@ describe('Python package manager (plan 9b, Task E)', () => {
         if (yaml) expect(() => parse(content), `${ci} ${name}`).not.toThrow();
       }
       expect(poetry).toContain('poetry==2.5.3');
-      expect(poetry).toContain('poetry install');
+      // RE1: CI syncs .venv with poetry.lock (Poetry 2.x), so packages removed from it leave a cached or kept .venv too.
+      expect(poetry).toContain('poetry sync');
+      expect(poetry).not.toContain('poetry install');
       expect(poetry).toMatch(/poetry run pytest -m smoke/);
+      // RE2: the agents run python3.14 -m venv, which Debian and Ubuntu ship in python3.14-venv.
+      if (ci === 'jenkins' || ci === 'teamcity') {
+        for (const content of [poetry, pip]) expect(content, ci).toContain('python3.14-venv');
+        const uv = text(gen({ vcs: [vcs], ci: [ci], ...FULL }), file);
+        expect(uv, ci).not.toContain('-venv');
+      }
       expect(pip).toContain('-m venv .venv');
       expect(pip).toContain('pip install pip==26.3.1');
       expect(pip).toContain('pip install --group dev');
@@ -156,7 +165,8 @@ describe('Python package manager (plan 9b, Task E)', () => {
     const poetry = steps('poetry');
     const setup = poetry.findIndex((s) => s.uses === 'actions/setup-python@v7.1.0');
     expect(poetry.findIndex((s) => s.run === 'pipx install poetry==2.5.3')).toBeLessThan(setup);
-    expect(poetry[setup]!.with).toEqual({ 'python-version-file': '.python-version', cache: 'poetry', 'cache-dependency-path': 'pyproject.toml' });
+    expect(poetry[setup]!.with).toEqual({ 'python-version-file': '.python-version', cache: 'poetry', 'cache-dependency-path': 'pyproject.toml\npoetry.lock\n' });
+    expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7.1.0')!.with['cache-dependency-path']).toBe('pyproject.toml');
     expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7.1.0')!.with.cache).toBe('pip');
   });
 
