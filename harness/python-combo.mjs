@@ -2,8 +2,11 @@
 // (`runPythonCombo`) and tested in packages/cli/test/python-combo.test.ts. No file system, no processes.
 import { join, resolve } from 'node:path';
 
-/** `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos). */
-export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+/**
+ * `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos), and
+ * `docker` (plan 9b, R-P119): the project has tests tagged docker, out of the default run.
+ */
+export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
@@ -18,10 +21,96 @@ export function pythonExpectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
-    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  for (const key of ['fullRunExceedsSmoke', 'docker']) {
+    if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
+}
+
+/**
+ * The tags of the tagged runs (plan 9b, R-P119) in a generated pyproject.toml (`text`): the marker expression after
+ * `"-m",` in addopts, `not docker` or `not (docker or perf)`; empty without one.
+ */
+export function pythonTaggedRunsOf(text) {
+  const filter = /^\s*"-m",\s*\n\s*"not \(?([^"()]*)\)?",\s*$/m.exec(String(text));
+  return filter ? filter[1].split(' or ').map((tag) => tag.trim()).filter(Boolean) : [];
+}
+
+/** Why `expect.docker` does not match the `tags` of the project, or undefined: it must be set exactly when docker is one. */
+export function pythonDockerProblem(expect, tags) {
+  const tagged = tags.includes('docker');
+  if (Boolean(expect?.docker) === tagged) return undefined;
+  return tagged
+    ? 'pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true'
+    : '"expect.docker" is set, but pyproject.toml has no docker tag';
+}
+
+/**
+ * The pytest arguments that select the tests of `tags`; in one process (`-n 0`) when the project's addopts start
+ * pytest-xdist workers (`text`: its pyproject.toml), as the README tells for a tagged run.
+ */
+export function pythonTaggedRunArgs(tags, text) {
+  return ['-m', tags.join(' or '), ...(/^\s*"--numprocesses=/m.test(String(text)) ? ['-n', '0'] : [])];
+}
+
+/** The node ids `pytest --collect-only -q` prints, one per line (the summary and blank lines are not ids). */
+export function collectedNodeIds(stdout) {
+  return String(stdout)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.includes('::') && !/\s/.test(line.split('[')[0]));
+}
+
+/**
+ * The `classname` and `name` pytest's JUnit report gives the test of `nodeId` (`mangle_test_address` of
+ * _pytest/junitxml.py): the path with `/` → `.` and without `.py`, the classes, then the name with its parameters.
+ */
+export function junitCaseOfNodeId(nodeId) {
+  const open = nodeId.indexOf('[');
+  const path = open < 0 ? nodeId : nodeId.slice(0, open);
+  const params = open < 0 ? '' : nodeId.slice(open);
+  const names = path.split('::');
+  names[0] = names[0].replace(/\//g, '.').replace(/\.py$/, '');
+  names[names.length - 1] += params;
+  return { classname: names.slice(0, -1).join('.'), name: names[names.length - 1] };
+}
+
+const XML_ENTITIES = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' };
+const unescapeXml = (value) =>
+  value.replace(/&(quot|apos|lt|gt|amp|#x[0-9a-fA-F]+|#\d+);/g, (_, entity) =>
+    entity.startsWith('#x') ? String.fromCodePoint(parseInt(entity.slice(2), 16))
+      : entity.startsWith('#') ? String.fromCodePoint(Number(entity.slice(1)))
+        : XML_ENTITIES[entity]);
+
+/** The `classname` and `name` of every `<testcase>` of a JUnit XML report (comments and CDATA ignored). */
+export function junitTestCases(xml) {
+  const text = String(xml).replace(/<!--[\s\S]*?-->/g, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  const cases = [];
+  for (const [, closing, name, attributes] of text.matchAll(XML_TAG)) {
+    if (closing || name !== 'testcase') continue;
+    const attribute = (key) => {
+      const value = new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attributes);
+      return value ? unescapeXml(value[1] ?? value[2]) : '';
+    };
+    cases.push({ classname: attribute('classname'), name: attribute('name') });
+  }
+  return cases;
+}
+
+/**
+ * Why the `run` (smoke, full) is wrong to have reported tagged tests, or undefined (RI-9d-5): `nodeIds` are the tagged
+ * tests (`pytest --co -q -m <tags>`), `xml` the run's JUnit report. A reported test ran or was skipped, so the default
+ * filter (or `-m smoke` on a test also marked smoke) let it in.
+ */
+export function taggedLeakProblem(nodeIds, xml, run) {
+  const reported = new Set(junitTestCases(xml).map(({ classname, name }) => `${classname}\u0000${name}`));
+  const leaked = nodeIds.filter((id) => {
+    const { classname, name } = junitCaseOfNodeId(id);
+    return reported.has(`${classname}\u0000${name}`);
+  });
+  if (leaked.length === 0) return undefined;
+  const shown = leaked.slice(0, 5).join(', ') + (leaked.length > 5 ? `, ... (${leaked.length - 5} more)` : '');
+  return `the ${run} run ran ${leaked.length} tagged test${leaked.length === 1 ? '' : 's'}, which only its -m run may run: ${shown}`;
 }
 
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */

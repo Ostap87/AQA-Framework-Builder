@@ -131,9 +131,13 @@
 //   folder (installed in place, editable), not from a copy in .venv.
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
-//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project
-//   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Python combos are
-//   not written to timings.json.
+//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke, docker; `smokeTestsMax: 0` allows a project
+//   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Tagged runs (plan
+//   9b, R-P119): the tags of the addopts filter `-m "not (...)"` are collected (`pytest --co -q -m <tags>`, at least one
+//   test with examples), and none of those tests may be in the JUnit report of the smoke or the full run. `docker` must
+//   be set exactly when docker is one of the tags; with HARNESS_DOCKER=1 a third run `pytest -m docker` (`-n 0` with
+//   pytest-xdist) must then execute at least one test (none without examples). Python combos are not written to
+//   timings.json.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -147,8 +151,9 @@ import {
   nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import {
-  catalogPackageManager, catalogUvVersion, junitCounts, junitExecutedTests, packageManagerEnvironment,
-  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonExpectProblems,
+  catalogPackageManager, catalogUvVersion, collectedNodeIds, junitCounts, junitExecutedTests, packageManagerEnvironment,
+  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonDockerProblem,
+  pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedLeakProblem,
   modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
@@ -1026,6 +1031,10 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
     return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `exit code ${outcome.code} (${run})`);
   };
 
+  const pyproject = readFileSync(join(projectDir, 'pyproject.toml'), 'utf8');
+  const tags = pythonTaggedRunsOf(pyproject);
+  const dockerProblem = pythonDockerProblem(expect, tags);
+  if (dockerProblem) return fail(dockerProblem);
   const counts = [`Python ${needed}`, uvSetup.version];
   for (const install of pythonInstallCommands(pm.tool, tools)) {
     const failed = await exec(install, install.run);
@@ -1111,6 +1120,37 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (reportOutputs.length > 0) counts.push(`reports: ${reportOutputs.map((o) => o.path).join(', ')}`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
+  const examples = selection.project?.includeExamples !== false;
+  if (tags.length > 0) {
+    // RI-9d-5: no tagged test may run (or skip) in the smoke and full runs; their node ids map to JUnit test cases.
+    const collect = pythonModuleCommand(pm.tool, tools, 'pytest', ['--collect-only', '-q', ...pythonTaggedRunArgs(tags, pyproject)]);
+    const shown = spawnSync(collect.command, collect.args, { cwd: projectDir, env, encoding: 'utf8' });
+    appendLog(logPath, `> ${collect.command} ${collect.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
+    // Exit status 5: no test collected (a project without examples).
+    if (shown.error || (shown.status !== 0 && shown.status !== 5)) {
+      return fail(`collecting the tagged tests failed (${shown.error?.message ?? `exit code ${shown.status}`})`);
+    }
+    const tagged = collectedNodeIds(shown.stdout);
+    if (examples && tagged.length === 0) return fail(`no test is marked ${tags.join(' or ')}, though pyproject.toml leaves those tags out`);
+    for (const run of ['smoke', 'full']) {
+      const problem = taggedLeakProblem(tagged, readFileSync(join(OUT_DIR, `${name}.${run}.xml`), 'utf8'), run);
+      if (problem) return fail(problem);
+    }
+    counts.push(`tagged (${tags.join(', ')}): ${tagged.length} tests, none in smoke/full`);
+  }
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      // The command line's -m wins over the project's addopts filter.
+      const docker = await countedRun(pythonTaggedRunArgs(['docker'], pyproject), 'docker');
+      if (docker.failed) return docker.failed;
+      counts.push(`docker: ${docker.executed} tests`);
+      if (examples && docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      if (!examples && docker.executed > 0) return fail(`the docker run of a project without examples ran ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
+  }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }
 

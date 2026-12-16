@@ -2,6 +2,20 @@
 export const PYTHON_EXPECT_KEYS: string[];
 /** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
 export function pythonExpectProblems(expect: unknown): string[];
+/** The tags of the tagged runs in a generated pyproject.toml: its addopts `-m "not ..."` filter (plan 9b, R-P119). */
+export function pythonTaggedRunsOf(text: string): string[];
+/** Why `expect.docker` does not match the tags of the project (set exactly when docker is one), or undefined. */
+export function pythonDockerProblem(expect: { docker?: unknown } | undefined, tags: string[]): string | undefined;
+/** pytest arguments selecting the tests of `tags`, with `-n 0` when the pyproject.toml (`text`) starts xdist workers. */
+export function pythonTaggedRunArgs(tags: string[], text: string): string[];
+/** The node ids printed by `pytest --collect-only -q`. */
+export function collectedNodeIds(stdout: string): string[];
+/** The JUnit `classname` / `name` pytest writes for a node id. */
+export function junitCaseOfNodeId(nodeId: string): { classname: string; name: string };
+/** The `classname` / `name` of every `<testcase>` of a JUnit XML report. */
+export function junitTestCases(xml: string): { classname: string; name: string }[];
+/** Why a run's JUnit report holds tagged tests (`nodeIds`) it must leave out, or undefined (RI-9d-5). */
+export function taggedLeakProblem(nodeIds: string[], xml: string, run: string): string | undefined;
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
 export function pythonVersionOf(buildOption: string | undefined): string | undefined;
 /** The tests/failures/errors/skipped attributes summed over the top-level suites of a JUnit XML report; throws on a malformed one. */

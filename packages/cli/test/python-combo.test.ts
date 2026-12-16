@@ -6,14 +6,18 @@ import {
   UV_SYNC_VARS,
   catalogPackageManager,
   catalogUvVersion,
+  collectedNodeIds,
+  junitCaseOfNodeId,
   junitCounts,
   junitExecutedTests,
+  junitTestCases,
   packageManagerEnvironment,
   packageManagerVersionCommand,
   packageManagerVersionProblem,
   pipEditablesOf,
   pyprojectPackageManagerProblem,
   pythonCheckCommands,
+  pythonDockerProblem,
   pythonExpectProblems,
   pythonInstallCommands,
   pythonModuleCommand,
@@ -21,9 +25,12 @@ import {
   pythonPackagesProbe,
   modulesInPlaceProblem,
   pythonReportOutputs,
+  pythonTaggedRunArgs,
+  pythonTaggedRunsOf,
   pythonVenvProbe,
   pythonVersionOf,
   reportOutputProblem,
+  taggedLeakProblem,
   uvEnvironment,
   uvExecutable,
   uvRunModule,
@@ -94,8 +101,9 @@ describe('harness/python-combo.mjs', () => {
     expect(() => junitCounts('')).toThrow(/testsuite/);
   });
 
-  it('accepts the expect keys of a TypeScript combo except docker', () => {
-    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke']);
+  it('accepts the expect keys of a TypeScript combo, docker included', () => {
+    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker']);
+    expect(pythonExpectProblems({ fullRunExceedsSmoke: false, docker: true })).toEqual([]);
     expect(pythonExpectProblems(undefined)).toEqual([]);
     expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true })).toEqual([]);
     expect(pythonExpectProblems({ smokeTestsMax: 0, fullTestsMax: 0 })).toEqual([]);
@@ -104,15 +112,83 @@ describe('harness/python-combo.mjs', () => {
   it('rejects unknown keys, bad counts and bad flags in expect', () => {
     expect(pythonExpectProblems([])).toEqual(['"expect" must be an object']);
     expect(pythonExpectProblems(null)).toEqual(['"expect" must be an object']);
-    expect(pythonExpectProblems({ docker: true, verify: true })).toEqual([
-      '"expect" key "docker" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
-      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
+    expect(pythonExpectProblems({ verify: true })).toEqual([
+      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
     ]);
-    expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes' })).toEqual([
+    expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toEqual([
       '"expect.smokeTestsMin" must be a non-negative integer',
       '"expect.fullTestsMax" must be a non-negative integer',
       '"expect.fullRunExceedsSmoke" must be true or false',
+      '"expect.docker" must be true or false',
     ]);
+  });
+
+  describe('tagged runs (plan 9b, R-P119)', () => {
+    const PYPROJECT = [
+      'markers = [',
+      '    "smoke: fast, essential checks (uv run pytest -m smoke)",',
+      '    "docker: left out of the default run (uv run pytest -m docker)",',
+      '    "perf: left out of the default run (uv run pytest -m perf)",',
+      ']',
+      'addopts = [',
+      '    "--strict-markers",',
+      '    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m docker`).',
+      '    "-m",',
+      '    "not (docker or perf)",',
+      '    "--numprocesses=auto",',
+      ']',
+    ].join('\n');
+    const SINGLE = 'addopts = [\n    "--strict-markers",\n    "-m",\n    "not docker",\n]\n';
+
+    it('reads the tags the default run leaves out from the addopts filter', () => {
+      expect(pythonTaggedRunsOf(PYPROJECT)).toEqual(['docker', 'perf']);
+      expect(pythonTaggedRunsOf(SINGLE)).toEqual(['docker']);
+      expect(pythonTaggedRunsOf('addopts = [\n    "--strict-markers",\n]\n')).toEqual([]);
+    });
+
+    it('expect.docker is set exactly when docker is a tag', () => {
+      expect(pythonDockerProblem({ docker: true }, ['docker', 'perf'])).toBeUndefined();
+      expect(pythonDockerProblem(undefined, ['perf'])).toBeUndefined();
+      expect(pythonDockerProblem({ docker: false }, [])).toBeUndefined();
+      expect(pythonDockerProblem({}, ['docker'])).toBe('pyproject.toml leaves the docker tests out of the default run: set "expect.docker": true');
+      expect(pythonDockerProblem({ docker: true }, ['perf'])).toBe('"expect.docker" is set, but pyproject.toml has no docker tag');
+    });
+
+    it('selects the tagged tests in one process when pytest-xdist is configured', () => {
+      expect(pythonTaggedRunArgs(['docker', 'perf'], PYPROJECT)).toEqual(['-m', 'docker or perf', '-n', '0']);
+      expect(pythonTaggedRunArgs(['docker'], SINGLE)).toEqual(['-m', 'docker']);
+    });
+
+    it('reads the node ids of `pytest --co -q`, without the summary', () => {
+      const out = 'tests/db/test_sql.py::test_insert\ntests/db/test_sql.py::TestRows::test_read[sqlite-1]\n\n2/9 tests collected (7 deselected) in 0.31s\n';
+      expect(collectedNodeIds(out)).toEqual(['tests/db/test_sql.py::test_insert', 'tests/db/test_sql.py::TestRows::test_read[sqlite-1]']);
+      expect(collectedNodeIds('no tests collected (9 deselected) in 0.2s\n')).toEqual([]);
+    });
+
+    it('maps a node id to the classname and name pytest writes into the JUnit report', () => {
+      expect(junitCaseOfNodeId('tests/db/test_sql.py::test_insert')).toEqual({ classname: 'tests.db.test_sql', name: 'test_insert' });
+      expect(junitCaseOfNodeId('framework/m/tests/test_a.py::TestRows::test_read[a::b/c]')).toEqual({
+        classname: 'framework.m.tests.test_a.TestRows',
+        name: 'test_read[a::b/c]',
+      });
+    });
+
+    it('reads the test cases of a JUnit report, attributes unescaped', () => {
+      const xml = '<testsuites><testsuite tests="2"><testcase classname="t.test_a" name="test_x[&quot;a&quot; &amp; b]"/>' +
+        "<testcase name='test_y' classname='t.test_a'><skipped/></testcase></testsuite></testsuites>";
+      expect(junitTestCases(xml)).toEqual([
+        { classname: 't.test_a', name: 'test_x["a" & b]' },
+        { classname: 't.test_a', name: 'test_y' },
+      ]);
+    });
+
+    it('reports tagged tests that a run executed or skipped, which the default filter must leave out', () => {
+      const ids = ['tests/test_a.py::test_two', 'tests/test_b.py::test_docker'];
+      const xml = PYTEST_JUNIT.replace(/classname="test_a"/g, 'classname="tests.test_a"');
+      expect(taggedLeakProblem(ids, xml, 'smoke')).toBe('the smoke run ran 1 tagged test, which only its -m run may run: tests/test_a.py::test_two');
+      expect(taggedLeakProblem(['tests/test_b.py::test_docker'], xml, 'full')).toBeUndefined();
+      expect(taggedLeakProblem([], xml, 'full')).toBeUndefined();
+    });
   });
 
   it('reads the Python version of a build option', () => {
