@@ -101,6 +101,9 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 {{py.pm.readme.installRow}}
 | `{{py.pm.run}}pytest` | runs every test |
 | `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
+{{#if has.testcontainers}}
+| `{{py.pm.run}}pytest -m docker` | runs the tests marked `@pytest.mark.docker` (a throwaway database in a Docker container); the other commands leave them out |
+{{/if}}
 {{#if has.ruff}}
 | `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
 | `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
@@ -265,6 +268,10 @@ The code in `src/` is not installed as a package: pytest imports it through `pyt
 Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
 and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
 those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+{{#if has.db}}
+
+Put the database code in `src/{{py.package}}/db`{{#if project.includeExamples}} and its tests in `tests/db`{{/if}} (see Database below).
+{{/if}}
 {{/if}}
 
 ## Environments and configuration
@@ -355,6 +362,65 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
   shows it for failed tests) and to `test-results/logs/<process id>.log`; every line of a test carries its id.
   `LOG_LEVEL` sets the level (default `INFO`).
+{{/if}}
+
+{{/if}}
+{{#if has.db}}
+## Database
+
+The connections come from `settings`: {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}`DB_URL` (the SQL database{{#if has.sqlite}}; `sqlite::memory:` by default{{/if}}){{#if (or has.mongodb has.redis)}}, {{/if}}{{/if}}{{#if has.mongodb}}`MONGODB_URI` (default `mongodb://localhost:27017/tests`){{#if has.redis}}, {{/if}}{{/if}}{{#if has.redis}}`REDIS_URL` (default `redis://localhost:6379`){{/if}}.
+`.env.example` shows the URL of each selected database; messages mask the password of a URL.
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
+- **SQL** (`src/{{py.package}}/db/database.py`): `open_database(settings.db_url)` opens a connection whose driver the URL
+  scheme selects ({{#if has.postgresql}}`postgresql://` psycopg, {{/if}}{{#if has.mysql}}`mysql://` PyMySQL, {{/if}}{{#if has.mariadb}}`mariadb://` PyMySQL, {{/if}}{{#if has.mssql}}`mssql://` pymssql, {{/if}}{{#if has.oracle}}`oracle://` python-oracledb in Thin mode, {{/if}}{{#if has.sqlite}}`sqlite:` the
+  built-in `sqlite3`, {{/if}}one file each in `src/{{py.package}}/db/`), in autocommit mode; a URL of another scheme raises
+  ValueError. Write statements with `sql()` (`sql.py`): `sql("SELECT * FROM users WHERE id = ?", 7)` turns every `?`
+  into a bind parameter of the driver, never text in the SQL, so a `?` the SQL needs as text goes in a value.
+  `query(statement)` returns the rows as dicts and `close()` ends the connection.{{#if project.includeExamples}} Example: `users.py`
+  ({{#if has.alembic}}insert, find; the table comes from the migrations{{else}}create the table, insert, find{{/if}}) and the tests in `tests/db/`{{#if (or has.testcontainers has.sqlite)}};
+  `users_contract.py` runs the same checks on every database of the `sql_target` fixture (`conftest.py`){{#if has.sqlite}}: SQLite in
+  a file of pytest's temporary folder{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}{{#if has.sqlite}},{{else}}:{{/if}} the server databases in containers with
+  `{{py.pm.run}}pytest -m docker`{{/if}}{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if (or has.sqlalchemy has.sqlmodel)}}
+- **SQLAlchemy** (`src/{{py.package}}/db/engine.py`): `open_engine(settings.db_url)` returns an engine; `sqlalchemy_url`
+  turns the URL into SQLAlchemy's form with the same driver (`postgresql+psycopg://` and so on).{{#if project.includeExamples}}{{#if has.sqlalchemy}}
+  `sqlalchemy_users.py` maps the users table on a typed model (`Mapped[...]`){{#if (or has.testcontainers has.sqlite)}}; `tests/db/test_users_sqlalchemy.py` runs the users
+  checks on it{{/if}}.{{/if}}{{#if has.sqlmodel}} `sqlmodel_users.py` maps it on a SQLModel class (SQLModel is a 0.0.x release, pinned){{#if (or has.testcontainers has.sqlite)}};
+  `tests/db/test_users_sqlmodel.py` runs the users checks on it{{/if}}.{{/if}}{{/if}}
+{{/if}}
+{{#if has.peewee}}
+- **peewee** (`src/{{py.package}}/db/peewee_database.py`): `open_peewee(settings.db_url)` returns a peewee database
+  (PostgreSQL, MySQL, MariaDB or SQLite; peewee has no SQL Server or Oracle backend).{{#if project.includeExamples}} `peewee_users.py` maps the
+  users table on a peewee model{{#if (or has.testcontainers has.sqlite)}}; `tests/db/test_users_peewee.py` runs the users checks on it{{#if (or has.mssql has.oracle)}} and skips SQL Server and Oracle{{/if}}{{/if}}.{{/if}}
+{{/if}}
+{{#if has.alembic}}
+- **Alembic** (`src/{{py.package}}/db/migrate.py`): `migrate(settings.db_url)` applies the revisions of
+  `src/{{py.package}}/db/migrations/versions/` that are not applied yet and `migrate_down(settings.db_url)` undoes them;
+  `alembic_version` keeps the applied revision. There is no `alembic.ini`: `migrate.py` configures Alembic in code and
+  `migrations/env.py` takes its connection. A new revision is a file like `v0001_create_users.py` with the next
+  `down_revision`.{{#if project.includeExamples}} `tests/db/test_migrations.py` upgrades and downgrades a SQLite file with no server.{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+- **MongoDB** (`src/{{py.package}}/db/mongodb.py`): `open_mongo(settings.mongodb_uri)` returns a PyMongo client
+  (`client.get_default_database()` is the database of the URI); `to_document` and `from_document` map the tests' `id` to
+  MongoDB's `_id` and back.{{#if project.includeExamples}} Example: `tests/db/test_mongodb.py`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique
+  index, a find, a rejected duplicate) in the docker tests{{/if}}.{{/if}}
+{{/if}}
+{{#if has.redis}}
+- **Redis** (`src/{{py.package}}/db/key_value_store.py`): `open_redis(settings.redis_url)` returns a `KeyValueStore` with
+  JSON values and an optional time to live (`set`, `get`, `ttl`, `delete`, `close`); tests use the store, so the client
+  can change in one file.{{#if project.includeExamples}} Example: `tests/db/test_key_value_store.py`: the encoding in smoke{{#if has.testcontainers}}, and `redis:7-alpine` in a
+  container in the docker tests{{/if}}.{{/if}}
+{{/if}}
+{{#if has.testcontainers}}
+- **Testcontainers** (`src/{{py.package}}/db/containers.py`): each function starts a throwaway container of its database,
+  yields its URL and removes the container when its `with` block ends. The tests that need one are marked
+  `@pytest.mark.docker`: `{{py.pm.run}}pytest -m docker` runs them, the other commands leave them out (`-m "not docker"` in
+  `pyproject.toml`), and without Docker they skip themselves. pytest finishes the tests of one database before it starts
+  the next container, so one runs at a time. The first run pulls the images{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle about
+  1 GB each){{/if}}.{{#if has.pytestXdist}} Run them with `-n 0`: every pytest-xdist worker would start its own containers.{{/if}}
 {{/if}}
 
 {{/if}}
