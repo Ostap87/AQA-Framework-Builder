@@ -1,0 +1,54 @@
+{{#if project.includeExamples}}
+"""The GraphQL server of the example tests: graphql-core runs the queries against the real schema of users.graphql."""
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+from graphql import GraphQLResolveInfo, build_schema, graphql_sync
+
+from {{py.packages.protocols}}.protocols.http_stub import StubRequest, StubResponse, running_http_stub
+
+USERS: list[dict[str, Any]] = [
+    {"id": "1", "username": "demo-user", "email": "demo-user@example.com", "active": True},
+    {"id": "2", "username": "inactive-user", "email": "inactive-user@example.com", "active": False},
+]
+
+_SCHEMA = build_schema((Path(__file__).parent / "users.graphql").read_text(encoding="utf-8"))
+
+
+class _Query:
+    """The resolvers of the Query fields (graphql-core "root value" style, no extra server library)."""
+
+    def user(self, info: GraphQLResolveInfo[Any], id: str) -> dict[str, Any] | None:
+        return next((user for user in USERS if user["id"] == id), None)
+
+    def users(self, info: GraphQLResolveInfo[Any], active: bool | None = None) -> list[dict[str, Any]]:
+        return [user for user in USERS if active is None or user["active"] == active]
+
+
+def _handle(request: StubRequest) -> StubResponse:
+    if request.method != "POST" or request.path != "/graphql":
+        return StubResponse(404, json.dumps({"errors": [{"message": "Not found"}]}).encode())
+    body = json.loads(request.body)
+    result = graphql_sync(
+        _SCHEMA,
+        body["query"],
+        root_value=_Query(),
+        variable_values=body.get("variables"),
+        operation_name=body.get("operationName"),
+    )
+    return StubResponse(200, json.dumps(result.formatted).encode())
+
+
+@contextmanager
+def running_graphql_stub() -> Iterator[str]:
+    """Serves the GraphQL stub on a free port of 127.0.0.1 and yields its endpoint URL (`.../graphql`).
+
+    An unknown field or a wrong variable type is a real GraphQL validation error of the schema.
+    """
+    with running_http_stub(_handle) as url:
+        yield f"{url}/graphql"
+{{/if}}

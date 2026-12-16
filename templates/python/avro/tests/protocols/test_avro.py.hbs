@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+"""Avro payloads with fastavro: the schema is the .avsc file, read at run time."""
+
+from typing import Any
+
+import pytest
+
+from {{py.packages.protocols}}.protocols.avro.avro_codec import avro_errors, decode_avro, encode_avro, load_avro_schema
+
+USER_EVENT = load_avro_schema("user-event.avsc")
+
+
+@pytest.mark.smoke
+def test_a_record_survives_an_encode_decode_round_trip() -> None:
+    event: dict[str, Any] = {"userId": "user-1", "kind": "CREATED", "timestampMs": 1_767_225_600_000, "email": None}
+
+    data = encode_avro(USER_EVENT, event)
+
+    assert avro_errors(USER_EVENT, event) == []
+    assert decode_avro(USER_EVENT, data) == event
+
+
+def test_validation_reports_the_invalid_field() -> None:
+    event: dict[str, Any] = {"userId": "user-1", "kind": "CREATED", "timestampMs": 1_767_225_600_000, "email": None}
+
+    assert avro_errors(USER_EVENT, {**event, "kind": "UPDATED"}) == [
+        "com.example.events.UserEvent.kind: 'UPDATED' is not "
+        '{"type": "enum", "name": "com.example.events.Kind", "symbols": ["CREATED", "DELETED"]}'
+    ]
+    assert avro_errors(USER_EVENT, {**event, "timestampMs": "1"}) == [
+        "com.example.events.UserEvent.timestampMs: '1' is not \"long\""
+    ]
+
+
+def test_a_record_without_a_required_field_does_not_encode() -> None:
+    with pytest.raises(ValueError, match="no value and no default for kind"):
+        encode_avro(USER_EVENT, {"userId": "user-1"})
+{{/if}}

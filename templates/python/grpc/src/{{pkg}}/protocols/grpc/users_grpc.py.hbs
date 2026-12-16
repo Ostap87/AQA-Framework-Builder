@@ -1,0 +1,46 @@
+"""The users.v1.UserService client of users.proto."""
+
+from types import TracebackType
+from typing import Self, TypedDict, cast
+
+from {{py.packages.protocols}}.protocols.grpc.grpc_client import insecure_channel, load_proto, message_to_dict
+
+USERS_PROTOS, USERS_SERVICES = load_proto("{{py.packages.protocols}}/protocols/grpc/users.proto")
+
+
+class User(TypedDict):
+    """users.v1.User as message_to_dict returns it, written by hand."""
+
+    id: int
+    username: str
+    email: str
+    active: bool
+    roles: list[str]
+
+
+class UserServiceClient:
+    """A client of users.v1.UserService at `address` (host:port), without TLS; use it in a `with` block.
+
+    A failed call raises grpc.RpcError, which is also a grpc.Call: its `code()` is a grpc.StatusCode (e.g.
+    NOT_FOUND). A call fails with DEADLINE_EXCEEDED after `timeout` seconds.
+    """
+
+    def __init__(self, address: str, timeout: float = 10.0) -> None:
+        self._channel = insecure_channel(address)
+        self._stub = USERS_SERVICES.UserServiceStub(self._channel)
+        self.timeout = timeout
+
+    def get_user(self, user_id: int) -> User:
+        response = self._stub.GetUser(USERS_PROTOS.GetUserRequest(id=user_id), timeout=self.timeout)
+        return cast(User, message_to_dict(response))
+
+    def close(self) -> None:
+        self._channel.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        self.close()

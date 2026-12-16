@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+"""gRPC with grpcio and users.proto compiled at run time, against a server in the test process (users_grpc_stub.py)."""
+
+from collections.abc import Iterator
+
+import grpc
+import pytest
+
+from {{py.packages.protocols}}.protocols.grpc.users_grpc import UserServiceClient
+from {{py.packages.protocols}}.protocols.grpc.users_grpc_stub import running_users_grpc_stub
+
+
+@pytest.fixture(scope="module")
+def client() -> Iterator[UserServiceClient]:
+    with running_users_grpc_stub() as address, UserServiceClient(address) as client:
+        yield client
+
+
+@pytest.mark.smoke
+def test_get_user_returns_the_user(client: UserServiceClient) -> None:
+    assert client.get_user(1) == {
+        "id": 1,
+        "username": "demo-user",
+        "email": "demo-user@example.com",
+        "active": True,
+        "roles": ["admin", "tester"],
+    }
+
+
+def test_get_user_of_an_unknown_id_fails_with_not_found(client: UserServiceClient) -> None:
+    with pytest.raises(grpc.RpcError) as failed:
+        client.get_user(99)
+
+    error = failed.value
+    assert isinstance(error, grpc.Call)
+    assert error.code() == grpc.StatusCode.NOT_FOUND
+    assert error.details() == "user 99 not found"
+{{/if}}

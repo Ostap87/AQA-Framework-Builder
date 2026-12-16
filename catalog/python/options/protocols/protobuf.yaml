@@ -1,0 +1,65 @@
+id: protobuf
+step: protocols
+group: formats
+name: Protobuf payloads (protobuf)
+summary:
+  en: >-
+    protobuf 7.37 for Protocol Buffers payloads, with grpcio-tools compiling the .proto files at run time (no code
+    generation step): a codec that encodes plain dicts and decodes bytes to plain dicts, a sample message events.proto,
+    and example tests of a round trip, a field of the wrong type and bytes that are not the message.
+  uk: >-
+    protobuf 7.37 для payload-ів Protocol Buffers, а grpcio-tools компілює .proto-файли під час виконання (без кроку
+    генерування коду): кодек, що кодує звичайні словники й декодує байти у звичайні словники, зразок повідомлення
+    events.proto та приклади тестів кругового перетворення, поля хибного типу й байтів, що не є повідомленням.
+details:
+  en: >-
+    Why chosen: protobuf is the Protocol Buffers runtime of Google for Python; with the JSON mapping of protobuf
+    (ParseDict, MessageToDict) a test writes and compares plain dicts, enums by name and 64-bit integers as strings,
+    and a field of the wrong type is a ParseError. grpcio-tools brings the protobuf compiler, so a changed .proto
+    needs no regeneration; it installs grpcio too. types-protobuf types protobuf for mypy. When not: the messages
+    come with generated Python modules you already maintain (import them instead), or the payloads are Avro or JSON
+    (choose Avro payloads). BSD-3-Clause (grpcio-tools: Apache-2.0).
+  uk: >-
+    Чому обирають: protobuf — середовище виконання Protocol Buffers від Google для Python; через JSON-відображення
+    protobuf (ParseDict, MessageToDict) тест пише й порівнює звичайні словники, enum-и за назвою, а 64-бітні цілі як
+    рядки, і поле хибного типу дає ParseError. grpcio-tools приносить компілятор protobuf, тож змінений .proto не
+    потребує повторного генерування; він також встановлює grpcio. types-protobuf типізує protobuf для mypy. Коли не
+    підходить: повідомлення постачаються зі згенерованими Python-модулями, які ви вже підтримуєте (імпортуйте їх),
+    або payload-и — Avro чи JSON (оберіть Avro payloads). BSD-3-Clause (grpcio-tools: Apache-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 7.37.0
+    artifacts: []
+    packages:
+      - name: protobuf
+        version: 7.37.0
+        dev: true
+      - name: grpcio-tools
+        version: 1.86.1
+        dev: true
+      - name: grpcio
+        version: 1.86.1
+        dev: true
+      - name: types-protobuf
+        version: 7.35.1.20261215
+        dev: true
+      - name: types-grpcio
+        version: 1.85.0.20261122
+        dev: true
+templates: [protocols-package, protobuf]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/protobuf/
+  - https://protobuf.dev/reference/python/python-generated/
+  - https://googleapis.dev/python/protobuf/latest/google/protobuf/json_format.html
+  - https://pypi.org/project/grpcio-tools/
+  - https://pypi.org/project/types-protobuf/
+docsUrl: https://protobuf.dev/getting-started/pythontutorial/
+githubRepo: protocolbuffers/protobuf
