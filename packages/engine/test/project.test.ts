@@ -98,6 +98,12 @@ describe('validateProject', () => {
     expect(fields({ ...valid, name: '   ' })).toEqual(['name']);
     expect(validateProject({ ...valid, description: '' })).toEqual([]);
   });
+  it('rejects control characters that could escape a comment in a generated CI file', () => {
+    expect(fields({ ...valid, name: "Shop\nnode { sh 'x' }\n//" })).toEqual(['name']);
+    expect(fields({ ...valid, name: 'Shop\u2028x' })).toEqual(['name']);
+    expect(fields({ ...valid, description: 'a\r\nb' })).toEqual(['description']);
+    expect(fields({ ...valid, name: 'Shop – тести', description: 'UI і API' })).toEqual([]);
+  });
   it('gives natural en and uk messages', () => {
     const e = validateProject({ ...valid, groupId: 'X' })[0]!;
     expect(e.message.en).toMatch(/group/i);
