@@ -147,4 +147,11 @@ module = ["{{py.packages.protocols}}.protocols.soap.soap_client"]
 disallow_untyped_calls = false
 warn_return_any = false
 {{/if}}
+{{#if has.streaming-manifests}}
+
+[[tool.mypy.overrides]]
+# mpegdash ships no type hints (neither py.typed nor a stubs package): its nodes are Any.
+module = ["mpegdash", "mpegdash.*"]
+ignore_missing_imports = true
+{{/if}}
 {{/if}}

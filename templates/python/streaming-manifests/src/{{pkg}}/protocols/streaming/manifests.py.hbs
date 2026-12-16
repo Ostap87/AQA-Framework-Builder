@@ -1,0 +1,82 @@
+"""HLS playlists parsed with m3u8, MPEG-DASH manifests parsed with mpegdash, and the segment URLs of a DASH
+representation (mpegdash reads the MPD but does not expand its SegmentTemplate)."""
+
+import math
+import re
+from dataclasses import dataclass
+from urllib.parse import urljoin
+
+import m3u8
+from mpegdash.nodes import MPEGDASH
+from mpegdash.parser import MPEGDASHParser
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("streaming")
+{{/if}}
+
+_ISO_DURATION = re.compile(r"PT(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+(?:\.\d+)?)S)?")
+
+
+def parse_hls(playlist: str, uri: str | None = None, *, strict: bool = True) -> m3u8.M3U8:
+    """Parses an HLS master or media playlist. `uri` (the URL the playlist was fetched from) resolves the
+    `absolute_uri` of variants and segments. Strict parsing raises m3u8.ParseError on an unknown tag; a malformed
+    value (`#EXTINF:abc,`) raises ValueError either way."""
+    manifest = m3u8.M3U8(playlist, base_uri=urljoin(uri, ".") if uri else None, strict=strict)
+{{#if has.loguru}}
+    _log.debug("HLS playlist parsed: {} variants, {} segments", len(manifest.playlists), len(manifest.segments))
+{{/if}}
+    return manifest
+
+
+def parse_dash(mpd: str) -> MPEGDASH:
+    """Parses an MPEG-DASH MPD (its XML text). Malformed XML raises xml.parsers.expat.ExpatError."""
+    manifest = MPEGDASHParser.parse(mpd)
+{{#if has.loguru}}
+    _log.debug("DASH manifest parsed: {} periods", len(manifest.periods))
+{{/if}}
+    return manifest
+
+
+def iso_duration_seconds(duration: str) -> float:
+    """The seconds of an ISO 8601 duration of an MPD (`PT1H2M3.5S`); days, months and years are not supported."""
+    match = _ISO_DURATION.fullmatch(duration)
+    if not match or duration == "PT":
+        raise ValueError(f"unsupported ISO 8601 duration: {duration!r}")
+    hours, minutes, seconds = (match.group(name) or "0" for name in ("hours", "minutes", "seconds"))
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+@dataclass(frozen=True)
+class DashSegments:
+    """The resolved initialization URL and media segment URLs of a representation, and the segment duration."""
+
+    initialization: str
+    media: list[str]
+    segment_seconds: float
+
+
+def dash_segments(manifest: MPEGDASH, representation_id: str, manifest_uri: str) -> DashSegments:
+    """Expands the number-based SegmentTemplate (`$RepresentationID$`, `$Number$`) of the representation
+    `representation_id` of the first period, resolving the URLs against `manifest_uri` (the URL of the MPD).
+    A SegmentTimeline, SegmentList or SegmentBase raises ValueError."""
+    for adaptation_set in manifest.periods[0].adaptation_sets:
+        for representation in adaptation_set.representations:
+            if representation.id != representation_id:
+                continue
+            templates = representation.segment_templates or adaptation_set.segment_templates
+            if not templates or not templates[0].duration or templates[0].segment_timelines:
+                raise ValueError(f"representation {representation_id} has no number-based SegmentTemplate")
+            template = templates[0]
+            segment_seconds = int(template.duration) / int(template.timescale or 1)
+            total = iso_duration_seconds(str(manifest.media_presentation_duration))
+            first = int(template.start_number or 1)
+
+            def url(pattern: str, number: int) -> str:
+                path = pattern.replace("$RepresentationID$", representation_id).replace("$Number$", str(number))
+                return urljoin(manifest_uri, path)
+
+            media = [url(str(template.media), first + n) for n in range(math.ceil(total / segment_seconds))]
+            return DashSegments(url(str(template.initialization), first), media, segment_seconds)
+    raise ValueError(f"no representation {representation_id} in the first period")
