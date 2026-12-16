@@ -109,7 +109,7 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+Run one {{#if py.oneTest}}file or one {{/if}}test: {{#if py.oneTest}}`{{py.pm.run}}pytest {{py.oneTest}}`, {{/if}}`{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
@@ -508,8 +508,10 @@ No examples: add your tests.
 
 **Tests that need Docker.** A test that starts its service in a container (Testcontainers) is marked `docker`{{#if project.includeExamples}}, as
 the examples are ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag){{/if}}.
-These tests are left out of the default run and of `-m smoke` (`addopts` in `pyproject.toml`), so the CI needs no
-Docker; `{{py.pm.run}}pytest -m docker` runs them, and `require_docker()` skips them when no Docker engine answers.
+These tests are left out of the default run (`addopts` in `pyproject.toml`), so the CI needs no Docker; `-m smoke` does
+not select them either, because they are not marked `smoke`.{{#if project.includeExamples}} `{{py.pm.run}}pytest -m docker` runs them, and
+`require_docker()` skips them when no Docker engine answers.{{else}} `require_docker()` (`utilities/docker_runtime.py`) skips such a
+test when no Docker engine answers.{{/if}}
 {{/if}}
 
 {{/if}}

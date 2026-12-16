@@ -111,4 +111,14 @@ describe('Python hardware step (plan 9f, K1)', () => {
     expect(readme).toContain('│   ├── hardware/          QAT core');
     expect(text(generatePy(defaults), 'README.md')).not.toContain('QAT');
   });
+
+  it('README and .env.example without web or API tests: the hardware example and the QAT keys', () => {
+    const tree = generatePy(select({ web: [], api: [], hardware: ['serial'] }));
+    expect(text(tree, 'README.md')).toContain('`uv run pytest tests/hardware/test_qat_core.py`');
+    expect(tree.has('tests/hardware/test_qat_core.py')).toBe(true);
+    const env = text(tree, '.env.example');
+    expect(env).toContain('# QAT_STATION=\n# QAT_OPERATOR=\n# QAT_RECORDS_DIR=\n');
+    expect(env).toContain('read straight from the environment variables by the QAT\n# records (env.py copies');
+    expect(text(generatePy(defaults), '.env.example')).not.toContain('QAT_');
+  });
 });

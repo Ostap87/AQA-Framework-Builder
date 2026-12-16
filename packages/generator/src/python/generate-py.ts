@@ -39,7 +39,7 @@ import {
 import { browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
-import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import { oneTestOf, pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
 
 /** The template folder every Python project starts from. */
@@ -80,6 +80,8 @@ export interface PyFacts {
   browsers: PyBrowsers;
   /** The package manager: uv by default, Poetry or pip (plan 9b, R-P42). */
   pm: PythonPackageManager;
+  /** The example test file of README.md's "Run one file", `''` when none is generated (`oneTestOf`). */
+  oneTest: string;
 }
 
 export interface PyTemplateContext {
@@ -237,6 +239,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     projectVersion: pep440VersionOf(resolved.project.version),
     browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
+    oneTest: oneTestOf(pyLayoutOf(resolved), tsTemplateFlags(resolved), resolved.project.includeExamples),
   };
 }
 

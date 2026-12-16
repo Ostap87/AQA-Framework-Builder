@@ -227,3 +227,36 @@ export function pyModuleFiles(layout: PyLayout, project: PyModuleProject): PyMod
     ];
   });
 }
+
+/**
+ * The example test of each utility option (plan 9f) that the default run selects: the Docker examples (S3, Azure Blob,
+ * Cloud Storage, MinIO, Mailpit) are left out of it by `addopts`, so a file of theirs would run nothing.
+ */
+const UTILITY_EXAMPLE_TESTS: [option: string, file: string][] = [
+  ['tenacity', 'test_tenacity.py'],
+  ['paramiko', 'test_ssh.py'],
+  ['beautifulsoup', 'test_beautifulsoup.py'],
+  ['pypdf', 'test_pdf.py'],
+  ['pyjwt', 'test_pyjwt.py'],
+  ['joserfc', 'test_joserfc.py'],
+  ['cryptography', 'test_cryptography.py'],
+  ['pytest-mock', 'test_pytest_mock.py'],
+  ['responses', 'test_responses.py'],
+  ['respx', 'test_respx.py'],
+  ['time-machine', 'test_time_machine.py'],
+  ['freezegun', 'test_freezegun.py'],
+];
+
+/**
+ * The example test file README.md names under "Run one file": the web test, else an API test, else the hardware example,
+ * else the first utility example of the default run; '' when the project has none of them (no examples).
+ */
+export function oneTestOf(layout: PyLayout, has: Record<string, boolean>, includeExamples: boolean): string {
+  if (!includeExamples) return '';
+  if (has.web) return layout.place('tests/web/test_login.py');
+  if (has.playwrightRequest) return layout.place('tests/api/test_users.py');
+  if (has.requests) return layout.place('tests/api/test_users_requests.py');
+  if (has.hardware) return layout.place('tests/hardware/test_qat_core.py');
+  const utility = UTILITY_EXAMPLE_TESTS.find(([option]) => has[option]);
+  return utility === undefined ? '' : layout.place(`tests/utilities/${utility[1]}`);
+}

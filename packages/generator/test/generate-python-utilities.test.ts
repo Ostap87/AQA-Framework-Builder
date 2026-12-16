@@ -57,7 +57,7 @@ describe('Python utilities step (plan 9f, K1)', () => {
     expect(pyproject).toContain(DOCKER_MARKER);
     expect(pyproject).toContain(DOCKER_FILTER);
     expect(pyproject).toContain('module = ["google.cloud.storage.*"]\nignore_missing_imports = true');
-    for (const pin of ['"boto3==1.45.1"', '"testcontainers==4.15.0"', '"paramiko==5.1.0"', '"requests==2.34.2"']) {
+    for (const pin of ['"boto3==1.45.0"', '"testcontainers==4.15.0"', '"paramiko==5.1.0"', '"requests==2.34.2"']) {
       expect(pyproject).toContain(pin);
     }
   });
@@ -114,5 +114,37 @@ describe('Python utilities step (plan 9f, K1)', () => {
     expect(readme).toContain('`uv run pytest -m docker` runs them');
     expect(text(generatePy(select(['respx'])), 'README.md')).not.toContain('pytest -m docker');
     expect(text(generatePy(select([])), 'README.md')).not.toContain('## Utilities');
+  });
+
+  it('README "Run one file": a generated example of the default run, no file without one', () => {
+    const noWebApi = { web: [], api: [] };
+    const oneFile = (utilities: string[], extra: Partial<Selection> = {}): string | undefined => {
+      const selection = select(utilities, extra);
+      const tree = generatePy({ ...selection, choices: { ...selection.choices, ...noWebApi } });
+      const line = text(tree, 'README.md').split('\n').find((l) => l.startsWith('Run one '))!;
+      const file = /`uv run pytest ([^`]+\.py)`/.exec(line)?.[1];
+      if (file !== undefined) expect(tree.has(file)).toBe(true);
+      else expect(line).toBe('Run one test: `uv run pytest -k "<part of a test name>"`.');
+      return file;
+    };
+    expect(oneFile(['aws-sdk', 'respx', 'tenacity'])).toBe('tests/utilities/test_tenacity.py');
+    // The Docker examples are left out of the default run: no file of theirs.
+    expect(oneFile(['aws-sdk', 'mailpit'])).toBeUndefined();
+    expect(oneFile(ALL, { project: { ...defaults.project, includeExamples: false } })).toBeUndefined();
+    expect(oneFile(['freezegun'], { structure: 'multi' })).toBe('framework-core/tests/utilities/test_freezegun.py');
+  });
+
+  it('without the examples: the Docker paragraph names no `-m docker` run', () => {
+    const readme = text(generatePy(select(['minio'], { project: { ...defaults.project, includeExamples: false } })), 'README.md');
+    expect(readme).toContain('**Tests that need Docker.**');
+    expect(readme).toContain('because they are not marked `smoke`.');
+    expect(readme).not.toContain('pytest -m docker');
+  });
+
+  it('.env.example: the S3 keys commented out with aws-sdk only', () => {
+    const env = text(generatePy(select(['aws-sdk'])), '.env.example');
+    expect(env).toContain('# S3_ENDPOINT=\n# S3_REGION=\n');
+    expect(env).toContain('read straight from the environment variables by utilities/s3.py (env.py copies');
+    expect(text(generatePy(select(['minio'])), '.env.example')).not.toContain('S3_');
   });
 });

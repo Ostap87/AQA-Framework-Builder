@@ -5,10 +5,10 @@ name: Mailpit (SMTP and API)
 summary:
   en: >-
     Mailpit 1.35.1 in a container as the mail server of the tests (the role GreenMail plays for Java): messages sent
-    over SMTP with smtplib are read back through its REST API in the tests marked docker (pytest -m docker).
+    over SMTP with smtplib are read back through its REST API in the tests marked docker.
   uk: >-
     Mailpit 1.35.1 у контейнері як поштовий сервер тестів (роль GreenMail у Java): листи, надіслані через SMTP за
-    допомогою smtplib, читаються назад через його REST API в тестах із позначкою docker (pytest -m docker).
+    допомогою smtplib, читаються назад через його REST API в тестах із позначкою docker.
 details:
   en: >-
     Why chosen: Mailpit (MIT) keeps every message it receives and shows it through a REST API, so a test checks what the

@@ -4,10 +4,10 @@ group: protocols
 name: SNMP (pysnmp)
 summary:
   en: >-
-    pysnmp 7.1.37 as an SNMP v2c manager for UPSs, PDUs, switches and other networked devices, plus a generated
+    pysnmp 7.1.36 as an SNMP v2c manager for UPSs, PDUs, switches and other networked devices, plus a generated
     in-process SNMP agent (simulator), so the QAT smoke tests read objects by OID without a device.
   uk: >-
-    pysnmp 7.1.37 як SNMP v2c-менеджер для ДБЖ, PDU, комутаторів та інших мережевих пристроїв, а також згенерований
+    pysnmp 7.1.36 як SNMP v2c-менеджер для ДБЖ, PDU, комутаторів та інших мережевих пристроїв, а також згенерований
     SNMP-агент у процесі тестів (симулятор), тож smoke-тести QAT читають об'єкти за OID без пристрою.
 details:
   en: >-
@@ -37,11 +37,11 @@ depth: full
 module: hardware
 versions:
   - label: current
-    version: 7.1.37
+    version: 7.1.36
     artifacts: []
     packages:
       - name: pysnmp
-        version: 7.1.37
+        version: 7.1.36
         dev: true
 templates: [qat-core, qat-snmp]
 verifiedAt: "2026-12-17"

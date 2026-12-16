@@ -5,10 +5,10 @@ name: Azure Storage Blob (azure-storage-blob)
 summary:
   en: >-
     azure-storage-blob 12.31.1, the Azure SDK client for Blob Storage, with Azurite (Microsoft's local emulator) in a
-    container for the tests marked docker (pytest -m docker).
+    container for the tests marked docker.
   uk: >-
     azure-storage-blob 12.31.1 — клієнт Azure SDK для Blob Storage, а також Azurite (локальний емулятор Microsoft) у
-    контейнері для тестів із позначкою docker (pytest -m docker).
+    контейнері для тестів із позначкою docker.
 details:
   en: >-
     Why chosen: the official Azure SDK for Python (MIT), typed; containers, blobs, metadata and SAS links. What is

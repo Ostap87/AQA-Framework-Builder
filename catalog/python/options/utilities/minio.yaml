@@ -5,10 +5,10 @@ name: MinIO client
 summary:
   en: >-
     minio 7.2.20, the MinIO client for any S3-compatible storage (MinIO, Amazon S3, RustFS, Ceph), with an S3-compatible
-    server in a container for the tests marked docker (pytest -m docker).
+    server in a container for the tests marked docker.
   uk: >-
     minio 7.2.20 — клієнт MinIO для будь-якого S3-сумісного сховища (MinIO, Amazon S3, RustFS, Ceph), а також
-    S3-сумісний сервер у контейнері для тестів із позначкою docker (pytest -m docker).
+    S3-сумісний сервер у контейнері для тестів із позначкою docker.
 details:
   en: >-
     Why chosen: the MinIO Python SDK (Apache-2.0), typed; a compact API for teams whose storage is MinIO on premises.

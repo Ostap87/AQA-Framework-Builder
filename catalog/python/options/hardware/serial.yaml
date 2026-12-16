@@ -50,7 +50,7 @@ versions:
         version: 3.5.0
         dev: true
       - name: types-pyserial
-        version: 3.5.0.20261216
+        version: 3.5.0.20261206
         dev: true
 templates: [qat-core, qat-serial]
 verifiedAt: "2026-12-17"

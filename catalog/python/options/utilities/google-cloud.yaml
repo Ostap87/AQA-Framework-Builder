@@ -5,10 +5,10 @@ name: Google Cloud Storage (google-cloud-storage)
 summary:
   en: >-
     google-cloud-storage 3.18.1, Google's client for Cloud Storage, with fake-gcs-server (an emulator of the JSON API)
-    in a container for the tests marked docker (pytest -m docker).
+    in a container for the tests marked docker.
   uk: >-
     google-cloud-storage 3.18.1 — клієнт Google для Cloud Storage, а також fake-gcs-server (емулятор JSON API) у
-    контейнері для тестів із позначкою docker (pytest -m docker).
+    контейнері для тестів із позначкою docker.
 details:
   en: >-
     Why chosen: the official client (Apache-2.0). It has no type hints, so mypy does not check its import (an override
