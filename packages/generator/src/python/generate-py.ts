@@ -285,7 +285,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       name: option.name,
       version: variant.version,
       auto,
-      packages: (variant.packages ?? []).map((p) => `${p.name}==${p.version}`).join(' '),
+      packages: (variant.packages ?? []).map((p) => `${p.name}${p.extras === undefined ? '' : `[${p.extras.join(',')}]`}==${p.version}`).join(' '),
     })),
     stepOptions: stepOptionNames(resolved),
     stack: resolved.options.map(({ option, variant }) => ({

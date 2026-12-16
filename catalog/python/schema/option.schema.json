@@ -267,6 +267,13 @@
                   "minItems": 1,
                   "uniqueItems": true,
                   "items": { "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" }
+                },
+                "extras": {
+                  "description": "Extras of a PyPI package (Python catalog, plan 9d), e.g. binary for psycopg[binary]; pyproject.toml lists the union of the extras every option asks for.",
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9._-]*[a-z0-9])?$" }
                 }
               }
             }

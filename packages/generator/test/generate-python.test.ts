@@ -313,7 +313,7 @@ describe('generatePython (plan 9a)', () => {
 
 describe('pyproject helpers (plan 9a)', () => {
   const resolved = resolvePy(PYTHON_ALL);
-  const withPackages = (id: string, packages: { name: string; version: string; dev?: boolean }[]): ResolvedProject => ({
+  const withPackages = (id: string, packages: { name: string; version: string; dev?: boolean; extras?: string[] }[]): ResolvedProject => ({
     ...resolved,
     options: resolved.options.map((o) => (o.option.id === id ? { ...o, variant: { ...o.variant, packages } } : o)),
   });
@@ -340,6 +340,27 @@ describe('pyproject helpers (plan 9a)', () => {
     expect(pythonDependencies(resolved).dev.filter((d) => d.startsWith('playwright=='))).toEqual(['playwright==1.66.0']);
     const clash = withPackages('loguru', [{ name: 'Playwright', version: '1.65.0', dev: true }]);
     expect(() => pythonDependencies(clash)).toThrow('PyPI package "Playwright" has two versions');
+  });
+
+  it('plan 9d: writes the extras of a package, the union over the options, and follows what the extras require', () => {
+    const base = withPackages('faker', [{ name: 'testcontainers', version: '4.15.0', dev: true, extras: ['redis'] }]);
+    const both: ResolvedProject = {
+      ...base,
+      options: base.options.map((o) =>
+        o.option.id === 'loguru'
+          ? { ...o, variant: { ...o.variant, packages: [...(o.variant.packages ?? []), { name: 'Testcontainers', version: '4.15.0', dev: true, extras: ['mongodb', 'redis'] }] } }
+          : o,
+      ),
+    };
+    expect(pythonDependencies(both).dev).toContain('testcontainers[mongodb,redis]==4.15.0');
+    expect(pythonDependencies(base).dev).toContain('testcontainers[redis]==4.15.0');
+    expect(pythonDistributionsOf(both)).toEqual(expect.arrayContaining(['testcontainers', 'docker', 'pymongo', 'dnspython', 'redis']));
+    expect(pythonDistributionsOf(base)).not.toContain('pymongo');
+    const binary = withPackages('faker', [{ name: 'psycopg', version: '3.3.10', dev: true, extras: ['binary'] }]);
+    expect(pythonDistributionsOf(binary)).toEqual(expect.arrayContaining(['psycopg', 'psycopg-binary']));
+    expect(() => pythonDistributionsOf(withPackages('faker', [{ name: 'psycopg', version: '3.3.10', extras: ['pool'] }]))).toThrow(
+      'PyPI package "psycopg" has the extra "pool", which the generator does not know.',
+    );
   });
 
   it('turns the project version into PEP 440', () => {
