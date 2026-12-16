@@ -161,6 +161,8 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   }
   const clash = artifactIdModuleClash(byId, selection);
   if (clash !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [clash] });
+  const reserved = reservedEnvironmentClash(selection);
+  if (reserved !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'environments', reasons: [reserved] });
   // Plan 3l: a domain preset must exist in the catalog; no preset is Generic.
   if (selection.preset !== undefined && !(catalog.presets ?? []).some((p) => p.id === selection.preset)) {
     issues.push({
@@ -175,6 +177,21 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
     });
   }
   return issues;
+}
+
+/**
+ * TypeScript always, and Python with python-dotenv, write a `.env.<environment>` file next to
+ * `.env.example`, so an environment named "example" would overwrite the template.
+ */
+function reservedEnvironmentClash(selection: Selection): I18n | null {
+  if (!selection.project.environments.includes('example')) return null;
+  const language = selectionLanguage(selection);
+  const dotenv = Object.values(selection.choices).some((ids) => ids.includes('python-dotenv'));
+  if (language !== 'typescript' && !(language === 'python' && dotenv)) return null;
+  return {
+    en: 'Environment "example" is reserved: its .env.example file is the configuration template. Rename the environment.',
+    uk: 'Середовище "example" зарезервоване: файл .env.example — це шаблон конфігурації. Перейменуйте середовище.',
+  };
 }
 
 /**

@@ -294,9 +294,7 @@ describe('generatePython (plan 9a)', () => {
 
   it("reserves the environment name 'example' with python-dotenv (.env.example)", () => {
     const environments = ['dev', 'example'];
-    expect(() => gen(withChoices({}, { environments }))).toThrow(
-      "Environment name 'example' is reserved for Python projects (.env.example)",
-    );
+    expect(() => gen(withChoices({}, { environments }))).toThrow('Invalid selection: PROJECT_INVALID(project)');
     expect(text(gen(withChoices({ config: [] }, { environments })), 'src/py_defaults/config/env.py')).toContain(
       'ENVIRONMENTS: Final = ("dev", "example")',
     );

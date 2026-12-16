@@ -203,6 +203,23 @@ describe('validateSelection', () => {
     expect(issues[1]?.reasons?.[0]?.en).toBeTruthy();
   });
 
+  it('reserves the environment "example" where a .env.<env> file would overwrite .env.example', () => {
+    const withEnv = (language: Selection['language'], choices: Record<string, string[]>): Selection => ({
+      ...sel(choices),
+      ...(language !== undefined ? { language } : {}),
+      project: { ...project, environments: ['dev', 'example'] },
+    });
+    const flagged = (s: Selection) =>
+      validateSelection(catalog, s).filter((i) => i.code === 'PROJECT_INVALID' && i.field === 'environments');
+    expect(flagged(withEnv(undefined, { build: ['java-21'] }))).toEqual([]);
+    expect(flagged(withEnv('python', { build: ['java-21'] }))).toEqual([]);
+    const python = flagged(withEnv('python', { build: ['java-21'], config: ['python-dotenv'] }));
+    expect(python).toHaveLength(1);
+    expect(python[0]?.reasons?.[0]?.en).toContain('Environment "example" is reserved');
+    expect(python[0]?.reasons?.[0]?.uk).toContain('Середовище "example" зарезервоване');
+    expect(flagged(withEnv('typescript', { build: ['java-21'] }))).toHaveLength(1);
+  });
+
   describe('artifact ID clashing with a module name (multi)', () => {
     const multi = (artifactId: string, moduleRenames?: Record<string, string>): Selection => ({
       ...sel({ build: ['java-21'] }),
