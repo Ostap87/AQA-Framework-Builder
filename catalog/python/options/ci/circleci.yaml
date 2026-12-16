@@ -1,0 +1,55 @@
+id: circleci
+step: ci
+name: CircleCI
+summary:
+  en: >-
+    A .circleci/config.yml pipeline: uv with the Python version of .python-version, uv sync --locked once uv.lock is
+    committed (uv sync before), Playwright's Chromium with its system dependencies when browser tests are chosen, then
+    Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports are stored
+    as artifacts.
+  uk: >-
+    Конвеєр .circleci/config.yml: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock закомічено
+    (до того — uv sync), Chromium від Playwright з його системними залежностями, якщо обрано браузерні тести, далі Ruff
+    і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у test-results/junit.xml. Звіти зберігаються як
+    артефакти.
+details:
+  en: >-
+    Why chosen: a hosted CI that connects to GitHub, Bitbucket and GitLab repositories. When not: the code is in Azure
+    Repos, or your company already runs another CI.
+  uk: >-
+    Чому обирають: хмарний CI, що підключається до репозиторіїв GitHub, Bitbucket і GitLab. Коли не підходить: код в
+    Azure Repos або компанія вже використовує інший CI.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The Free plan includes 30,000 credits a month; paid plans add more.
+    uk: План Free дає 30 000 кредитів на місяць; платні плани — більше.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted CircleCI service; the generated config.yml belongs to your project.
+    uk: Хмарний сервіс CircleCI; згенерований config.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github, bitbucket, gitlab]
+    reason:
+      en: CircleCI connects to GitHub, Bitbucket and GitLab repositories. With Azure Repos, use Azure Pipelines, Jenkins or TeamCity.
+      uk: CircleCI підключається до репозиторіїв GitHub, Bitbucket і GitLab. З Azure Repos оберіть Azure Pipelines, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [azure-pipelines, jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-circleci]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://circleci.com/docs/reference/configuration-reference/
+  - https://circleci.com/docs/guides/test/collect-test-data/
+  - https://circleci.com/pricing/
+  - https://docs.astral.sh/uv/getting-started/installation/
+  - https://playwright.dev/python/docs/ci
+docsUrl: https://circleci.com/docs/reference/configuration-reference/

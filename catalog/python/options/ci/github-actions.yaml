@@ -1,0 +1,63 @@
+id: github-actions
+step: ci
+name: GitHub Actions
+summary:
+  en: >-
+    A GitHub Actions workflow, the default CI: uv with the Python version of .python-version, uv sync --locked once
+    uv.lock is committed (uv sync before), Playwright's Chromium with its system dependencies when browser tests are
+    chosen, then Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports
+    are kept as artifacts.
+  uk: >-
+    Workflow GitHub Actions — CI за замовчуванням: uv з версією Python з .python-version, uv sync --locked, щойно
+    uv.lock закомічено (до того — uv sync), Chromium від Playwright з його системними залежностями, якщо обрано
+    браузерні тести, далі Ruff і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у
+    test-results/junit.xml. Звіти зберігаються як артефакти.
+details:
+  en: >-
+    Why chosen: the workflow lives next to the code on GitHub; the astral-sh/setup-uv action installs uv, and uv
+    installs the Python version of .python-version. Standard runners are free for public repositories. When not: your
+    code lives on GitLab, Bitbucket or Azure DevOps, or private-repository usage would exceed the free allowance ($12 on
+    Free, $18 on Pro/Team per month).
+  uk: >-
+    Чому обирають: workflow зберігається поруч із кодом на GitHub; дія astral-sh/setup-uv встановлює uv, а uv
+    встановлює версію Python з .python-version. Стандартні runners безкоштовні для публічних репозиторіїв. Коли не
+    підходить: код зберігається в GitLab, Bitbucket чи Azure DevOps, або використання в приватних репозиторіях
+    перевищить безкоштовний ліміт ($12 на Free, $18 на Pro/Team щомісяця).
+status: active
+pricing:
+  model: freemium
+  note:
+    en: >-
+      Free standard runners for public repositories; private repositories get a monthly allowance
+      ($12 on Free, $18 on Pro/Team).
+    uk: >-
+      Стандартні runners безкоштовні для публічних репозиторіїв; для приватних діє місячний ліміт
+      ($12 на Free, $18 на Pro/Team).
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted GitHub service; the generated workflow file belongs to your project.
+    uk: Хмарний сервіс GitHub; згенерований файл workflow належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [github]
+    reason:
+      en: GitHub Actions runs only for repositories hosted on GitHub. With another host, use its own CI, Jenkins or TeamCity.
+      uk: GitHub Actions працює лише для репозиторіїв на GitHub. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-github-actions]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://docs.github.com/en/billing/concepts/product-billing/github-actions
+  - https://docs.astral.sh/uv/guides/integration/github/
+  - https://github.com/astral-sh/setup-uv
+  - https://playwright.dev/python/docs/ci
+docsUrl: https://docs.github.com/en/actions/tutorials/build-and-test-code/python

@@ -1,0 +1,46 @@
+id: pytest
+step: runner
+name: pytest
+summary:
+  en: >-
+    pytest 9.2.0: tests under tests/, shared fixtures in tests/conftest.py, a smoke marker (uv run pytest -m smoke)
+    with --strict-markers, and an offline demo app that conftest.py starts on a free local port before the tests. The
+    default and only runner of this catalog.
+  uk: >-
+    pytest 9.2.0: тести в tests/, спільні фікстури в tests/conftest.py, маркер smoke (uv run pytest -m smoke) з
+    --strict-markers та офлайн демо-застосунок, який conftest.py запускає на вільному локальному порту перед тестами.
+    Раннер за замовчуванням і єдиний у цьому каталозі.
+details:
+  en: >-
+    Why chosen: the most widely used test runner for Python; a failed plain assert shows the compared values, fixtures
+    share setup between tests, and plugins add browsers (pytest-playwright) and reports. Its settings live in
+    [tool.pytest.ini_options] of pyproject.toml. MIT. When not: your team uses unittest or Robot Framework; this
+    catalog does not offer them.
+  uk: >-
+    Чому обирають: найпоширеніший тест-раннер для Python; assert, що не пройшов, показує порівнювані значення, фікстури
+    дають тестам спільне налаштування, а плагіни додають браузери (pytest-playwright) і звіти. Його налаштування
+    лежать у [tool.pytest.ini_options] файлу pyproject.toml. MIT. Коли не підходить: команда використовує unittest
+    чи Robot Framework; цей каталог їх не пропонує.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: true
+depth: full
+module: root
+versions:
+  - label: current
+    version: 9.2.0
+    artifacts: []
+    packages:
+      - name: pytest
+        version: 9.2.0
+        dev: true
+# No template folder of its own: conftest.py, the pytest settings and the base tests are part of templates/python/core.
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/pytest/
+  - https://docs.pytest.org/en/stable/how-to/mark.html
+docsUrl: https://docs.pytest.org/en/stable/

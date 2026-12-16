@@ -1,0 +1,40 @@
+id: pydantic
+step: assertions
+name: Pydantic
+summary:
+  en: >-
+    Pydantic 2.14.4 models for API responses: a model per response that validates a JSON body and returns it as a
+    typed object.
+  uk: >-
+    Моделі Pydantic 2.14.4 для API-відповідей: модель для кожної відповіді, що перевіряє JSON-тіло й повертає його як
+    типізований об'єкт.
+details:
+  en: >-
+    Why chosen: the model is a Python class with type hints, so the check and the type mypy sees cannot drift apart,
+    and a failed validation lists every field that does not match. When not: the service publishes JSON Schema
+    documents you want to check against as they are; pick jsonschema (both may be selected). MIT.
+  uk: >-
+    Чому обирають: модель — це клас Python з підказками типів, тож перевірка й тип, який бачить mypy, не можуть
+    розійтися, а невдала валідація перелічує кожне поле, що не збігається. Коли не підходить: сервіс публікує
+    документи JSON Schema, за якими ви хочете перевіряти без змін; оберіть jsonschema (можна обрати обидва). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.14.4
+    artifacts: []
+    packages:
+      - name: pydantic
+        version: 2.14.4
+        dev: true
+templates: [pydantic]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/pydantic/
+  - https://pydantic.dev/docs/validation/latest/get-started/
+docsUrl: https://pydantic.dev/docs/validation/latest/get-started/

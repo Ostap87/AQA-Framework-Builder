@@ -1,0 +1,43 @@
+id: allure-pytest
+step: reports
+name: Allure Report (allure-pytest)
+summary:
+  en: >-
+    allure-pytest 2.16.2 writes Allure results to allure-results/ on every run (--alluredir); the Allure Report
+    command-line tool builds the report from them.
+  uk: >-
+    allure-pytest 2.16.2 пише результати Allure в allure-results/ під час кожного запуску (--alluredir); з них звіт
+    будує інструмент командного рядка Allure Report.
+details:
+  en: >-
+    Why chosen: Allure groups tests by feature and keeps history and trends across runs, and the same report format is
+    used by teams on other languages. The plugin is a dev dependency; the Allure Report command-line tool is not
+    installed with the project, so install it where the report is built. Apache-2.0. When not: a single-file report
+    is enough; pick pytest-html (both may be selected).
+  uk: >-
+    Чому обирають: Allure групує тести за функціональністю й зберігає історію та тренди між запусками, а той самий
+    формат звітів використовують команди, що пишуть іншими мовами. Плагін — dev-залежність; інструмент командного
+    рядка Allure Report не встановлюється разом із проєктом, тож встановіть його там, де будується звіт. Apache-2.0.
+    Коли не підходить: достатньо звіту в одному файлі; оберіть pytest-html (можна обрати обидва).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 2.16.2
+    artifacts: []
+    packages:
+      - name: allure-pytest
+        version: 2.16.2
+        dev: true
+# No template folder of its own (R-P6): the plugin is configured in pyproject.toml of templates/python/core.
+templates: []
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://pypi.org/project/allure-pytest/
+  - https://allurereport.org/docs/pytest/
+docsUrl: https://allurereport.org/docs/pytest/
