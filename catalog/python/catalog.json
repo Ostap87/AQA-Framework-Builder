@@ -1,5 +1,5 @@
 {
-  "catalogVersion": "2026.12.1",
+  "catalogVersion": "2026.12.2",
   "language": "python",
   "title": {
     "en": "Python",
@@ -7,6 +7,7 @@
   },
   "order": 3,
   "structures": [
-    "single"
+    "single",
+    "multi"
   ]
 }

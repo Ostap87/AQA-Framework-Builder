@@ -21,24 +21,12 @@ dev = [
 {{/each}}
 ]
 
-{{#if py.multi}}
-# A uv workspace: the root is not a package, every module is a member that uv installs in place (editable).
-[tool.uv]
-package = false
+{{#if py.pm.toolSection}}
+{{py.pm.toolSection}}
 
-[tool.uv.workspace]
-members = [
-{{#each py.modules}}
-    {{json dir}},
-{{/each}}
-]
-
-[tool.uv.sources]
-{{#each py.modules}}
-{{sourceKey}} = { workspace = true }
-{{/each}}
-
+{{/if}}
 [tool.pytest.ini_options]
+{{#if py.multi}}
 pythonpath = [
 {{#each py.pythonpath}}
     {{json this}},
@@ -50,11 +38,6 @@ testpaths = [
 {{/each}}
 ]
 {{else}}
-{{#if py.pm.toolSection}}
-{{py.pm.toolSection}}
-
-{{/if}}
-[tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}

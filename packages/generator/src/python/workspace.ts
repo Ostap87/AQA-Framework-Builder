@@ -1,9 +1,9 @@
 /**
- * The files and template facts of a multi-module Python project (plan 9b): a uv workspace whose members are the modules
- * of `PyLayout`. Every module is a distribution with its own `pyproject.toml` (`[project]` with the distributions of
- * the modules it depends on, one pinned build backend for all, the import package of the module); the PyPI packages,
- * the tool settings (pytest, Ruff, mypy) and the workspace itself (`[tool.uv.workspace]`, `[tool.uv.sources]`) are in
- * the root `pyproject.toml`. The generator adds the `__init__.py` of a module's import package (and `py.typed` for a
+ * The files and template facts of a multi-module Python project (plan 9b): the modules of `PyLayout`, which the package
+ * manager installs in place (a uv workspace, Poetry path dependencies, `pip install -e`; package-manager.ts). Every module
+ * is a distribution with its own `pyproject.toml` (`[project]` with the distributions of the modules it depends on, one
+ * pinned build backend for all, the import package of the module); the PyPI packages, the tool settings (pytest, Ruff,
+ * mypy) and the tool's own tables (`[tool.uv.workspace]`, `[tool.poetry.dependencies]`) are in the root `pyproject.toml`. The generator adds the `__init__.py` of a module's import package (and `py.typed` for a
  * framework module) when no template produced it.
  */
 import type { I18n } from '@fb/engine';
@@ -34,8 +34,6 @@ const KIND_TEXT: Record<string, I18n> = {
 export interface PyModuleView extends PyModule {
   /** The direct dependencies for README.md: module names joined with ", ", or "—". */
   dependsOnText: string;
-  /** `distribution` as a TOML key. */
-  sourceKey: string;
 }
 
 /** One line of the module tree in README.md / TUTORIAL.md: `prefix` is the tree drawing and the padded folder name. */
@@ -47,7 +45,7 @@ export interface PyTreeLine {
 
 /** What the templates know about the layout (`py.multi`, `py.packages.core`, ...). */
 export interface PyLayoutFacts {
-  /** Whether the project is a uv workspace of modules (plan 9b). */
+  /** Whether the project is made of modules (plan 9b). */
   multi: boolean;
   /** The import packages of the core, UI, API and database framework code (the framework package in `single`). */
   packages: PyLayout['packages'];
@@ -77,7 +75,6 @@ export interface PyLayoutFacts {
 
 const textList = (items: string[]): string =>
   items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`;
-const tomlKey = (key: string): string => (/^[A-Za-z0-9_-]+$/.test(key) ? key : tomlString(key));
 const tomlArray = (values: string[]): string =>
   values.length === 0 ? '[]' : `[\n${values.map((v) => `    ${tomlString(v)},\n`).join('')}]`;
 
@@ -123,7 +120,6 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
   const modules: PyModuleView[] = layout.modules.map((m) => ({
     ...m,
     dependsOnText: m.dependsOn.length === 0 ? '—' : m.dependsOn.join(', '),
-    sourceKey: tomlKey(m.distribution),
   }));
   const libraries = layout.modules.filter((m) => m.library);
   const tests = layout.modules.filter((m) => !m.library);

@@ -11,12 +11,16 @@ import {
   packageManagerEnvironment,
   packageManagerVersionCommand,
   packageManagerVersionProblem,
+  pipEditablesOf,
   pyprojectPackageManagerProblem,
   pythonCheckCommands,
   pythonDockerProblem,
   pythonExpectProblems,
   pythonInstallCommands,
   pythonModuleCommand,
+  pythonModulesOf,
+  pythonPackagesProbe,
+  modulesInPlaceProblem,
   pythonReportOutputs,
   pythonVenvProbe,
   pythonVersionOf,
@@ -281,7 +285,7 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonInstallCommands('uv', { ...tools, version: undefined })).toEqual([{ command: 'C:/uv/uv.exe', args: ['sync'], run: 'uv sync' }]);
     expect(pythonInstallCommands('poetry', tools)).toEqual([
       { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'env', 'use', 'C:/uv/python/python.exe'], run: 'poetry env use' },
-      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'install'], run: 'poetry install' },
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'sync'], run: 'poetry sync' },
     ]);
     expect(pythonInstallCommands('pip', { ...tools, version: '26.3.1' })).toEqual([
       { command: 'C:/uv/python/python.exe', args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
@@ -294,6 +298,60 @@ describe('harness/python-combo.mjs', () => {
       args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', '--version'],
     });
     expect(packageManagerVersionCommand('pip', tools)).toEqual({ command: 'C:/p/.venv/Scripts/python.exe', args: ['-m', 'pip', '--version'] });
+  });
+  it('multi (plan 9b, stream G): pip installs every module as an editable requirement next to the dev group, uv and Poetry from pyproject.toml', () => {
+    const tools = { uv: 'uv', python: 'python', venv: 'venv-python', version: '26.3.1', modules: ['framework/framework-core', 'tests/ui-tests'] };
+    expect(pythonInstallCommands('pip', tools).at(-1)).toEqual({
+      command: 'venv-python',
+      args: ['-m', 'pip', 'install', '--group', 'dev', '-e', 'framework/framework-core', '-e', 'tests/ui-tests'],
+      run: 'pip install --group dev -e framework/framework-core -e tests/ui-tests',
+    });
+    expect(pythonInstallCommands('uv', tools)).toEqual(pythonInstallCommands('uv', { ...tools, modules: [] }));
+    expect(pythonInstallCommands('poetry', { ...tools, version: '2.5.3' })).toEqual(pythonInstallCommands('poetry', { ...tools, version: '2.5.3', modules: undefined }));
+  });
+  it('multi (RG5, QG4): pip installs the modules README.md names, in its order, and every discovered module must be there', () => {
+    const readme = (line: string): string => `# P\n\n- Internet access for \`${line}\`.\n\n\`\`\`bash\npython3.14 -m venv .venv\n${line}\n\`\`\`\n`;
+    const dirs = ['framework/framework-core', 'tests/ui-tests'];
+    const listed = readme('pip install --group dev -e tests/ui-tests -e framework/framework-core');
+    expect(pipEditablesOf(listed, dirs)).toEqual({ dirs: ['tests/ui-tests', 'framework/framework-core'] });
+    expect(pipEditablesOf(readme('pip install --group dev'), [])).toEqual({ dirs: [] });
+    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests'), dirs).problem).toBe(
+      'README.md installs the modules -e tests/ui-tests, missing framework/framework-core',
+    );
+    expect(pipEditablesOf(readme('pip install --group dev -e tests/ui-tests -e odd -e framework/framework-core'), dirs).problem).toBe(
+      'README.md installs the modules -e tests/ui-tests -e odd -e framework/framework-core, odd is no module',
+    );
+    expect(pipEditablesOf('# P\n', dirs).problem).toBe('README.md shows no `pip install --group dev` line');
+  });
+  it('multi: reads the modules and their import packages from the module pyproject.toml files', () => {
+    const module = (packages: string): string =>
+      `[project]\nname = "p-core"\n\n[build-system]\nrequires = ["hatchling==1.33.0"]\n\n[tool.hatch.build.targets.wheel]\npackages = [${packages}]\n`;
+    expect(
+      pythonModulesOf([
+        { dir: 'tests/ui-tests', text: module('"p_ui_tests"') },
+        { dir: 'framework/framework-core', text: module('"src/p_core"') },
+      ]),
+    ).toEqual({ modules: [{ dir: 'framework/framework-core', package: 'p_core' }, { dir: 'tests/ui-tests', package: 'p_ui_tests' }] });
+    expect(pythonModulesOf([])).toEqual({ modules: [] });
+    expect(pythonModulesOf([{ dir: 'odd', text: '[project]\nname = "odd"\n' }]).problem).toBe(
+      'odd/pyproject.toml names no package of the module ([tool.hatch.build.targets.wheel] packages)',
+    );
+  });
+  it('multi: the probe shows whether every module is installed in place (editable), from its folder', () => {
+    const tools = { uv: 'uv', venv: 'venv-python' };
+    const uvProbe = pythonPackagesProbe('uv', tools, ['p_core']);
+    expect(uvProbe.command).toBe('uv');
+    expect(uvProbe.args.slice(0, 5)).toEqual(['run', '--no-sync', 'python', '-P', '-c']);
+    expect(uvProbe.args.at(-1)).toBe('p_core');
+    expect(pythonPackagesProbe('pip', tools, ['p_core', 'p_ui'])).toEqual({ command: 'venv-python', args: ['-P', '-c', uvProbe.args[5], 'p_core', 'p_ui'] });
+    const modules = [{ dir: 'framework/framework-core', package: 'p_core' }, { dir: 'tests/ui-tests', package: 'p_ui_tests' }];
+    const inPlace = JSON.stringify({ p_core: '/p/framework/framework-core/src/p_core/__init__.py', p_ui_tests: '/p/tests/ui-tests/p_ui_tests/__init__.py' });
+    expect(modulesInPlaceProblem(`noise\n${inPlace}\n`, '/p', modules)).toBeUndefined();
+    const copied = JSON.stringify({ p_core: '/p/.venv/lib/site-packages/p_core/__init__.py', p_ui_tests: null });
+    expect(modulesInPlaceProblem(copied, '/p', modules)).toBe(
+      'not installed in place: p_core (framework/framework-core) imports from /p/.venv/lib/site-packages/p_core/__init__.py; p_ui_tests (tests/ui-tests) is not installed',
+    );
+    expect(modulesInPlaceProblem('oops', '/p', modules)).toBe('the module probe printed no result (oops)');
   });
   it('runs modules and the probe through uv run with uv and with the .venv interpreter with Poetry and pip', () => {
     const tools = { uv: 'uv', venv: 'venv-python' };

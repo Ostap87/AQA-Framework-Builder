@@ -103,6 +103,7 @@ project {
 object Uv {
     // Installs uv 0.13.15, then the dependencies (uv sync --locked once uv.lock is committed) and Playwright's Chromium.
     const val INSTALL = """
+        set -e
         curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/0.13.15/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh
         if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi
         .uv/bin/uv run playwright install chromium
@@ -139,6 +140,7 @@ object Tests : BuildType({
         script {
             name = "Checks"
             scriptContent = """
+                set -e
                 .uv/bin/uv run ruff check .
                 .uv/bin/uv run ruff format --check .
                 .uv/bin/uv run mypy
