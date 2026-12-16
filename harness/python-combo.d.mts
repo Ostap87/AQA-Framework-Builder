@@ -80,8 +80,8 @@ export const POETRY_VENV_PREFIX: string;
 export const PIP_INSTALL_VARS: string[];
 /** `uvEnvironment(env)`, for Poetry without POETRY_VIRTUALENVS_*, for pip without PIP_INSTALL_VARS. */
 export function packageManagerEnvironment(tool: PythonTool, env: Record<string, string | undefined>): Record<string, string | undefined>;
-/** The `uv` arguments that run the pinned Poetry with `args`. */
-export function uvPoetry(version: string, args: string[]): string[];
+/** The `uv` arguments that run the pinned Poetry on `python` with `args`. */
+export function uvPoetry(version: string, python: string, args: string[]): string[];
 /** The commands that install the project's dependencies into its `.venv` with `tool`. */
 export function pythonInstallCommands(tool: PythonTool, tools: PythonTools): (PythonCommand & { run: string })[];
 /** The `poetry --version` or `pip --version` command; undefined for uv. */
@@ -94,7 +94,7 @@ export function pythonVenvProbe(tool: PythonTool, tools: PythonTools, modules: s
 export function pythonModulesOf(
   pyprojects: { dir: string; text: string }[],
 ): { modules: PythonModule[]; problem?: undefined } | { problem: string; modules?: undefined };
-/** The `-e <dir>` folders of README.md's `pip install --group dev` line, all of `moduleDirs` and no other. */
+/** The `-e <dir>` folders of README.md's `pip install --no-deps` line, all of `moduleDirs` and no other. */
 export function pipEditablesOf(
   readme: string,
   moduleDirs: string[],

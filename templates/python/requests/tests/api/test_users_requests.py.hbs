@@ -1,5 +1,9 @@
 {{#if project.includeExamples}}
+{{#if has.playwrightRequest}}
 """The same users API as test_users.py, called with requests instead of Playwright's request context."""
+{{else}}
+"""The users API of the demo application, called with requests."""
+{{/if}}
 
 from collections.abc import Iterator
 

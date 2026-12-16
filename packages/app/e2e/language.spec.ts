@@ -206,6 +206,52 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
+test('Python (plan 9b): Poetry, Edge and Firefox, pytest-xdist, Multi-module builds path dependencies, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('Python', { exact: true }).click();
+  await expectSteps(page, PY_STEP_TITLES);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  const choose: Record<string, RegExp[]> = {
+    'Package manager': [/^Poetry/],
+    Browsers: [/^Microsoft Edge/, /^Firefox \(Playwright\)/],
+    'Test runner': [/^pytest-xdist/],
+  };
+  expect(Object.keys(choose).every((title) => PY_STEP_TITLES.includes(title))).toBe(true);
+  for (const title of PY_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    for (const option of choose[title] ?? []) {
+      await card(option).click();
+      await expect(card(option).locator('input')).toBeChecked();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await page.getByText('Multi-module', { exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  await expect(page.locator('.file-tree')).toContainText('poetry.toml');
+  await expect(page.locator('.file-tree')).toContainText('framework-core');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const root = zipTexts(uiBytes, '/pyproject.toml');
+  expect(root).toContain('package-mode = false');
+  expect(root).toContain('develop = true');
+  expect(root).toContain('pytest-xdist==');
+  expect(zipTexts(uiBytes, '/framework/framework-core/pyproject.toml')).toContain('hatchling==');
+  expect(zipTexts(uiBytes, '/tests/ui-tests/pyproject.toml')).toContain('"my-test-framework-framework-ui"');
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('poetry sync');
+  const conftest = zipTexts(uiBytes, '/conftest.py');
+  expect(conftest).toContain('msedge');
+  expect(conftest).toContain('firefox');
+
+  const exported = await exportSelection(page);
+  const selection = exported.selection as { structure?: string; choices: Record<string, string[]> };
+  expect(selection.structure).toBe('multi');
+  expect(selection.choices['runner']).toContain('pytest-xdist');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
 test('switching a changed selection asks first; Stay keeps Java, Switch opens TypeScript, Java comes back unchanged', async ({ page }) => {
   await openApp(page);
   await stepNav(page).getByRole('button', { name: /^API client/ }).click();

@@ -23,7 +23,7 @@ mypy{{/if}}.
 ├── demo_sut/              the offline demo application the examples test
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 

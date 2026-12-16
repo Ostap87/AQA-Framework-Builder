@@ -436,26 +436,29 @@ export function packageManagerEnvironment(tool, env) {
   return base;
 }
 
-/** The `uv` arguments that run Poetry `version` (`uv tool run --from poetry==x.y.z poetry ...`), without installing it. */
-export function uvPoetry(version, args) {
-  return ['tool', 'run', '--from', `poetry==${version}`, 'poetry', ...args];
+/**
+ * The `uv` arguments that run Poetry `version` on `python` (`uv tool run --python <python> --from poetry==x.y.z poetry
+ * ...`), without installing it: Poetry runs on the combo's Python, as in CI, not on whatever Python uv picks (RI7).
+ */
+export function uvPoetry(version, python, args) {
+  return ['tool', 'run', '--python', python, '--from', `poetry==${version}`, 'poetry', ...args];
 }
 
 /**
  * The commands that install the project's dependencies into its `.venv` with `tool` (plan 9b), as the generated README
  * does: each `{ command, args, run }`. `uv` is the harness's uv, `python` the uv-managed interpreter of the combo's
  * version (`uv python find`), `venv` the `.venv` interpreter (`venvPython`). uv: `uv sync`. Poetry (run by uv, never
- * installed): `poetry env use <python>` (so no Python from PATH), then `poetry sync` as the CI runs it (it writes
- * poetry.lock when it is missing). pip: `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`, in a
- * multi project with every module as an editable requirement (`-e <dir>` for each of `modules`, the folders in the order
- * of README.md, `pipEditablesOf`; plan 9b, stream G). uv and Poetry find the modules in pyproject.toml (the workspace,
+ * installed, on `python`): `poetry env use <python>` (so no Python from PATH), then `poetry sync` as the CI runs it (it
+ * writes poetry.lock when it is missing). pip: `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`;
+ * in a multi project then `pip install --no-deps -e <dir> ...` for each of `modules` (the folders in the order of
+ * README.md, `pipEditablesOf`; plan 9b, stream G, RI3). uv and Poetry find the modules in pyproject.toml (the workspace,
  * the path dependencies).
  */
 export function pythonInstallCommands(tool, { uv, python, venv, version, modules = [] }) {
   if (tool === 'poetry') {
     return [
-      { command: uv, args: uvPoetry(version, ['env', 'use', python]), run: 'poetry env use' },
-      { command: uv, args: uvPoetry(version, ['sync']), run: 'poetry sync' },
+      { command: uv, args: uvPoetry(version, python, ['env', 'use', python]), run: 'poetry env use' },
+      { command: uv, args: uvPoetry(version, python, ['sync']), run: 'poetry sync' },
     ];
   }
   if (tool === 'pip') {
@@ -463,7 +466,10 @@ export function pythonInstallCommands(tool, { uv, python, venv, version, modules
     return [
       { command: python, args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
       { command: venv, args: ['-m', 'pip', 'install', `pip==${version}`], run: `pip install pip==${version}` },
-      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev', ...editable], run: ['pip install --group dev', ...editable].join(' ') },
+      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+      ...(editable.length > 0
+        ? [{ command: venv, args: ['-m', 'pip', 'install', '--no-deps', ...editable], run: ['pip install --no-deps', ...editable].join(' ') }]
+        : []),
     ];
   }
   return [{ command: uv, args: ['sync'], run: 'uv sync' }];
@@ -471,12 +477,14 @@ export function pythonInstallCommands(tool, { uv, python, venv, version, modules
 
 /**
  * The modules a pip project installs as editable requirements, as its README.md shows them (`-e <dir>` of the first
- * line that starts with `pip install --group dev`, the bash Quick start): `{ dirs }` in the README's order, or `{ problem }`
- * when the README leaves out one of `moduleDirs` (the modules found on disk) or names a folder that is no module (RG5).
+ * line that starts with `pip install --no-deps`, the bash Quick start): `{ dirs }` in the README's order (none without
+ * modules), or `{ problem }` when the README leaves out one of `moduleDirs` (the modules found on disk) or names a folder
+ * that is no module (RG5).
  */
 export function pipEditablesOf(readme, moduleDirs) {
-  const line = /^pip install --group dev\b(.*)$/m.exec(String(readme));
-  if (!line) return { problem: 'README.md shows no `pip install --group dev` line' };
+  const line = /^pip install --no-deps\b(.*)$/m.exec(String(readme));
+  if (!line && moduleDirs.length === 0) return { dirs: [] };
+  if (!line) return { problem: 'README.md shows no `pip install --no-deps -e <module>` line' };
   const dirs = [...line[1].matchAll(/(?:^|\s)-e\s+(\S+)/g)].map((m) => m[1]);
   const missing = moduleDirs.filter((dir) => !dirs.includes(dir));
   const extra = dirs.filter((dir) => !moduleDirs.includes(dir));
@@ -544,8 +552,8 @@ export function modulesInPlaceProblem(stdout, projectDir, modules, inside = (pat
  * The command whose output `packageManagerVersionProblem` reads: `poetry --version` (run by uv) or the `.venv`'s
  * `pip --version`; undefined for uv (`uvVersionProblem` checks it before the generation).
  */
-export function packageManagerVersionCommand(tool, { uv, venv, version }) {
-  if (tool === 'poetry') return { command: uv, args: uvPoetry(version, ['--version']) };
+export function packageManagerVersionCommand(tool, { uv, python, venv, version }) {
+  if (tool === 'poetry') return { command: uv, args: uvPoetry(version, python, ['--version']) };
   if (tool === 'pip') return { command: venv, args: ['-m', 'pip', '--version'] };
   return undefined;
 }

@@ -2,8 +2,9 @@
  * The Python + pytest generator (plan 9a): a `ResolvedProject` of the Python catalog plus the `templates/python` tree
  * → the files of the generated project.
  *
- * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without what only npm projects have (package.json,
- * workspaces, package managers, browsers, the multi-module layout): template folders are `core` followed by the
+ * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without package.json: the package manager (uv, Poetry,
+ * pip: `package-manager.ts`), the browsers (`browsers.ts`) and the multi-module layout (`layout.ts`, `workspace.ts`)
+ * are Python's own. Template folders are `core` followed by the
  * `templates` of every resolved option (resolution order, each folder once; the options of the Learning step last,
  * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
  * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
@@ -101,12 +102,18 @@ export interface PyDockerHelper {
   testcontainers: boolean;
 }
 
+/** What the generated CI files have in common (RI8). */
+export interface PyCiFacts {
+  /** The generated CI files that write the Python version themselves, as Markdown code spans ("`a`, `b` and `c`"); `''` without one. */
+  ciPythonPinText: string;
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts & PyLayoutFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts;
   /** The output path of the file being rendered. */
   file: string;
   /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
@@ -242,6 +249,12 @@ const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function pythonFacts(resolved: ResolvedProject): PyFacts {
   const version = pythonVersionOf(resolved);
   const { main, dev } = pythonDependencies(resolved);
+  // Every install reads the dev group only (pip: `pip install --group dev`); `fb validate` reports such a package first.
+  if (main.length > 0) {
+    throw new Error(
+      `PyPI package ${main.join(', ')} has no dev: true; a Python project installs only its [dependency-groups] dev group.`,
+    );
+  }
   const distributions = pythonDistributionsOf(resolved);
   const projectName = pythonProjectNameOf(resolved.project.artifactId, distributions);
   const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='));
@@ -282,14 +295,28 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   }
   const facts = pythonFacts(resolved);
   const layout = pyLayoutOf(resolved);
-  const py: PyFacts & PyLayoutFacts = {
+  const outputs = new Set(
+    resolved.options
+      .flatMap(({ option }) => option.templates ?? [])
+      .flatMap((folder) => {
+        try {
+          return templates.list(folder).map((source) => source.slice(folder.length + 1).replace(/\.hbs$/, ''));
+        } catch {
+          return [];
+        }
+      }),
+  );
+  const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts = {
     ...facts,
+    ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
       ? {
-          // The root depends on every module (the package manager installs them in place, package-manager.ts), the modules
-          // on none of the PyPI packages: those stay in the root's dev group.
-          dependencies: [...layout.modules.map((m) => m.distribution), ...facts.dependencies],
+          // uv and Poetry: the root depends on every module (they install them in place, package-manager.ts); pip installs
+          // the modules itself (`--no-deps -e`, RI3). The modules depend on none of the PyPI packages: those stay in the
+          // root's dev group.
+          dependencies: [...(facts.pm.rootDependsOnModules ? layout.modules.map((m) => m.distribution) : []), ...facts.dependencies],
           packageBeforeDemoSut: layout.packages.core < 'demo_sut',
         }
       : {}),
@@ -404,7 +431,12 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     if (!deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
-  const moduleProject = { name: project.name, version: py.projectVersion, python: py.version };
+  const moduleProject = {
+    name: project.name,
+    version: py.projectVersion,
+    python: py.version,
+    pythonUpper: py.pm.requiresPythonUpper,
+  };
   for (const { path, content, ifAbsent } of pyModuleFiles(layout, moduleProject)) {
     if (!ifAbsent || !files.has(path)) emit(path, content, 'the module layout');
   }
