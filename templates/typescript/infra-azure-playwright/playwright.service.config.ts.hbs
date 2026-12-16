@@ -1,0 +1,21 @@
+import { DefaultAzureCredential } from '@azure/identity';
+import { createAzurePlaywrightConfig, ServiceOS } from '@azure/playwright';
+import { defineConfig } from '@playwright/test';
+import config from './playwright.config.ts';
+import { azureServiceUrl } from '{{importOf "src/infra/azurePlaywright.ts"}}';
+
+// Azure Playwright Workspaces: `{{@root.pm.run}} test:azure` runs the tests of playwright.config.ts on the workspace's
+// cloud browsers (Linux). Sign in with az login first (Microsoft Entra ID, DefaultAzureCredential); PLAYWRIGHT_SERVICE_URL
+// is the browser endpoint of the workspace. `<loopback>` lets the cloud browsers open the demo app and the other
+// addresses of this machine through the connection.
+azureServiceUrl();
+
+export default defineConfig(
+  config,
+  createAzurePlaywrightConfig(config, {
+    os: ServiceOS.LINUX,
+    exposeNetwork: '<loopback>',
+    connectTimeout: 30_000,
+    credential: new DefaultAzureCredential(),
+  }),
+);

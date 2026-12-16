@@ -12,6 +12,29 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.13 - 2026-12-14
+
+Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_
+
+### Added
+
+- Wizard step `infrastructure`.
+- **OIDC token client** (`auth-client`), step `infrastructure`: n/a (hidden companion option).
+- **Auth0** (`auth0`), step `infrastructure`: n/a.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 3.1189.0.
+- **Azure Playwright Workspaces** (`azure-playwright`), step `infrastructure`: 1.1.6.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: 1.81.8.
+- **Docker (Dockerfile + Compose)** (`docker`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: n/a.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: n/a.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: n/a.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.65.2.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
 ## 2026.12.11 - 2026-12-14
 
 Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_

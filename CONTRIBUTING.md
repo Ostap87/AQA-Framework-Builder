@@ -132,6 +132,15 @@ binding) goes into `allowedScripts` (npm `allowScripts` and pnpm `allowBuilds` `
 `"expect": { "docker": true }`: the harness then checks that the smoke and full runs hold no `@docker` test and, with
 `HARNESS_DOCKER=1`, runs `test:docker` and requires at least one executed test.
 
+**Cloud tests and containers (plan 7h).** Tests of paid or external services (cloud browsers, hosted identity
+providers, AWS) are tagged `@cloud` through `taggedRuns: [cloud]`, as `@docker`: the generator adds `test:cloud`, the
+other scripts leave them out, and each skips itself without its credentials (never a credential in a template: an
+empty variable in `.env.example.hbs`). A TypeScript combo with such tests sets `"expect": { "cloud": true }`: the
+harness checks that the smoke and full runs hold no `@cloud` test, then runs `test:cloud`, which must pass, list at
+least one `@cloud` test (none without examples) and execute none. A combo whose project has a `Dockerfile` sets
+`"expect": { "container": true }`: with `HARNESS_DOCKER=1` the harness runs `docker compose config -q`, builds the
+image, runs the smoke tests inside it and removes the image.
+
 **Databases and companion options (plan 7d).** An option whose packages depend on what else is chosen (Testcontainers
 needs a module per chosen database) stays one visible option: it `requiresAnyOf` the options it serves and
 `autoInclude`s a hidden option (`status: hidden`, no template, just the package) per database with `ifSelected`, as the

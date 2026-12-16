@@ -1,0 +1,72 @@
+id: generic-oidc
+step: infrastructure
+group: auth
+name: Generic OIDC provider
+summary:
+  en: >-
+    A generated AuthClient gets access tokens from any OpenID Connect provider through its discovery document, or
+    from any OAuth 2.0 token URL, with the client credentials or password grant, cached until shortly before they
+    expire. The client secret comes from AUTH_CLIENT_SECRET; a cloud check gets a real token and is skipped without
+    it.
+  uk: >-
+    Згенерований AuthClient отримує токени доступу від будь-якого постачальника OpenID Connect через його
+    discovery-документ або з будь-якого OAuth 2.0 token URL (client credentials або password grant) і кешує їх до
+    моменту незадовго перед закінченням строку. Секрет клієнта береться з AUTH_CLIENT_SECRET; хмарна перевірка
+    отримує справжній токен і без нього пропускається.
+details:
+  en: >-
+    Why chosen: providers such as Ping Identity, Google, AWS Cognito, Authentik or an in-house server speak the same
+    standard, so one client covers them. What is generated: src/auth/authClient.ts (AuthClient on fetch: OIDC
+    discovery or AUTH_TOKEN_URL, HTTP Basic client authentication, scope and audience, client credentials or the
+    password grant, a token cache renewed 30 seconds before expiry), src/auth/authProviders.ts (the presets of the
+    selected providers; AUTH_PROVIDER picks one, every AUTH_* variable overrides it), src/auth/authRequest.ts (a
+    Playwright request context with the bearer token in extraHTTPHeaders, for API tests), the AUTH_* keys in
+    .env.example and tests/infra/authClient.spec.ts (smoke: an in-process OIDC stub), plus
+    tests/infra/authProvider.cloud.spec.ts (@cloud: a real token, run with test:cloud; skipped until
+    AUTH_CLIENT_SECRET is set). The generic preset is empty: fill in AUTH_ISSUER (or AUTH_TOKEN_URL), AUTH_CLIENT_ID
+    and the scope. Providers that require client_secret_post or private_key_jwt client authentication need a small
+    change in AuthClient. No licence cost. When not: the provider has a preset in this group (choose it for its
+    example values), or the system under test does not use OAuth 2.0.
+  uk: >-
+    Чому обирають: Ping Identity, Google, AWS Cognito, Authentik чи власний сервер працюють за тим самим стандартом,
+    тож один клієнт покриває їх усіх. Що генерується: src/auth/authClient.ts (AuthClient на fetch: OIDC discovery
+    або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і audience, client credentials або password
+    grant, кеш токена, що оновлюється за 30 секунд до закінчення строку), src/auth/authProviders.ts (набори обраних
+    постачальників; AUTH_PROVIDER обирає один, кожна змінна AUTH_* перевизначає його значення),
+    src/auth/authRequest.ts (контекст запитів Playwright із bearer-токеном в extraHTTPHeaders для API-тестів), ключі
+    AUTH_* у .env.example і tests/infra/authClient.spec.ts (smoke: заглушка OIDC у тому ж процесі), а також
+    tests/infra/authProvider.cloud.spec.ts (@cloud: справжній токен, запуск — test:cloud; пропускається, доки не
+    задано AUTH_CLIENT_SECRET). Загальний набір порожній: заповніть AUTH_ISSUER (або AUTH_TOKEN_URL), AUTH_CLIENT_ID
+    і scope. Постачальникам, що вимагають автентифікації клієнта client_secret_post або private_key_jwt, потрібна
+    невелика зміна AuthClient. Без ліцензійних витрат. Коли не підходить: для постачальника є набір у цій групі
+    (оберіть його заради прикладів значень) або система під тестом не використовує OAuth 2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: No library is added; the generated AuthClient uses fetch and belongs to your project.
+    uk: Жодна бібліотека не додається; згенерований AuthClient використовує fetch і належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: Its tests use Playwright Test (test, expect and its request API); choose Playwright Test in the Test runner step.
+      uk: Його тести використовують Playwright Test (test, expect і його request API); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: wired
+module: core
+autoInclude: [auth-client]
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-auth-cloud]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://openid.net/specs/openid-connect-discovery-1_0.html
+  - https://www.rfc-editor.org/rfc/rfc6749#section-4.4
+  - https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
+docsUrl: https://openid.net/developers/how-connect-works/

@@ -4,6 +4,92 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.13
+    date: 2026-12-14
+    source: plan 7h
+    summary:
+      en: "Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials."
+      uk: "Крок інфраструктури: файли Docker або Podman (Dockerfile на образі Playwright версії проєкту, compose-файл з обраними БД і брокерами в профілях), сервер Playwright, хмарні браузери (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), постачальники ідентичності (Keycloak, Auth0, Okta, Microsoft Entra ID, будь-який OIDC-постачальник) через один клієнт токенів на fetch і секрети з HashiCorp Vault та AWS Secrets Manager. З прикладами Keycloak, сервер Playwright, Vault і LocalStack запускаються в контейнерах у тестах @docker; платні сервіси мають тести @cloud, які пропускаються без облікових даних."
+    changes:
+      steps:
+        added: [ infrastructure ]
+      options:
+        added:
+          - id: auth-client
+            name: OIDC token client
+            step: infrastructure
+            status: hidden
+            versions: [ n/a ]
+          - id: auth0
+            name: Auth0
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            step: infrastructure
+            status: active
+            versions: [ 3.1189.0 ]
+          - id: azure-playwright
+            name: Azure Playwright Workspaces
+            step: infrastructure
+            status: active
+            versions: [ 1.1.6 ]
+          - id: browserstack-web
+            name: BrowserStack Automate
+            step: infrastructure
+            status: active
+            versions: [ 1.81.8 ]
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: entra-id
+            name: Microsoft Entra ID
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: generic-oidc
+            name: Generic OIDC provider
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            step: infrastructure
+            status: active
+            versions: [ 2.2.2 ]
+          - id: keycloak
+            name: Keycloak
+            step: infrastructure
+            status: active
+            versions: [ 26.8.2 ]
+          - id: okta
+            name: Okta
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: playwright-server
+            name: Playwright server (Docker)
+            step: infrastructure
+            status: active
+            versions: [ 1.65.2 ]
+          - id: podman
+            name: Podman
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: sauce-labs-web
+            name: Sauce Labs
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            step: infrastructure
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.11
     date: 2026-12-14
     source: plan 7g

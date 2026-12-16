@@ -12,7 +12,7 @@ const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
 /** The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2 and the databases of plan 7d, in wizard order. */
-const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'infrastructure', 'learning'];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
   'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
@@ -27,6 +27,9 @@ const WITHOUT_PACKAGES = new Set([
   'chrome', 'edge', 'firefox', 'webkit',
   // node:sqlite is part of Node.js (plan 7d).
   'sqlite',
+  // Plan 7h: container files, a globally installed saucectl, a CDP endpoint, and the fetch-based OIDC client.
+  'docker', 'podman', 'sauce-labs-web', 'testmu-ai-web',
+  'auth-client', 'auth0', 'okta', 'entra-id', 'generic-oidc',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);

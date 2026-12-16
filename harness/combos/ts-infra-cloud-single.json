@@ -1,0 +1,67 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Infra Cloud Single",
+    "artifactId": "ts-infra-cloud-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsinfracloudsingle",
+    "version": "0.1.0",
+    "description": "BrowserStack, Sauce Labs, TestMu AI and Azure Playwright Workspaces with Podman files on npm and Node.js 24; the smoke tests check the cloud configuration and the @cloud tests are left to the cloud run",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "podman",
+      "browserstack-web",
+      "sauce-labs-web",
+      "testmu-ai-web",
+      "azure-playwright"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true,
+    "cloud": true,
+    "container": true
+  }
+}
