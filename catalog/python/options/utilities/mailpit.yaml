@@ -1,0 +1,49 @@
+id: mailpit
+step: utilities
+group: mail
+name: Mailpit (SMTP and API)
+summary:
+  en: >-
+    Mailpit 1.35.1 in a container as the mail server of the tests (the role GreenMail plays for Java): messages sent
+    over SMTP with smtplib are read back through its REST API in the tests marked docker (pytest -m docker).
+  uk: >-
+    Mailpit 1.35.1 у контейнері як поштовий сервер тестів (роль GreenMail у Java): листи, надіслані через SMTP за
+    допомогою smtplib, читаються назад через його REST API в тестах із позначкою docker (pytest -m docker).
+details:
+  en: >-
+    Why chosen: Mailpit (MIT) keeps every message it receives and shows it through a REST API, so a test checks what the
+    system sent; the client is generated on the standard library (smtplib, urllib), so only Testcontainers 4.15.0 is
+    installed. What is generated: src/<package>/utilities/mailpit.py (start_mailpit with axllent/mailpit:v1.35.1, a
+    typed MailpitClient: messages, search, wait_for_message, send, delete_all), docker_runtime.py and, with the
+    examples, tests/utilities/test_mailpit.py (a message with an attachment over SMTP, a message through the API, a wait
+    that times out, an empty mailbox). When not: the mail goes through a provider's API that has its own test mode.
+  uk: >-
+    Чому обирають: Mailpit (MIT) зберігає кожен отриманий лист і показує його через REST API, тож тест перевіряє, що
+    надіслала система; клієнт згенеровано на стандартній бібліотеці (smtplib, urllib), тому встановлюється лише
+    Testcontainers 4.15.0. Що генерується: src/<package>/utilities/mailpit.py (start_mailpit з axllent/mailpit:v1.35.1,
+    типізований MailpitClient: листи, пошук, wait_for_message, send, delete_all), docker_runtime.py і, з прикладами,
+    tests/utilities/test_mailpit.py (лист із вкладенням через SMTP, лист через API, очікування, що спливає за
+    тайм-аутом, порожня скринька). Коли не підходить: пошта йде через API провайдера з власним тестовим режимом.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.35.1
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+templates: [util-core, util-docker, util-mailpit]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://github.com/axllent/mailpit
+  - https://hub.docker.com/r/axllent/mailpit/tags
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://mailpit.axllent.org/docs/api-v1/
+githubRepo: axllent/mailpit

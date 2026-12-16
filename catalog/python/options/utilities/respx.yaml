@@ -1,0 +1,46 @@
+id: respx
+step: utilities
+group: mocks
+name: RESPX (mocks for httpx)
+summary:
+  en: >-
+    respx 0.23.1 mocks the HTTP services that an httpx client calls, sync or async: routes, answers and outages without
+    a network.
+  uk: >-
+    respx 0.23.1 імітує HTTP-сервіси, які викликає клієнт httpx, синхронний чи асинхронний: маршрути, відповіді й
+    недоступність без мережі.
+details:
+  en: >-
+    Why chosen: the mock library of httpx (BSD-3-Clause), typed; routes record their calls and an unmatched call fails.
+    It installs httpx 0.29.0. What is generated: with the examples, tests/utilities/test_respx.py (a mocked answer, an
+    outage, a call without a mock). When not: the client uses requests (choose responses).
+  uk: >-
+    Чому обирають: бібліотека моків для httpx (BSD-3-Clause) з підказками типів; маршрути записують свої виклики, а
+    виклик без маршруту падає. Вона встановлює httpx 0.29.0. Що генерується: з прикладами, tests/utilities/test_respx.py
+    (імітована відповідь, недоступність, виклик без мока). Коли не підходить: клієнт використовує requests (оберіть
+    responses).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 0.23.1
+    artifacts: []
+    packages:
+      - name: respx
+        version: 0.23.1
+        dev: true
+      - name: httpx
+        version: 0.29.0
+        dev: true
+templates: [util-core, util-respx]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/respx/
+  - https://github.com/lundberg/respx
+docsUrl: https://lundberg.github.io/respx/
+githubRepo: lundberg/respx

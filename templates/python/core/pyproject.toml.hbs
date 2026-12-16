@@ -60,9 +60,17 @@ testpaths = ["tests"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
+    "docker: needs a Docker engine (Testcontainers); left out of the default run ({{py.pm.run}}pytest -m docker)",
+{{/if}}
 ]
 addopts = [
     "--strict-markers",
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
+    # The tests that start containers run only when asked for: `-m docker` on the command line replaces this filter.
+    "-m",
+    "not docker",
+{{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",
@@ -157,6 +165,13 @@ untyped_calls_exclude = [
 # pysnmp and pyasn1 have no type hints: their imports are not checked.
 [[tool.mypy.overrides]]
 module = ["pysnmp.*", "pyasn1.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.googleCloud}}
+
+# google-cloud-storage has no type hints: its import is not checked.
+[[tool.mypy.overrides]]
+module = ["google.cloud.storage.*"]
 ignore_missing_imports = true
 {{/if}}
 {{/if}}

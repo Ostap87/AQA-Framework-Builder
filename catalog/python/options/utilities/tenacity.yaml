@@ -1,0 +1,48 @@
+id: tenacity
+step: utilities
+group: waiting
+name: tenacity
+summary:
+  en: >-
+    tenacity 9.2.1 for waiting until a condition holds and for retrying a flaky call a bounded number of times (the role
+    Awaitility plays for Java), with a generated wait_until helper.
+  uk: >-
+    tenacity 9.2.1, щоб дочекатися виконання умови й повторити нестабільний виклик обмежену кількість разів (роль
+    Awaitility в Java), зі згенерованим помічником wait_until.
+details:
+  en: >-
+    Why chosen: the most used retry library of Python (Apache-2.0), typed, with stop, wait and retry conditions that
+    combine; it replaces sleep() calls and hand-written polling loops. What is generated:
+    src/<package>/utilities/waiting.py (wait_until(probe, timeout, interval): calls the probe until it returns a value
+    and raises TimeoutError otherwise) and, with the examples, tests/utilities/test_tenacity.py (a job that finishes, a
+    condition that never holds, a call retried until it succeeds). When not: the wait belongs to a tool that already
+    waits (Playwright's auto-waiting and expect, a client's own timeout).
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека повторів у Python (Apache-2.0) з підказками типів, де умови зупинки,
+    очікування й повтору поєднуються; вона замінює виклики sleep() і власні цикли опитування. Що генерується:
+    src/<package>/utilities/waiting.py (wait_until(probe, timeout, interval) викликає перевірку, доки та не поверне
+    значення, інакше кидає TimeoutError) і, з прикладами, tests/utilities/test_tenacity.py (завдання, що завершується,
+    умова, що ніколи не справджується, виклик, що повторюється до успіху). Коли не підходить: очікування належить
+    інструменту, що вже чекає сам (автоочікування й expect у Playwright, власний тайм-аут клієнта).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 9.2.1
+    artifacts: []
+    packages:
+      - name: tenacity
+        version: 9.2.1
+        dev: true
+templates: [util-core, util-tenacity]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/tenacity/
+  - https://github.com/jd/tenacity
+docsUrl: https://tenacity.readthedocs.io/
+githubRepo: jd/tenacity

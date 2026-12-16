@@ -1,0 +1,79 @@
+{{#if project.includeExamples}}
+"""The MinIO client against any S3-compatible server; the tests marked `docker` use one in a container."""
+
+import io
+from collections.abc import Iterator
+
+import pytest
+from minio import Minio
+from minio.error import S3Error
+
+from {{py.packages.core}}.utilities.docker_runtime import require_docker
+from {{py.packages.core}}.utilities.s3_test_server import s3_test_server
+
+BUCKET = "test-files"
+
+
+def put_text(client: Minio, name: str, text: str, content_type: str = "text/plain") -> None:
+    data = text.encode()
+    client.put_object(BUCKET, name, io.BytesIO(data), len(data), content_type=content_type)
+
+
+def get_text(client: Minio, name: str) -> str:
+    response = client.get_object(BUCKET, name)
+    try:
+        return response.read().decode()
+    finally:
+        response.close()
+        response.release_conn()
+
+
+@pytest.mark.smoke
+def test_a_presigned_link_is_signed_locally_without_a_server() -> None:
+    client = Minio("localhost:9000", access_key="key", secret_key="secret", secure=False, region="us-east-1")
+
+    url = client.presigned_get_object(BUCKET, "report.pdf")
+
+    assert url.startswith(f"http://localhost:9000/{BUCKET}/report.pdf?")
+    assert "X-Amz-Signature=" in url
+
+
+@pytest.fixture(scope="module")
+def minio() -> Iterator[Minio]:
+    require_docker()
+    with s3_test_server() as server:
+        client = Minio(
+            f"{server.host}:{server.port}",
+            access_key=server.access_key,
+            secret_key=server.secret_key,
+            secure=False,
+        )
+        client.make_bucket(BUCKET)
+        yield client
+
+
+@pytest.mark.docker
+class TestMinioClient:
+    def test_an_object_is_written_and_read_back_with_its_content_type(self, minio: Minio) -> None:
+        put_text(minio, "notes/1.txt", "first note")
+
+        assert get_text(minio, "notes/1.txt") == "first note"
+        assert minio.stat_object(BUCKET, "notes/1.txt").content_type == "text/plain"
+
+    def test_the_objects_under_a_prefix_are_listed_and_a_removed_one_is_gone(self, minio: Minio) -> None:
+        for name in ("logs/a.log", "logs/b.log", "other/c.log"):
+            put_text(minio, name, name)
+
+        def names() -> list[str]:
+            return sorted(str(item.object_name) for item in minio.list_objects(BUCKET, prefix="logs/", recursive=True))
+
+        assert names() == ["logs/a.log", "logs/b.log"]
+        minio.remove_object(BUCKET, "logs/a.log")
+        assert names() == ["logs/b.log"]
+
+    def test_reading_a_missing_object_fails_with_no_such_key(self, minio: Minio) -> None:
+        with pytest.raises(S3Error) as caught:
+            get_text(minio, "missing.txt")
+
+        assert caught.value.code == "NoSuchKey"
+{{/if}}

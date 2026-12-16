@@ -1,0 +1,62 @@
+id: aws-sdk
+step: utilities
+group: cloud
+name: AWS SDK for Python (boto3, S3)
+summary:
+  en: >-
+    boto3 1.45.1, the AWS SDK for Python, for Amazon S3 or any S3-compatible storage, typed through boto3-stubs, with an
+    S3-compatible server in a container for the tests marked docker (pytest -m docker).
+  uk: >-
+    boto3 1.45.1 — AWS SDK для Python для Amazon S3 чи будь-якого S3-сумісного сховища з типами boto3-stubs, а також
+    S3-сумісний сервер у контейнері для тестів із позначкою docker (pytest -m docker).
+details:
+  en: >-
+    Why chosen: the official AWS SDK (Apache-2.0); boto3-stubs and mypy-boto3-s3 (MIT) give the S3 client its types for
+    mypy. What is generated: src/<package>/utilities/s3.py (settings from S3_ENDPOINT, S3_REGION and AWS_REGION, a
+    client with path-style addresses for an S3-compatible endpoint, text objects, listings and deletes),
+    s3_test_server.py (RustFS rustfs/rustfs:1.0.7 through Testcontainers 4.15.0: MinIO no longer publishes images of its
+    server), docker_runtime.py and, with the examples, tests/utilities/test_s3.py (smoke: the settings; docker: write
+    and read, list and delete, a missing key). When not: the storage is not S3, or the project tests through MinIO's own
+    client (choose one client).
+  uk: >-
+    Чому обирають: офіційний AWS SDK (Apache-2.0); boto3-stubs і mypy-boto3-s3 (MIT) дають клієнту S3 типи для mypy. Що
+    генерується: src/<package>/utilities/s3.py (налаштування з S3_ENDPOINT, S3_REGION і AWS_REGION, клієнт із path-style
+    адресами для S3-сумісного сервера, текстові об'єкти, переліки й видалення), s3_test_server.py (RustFS
+    rustfs/rustfs:1.0.7 через Testcontainers 4.15.0: MinIO більше не публікує образів свого сервера), docker_runtime.py
+    і, з прикладами, tests/utilities/test_s3.py (smoke: налаштування; docker: запис і читання, перелік і видалення,
+    відсутній ключ). Коли не підходить: сховище не S3 або проєкт працює через власний клієнт MinIO (оберіть один
+    клієнт).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.45.1
+    artifacts: []
+    packages:
+      - name: boto3
+        version: 1.45.1
+        dev: true
+      - name: boto3-stubs
+        version: 1.45.1
+        dev: true
+      - name: mypy-boto3-s3
+        version: 1.45.0
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+templates: [util-core, util-docker, util-s3-server, util-aws-s3]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/boto3/
+  - https://github.com/boto/boto3
+  - https://pypi.org/project/boto3-stubs/
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://boto3.amazonaws.com/v1/documentation/api/latest/index.html
+githubRepo: boto/boto3

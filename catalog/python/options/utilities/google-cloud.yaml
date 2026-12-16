@@ -1,0 +1,52 @@
+id: google-cloud
+step: utilities
+group: cloud
+name: Google Cloud Storage (google-cloud-storage)
+summary:
+  en: >-
+    google-cloud-storage 3.18.1, Google's client for Cloud Storage, with fake-gcs-server (an emulator of the JSON API)
+    in a container for the tests marked docker (pytest -m docker).
+  uk: >-
+    google-cloud-storage 3.18.1 — клієнт Google для Cloud Storage, а також fake-gcs-server (емулятор JSON API) у
+    контейнері для тестів із позначкою docker (pytest -m docker).
+details:
+  en: >-
+    Why chosen: the official client (Apache-2.0). It has no type hints, so mypy does not check its import (an override
+    in pyproject.toml). What is generated: docker_runtime.py and, with the examples, tests/utilities/test_gcs.py (smoke:
+    a public link made without a request; docker, against fsouza/fake-gcs-server:1.56.1 through Testcontainers 4.15.0
+    with anonymous credentials: a file with its content type, a listing by prefix, a missing file). When not: the
+    storage is not Google Cloud, or the project needs typed calls (the S3-compatible XML API of Cloud Storage takes
+    boto3).
+  uk: >-
+    Чому обирають: офіційний клієнт (Apache-2.0). Він не має підказок типів, тому mypy не перевіряє його імпорт (виняток
+    у pyproject.toml). Що генерується: docker_runtime.py і, з прикладами, tests/utilities/test_gcs.py (smoke: публічне
+    посилання без запиту; docker, на fsouza/fake-gcs-server:1.56.1 через Testcontainers 4.15.0 з анонімними обліковими
+    даними: файл із типом вмісту, перелік за префіксом, відсутній файл). Коли не підходить: сховище не Google Cloud або
+    проєкту потрібні типізовані виклики (S3-сумісний XML API Cloud Storage працює з boto3).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.18.1
+    artifacts: []
+    packages:
+      - name: google-cloud-storage
+        version: 3.18.1
+        dev: true
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+templates: [util-core, util-docker, util-gcs]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/google-cloud-storage/
+  - https://github.com/googleapis/python-storage
+  - https://github.com/fsouza/fake-gcs-server
+  - https://pypi.org/project/testcontainers/
+docsUrl: https://cloud.google.com/python/docs/reference/storage/latest
+githubRepo: googleapis/python-storage
