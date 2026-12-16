@@ -140,7 +140,8 @@ describe('Python package manager (plan 9b, Task E)', () => {
         const uv = text(gen({ vcs: [vcs], ci: [ci], ...FULL }), file);
         expect(uv, ci).not.toContain('-venv');
       }
-      expect(pip).toContain('-m venv .venv');
+      // RI4: a kept checkout (TeamCity, a Jenkins workspace) gets a fresh .venv on every build.
+      expect(pip).toContain('-m venv --clear .venv');
       expect(pip).toContain('pip install pip==26.3.1');
       expect(pip).toContain('pip install --group dev');
       expect(pip).toContain('.venv/bin/pytest -m smoke');

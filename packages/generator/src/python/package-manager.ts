@@ -55,11 +55,16 @@ export interface PythonPackageManager {
   devGroupNote: string;
   /**
    * The `[tool.*]` tables of pyproject.toml with their comment; empty for pip. In `multi` they also name the modules (a uv
-   * workspace, Poetry path dependencies); pip's installs name them instead (`-e <module>`).
+   * workspace, Poetry path dependencies); pip's second install names them instead (`--no-deps -e <module>`).
    */
   toolSection: string;
   /** The first lines of .gitignore (the virtual environment and the CI caches in the checkout). */
   gitignoreHead: string;
+  /**
+   * In `multi`, whether the root's `[project] dependencies` name the modules: uv and Poetry install them from there (the
+   * workspace, the path dependencies); pip never installs the root and installs the modules with `--no-deps` (RI3).
+   */
+  rootDependsOnModules: boolean;
   ci: {
     /** The container image of GitLab, Bitbucket and CircleCI. */
     image: string;
@@ -121,7 +126,7 @@ export interface PythonPackageManager {
   /**
    * The phrases of the catalog texts (step learn texts and option summaries, written for uv, the default) that name uv,
    * and what README and TUTORIAL say instead with this tool (`pythonCatalogText`); none for uv. In `multi` pip's own
-   * `pip install --group dev` also names the modules (`-e <module> …`).
+   * `pip install --group dev` is followed by the module install (`pip install --no-deps -e <module> …`).
    */
   catalogPhrases: [RegExp, string][];
 }
@@ -232,6 +237,7 @@ function uv(version: string, python: string, playwright: string, modules: Python
     cachePrune: 'uv cache prune --ci',
     devGroupNote: '`uv sync` installs the "dev" group by default',
     toolSection: toolSection.join('\n'),
+    rootDependsOnModules: true,
     gitignoreHead: [
       '# The virtual environment uv creates (uv.lock is committed)',
       '.venv/',
@@ -431,6 +437,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
     cachePrune: '',
     devGroupNote: '`poetry install` installs the "dev" group by default',
     toolSection: toolSection.join('\n'),
+    rootDependsOnModules: true,
     gitignoreHead: [
       '# The virtual environment Poetry creates (poetry.toml; poetry.lock is committed)',
       '.venv/',
@@ -595,25 +602,29 @@ function poetry(version: string, python: string, playwright: string, modules: Py
 }
 
 function pip(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
-  // In `multi` every module is an editable requirement of the same install as the dev group (`-e <folder>`), so pip
-  // resolves their dependencies on one another from these folders, never from PyPI.
+  // In `multi` the dev group comes first, then every module in place without its dependencies (`--no-deps -e <folder>`):
+  // the modules depend on one another by name only, so pip never looks one up on PyPI (RI3).
   const multi = modules.length > 0;
-  const group = ['--group dev', ...modules.map((m) => `-e ${m.dir}`)].join(' ');
-  /** The install as prose shows it (the full command is in README's Quick start). */
-  const groupText = multi ? 'pip install --group dev -e <module> …' : 'pip install --group dev';
+  const editables = multi ? `install --no-deps ${modules.map((m) => `-e ${m.dir}`).join(' ')}` : '';
+  /** The install as prose shows it (the full commands are in README's Quick start). */
+  const groupText = multi ? 'pip install --group dev && pip install --no-deps -e <module> …' : 'pip install --group dev';
+  const groupCode = multi ? '`pip install --group dev`, then `pip install --no-deps -e <module> …`' : '`pip install --group dev`';
+  // `--clear`: a kept checkout (TeamCity, a Jenkins workspace) gets a fresh .venv on every build (RI4).
   const venv = (interpreter: string): string =>
-    `${interpreter} -m venv .venv && .venv/bin/python -m pip install pip==${version} && .venv/bin/pip install ${group}`;
+    [`${interpreter} -m venv --clear .venv`, `.venv/bin/python -m pip install pip==${version}`, '.venv/bin/pip install --group dev',
+      ...(multi ? [`.venv/bin/pip ${editables}`] : [])].join(' && ');
   const bash = [
     `python${python} -m venv .venv    # Git Bash on Windows: py -${python} -m venv .venv`,
     '. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate',
-    `python -m pip install pip==${version}`, `pip install ${group}`];
+    `python -m pip install pip==${version}`, 'pip install --group dev', ...(multi ? [`pip ${editables}`] : [])];
   // No Activate.ps1: the default execution policy of Windows (Restricted) blocks scripts, and the next lines would run the
   // global Python. The installs name the .venv interpreter; the PATH line makes the later commands run from .venv.
   const activate = '$env:PATH = "$PWD\\.venv\\Scripts;$env:PATH"';
   const powershell = [
     `py -${python} -m venv .venv`,
     `.venv\\Scripts\\python -m pip install pip==${version}`,
-    `.venv\\Scripts\\python -m pip install ${group}`,
+    '.venv\\Scripts\\python -m pip install --group dev',
+    ...(multi ? [`.venv\\Scripts\\python -m pip ${editables}`] : []),
     `${activate}    # .venv first on PATH in this terminal, no activation script needed`,
   ];
   return {
@@ -623,7 +634,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
     titleVersion: `pip ${version}`,
     lockFile: '',
     lockOnly: '',
-    sync: `pip install ${group}`,
+    sync: 'pip install --group dev',
     run: '',
     ciRun: '.venv/bin/',
     agentRun: '.venv/bin/',
@@ -633,12 +644,13 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
     installNote: multi
       ? `A virtual environment .venv with pip ${version}: the exact versions of pyproject.toml, every module in place, no lockfile.`
       : `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
-    installSummary: multi ? 'pip install --group dev -e <every module> into .venv' : 'pip install --group dev into .venv',
+    installSummary: multi ? 'pip install --group dev, then every module (--no-deps -e), into .venv' : 'pip install --group dev into .venv',
     cachePrune: '',
     devGroupNote: multi
-      ? '`pip install --group dev -e <module> …` installs the "dev" group and every module'
+      ? '`pip install --group dev` installs the "dev" group,\n# then `pip install --no-deps -e <module> …` every module'
       : '`pip install --group dev` installs the "dev" group',
     toolSection: '',
+    rootDependsOnModules: false,
     gitignoreHead: [
       '# The virtual environment of the project (pip writes no lock file)',
       '.venv/',
@@ -692,12 +704,12 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         `(\`. .venv/bin/activate\`; PowerShell, in the project folder: \`${activate}\`) before the commands below.`,
       ].join('\n'),
       installRow: multi
-        ? '| `pip install --group dev -e <module> …` | installs the pinned packages (the `dev` group) and every module (editable) into the active `.venv/` |'
+        ? '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |\n| `pip install --no-deps -e <module> …` | installs every module in place (editable), without its dependencies |'
         : '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
         `- installs Python ${python} (from \`.python-version\`);`,
-        `- creates \`.venv/\` with pip ${version} and runs \`${groupText}\`;`,
+        `- creates \`.venv/\` with pip ${version} and runs ${groupCode};`,
       ].join('\n'),
     },
     tutorialEn: {
@@ -723,7 +735,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         'second line in bash, the last one in PowerShell).',
       ].join('\n'),
       ciInstalls: multi
-        ? `creates \`.venv/\` with pip ${version} and installs\nthe dependencies and the modules (\`${groupText}\`)`
+        ? `creates \`.venv/\` with pip ${version} and installs\nthe dependencies and the modules (${groupCode})`
         : `creates \`.venv/\` with pip ${version} and installs\nthe dependencies (\`pip install --group dev\`)`,
     },
     tutorialUk: {
@@ -749,27 +761,31 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         '(другий рядок у bash, останній у PowerShell).',
       ].join('\n'),
       ciInstalls: multi
-        ? `створює \`.venv/\` з pip ${version} і встановлює\nзалежності та модулі (\`${groupText}\`)`
+        ? `створює \`.venv/\` з pip ${version} і встановлює\nзалежності та модулі (${groupCode.replace(', then ', ', потім ')})`
         : `створює \`.venv/\` з pip ${version} і встановлює\nзалежності (\`pip install --group dev\`)`,
     },
     multi: {
       whole: 'a project',
       readme: [
         'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
-        'on), and pip installs every module in place (editable: `pip install -e <module>` for each, see "Quick start"), so a',
-        'change in a module needs no reinstall. Always install every module with the one command of "Quick start": the',
-        'modules depend on one another by name only, so pip looks for a module left out on PyPI, and',
-        '`pip install -e .` of the root alone fails. The root `pyproject.toml` pins the PyPI packages (pip installs its `dev` group)',
+        'on), and pip installs every module in place (editable: `pip install --no-deps -e <module> …`, see "Quick start"), so',
+        'a change in a module needs no reinstall. Always install with both commands of "Quick start", every module included:',
+        '`--no-deps` keeps pip from looking up a module on PyPI (the modules depend on one another by name only), so a module',
+        'left out is missing, and the root is no package (`pip install -e .` fails). For the same reason pip skips the PyPI',
+        'packages of a module: add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root `pyproject.toml`,',
+        'not to a module. The root `pyproject.toml` pins the PyPI packages (pip installs its `dev` group)',
       ].join('\n'),
       readmePyproject: 'the dependencies (exact versions) and the tool settings',
       tutorialEn: [
         'The project is made of modules: each module is a small Python distribution with its own `pyproject.toml` and import',
-        'package, and depends only on the modules it imports. pip installs every module in place (`-e`).',
+        'package, and depends only on the modules it imports. pip installs every module in place (`-e`), without its',
+        'dependencies (`--no-deps`): add PyPI packages to the `dev` group (`[dependency-groups] dev`) of the root `pyproject.toml`.',
       ].join('\n'),
       tutorialEnPyproject: 'the dependencies and the tool settings',
       tutorialUk: [
         'Проєкт складається з модулів: кожен модуль — невеликий Python-дистрибутив із власним `pyproject.toml` та пакетом',
-        'імпорту, і він залежить лише від модулів, які імпортує. pip установлює кожен модуль на місці (editable, `-e`).',
+        'імпорту, і він залежить лише від модулів, які імпортує. pip установлює кожен модуль на місці (editable, `-e`), без',
+        'його залежностей (`--no-deps`): PyPI-пакети додавайте в групу `dev` (`[dependency-groups] dev`) кореневого `pyproject.toml`.',
       ].join('\n'),
       tutorialUkPyproject: 'залежності та налаштування інструментів',
       envRoot: 'the folder of the root pyproject.toml',
@@ -787,6 +803,6 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         venv:
           'pip, менеджер пакетів згенерованого проєкту, встановлює точні версії пакетів із pyproject.toml у віртуальне середовище .venv; .python-version вказує версію Python для кожної машини та CI, а сам Python установлюють окремо.',
       },
-    }).concat(multi ? [[/pip install --group dev(?! -e )/g, groupText]] : []),
+    }).concat(multi ? [[/pip install --group dev(?! && pip install --no-deps)/g, groupText]] : []),
   };
 }

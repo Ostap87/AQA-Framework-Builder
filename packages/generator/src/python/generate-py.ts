@@ -268,9 +268,10 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
       ? {
-          // The root depends on every module (the package manager installs them in place, package-manager.ts), the modules
-          // on none of the PyPI packages: those stay in the root's dev group.
-          dependencies: [...layout.modules.map((m) => m.distribution), ...facts.dependencies],
+          // uv and Poetry: the root depends on every module (they install them in place, package-manager.ts); pip installs
+          // the modules itself (`--no-deps -e`, RI3). The modules depend on none of the PyPI packages: those stay in the
+          // root's dev group.
+          dependencies: [...(facts.pm.rootDependsOnModules ? layout.modules.map((m) => m.distribution) : []), ...facts.dependencies],
           packageBeforeDemoSut: layout.packages.core < 'demo_sut',
         }
       : {}),

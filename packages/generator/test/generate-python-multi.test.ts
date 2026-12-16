@@ -332,8 +332,10 @@ describe('generatePython multi (plan 9b, stream F)', () => {
 const MODULE_DIRS = ['framework/framework-core', 'framework/framework-ui', 'framework/framework-api', 'tests/ui-tests', 'tests/api-tests', 'tests/e2e-tests'];
 const moduleName = (dir: string): string => dir.slice(dir.indexOf('/') + 1);
 const EDITABLE = MODULE_DIRS.map((dir) => `-e ${dir}`).join(' ');
-/** A pip install of the dev group that leaves the modules out. */
-const PIP_WITHOUT_MODULES = /install --group dev(?! -e )/;
+/** RI3: pip installs the dev group, then every module without its dependencies (never looked up on PyPI). */
+const PIP_MODULES = `pip install --no-deps ${EDITABLE}`;
+/** A pip install of the dev group that ends a command line, and no module install follows. */
+const PIP_WITHOUT_MODULES = /install --group dev(?=['"]?$)(?!\n(\.venv\\Scripts\\python -m )?pip install --no-deps -e )/m;
 const UV_COMMAND = /\buv (sync|run|lock|cache)\b|\buvx\b|setup-uv|astral\.sh\/uv/;
 const CI_FILES: Record<string, { file: string; yaml: boolean; vcs: string }> = {
   'github-actions': { file: '.github/workflows/tests.yml', yaml: true, vcs: 'github' },
@@ -370,10 +372,12 @@ describe('generatePython multi with Poetry and pip (plan 9b, stream G)', () => {
     expect(root).not.toMatch(/\[tool\.(uv|poetry)/);
     expect(root).not.toContain('\n\n\n');
     expect(root).toContain('[dependency-groups]\ndev = [');
+    // RI3: the root of a pip project names no module: pip never installs the root, and --no-deps skips the module names.
+    expect(root).toContain('requires-python = ">=3.14"\ndependencies = []\n');
     const readme = text(tree, 'README.md');
-    expect(readme).toContain(`\npip install --group dev ${EDITABLE}\n`);
-    expect(readme).toContain(`\n.venv\\Scripts\\python -m pip install --group dev ${EDITABLE}\n`);
-    expect(text(tree, 'TUTORIAL.md')).toContain(`\npip install --group dev ${EDITABLE}\n`);
+    expect(readme).toContain(`\npip install --group dev\n${PIP_MODULES}\n`);
+    expect(readme).toContain(`\n.venv\\Scripts\\python -m pip install --group dev\n.venv\\Scripts\\python -m ${PIP_MODULES}\n`);
+    expect(text(tree, 'TUTORIAL.md')).toContain(`\npip install --group dev\n${PIP_MODULES}\n`);
     for (const path of ['README.md', 'TUTORIAL.md']) expect(text(tree, path), path).not.toMatch(PIP_WITHOUT_MODULES);
     expect(text(tree, 'init-git.sh')).not.toMatch(/lock/);
   });
@@ -389,8 +393,11 @@ describe('generatePython multi with Poetry and pip (plan 9b, stream G)', () => {
       }
       expect(uv).toContain('uv sync --locked');
       expect(poetry).toContain('poetry sync');
-      expect(pip).toContain(`pip install --group dev ${EDITABLE}`);
+      expect(pip).toContain(`.venv/bin/pip install --group dev && .venv/bin/${PIP_MODULES}`);
       expect(pip).not.toMatch(PIP_WITHOUT_MODULES);
+      // RI4: a TeamCity or Jenkins agent keeps the checkout, so the CI recreates .venv.
+      expect(pip).toContain('-m venv --clear .venv');
+      expect(pip).not.toMatch(/-m venv \.venv/);
     });
   }
 
@@ -456,12 +463,13 @@ describe('stream G QA fixes (plan 9b)', () => {
   it('RG3, RG4, RG8, QG3: pip multi installs all modules with one command everywhere it says so', () => {
     const tree = generatePy(multi({ buildtool: ['pip'], ci: ['jenkins'], vcs: ['github'] }));
     const readme = text(tree, 'README.md');
-    expect(readme).toContain('Always install every module with the one command of "Quick start"');
-    expect(readme).toContain('`pip install -e .` of the root alone fails');
+    expect(readme).toContain('Always install with both commands of "Quick start", every module included');
+    expect(readme).toContain('the root is no package (`pip install -e .` fails)');
+    expect(readme).toContain('add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root `pyproject.toml`,\nnot to a module');
     expect(readme).toContain('`pip lock`');
     expect(readme).toContain('`pylock.toml`');
     const root = text(tree, 'pyproject.toml');
-    expect(root).toContain('# Everything the tests need is a development dependency: `pip install --group dev -e <module> …` installs the "dev" group and every module.');
+    expect(root).toContain('# Everything the tests need is a development dependency: `pip install --group dev` installs the "dev" group,\n# then `pip install --no-deps -e <module> …` every module.');
     expect(root).not.toMatch(PIP_WITHOUT_MODULES);
     expect(text(tree, 'Jenkinsfile')).toContain('which installs the exact versions of\n// pyproject.toml and every module in place (pip writes no lockfile).');
     expect(text(generatePy(multi({ buildtool: ['pip'], ci: ['teamcity'], vcs: ['github'] })), '.teamcity/settings.kts')).toContain(
