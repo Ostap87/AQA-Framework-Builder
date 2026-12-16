@@ -27,6 +27,8 @@ class SerialLink(Protocol):
 
     def write(self, b: bytes, /) -> int | None: ...
 
+    def reset_input_buffer(self) -> None: ...
+
     def read_until(self, expected: bytes = ..., size: int | None = ...) -> bytes: ...
 
 
@@ -65,6 +67,8 @@ class SerialDevice(Device):
     def query(self, command: str) -> str:
         """Sends one command line and returns the answer line."""
         try:
+            # A late answer to an earlier command that timed out must not pass for the answer to this one.
+            self.link.reset_input_buffer()
             self.link.write(f"{command}\n".encode())
             answer = self.link.read_until(b"\n")
         except serial.SerialException as error:

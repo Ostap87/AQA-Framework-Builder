@@ -13,11 +13,12 @@ def is_expired(expires_at: datetime) -> bool:
 
 
 @pytest.mark.smoke
-# date.today() follows the local time zone: noon UTC is 31 December in nearly every zone.
 @time_machine.travel(datetime(2026, 12, 31, 12, 30, tzinfo=UTC), tick=False)
 def test_the_clock_stands_at_the_chosen_moment() -> None:
     assert datetime.now(UTC) == datetime(2026, 12, 31, 12, 30, tzinfo=UTC)
-    assert date.today() == date(2026, 12, 31)
+    assert datetime.now(UTC).date() == date(2026, 12, 31)
+    # date.today() is the local date of that moment: 1 January from UTC+11:30 on, so compare it in the local zone.
+    assert date.today() == datetime.now(UTC).astimezone().date()
 
 
 def test_moving_the_clock_forward_expires_a_session() -> None:

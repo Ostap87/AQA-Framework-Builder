@@ -41,6 +41,8 @@ class _Server(socketserver.ThreadingTCPServer):
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), _Session)
+        # The sessions and their subscriptions change on the threads of their connections: one lock guards them all.
+        self.routes = threading.Lock()
         self.sessions: set[_Session] = set()
 
 
@@ -55,16 +57,21 @@ class _Session(socketserver.StreamRequestHandler):
 
     def send(self, packet_type: int, flags: int, body: bytes) -> None:
         with self._send_lock:
-            self.wfile.write(bytes([packet_type << 4 | flags]) + _remaining_length(len(body)) + body)
+            self._write(packet_type, flags, body)
+
+    def _write(self, packet_type: int, flags: int, body: bytes) -> None:
+        self.wfile.write(bytes([packet_type << 4 | flags]) + _remaining_length(len(body)) + body)
 
     def deliver(self, topic: str, payload: bytes, qos: int) -> None:
         encoded = topic.encode("utf-8")
         body = struct.pack("!H", len(encoded)) + encoded
-        if qos:
-            self._packet_id = self._packet_id % 0xFFFF + 1
-            body += struct.pack("!H", self._packet_id)
         try:
-            self.send(_PUBLISH, qos << 1, body + payload)
+            # Publishers deliver on their own threads: the packet id and the write share the lock.
+            with self._send_lock:
+                if qos:
+                    self._packet_id = self._packet_id % 0xFFFF + 1
+                    body += struct.pack("!H", self._packet_id)
+                self._write(_PUBLISH, qos << 1, body + payload)
         except OSError:
             pass  # the subscriber went away; the broker forgets it when its connection ends
 
@@ -85,7 +92,8 @@ class _Session(socketserver.StreamRequestHandler):
         return header[0] >> 4, header[0] & 0x0F, body
 
     def handle(self) -> None:
-        self.server.sessions.add(self)
+        with self.server.routes:
+            self.server.sessions.add(self)
         try:
             while (packet := self._read_packet()) is not None:
                 packet_type, flags, body = packet
@@ -99,7 +107,8 @@ class _Session(socketserver.StreamRequestHandler):
                     offset = 2
                     while offset < len(body):
                         topic_filter, offset = _string(body, offset)
-                        self.subscriptions.pop(topic_filter, None)
+                        with self.server.routes:
+                            self.subscriptions.pop(topic_filter, None)
                     self.send(11, 0, body[:2])  # UNSUBACK
                 elif packet_type == _PINGREQ:
                     self.send(13, 0, b"")  # PINGRESP
@@ -108,7 +117,8 @@ class _Session(socketserver.StreamRequestHandler):
         except OSError:
             pass  # the client or the broker closed the connection
         finally:
-            self.server.sessions.discard(self)
+            with self.server.routes:
+                self.server.sessions.discard(self)
 
     def _publish(self, flags: int, body: bytes) -> None:
         qos = (flags >> 1) & 0x03
@@ -117,10 +127,14 @@ class _Session(socketserver.StreamRequestHandler):
             packet_id, offset = body[offset : offset + 2], offset + 2
             self.send(_PUBACK, 0, packet_id)
         payload = body[offset:]
-        for session in list(self.server.sessions):
-            granted = [q for f, q in list(session.subscriptions.items()) if topic_matches(f, topic)]
-            if granted:
-                session.deliver(topic, payload, min(qos, max(granted)))
+        with self.server.routes:
+            targets = [
+                (session, max(granted))
+                for session in self.server.sessions
+                if (granted := [q for f, q in session.subscriptions.items() if topic_matches(f, topic)])
+            ]
+        for session, granted_qos in targets:
+            session.deliver(topic, payload, min(qos, granted_qos))
 
     def _subscribe(self, body: bytes) -> None:
         offset, granted = 2, bytearray()
@@ -128,7 +142,8 @@ class _Session(socketserver.StreamRequestHandler):
             topic_filter, offset = _string(body, offset)
             qos = min(body[offset], 1)  # QoS 2 is granted as QoS 1
             offset += 1
-            self.subscriptions[topic_filter] = qos
+            with self.server.routes:
+                self.subscriptions[topic_filter] = qos
             granted.append(qos)
         self.send(9, 0, body[:2] + bytes(granted))  # SUBACK
 
@@ -155,7 +170,9 @@ class MqttSimulator:
         if not self._thread.is_alive():
             return
         self._server.shutdown()
-        for session in list(self._server.sessions):
+        with self._server.routes:
+            sessions = list(self._server.sessions)
+        for session in sessions:
             try:
                 session.connection.shutdown(socket.SHUT_RDWR)
             except OSError:

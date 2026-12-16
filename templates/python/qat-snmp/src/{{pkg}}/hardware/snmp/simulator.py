@@ -57,14 +57,22 @@ class SnmpSimulator:
                 data, address = self._socket.recvfrom(65535)
             except TimeoutError:
                 continue
+            except ConnectionResetError:
+                # Windows reports here that an earlier answer reached no one (ICMP port unreachable): keep serving.
+                continue
             except OSError:
                 return
             try:
                 answer = self._answer(data)
             except PyAsn1Error:
                 continue
-            if answer is not None:
+            if answer is None:
+                continue
+            try:
                 self._socket.sendto(answer, address)
+            except OSError:
+                # The manager is gone or the socket is closing: the next request decides.
+                continue
 
     def _answer(self, data: bytes) -> bytes | None:
         message, _ = decoder.decode(data, asn1Spec=_V2C.Message())

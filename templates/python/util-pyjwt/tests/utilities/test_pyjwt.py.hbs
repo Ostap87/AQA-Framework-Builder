@@ -29,7 +29,9 @@ def test_rejects_an_expired_token_and_still_reads_its_claims() -> None:
 
     with pytest.raises(jwt.ExpiredSignatureError):
         jwt.decode(expired, SECRET, algorithms=["HS256"])
-    assert jwt.decode(expired, options={"verify_signature": False})["sub"] == "user-42"
+    # Only the expiry check is off: the signature is still verified with the key.
+    claims = jwt.decode(expired, SECRET, algorithms=["HS256"], options={"verify_exp": False})
+    assert claims["sub"] == "user-42"
 
 
 def test_rejects_a_token_signed_with_another_key() -> None:

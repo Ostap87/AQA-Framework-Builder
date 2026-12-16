@@ -34,8 +34,13 @@ class ModbusSimulator:
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, name="modbus-simulator", daemon=True)
         self._thread.start()
-        self._server = self._call(self._create(device))
-        self._call(self._server.serve_forever(background=True))
+        try:
+            self._server = self._call(self._create(device))
+            self._call(self._server.serve_forever(background=True))
+        except BaseException:
+            # No `close` follows a failed constructor: stop the loop thread here, or it outlives the test.
+            self._stop_loop()
+            raise
 
     async def _create(self, device: SimDevice) -> ModbusTcpServer:
         return ModbusTcpServer(device, address=("127.0.0.1", self.port))
@@ -55,7 +60,12 @@ class ModbusSimulator:
     def close(self) -> None:
         if self._loop.is_closed():
             return
-        self._call(self._server.shutdown())
+        try:
+            self._call(self._server.shutdown())
+        finally:
+            self._stop_loop()
+
+    def _stop_loop(self) -> None:
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(timeout=5)
         self._loop.close()

@@ -1,5 +1,6 @@
 """Commands on a server over SSH (paramiko), for tests that check what a host reports."""
 
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -25,8 +26,14 @@ class SshConnection:
 
     def run(self, command: str) -> CommandResult:
         _, stdout, stderr = self._client.exec_command(command, timeout=self._timeout)
+        # Both streams share the channel window: a command that fills stderr while stdout is read would stall, so
+        # stderr is drained on its own thread.
+        errors: list[bytes] = []
+        drain = threading.Thread(target=lambda: errors.append(stderr.read()), name="ssh-stderr", daemon=True)
+        drain.start()
         out = stdout.read().decode(errors="replace")
-        err = stderr.read().decode(errors="replace")
+        drain.join()
+        err = b"".join(errors).decode(errors="replace")
         return CommandResult(stdout.channel.recv_exit_status(), out, err)
 
 
