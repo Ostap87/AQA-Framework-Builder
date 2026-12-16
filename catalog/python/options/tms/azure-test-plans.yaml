@@ -1,0 +1,67 @@
+id: azure-test-plans
+step: tms
+name: Azure Test Plans
+summary:
+  en: >-
+    Publishes the JUnit XML results of every Azure Pipelines run as a test run in Azure DevOps, where tests are linked
+    to test cases of Azure Test Plans. With a test plan, suite and configuration given at "Run pipeline", the pipeline
+    also runs the automated test cases of that plan with the AzureTestPlan task.
+  uk: >-
+    Публікує результати JUnit XML кожного запуску Azure Pipelines як тестовий прогін в Azure DevOps, де тести
+    пов'язуються з тест-кейсами Azure Test Plans. Якщо під час «Run pipeline» вказати тест-план, набір і конфігурацію,
+    конвеєр ще й запускає автоматизовані тест-кейси цього плану задачею AzureTestPlan.
+details:
+  en: >-
+    Why chosen: Azure Test Plans is the test management of Azure DevOps; the PublishTestResults task of Azure Pipelines
+    sends the JUnit XML pytest already writes, so it needs no dependency. A test is linked to a test case in the web
+    portal (the Tests tab of a run > Associate Test Case) after it ran once; then the AzureTestPlan task, which
+    supports Python with pytest (testLanguageInput: Python), runs the automated cases of a plan. The task is marked as
+    a preview by Microsoft. When not: you do not use Azure Pipelines (there is no script-free upload from other CIs),
+    or your testers have no Basic + Test Plans licence (about $52 per user a month; Visual Studio Enterprise and Test
+    Professional include it).
+  uk: >-
+    Чому обирають: Azure Test Plans — керування тестами в Azure DevOps; задача PublishTestResults в Azure Pipelines
+    надсилає JUnit XML, який уже пише pytest, тож воно не потребує залежностей. Тест пов'язується з тест-кейсом у
+    вебпорталі (вкладка Tests прогону > Associate Test Case) після першого запуску; тоді задача AzureTestPlan, що
+    підтримує Python з pytest (testLanguageInput: Python), запускає автоматизовані кейси плану. Microsoft позначає цю
+    задачу як попередню версію (preview). Коли не підходить: ви не користуєтеся Azure Pipelines (з інших CI немає
+    завантаження без власних скриптів) або тестувальники не мають ліцензії Basic + Test Plans (близько $52 за
+    користувача на місяць; вона входить у Visual Studio Enterprise і Test Professional).
+status: active
+pricing:
+  model: paid
+  note:
+    en: Managing test plans needs Basic + Test Plans (about $52 per user a month) or a Visual Studio Enterprise or Test Professional subscription.
+    uk: Для керування тест-планами потрібна ліцензія Basic + Test Plans (близько $52 за користувача на місяць) або передплата Visual Studio Enterprise чи Test Professional.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Microsoft service; the generated pipeline steps belong to your project.
+    uk: Хмарний сервіс Microsoft; згенеровані кроки конвеєра належать вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [azure-pipelines]
+    reason:
+      en: >-
+        The results reach Azure Test Plans through the PublishTestResults task of Azure Pipelines. Choose Azure Pipelines
+        in the CI/CD step, or use another test management system.
+      uk: >-
+        Результати потрапляють в Azure Test Plans через задачу PublishTestResults в Azure Pipelines. Оберіть Azure
+        Pipelines на кроці CI/CD або іншу систему керування тестами.
+    fixStep: ci
+    alternatives: [qase, testrail, xray]
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+# No template folder of its own: the testPlan job is in the Azure Pipelines file (has.azureTestPlans) and the README.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://learn.microsoft.com/en-us/azure/devops/test/associate-automated-test-with-test-case?view=azure-devops
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-test-plan-v0?view=azure-pipelines
+  - https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/publish-test-results-v2?view=azure-pipelines
+  - https://azure.microsoft.com/en-us/pricing/details/devops/azure-devops-services/
+docsUrl: https://learn.microsoft.com/en-us/azure/devops/test/associate-automated-test-with-test-case?view=azure-devops

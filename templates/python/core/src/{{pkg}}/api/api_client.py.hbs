@@ -1,6 +1,6 @@
 {{#if has.playwrightRequest}}
 """Thin base of the API clients on Playwright's request context."""
-{{#if has.loguru}}
+{{#if has.logging}}
 
 import time
 from collections.abc import Callable
@@ -9,7 +9,7 @@ from collections.abc import Callable
 from playwright.sync_api import APIRequestContext, APIResponse
 
 from {{py.packages.api}}.api.paths import relative_path
-{{#if has.loguru}}
+{{#if has.logging}}
 from {{py.packages.core}}.log.logger import component_logger
 {{/if}}
 
@@ -20,13 +20,13 @@ class ApiClient:
     The request context is the `api_request` fixture of {{py.conftest}}, whose base URL is the API base URL of the
     selected environment. Paths are relative to it, without a leading slash: `users/1`; a URL with a scheme or a host, a
     leading slash or a backslash raises ValueError (see `relative_path`), so no request leaves the API's host. Clients
-    return the raw response; the tests make the assertions.{{#if has.loguru}} Every call is logged (DEBUG level) with its
+    return the raw response; the tests make the assertions.{{#if has.logging}} Every call is logged (DEBUG level) with its
     method, path, status and duration.{{/if}}
     """
 
     def __init__(self, request: APIRequestContext) -> None:
         self._request = request
-{{#if has.loguru}}
+{{#if has.logging}}
         self._log = component_logger(type(self).__name__)
 
     def _get(self, path: str) -> APIResponse:

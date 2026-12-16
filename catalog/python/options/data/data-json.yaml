@@ -1,0 +1,40 @@
+id: data-json
+step: data
+name: JSON test data (json module)
+summary:
+  en: >-
+    The standard json module reads test users from testdata/<env>/users.json. Adds users_from_json in the framework's
+    data/data_files.py and a data-driven example that runs one test per user.
+  uk: >-
+    Стандартний модуль json читає тестових користувачів із testdata/<env>/users.json. Додає users_from_json у
+    data/data_files.py фреймворку і data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: JSON keeps types (numbers, booleans, null) and nesting and has the same shape as the API bodies the
+    tests send and check. Python's json module needs no dependency; the reader checks that the file holds a list of
+    users and that every user has its fields, and names the file and the user when one is missing. One folder per
+    environment (ENV), three demo users in each. When not: people edit the data by hand and want comments (choose
+    YAML) or a spreadsheet (choose CSV or Excel). Python standard library (PSF-2.0).
+  uk: >-
+    Чому обирають: JSON зберігає типи (числа, булеві значення, null) і вкладеність і має ту саму форму, що й тіла
+    API-запитів, які тести надсилають і перевіряють. Модуль json Python не потребує залежностей; читач перевіряє, що
+    файл містить список користувачів і що кожен користувач має свої поля, і називає файл і користувача, якщо поля
+    бракує. Окрема тека для кожного середовища (ENV), по три демо-користувачі в кожній. Коли не підходить: дані
+    редагують вручну й потрібні коментарі (оберіть YAML) або таблиця (оберіть CSV чи Excel). Стандартна бібліотека
+    Python (PSF-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: PSF-2.0
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [data-package, data-files]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://docs.python.org/3/library/json.html
+docsUrl: https://docs.python.org/3/library/json.html

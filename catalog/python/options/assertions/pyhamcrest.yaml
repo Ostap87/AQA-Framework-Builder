@@ -1,0 +1,43 @@
+id: pyhamcrest
+step: assertions
+name: PyHamcrest
+summary:
+  en: >-
+    PyHamcrest 2.1.0: composable matchers (assert_that(user, has_entries(...))) that describe what was expected and
+    what was found when a check fails.
+  uk: >-
+    PyHamcrest 2.1.0: комбіновані матчери (assert_that(user, has_entries(...))), які описують, що очікувалося і що
+    отримано, коли перевірка не проходить.
+details:
+  en: >-
+    Why chosen: the Python port of Hamcrest, the matcher library of the Java catalog: matchers combine (all_of,
+    has_item, has_entries, matches_regexp), so one check describes a nested structure, and custom matchers are small
+    classes. What is generated: tests/test_hamcrest.py, examples on an inline user record. When not: pytest's plain
+    assert is enough, or the team prefers the chained style of assertpy. BSD-3-Clause.
+  uk: >-
+    Чому обирають: порт Hamcrest для Python, бібліотеки матчерів каталогу Java: матчери комбінуються (all_of,
+    has_item, has_entries, matches_regexp), тож одна перевірка описує вкладену структуру, а власні матчери — невеликі
+    класи. Що генерується: tests/test_hamcrest.py — приклади на вбудованому записі користувача. Коли не підходить:
+    достатньо звичайного assert у pytest або команда віддає перевагу ланцюжкам assertpy. BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.1.0
+    artifacts: []
+    packages:
+      - name: pyhamcrest
+        version: 2.1.0
+        dev: true
+templates: [pyhamcrest]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/PyHamcrest/
+  - https://github.com/hamcrest/PyHamcrest
+docsUrl: https://pyhamcrest.readthedocs.io/en/latest/
+githubRepo: hamcrest/PyHamcrest

@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+"""Examples of matchers (PyHamcrest) on an inline user record."""
+
+import pytest
+from hamcrest import (
+    all_of,
+    assert_that,
+    contains_inanyorder,
+    ends_with,
+    has_entries,
+    has_key,
+    instance_of,
+    is_not,
+    starts_with,
+)
+
+USER = {"id": 7, "username": "ada", "email": "ada@example.test", "roles": ["admin", "tester"]}
+
+
+@pytest.mark.smoke
+def test_matchers_describe_the_expected_record() -> None:
+    assert_that(
+        USER,
+        has_entries(
+            id=instance_of(int),
+            email=all_of(starts_with("ada"), ends_with("@example.test")),
+            roles=contains_inanyorder("tester", "admin"),
+        ),
+    )
+    assert_that(USER, is_not(has_key("password")))
+
+
+def test_a_mismatch_describes_the_expected_and_the_actual_value() -> None:
+    with pytest.raises(AssertionError, match="value for 'username' was 'ada'"):
+        assert_that(USER, has_entries(username="grace"))
+{{/if}}

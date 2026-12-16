@@ -1,0 +1,16 @@
+{{#if project.includeExamples}}
+"""A test linked to Xray: reporting/tms.py writes the marker as the properties test_key (the Xray test; replace PROJ-1
+with yours) and requirements (the stories the test covers; replace PROJ-7) of its test case in the JUnit report, which
+the Xray import reads. Without the import the marker does nothing."""
+
+import pytest
+
+from {{py.packages.core}}.reporting.tms import properties_of
+
+
+@pytest.mark.smoke
+@pytest.mark.xray("PROJ-1", requirements="PROJ-7")
+def test_is_linked_to_its_xray_test_and_requirement(request: pytest.FixtureRequest) -> None:
+    assert properties_of(request.node.iter_markers()) == [("test_key", "PROJ-1"), ("requirements", "PROJ-7")]
+    assert ("test_key", "PROJ-1") in request.node.user_properties
+{{/if}}

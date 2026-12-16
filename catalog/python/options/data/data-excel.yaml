@@ -1,0 +1,49 @@
+id: data-excel
+step: data
+name: Excel test data (openpyxl)
+summary:
+  en: >-
+    openpyxl 3.1.5 reads test users from .xlsx workbooks: users_from_excel and write_workbook in the framework's
+    data/data_files.py, with an example that writes a workbook and reads it back.
+  uk: >-
+    openpyxl 3.1.5 читає тестових користувачів із книг .xlsx: users_from_excel і write_workbook у data/data_files.py
+    фреймворку, з прикладом, що записує книгу й читає її назад.
+details:
+  en: >-
+    Why chosen: business analysts and manual testers keep test data in Excel; openpyxl (MIT, pure Python, one
+    dependency) reads and writes .xlsx without Excel installed. The reader takes the column names from the first row
+    of the first sheet. The example test writes its workbook to a temporary folder (tmp_path), so no binary file is
+    committed; put your own workbooks in testdata/<env>/. types-openpyxl 3.1.5.20261216 adds the type hints for mypy.
+    When not: the data is edited in git (CSV, JSON or YAML diff better). MIT (types-openpyxl: Apache-2.0).
+  uk: >-
+    Чому обирають: бізнес-аналітики й мануальні тестувальники тримають тестові дані в Excel; openpyxl (MIT, чистий
+    Python, одна залежність) читає й записує .xlsx без встановленого Excel. Читач бере назви стовпців із першого рядка
+    першого аркуша. Приклад записує свою книгу в тимчасову теку (tmp_path), тож бінарний файл не потрапляє в
+    репозиторій; власні книги кладіть у testdata/<env>/. types-openpyxl 3.1.5.20261216 додає підказки типів для mypy.
+    Коли не підходить: дані редагують у git (CSV, JSON чи YAML краще порівнюються в diff). MIT (types-openpyxl:
+    Apache-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 3.1.5
+    artifacts: []
+    packages:
+      - name: openpyxl
+        version: 3.1.5
+        dev: true
+      - name: types-openpyxl
+        version: 3.1.5.20261216
+        dev: true
+templates: [data-package, data-files]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/openpyxl/
+  - https://pypi.org/project/types-openpyxl/
+  - https://openpyxl.readthedocs.io/en/stable/
+docsUrl: https://openpyxl.readthedocs.io/en/stable/

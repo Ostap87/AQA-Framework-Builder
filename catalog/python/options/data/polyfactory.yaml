@@ -1,0 +1,54 @@
+id: polyfactory
+step: data
+name: polyfactory (typed test data factories)
+summary:
+  en: >-
+    polyfactory 3.5.0 builds test objects from their type hints: UserFactory and OrderFactory for the dataclasses of
+    the framework's data/factories.py, with overrides, batches, associations and post-generated fields. With Faker the
+    user factory starts from new_user().
+  uk: >-
+    polyfactory 3.5.0 будує тестові об'єкти за їхніми підказками типів: UserFactory та OrderFactory для dataclass
+    у data/factories.py фреймворку, з перевизначеннями, пакетами, асоціаціями й полями, обчисленими після побудови. З
+    Faker фабрика користувачів починає з new_user().
+details:
+  en: >-
+    Why chosen: a factory library for typed models (dataclasses, TypedDict, pydantic, attrs, msgspec): the fields it
+    is not told about are filled from their types, so a new field of a model needs no change of its factory; a test
+    overrides only the fields it checks (UserFactory.build(email=...)). Ids carry a per-process prefix, so parallel
+    pytest-xdist workers never build the same id. MIT, depends on Faker. When not: the models are not typed, or the
+    team knows factory_boy's declarations.
+  uk: >-
+    Чому обирають: бібліотека фабрик для типізованих моделей (dataclass, TypedDict, pydantic, attrs, msgspec): поля,
+    про які фабриці не сказано, заповнюються за їхніми типами, тож нове поле моделі не потребує змін фабрики; тест
+    перевизначає лише поля, які перевіряє (UserFactory.build(email=...)). Ідентифікатори мають префікс процесу, тож
+    паралельні воркери pytest-xdist ніколи не будують однаковий id. MIT, залежить від Faker. Коли не підходить:
+    моделі не типізовані або команда знає декларації factory_boy.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [factory-boy]
+    reason:
+      en: factory_boy and polyfactory both build the user and order factories of data/factories.py; choose one of them.
+      uk: factory_boy і polyfactory обидва будують фабрики користувачів і замовлень у data/factories.py; оберіть одну.
+    fixStep: data
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.5.0
+    artifacts: []
+    packages:
+      - name: polyfactory
+        version: 3.5.0
+        dev: true
+templates: [data-package, polyfactory]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/polyfactory/
+  - https://github.com/litestar-org/polyfactory
+docsUrl: https://polyfactory.litestar.dev/latest/
+githubRepo: litestar-org/polyfactory

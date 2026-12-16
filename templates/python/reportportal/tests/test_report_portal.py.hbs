@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+"""Checks the ReportPortal wiring (reporting/report_portal.py) without a server: the agent is switched on only when
+RP_ENABLE is true, and only with every required variable."""
+
+import pytest
+
+from {{py.packages.core}}.reporting.report_portal import report_portal_options
+
+ENABLED = {
+    "RP_ENABLE": "true",
+    "RP_ENDPOINT": "https://reportportal.example.com",
+    "RP_PROJECT": "tests",
+    "RP_API_KEY": "key",
+}
+
+
+@pytest.mark.smoke
+def test_the_agent_stays_off_when_rp_enable_is_not_true() -> None:
+    assert report_portal_options({}, "dev") == {}
+    assert report_portal_options({**ENABLED, "RP_ENABLE": "false"}, "dev") == {}
+
+
+@pytest.mark.smoke
+def test_the_launch_carries_the_environment() -> None:
+    assert report_portal_options(ENABLED, "stage") == {"rp_enabled": True, "rp_launch_attributes": ["env:stage"]}
+
+
+def test_a_missing_required_variable_stops_the_run() -> None:
+    with pytest.raises(ValueError, match="RP_ENABLE is true, but RP_PROJECT, RP_API_KEY are not set."):
+        report_portal_options({**ENABLED, "RP_PROJECT": "", "RP_API_KEY": " "}, "dev")
+{{/if}}

@@ -1,0 +1,43 @@
+id: assertpy
+step: assertions
+name: assertpy
+summary:
+  en: >-
+    assertpy 2.36.1: fluent assertions (assert_that(value).is_equal_to(...)) with readable failure messages and soft
+    assertions that report every failed check of a block at once.
+  uk: >-
+    assertpy 2.36.1: fluent-перевірки (assert_that(value).is_equal_to(...)) зі зрозумілими повідомленнями про помилки
+    та м'які перевірки, що повідомляють про всі невдалі перевірки блоку одразу.
+details:
+  en: >-
+    Why chosen: the most used fluent assertion library for Python, the role of AssertJ in the Java catalog: chained
+    checks of strings, numbers, collections, dictionaries and exceptions, and soft_assertions() that collects every
+    failure of a block. What is generated: tests/test_assertpy.py, examples on an inline user record. When not:
+    pytest's plain assert with its rewritten messages is enough for your team. BSD-3-Clause.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека fluent-перевірок для Python, роль AssertJ у каталозі Java: ланцюжки
+    перевірок рядків, чисел, колекцій, словників і винятків та soft_assertions(), що збирає всі помилки блоку. Що
+    генерується: tests/test_assertpy.py — приклади на вбудованому записі користувача. Коли не підходить: команді
+    достатньо звичайного assert у pytest з його переписаними повідомленнями. BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 2.36.1
+    artifacts: []
+    packages:
+      - name: assertpy
+        version: 2.36.1
+        dev: true
+templates: [assertpy]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/assertpy/
+  - https://github.com/assertpy/assertpy
+docsUrl: https://github.com/assertpy/assertpy#readme
+githubRepo: assertpy/assertpy

@@ -34,6 +34,22 @@ parameters:
     values:
       - smoke
       - full
+{{#if has.azureTestPlans}}
+  # Azure Test Plans: give a test plan, suite and configuration id to run the automated test cases of that plan
+  # instead of the suite (the tests must be associated with the test cases first, see the README).
+  - name: testPlan
+    displayName: Azure Test Plans - test plan id (none runs the suite)
+    type: string
+    default: none
+  - name: testSuite
+    displayName: Azure Test Plans - test suite id
+    type: string
+    default: none
+  - name: testConfiguration
+    displayName: Azure Test Plans - test configuration id
+    type: string
+    default: none
+{{/if}}
 
 pool:
   vmImage: ubuntu-latest
@@ -44,6 +60,9 @@ variables:
 jobs:
   - job: tests
     displayName: Tests
+{{#if has.azureTestPlans}}
+    condition: eq('$\{{ parameters.testPlan }}', 'none')
+{{/if}}
     steps:
 {{py.pm.ci.azureSetup}}
 
@@ -105,3 +124,36 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/test-reports
           artifact: test-reports
+{{#if has.azureTestPlans}}
+
+  # Runs the automated test cases of the given test plan with pytest and publishes the results to that plan. The task
+  # (a preview) calls pytest from the PATH, so the job puts the project's .venv/bin first.
+  - job: testPlan
+    displayName: Azure Test Plans
+    condition: ne('$\{{ parameters.testPlan }}', 'none')
+    steps:
+{{py.pm.ci.azureSetup}}
+
+      - bash: {{py.pm.ciInstall}}
+        displayName: Install the dependencies
+{{#if has.web}}
+
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+        displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+
+      - bash: echo "##vso[task.prependpath]$(Build.SourcesDirectory)/.venv/bin"
+        displayName: Put the virtual environment on the PATH
+
+      - task: AzureTestPlan@0
+        displayName: Run the automated test cases of the test plan
+        inputs:
+          testSelector: automatedTests
+          testPlanOrRunSelector: testPlan
+          testPlan: $\{{ parameters.testPlan }}
+          testSuite: $\{{ parameters.testSuite }}
+          testConfiguration: $\{{ parameters.testConfiguration }}
+          testLanguageInput: Python
+          publishRunAttachments: true
+          failTaskOnFailedTests: true
+{{/if}}

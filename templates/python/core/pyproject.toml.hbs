@@ -58,8 +58,18 @@ testpaths = [
 pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}
+{{#if has.zephyrScale}}
+# Zephyr Scale: a test named after its case key (PROJ_T1_...) is collected too.
+python_functions = ["test_*", "[A-Z]*_T[0-9]*"]
+{{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if has.xray}}
+    "xray(key, requirements): links the test to an Xray test and the stories it covers (reporting/tms.py)",
+{{/if}}
+{{#if has.testrail}}
+    "testrail(case_id): links the test to a TestRail case (reporting/tms.py)",
+{{/if}}
 ]
 addopts = [
     "--strict-markers",
@@ -73,6 +83,11 @@ addopts = [
 {{/if}}
 {{#if has.ci}}
     "--junitxml=test-results/junit.xml",
+{{else}}
+{{#if (or has.xray has.testrail has.zephyrScale)}}
+    # The JUnit report the test management system imports.
+    "--junitxml=test-results/junit.xml",
+{{/if}}
 {{/if}}
 {{#if has.pytestHtml}}
     "--html=reports/report.html",
@@ -94,6 +109,10 @@ addopts = [
 {{#if has.pytestTimeout}}
 # pytest-timeout: a test (with its fixtures) fails after 120 seconds; `{{py.pm.run}}pytest --timeout 0` turns this off.
 timeout = 120
+{{/if}}
+{{#if has.reportportal}}
+# ReportPortal: the name of the launch (RP_LAUNCH overrides it); the agent is on only with RP_ENABLE=true.
+rp_launch = "{{project.artifactId}}"
 {{/if}}
 {{#if has.ruff}}
 
@@ -138,5 +157,12 @@ files = [
 {{else}}
 mypy_path = "src"
 files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
+{{#if has.qase}}
+
+# qase-pytest has no type hints.
+[[tool.mypy.overrides]]
+module = ["qase", "qase.*"]
+ignore_missing_imports = true
 {{/if}}
 {{/if}}

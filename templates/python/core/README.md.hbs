@@ -206,6 +206,9 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 {{#if project.includeExamples}}
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
+{{#if (or has.dataCsv has.dataJson has.dataYaml)}}
+├── testdata/              test data files per environment
+{{/if}}
 {{#each py.tree}}
 {{prefix}}{{en}}
 {{/each}}
@@ -240,21 +243,27 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.data has.logging has.reportportal has.xray has.testrail)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
 {{#if (or has.playwrightRequest has.requests)}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} api/               API clients
+│   {{#if (or has.web has.pydantic has.jsonschema has.data has.logging has.reportportal has.xray has.testrail)}}├──{{else}}└──{{/if}} api/               API clients
 {{/if}}
-{{#if has.faker}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} data/              test data factory
+{{#if has.data}}
+│   {{#if (or has.web has.pydantic has.jsonschema has.logging has.reportportal has.xray has.testrail)}}├──{{else}}└──{{/if}} data/              {{#if (or has.factoryBoy has.polyfactory has.hypothesis has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}test data ({{#if has.faker}}users.py{{/if}}{{#if (or has.factoryBoy has.polyfactory)}}{{#if has.faker}}, {{/if}}factories.py{{/if}}{{#if has.hypothesis}}{{#if (or has.faker has.factoryBoy has.polyfactory)}}, {{/if}}strategies.py{{/if}}{{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}}, {{/if}}data_files.py{{/if}}){{else}}test data factory{{/if}}
 {{/if}}
-{{#if has.loguru}}
-│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+{{#if has.logging}}
+│   {{#if (or has.web has.pydantic has.jsonschema has.reportportal has.xray has.testrail)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or has.pydantic has.jsonschema has.reportportal has.xray has.testrail)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+{{/if}}
+{{#if (or has.reportportal has.xray has.testrail)}}
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} reporting/         pytest plugins: {{#if has.reportportal}}the ReportPortal switch{{#if (or has.xray has.testrail)}}, {{/if}}{{/if}}{{#if (or has.xray has.testrail)}}the test management markers{{/if}}
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
 │   └── schemas/           response schemas
+{{/if}}
+{{#if (or has.dataCsv has.dataJson has.dataYaml)}}
+├── testdata/              test data files per environment
 {{/if}}
 └── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
 ```
@@ -292,7 +301,7 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
-`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.logging}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}{{#if has.reportportal}}, `RP_ENABLE`{{/if}}{{#if has.qase}}, `QASE_MODE`{{/if}}.
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
@@ -318,6 +327,10 @@ retention of the CI artifacts short.
 {{/if}}
 {{#if has.ci}}
 The JUnit results go to `test-results/junit.xml` (the CI shows them in its test view).
+{{else}}
+{{#if (or has.xray has.testrail has.zephyrScale)}}
+The JUnit results go to `test-results/junit.xml`, the file the test management upload sends (see Test management).
+{{/if}}
 {{/if}}
 {{#if has.pytestHtml}}
 pytest-html writes a single-file report to `reports/report.html`.
@@ -326,11 +339,22 @@ pytest-html writes a single-file report to `reports/report.html`.
 Allure: allure-pytest writes `allure-results/`; build the report with the [Allure CLI](https://allurereport.org/docs/install/)
 (`allure serve allure-results`).
 {{/if}}
-{{#unless (or has.web has.ci has.pytestHtml has.allurePytest)}}
+{{#if has.allure3}}
+Allure Report 3 is the npm package `allure` (it needs Node.js 22.18 or newer): `npx allure@3.34.1 generate allure-results`
+writes the report to `allure-report/` (`--open` also opens it in the browser).
+{{/if}}
+{{#if has.reportportal}}
+ReportPortal: with `RP_ENABLE=true` the agent (pytest-reportportal) sends every result to the launch `rp_launch` of
+`pyproject.toml` (`RP_LAUNCH` overrides it) on the server `RP_ENDPOINT`, project `RP_PROJECT`, with the API key
+`RP_API_KEY`; the launch carries the environment as the attribute `env:<ENV>`. `src/{{py.package}}/reporting/report_portal.py`
+stops the run at start when one of these variables is missing, and sets `AGENT_NO_ANALYTICS=1` (unless it is set) so the
+client sends no usage statistics. Without `RP_ENABLE=true` the agent stays off and the tests need no server.
+{{/if}}
+{{#unless (or has.web has.ci has.pytestHtml has.allurePytest has.reportportal has.xray has.testrail has.zephyrScale)}}
 pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.
 {{/unless}}
 
-{{#if (or has.requests has.pydantic has.jsonschema has.faker has.loguru)}}
+{{#if (or has.requests has.assertions has.data has.pydanticSettings has.logging)}}
 ## Framework modules
 
 {{#if has.requests}}
@@ -347,18 +371,143 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **jsonschema** (`src/{{py.package}}/schemas/json_schema.py`): `assert_json_schema("user.schema.json", body)` fails
   with every mismatch when the body does not match the JSON Schema file of `src/{{py.package}}/schemas/`.
 {{/if}}
+{{#if has.assertpy}}
+- **assertpy**{{#if project.includeExamples}} (`tests/test_assertpy.py`){{/if}}: `assert_that(value)` chains fluent checks (`is_equal_to`, `contains`,
+  `is_length`, ...); inside `with soft_assertions():` a failed check does not stop the block, which then fails once
+  with every failed check.
+{{/if}}
+{{#if has.pyhamcrest}}
+- **PyHamcrest**{{#if project.includeExamples}} (`tests/test_hamcrest.py`){{/if}}: `assert_that(value, matcher)` with composable matchers (`has_entries`,
+  `contains_inanyorder`, `all_of`, ...); a failure names the part of the value that does not match.
+{{/if}}
+{{#if has.dirtyEquals}}
+- **dirty-equals**{{#if project.includeExamples}} (`tests/test_dirty_equals.py`){{/if}}: `IsPositiveInt`, `IsStr(regex=...)`, `IsPartialDict(...)` and
+  `IsList(..., check_order=False)` compare with `==`, so one `assert body == {...}` checks a body whose ids or order are
+  not known in advance.
+{{/if}}
 {{#if has.faker}}
 - **Faker** (`src/{{py.package}}/data/users.py`): `new_user()` returns a new test user with realistic random data; its id
   starts with the run id (`RUN_ID`), so the data of one run is easy to find and never clashes with another run's.
+{{/if}}
+{{#if has.factoryBoy}}
+- **factory_boy** (`src/{{py.package}}/data/factories.py`): `UserFactory.build(username="...")` and
+  `OrderFactory.build(user=user, item_count=3)` build test objects (frozen dataclasses); the fields a test does not pass
+  get {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}}, the user of an order comes from
+  `UserFactory` and its total follows its items. `UserFactory.build_batch(5)` builds five users.
+{{/if}}
+{{#if has.polyfactory}}
+- **polyfactory** (`src/{{py.package}}/data/factories.py`): `UserFactory.build(username="...")`, `OrderFactory.build(user=user)` and
+  `OrderFactory.with_items(3)` build test objects (frozen dataclasses); the fields a test does not pass get
+  {{#if has.faker}}realistic random data from `new_user()`{{else}}numbered values (`user-<n>`, `Test User <n>`){{/if}}, the user of an order comes from `UserFactory`
+  and its total follows its items. `UserFactory.batch(5)` builds five users.
+{{/if}}
+{{#if has.hypothesis}}
+- **Hypothesis** (`src/{{py.package}}/data/strategies.py`): `@given(users())` runs a test with many generated users (100 by
+  default) and, when it fails, reduces the input to the smallest failing user. Hypothesis keeps the failing inputs in
+  `.hypothesis/` (git-ignored) and tries them first on the next run.
+{{/if}}
+{{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}
+- **Test data files** (`src/{{py.package}}/data/data_files.py`): {{#if has.dataCsv}}`users_from_csv("users.csv")`{{#if (or has.dataJson has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataJson}}`users_from_json("users.json")`{{#if (or has.dataYaml has.dataExcel)}}, {{/if}}{{/if}}{{#if has.dataYaml}}`users_from_yaml("users.yaml")`{{#if has.dataExcel}}, {{/if}}{{/if}}{{#if has.dataExcel}}`users_from_excel("users.xlsx")`{{/if}}
+  read a file of `testdata/<ENV>/` (the folder of the selected environment) and return its users (`DataUser`: id, name,
+  email); pass the list to `@pytest.mark.parametrize` to run a test once per user. A missing file raises
+  FileNotFoundError with its path, a record without a field a ValueError that names both.{{#if has.dataExcel}} `write_workbook(path, users)`
+  writes an Excel workbook{{#if project.includeExamples}} (the example writes its workbook in the test, so no binary file is committed){{/if}}.{{/if}}
+{{/if}}
+{{#if has.pydanticSettings}}
+- **pydantic-settings** (`src/{{py.package}}/config/validation.py`): `env.py` calls `validate_environment()`{{#if has.pythonDotenv}} after loading
+  `.env.<env>`{{/if}}; it checks that `BASE_URL` and `API_BASE_URL` are URLs{{#if py.browsers.channelEnv}}, `PW_CHANNEL` is `msedge` or `chrome`{{/if}}{{#if has.logging}}, `LOG_LEVEL` is a level of the logger{{/if}}{{#if has.reportportal}},
+  `RP_ENABLE` is `true` or `false`{{/if}}, and stops the run with the names of the wrong variables (not their values, which may be secrets). A
+  blank value counts as not set.
 {{/if}}
 {{#if has.loguru}}
 - **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
   shows it for failed tests) and to `test-results/logs/<process id>.log`; every line of a test carries its id.
   `LOG_LEVEL` sets the level (default `INFO`).
 {{/if}}
+{{#if has.structlog}}
+- **structlog** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
+  shows it for failed tests) and to `test-results/logs/<process id>.log`, one line per event:
+  `<time> | <LEVEL> | <key>=<value> ... | <message>`; every line of a test carries its id, and `logger.bind(...)` or
+  `with logger.contextualize(...):` adds fields. `LOG_LEVEL` sets the level (default `INFO`).
+{{/if}}
 
 {{/if}}
-{{#if (or has.ruff has.mypy)}}
+{{#if has.tms}}
+## Test management
+
+{{#if has.xray}}
+- **Xray** (`src/{{py.package}}/reporting/tms.py`): `@pytest.mark.xray("PROJ-1", requirements="PROJ-7")` links a test to the Xray
+  test PROJ-1 and the stories it covers (several keys separated by commas); the plugin writes them as the properties
+  `test_key` and `requirements` of the test in `test-results/junit.xml`. Import the report into Xray Cloud with its REST
+  API: authenticate with a client id and secret (Jira > Apps > Xray > API Keys), then send the report:
+
+  ```bash
+  token=$(curl -fsS -X POST -H 'Content-Type: application/json' \
+    --data "{\"client_id\": \"$XRAY_CLIENT_ID\", \"client_secret\": \"$XRAY_CLIENT_SECRET\"}" \
+    https://xray.cloud.getxray.app/api/v2/authenticate | tr -d '"')
+  curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @test-results/junit.xml \
+    "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=PROJ"
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow runs these calls after the tests once the XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets
+  and the XRAY_PROJECT_KEY variable exist.
+{{/if}}
+{{/if}}
+{{#if has.zephyrScale}}
+- **Zephyr Scale**: the case key at the start of a test function name links it to its test case (`def PROJ_T1_...`
+  for PROJ-T1; `pyproject.toml` makes pytest collect these functions too). Send `test-results/junit.xml`, zipped, to
+  Zephyr Scale Cloud with an API access token (your profile > Zephyr API keys); `autoCreateTestCases=true` creates a
+  case for every other test:
+
+  ```bash
+  zip -j zephyr-results.zip test-results/junit.xml
+  curl --fail-with-body -sS -H "Authorization: Bearer $ZEPHYR_TOKEN" -F "file=@zephyr-results.zip;type=application/zip" \
+    "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=PROJ&autoCreateTestCases=true"
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow sends it after the tests once the ZEPHYR_TOKEN secret and the ZEPHYR_PROJECT_KEY variable
+  exist.
+{{/if}}
+{{/if}}
+{{#if has.testrail}}
+- **TestRail** (`src/{{py.package}}/reporting/tms.py`): `@pytest.mark.testrail("C1")` links a test to the TestRail case C1; the
+  plugin writes it as the property `test_id` of the test in `test-results/junit.xml`. The TestRail CLI (trcli 1.16.1,
+  in its own environment through pipx) adds a test run with the results:
+
+  ```bash
+  pipx run --spec trcli==1.16.1 trcli -y -h https://<you>.testrail.io --project "<project>" -u <user> -k "$TESTRAIL_API_KEY" \
+    parse_junit -f test-results/junit.xml --case-matcher property --title "{{project.name}} run"
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow runs it after the tests once the TESTRAIL_API_KEY secret and the TESTRAIL_URL,
+  TESTRAIL_USER and TESTRAIL_PROJECT variables exist.
+{{/if}}
+{{/if}}
+{{#if has.qase}}
+- **Qase** (qase-pytest): `@qase.id(1)` (`from qase.pytest import qase`) links a test to the case 1 of your Qase
+  project. The reporter sends nothing while `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`,
+  `QASE_TESTOPS_PROJECT` (the project code) and `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of
+  that project while the tests run.{{#if has.githubActions}} The GitHub Actions workflow sets `QASE_MODE=testops` once the
+  QASE_TESTOPS_API_TOKEN secret exists (the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+- **Allure TestOps**: `allurectl watch -- {{py.pm.run}}pytest` (allurectl 2.24.4 from
+  https://github.com/allure-framework/allurectl/releases) runs the tests and streams `allure-results/` to Allure TestOps;
+  set `ALLURE_ENDPOINT`, `ALLURE_PROJECT_ID`, `ALLURE_TOKEN` and `ALLURE_RESULTS=allure-results`. `@allure.id("<case id>")`
+  links a test to its TestOps case.{{#if has.githubActions}} The GitHub Actions workflow wraps the test run in allurectl once the
+  ALLURE_TOKEN secret exists (ALLURE_ENDPOINT and ALLURE_PROJECT_ID are variables).{{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+- **Azure Test Plans**: every pipeline run publishes `test-results/junit.xml` as a test run. After a test ran once, link
+  it to a test case in the web portal (the Tests tab of the run > the test > Associate Test Case). "Run pipeline" with a
+  test plan, suite and configuration id runs the automated test cases of that plan with the AzureTestPlan task (a preview
+  task that calls pytest) and publishes their results to the plan.
+{{/if}}
+
+{{/if}}{{#if (or has.ruff has.mypy)}}
 ## Code quality
 
 {{#if has.ruff}}

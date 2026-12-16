@@ -1,0 +1,45 @@
+id: hypothesis
+step: data
+name: Hypothesis (property-based tests)
+summary:
+  en: >-
+    Hypothesis 6.177.0 generates the inputs of a test: a users() strategy in the framework's data/strategies.py and a
+    property test that checks many generated values and shrinks a failure to its smallest example.
+  uk: >-
+    Hypothesis 6.177.0 генерує вхідні дані тесту: стратегія users() у data/strategies.py фреймворку і property-тест,
+    що перевіряє багато згенерованих значень і зменшує помилку до найменшого прикладу.
+details:
+  en: >-
+    Why chosen: property-based testing for Python, the counterpart of jqwik and fast-check: instead of a few
+    hand-picked values a test states a rule (load_settings rejects every unknown ENV value) and Hypothesis tries
+    hundreds of inputs, including the edge cases people forget, then reports the smallest failing one. It ships its
+    own pytest plugin; the database of found failures (.hypothesis/) is git-ignored. When not: the checks are
+    end-to-end flows where each run is slow (one input per test is enough). MPL-2.0.
+  uk: >-
+    Чому обирають: property-based тестування для Python, аналог jqwik і fast-check: замість кількох вибраних вручну
+    значень тест формулює правило (load_settings відхиляє кожне невідоме значення ENV), а Hypothesis пробує сотні
+    вхідних даних, зокрема граничні випадки, про які забувають, і повідомляє найменший невдалий. Має власний плагін
+    pytest; база знайдених помилок (.hypothesis/) ігнорується git. Коли не підходить: перевірки — наскрізні сценарії,
+    де кожен запуск повільний (достатньо одного входу на тест). MPL-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MPL-2.0
+depth: full
+module: core
+versions:
+  - label: current
+    version: 6.177.0
+    artifacts: []
+    packages:
+      - name: hypothesis
+        version: 6.177.0
+        dev: true
+templates: [data-package, hypothesis]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/hypothesis/
+  - https://github.com/HypothesisWorks/hypothesis
+docsUrl: https://hypothesis.readthedocs.io/en/latest/
+githubRepo: HypothesisWorks/hypothesis
