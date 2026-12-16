@@ -185,8 +185,9 @@ test('Python (plan 9a): pick the language, step through, and the ZIP has pyproje
   }
   await nextButton(page).click();
   await expect(stepHeading(page)).toHaveText('Project');
-  // Single module only (R-P1): no structure choice; no Maven fields.
-  await expect(page.getByRole('radio', { name: 'Multi-module' })).toHaveCount(0);
+  // Plan 9b: Single module is the default, Multi-module is offered; no Maven fields.
+  await expect(page.getByRole('radio', { name: 'Single module' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).not.toBeChecked();
   await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
   await expect(page.locator('.file-tree')).toContainText('pyproject.toml');
 
