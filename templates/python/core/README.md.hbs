@@ -238,26 +238,29 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
 {{#if (or has.playwrightRequest has.requests)}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware)}}├──{{else}}└──{{/if}} api/               API clients
+│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} api/               API clients
 {{/if}}
 {{#if has.faker}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru py.packages.hardware)}}├──{{else}}└──{{/if}} data/              test data factory
+│   {{#if (or has.web has.pydantic has.jsonschema has.loguru py.packages.hardware has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} data/              test data factory
 {{/if}}
 {{#if py.packages.hardware}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
+│   {{#if (or has.web has.pydantic has.jsonschema has.loguru has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} hardware/          QAT core (qat/) and a client and a simulator per protocol
 {{/if}}
 {{#if has.loguru}}
-│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+│   {{#if (or has.web has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or has.pydantic has.jsonschema has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
-│   └── schemas/           response schemas
+│   {{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}├──{{else}}└──{{/if}} schemas/           response schemas
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if py.packages.hardware}}hardware/, {{/if}}test_config.py{{/if}}
+{{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}
+│   └── utilities/         helpers of the utility libraries (waiting, cloud storage, SSH, PDF, e-mail)
+{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if py.packages.hardware}}hardware/, {{/if}}{{#if has.utilities}}utilities/, {{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
@@ -409,6 +412,104 @@ endpoint, the serial port such as `COM3` or `/dev/ttyUSB0`, the instrument addre
 {{#if has.serial}}On Linux the user needs access to the serial port (usually the `dialout` group).
 {{/if}}
 {{#if has.opcua}}The OPC UA client connects without security, like the simulator; a production server usually needs a security policy and certificates (see `Client.set_security` of asyncua).
+{{/if}}
+
+{{/if}}
+{{#if has.utilities}}
+## Utilities
+
+{{#if (or has.tenacity has.awsSdk has.azureSdk has.googleCloud has.minio has.paramiko has.pypdf has.mailpit)}}
+Helpers in `{{py.packages.core}}.utilities`{{#if py.multi}} (in the framework core module){{/if}}:
+
+| Module | Library | What it gives |
+| --- | --- | --- |
+{{#if has.tenacity}}
+| `waiting` | tenacity | `wait_until(probe, timeout=..., interval=...)`: polls until the probe returns a value, else `TimeoutError` |
+{{/if}}
+{{#if has.awsSdk}}
+| `s3` | boto3 | `s3_settings()` (`S3_ENDPOINT` for an S3-compatible server, `S3_REGION`, else `AWS_REGION`), `s3_client(...)`, `put_text`, `get_text`, `list_keys`, `delete_object` |
+{{/if}}
+{{#if (or has.awsSdk has.minio)}}
+| `s3_test_server` | Testcontainers | `s3_test_server()`: an S3-compatible server (RustFS) in a container for the tests |
+{{/if}}
+{{#if has.paramiko}}
+| `ssh` | paramiko | `ssh_connection(host, port, username=..., password=... or key_filename=..., host_key=...)` and `run(command)`: exit code, stdout, stderr |
+| `ssh_test_server` | paramiko | `ssh_test_server(username, password, commands)`: an SSH server in the test process that answers commands from a table |
+{{/if}}
+{{#if has.pypdf}}
+| `pdf` | pypdf | `pdf_text(data)`: the text of each page of a PDF document |
+{{/if}}
+{{#if has.mailpit}}
+| `mailpit` | the standard library | `MailpitClient`: the messages a Mailpit server caught (SMTP in, REST API out); `start_mailpit()` starts one in a container |
+{{/if}}
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
+| `docker_runtime` | Testcontainers | `require_docker()`: skips the test when no Docker engine answers |
+{{/if}}
+
+{{/if}}
+{{#if project.includeExamples}}
+The examples in {{#if py.multi}}the core module's `tests/utilities/`{{else}}`tests/utilities/`{{/if}} show each selected library:
+
+{{#if has.tenacity}}
+- waiting and retries (tenacity)
+{{/if}}
+{{#if has.awsSdk}}
+- S3 objects (boto3)
+{{/if}}
+{{#if has.azureSdk}}
+- Azure Blob Storage (azure-storage-blob)
+{{/if}}
+{{#if has.googleCloud}}
+- Google Cloud Storage (google-cloud-storage)
+{{/if}}
+{{#if has.minio}}
+- S3 objects (the MinIO client)
+{{/if}}
+{{#if has.paramiko}}
+- commands over SSH (paramiko)
+{{/if}}
+{{#if has.pypdf}}
+- the text of a PDF document (pypdf)
+{{/if}}
+{{#if has.mailpit}}
+- e-mail caught by Mailpit
+{{/if}}
+{{#if has.beautifulsoup}}
+- HTML parsing (beautifulsoup4 with the standard library's `html.parser`)
+{{/if}}
+{{#if has.pyjwt}}
+- JSON Web Tokens (PyJWT)
+{{/if}}
+{{#if has.joserfc}}
+- JWS, JWE and JWK (joserfc)
+{{/if}}
+{{#if has.cryptography}}
+- hashes, signatures and encryption (cryptography)
+{{/if}}
+{{#if has.pytestMock}}
+- the `mocker` fixture (pytest-mock)
+{{/if}}
+{{#if has.responses}}
+- HTTP mocks of requests (responses)
+{{/if}}
+{{#if has.respx}}
+- HTTP mocks of httpx (respx)
+{{/if}}
+{{#if has.timeMachine}}
+- a frozen clock (time-machine)
+{{/if}}
+{{#if has.freezegun}}
+- a frozen clock (freezegun)
+{{/if}}
+{{else}}
+No examples: add your tests.
+{{/if}}
+{{#if (or has.awsSdk has.azureSdk has.googleCloud has.minio has.mailpit)}}
+
+**Tests that need Docker.** A test that starts its service in a container (Testcontainers) is marked `docker`{{#if project.includeExamples}}, as
+the examples are ({{#if (or has.awsSdk has.minio)}}RustFS for S3, {{/if}}{{#if has.azureSdk}}Azurite for Azure Blob Storage, {{/if}}{{#if has.googleCloud}}fake-gcs-server for Cloud Storage, {{/if}}{{#if has.mailpit}}Mailpit for e-mail, {{/if}}each image at a fixed tag){{/if}}.
+These tests are left out of the default run and of `-m smoke` (`addopts` in `pyproject.toml`), so the CI needs no
+Docker; `{{py.pm.run}}pytest -m docker` runs them, and `require_docker()` skips them when no Docker engine answers.
 {{/if}}
 
 {{/if}}

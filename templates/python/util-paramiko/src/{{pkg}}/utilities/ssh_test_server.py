@@ -12,6 +12,9 @@ from dataclasses import dataclass
 import paramiko
 from paramiko.common import AUTH_FAILED, AUTH_SUCCESSFUL, OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED, OPEN_SUCCEEDED
 
+# A name, not a tuple in the except clause: Ruff's formatter drops its parentheses for Python 3.14 and later.
+_HANDSHAKE_ERRORS = (paramiko.SSHException, OSError)
+
 
 class _CommandTable(paramiko.ServerInterface):
     def __init__(self, username: str, password: str, commands: Mapping[str, str]) -> None:
@@ -82,7 +85,7 @@ def ssh_test_server(username: str, password: str, commands: Mapping[str, str]) -
             transports.append(transport)
             try:
                 transport.start_server(server=_CommandTable(username, password, commands))
-            except (paramiko.SSHException, OSError):
+            except _HANDSHAKE_ERRORS:
                 # The client gave up during the handshake (for example, it rejected the host key).
                 transport.close()
 

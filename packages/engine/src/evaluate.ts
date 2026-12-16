@@ -226,7 +226,11 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
   'charset-normalizer', 'idna', 'urllib3', 'execnet', 'aiosqlite', 'anyio', 'cryptography', 'python-dateutil', 'pytz',
-  'sortedcontainers', 'cffi', 'pycparser', 'pyasn1',
+  'sortedcontainers', 'cffi', 'pycparser', 'pyasn1', 'argon2-cffi', 'argon2-cffi-bindings', 'azure-core', 'isodate',
+  'soupsieve', 'botocore', 'jmespath', 's3transfer', 'botocore-stubs', 'types-s3transfer', 'google-api-core', 'google-auth',
+  'google-cloud-core', 'google-crc32c', 'google-resumable-media', 'googleapis-common-protos', 'opentelemetry-api',
+  'proto-plus', 'protobuf', 'pyasn1-modules', 'pycryptodome', 'bcrypt', 'invoke', 'pynacl', 'docker', 'pywin32', 'wrapt',
+  'pyyaml', 'httpcore', 'h11', 'httpx', 'requests', 'python-dotenv',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */
