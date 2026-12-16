@@ -52,11 +52,11 @@ addopts = [
     "--alluredir=allure-results",
 {{/if}}
 {{#if has.pytestXdist}}
-    # pytest-xdist: one worker process per CPU; `uv run pytest -n 0` runs the tests in this process (for -s, --pdb).
+    # pytest-xdist: a worker process per CPU; `uv run pytest -n 0` runs the tests in this process (-s, breakpoint()).
     "--numprocesses=auto",
 {{/if}}
 {{#if has.pytestRerunfailures}}
-    # pytest-rerunfailures: a failed test runs up to two more times; `uv run pytest --reruns 0` turns this off.
+    # pytest-rerunfailures: a failed test runs up to two more times; `--reruns 0` turns this off (--pdb needs it).
     "--reruns=2",
     "--reruns-delay=1",
 {{/if}}

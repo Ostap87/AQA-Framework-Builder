@@ -14,17 +14,19 @@ details:
     the installed one: Windows has it, and playwright install msedge installs it on macOS and Linux (with administrator
     rights). What is generated: the edge entry of the BROWSERS table in tests/conftest.py (the Chromium engine with the
     msedge channel; the tests get the [edge] id, so uv run pytest -k edge runs only Edge, even next to Chromium); the
-    root CI images (GitHub Actions, Azure Pipelines, GitLab CI, Bitbucket, CircleCI) install Edge in the build, and the
-    Jenkins and TeamCity agents need it installed once. When not: Chromium already covers the engine of Edge for you, or
-    your CI agents cannot install Edge.
+    CI files install Edge in the build (GitLab CI, Bitbucket Pipelines and CircleCI in their root container images,
+    GitHub Actions and Azure Pipelines on the GitHub-hosted and Microsoft-hosted Ubuntu runners, where Playwright
+    installs it with sudo), and the Jenkins and TeamCity agents need it installed once. When not: Chromium already
+    covers the engine of Edge for you, or your CI agents cannot install Edge.
   uk: >-
     Чому обирають: браузер за замовчуванням у Windows і в багатьох корпоративних користувачів. Playwright не завантажує
     Edge, а запускає встановлений: у Windows він є, а на macOS і Linux його встановлює playwright install msedge (з
     правами адміністратора). Що генерується: запис edge у таблиці BROWSERS файлу tests/conftest.py (рушій Chromium з
     каналом msedge; тести отримують ідентифікатор [edge], тож uv run pytest -k edge запускає лише Edge, навіть поруч із
-    Chromium); кореневі образи CI (GitHub Actions, Azure Pipelines, GitLab CI, Bitbucket, CircleCI) встановлюють Edge
-    під час збірки, а на агентах Jenkins і TeamCity його треба встановити один раз. Коли не підходить: рушій Edge вам
-    уже покриває Chromium або на агентах CI не можна встановити Edge.
+    Chromium); файли CI встановлюють Edge під час збірки (GitLab CI, Bitbucket Pipelines і CircleCI — у своїх
+    контейнерних образах із правами root, GitHub Actions і Azure Pipelines — на хмарних агентах Ubuntu від GitHub і
+    Microsoft, де Playwright встановлює його через sudo), а на агентах Jenkins і TeamCity його треба встановити один
+    раз. Коли не підходить: рушій Edge вам уже покриває Chromium або на агентах CI не можна встановити Edge.
 status: active
 pricing:
   model: free

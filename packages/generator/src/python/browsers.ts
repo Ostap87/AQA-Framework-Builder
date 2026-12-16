@@ -32,7 +32,10 @@ export interface PyBrowsers {
   chosen: boolean;
   /** The entries of `BROWSERS` in catalog order; empty when no browser is chosen. */
   targets: PyBrowserTarget[];
-  /** The `playwright install` arguments where system packages may be installed (a root image): `chromium msedge`. */
+  /**
+   * The `playwright install` arguments where system packages may be installed (a root container image, or a hosted
+   * runner where Playwright uses sudo): `chromium msedge`.
+   */
   install: string;
   /**
    * The browsers Playwright downloads into its cache, without system packages (a developer machine, an agent without
@@ -49,6 +52,8 @@ export interface PyBrowsers {
   titles: string[];
   /** A target honours PW_CHANNEL (`msedge`, `chrome`): Chromium is chosen. */
   channelEnv: boolean;
+  /** The name of that target (an explicit `--browser-channel` wins over PW_CHANNEL for it); empty without one. */
+  channelEnvName: string;
 }
 
 interface Browser extends PyBrowserTarget {
@@ -88,6 +93,7 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
       downloadTitle: 'Chromium',
       titles: ['Chromium'],
       channelEnv: true,
+      channelEnvName: 'chromium',
     };
   }
   const downloaded = chosen.filter((b) => b.install !== 'msedge');
@@ -104,5 +110,6 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     downloadTitle: prose(downloaded.map((b) => b.title)),
     titles: chosen.map((b) => b.title),
     channelEnv: chosen.some((b) => b.channel === CHANNEL_ENV),
+    channelEnvName: chosen.find((b) => b.channel === CHANNEL_ENV)?.name ?? '',
   };
 }

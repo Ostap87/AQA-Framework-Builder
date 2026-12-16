@@ -89,8 +89,13 @@ def browser_type(playwright: Playwright, browser_name: str) -> BrowserType:
 
 @pytest.fixture(scope="session")
 def browser_type_launch_args(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any]:
-    """Launches the installed browser of the entry (msedge; PW_CHANNEL for chromium) instead of Playwright's build."""
+    """Launches the installed browser of the entry (its channel) instead of Playwright's build."""
     channel = BROWSERS[browser_name][1] if browser_name in BROWSERS else None
+{{#if py.browsers.channelEnvName}}
+    if browser_name == "{{py.browsers.channelEnvName}}":
+        # An explicit --browser-channel (pytest-playwright put it in the arguments already) wins over PW_CHANNEL.
+        channel = browser_type_launch_args.get("channel", channel)
+{{/if}}
     if channel is None:
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": channel}

@@ -15,16 +15,18 @@ details:
     goes on; on Windows the plugin has no signals, so it prints the stacks of all threads and ends the whole pytest
     process. What is generated: the pytest-timeout dev dependency and timeout = 120 in [tool.pytest.ini_options]; the
     README shows --timeout 0 and @pytest.mark.timeout for a slower test. When not: you debug step by step (a debugger
-    pause counts towards the timeout; pytest-timeout detects the common debuggers and skips the timeout then); your
-    tests legitimately take longer than two minutes. MIT.
+    pause counts towards the timeout; pytest-timeout detects the common debuggers and skips the timeout then, but not
+    a pause in the Playwright Inspector, so the README runs PWDEBUG=1 with --timeout 0); your tests legitimately take
+    longer than two minutes. MIT.
   uk: >-
     Чому обирають: тест, що завис (сторінка, яка ніколи не завантажиться, запит без відповіді), інакше тримає задачу CI,
     доки її не зупинить сама CI-система, без звіту. У Linux і macOS тайм-аут валить лише цей тест, а запуск триває;
     у Windows плагін не має сигналів, тож друкує стеки всіх потоків і завершує весь процес pytest. Що генерується:
     dev-залежність pytest-timeout і timeout = 120 у [tool.pytest.ini_options]; README показує --timeout 0 і
     @pytest.mark.timeout для повільнішого тесту. Коли не підходить: ви налагоджуєте покроково (пауза в налагоджувачі
-    рахується в тайм-аут; pytest-timeout розпізнає поширені налагоджувачі й тоді пропускає тайм-аут); ваші тести
-    справді тривають довше за дві хвилини. MIT.
+    рахується в тайм-аут; pytest-timeout розпізнає поширені налагоджувачі й тоді пропускає тайм-аут, але не паузу в
+    Playwright Inspector, тож README запускає PWDEBUG=1 з --timeout 0); ваші тести справді тривають довше за дві
+    хвилини. MIT.
 status: active
 pricing:
   model: free
@@ -53,5 +55,6 @@ verifiedAt: "2026-12-16"
 sourceUrls:
   - https://pypi.org/project/pytest-timeout/
   - https://github.com/pytest-dev/pytest-timeout#readme
+  - https://github.com/pytest-dev/pytest-timeout/blob/2.4.0/pytest_timeout.py
 docsUrl: https://github.com/pytest-dev/pytest-timeout#readme
 githubRepo: pytest-dev/pytest-timeout

@@ -4,25 +4,28 @@ name: pytest-xdist (parallel tests)
 summary:
   en: >-
     pytest-xdist 3.9.0: the tests run in parallel, one worker process per CPU (--numprocesses=auto in the addopts of
-    pyproject.toml); uv run pytest -n 0 runs them in one process, for debugging.
+    pyproject.toml); uv run pytest -n 0 runs them in one process, for print and breakpoint().
   uk: >-
     pytest-xdist 3.9.0: тести йдуть паралельно, по одному процесу-виконавцю на процесор (--numprocesses=auto в addopts
-    файлу pyproject.toml); uv run pytest -n 0 запускає їх в одному процесі — для налагодження.
+    файлу pyproject.toml); uv run pytest -n 0 запускає їх в одному процесі — для print і breakpoint().
 details:
   en: >-
     Why chosen: a long suite finishes sooner on a machine with several CPUs; the Playwright docs suggest it for
     pytest-playwright. Each worker starts its own browser and its own demo app on a free port, so the generated tests
     need no changes. What is generated: the pytest-xdist dev dependency and --numprocesses=auto in addopts; the README
     shows -n 0. When not: tests share state that is unsafe in parallel (one account, one database row); you debug with
-    print, -s or --pdb (with workers, -s discards their output and --pdb is disabled; use -n 0); the machine has one
-    CPU. MIT.
+    print, -s or breakpoint() (the workers discard that output and have no terminal for the debugger, so use -n 0;
+    --pdb switches the workers off by itself, while --playwright-debug=cli refuses -n 0 and needs -s -p no:xdist -o
+    addopts="", because -p no:xdist alone rejects --numprocesses=auto); the machine has one CPU. MIT.
   uk: >-
     Чому обирають: довгий набір тестів завершується швидше на машині з кількома процесорами; документація Playwright
     радить його для pytest-playwright. Кожен виконавець запускає власний браузер і власний демозастосунок на вільному
     порту, тож згенеровані тести не потребують змін. Що генерується: dev-залежність pytest-xdist і
     --numprocesses=auto в addopts; README показує -n 0. Коли не підходить: тести мають спільний стан, небезпечний для
-    паралельного запуску (один обліковий запис, один рядок бази даних); ви налагоджуєте через print, -s чи --pdb (з
-    виконавцями -s відкидає їхній вивід, а --pdb вимкнено; використайте -n 0); на машині один процесор. MIT.
+    паралельного запуску (один обліковий запис, один рядок бази даних); ви налагоджуєте через print, -s чи
+    breakpoint() (виконавці відкидають цей вивід і не мають термінала для налагоджувача, тож використайте -n 0; з
+    --pdb pytest-xdist сам вимикає виконавців, а --playwright-debug=cli відхиляє -n 0 і потребує -s -p no:xdist -o
+    addopts="", бо сам -p no:xdist відкидає --numprocesses=auto); на машині один процесор. MIT.
 status: active
 pricing:
   model: free
@@ -53,5 +56,7 @@ sourceUrls:
   - https://pytest-xdist.readthedocs.io/en/latest/distribution.html
   - https://pytest-xdist.readthedocs.io/en/latest/known-limitations.html
   - https://playwright.dev/python/docs/test-runners#parallelism-running-multiple-tests-at-once
+  - https://github.com/pytest-dev/pytest-xdist/blob/v3.9.0/src/xdist/plugin.py
+  - https://github.com/microsoft/playwright-pytest/blob/v0.10.0/pytest-playwright/pytest_playwright/pytest_playwright.py
 docsUrl: https://pytest-xdist.readthedocs.io/en/latest/
 githubRepo: pytest-dev/pytest-xdist

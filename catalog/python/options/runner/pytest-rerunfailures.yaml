@@ -15,15 +15,18 @@ details:
     page, a network blip); a retry keeps such a failure from failing the build, and the summary still counts the
     reruns (R), so a flaky test stays visible. A test passes if any attempt passes. What is generated: the
     pytest-rerunfailures dev dependency and --reruns=2 --reruns-delay=1 in addopts, for local and CI runs; the README
-    shows --reruns 0 (with --pdb the plugin turns the retries off itself). When not: a retry hides a real intermittent
-    bug you want to see at once; a failing test is slow, and three attempts triple the wait. MPL-2.0.
+    shows --reruns 0, which --pdb needs: while reruns are on, the plugin stops the run with "--reruns incompatible
+    with --pdb", so the README debugs with uv run pytest --pdb --reruns 0. When not: a retry hides a real
+    intermittent bug you want to see at once; a failing test is slow, and three attempts triple the wait. MPL-2.0.
   uk: >-
     Чому обирають: браузерні тести на спільному середовищі час від часу падають із причин поза тестом (повільна
     сторінка, збій мережі); повтор не дає такому падінню зламати збірку, а підсумок усе одно рахує повтори (R), тож
     нестабільний тест лишається помітним. Тест проходить, якщо пройшла будь-яка спроба. Що генерується: dev-залежність
     pytest-rerunfailures і --reruns=2 --reruns-delay=1 в addopts — для локальних запусків і CI; README показує
-    --reruns 0 (з --pdb плагін сам вимикає повтори). Коли не підходить: повтор ховає справжню плаваючу помилку,
-    яку ви хочете бачити одразу; тест, що падає, повільний, і три спроби втричі подовжують очікування. MPL-2.0.
+    --reruns 0, без якого не працює --pdb: поки повтори ввімкнено, плагін зупиняє запуск із помилкою «--reruns
+    incompatible with --pdb», тож README налагоджує командою uv run pytest --pdb --reruns 0. Коли не підходить:
+    повтор ховає справжню плаваючу помилку, яку ви хочете бачити одразу; тест, що падає, повільний, і три спроби
+    втричі подовжують очікування. MPL-2.0.
 status: active
 pricing:
   model: free
@@ -54,5 +57,6 @@ sourceUrls:
   - https://pypi.org/project/pytest-rerunfailures/
   - https://pytest-rerunfailures.readthedocs.io/latest/cli.html
   - https://pytest-rerunfailures.readthedocs.io/latest/configuration.html
+  - https://github.com/pytest-dev/pytest-rerunfailures/blob/16.7/src/pytest_rerunfailures.py
 docsUrl: https://pytest-rerunfailures.readthedocs.io/latest/
 githubRepo: pytest-dev/pytest-rerunfailures

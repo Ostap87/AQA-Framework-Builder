@@ -32,6 +32,7 @@ const text = (tree: FileTree, path: string): string => {
   if (file === undefined) throw new Error(`missing ${path}`);
   return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
 };
+const envPy = (tree: FileTree): string => text(tree, [...tree.keys()].find((path) => path.endsWith('/config/env.py'))!);
 const issueCodes = (choices: Record<string, string[]>): string[] => validateSelection(catalog, selection(choices)).map((i) => i.code);
 /** The `addopts` list of pyproject.toml, one entry per line. */
 const addopts = (tree: FileTree): string[] => {
@@ -108,6 +109,47 @@ describe('pytest plugins of the runner step (R-P33)', () => {
     const readme = text(gen({ runner: ['pytest', ...Object.keys(PLUGINS)] }), 'README.md');
     for (const flag of ['-n 0', '--reruns 0', '--timeout 0']) expect(readme).toContain(flag);
     expect(text(gen({}), 'README.md')).not.toContain('--reruns 0');
+  });
+
+  // Verified by running each command in a generated project (QA of stream D): rerunfailures stops with "--reruns
+  // incompatible with --pdb", xdist runs in-process under --pdb by itself, pytest-playwright refuses
+  // --playwright-debug=cli with -n 0, -p no:xdist alone rejects --numprocesses=auto, an Inspector pause counts towards
+  // the timeout.
+  it('the README gives a working debug command for each plugin combination', () => {
+    const readme = (...plugins: string[]): string => text(gen({ runner: ['pytest', ...plugins] }), 'README.md');
+    const all = readme('pytest-xdist', 'pytest-rerunfailures', 'pytest-timeout');
+    expect(all).toContain('`uv run pytest --pdb --reruns 0`');
+    expect(all).toContain('`PWDEBUG=1 uv run pytest -n 0 --timeout 0`');
+    expect(all).toContain('`uv run pytest -s -p no:xdist -o addopts="" --timeout 0 --playwright-debug=cli -k <test>`');
+    expect(all).not.toMatch(/turns (them|the retries) off itself|--pdb is disabled|which `--pdb` and `-s` need/);
+    const xdist = readme('pytest-xdist');
+    expect(xdist).toContain('`uv run pytest --pdb`');
+    expect(xdist).toContain('`uv run pytest -s -n 0`');
+    expect(xdist).toContain('`PWDEBUG=1 uv run pytest -n 0`');
+    expect(xdist).toContain('`uv run pytest -s -p no:xdist -o addopts="" --playwright-debug=cli -k <test>`');
+    const reruns = readme('pytest-rerunfailures');
+    expect(reruns).toContain('`uv run pytest --pdb --reruns 0`');
+    expect(reruns).toContain('`PWDEBUG=1 uv run pytest`');
+    expect(reruns).not.toContain('-n 0');
+    const timeout = readme('pytest-timeout');
+    expect(timeout).toContain('`uv run pytest --pdb`');
+    expect(timeout).toContain('`PWDEBUG=1 uv run pytest --timeout 0`');
+    const pyproject = text(gen({ runner: ['pytest', 'pytest-xdist', 'pytest-rerunfailures'] }), 'pyproject.toml');
+    expect(pyproject).not.toContain('(for -s, --pdb)');
+    expect(pyproject).toContain('--pdb needs it');
+  });
+
+  it('the catalog texts of the plugins do not claim --pdb works with reruns or is disabled by xdist', () => {
+    const details = (id: string): string => {
+      const option = catalog.options.find((o) => o.id === id)!;
+      return `${option.details.en}\n${option.details.uk}`;
+    };
+    expect(details('pytest-rerunfailures')).not.toMatch(/turns the retries off itself|сам вимикає повтори/);
+    expect(details('pytest-rerunfailures')).toContain('--reruns incompatible with --pdb');
+    expect(details('pytest-xdist')).not.toMatch(/--pdb is disabled|--pdb вимкнено/);
+    expect(details('pytest-xdist')).toContain('-p no:xdist -o addopts=""');
+    expect(details('pytest-timeout')).toContain('PWDEBUG=1');
+    expect(details('edge')).not.toMatch(/root CI images|кореневі образи/);
   });
 });
 
@@ -212,6 +254,26 @@ describe('browsers step (R-P34)', () => {
     expect(text(gen({ browsers: ['firefox', 'webkit'], learning: ['tutorial-uk'] }), 'TUTORIAL.md')).toContain(
       'Вебтести запускаються в кожному браузері, обраному для проєкту: Firefox і WebKit.',
     );
+  });
+
+  it('PW_CHANNEL is documented and read only where a chromium entry uses it', () => {
+    for (const browsers of [['edge'], ['firefox'], ['webkit'], ['edge', 'firefox']]) {
+      const tree = gen({ browsers });
+      expect(text(tree, '.env.example')).not.toContain('PW_CHANNEL');
+      expect(text(tree, 'README.md')).not.toContain('PW_CHANNEL');
+      expect(envPy(tree)).not.toMatch(/PW_CHANNEL|browser_channel/);
+      expect(text(tree, 'tests/conftest.py')).not.toContain('browser_channel');
+    }
+    const chrome = gen({ browsers: ['chrome', 'firefox'] });
+    expect(text(chrome, '.env.example')).toContain('PW_CHANNEL=');
+    expect(envPy(chrome)).toContain('browser_channel=_read("PW_CHANNEL") or None,');
+  });
+
+  it('an explicit --browser-channel wins over PW_CHANNEL for the chromium entry only', () => {
+    const conftest = text(gen({ browsers: ['chrome', 'edge'] }), 'tests/conftest.py');
+    expect(conftest).toContain('    if browser_name == "chromium":\n');
+    expect(conftest).toContain('        channel = browser_type_launch_args.get("channel", channel)\n');
+    expect(text(gen({ browsers: ['edge'] }), 'tests/conftest.py')).not.toContain('browser_type_launch_args.get(');
   });
 
   it('browsersOf rejects a browser the Python generator does not know', () => {

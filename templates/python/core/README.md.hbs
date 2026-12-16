@@ -114,12 +114,12 @@ The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unle
 the tests of one browser, and `uv run pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that
 Playwright browser instead of the list in `tests/conftest.py`.
 {{/if}}
-Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest` (the Playwright Inspector).
+Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}` (the Playwright Inspector).
 {{/if}}
 {{#if has.pytestXdist}}
 pytest-xdist runs the tests in parallel, one worker process per CPU (`--numprocesses=auto` in `pyproject.toml`); each
-worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `uv run pytest -n 0` runs them in one process, which
-`--pdb` and `-s` need (xdist turns them off in the workers).
+worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `uv run pytest -n 0` runs them in this process, without
+workers (see "Debugging with the plugins" below).
 {{/if}}
 {{#if has.pytestRerunfailures}}
 pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
@@ -132,6 +132,37 @@ pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` i
 fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `uv run pytest --timeout 0` turns the
 limit off. On Windows pytest-timeout can only end the whole process: {{#if has.pytestXdist}}pytest-xdist replaces the worker and reports
 the test as crashed{{else}}the run stops at the first test that exceeds the limit, without a report{{/if}}.
+{{/if}}
+{{#if (or has.pytestXdist has.pytestRerunfailures has.pytestTimeout)}}
+
+Debugging with the plugins:
+
+- `uv run pytest --pdb{{#if has.pytestRerunfailures}} --reruns 0{{/if}}` opens the Python debugger at the first failure:
+{{#if has.pytestXdist}}
+  - pytest-xdist runs the tests in this process by itself when `--pdb` is given.
+{{/if}}
+{{#if has.pytestRerunfailures}}
+  - pytest-rerunfailures stops with `--reruns incompatible with --pdb` unless the reruns are off.
+{{/if}}
+{{#if has.pytestTimeout}}
+  - pytest-timeout stops counting when the debugger opens.
+{{/if}}
+{{#if has.pytestXdist}}
+- `uv run pytest -s -n 0` shows the output of `print`, and `uv run pytest -n 0 -k <test>` stops at a `breakpoint()` in
+  the code: the workers of pytest-xdist discard that output and have no terminal for the debugger.
+{{/if}}
+{{#if has.web}}
+{{#if has.pytestTimeout}}
+- A pause in the Playwright Inspector counts towards the timeout (pytest-timeout recognises only Python debuggers),
+  hence `--timeout 0` in the `PWDEBUG=1` command above.
+{{/if}}
+{{#if has.pytestXdist}}
+- `uv run pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
+  pauses the test for `playwright cli attach`: pytest-playwright refuses `--playwright-debug=cli` with `-n 0`,
+  `-n 1` hides the attach command, and `-p no:xdist` alone fails on `--numprocesses=auto`, so `-o addopts=""`
+  drops the options of `pyproject.toml` (reports, traces{{#if has.pytestRerunfailures}}, reruns{{/if}}) for that run.
+{{/if}}
+{{/if}}
 {{/if}}
 
 ## Project structure
@@ -195,7 +226,7 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
-`APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
