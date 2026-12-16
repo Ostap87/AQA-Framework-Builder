@@ -25,6 +25,7 @@ pricing:
 license:
   spdx: BSD-3-Clause
 default: true
+envFiles: true
 depth: wired
 module: core
 versions:

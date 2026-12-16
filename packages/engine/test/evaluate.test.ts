@@ -213,11 +213,32 @@ describe('validateSelection', () => {
       validateSelection(catalog, s).filter((i) => i.code === 'PROJECT_INVALID' && i.field === 'environments');
     expect(flagged(withEnv(undefined, { build: ['java-21'] }))).toEqual([]);
     expect(flagged(withEnv('python', { build: ['java-21'] }))).toEqual([]);
-    const python = flagged(withEnv('python', { build: ['java-21'], config: ['python-dotenv'] }));
-    expect(python).toHaveLength(1);
-    expect(python[0]?.reasons?.[0]?.en).toContain('Environment "example" is reserved');
-    expect(python[0]?.reasons?.[0]?.uk).toContain('Середовище "example" зарезервоване');
-    expect(flagged(withEnv('typescript', { build: ['java-21'] }))).toHaveLength(1);
+    const typescript = flagged(withEnv('typescript', { build: ['java-21'] }));
+    expect(typescript).toHaveLength(1);
+    expect(typescript[0]?.reasons?.[0]?.en).toContain('Environment "example" is reserved');
+    expect(typescript[0]?.reasons?.[0]?.uk).toContain('Середовище "example" зарезервоване');
+  });
+
+  it('reserves the environment "example" for a selected option that writes .env files (envFiles), whatever its id', () => {
+    const envCatalog: Catalog = {
+      ...catalog,
+      options: [
+        ...catalog.options,
+        opt('env-loader', 'web', { envFiles: true }),
+        opt('loader-source', 'web', { autoInclude: ['env-loader'] }),
+      ],
+    };
+    const flagged = (choices: Record<string, string[]>, language: Selection['language'] = 'python') =>
+      validateSelection(envCatalog, {
+        ...sel(choices),
+        language,
+        project: { ...project, environments: ['dev', 'example'] },
+      }).filter((i) => i.code === 'PROJECT_INVALID' && i.field === 'environments');
+    expect(flagged({ build: ['java-21'], web: ['env-loader'] })).toHaveLength(1);
+    expect(flagged({ build: ['java-21'], web: ['loader-source'] })).toHaveLength(1);
+    expect(flagged({ build: ['java-21'], web: ['other'] })).toEqual([]);
+    // The id alone does not reserve the name: python-dotenv is not in this catalog.
+    expect(flagged({ build: ['java-21'], config: ['python-dotenv'] })).toEqual([]);
   });
 
   describe('artifact ID clashing with a module name (multi)', () => {

@@ -27,6 +27,7 @@ interface Spec {
   depth?: Option['depth'];
   module?: ModuleKind;
   requires?: { options: string[]; fixStep: string };
+  envFiles?: boolean;
 }
 
 const option = (spec: Spec): Option => {
@@ -45,6 +46,7 @@ const option = (spec: Spec): Option => {
     pricing: { model: 'free' },
     license: { spdx: 'MIT' },
     ...(spec.default === true ? { default: true } : {}),
+    ...(spec.envFiles === true ? { envFiles: true } : {}),
     depth: spec.depth ?? 'full',
     module: spec.module ?? 'root',
     ...(constraints === undefined ? {} : { constraints }),
@@ -136,6 +138,7 @@ export const PYTHON_CATALOG: Catalog = {
       default: true,
       depth: 'wired',
       module: 'core',
+      envFiles: true,
     }),
     option({ id: 'loguru', step: 'logging', name: 'Loguru', packages: [['loguru', '0.8.0']], templates: ['loguru'], depth: 'wired', module: 'core' }),
     option({ id: 'pytest-html', step: 'reports', name: 'pytest-html', packages: [['pytest-html', '4.2.0']], depth: 'wired', module: 'core' }),

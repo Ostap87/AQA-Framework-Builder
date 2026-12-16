@@ -125,8 +125,6 @@ const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
  */
 export const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ');
 
-/** The Python-dotenv option: its `.env.<env>` files sit next to `.env.example`. */
-const DOTENV_OPTION = 'python-dotenv';
 const RESERVED_ENVIRONMENT = 'example';
 
 function caveats(resolved: ResolvedProject): Caveat[] {
@@ -233,10 +231,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   };
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
-  const dotenv = resolved.options.some(({ option }) => option.id === DOTENV_OPTION);
-  if (dotenv && project.environments.includes(RESERVED_ENVIRONMENT)) {
+  // An option flagged envFiles (python-dotenv) writes a .env.<env> file per environment next to .env.example.
+  const envFiles = resolved.options.find(({ option }) => option.envFiles === true);
+  if (envFiles !== undefined && project.environments.includes(RESERVED_ENVIRONMENT)) {
     throw new Error(
-      `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with python-dotenv every environment has a .env.<env> file. Rename the environment.`,
+      `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with ${envFiles.option.name} every environment has a .env.<env> file. Rename the environment.`,
     );
   }
   const py = pythonFacts(resolved);

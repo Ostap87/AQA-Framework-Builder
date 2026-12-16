@@ -86,6 +86,10 @@
       "description": "Pre-selected in a new project. At most one default per single-select step; a required step needs a non-hidden default.",
       "type": "boolean"
     },
+    "envFiles": {
+      "description": "The option writes a .env.<environment> file for every environment next to .env.example, so no environment may be named example (plan 9a, R-P31).",
+      "type": "boolean"
+    },
     "group": {
       "description": "Id of a group declared in the step's groups (sub-heading in the wizard).",
       "type": "string",
