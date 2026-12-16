@@ -2,6 +2,8 @@
 export const PYTHON_EXPECT_KEYS: string[];
 /** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
 export function pythonExpectProblems(expect: unknown): string[];
+/** Why `expect.docker` does not match the generated pyproject.toml (`text`), or undefined (plan 9d). */
+export function pythonDockerProblem(expect: { docker?: unknown } | undefined, text: string): string | undefined;
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
 export function pythonVersionOf(buildOption: string | undefined): string | undefined;
 /** The tests/failures/errors/skipped attributes summed over the top-level suites of a JUnit XML report; throws on a malformed one. */
