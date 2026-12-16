@@ -391,7 +391,12 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     if (!deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
   }
-  const moduleProject = { name: project.name, version: py.projectVersion, python: py.version };
+  const moduleProject = {
+    name: project.name,
+    version: py.projectVersion,
+    python: py.version,
+    pythonUpper: py.pm.requiresPythonUpper,
+  };
   for (const { path, content, ifAbsent } of pyModuleFiles(layout, moduleProject)) {
     if (!ifAbsent || !files.has(path)) emit(path, content, 'the module layout');
   }

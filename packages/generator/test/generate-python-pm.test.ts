@@ -283,3 +283,25 @@ describe('Python CI integration fixes (plan 9b, RI5, RI6, RI8, QI2)', () => {
     expect(readme('poetry', ['github-actions'], 'github')).toContain('- installs Python 3.14 and Poetry 2.5.3;');
   });
 });
+describe('requires-python of Poetry projects (plan 9b, item 16)', () => {
+  // Poetry's solver checks every Python the project allows: with ">=3.14" it rejects a package whose Requires-Python
+  // is "<4" (polyfactory, cyclonedx-python-lib of pip-audit), so a Poetry project caps it below 4.
+  for (const [buildtool, expected] of [
+    ['uv', 'requires-python = ">=3.14"\n'],
+    ['poetry', 'requires-python = ">=3.14,<4"\n'],
+    ['pip', 'requires-python = ">=3.14"\n'],
+  ] as const) {
+    it(`${buildtool}: ${expected.trim()} in the root and in every module pyproject.toml`, () => {
+      const choices: Record<string, string[]> = buildtool === 'uv' ? {} : { buildtool: [buildtool] };
+      for (const structure of ['single', 'multi'] as const) {
+        const tree = generate(resolve(catalog, { ...selection(choices), structure }), TEMPLATES, META);
+        const pyprojects = [...tree.keys()].filter((p) => p === 'pyproject.toml' || p.endsWith('/pyproject.toml'));
+        expect(pyprojects.length, structure).toBe(structure === 'multi' ? 7 : 1);
+        for (const path of pyprojects) {
+          const lines = text(tree, path).split('\n').filter((l) => l.startsWith('requires-python'));
+          expect(lines, `${structure} ${path}`).toEqual([expected.trim()]);
+        }
+      }
+    });
+  }
+});

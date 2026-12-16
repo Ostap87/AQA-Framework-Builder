@@ -187,6 +187,8 @@ export interface PyModuleProject {
   version: string;
   /** The Python version (`3.14`). */
   python: string;
+  /** What follows `>=<python>` in `requires-python` (`,<4` with Poetry, package-manager.ts). */
+  pythonUpper: string;
 }
 
 /** The `pyproject.toml` of a module (see the module comment). */
@@ -198,7 +200,7 @@ export function modulePyproject(module: PyModule, project: PyModuleProject): str
     `name = ${tomlString(module.distribution)}`,
     `version = ${tomlString(project.version)}`,
     `description = ${tomlString(`Module ${module.name} of ${project.name}: ${text}.`)}`,
-    `requires-python = ${tomlString(`>=${project.python}`)}`,
+    `requires-python = ${tomlString(`>=${project.python}${project.pythonUpper}`)}`,
     `dependencies = ${tomlArray(module.dependencies)}`,
     '',
     '[build-system]',

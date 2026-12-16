@@ -65,6 +65,12 @@ export interface PythonPackageManager {
    * workspace, the path dependencies); pip never installs the root and installs the modules with `--no-deps` (RI3).
    */
   rootDependsOnModules: boolean;
+  /**
+   * What follows `>=<python>` in `requires-python` of the root and of every module: Poetry's solver checks every Python
+   * the project allows and rejects a package whose Requires-Python is `<4` (polyfactory, cyclonedx-python-lib of
+   * pip-audit), so a Poetry project caps it with `,<4`; uv and pip resolve for the chosen Python only.
+   */
+  requiresPythonUpper: string;
   ci: {
     /** The container image of GitLab, Bitbucket and CircleCI. */
     image: string;
@@ -242,6 +248,7 @@ function uv(version: string, python: string, playwright: string, modules: Python
     devGroupNote: '`uv sync` installs the "dev" group by default',
     toolSection: toolSection.join('\n'),
     rootDependsOnModules: true,
+    requiresPythonUpper: '',
     gitignoreHead: [
       '# The virtual environment uv creates (uv.lock is committed)',
       '.venv/',
@@ -450,6 +457,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
     devGroupNote: '`poetry install` installs the "dev" group by default',
     toolSection: toolSection.join('\n'),
     rootDependsOnModules: true,
+    requiresPythonUpper: ',<4',
     gitignoreHead: [
       '# The virtual environment Poetry creates (poetry.toml; poetry.lock is committed)',
       '.venv/',
@@ -665,6 +673,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       : '`pip install --group dev` installs the "dev" group',
     toolSection: '',
     rootDependsOnModules: false,
+    requiresPythonUpper: '',
     gitignoreHead: [
       '# The virtual environment of the project (pip writes no lock file)',
       '.venv/',

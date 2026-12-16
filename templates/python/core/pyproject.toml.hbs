@@ -2,7 +2,7 @@
 name = {{py.nameToml}}
 version = "{{py.projectVersion}}"
 description = {{py.descriptionToml}}
-requires-python = ">={{py.version}}"
+requires-python = ">={{py.version}}{{py.pm.requiresPythonUpper}}"
 {{#if py.dependencies.length}}
 dependencies = [
 {{#each py.dependencies}}
