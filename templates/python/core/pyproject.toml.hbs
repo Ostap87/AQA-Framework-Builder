@@ -13,7 +13,7 @@ dependencies = [
 dependencies = []
 {{/if}}
 
-# Everything the tests need is a development dependency: `uv sync` installs the "dev" group by default.
+# Everything the tests need is a development dependency: {{py.pm.devGroupNote}}.
 [dependency-groups]
 dev = [
 {{#each py.devDependencies}}
@@ -50,16 +50,16 @@ testpaths = [
 {{/each}}
 ]
 {{else}}
-# A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.
-[tool.uv]
-package = false
+{{#if py.pm.toolSection}}
+{{py.pm.toolSection}}
 
+{{/if}}
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}
 markers = [
-    "smoke: fast, essential checks (uv run pytest -m smoke)",
+    "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
 ]
 addopts = [
     "--strict-markers",

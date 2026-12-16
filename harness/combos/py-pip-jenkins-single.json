@@ -1,0 +1,70 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Pip Jenkins Single",
+    "artifactId": "py-pip-jenkins-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pypipjenkinssingle",
+    "version": "0.1.0",
+    "description": "pip and a virtual environment instead of uv, with ruff and mypy over every library with examples, on Azure Repos with Jenkins and TeamCity and the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request",
+      "requests"
+    ],
+    "assertions": [
+      "pydantic",
+      "jsonschema"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "jenkins",
+      "teamcity"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

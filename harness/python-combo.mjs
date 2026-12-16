@@ -1,6 +1,6 @@
-// Pure helpers of the harness for Python combos (plan 9a R-P16: uv + pytest), used by run-harness.mjs
+// Pure helpers of the harness for Python combos (plan 9a R-P16: uv + pytest; plan 9b: Poetry or pip instead of uv), used by run-harness.mjs
 // (`runPythonCombo`) and tested in packages/cli/test/python-combo.test.ts. No file system, no processes.
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 /** `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos). */
 export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
@@ -273,4 +273,157 @@ export function uvVersionProblem(versionOutput, expected) {
   if (!actual) return `cannot read the uv version from "${String(versionOutput ?? '').trim()}"`;
   if (actual === expected) return undefined;
   return `uv ${actual} runs, but the catalog pins uv@${expected} (R-P4): install it or point HARNESS_UV at it`;
+}
+
+/** `poetry@x.y.z`, `pip@x.y.z` or a two-part PEP 440 release (`pip@27.0`), as the catalog schema allows. */
+const PACKAGE_MANAGER_SPEC = /^(poetry|pip)@(\d+\.\d+(?:\.\d+)?)$/;
+
+/**
+ * The package manager of a Python combo (plan 9b): `{ tool: 'uv' }` when no option of the buildtool step is chosen
+ * (uv of the build option, R-P4), else the `packageManager` (`poetry@x.y[.z]`, `pip@x.y[.z]`) of the variant of the
+ * chosen option that `pickVariant` picks, as `{ tool, version }`, or `{ problem }` (two options, no pin). As the
+ * generator, it reads the catalog's `packageManager`, not option ids.
+ */
+export function catalogPackageManager(catalog, choices, pickVariant) {
+  const ids = choices?.buildtool ?? [];
+  if (ids.length === 0) return { tool: 'uv' };
+  if (ids.length > 1) return { problem: `two package managers are chosen (buildtool: ${ids.join(', ')})` };
+  const option = catalog?.options?.find((o) => o.id === ids[0] && o.step === 'buildtool');
+  if (!option) return { problem: `buildtool option "${ids[0]}" is not in the Python catalog` };
+  let variant;
+  try {
+    variant = pickVariant(option, new Set(Object.values(choices).flat()));
+  } catch (error) {
+    return { problem: error instanceof Error ? error.message : String(error) };
+  }
+  const match = PACKAGE_MANAGER_SPEC.exec(variant.packageManager ?? '');
+  if (!match) {
+    return { problem: `the catalog's buildtool option "${option.id}" (${variant.label}) pins no Poetry or pip (packageManager "${variant.packageManager ?? ''}")` };
+  }
+  return { tool: match[1], version: match[2] };
+}
+
+/** The interpreter of the project's `.venv` in `projectDir` (`Scripts\\python.exe` on Windows, `bin/python` elsewhere). */
+export function venvPython(projectDir, platform) {
+  return platform === 'win32' ? join(projectDir, '.venv', 'Scripts', 'python.exe') : join(projectDir, '.venv', 'bin', 'python');
+}
+
+/**
+ * Variables (Poetry 2.5 configuration, python-poetry.org/docs/configuration) that would move or disable the virtual
+ * environment the generated poetry.toml keeps in the project's `.venv`: Poetry reads `POETRY_VIRTUALENVS_*` before it.
+ */
+export const POETRY_VENV_PREFIX = 'POETRY_VIRTUALENVS_';
+/**
+ * Variables (pip 26 configuration, pip.pypa.io/en/stable/topics/configuration: `PIP_<LONG_OPTION>`) that would change
+ * what `pip install --group dev` installs into the `.venv`, or where.
+ */
+export const PIP_INSTALL_VARS = [
+  'PIP_CONFIG_FILE',
+  'PIP_ISOLATED',
+  'PIP_REQUIRE_VIRTUALENV',
+  'PIP_TARGET',
+  'PIP_PREFIX',
+  'PIP_ROOT',
+  'PIP_USER',
+  'PIP_NO_DEPS',
+  'PIP_PRE',
+  'PIP_NO_INDEX',
+  'PIP_ONLY_BINARY',
+  'PIP_NO_BINARY',
+  'PIP_CONSTRAINT',
+  'PIP_REQUIREMENT',
+  'PIP_GROUP',
+];
+
+/**
+ * The environment of every command of a Python combo with `tool`: `uvEnvironment(env)` (uv still finds the Python and
+ * runs Poetry), for Poetry without the POETRY_VIRTUALENVS_* variables, for pip without PIP_INSTALL_VARS. Names are
+ * compared case-insensitively (Windows).
+ */
+export function packageManagerEnvironment(tool, env) {
+  const base = uvEnvironment(env);
+  if (tool === 'poetry') return Object.fromEntries(Object.entries(base).filter(([k]) => !k.toUpperCase().startsWith(POETRY_VENV_PREFIX)));
+  if (tool === 'pip') return Object.fromEntries(Object.entries(base).filter(([k]) => !PIP_INSTALL_VARS.includes(k.toUpperCase())));
+  return base;
+}
+
+/** The `uv` arguments that run Poetry `version` (`uv tool run --from poetry==x.y.z poetry ...`), without installing it. */
+export function uvPoetry(version, args) {
+  return ['tool', 'run', '--from', `poetry==${version}`, 'poetry', ...args];
+}
+
+/**
+ * The commands that install the project's dependencies into its `.venv` with `tool` (plan 9b), as the generated README
+ * does: each `{ command, args, run }`. `uv` is the harness's uv, `python` the uv-managed interpreter of the combo's
+ * version (`uv python find`), `venv` the `.venv` interpreter (`venvPython`). uv: `uv sync`. Poetry (run by uv, never
+ * installed): `poetry env use <python>` (so no Python from PATH), then `poetry install` (it writes poetry.lock). pip:
+ * `<python> -m venv .venv`, the pinned pip, then `pip install --group dev`.
+ */
+export function pythonInstallCommands(tool, { uv, python, venv, version }) {
+  if (tool === 'poetry') {
+    return [
+      { command: uv, args: uvPoetry(version, ['env', 'use', python]), run: 'poetry env use' },
+      { command: uv, args: uvPoetry(version, ['install']), run: 'poetry install' },
+    ];
+  }
+  if (tool === 'pip') {
+    return [
+      { command: python, args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
+      { command: venv, args: ['-m', 'pip', 'install', `pip==${version}`], run: `pip install pip==${version}` },
+      { command: venv, args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+    ];
+  }
+  return [{ command: uv, args: ['sync'], run: 'uv sync' }];
+}
+
+/**
+ * The command whose output `packageManagerVersionProblem` reads: `poetry --version` (run by uv) or the `.venv`'s
+ * `pip --version`; undefined for uv (`uvVersionProblem` checks it before the generation).
+ */
+export function packageManagerVersionCommand(tool, { uv, venv, version }) {
+  if (tool === 'poetry') return { command: uv, args: uvPoetry(version, ['--version']) };
+  if (tool === 'pip') return { command: venv, args: ['-m', 'pip', '--version'] };
+  return undefined;
+}
+
+/**
+ * The command that runs `module` with the `.venv` interpreter: `uv run --no-sync python -P -m` with uv (`uvRunModule`),
+ * the `.venv` interpreter itself (`python -P -m`) with Poetry and pip, as `poetry run` and an activated venv do.
+ */
+export function pythonModuleCommand(tool, { uv, venv }, module, args = []) {
+  return tool === 'uv' ? { command: uv, args: uvRunModule(module, args) } : { command: venv, args: ['-P', '-m', module, ...args] };
+}
+
+/** The probe of `venvProbeProblem` for `tool`: `uvVenvProbe` with uv, the `.venv` interpreter with Poetry and pip. */
+export function pythonVenvProbe(tool, { uv, venv }, modules) {
+  return tool === 'uv' ? { command: uv, args: uvVenvProbe(modules) } : { command: venv, args: ['-P', '-c', VENV_PROBE, ...modules] };
+}
+
+/**
+ * Why the output of `packageManagerVersionCommand` (`Poetry (version 2.5.3)`, `pip 26.3.1 from ...`, `pip 27.0 from ...`) is
+ * not the version the catalog pins for `tool`, or undefined. The release numbers compare as PEP 440 does: trailing
+ * zeros do not count (27.0 is 27.0.0).
+ */
+export function packageManagerVersionProblem(tool, output, expected) {
+  const text = String(output ?? '').trim();
+  const pattern = tool === 'poetry' ? /Poetry \(version (\d+(?:\.\d+)+)\)/ : /^pip (\d+(?:\.\d+)+)(?:\s|$)/m;
+  const actual = pattern.exec(text)?.[1];
+  if (!actual) return `cannot read the ${tool} version from "${text}"`;
+  const release = (version) => String(version).split('.').map(Number).join('.').replace(/(\.0)+$/, '');
+  return release(actual) === release(expected) ? undefined : `${tool} ${actual} runs, but the catalog pins ${tool}@${expected}`;
+}
+
+/**
+ * Why the generated pyproject.toml (`text`) does not suit `tool`, or undefined: Poetry needs
+ * `[tool.poetry]` with `package-mode = false` (plan 9b), uv and pip must have no `[tool.poetry]`.
+ */
+export function pyprojectPackageManagerProblem(tool, text) {
+  const poetrySection = /^\[tool\.poetry\]\s*$/m.test(String(text));
+  if (tool === 'poetry') {
+    if (!poetrySection || !/^package-mode\s*=\s*false\s*$/m.test(String(text))) {
+      return 'pyproject.toml has no [tool.poetry] package-mode = false, which Poetry needs for a project that is not a package';
+    }
+    return undefined;
+  }
+  return poetrySection ? `pyproject.toml has a [tool.poetry] table, but the package manager is ${tool}` : undefined;
 }

@@ -113,6 +113,16 @@
 //   PW_CHANNEL as for TypeScript combos (the generated conftest starts the demo app on an ephemeral port, R-P9), and
 //   PLAYWRIGHT_BROWSERS_PATH=<out>/<combo>.browsers, an empty directory removed after the run: no downloaded browser can
 //   stand in for the PW_CHANNEL one.
+//   With an option of the buildtool step (plan 9b) the package manager is the `packageManager` of its catalog variant
+//   (`poetry@x.y[.z]`, `pip@x.y[.z]`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
+//   package-mode = false; uv, pip: no [tool.poetry]). Poetry is never installed: uv runs the pinned one
+//   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry install` (poetry.toml keeps
+//   the environment in .venv). pip: `<uv-managed Python> -m venv .venv`, `.venv` python `-m pip install pip==x.y.z`,
+//   then `-m pip install --group dev`. The `poetry --version` or `pip --version` must show the catalog's pin (PEP 440:
+//   27.0 is 27.0.0); the probe, the checks and both pytest runs then use the `.venv` interpreter directly
+//   (`python -P -m <module>`).
+//   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
+//   python-combo.mjs) are dropped as well.
 //   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project
 //   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Python combos are
 //   not written to timings.json.
@@ -129,9 +139,10 @@ import {
   nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import {
-  catalogUvVersion, junitCounts, junitExecutedTests, pythonCheckCommands, pythonExpectProblems, pythonReportOutputs,
-  pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvRunModule, uvVenvProbe, uvVersionProblem,
-  venvProbeProblem,
+  catalogPackageManager, catalogUvVersion, junitCounts, junitExecutedTests, packageManagerEnvironment,
+  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonExpectProblems,
+  pythonInstallCommands, pythonModuleCommand, pythonReportOutputs, pythonVenvProbe, pythonVersionOf, reportOutputProblem,
+  uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -862,7 +873,13 @@ function uvFor(needed) {
     const installDir = process.env.UV_PYTHON_INSTALL_DIR ?? 'not set';
     return { skip: `no uv-managed Python ${needed} (uv python install ${needed}; UV_PYTHON_INSTALL_DIR ${installDir}${detail(find)})` };
   }
-  return { uv, env, versionOutput: version.stdout, version: version.stdout.trim().split(/\s+/).slice(0, 2).join(' ') };
+  return {
+    uv,
+    env,
+    python: find.stdout.trim().split(/\r?\n/).at(-1),
+    versionOutput: version.stdout,
+    version: version.stdout.trim().split(/\s+/).slice(0, 2).join(' '),
+  };
 }
 
 function appendLog(logPath, text) {
@@ -902,12 +919,16 @@ async function runPythonCombo(name) {
   }
   // R-P4: the catalog is the source of truth of the uv version (the setup-uv `version` of the workflows follows it).
   let catalogUv;
+  let pm;
   try {
-    catalogUv = catalogUvVersion(await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python')), selection.choices, pickVariant);
+    const catalog = await loadCatalogFromDir(join(REPO_ROOT, 'catalog', 'python'));
+    catalogUv = catalogUvVersion(catalog, selection.choices, pickVariant);
+    pm = catalogPackageManager(catalog, selection.choices, pickVariant);
   } catch (error) {
     catalogUv = { problem: `cannot read catalog/python: ${error instanceof Error ? error.message : error}` };
   }
   if (catalogUv.problem) return { result: 'FAIL', note: catalogUv.problem };
+  if (pm.problem) return { result: 'FAIL', note: pm.problem };
   const uvProblem = uvVersionProblem(uvSetup.versionOutput, catalogUv.version);
   if (uvProblem) return { result: 'FAIL', note: uvProblem };
 
@@ -938,42 +959,56 @@ async function runPythonCombo(name) {
   const pythonVersionFile = join(projectDir, '.python-version');
   const pinned = existsSync(pythonVersionFile) ? readFileSync(pythonVersionFile, 'utf8').trim() : undefined;
   if (pinned !== needed) return fail(`.python-version is ${pinned === undefined ? 'missing' : `"${pinned}"`}, expected "${needed}"`);
+  const pyprojectProblem = pyprojectPackageManagerProblem(pm.tool, readFileSync(join(projectDir, 'pyproject.toml'), 'utf8'));
+  if (pyprojectProblem) return fail(pyprojectProblem);
 
   // An empty browsers directory: the run proves PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
   const browsersDir = join(OUT_DIR, `${name}.browsers`);
   rmSync(browsersDir, { recursive: true, force: true });
   mkdirSync(browsersDir, { recursive: true });
   try {
-    return await runPythonProject({ name, expect, selection, needed, uvSetup, projectDir, logPath, browsersDir, fail });
+    return await runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail });
   } finally {
     rmSync(browsersDir, { recursive: true, force: true });
   }
 }
 
-/** The uv part of `runPythonCombo`, in the generated project `projectDir`. */
-async function runPythonProject({ name, expect, selection, needed, uvSetup, projectDir, logPath, browsersDir, fail }) {
+/** The package manager part of `runPythonCombo` (uv, Poetry or pip), in the generated project `projectDir`. */
+async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail }) {
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
-  const env = { ...uvSetup.env, ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
-  const uv = async (args, run) => {
-    const outcome = await runLogged(uvSetup.uv, args, { cwd: projectDir, env }, logPath);
-    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `uv exit code ${outcome.code} (${run})`);
+  const env = { ...packageManagerEnvironment(pm.tool, process.env), ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
+  const tools = { uv: uvSetup.uv, python: uvSetup.python, venv: venvPython(projectDir, process.platform), version: pm.version };
+  const exec = async ({ command, args }, run) => {
+    const outcome = await runLogged(command, args, { cwd: projectDir, env }, logPath);
+    return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `exit code ${outcome.code} (${run})`);
   };
 
-  const syncFailed = await uv(['sync'], 'uv sync');
-  if (syncFailed) return syncFailed;
   const counts = [`Python ${needed}`, uvSetup.version];
+  for (const install of pythonInstallCommands(pm.tool, tools)) {
+    const failed = await exec(install, install.run);
+    if (failed) return failed;
+  }
+  const versionCommand = packageManagerVersionCommand(pm.tool, tools);
+  if (versionCommand) {
+    const shown = spawnSync(versionCommand.command, versionCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+    appendLog(logPath, `> ${versionCommand.command} ${versionCommand.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
+    const versionProblem = packageManagerVersionProblem(pm.tool, shown.stdout, pm.version);
+    if (versionProblem) return fail(versionProblem);
+    counts.push(`${pm.tool} ${pm.version}`);
+  }
   const checks = pythonCheckCommands(selection.choices);
   const modules = ['pytest', ...new Set(checks.map(([module]) => module))];
   const venvDir = join(projectDir, '.venv');
-  const probe = spawnSync(uvSetup.uv, uvVenvProbe(modules), { cwd: projectDir, env, encoding: 'utf8' });
-  appendLog(logPath, `> uv ${uvVenvProbe(modules).join(' ')}\n${probe.stdout ?? ''}${probe.stderr ?? ''}`);
+  const probeCommand = pythonVenvProbe(pm.tool, tools, modules);
+  const probe = spawnSync(probeCommand.command, probeCommand.args, { cwd: projectDir, env, encoding: 'utf8' });
+  appendLog(logPath, `> ${probeCommand.command} ${probeCommand.args.join(' ')}\n${probe.stdout ?? ''}${probe.stderr ?? ''}`);
   if (probe.error || probe.status !== 0) {
-    return fail(`the virtual environment probe failed (${probe.error?.message ?? `uv exit code ${probe.status}`})`);
+    return fail(`the virtual environment probe failed (${probe.error?.message ?? `exit code ${probe.status}`})`);
   }
   const probeProblem = venvProbeProblem(probe.stdout, venvDir, samePath);
   if (probeProblem) return fail(probeProblem);
   for (const [module, ...args] of checks) {
-    const failed = await uv(uvRunModule(module, args), `${module} ${args.join(' ')}`.trim());
+    const failed = await exec(pythonModuleCommand(pm.tool, tools, module, args), `${module} ${args.join(' ')}`.trim());
     if (failed) return failed;
   }
   counts.push(`checks: ${checks.length > 0 ? checks.map((c) => c.join(' ')).join(', ') : 'none'}`);
@@ -983,7 +1018,7 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, proj
   const countedRun = async (markers, run) => {
     const reportPath = join(OUT_DIR, `${name}.${run}.xml`);
     rmSync(reportPath, { force: true });
-    const failed = await uv(uvRunModule('pytest', [...markers, `--junitxml=${reportPath}`]), `${run} run`);
+    const failed = await exec(pythonModuleCommand(pm.tool, tools, 'pytest', [...markers, `--junitxml=${reportPath}`]), `${run} run`);
     if (failed) return { failed };
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JUnit XML report (${reportPath})`) };
     try {

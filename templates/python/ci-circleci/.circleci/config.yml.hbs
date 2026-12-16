@@ -1,5 +1,5 @@
-# CircleCI configuration for {{project.name}}; the jobs run in Astral's uv image ghcr.io/astral-sh/uv (uv {{py.uv}}, Python {{py.version}} of .python-version).
-# - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
+# CircleCI configuration for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
+# - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 version: 2.1
@@ -18,42 +18,42 @@ parameters:
     default: false
 
 executors:
-  uv:
+  {{py.pm.ci.executor}}:
     docker:
-      - image: ghcr.io/astral-sh/uv:{{py.uv}}-python{{py.version}}-trixie
+      - image: {{py.pm.ci.image}}
 
 commands:
   install:
-    description: Install the dependencies (uv sync --locked once uv.lock is committed)
+    description: Install the dependencies ({{py.pm.installSummary}})
     steps:
       - checkout
       - run:
           name: Install the dependencies
-          command: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+          command: {{py.pm.containerInstall}}
 
 jobs:
 {{#if (or has.ruff has.mypy)}}
   checks:
-    executor: uv
+    executor: {{py.pm.ci.executor}}
     steps:
       - install
 {{#if has.ruff}}
       - run:
           name: Lint
-          command: uv run ruff check .
+          command: {{py.pm.ciRun}}ruff check .
       - run:
           name: Check the formatting
-          command: uv run ruff format --check .
+          command: {{py.pm.ciRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
       - run:
           name: Type check
-          command: uv run mypy
+          command: {{py.pm.ciRun}}mypy
 {{/if}}
 
 {{/if}}
   tests:
-    executor: uv
+    executor: {{py.pm.ci.executor}}
     parameters:
       suite:
         type: string
@@ -67,11 +67,11 @@ jobs:
       # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
       - run:
           name: Install Playwright's Chromium and its system libraries
-          command: uv run playwright install --with-deps chromium
+          command: {{py.pm.ciRun}}playwright install --with-deps chromium
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
-          command: if [ "<< parameters.suite >>" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+          command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
       - store_test_results:
           path: test-results/junit.xml
       - store_artifacts:

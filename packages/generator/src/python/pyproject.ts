@@ -411,7 +411,8 @@ export function pythonDependencies(resolved: ResolvedProject): { main: string[];
 export function uvVersionOf(resolved: ResolvedProject): string {
   let found: { spec: string; option: string } | undefined;
   for (const { option, variant } of resolved.options) {
-    if (variant.packageManager === undefined) continue;
+    // The package manager step names Poetry or pip instead (plan 9b, package-manager.ts); uv stays the build's.
+    if (variant.packageManager === undefined || option.step === 'buildtool') continue;
     if (found !== undefined) {
       throw new Error(
         `Two package managers are selected: ${found.spec} (option "${found.option}") and ${variant.packageManager} (option "${option.id}").`,

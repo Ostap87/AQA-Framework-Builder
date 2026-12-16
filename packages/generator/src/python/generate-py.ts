@@ -22,6 +22,8 @@ import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
+import { pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
+import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
   pep440VersionOf,
@@ -72,6 +74,8 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The package manager: uv by default, Poetry or pip (plan 9b, R-P35). */
+  pm: PythonPackageManager;
 }
 
 export interface PyTemplateContext {
@@ -158,13 +162,15 @@ export function learnEntry(name: string, version: string, summary: string): [str
 
 function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[]>): PyLearnContext {
   const steps: PyLearnContext['steps'] = [];
+  const pm = pythonPackageManagerOf(resolved);
+  const catalogText = (text: string): string => pythonCatalogText(pm, flat(text));
   for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
     if (step.id === LEARNING_STEP) continue;
     const options = resolved.options
       .filter(({ option }) => option.step === step.id)
       .map(({ option, variant, auto }) => {
         const files = producedBy.get(option.id) ?? [];
-        const summary = { en: flat(option.summary.en), uk: flat(option.summary.uk) };
+        const summary = { en: catalogText(option.summary.en), uk: catalogText(option.summary.uk) };
         const entry = (text: string): [string, string] => learnEntry(option.name, variant.version, text);
         const [headingEn, textEn] = entry(summary.en);
         const [headingUk, textUk] = entry(summary.uk);
@@ -184,7 +190,7 @@ function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[
     steps.push({
       id: step.id,
       title: step.title,
-      learn: { en: flat(step.learn?.en ?? ''), uk: flat(step.learn?.uk ?? '') },
+      learn: { en: catalogText(step.learn?.en ?? ''), uk: catalogText(step.learn?.uk ?? '') },
       options,
     });
   }
@@ -227,6 +233,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    pm: pythonPackageManagerOf(resolved),
   };
 }
 
@@ -280,7 +287,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,
-      summary: flat(option.summary.en).replace(/\|/g, '\\|'),
+      summary: pythonCatalogText(py.pm, flat(option.summary.en)).replace(/\|/g, '\\|'),
       version: variant.version,
     })),
     caveats: caveats(resolved),

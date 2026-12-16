@@ -295,9 +295,9 @@
             "additionalProperties": { "type": "string", "minLength": 1 }
           },
           "packageManager": {
-            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Python build options select uv (plan 9a), e.g. uv@0.13.15. Java options have none.",
+            "description": "The package manager the variant selects for the generated project (TypeScript catalog, plan 7b), name@version as in the packageManager field of package.json, e.g. pnpm@12.29.0; npm, the default, needs no option. Python build options select uv (plan 9a), e.g. uv@0.13.15. Python buildtool options select Poetry or pip instead (plan 9b), e.g. poetry@2.5.3, with a two-part PEP 440 version allowed for them (pip@27.0). Java options have none.",
             "type": "string",
-            "pattern": "^(pnpm|yarn|uv)@[0-9]+\\.[0-9]+\\.[0-9]+$"
+            "pattern": "^((pnpm|yarn|uv)@[0-9]+\\.[0-9]+\\.[0-9]+|(poetry|pip)@[0-9]+\\.[0-9]+(\\.[0-9]+)?)$"
           },
           "artifacts": {
             "description": "Maven artifacts the variant adds to the generated POM.",
