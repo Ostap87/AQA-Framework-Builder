@@ -1,6 +1,6 @@
-# Runs the pytest suite on Python {{py.version}} (.python-version) with uv {{py.uv}}:
-# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
-# - nightly at 02:00 UTC: the full suite (uv run pytest)
+# Runs the pytest suite on Python {{py.version}} (.python-version) with {{py.pm.titleVersion}}:
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
+# - nightly at 02:00 UTC: the full suite ({{py.pm.ciRun}}pytest)
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
 name: tests
 
@@ -19,7 +19,7 @@ on:
 {{/each}}
         default: '{{defaultEnv}}'
       suite:
-        description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)'
+        description: 'Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest)'
         type: choice
         options:
           - smoke
@@ -38,38 +38,35 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # uv installs Python {{py.version}} of .python-version by itself; the uv cache is kept between runs.
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          version: '{{py.uv}}'
+{{py.pm.ci.githubSetup}}
 
-      # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+      # {{py.pm.installNote}}
       - name: Install the dependencies
-        run: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+        run: {{py.pm.ciInstall}}
 {{#if has.web}}
 
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
-        run: uv run playwright install --with-deps {{@root.py.browsers.install}}
+        run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
 {{#if has.ruff}}
 
       - name: Lint
         if: github.event_name != 'schedule'
-        run: uv run ruff check .
+        run: {{py.pm.ciRun}}ruff check .
 
       - name: Check the formatting
         if: github.event_name != 'schedule'
-        run: uv run ruff format --check .
+        run: {{py.pm.ciRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
 
       - name: Type check
         if: github.event_name != 'schedule'
-        run: uv run mypy
+        run: {{py.pm.ciRun}}mypy
 {{/if}}
 
       - name: Run the $\{{ env.SUITE }} suite
-        run: if [ "$SUITE" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+        run: if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
 
       - name: Upload the reports
         if: always()

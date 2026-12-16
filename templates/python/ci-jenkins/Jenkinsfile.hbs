@@ -1,21 +1,20 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite (uv run pytest)
+// - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest)
 // - "Build with Parameters": the chosen suite against the chosen environment
-// The build installs uv {{py.uv}} into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv
-// installs Python {{py.version}} of .python-version when the agent does not have it.
+{{py.pm.ci.jenkinsNote}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
-// The agent needs the Linux libraries of Playwright's {{py.browsers.downloadTitle}}: install them once on the agent (uv on its PATH) with
-// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps {{py.browsers.download}}`. The build downloads {{py.browsers.downloadTitle}} itself.
+// The agent needs the Linux libraries of Playwright's {{py.browsers.downloadTitle}}: install them once on the agent {{py.pm.ci.depsWhere}} with
+// `{{py.pm.ci.depsCommand}} install-deps {{py.browsers.download}}`. The build downloads {{py.browsers.downloadTitle}} itself.
 {{/if}}
 {{#if py.browsers.edge}}
-// Microsoft Edge must be installed on the agent: run `sudo uvx --from playwright=={{py.playwright}} playwright install msedge` once.
+// Microsoft Edge must be installed on the agent: run `{{py.pm.ci.depsCommand}} install msedge` once.
 {{/if}}
 {{else}}
-// The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent (uv on its PATH) with
-// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`. The build downloads Chromium itself.
+// The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent {{py.pm.ci.depsWhere}} with
+// `{{py.pm.ci.depsCommand}} install-deps chromium`. The build downloads Chromium itself.
 {{/if}}
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
@@ -34,7 +33,7 @@ pipeline {
   }
 
   parameters {
-    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)')
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest)')
     choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
   }
 
@@ -47,12 +46,14 @@ pipeline {
           env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
           env.ENV = params.ENV ?: '{{defaultEnv}}'
         }
-        sh '''curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh'''
-        // The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
-        sh 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi'
+{{#if py.pm.ci.jenkinsSetup}}
+        {{py.pm.ci.jenkinsSetup}}
+{{/if}}
+        // {{py.pm.installNote}}
+        sh '{{py.pm.agentInstall}}'
 {{#if has.web}}
 {{#if py.browsers.download}}
-        sh '.uv/bin/uv run playwright install {{py.browsers.download}}'
+        sh '{{py.pm.agentRun}}playwright install {{py.browsers.download}}'
 {{/if}}
 {{/if}}
       }
@@ -66,11 +67,11 @@ pipeline {
       }
       steps {
 {{#if has.ruff}}
-        sh '.uv/bin/uv run ruff check .'
-        sh '.uv/bin/uv run ruff format --check .'
+        sh '{{py.pm.agentRun}}ruff check .'
+        sh '{{py.pm.agentRun}}ruff format --check .'
 {{/if}}
 {{#if has.mypy}}
-        sh '.uv/bin/uv run mypy'
+        sh '{{py.pm.agentRun}}mypy'
 {{/if}}
       }
     }
@@ -78,7 +79,7 @@ pipeline {
 
     stage('Tests') {
       steps {
-        sh 'if [ "$SUITE" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi'
+        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
       }
     }
   }

@@ -44,3 +44,37 @@ export function catalogUvVersion(
 ): { version: string; problem?: undefined } | { problem: string; version?: undefined };
 /** Why the running uv (`uv --version` output) is not the catalog's `expected` version; undefined when it is. */
 export function uvVersionProblem(versionOutput: string | undefined, expected: string): string | undefined;
+/** A Python package manager of plan 9b: uv (no buildtool option), Poetry or pip. */
+export type PythonTool = 'uv' | 'poetry' | 'pip';
+/** A command of a Python combo: the executable and its arguments. */
+export type PythonCommand = { command: string; args: string[] };
+/** The executables of a Python combo: uv, the uv-managed Python, the `.venv` interpreter, the pinned Poetry or pip version. */
+export type PythonTools = { uv: string; python?: string; venv: string; version?: string };
+/** The package manager of the buildtool option's variant (`poetry@x.y[.z]`, `pip@x.y[.z]`), uv without one, or a problem. */
+export function catalogPackageManager(
+  catalog: { options: { id: string; step: string; versions: { label: string; packageManager?: string }[] }[] } | undefined,
+  choices: Record<string, string[]>,
+  pickVariant: (option: never, selected: Set<string>) => { label: string; packageManager?: string },
+): { tool: PythonTool; version?: string; problem?: undefined } | { problem: string; tool?: undefined; version?: undefined };
+/** The `.venv` interpreter of `projectDir` on `platform`. */
+export function venvPython(projectDir: string, platform: string): string;
+/** The prefix of the Poetry variables that move its virtual environment; dropped for Poetry. */
+export const POETRY_VENV_PREFIX: string;
+/** The pip variables that change `pip install --group dev`; dropped for pip. */
+export const PIP_INSTALL_VARS: string[];
+/** `uvEnvironment(env)`, for Poetry without POETRY_VIRTUALENVS_*, for pip without PIP_INSTALL_VARS. */
+export function packageManagerEnvironment(tool: PythonTool, env: Record<string, string | undefined>): Record<string, string | undefined>;
+/** The `uv` arguments that run the pinned Poetry with `args`. */
+export function uvPoetry(version: string, args: string[]): string[];
+/** The commands that install the project's dependencies into its `.venv` with `tool`. */
+export function pythonInstallCommands(tool: PythonTool, tools: PythonTools): (PythonCommand & { run: string })[];
+/** The `poetry --version` or `pip --version` command; undefined for uv. */
+export function packageManagerVersionCommand(tool: PythonTool, tools: PythonTools): PythonCommand | undefined;
+/** The command that runs `module` with the `.venv` interpreter. */
+export function pythonModuleCommand(tool: PythonTool, tools: PythonTools, module: string, args?: string[]): PythonCommand;
+/** The virtual environment probe for `tool`. */
+export function pythonVenvProbe(tool: PythonTool, tools: PythonTools, modules: string[]): PythonCommand;
+/** Why the Poetry or pip version output is not the catalog's `expected` version; undefined when it is. */
+export function packageManagerVersionProblem(tool: PythonTool, output: string | undefined, expected: string): string | undefined;
+/** Why the generated pyproject.toml does not suit `tool` ([tool.poetry] package-mode = false for Poetry only). */
+export function pyprojectPackageManagerProblem(tool: PythonTool, text: string): string | undefined;

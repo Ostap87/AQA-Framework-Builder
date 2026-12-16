@@ -1,15 +1,23 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   PYTHON_EXPECT_KEYS,
   UV_INTERPRETER_VARS,
   UV_SYNC_VARS,
+  catalogPackageManager,
   catalogUvVersion,
   junitCounts,
   junitExecutedTests,
+  packageManagerEnvironment,
+  packageManagerVersionCommand,
+  packageManagerVersionProblem,
+  pyprojectPackageManagerProblem,
   pythonCheckCommands,
   pythonExpectProblems,
+  pythonInstallCommands,
+  pythonModuleCommand,
   pythonReportOutputs,
+  pythonVenvProbe,
   pythonVersionOf,
   reportOutputProblem,
   uvEnvironment,
@@ -19,6 +27,7 @@ import {
   uvVersionOf,
   uvVersionProblem,
   venvProbeProblem,
+  venvPython,
 } from '../../../harness/python-combo.mjs';
 import { pickVariant } from '../../engine/src/versions.ts';
 
@@ -227,5 +236,95 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonCheckCommands({ quality: ['mypy'] })).toEqual([['mypy']]);
     expect(pythonCheckCommands({ quality: [] })).toEqual([]);
     expect(pythonCheckCommands(undefined)).toEqual([]);
+  });
+
+  // Plan 9b: Poetry or pip instead of uv.
+  it('reads the package manager of the buildtool option from the catalog, uv without one', () => {
+    const tool = (id: string, packageManager?: string) => ({
+      id,
+      step: 'buildtool',
+      versions: [{ label: 'current', version: '1', artifacts: [], ...(packageManager ? { packageManager } : {}) }],
+    });
+    const catalog = {
+      options: [tool('poetry', 'poetry@2.5.3'), tool('pip', 'pip@26.3.1'), tool('hatch'), { ...tool('pdm', 'pip@1.0.0'), step: 'runner' }, tool('pip27', 'pip@27.0'), tool('pip-major', 'pip@27')],
+    };
+    const choices = (ids: string[]) => ({ build: ['python-314'], buildtool: ids });
+    expect(catalogPackageManager(catalog, { build: ['python-314'] }, pickVariant)).toEqual({ tool: 'uv' });
+    expect(catalogPackageManager(catalog, choices([]), pickVariant)).toEqual({ tool: 'uv' });
+    expect(catalogPackageManager(catalog, choices(['poetry']), pickVariant)).toEqual({ tool: 'poetry', version: '2.5.3' });
+    expect(catalogPackageManager(catalog, choices(['pip']), pickVariant)).toEqual({ tool: 'pip', version: '26.3.1' });
+    expect(catalogPackageManager(catalog, choices(['poetry', 'pip']), pickVariant).problem).toBe(
+      'two package managers are chosen (buildtool: poetry, pip)',
+    );
+    expect(catalogPackageManager(catalog, choices(['hatch']), pickVariant).problem).toBe(
+      'the catalog\'s buildtool option "hatch" (current) pins no Poetry or pip (packageManager "")',
+    );
+    expect(catalogPackageManager(catalog, choices(['pdm']), pickVariant).problem).toBe('buildtool option "pdm" is not in the Python catalog');
+    // QE4: PEP 440 X.Y (pip 27.0) is a pin, a bare major is not.
+    expect(catalogPackageManager(catalog, choices(['pip27']), pickVariant)).toEqual({ tool: 'pip', version: '27.0' });
+    expect(catalogPackageManager(catalog, choices(['pip-major']), pickVariant).problem).toMatch(/pins no Poetry or pip \(packageManager "pip@27"\)/);
+  });
+  it('installs with uv sync, with Poetry run by uv on the uv-managed Python, or with pip in a venv of that Python', () => {
+    const tools = { uv: 'C:/uv/uv.exe', python: 'C:/uv/python/python.exe', venv: 'C:/p/.venv/Scripts/python.exe', version: '2.5.3' };
+    expect(pythonInstallCommands('uv', { ...tools, version: undefined })).toEqual([{ command: 'C:/uv/uv.exe', args: ['sync'], run: 'uv sync' }]);
+    expect(pythonInstallCommands('poetry', tools)).toEqual([
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'env', 'use', 'C:/uv/python/python.exe'], run: 'poetry env use' },
+      { command: 'C:/uv/uv.exe', args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', 'install'], run: 'poetry install' },
+    ]);
+    expect(pythonInstallCommands('pip', { ...tools, version: '26.3.1' })).toEqual([
+      { command: 'C:/uv/python/python.exe', args: ['-m', 'venv', '.venv'], run: 'python -m venv .venv' },
+      { command: 'C:/p/.venv/Scripts/python.exe', args: ['-m', 'pip', 'install', 'pip==26.3.1'], run: 'pip install pip==26.3.1' },
+      { command: 'C:/p/.venv/Scripts/python.exe', args: ['-m', 'pip', 'install', '--group', 'dev'], run: 'pip install --group dev' },
+    ]);
+    expect(packageManagerVersionCommand('uv', tools)).toBeUndefined();
+    expect(packageManagerVersionCommand('poetry', tools)).toEqual({
+      command: 'C:/uv/uv.exe',
+      args: ['tool', 'run', '--from', 'poetry==2.5.3', 'poetry', '--version'],
+    });
+    expect(packageManagerVersionCommand('pip', tools)).toEqual({ command: 'C:/p/.venv/Scripts/python.exe', args: ['-m', 'pip', '--version'] });
+  });
+  it('runs modules and the probe through uv run with uv and with the .venv interpreter with Poetry and pip', () => {
+    const tools = { uv: 'uv', venv: 'venv-python' };
+    expect(pythonModuleCommand('uv', tools, 'pytest', ['-m', 'smoke'])).toEqual({ command: 'uv', args: uvRunModule('pytest', ['-m', 'smoke']) });
+    expect(pythonModuleCommand('poetry', tools, 'pytest', ['-m', 'smoke'])).toEqual({ command: 'venv-python', args: ['-P', '-m', 'pytest', '-m', 'smoke'] });
+    expect(pythonModuleCommand('pip', tools, 'mypy')).toEqual({ command: 'venv-python', args: ['-P', '-m', 'mypy'] });
+    expect(pythonVenvProbe('uv', tools, ['pytest'])).toEqual({ command: 'uv', args: uvVenvProbe(['pytest']) });
+    const probe = pythonVenvProbe('pip', tools, ['pytest', 'ruff']);
+    expect(probe).toEqual({ command: 'venv-python', args: ['-P', '-c', uvVenvProbe([]).at(-1), 'pytest', 'ruff'] });
+    expect(venvPython('/p', 'linux')).toBe(join('/p', '.venv', 'bin', 'python'));
+    expect(venvPython('C:/p', 'win32')).toBe(join('C:/p', '.venv', 'Scripts', 'python.exe'));
+  });
+  it('drops the variables that move the Poetry environment or change the pip install, and keeps the uv environment for uv', () => {
+    const env = { PATH: 'x', VIRTUAL_ENV: 'v', POETRY_VIRTUALENVS_IN_PROJECT: 'false', poetry_virtualenvs_path: 'p', POETRY_CACHE_DIR: 'c', PIP_TARGET: 't', pip_no_deps: '1', PIP_INDEX_URL: 'i' };
+    expect(packageManagerEnvironment('uv', env)).toEqual(uvEnvironment(env));
+    const poetry = packageManagerEnvironment('poetry', env);
+    expect(Object.keys(poetry).sort()).toEqual(['PATH', 'PIP_INDEX_URL', 'PIP_TARGET', 'POETRY_CACHE_DIR', 'UV_MANAGED_PYTHON', 'UV_PYTHON_DOWNLOADS', 'pip_no_deps']);
+    const pip = packageManagerEnvironment('pip', env);
+    // QE5: no tool runs inside an active virtual or Conda environment or with another Python home.
+    const active = { ...env, virtual_env: 'v2', CONDA_PREFIX: 'c', CONDA_DEFAULT_ENV: 'base', PYTHONHOME: 'h', PYTHONPATH: 'p' };
+    for (const name of ['uv', 'poetry', 'pip'] as const) {
+      expect(Object.keys(packageManagerEnvironment(name, active)).map((k) => k.toUpperCase()), name).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/^(VIRTUAL_ENV|CONDA_PREFIX|CONDA_DEFAULT_ENV|PYTHONHOME|PYTHONPATH)$/)]),
+      );
+    }
+    expect(Object.keys(pip).sort()).toEqual(['PATH', 'PIP_INDEX_URL', 'POETRY_CACHE_DIR', 'POETRY_VIRTUALENVS_IN_PROJECT', 'UV_MANAGED_PYTHON', 'UV_PYTHON_DOWNLOADS', 'poetry_virtualenvs_path']);
+  });
+  it('checks the Poetry and pip versions against the pins and the [tool.poetry] table of pyproject.toml', () => {
+    expect(packageManagerVersionProblem('poetry', 'Poetry (version 2.5.3)\n', '2.5.3')).toBeUndefined();
+    expect(packageManagerVersionProblem('poetry', 'Poetry (version 2.5.2)', '2.5.3')).toBe('poetry 2.5.2 runs, but the catalog pins poetry@2.5.3');
+    expect(packageManagerVersionProblem('pip', 'pip 26.3.1 from C:\\p\\.venv\\Lib\\site-packages\\pip (python 3.14)', '26.3.1')).toBeUndefined();
+    expect(packageManagerVersionProblem('pip', 'pip 25.0.1 from x', '26.3.1')).toBe('pip 25.0.1 runs, but the catalog pins pip@26.3.1');
+    expect(packageManagerVersionProblem('pip', '', '26.3.1')).toBe('cannot read the pip version from ""');
+    // QE4: two-part versions, compared as PEP 440 release numbers (27.0 is 27.0.0, not 27.0.1).
+    expect(packageManagerVersionProblem('pip', 'pip 27.0 from C:\\p\\.venv\\Lib\\site-packages\\pip (python 3.14)', '27.0')).toBeUndefined();
+    expect(packageManagerVersionProblem('pip', 'pip 27.0.0 from x', '27.0')).toBeUndefined();
+    expect(packageManagerVersionProblem('pip', 'pip 27.0.1 from x', '27.0')).toBe('pip 27.0.1 runs, but the catalog pins pip@27.0');
+    expect(packageManagerVersionProblem('pip', 'pip 27.1 from x', '27.0')).toBe('pip 27.1 runs, but the catalog pins pip@27.0');
+    expect(packageManagerVersionProblem('poetry', 'Poetry (version 2.6)', '2.6.0')).toBeUndefined();
+    const poetryToml = '[project]\nname = "x"\n\n[tool.poetry]\npackage-mode = false\n';
+    expect(pyprojectPackageManagerProblem('poetry', poetryToml)).toBeUndefined();
+    expect(pyprojectPackageManagerProblem('poetry', '[project]\nname = "x"\n')).toMatch(/no \[tool\.poetry\] package-mode = false/);
+    expect(pyprojectPackageManagerProblem('uv', '[project]\n[tool.pytest]\n')).toBeUndefined();
+    expect(pyprojectPackageManagerProblem('pip', poetryToml)).toBe('pyproject.toml has a [tool.poetry] table, but the package manager is pip');
   });
 });

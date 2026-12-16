@@ -2,8 +2,13 @@
 
 {{project.description}}
 
-Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq id "pytest")}}{{name}} {{version}}{{/if}}{{/each}}, managed with uv {{py.uv}}.
+Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq id "pytest")}}{{name}} {{version}}{{/if}}{{/each}}, managed with {{py.pm.titleVersion}}.
+{{#if py.multi}}
+Project `{{py.projectName}}`, version `{{py.projectVersion}}`: a uv workspace of {{py.modules.length}} modules, each a Python distribution with its own
+import package (see "Project structure").
+{{else}}
 Project `{{py.projectName}}`, version `{{py.projectVersion}}`; the framework code is the Python package `{{py.package}}`.
+{{/if}}
 {{#if has.learning}}
 
 New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
@@ -12,21 +17,16 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 
 ## Prerequisites
 
-- **uv {{py.uv}}** or newer (check with `uv --version`): it installs Python {{py.version}} (`.python-version`) when the machine
-  does not have it, creates the virtual environment `.venv/` and installs the pinned packages. Install it once per
-  machine, one of these ways ([installation guide](https://docs.astral.sh/uv/getting-started/installation/)):
-  - macOS, Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh` (or `brew install uv`);
-  - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (or
-    `winget install --id=astral-sh.uv -e`).
+{{py.pm.readme.prerequisites}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 - **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
 {{#if py.browsers.download}}
-  - Playwright's own {{py.browsers.downloadTitle}}: `uv run playwright install {{py.browsers.download}}` (once per machine);
+  - Playwright's own {{py.browsers.downloadTitle}}: `{{py.pm.run}}playwright install {{py.browsers.download}}` (once per machine);
 {{/if}}
 {{#if py.browsers.edge}}
   - Microsoft Edge installed on the machine (the `edge` tests launch it, nothing is downloaded); where it is missing,
-    `uv run playwright install msedge` installs it (with administrator rights);
+    `{{py.pm.run}}playwright install msedge` installs it (with administrator rights);
 {{/if}}
 {{#if py.browsers.channelEnv}}
   - instead of Playwright's Chromium, an installed Google Chrome or Microsoft Edge: set `PW_CHANNEL=chrome` or
@@ -34,107 +34,109 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{/if}}
 {{else}}
 - **A Chromium-based browser** for the web tests, one of:
-  - Playwright's own Chromium: `uv run playwright install chromium` (once per machine, about 150 MB);
+  - Playwright's own Chromium: `{{py.pm.run}}playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 {{/if}}
-- Internet access for `uv sync` (the packages are cached afterwards).
+- Internet access for `{{py.pm.sync}}` (the packages are cached afterwards).
 
 ## Quick start
 
 macOS, Linux, Git Bash:
 
 ```bash
-uv sync
+{{py.pm.readme.setupBash}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
-uv run playwright install {{py.browsers.download}}
+{{py.pm.run}}playwright install {{py.browsers.download}}
 {{/if}}
 {{else}}
-uv run playwright install chromium   # or: export PW_CHANNEL=msedge
+{{py.pm.run}}playwright install chromium   # or: export PW_CHANNEL=msedge
 {{/if}}
 {{/if}}
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 ```
 
 Windows PowerShell:
 
 ```powershell
-uv sync
+{{py.pm.readme.setupPowershell}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
-uv run playwright install {{py.browsers.download}}
+{{py.pm.run}}playwright install {{py.browsers.download}}
 {{/if}}
 {{else}}
-$env:PW_CHANNEL = 'msedge'          # or: uv run playwright install chromium
+$env:PW_CHANNEL = 'msedge'          # or: {{py.pm.run}}playwright install chromium
 {{/if}}
 {{/if}}
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 ```
 
 {{#if project.includeExamples}}
-The smoke tests need no external system: while `BASE_URL` is not set, `tests/conftest.py` starts the offline demo
+The smoke tests need no external system: while `BASE_URL` is not set, `{{py.conftest}}` starts the offline demo
 application (`demo_sut/server.py`, standard library only) on a free port of 127.0.0.1 for the test session, and the
-{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `uv run pytest` runs every test, not only the `smoke` ones.
+{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `{{py.pm.run}}pytest` runs every test, not only the `smoke` ones.
 {{else}}
-The project was generated without example tests: `uv run pytest` and `uv run pytest -m smoke` pass with no tests (a
-hook in `tests/conftest.py` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
+The project was generated without example tests: `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` pass with no tests (a
+hook in `{{py.conftest}}` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
+{{#if py.multi}}
+to the test modules (see "Project structure").
+{{else}}
 under `tests/` (see "Project structure").
 {{/if}}
+{{/if}}
 
-`uv sync` creates `uv.lock`: commit it. The versions in `pyproject.toml` are exact (`==`), and the lock file pins the
-versions of their dependencies too, so every machine and the CI install the same tree (`uv sync --locked` uses it and
-fails when it is out of date).
+{{py.pm.readme.lockParagraph}}
 
-To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell). When
-`uv.lock` is missing, the script first writes it (`uv lock`, nothing is installed), so the first commit already pins
-the dependency tree; if `uv lock` fails, the script stops with an error and commits nothing.
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell).{{#if py.pm.lockFile}} When
+`{{py.pm.lockFile}}` is missing, the script first writes it (`{{py.pm.lockOnly}}`, nothing is installed), so the first commit already pins
+the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an error and commits nothing.{{/if}}
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `uv sync` | creates `.venv/` and installs the pinned packages (the `dev` group) |
-| `uv run pytest` | runs every test |
-| `uv run pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
+{{py.pm.readme.installRow}}
+| `{{py.pm.run}}pytest` | runs every test |
+| `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
 {{#if has.ruff}}
-| `uv run ruff check .` | lints the code (`uv run ruff check --fix .` fixes what it can) |
-| `uv run ruff format .` | formats the code (`--check` only reports) |
+| `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
+| `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
 {{/if}}
 {{#if has.mypy}}
-| `uv run mypy` | checks the types (strict) |
+| `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
+Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
-`uv run pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs the tests of one browser, and
-`uv run pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that Playwright browser instead of
-the list in `tests/conftest.py`. The markers of pytest-playwright take these ids too:
+`{{py.pm.run}}pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs the tests of one browser, and
+`{{py.pm.run}}pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that Playwright browser instead of
+the list in `{{py.conftest}}`. The markers of pytest-playwright take these ids too:
 `@pytest.mark.only_browser("{{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}")` runs a test only in that browser,
 `@pytest.mark.skip_browser("{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}")` skips it there, and an engine that is no id of the table
 (`chromium`, `firefox`, `webkit`) picks every entry of that engine; the fixtures `is_chromium`, `is_firefox` and
 `is_webkit` follow the engine of the entry (Microsoft Edge is Chromium).
 {{/if}}
-Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}` (the Playwright Inspector).
+Debug: `{{py.pm.run}}pytest --headed`, `{{py.pm.run}}pytest --slowmo 500`, `PWDEBUG=1 {{py.pm.run}}pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}` (the Playwright Inspector).
 {{/if}}
 {{#if has.pytestXdist}}
 pytest-xdist runs the tests in parallel, one worker process per CPU (`--numprocesses=auto` in `pyproject.toml`); each
-worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `uv run pytest -n 0` runs them in this process, without
+worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `{{py.pm.run}}pytest -n 0` runs them in this process, without
 workers (see "Debugging with the plugins" below).
 {{/if}}
 {{#if has.pytestRerunfailures}}
 pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
-passes on a rerun is reported as passed with its reruns counted. `uv run pytest --reruns 0` turns the reruns off, for
+passes on a rerun is reported as passed with its reruns counted. `{{py.pm.run}}pytest --reruns 0` turns the reruns off, for
 instance to see a flaky test fail.{{#if has.ci}} In `test-results/junit.xml` every rerun is one more `<testcase>` without a failure,
 so the test tab of a CI counts it as a passed test.{{/if}}
 {{/if}}
 {{#if has.pytestTimeout}}
 pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` in `[tool.pytest.ini_options]`, the
-fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `uv run pytest --timeout 0` turns the
+fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `{{py.pm.run}}pytest --timeout 0` turns the
 limit off. On Windows pytest-timeout can only end the whole process: {{#if has.pytestXdist}}pytest-xdist replaces the worker and reports
 the test as crashed{{else}}the run stops at the first test that exceeds the limit, without a report{{/if}}.
 {{#if has.pytestRerunfailures}}
@@ -147,7 +149,7 @@ and macOS; on Windows the run has stopped already){{/if}}: add `--reruns 0` when
 
 Debugging with the plugins:
 
-- `uv run pytest --pdb{{#if has.pytestRerunfailures}} --reruns 0{{/if}}` opens the Python debugger at the first failure:
+- `{{py.pm.run}}pytest --pdb{{#if has.pytestRerunfailures}} --reruns 0{{/if}}` opens the Python debugger at the first failure:
 {{#if has.pytestXdist}}
   - pytest-xdist runs the tests in this process by itself when `--pdb` is given.
 {{/if}}
@@ -158,7 +160,7 @@ Debugging with the plugins:
   - pytest-timeout stops counting when the debugger opens.
 {{/if}}
 {{#if has.pytestXdist}}
-- `uv run pytest -s -n 0` shows the output of `print`, and `uv run pytest -n 0 -k <test>` stops at a `breakpoint()` in
+- `{{py.pm.run}}pytest -s -n 0` shows the output of `print`, and `{{py.pm.run}}pytest -n 0 -k <test>` stops at a `breakpoint()` in
   the code: the workers of pytest-xdist discard that output and have no terminal for the debugger.
 {{/if}}
 {{#if has.web}}
@@ -167,7 +169,7 @@ Debugging with the plugins:
   hence `--timeout 0` in the `PWDEBUG=1` command above.
 {{/if}}
 {{#if has.pytestXdist}}
-- `uv run pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
+- `{{py.pm.run}}pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
   pauses the test for `playwright cli attach`: pytest-playwright refuses `--playwright-debug=cli` with `-n 0`,
   `-n 1` hides the attach command, and `-p no:xdist` alone fails on `--numprocesses=auto`, so `-o addopts=""`
   drops the options of `pyproject.toml` (reports, traces{{#if has.pytestRerunfailures}}, reruns{{/if}}) for that run.
@@ -177,10 +179,50 @@ Debugging with the plugins:
 
 ## Project structure
 
+{{#if py.multi}}
+A uv workspace: every module is a Python distribution with its own `pyproject.toml` (its import package and the modules
+it depends on), and `uv sync` installs every module in place (editable), so a change in a module needs no reinstall.
+The root `pyproject.toml` pins the PyPI packages and holds the workspace (`[tool.uv.workspace]`, `[tool.uv.sources]`)
+and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}} for every module.
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         the workspace, the dependencies (exact versions) and the tool settings
+├── .python-version        the Python version uv uses ({{py.version}})
+├── conftest.py            fixtures of every test (pytest's root conftest.py)
+{{#if project.includeExamples}}
+├── demo_sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+{{#each py.tree}}
+{{prefix}}{{en}}
+{{/each}}
+```
+
+| Module | Folder | Distribution | Import package | Depends on |
+| --- | --- | --- | --- | --- |
+{{#each py.modules}}
+| {{name}} | `{{dir}}/` | `{{distribution}}` | `{{package}}` | {{dependsOnText}} |
+{{/each}}
+
+A framework module keeps its code in `src/<import package>/`, a test module its tests in `<import package>/`; the
+configuration test is in the core module's `tests/`. A module imports only the modules it depends on
+(`from {{py.packages.core}}.config.env import settings`){{#if has.mypy}}; mypy finds them through `mypy_path`{{/if}}.
+
+{{#if has.learning}}This README and TUTORIAL.md name{{else}}This README names{{/if}} the files by their place in a one-module project; in this
+project they are here:
+
+{{#each py.pathMap}}
+- `{{from}}` → `{{to}}`
+{{/each}}
+
+Put framework code (page objects, API clients, test data) in the framework modules, fixtures in `conftest.py` and
+tests in the test modules. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
+those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── pyproject.toml         dependencies (exact versions) and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}}
-├── .python-version        the Python version uv uses ({{py.version}})
+├── .python-version        {{py.pm.readme.pythonVersionNote}} ({{py.version}})
 {{#if project.includeExamples}}
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
@@ -208,22 +250,23 @@ The code in `src/` is not installed as a package: pytest imports it through `pyt
 (`from {{py.package}}.config.env import settings`){{#if has.mypy}}, and mypy finds it through `mypy_path = "src"`{{/if}}.
 
 Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
-and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `uv run pytest -m smoke` runs only
+and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
 those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+{{/if}}
 
 ## Environments and configuration
 
 `ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
 
 ```bash
-ENV={{defaultEnv}} uv run pytest -m smoke
+ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke
 ```
 
 ```powershell
-$env:ENV = '{{defaultEnv}}'; uv run pytest -m smoke
+$env:ENV = '{{defaultEnv}}'; {{py.pm.run}}pytest -m smoke
 ```
 
-`src/{{py.package}}/config/env.py` resolves every setting once and exports it typed (`settings`); tests and fixtures
+`{{py.envPy}}` resolves every setting once and exports it typed (`settings`); tests and fixtures
 read settings from there, never from `os.environ`. A value is looked up in this order; the first non-blank value wins:
 
 1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
@@ -243,12 +286,12 @@ examples run against the demo application; set `BASE_URL` and `API_BASE_URL` onc
 your product.
 
 To try the demo application in a browser, or to run the tests against one long-running instance, start it yourself
-(`uv run python -m demo_sut.server 4310`; the port is optional, Ctrl+C stops it) and point `BASE_URL` at it in a second
+(`{{py.pm.run}}python -m demo_sut.server 4310`; the port is optional, Ctrl+C stops it) and point `BASE_URL` at it in a second
 terminal:
 
 ```powershell
 $env:BASE_URL = 'http://127.0.0.1:4310'
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 ```
 {{/if}}
 
@@ -256,7 +299,7 @@ uv run pytest -m smoke
 
 {{#if has.web}}
 A trace and a screenshot of every failed browser test go to `test-results/playwright/` (open a trace with
-`uv run playwright show-trace <zip>`). A trace records what the test typed (`fill()` values, passwords included) and
+`{{py.pm.run}}playwright show-trace <zip>`). A trace records what the test typed (`fill()` values, passwords included) and
 the headers of the page's requests: do not run with real secrets while tracing is on in a public CI, and keep the
 retention of the CI artifacts short.
 {{/if}}
@@ -307,11 +350,11 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 
 {{#if has.ruff}}
 - **Ruff** (`[tool.ruff]` in `pyproject.toml`): the pycodestyle, Pyflakes, isort, bugbear, pyupgrade and pytest-style
-  rules. `uv run ruff check .` checks the project, `uv run ruff check --fix .` fixes what it can; `uv run ruff format .`
-  formats the code and `uv run ruff format --check .` fails when a file is not formatted (the CI runs both checks).
+  rules. `{{py.pm.run}}ruff check .` checks the project, `{{py.pm.run}}ruff check --fix .` fixes what it can; `{{py.pm.run}}ruff format .`
+  formats the code and `{{py.pm.run}}ruff format --check .` fails when a file is not formatted (the CI runs both checks).
 {{/if}}
 {{#if has.mypy}}
-- **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of `src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}; `uv run mypy`
+- **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of {{#if py.multi}}{{py.mypyFilesText}}{{else}}`src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}{{/if}}; `{{py.pm.run}}mypy`
   checks the project (the CI runs it).
 {{/if}}
 
@@ -321,20 +364,19 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 
 On every change the CI configuration:
 
-- installs uv {{py.uv}} and Python {{py.version}} (from `.python-version`);
-- runs `uv sync --locked` when `uv.lock` is committed, `uv sync` otherwise;
+{{py.pm.readme.ciInstall}}
 {{#if has.web}}
 - installs {{#if py.browsers.chosen}}the browsers of the web tests ({{py.browsers.title}}){{else}}Playwright's Chromium for the browser tests{{/if}};
 {{/if}}
 {{#if has.ruff}}
-- checks the code with `uv run ruff check .` and `uv run ruff format --check .`;
+- checks the code with `{{py.pm.ciRun}}ruff check .` and `{{py.pm.ciRun}}ruff format --check .`;
 {{/if}}
 {{#if has.mypy}}
-- checks the types with `uv run mypy`;
+- checks the types with `{{py.pm.ciRun}}mypy`;
 {{/if}}
-- runs the smoke tests: `uv run pytest -m smoke`.
+- runs the smoke tests: `{{py.pm.ciRun}}pytest -m smoke`.
 
-Every night it runs the full suite (`uv run pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
+Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
 each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
 

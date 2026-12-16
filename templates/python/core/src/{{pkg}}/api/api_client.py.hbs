@@ -8,16 +8,16 @@ from collections.abc import Callable
 
 from playwright.sync_api import APIRequestContext, APIResponse
 
-from {{py.package}}.api.paths import relative_path
+from {{py.packages.api}}.api.paths import relative_path
 {{#if has.loguru}}
-from {{py.package}}.log.logger import component_logger
+from {{py.packages.core}}.log.logger import component_logger
 {{/if}}
 
 
 class ApiClient:
     """Base of the API clients on Playwright's request context.
 
-    The request context is the `api_request` fixture of tests/conftest.py, whose base URL is the API base URL of the
+    The request context is the `api_request` fixture of {{py.conftest}}, whose base URL is the API base URL of the
     selected environment. Paths are relative to it, without a leading slash: `users/1`; a URL with a scheme or a host, a
     leading slash or a backslash raises ValueError (see `relative_path`), so no request leaves the API's host. Clients
     return the raw response; the tests make the assertions.{{#if has.loguru}} Every call is logged (DEBUG level) with its

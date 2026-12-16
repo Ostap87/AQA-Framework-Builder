@@ -4,7 +4,7 @@
 from playwright.sync_api import Page
 {{#if has.loguru}}
 
-from {{py.package}}.log.logger import component_logger
+from {{py.packages.core}}.log.logger import component_logger
 {{/if}}
 
 

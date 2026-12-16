@@ -1,8 +1,9 @@
-import { multiModuleNames } from './modules.ts';
+import { buildModuleTree, multiModuleNames } from './modules.ts';
+import type { ModuleNode } from './modules.ts';
 import { validateProject } from './project.ts';
 import { autoIncludeTargets } from './auto-include.ts';
 import { selectionLanguage } from './types.ts';
-import type { Catalog, I18n, Option, OptionId, ProjectInfo, Selection, StepId } from './types.ts';
+import type { Catalog, I18n, Option, OptionId, ProjectInfo, ResolvedOption, Selection, StepId } from './types.ts';
 
 /** `warnings` are the reasons of the option's `warnWith` constraints that apply; empty when none. */
 export type OptionState =
@@ -163,6 +164,9 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   if (clash !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [clash] });
   const reserved = reservedEnvironmentClash(selection);
   if (reserved !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'environments', reasons: [reserved] });
+  for (const reason of pythonModuleClashes(byId, selection)) {
+    issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [reason] });
+  }
   // Plan 3l: a domain preset must exist in the catalog; no preset is Generic.
   if (selection.preset !== undefined && !(catalog.presets ?? []).some((p) => p.id === selection.preset)) {
     issues.push({
@@ -207,6 +211,93 @@ function artifactIdModuleClash(byId: Map<OptionId, Option>, selection: Selection
     en: `Artifact ID "${artifactId}" is also the name of a module in the multi-module project. Choose another Artifact ID or rename that module.`,
     uk: `Artifact ID "${artifactId}" збігається з назвою модуля в багатомодульному проєкті. Оберіть інший Artifact ID або перейменуйте цей модуль.`,
   };
+}
+
+/** Folders the Python .gitignore ignores at any depth that `validateModuleName` does not reserve (plan 9b). */
+const PYTHON_RESERVED_MODULE_NAMES = new Set(['reports']);
+
+/**
+ * The PyPI distributions (normalized, PEP 503) that the packages of the Python catalog are known to require, directly
+ * or through another one (plan 9b): a module distribution must not take one of their names either. The generator's
+ * test checks that this list covers every requirement it knows.
+ */
+export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
+  'allure-python-commons', 'pytest', 'attrs', 'pluggy', 'tzdata', 'markupsafe', 'jsonschema-specifications',
+  'referencing', 'rpds-py', 'mypy-extensions', 'colorama', 'win32-setctime', 'ast-serialize', 'librt', 'pathspec',
+  'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
+  'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
+  'charset-normalizer', 'idna', 'urllib3', 'execnet',
+];
+
+/** PEP 503 normalization, without a leading or trailing separator. */
+const normalizeDistribution = (name: string): string =>
+  name
+    .replace(/[-_.]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase();
+
+/**
+ * A multi-module Python project is a uv workspace (plan 9b): every module and group is a folder, every module the
+ * distribution `<project name>-<module name>`. A folder the .gitignore ignores, a distribution that is the project or a
+ * PyPI package it installs, and two modules with one distribution are rejected here, so the module editor shows them;
+ * the generator repeats the checks. The PyPI packages are those of every version of the selected options and all they
+ * are known to require (a superset of what the project installs).
+ */
+function pythonModuleClashes(byId: Map<OptionId, Option>, selection: Selection): I18n[] {
+  if (selectionLanguage(selection) !== 'python' || selection.structure !== 'multi') return [];
+  const options = [...effectiveSelected(byId, selection)].flatMap((id) => byId.get(id) ?? []);
+  const { artifactId } = selection.project;
+  let tree: ModuleNode;
+  try {
+    // The tree reads only the options; invalid names are reported by `resolve` (the module editor marks them).
+    const placed = options.map((option) => ({ option }) as unknown as ResolvedOption);
+    tree = buildModuleTree(artifactId, placed, 'multi', selection.moduleRenames);
+  } catch {
+    return [];
+  }
+  const nodes: ModuleNode[] = [];
+  const visit = (node: ModuleNode): void => {
+    if (node !== tree) nodes.push(node);
+    node.children.forEach(visit);
+  };
+  visit(tree);
+  const reasons: I18n[] = [];
+  for (const { name } of nodes.filter((n) => PYTHON_RESERVED_MODULE_NAMES.has(n.name))) {
+    reasons.push({
+      en: `Module name "${name}" is reserved for Python projects: .gitignore ignores the folder at any depth. Rename the module.`,
+      uk: `Назва модуля "${name}" зарезервована для Python-проєктів: .gitignore ігнорує цю теку на будь-якій глибині. Перейменуйте модуль.`,
+    });
+  }
+  const pypi = new Set([
+    ...options.flatMap((o) => o.versions.flatMap((v) => (v.packages ?? []).map((p) => normalizeDistribution(p.name)))),
+    ...PYTHON_REQUIRED_DISTRIBUTIONS,
+  ]);
+  // As the generator's project name: a trailing "-" dropped, "-tests" after the name of a PyPI package.
+  const stripped = artifactId.replace(/-+$/, '');
+  const projectName = pypi.has(normalizeDistribution(stripped)) ? `${stripped}-tests` : stripped;
+  const owners = new Map<string, string>();
+  for (const { name } of nodes.filter((n) => n.kind !== 'group')) {
+    const distribution = normalizeDistribution(`${projectName}-${name}`);
+    const other = owners.get(distribution);
+    if (distribution === normalizeDistribution(projectName)) {
+      reasons.push({
+        en: `Module "${name}" would be the distribution "${distribution}", the name of the project. Rename the module.`,
+        uk: `Модуль "${name}" отримав би дистрибутив "${distribution}" — назву проєкту. Перейменуйте модуль.`,
+      });
+    } else if (pypi.has(distribution)) {
+      reasons.push({
+        en: `Module "${name}" would be the distribution "${distribution}", the name of a PyPI package of the project. Rename the module or choose another Artifact ID.`,
+        uk: `Модуль "${name}" отримав би дистрибутив "${distribution}" — назву PyPI-пакета проєкту. Перейменуйте модуль або оберіть інший Artifact ID.`,
+      });
+    } else if (other !== undefined) {
+      reasons.push({
+        en: `Modules "${other}" and "${name}" would be the same distribution "${distribution}". Rename one of them.`,
+        uk: `Модулі "${other}" і "${name}" отримали б однаковий дистрибутив "${distribution}". Перейменуйте один із них.`,
+      });
+    }
+    if (other === undefined) owners.set(distribution, name);
+  }
+  return reasons;
 }
 
 /**

@@ -7,11 +7,33 @@ Builder згенерував саме для обраних вами інстр�
 
 ## 1. Що у вас є
 
-Проєкт на Python {{py.version}}, тести запускає pytest. Проєктом керує uv: він установлює Python і пакети у віртуальне
-середовище (`.venv/`), а `uv run <команда>` запускає команду всередині нього, тож активувати середовище вручну не
-потрібно. Пакети з точними версіями перелічено в `pyproject.toml`; там само лежать налаштування pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}} і
+{{py.pm.tutorialUk.about}} Пакети з точними версіями перелічено в `pyproject.toml`; там само лежать налаштування pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}} і
 mypy{{/if}}.
 
+{{#if py.multi}}
+Проєкт — це робочий простір (workspace) uv із модулів: кожен модуль — невеликий Python-дистрибутив із власним
+`pyproject.toml` та пакетом імпорту, і він залежить лише від модулів, які імпортує. `uv sync` установлює кожен модуль
+на місці (editable).
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         робочий простір, залежності та налаштування інструментів
+├── .python-version        версія Python ({{py.version}})
+├── conftest.py            фікстури кожного тесту
+{{#if project.includeExamples}}
+├── demo_sut/              офлайн-демозастосунок, який перевіряють приклади
+{{/if}}
+{{#each py.tree}}
+{{prefix}}{{uk}}
+{{/each}}
+```
+
+Посібник називає файли за їхнім місцем в одномодульному проєкті; у цьому проєкті вони тут:
+
+{{#each py.pathMap}}
+- `{{from}}` → `{{to}}`
+{{/each}}
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── pyproject.toml         залежності та налаштування інструментів
@@ -22,35 +44,27 @@ mypy{{/if}}.
 ├── {{py.srcTree}}код фреймворку: конфігурація{{#if has.web}}, page objects{{/if}}{{#if (or has.playwrightRequest has.requests)}}, API-клієнти{{/if}}
 └── tests/                 тести (test_*.py) та їхні фікстури (conftest.py)
 ```
+{{/if}}
 
 ## 2. Встановіть і запустіть smoke-тести
 
-Потрібен **uv**: `uv --version` покаже вашу версію. Якщо команду не знайдено, встановіть uv один раз (див.
-https://docs.astral.sh/uv/getting-started/installation/). Сам Python установлювати не треба: uv завантажить Python
-{{py.version}}, якщо його немає на машині. Відкрийте термінал у теці проєкту й один раз установіть залежності:
-
-```bash
-uv sync
-```
-
-uv читає `pyproject.toml`, створює `.venv/`, установлює пакети й записує `uv.lock` — точне дерево встановлених
-пакетів. Закомітьте `uv.lock`, щоб кожна машина й CI встановлювали ті самі версії.
+{{py.pm.tutorialUk.install}}
 
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 Вебтести запускаються в кожному браузері, обраному для проєкту: {{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}. Кожен вебтест виконується один раз
 для кожного браузера, і кінець його ідентифікатора називає браузер (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); їх перелічує таблиця `BROWSERS` у
-`tests/conftest.py`.
+`{{py.conftest}}`.
 {{#if py.browsers.download}}
 Дозвольте Playwright один раз завантажити власні браузери:
 
 ```bash
-uv run playwright install {{py.browsers.download}}
+{{py.pm.run}}playwright install {{py.browsers.download}}
 ```
 
 {{/if}}
 {{#if py.browsers.edge}}
-Тести `edge` запускають Microsoft Edge, установлений на комп'ютері; якщо його немає, `uv run playwright install msedge`
+Тести `edge` запускають Microsoft Edge, установлений на комп'ютері; якщо його немає, `{{py.pm.run}}playwright install msedge`
 установить його (потрібні права адміністратора).
 
 {{/if}}
@@ -58,7 +72,7 @@ uv run playwright install {{py.browsers.download}}
 Для вебтестів потрібен браузер. Або дозвольте Playwright один раз завантажити власний Chromium (близько 150 МБ):
 
 ```bash
-uv run playwright install chromium
+{{py.pm.run}}playwright install chromium
 ```
 
 або скористайтеся вже встановленим Microsoft Edge чи Google Chrome, задавши `PW_CHANNEL` для сеансу термінала:
@@ -76,12 +90,12 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 Тепер запустіть smoke-тести — швидкі перевірки, які показують, що фреймворк працює:
 
 ```bash
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 ```
 
-- `-m smoke` запускає лише тести з маркером `@pytest.mark.smoke`. `uv run pytest` запускає всі тести.
+- `-m smoke` запускає лише тести з маркером `@pytest.mark.smoke`. `{{py.pm.run}}pytest` запускає всі тести.
 - `ENV` обирає середовище (налаштування системи, яку тестують): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; без нього — `{{defaultEnv}}`.
-  Наприклад, `ENV={{defaultEnv}} uv run pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; uv run pytest -m smoke`).
+  Наприклад, `ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{py.pm.run}}pytest -m smoke`).
 
 {{#if project.includeExamples}}
 Тестам не потрібна жодна зовнішня система: поки `BASE_URL` не задано, фікстура `base_url` у `tests/conftest.py`
@@ -98,7 +112,7 @@ uv run pytest -m smoke
 | --- | --- |
 | Залежності, налаштування й маркери pytest | `pyproject.toml` |
 | Фікстури, доступні кожному тесту{{#if project.includeExamples}}, запуск демозастосунку{{/if}} | `tests/conftest.py` |
-| Типізовані налаштування кожного середовища | `src/{{py.package}}/config/env.py` (читайте `settings`, а не `os.environ`) |
+| Типізовані налаштування кожного середовища | `{{py.envPy}}` (читайте `settings`, а не `os.environ`) |
 {{#if has.pythonDotenv}}
 | Локальні значення для середовища (ігноруються Git) | `.env.<env>`, наприклад `.env.{{defaultEnv}}`; усі ключі — у `.env.example` |
 {{else}}
@@ -172,7 +186,7 @@ uv run pytest -m smoke
 <details>
 <summary>Відповіді</summary>
 
-1. Декоратор `@pytest.mark.smoke`: `uv run pytest -m smoke` запускає лише тести з цим маркером.
+1. Декоратор `@pytest.mark.smoke`: `{{py.pm.run}}pytest -m smoke` запускає лише тести з цим маркером.
 2. `LoginPage` відкриває шлях `/login.html`; Playwright додає його до базової адреси, яку надає фікстура `base_url` у
    `tests/conftest.py` (це демозастосунок, поки `BASE_URL` не задано).
 3. Page object `src/{{py.package}}/pages/login_page.py` володіє локаторами й діями (`log_in`); тест лише описує, що робить
@@ -199,7 +213,7 @@ smoke-тестом, який відкриває стартову сторінк�
 
 from playwright.sync_api import Page
 
-from {{py.package}}.pages.base_page import BasePage
+from {{py.packages.ui}}.pages.base_page import BasePage
 
 
 class StartPage(BasePage):
@@ -218,7 +232,7 @@ class StartPage(BasePage):
 import pytest
 from playwright.sync_api import Page, expect
 
-from {{py.package}}.pages.start_page import StartPage
+from {{py.packages.ui}}.pages.start_page import StartPage
 
 
 @pytest.mark.smoke
@@ -251,7 +265,7 @@ id 1 і перевіряє, що статус — 200, ім'я користув�
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from {{py.package}}.api.users_api import UsersApi
+from {{py.packages.api}}.api.users_api import UsersApi
 
 
 @pytest.mark.smoke
@@ -282,7 +296,7 @@ def test_the_demo_user_is_active(api_request: APIRequestContext) -> None:
 
 import pytest
 
-from {{py.package}}.api.requests_client import RequestsClient
+from {{py.packages.api}}.api.requests_client import RequestsClient
 
 
 @pytest.mark.smoke
@@ -305,16 +319,16 @@ def test_the_demo_user_is_active(api_base_url: str) -> None:
 ### Запустіть усе, що ви додали
 
 ```bash
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 {{#if has.ruff}}
-uv run ruff check .
+{{py.pm.run}}ruff check .
 {{/if}}
 {{#if has.mypy}}
-uv run mypy
+{{py.pm.run}}mypy
 {{/if}}
 ```
 
-Тепер підсумок враховує й ваші тести.{{#if has.ruff}} Ruff перевіряє нові файли за правилами проєкту, а `uv run ruff format .` форматує
+Тепер підсумок враховує й ваші тести.{{#if has.ruff}} Ruff перевіряє нові файли за правилами проєкту, а `{{py.pm.run}}ruff format .` форматує
 їх так само, як решту коду.{{/if}}{{#if has.mypy}} mypy перевіряє їхні типи.{{/if}}
 {{else}}
 
@@ -326,7 +340,7 @@ uv run mypy
 
 pytest друкує результат кожного тесту в терміналі, а для тесту, що впав, — повну помилку з рядком, на якому він упав.
 {{#if has.web}}
-Для вебтесту, що впав, у `test-results/playwright/` лежать знімок екрана й трейс: `uv run playwright show-trace <шлях до
+Для вебтесту, що впав, у `test-results/playwright/` лежать знімок екрана й трейс: `{{py.pm.run}}playwright show-trace <шлях до
 trace.zip>` відтворює тест крок за кроком — зі сторінкою, мережевими викликами й консоллю на кожному кроці.
 {{/if}}
 {{#if has.ci}}
@@ -351,9 +365,8 @@ Allure: запуск також записує сирі результати в 
 
 ## 7. Безперервна інтеграція
 
-CI-конфігурація цього проєкту запускає ті самі команди на сервері: встановлює uv {{py.uv}} і залежності
-(`uv sync --locked`, щойно закомічено `uv.lock`){{#if has.web}}, встановлює {{#if py.browsers.chosen}}браузери ({{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}){{else}}Chromium{{/if}}{{/if}}, виконує {{#if has.ruff}}`uv run ruff check .`, `uv run ruff format --check .`, {{/if}}{{#if has.mypy}}`uv run mypy`, {{/if}}`uv run pytest -m smoke`
-на кожну зміну, а повний набір (`uv run pytest`) — щоночі. Звіти зберігаються як артефакти збірки, тож звіти
+CI-конфігурація цього проєкту запускає ті самі команди на сервері: {{py.pm.tutorialUk.ciInstalls}}{{#if has.web}}, встановлює {{#if py.browsers.chosen}}браузери ({{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}){{else}}Chromium{{/if}}{{/if}}, виконує {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke`
+на кожну зміну, а повний набір (`{{py.pm.ciRun}}pytest`) — щоночі. Звіти зберігаються як артефакти збірки, тож звіти
 невдалого запуску можна завантажити. Надішліть проєкт на свій Git-сервер і відкрийте сторінку пайплайнів вашого CI,
 щоб побачити перший запуск. Обраний CI: {{stepOptions.ci}}.
 {{/if}}
@@ -361,7 +374,7 @@ CI-конфігурація цього проєкту запускає ті са
 ## {{#if has.ci}}8{{else}}7{{/if}}. Що далі
 
 - Прочитайте `README.md` від початку: там докладно описано конфігурацію, команди й кожен обраний інструмент.
-- Запустіть smoke-тести на іншому середовищі (`ENV=<назва>`) і прочитайте в `src/{{py.package}}/config/env.py`, звідки береться
+- Запустіть smoke-тести на іншому середовищі (`ENV=<назва>`) і прочитайте в `{{py.envPy}}`, звідки береться
   кожне налаштування.
 - Спрямуйте фреймворк на власну систему: задайте `BASE_URL` і `API_BASE_URL`, а потім напишіть для неї
   {{#if has.web}}page objects{{#if has.api}} та {{/if}}{{/if}}{{#if has.api}}API-клієнти{{/if}}{{#unless (or has.web has.api)}}тести{{/unless}} так само, як у вправах.
