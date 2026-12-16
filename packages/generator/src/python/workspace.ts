@@ -11,7 +11,7 @@ import type { PyLayout, PyModule } from './layout.ts';
 import { tomlString } from './pyproject.ts';
 
 /**
- * The build backend of every module (R-P51): pure Python (one wheel for every platform, no Rust toolchain), PEP 660
+ * The build backend of every module (R-P52): pure Python (one wheel for every platform, no Rust toolchain), PEP 660
  * editable installs through a `.pth` file, so uv, Poetry path dependencies (`develop = true`) and `pip install -e` all
  * install a module in place. Verified on PyPI on 2026-12-16 (released 2026-10-28).
  */

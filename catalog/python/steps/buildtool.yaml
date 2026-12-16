@@ -1,5 +1,5 @@
 id: buildtool
-# Plan 9b (R-P35): uv stays the default package manager (no option chosen here), the Python counterpart of the
+# Plan 9b (R-P41): uv stays the default package manager (no option chosen here), the Python counterpart of the
 # TypeScript package manager step; Poetry and pip are opt-in, so every existing selection, share link and starter keeps
 # generating the same uv project.
 order: 2

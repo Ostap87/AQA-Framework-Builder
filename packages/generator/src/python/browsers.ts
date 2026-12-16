@@ -1,5 +1,5 @@
 /**
- * The browsers of a generated Python project (plan 9b, R-P34): the options of the `browsers` step, with the Java and
+ * The browsers of a generated Python project (plan 9b, R-P37): the options of the `browsers` step, with the Java and
  * TypeScript ids (chrome, edge, firefox, webkit). How pytest-playwright runs and installs a browser is a property of the
  * browser, not of a catalog option, so it lives here, keyed by the option id; the templates read `py.browsers.*` and
  * never branch on a browser.

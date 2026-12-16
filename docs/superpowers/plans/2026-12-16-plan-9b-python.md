@@ -40,6 +40,12 @@ releases, pinned; verify on PyPI on the day), pytest-xdist, pytest-rerunfailures
 
 ## Rulings (fixed for all streams)
 
+> **Numbering (integration).** R-P32 was already taken by plan 9a, so the rulings of this plan were renumbered in
+> `docs/decisions.md` from R-P33 in stream order; the summaries below are superseded by the stream rulings there.
+> Plan R-P32 → R-P33, R-P33 → R-P34, R-P34 → R-P37, R-P35 → R-P41 … R-P43, R-P45 … R-P50, R-P36 → R-P51 … R-P58, R-P37 → R-P44.
+> Stream D: R-P38 … R-P43 → R-P33 … R-P38, R-P60 → R-P39, R-P61 → R-P40. Stream E: R-P44 … R-P49 → R-P41 … R-P46,
+> R-P59 … R-P62 → R-P47 … R-P50. Stream F: R-P50 … R-P57 → R-P51 … R-P58. Stream G: from R-P59.
+
 - **R-P32** Python 3.15: option `python-315` (build id scheme R-P17); 3.14 stays the default.
 - **R-P33** pytest plugins are add-ons of the `runner` step: the step becomes `select: multi` (pytest stays required and
   the default), options `pytest-xdist`, `pytest-rerunfailures`, `pytest-timeout`, each `requiresAnyOf: [pytest]`
@@ -83,42 +89,42 @@ merge of D, E and F (Integration).
 
 ### Task D — Python 3.15, pytest plugins, browsers (stream D)
 
-- [ ] `python-315` option (versions, `requires-python`, `.python-version`, ruff `target-version`, mypy
+- [x] `python-315` option (versions, `requires-python`, `.python-version`, ruff `target-version`, mypy
       `python_version`); every pinned dependency installs on 3.15 (wheels or sdist build) — checked by a real
       `uv sync` on 3.15.
-- [ ] Runner step `select: multi`; options `pytest-xdist`, `pytest-rerunfailures`, `pytest-timeout` (R-P33).
-- [ ] Step `browsers` and the four options; `browsers.ts` (table: pytest-playwright flags or fixtures, CI install
+- [x] Runner step `select: multi`; options `pytest-xdist`, `pytest-rerunfailures`, `pytest-timeout` (R-P33).
+- [x] Step `browsers` and the four options; `browsers.ts` (table: pytest-playwright flags or fixtures, CI install
       lists, prose); templates read it (R-P34).
-- [ ] Generator tests; Java / TypeScript identity; the 11 9a `py-*` combos unchanged without the new options.
-- [ ] New combos (for example `py-315-xdist-reruns-timeout-single`, `py-browsers-chrome-edge-single`,
+- [x] Generator tests; Java / TypeScript identity; the 11 9a `py-*` combos unchanged without the new options.
+- [x] New combos (for example `py-315-xdist-reruns-timeout-single`, `py-browsers-chrome-edge-single`,
       `py-browsers-firefox-webkit-single`), run once where the browsers exist locally; counts recorded.
 
 ### Task E — package managers (stream E)
 
-- [ ] `package-manager.ts`: `pythonPackageManagerOf(resolved)` (uv without an option; two options — error) and the
+- [x] `package-manager.ts`: `pythonPackageManagerOf(resolved)` (uv without an option; two options — error) and the
       command table; templates switched to `{{py.pm.*}}`.
-- [ ] Step `buildtool` with `poetry`, `pip`; Poetry-specific `pyproject.toml` sections only if Poetry requires them
+- [x] Step `buildtool` with `poetry`, `pip`; Poetry-specific `pyproject.toml` sections only if Poetry requires them
       (verify with the pinned Poetry: `poetry check`, `poetry install`, `poetry run pytest`).
-- [ ] pip: venv creation, `pip install` with the dev group, pinned pip upgrade, run commands, no lockfile.
-- [ ] CI install / cache lines for all 7 CI systems with each tool; `init-git` writes `poetry.lock` for Poetry.
-- [ ] Harness: run a Python combo with uv, Poetry (R-P37) or pip by the generated project; pure helpers tested in
+- [x] pip: venv creation, `pip install` with the dev group, pinned pip upgrade, run commands, no lockfile.
+- [x] CI install / cache lines for all 7 CI systems with each tool; `init-git` writes `poetry.lock` for Poetry.
+- [x] Harness: run a Python combo with uv, Poetry (R-P37) or pip by the generated project; pure helpers tested in
       `packages/cli/test/python-combo.test.ts`.
-- [ ] Generator tests (uv byte-identity with 9a, Poetry, pip); new combos (for example `py-poetry-gitlab-single`,
+- [x] Generator tests (uv byte-identity with 9a, Poetry, pip); new combos (for example `py-poetry-gitlab-single`,
       `py-pip-jenkins-single`) run once.
 
 ### Task F — multi-module projects with uv (stream F)
 
-- [ ] `layout.ts`: modules from the engine's tree, placement of every path, the import package of each module, the
+- [x] `layout.ts`: modules from the engine's tree, placement of every path, the import package of each module, the
       dependency closure; single layout is the identity.
-- [ ] Generator: module `pyproject.toml` files, root workspace, placed templates, imports across modules, pytest
+- [x] Generator: module `pyproject.toml` files, root workspace, placed templates, imports across modules, pytest
       `testpaths` / `pythonpath`, ruff `src`, mypy `files` / `mypy_path` for the tree.
-- [ ] README / TUTORIAL blocks for the module tree (new `{{#if}}` blocks only).
-- [ ] Tests in `generate-python-multi.test.ts` (placement, renames, collapsed groups, imports, errors); generated
+- [x] README / TUTORIAL blocks for the module tree (new `{{#if}}` blocks only).
+- [x] Tests in `generate-python-multi.test.ts` (placement, renames, collapsed groups, imports, errors); generated
       multi projects pass `uv sync`, `uv run pytest -m smoke`, ruff and mypy locally (Edge).
 
 ### Integration (coordinator)
 
-- [ ] Merge D, E, F into `plan/9b-python`; resolve overlaps.
+- [x] Merge D, E, F into `plan/9b-python`; resolve overlaps.
 - [ ] `multi` with Poetry and pip (R-P36), `structures: ["single", "multi"]`, wizard default structure.
 - [ ] `catalogVersion` and changelog entry, decisions R-P32 …, README, CONTRIBUTING, roadmap.
 - [ ] `npm test`, typecheck, `catalog:validate`, Java / TypeScript identity, the new combos once, app e2e.
