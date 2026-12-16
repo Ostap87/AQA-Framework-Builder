@@ -1,0 +1,39 @@
+id: testcontainers-redis
+step: db
+name: Testcontainers Redis module
+summary:
+  en: >-
+    The redis extra of Testcontainers for Redis, added automatically when Testcontainers and Redis are both
+    selected. Its RedisContainer starts a throwaway redis:7-alpine container for the docker tests.
+  uk: >-
+    Extra redis пакета Testcontainers для Redis — додається автоматично, коли обрано Testcontainers і Redis.
+    Його RedisContainer запускає одноразовий контейнер redis:7-alpine для тестів docker.
+details:
+  en: >-
+    Added automatically, not selectable. It asks for testcontainers[redis] at the version of Testcontainers
+    (4.15.0). Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Додає testcontainers[redis] у версії Testcontainers (4.15.0).
+    Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+        extras: [redis]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/community/redis.html
+docsUrl: https://testcontainers-python.readthedocs.io/en/latest/community/redis.html
+githubRepo: testcontainers/testcontainers-python

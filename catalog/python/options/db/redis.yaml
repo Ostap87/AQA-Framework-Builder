@@ -1,0 +1,46 @@
+id: redis
+step: db
+name: Redis (redis-py)
+summary:
+  en: >-
+    Redis through redis-py 8.2.1: a key-value store with JSON values and an optional time to live. With
+    Testcontainers, a test against redis:7-alpine in a container.
+  uk: >-
+    Redis через redis-py 8.2.1: сховище ключ-значення зі значеннями JSON і необов'язковим часом життя. З
+    Testcontainers — тест на redis:7-alpine у контейнері.
+details:
+  en: >-
+    Why chosen: the Redis client Redis maintains, with type hints. What is generated: db/key_value_store.py
+    (KeyValueStore with set, get, ttl, delete and close; open_redis for REDIS_URL) and with the examples
+    tests/db/test_key_value_store.py: the JSON encoding in smoke and, with Testcontainers, the store against Redis in
+    the docker tests. Tests use the store, so the client can change in one file. REDIS_URL defaults to
+    redis://localhost:6379. When not: the product uses no Redis or a cache with another protocol. MIT.
+  uk: >-
+    Чому обирають: клієнт Redis, який підтримує Redis, з підказками типів. Що генерується: db/key_value_store.py
+    (KeyValueStore з set, get, ttl, delete і close; open_redis для REDIS_URL), а з прикладами —
+    tests/db/test_key_value_store.py: кодування JSON у smoke і, з Testcontainers, сховище на Redis у тестах docker.
+    Тести користуються сховищем, тож клієнт можна змінити в одному файлі. REDIS_URL за замовчуванням —
+    redis://localhost:6379. Коли не підходить: продукт не використовує Redis чи використовує кеш з іншим протоколом.
+    MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: db
+versions:
+  - label: current
+    version: 8.2.1
+    artifacts: []
+    packages:
+      - name: redis
+        version: 8.2.1
+        dev: true
+templates: [db-redis]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/redis/
+  - https://redis.readthedocs.io/en/stable/
+docsUrl: https://redis.readthedocs.io/en/stable/
+githubRepo: redis/redis-py

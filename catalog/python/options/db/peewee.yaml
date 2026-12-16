@@ -1,0 +1,66 @@
+id: peewee
+step: db
+name: peewee
+summary:
+  en: >-
+    peewee 4.5.3, a small ORM: open_peewee(url) maps DB_URL to a peewee database on the selected driver, and with the
+    examples a users repository on a peewee model, tested against PostgreSQL, MySQL, MariaDB and SQLite.
+  uk: >-
+    peewee 4.5.3 — невеликий ORM: open_peewee(url) перетворює DB_URL на базу даних peewee з обраним драйвером, а з
+    прикладами — репозиторій users на моделі peewee, перевірений на PostgreSQL, MySQL, MariaDB і SQLite.
+details:
+  en: >-
+    Why chosen: a short API that is quick to read in a test, a single package with no dependencies;
+    types-peewee (4.5.3.20261216) gives mypy its types. PostgreSQL goes through psycopg 3, MySQL and MariaDB through
+    PyMySQL. What is generated: db/peewee_database.py (open_peewee), and with the examples db/peewee_users.py (a
+    UserModel and PeeweeUsers) and tests/db/test_users_peewee.py on the users contract. When not: SQL Server or Oracle
+    is your database (peewee has no backend for them; their users tests skip); you need migrations with Alembic
+    (use SQLAlchemy). MIT.
+  uk: >-
+    Чому обирають: короткий API, який легко читати в тесті, один пакет без залежностей; types-peewee
+    (4.5.3.20261216) дає mypy типи. PostgreSQL працює через psycopg 3, MySQL і MariaDB — через PyMySQL. Що
+    генерується: db/peewee_database.py (open_peewee), а з прикладами — db/peewee_users.py (UserModel і PeeweeUsers) і
+    tests/db/test_users_peewee.py на контракті users. Коли не підходить: ваша БД — SQL Server чи Oracle (peewee не має
+    для них бекенда; їхні тести users пропускаються); потрібні міграції з Alembic (використайте SQLAlchemy). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, sqlite]
+    reason:
+      en: peewee connects through a database driver it supports, so it needs PostgreSQL, MySQL, MariaDB or SQLite.
+      uk: peewee під'єднується через драйвер, який він підтримує, тому йому потрібен PostgreSQL, MySQL, MariaDB чи SQLite.
+    fixStep: db
+  - type: warnWith
+    options: [mssql, oracle]
+    reason:
+      en: >-
+        peewee has no SQL Server or Oracle backend: open_peewee rejects mssql:// and oracle:// URLs and the peewee
+        users tests skip those databases. Use SQLAlchemy or the sql() layer for them.
+      uk: >-
+        peewee не має бекенда для SQL Server і Oracle: open_peewee відхиляє URL mssql:// і oracle://, а тести users
+        для peewee пропускають ці БД. Для них використайте SQLAlchemy або шар sql().
+depth: full
+module: db
+versions:
+  - label: current
+    version: 4.5.3
+    artifacts: []
+    packages:
+      - name: peewee
+        version: 4.5.3
+        dev: true
+      - name: types-peewee
+        version: 4.5.3.20261216
+        dev: true
+templates: [db-peewee]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/peewee/
+  - https://pypi.org/project/types-peewee/
+  - https://docs.peewee-orm.com/en/latest/peewee/database.html
+docsUrl: https://docs.peewee-orm.com/en/latest/
+githubRepo: coleifer/peewee
