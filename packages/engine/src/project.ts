@@ -164,5 +164,13 @@ export function validateProject(
       add('environments', `Environment "${dup}" is listed more than once.`, `Середовище "${dup}" вказано більше одного разу.`);
     }
   }
+  // A selection file is only shape-checked when read, so a non-boolean here would be generated as truthy/falsy.
+  if (typeof (p.includeExamples as unknown) !== 'boolean') {
+    add(
+      'includeExamples',
+      'Include examples must be true or false.',
+      'Поле «Додати приклади тестів» має бути true або false.',
+    );
+  }
   return errors;
 }

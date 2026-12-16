@@ -104,6 +104,15 @@ describe('validateProject', () => {
     expect(fields({ ...valid, description: 'a\r\nb' })).toEqual(['description']);
     expect(fields({ ...valid, name: 'Shop – тести', description: 'UI і API' })).toEqual([]);
   });
+  it('flags a non-boolean includeExamples for every language', () => {
+    for (const value of [['x'], 'yes', 1, null, undefined]) {
+      const p = { ...valid, includeExamples: value } as unknown as ProjectInfo;
+      for (const language of ['java', 'typescript', 'python'] as const) {
+        expect(validateProject(p, language).map((e) => e.field)).toEqual(['includeExamples']);
+      }
+    }
+    expect(fields({ ...valid, includeExamples: false })).toEqual([]);
+  });
   it('gives natural en and uk messages', () => {
     const e = validateProject({ ...valid, groupId: 'X' })[0]!;
     expect(e.message.en).toMatch(/group/i);
