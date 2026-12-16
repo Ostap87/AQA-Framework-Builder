@@ -5,9 +5,16 @@ import pytest
 from google.protobuf.json_format import ParseError
 from google.protobuf.message import DecodeError
 
-from {{py.packages.protocols}}.protocols.protobuf.protobuf_codec import decode_message, encode_message, load_message_type
+from {{py.packages.protocols}}.protocols.protobuf.protobuf_codec import (
+    decode_message,
+    encode_message,
+    load_message_type,
+)
 
-USER_EVENT = load_message_type("{{py.packages.protocols}}/protocols/protobuf/events.proto", "events.v1.UserEvent")
+USER_EVENT = load_message_type(
+    "{{py.packages.protocols}}/protocols/protobuf/events.proto",
+    "events.v1.UserEvent",
+)
 
 
 @pytest.mark.smoke

@@ -9,7 +9,11 @@ from typing import Any
 
 from graphql import GraphQLResolveInfo, build_schema, graphql_sync
 
-from {{py.packages.protocols}}.protocols.http_stub import StubRequest, StubResponse, running_http_stub
+from {{py.packages.protocols}}.protocols.http_stub import (
+    StubRequest,
+    StubResponse,
+    running_http_stub,
+)
 
 USERS: list[dict[str, Any]] = [
     {"id": "1", "username": "demo-user", "email": "demo-user@example.com", "active": True},

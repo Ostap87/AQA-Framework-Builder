@@ -13,7 +13,10 @@ from urllib.request import Request, urlopen
 import pytest
 from pact import Pact, match
 
-from {{py.packages.api}}.api.pact.contract import consumer_pact, verify_provider
+from {{py.packages.api}}.api.pact.contract import (
+    consumer_pact,
+    verify_provider,
+)
 
 PROVIDER = "users-api"
 

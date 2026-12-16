@@ -6,7 +6,9 @@ import json
 import pytest
 from playwright.sync_api import Page, expect
 
-from {{py.packages.ui}}.pages.websocket.route_websocket import mock_websocket
+from {{py.packages.ui}}.pages.websocket.route_websocket import (
+    mock_websocket,
+)
 
 # Nothing listens on this port: Playwright answers in place of the server.
 CHAT_URL = "ws://localhost:9/chat"

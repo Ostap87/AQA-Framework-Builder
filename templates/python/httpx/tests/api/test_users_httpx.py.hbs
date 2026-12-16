@@ -10,7 +10,9 @@ from {{py.packages.api}}.api.httpx_client import HttpxClient
 from {{py.packages.core}}.data.users import new_user
 {{/if}}
 {{#if has.jsonschema}}
-from {{py.packages.core}}.schemas.json_schema import assert_json_schema
+from {{py.packages.core}}.schemas.json_schema import (
+    assert_json_schema,
+)
 {{/if}}
 {{#if has.pydantic}}
 from {{py.packages.core}}.schemas.user import User

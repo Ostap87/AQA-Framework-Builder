@@ -7,7 +7,11 @@ from xml.parsers.expat import ExpatError
 import m3u8
 import pytest
 
-from {{py.packages.protocols}}.protocols.streaming.manifests import dash_segments, parse_dash, parse_hls
+from {{py.packages.protocols}}.protocols.streaming.manifests import (
+    dash_segments,
+    parse_dash,
+    parse_hls,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "streaming"
 

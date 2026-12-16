@@ -7,7 +7,11 @@ from urllib.request import urlopen
 
 import pytest
 
-from {{py.packages.api}}.api.json_diff import assert_json_equals, deepdiff_path, json_diff
+from {{py.packages.api}}.api.json_diff import (
+    assert_json_equals,
+    deepdiff_path,
+    json_diff,
+)
 
 DEMO_USER = {"id": 1, "username": "demo-user", "displayName": "Demo User", "active": True}
 

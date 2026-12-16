@@ -10,7 +10,9 @@ import pytest
 from pika.exceptions import AMQPConnectionError, ChannelClosedByBroker
 from testcontainers.community.rabbitmq import RabbitMqContainer
 
-from {{py.packages.protocols}}.protocols.docker_runtime import docker_available
+from {{py.packages.protocols}}.protocols.docker_runtime import (
+    docker_available,
+)
 from {{py.packages.protocols}}.protocols.rabbitmq.rabbit_client import (
     RabbitConnection,
     RabbitEvent,

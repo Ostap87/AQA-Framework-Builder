@@ -6,8 +6,12 @@ from collections.abc import Iterator
 import grpc
 import pytest
 
-from {{py.packages.protocols}}.protocols.grpc.users_grpc import UserServiceClient
-from {{py.packages.protocols}}.protocols.grpc.users_grpc_stub import running_users_grpc_stub
+from {{py.packages.protocols}}.protocols.grpc.users_grpc import (
+    UserServiceClient,
+)
+from {{py.packages.protocols}}.protocols.grpc.users_grpc_stub import (
+    running_users_grpc_stub,
+)
 
 
 @pytest.fixture(scope="module")

@@ -6,7 +6,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from {{py.packages.protocols}}.protocols.http_stub import StubRequest, StubResponse, running_http_stub
+from {{py.packages.protocols}}.protocols.http_stub import (
+    StubRequest,
+    StubResponse,
+    running_http_stub,
+)
 
 USERS_WSDL = str(Path(__file__).parent / "users.wsdl")
 """users.wsdl, next to this file."""

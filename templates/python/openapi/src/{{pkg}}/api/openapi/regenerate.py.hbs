@@ -1,7 +1,10 @@
 """Regenerates users_client/, the client of the users API, from users.yaml with openapi-python-client.
 
-After a change of users.yaml run `{{py.pm.run}}python {{#if py.multi}}-m {{py.packages.api}}.api.openapi.regenerate{{else}}src/{{py.package}}/api/openapi/regenerate.py{{/if}}`;
-with `--check` it only lists the files of users_client/ that differ from a fresh generation
+After a change of users.yaml run:
+
+    {{py.pm.run}}python {{#if py.multi}}-m {{py.packages.api}}.api.openapi.regenerate{{else}}src/{{py.package}}/api/openapi/regenerate.py{{/if}}
+
+With `--check` it only lists the files of users_client/ that differ from a fresh generation
 (tests/api/test_openapi_client.py runs this check). Do not edit users_client/ by hand: the next generation replaces it.
 """
 

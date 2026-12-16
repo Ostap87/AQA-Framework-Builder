@@ -5,7 +5,12 @@ from typing import Any
 
 import pytest
 
-from {{py.packages.protocols}}.protocols.avro.avro_codec import avro_errors, decode_avro, encode_avro, load_avro_schema
+from {{py.packages.protocols}}.protocols.avro.avro_codec import (
+    avro_errors,
+    decode_avro,
+    encode_avro,
+    load_avro_schema,
+)
 
 USER_EVENT = load_avro_schema("user-event.avsc")
 

@@ -6,19 +6,21 @@ from collections.abc import Iterator
 
 import pytest
 
-from {{py.packages.protocols}}.protocols.websocket.echo_server import running_echo_server
-from {{py.packages.protocols}}.protocols.websocket.websocket_client import open_websocket
+from {{py.packages.protocols}}.protocols.websocket import (
+    echo_server,
+    websocket_client,
+)
 
 
 @pytest.fixture(scope="module")
 def echo_url() -> Iterator[str]:
-    with running_echo_server() as url:
+    with echo_server.running_echo_server() as url:
         yield url
 
 
 @pytest.mark.smoke
 def test_sent_messages_are_echoed_back_in_order(echo_url: str) -> None:
-    with open_websocket(echo_url) as client:
+    with websocket_client.open_websocket(echo_url) as client:
         client.send(json.dumps({"type": "ping", "id": 1}))
         client.send("second")
 
@@ -27,13 +29,16 @@ def test_sent_messages_are_echoed_back_in_order(echo_url: str) -> None:
 
 
 def test_a_binary_message_comes_back_as_bytes(echo_url: str) -> None:
-    with open_websocket(echo_url) as client:
+    with websocket_client.open_websocket(echo_url) as client:
         client.send(b"\x00\x01\x02")
 
         assert client.next_message() == b"\x00\x01\x02"
 
 
 def test_waiting_for_a_message_that_never_comes_times_out(echo_url: str) -> None:
-    with open_websocket(echo_url) as client, pytest.raises(TimeoutError, match="No WebSocket message within 0.2 s"):
+    with (
+        websocket_client.open_websocket(echo_url) as client,
+        pytest.raises(TimeoutError, match="No WebSocket message within 0.2 s"),
+    ):
         client.next_message(timeout=0.2)
 {{/if}}

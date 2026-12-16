@@ -9,7 +9,9 @@ from typing import Any
 
 from schemathesis import Case
 
-from {{py.packages.api}}.api.openapi.schemathesis_schema import users_schema
+from {{py.packages.api}}.api.openapi.schemathesis_schema import (
+    users_schema,
+)
 
 schema = users_schema()
 

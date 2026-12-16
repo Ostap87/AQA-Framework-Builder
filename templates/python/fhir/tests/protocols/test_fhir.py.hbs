@@ -15,7 +15,9 @@ from {{py.packages.protocols}}.protocols.fhir.fhir_client import (
     read_resource,
     search_resources,
 )
-from {{py.packages.protocols}}.protocols.fhir.fhir_stub import running_fhir_stub
+from {{py.packages.protocols}}.protocols.fhir.fhir_stub import (
+    running_fhir_stub,
+)
 
 
 @pytest.fixture(scope="module")

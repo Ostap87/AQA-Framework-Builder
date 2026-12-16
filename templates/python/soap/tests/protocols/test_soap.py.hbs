@@ -6,8 +6,15 @@ from collections.abc import Iterator
 import pytest
 from zeep.exceptions import Fault
 
-from {{py.packages.protocols}}.protocols.soap.soap_client import create_soap_service, soap_call
-from {{py.packages.protocols}}.protocols.soap.soap_stub import USERS_BINDING, USERS_WSDL, running_soap_stub
+from {{py.packages.protocols}}.protocols.soap.soap_client import (
+    create_soap_service,
+    soap_call,
+)
+from {{py.packages.protocols}}.protocols.soap.soap_stub import (
+    USERS_BINDING,
+    USERS_WSDL,
+    running_soap_stub,
+)
 
 
 @pytest.fixture(scope="module")

@@ -6,11 +6,20 @@ from http import HTTPStatus
 import pytest
 {{/if}}
 
-from {{py.packages.api}}.api.openapi.regenerate import differences
+from {{py.packages.api}}.api.openapi.regenerate import (
+    differences,
+)
 {{#if project.includeExamples}}
 from {{py.packages.api}}.api.openapi.users_api import users_api
-from {{py.packages.api}}.api.openapi.users_client.api.default import create_user, get_user
-from {{py.packages.api}}.api.openapi.users_client.models import Error, NewUser, User
+from {{py.packages.api}}.api.openapi.users_client.api.default import (
+    create_user,
+    get_user,
+)
+from {{py.packages.api}}.api.openapi.users_client.models import (
+    Error,
+    NewUser,
+    User,
+)
 {{/if}}
 
 

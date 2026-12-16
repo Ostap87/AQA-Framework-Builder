@@ -8,7 +8,9 @@ import pytest
 from confluent_kafka import Producer
 from testcontainers.community.kafka import KafkaContainer
 
-from {{py.packages.protocols}}.protocols.docker_runtime import docker_available
+from {{py.packages.protocols}}.protocols.docker_runtime import (
+    docker_available,
+)
 from {{py.packages.protocols}}.protocols.kafka.kafka_client import (
     KafkaEvent,
     KafkaMessage,

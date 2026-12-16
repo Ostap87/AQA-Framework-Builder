@@ -7,8 +7,13 @@ import pytest
 from gql import GraphQLRequest
 from gql.transport.exceptions import TransportQueryError
 
-from {{py.packages.protocols}}.protocols.graphql.graphql_client import create_graphql_client, graphql_errors
-from {{py.packages.protocols}}.protocols.graphql.graphql_stub import running_graphql_stub
+from {{py.packages.protocols}}.protocols.graphql.graphql_client import (
+    create_graphql_client,
+    graphql_errors,
+)
+from {{py.packages.protocols}}.protocols.graphql.graphql_stub import (
+    running_graphql_stub,
+)
 
 
 @pytest.fixture(scope="module")

@@ -3,9 +3,15 @@
 from types import TracebackType
 from typing import Self, TypedDict, cast
 
-from {{py.packages.protocols}}.protocols.grpc.grpc_client import insecure_channel, load_proto, message_to_dict
+from {{py.packages.protocols}}.protocols.grpc.grpc_client import (
+    insecure_channel,
+    load_proto,
+    message_to_dict,
+)
 
-USERS_PROTOS, USERS_SERVICES = load_proto("{{py.packages.protocols}}/protocols/grpc/users.proto")
+USERS_PROTOS, USERS_SERVICES = load_proto(
+    "{{py.packages.protocols}}/protocols/grpc/users.proto",
+)
 
 
 class User(TypedDict):
