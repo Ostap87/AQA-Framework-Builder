@@ -117,6 +117,10 @@ src = [
 {{else}}
 src = [".", "src"]
 {{/if}}
+{{#if has.openapi}}
+# The client generated from users.yaml: regenerate.py formats it with its own ruff settings.
+extend-exclude = ["**/api/openapi/users_client"]
+{{/if}}
 
 [tool.ruff.lint]
 # pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade, flake8-pytest-style
@@ -161,5 +165,12 @@ warn_return_any = false
 # mpegdash ships no type hints (neither py.typed nor a stubs package): its nodes are Any.
 module = ["mpegdash", "mpegdash.*"]
 ignore_missing_imports = true
+{{/if}}
+{{#if has.openapi}}
+
+[[tool.mypy.overrides]]
+# The client generated from users.yaml has a few strict-mode errors of openapi-python-client; its use is checked.
+module = ["{{py.packages.api}}.api.openapi.users_client", "{{py.packages.api}}.api.openapi.users_client.*"]
+ignore_errors = true
 {{/if}}
 {{/if}}

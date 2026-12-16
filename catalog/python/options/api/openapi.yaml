@@ -1,0 +1,64 @@
+id: openapi
+step: api
+name: OpenAPI client (openapi-python-client)
+summary:
+  en: >-
+    openapi-python-client 0.30.0: a typed Python client generated from the OpenAPI description of the API (attrs
+    models on httpx2). The generator adds the description of the users API of the demo service (users.yaml), the
+    generated client, a script that regenerates it and a test that fails while the client is out of date, and API tests
+    that use the client.
+  uk: >-
+    openapi-python-client 0.30.0: типізований Python-клієнт, згенерований з OpenAPI-опису API (моделі attrs на
+    httpx2). Генератор додає опис users API демосервісу (users.yaml), згенерований клієнт, скрипт, що його
+    перегенеровує, тест, що падає, поки клієнт застарілий, і API-тести, що користуються клієнтом.
+details:
+  en: >-
+    Why chosen: the functions and models of the client follow the paths, parameters, request bodies and responses of
+    the description, so mypy reports a change of the API as errors in the tests instead of failures at run time; the
+    role of the TypeScript openapi option. The generated code imports httpx2, the successor of httpx (maintained by
+    Pydantic, BSD-3-Clause), and attrs (MIT). The client is formatted by the pinned ruff 0.17.7 in isolated mode, so
+    regenerating it gives the same files whatever the ruff settings of the project; this pin is the one of the ruff
+    option. mypy does not check the generated code (it has a few strict-mode errors of openapi-python-client) but
+    checks its use. When not: the service has no OpenAPI description, or it changes often and nobody regenerates the
+    client. MIT.
+  uk: >-
+    Чому обирають: функції та моделі клієнта відповідають шляхам, параметрам, тілам запитів і відповідям опису, тож
+    зміну API mypy показує помилками в тестах, а не падіннями під час запуску; роль TypeScript-опції openapi.
+    Згенерований код імпортує httpx2, наступника httpx (підтримує Pydantic, BSD-3-Clause), і attrs (MIT). Клієнт
+    форматує закріплений ruff 0.17.7 в ізольованому режимі, тож перегенерація дає ті самі файли незалежно від
+    налаштувань ruff проєкту; це та сама версія, що в опції ruff. mypy не перевіряє згенерований код (у ньому є кілька
+    помилок суворого режиму від openapi-python-client), але перевіряє його використання. Коли не підходить: у сервісу
+    немає OpenAPI-опису або опис часто змінюється, а клієнт ніхто не перегенеровує. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 0.30.0
+    artifacts: []
+    packages:
+      - name: openapi-python-client
+        version: 0.30.0
+        dev: true
+      - name: httpx2
+        version: 2.18.1
+        dev: true
+      - name: attrs
+        version: 26.1.0
+        dev: true
+      - name: ruff
+        version: 0.17.7
+        dev: true
+templates: [api-openapi-spec, openapi]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/openapi-python-client/
+  - https://github.com/openapi-generators/openapi-python-client
+  - https://pypi.org/project/httpx2/
+  - https://pypi.org/project/attrs/
+docsUrl: https://github.com/openapi-generators/openapi-python-client
+githubRepo: openapi-generators/openapi-python-client
