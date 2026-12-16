@@ -139,4 +139,12 @@ files = [
 mypy_path = "src"
 files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
 {{/if}}
+{{#if has.soap}}
+
+[[tool.mypy.overrides]]
+# zeep ships py.typed, but Client, create_service and serialize_object have no annotations.
+module = ["{{py.packages.protocols}}.protocols.soap.soap_client"]
+disallow_untyped_calls = false
+warn_return_any = false
+{{/if}}
 {{/if}}

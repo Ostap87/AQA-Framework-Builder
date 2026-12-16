@@ -1,0 +1,51 @@
+id: soap
+step: protocols
+group: soap
+name: SOAP (zeep)
+summary:
+  en: >-
+    zeep 5.0 as a SOAP client built from a WSDL: a service of a binding sent to the endpoint under test, a helper
+    that calls an operation with keyword arguments and returns the response as a dict, a plugin that logs every call
+    when Loguru is selected, a sample WSDL, and example tests against a SOAP service of that WSDL in the test
+    process.
+  uk: >-
+    zeep 5.0 як SOAP-клієнт, побудований із WSDL: сервіс прив'язки (binding), що надсилає на кінцеву точку під
+    тестом, помічник, що викликає операцію з іменованими аргументами й повертає відповідь як словник, плагін, що
+    журналює кожен виклик, якщо обрано Loguru, зразок WSDL та приклади тестів проти SOAP-сервісу цього WSDL у
+    процесі тестів.
+details:
+  en: >-
+    Why chosen: the SOAP client of Python, with its own type hints: it reads the WSDL (from the service or a local
+    file) and turns each operation into a method, so a test passes keyword arguments and reads fields instead of
+    building XML envelopes, and a SOAP Fault raises zeep.exceptions.Fault. zeep is a client only: the stub writes the
+    SOAP 1.1 envelopes by hand. When not: you only need to post a fixed envelope and check the XML (the API client is
+    enough), or the service needs WS-Security beyond the UsernameToken and signature schemes of zeep. MIT.
+  uk: >-
+    Чому обирають: SOAP-клієнт Python із власними підказками типів: він читає WSDL (із сервісу чи локального файлу) і
+    перетворює кожну операцію на метод, тож тест передає іменовані аргументи й читає поля замість складання
+    XML-конвертів, а SOAP Fault викликає zeep.exceptions.Fault. zeep — лише клієнт: заглушка пише конверти SOAP 1.1
+    вручну. Коли не підходить: потрібно лише надіслати фіксований конверт і перевірити XML (достатньо API-клієнта),
+    або сервіс вимагає WS-Security понад схеми UsernameToken і підпису, які підтримує zeep. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 5.0.0
+    artifacts: []
+    packages:
+      - name: zeep
+        version: 5.0.0
+        dev: true
+templates: [protocols-package, protocols-http, soap]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/zeep/
+  - https://docs.python-zeep.org/en/master/client.html
+  - https://docs.python-zeep.org/en/master/plugins.html
+docsUrl: https://docs.python-zeep.org/en/master/
+githubRepo: mvantellingen/python-zeep

@@ -1,0 +1,58 @@
+{{#if project.includeExamples}}
+"""The UserService of users.wsdl for the example tests: SOAP 1.1 envelopes written by hand, on the HTTP stub."""
+
+import xml.etree.ElementTree as ElementTree
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+
+from {{py.packages.protocols}}.protocols.http_stub import StubRequest, StubResponse, running_http_stub
+
+USERS_WSDL = str(Path(__file__).parent / "users.wsdl")
+"""users.wsdl, next to this file."""
+
+USERS_NAMESPACE = "http://example.com/users"
+USERS_BINDING = "{http://example.com/users}UserBinding"
+
+USERS = {1: {"username": "demo-user", "active": True}}
+
+_XML = "text/xml; charset=utf-8"
+_ENVELOPE = (
+    '<?xml version="1.0" encoding="UTF-8"?>'
+    '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>{}</soap:Body></soap:Envelope>'
+)
+
+
+def _get_user(user_id: int) -> StubResponse:
+    user = USERS.get(user_id)
+    if user is None:
+        fault = (
+            "<soap:Fault><faultcode>soap:Client</faultcode>"
+            f"<faultstring>User {user_id} not found</faultstring></soap:Fault>"
+        )
+        return StubResponse(500, _ENVELOPE.format(fault).encode(), _XML)
+    response = (
+        f'<tns:GetUserResponse xmlns:tns="{USERS_NAMESPACE}"><tns:id>{user_id}</tns:id>'
+        f"<tns:username>{user['username']}</tns:username><tns:active>{str(user['active']).lower()}</tns:active>"
+        "</tns:GetUserResponse>"
+    )
+    return StubResponse(200, _ENVELOPE.format(response).encode(), _XML)
+
+
+def _handle(request: StubRequest) -> StubResponse:
+    if request.method == "GET" and request.path == "/users?wsdl":
+        return StubResponse(200, Path(USERS_WSDL).read_bytes(), _XML)
+    if request.method == "POST" and request.path == "/users":
+        user_id = ElementTree.fromstring(request.body).findtext(".//{http://example.com/users}id")
+        return _get_user(int(user_id or 0))
+    return StubResponse(404, b"Not found", "text/plain")
+
+
+@contextmanager
+def running_soap_stub() -> Iterator[str]:
+    """Serves the UserService of users.wsdl on a free port of 127.0.0.1 and yields the base URL: the endpoint is
+    `{url}/users` and the WSDL is at `{url}/users?wsdl`. GetUser of an unknown id answers with a SOAP 1.1 Fault
+    (soap:Client)."""
+    with running_http_stub(_handle) as url:
+        yield url
+{{/if}}

@@ -1,0 +1,45 @@
+"""A SOAP client on zeep: a service of a WSDL, and its operations called with keyword arguments."""
+
+from typing import Any
+
+from zeep import Client
+from zeep.helpers import serialize_object
+{{#if has.loguru}}
+from zeep.plugins import Plugin
+{{/if}}
+from zeep.proxy import ServiceProxy
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("soap")
+
+
+class LogCalls(Plugin):
+    """Logs the operation of every SOAP call and of its response (debug level)."""
+
+    def egress(self, envelope: Any, http_headers: Any, operation: Any, binding_options: Any) -> Any:
+        _log.debug("SOAP call {}", operation.name)
+        return envelope, http_headers
+
+    def ingress(self, envelope: Any, http_headers: Any, operation: Any) -> Any:
+        _log.debug("SOAP response {}", operation.name)
+        return envelope, http_headers
+{{/if}}
+
+
+def create_soap_service(wsdl: str, binding: str, endpoint: str) -> ServiceProxy:
+    """The service of the binding `binding` (a qualified name, `{namespace}Name`) of the WSDL `wsdl` (a URL such as
+    `f"{env.api_base_url}/users?wsdl"`, or a local .wsdl file), sending to `endpoint` instead of the address in the
+    WSDL{{#if has.loguru}} and logging every call{{/if}}. Call the operations with `soap_call`."""
+{{#if has.loguru}}
+    return Client(wsdl, plugins=[LogCalls()]).create_service(binding, endpoint)
+{{else}}
+    return Client(wsdl).create_service(binding, endpoint)
+{{/if}}
+
+
+def soap_call(service: ServiceProxy, operation: str, **arguments: Any) -> dict[str, Any]:
+    """Calls `operation` with the fields of the request element as keyword arguments and returns the response element
+    as a dict. A SOAP Fault raises zeep.exceptions.Fault (`code`, `message`, `detail`)."""
+    return serialize_object(service[operation](**arguments), dict)
