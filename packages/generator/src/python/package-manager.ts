@@ -95,6 +95,10 @@ export interface PythonPackageManager {
     depsWhere: string;
     /** The Playwright command an administrator runs once on a Jenkins or TeamCity agent (`… install-deps chromium`). */
     depsCommand: string;
+    /** How the first line of azure-pipelines.yml relates Python to `.python-version` (it is read, or pinned). */
+    azurePythonNote: string;
+    /** The CI files (output paths) that write the Python version themselves, in README order (RI8). */
+    pythonPinFiles: string[];
   };
   readme: {
     prerequisites: string;
@@ -248,7 +252,7 @@ function uv(version: string, python: string, playwright: string, modules: Python
     ].join('\n'),
     ci: {
       image: `ghcr.io/astral-sh/uv:${version}-python${python}-trixie`,
-      imageText: `Astral's uv image ghcr.io/astral-sh/uv (uv ${version}, Python ${python} of .python-version)`,
+      imageText: `Astral's uv image ghcr.io/astral-sh/uv (uv ${version}, Python ${python}: keep it in sync with .python-version)`,
       executor: 'uv',
       githubSetup: [
         `      # uv installs Python ${python} of .python-version by itself; the uv cache is kept between runs.`,
@@ -259,7 +263,9 @@ function uv(version: string, python: string, playwright: string, modules: Python
       azureSetup: [
         `      # The official installer of uv ${version}; uv installs Python ${python} of .python-version by itself.`,
         '      - bash: |',
-        `          curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="$(Agent.ToolsDirectory)/uv-${version}" sh`,
+        '          set -e',
+        `          curl --proto '=https' --tlsv1.2 -LsSf -o "$(Agent.TempDirectory)/uv-install.sh" https://astral.sh/uv/${version}/install.sh`,
+        `          env UV_UNMANAGED_INSTALL="$(Agent.ToolsDirectory)/uv-${version}" sh "$(Agent.TempDirectory)/uv-install.sh"`,
         `          echo "##vso[task.prependpath]$(Agent.ToolsDirectory)/uv-${version}"`,
         `        displayName: Install uv ${version}`,
       ].join('\n'),
@@ -278,15 +284,17 @@ function uv(version: string, python: string, playwright: string, modules: Python
         `// The build installs uv ${version} into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv`,
         `// installs Python ${python} of .python-version when the agent does not have it.`,
       ].join('\n'),
-      jenkinsSetup: `sh '''curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh'''`,
+      jenkinsSetup: `sh '''curl --proto '=https' --tlsv1.2 -LsSf --create-dirs -o .uv/install.sh https://astral.sh/uv/${version}/install.sh && env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh .uv/install.sh'''`,
       teamcityNote: [
         `// Linux agents with curl: the build installs uv ${version} into the checkout directory (.uv/bin, with the official installer),`,
         `// and uv installs Python ${python} of .python-version when the agent does not have it.`,
       ].join('\n'),
-      teamcitySetup: `curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/${version}/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh`,
+      teamcitySetup: `curl --proto '=https' --tlsv1.2 -LsSf --create-dirs -o .uv/install.sh https://astral.sh/uv/${version}/install.sh && env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh .uv/install.sh`,
       teamcityObject: 'Uv',
       depsWhere: '(uv on its PATH)',
-      depsCommand: `sudo uvx --from playwright==${playwright} playwright`,
+      depsCommand: `sudo "$(command -v uvx)" --from playwright==${playwright} playwright`,
+      azurePythonNote: '.python-version',
+      pythonPinFiles: IMAGE_PIN_FILES,
     },
     readme: {
       prerequisites: [
@@ -396,6 +404,10 @@ const azurePython = (python: string): string[] => [
 const depsCommand = (python: string, playwright: string): string =>
   `python${python} -m venv ~/playwright && ~/playwright/bin/pip install playwright==${playwright} && sudo ~/playwright/bin/playwright`;
 const officialImage = (python: string): string => `python:${python}-trixie`;
+/** The CI files whose container image names the Python version. */
+const IMAGE_PIN_FILES = ['.gitlab-ci.yml', 'bitbucket-pipelines.yml', '.circleci/config.yml'];
+/** Those, plus the files that install that version on the agent (Azure's UsePythonVersion, python3.X -m venv). */
+const AGENT_PIN_FILES = [...IMAGE_PIN_FILES, 'azure-pipelines.yml', 'Jenkinsfile', '.teamcity/settings.kts'];
 
 function poetry(version: string, python: string, playwright: string, modules: PythonPmModule[]): PythonPackageManager {
   const install = `pipx install poetry==${version}`;
@@ -449,7 +461,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
     ].join('\n'),
     ci: {
       image: officialImage(python),
-      imageText: `the official Python image python (Python ${python} of .python-version) with Poetry ${version}`,
+      imageText: `the official Docker image \`${officialImage(python)}\` (Python ${python}: keep it in sync with .python-version) with Poetry ${version}`,
       executor: 'python',
       githubSetup: [
         `      # Poetry ${version} (pipx comes with the runner), then Python ${python} of .python-version; Poetry's cache is kept between runs.`,
@@ -459,7 +471,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
         ...githubPython('poetry', ['pyproject.toml', 'poetry.lock']),
       ].join('\n'),
       azureSetup: [
-        `      # Python ${python} of .python-version, then Poetry ${version} (pipx comes with the agent).`,
+        `      # Python ${python} (keep it in sync with .python-version), then Poetry ${version} (pipx comes with the agent).`,
         ...azurePython(python),
         '',
         `      - bash: ${install}`,
@@ -490,6 +502,8 @@ function poetry(version: string, python: string, playwright: string, modules: Py
       teamcityObject: 'Poetry',
       depsWhere: `(python${python} with its venv module on its PATH, see above)`,
       depsCommand: depsCommand(python, playwright),
+      azurePythonNote: 'keep it in sync with .python-version',
+      pythonPinFiles: AGENT_PIN_FILES,
     },
     readme: {
       prerequisites: [
@@ -512,7 +526,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
           : '| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) and every module (editable, `develop = true`) |',
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
-        `- installs Python ${python} (from \`.python-version\`) and Poetry ${version};`,
+        `- installs Python ${python} and Poetry ${version};`,
         '- runs `poetry sync`, which installs from `poetry.lock` once it is committed and removes the packages no longer in it;',
       ].join('\n'),
     },
@@ -660,10 +674,10 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
     ].join('\n'),
     ci: {
       image: officialImage(python),
-      imageText: `the official Python image python (Python ${python} of .python-version) with pip ${version}`,
+      imageText: `the official Docker image \`${officialImage(python)}\` (Python ${python}: keep it in sync with .python-version) with pip ${version}`,
       executor: 'python',
       githubSetup: [`      # Python ${python} of .python-version; pip's download cache is kept between runs.`, ...githubPython('pip', ['pyproject.toml'])].join('\n'),
-      azureSetup: [`      # Python ${python} of .python-version.`, ...azurePython(python)].join('\n'),
+      azureSetup: [`      # Python ${python} (keep it in sync with .python-version).`, ...azurePython(python)].join('\n'),
       gitlabVariables: [
         '  # pip keeps its download cache in the project directory, so GitLab can cache it.',
         '  PIP_CACHE_DIR: $CI_PROJECT_DIR/.pip-cache',
@@ -688,6 +702,8 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
       teamcityObject: 'Pip',
       depsWhere: `(python${python} with its venv module on its PATH, see above)`,
       depsCommand: depsCommand(python, playwright),
+      azurePythonNote: 'keep it in sync with .python-version',
+      pythonPinFiles: AGENT_PIN_FILES,
     },
     readme: {
       prerequisites: [
@@ -708,7 +724,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
         : '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
       pythonVersionNote: 'the Python version of the project',
       ciInstall: [
-        `- installs Python ${python} (from \`.python-version\`);`,
+        `- installs Python ${python};`,
         `- creates \`.venv/\` with pip ${version} and runs ${groupCode};`,
       ].join('\n'),
     },

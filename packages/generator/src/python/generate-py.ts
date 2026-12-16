@@ -82,12 +82,18 @@ export interface PyFacts {
   pm: PythonPackageManager;
 }
 
+/** What the generated CI files have in common (RI8). */
+export interface PyCiFacts {
+  /** The generated CI files that write the Python version themselves, as Markdown code spans ("`a`, `b` and `c`"); `''` without one. */
+  ciPythonPinText: string;
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts & PyLayoutFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts;
   /** The output path of the file being rendered. */
   file: string;
   /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
@@ -263,8 +269,21 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   }
   const facts = pythonFacts(resolved);
   const layout = pyLayoutOf(resolved);
-  const py: PyFacts & PyLayoutFacts = {
+  const outputs = new Set(
+    resolved.options
+      .flatMap(({ option }) => option.templates ?? [])
+      .flatMap((folder) => {
+        try {
+          return templates.list(folder).map((source) => source.slice(folder.length + 1).replace(/\.hbs$/, ''));
+        } catch {
+          return [];
+        }
+      }),
+  );
+  const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts = {
     ...facts,
+    ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
       ? {
