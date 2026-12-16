@@ -1,0 +1,67 @@
+"""peewee for DB_URL: `open_peewee(url)` gives a peewee database on the selected driver."""
+
+{{#if (or has.postgresql has.mysql has.mariadb)}}
+from urllib.parse import unquote, urlsplit
+
+{{/if}}
+from peewee import Database{{#if (or has.mysql has.mariadb)}}, MySQLDatabase{{/if}}{{#if has.postgresql}}, PostgresqlDatabase{{/if}}{{#if has.sqlite}}, SqliteDatabase{{/if}}
+
+from {{py.packages.db}}.db.database import mask_url
+
+PEEWEE_SCHEMES = [
+{{#if has.postgresql}}
+    "postgresql://",
+    "postgres://",
+{{/if}}
+{{#if has.mysql}}
+    "mysql://",
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb://",
+{{/if}}
+{{#if has.sqlite}}
+    "sqlite:",
+{{/if}}
+]
+"""How the URLs `open_peewee` accepts start; peewee has no SQL Server or Oracle backend."""
+
+
+def open_peewee(url: str) -> Database:
+    """A peewee database for `url` (`settings.db_url`, DB_URL); it connects on first use, in autocommit mode.
+
+    Raises ValueError for a scheme peewee has no backend for (the message masks the password). Close the database when
+    the tests are done.
+    """
+    scheme = url.partition(":")[0].lower()
+{{#if has.sqlite}}
+    if scheme == "sqlite":
+        return SqliteDatabase(url[len("sqlite:") :])
+{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb)}}
+    parts = urlsplit(url)
+    name = unquote(parts.path.lstrip("/"))
+    host = parts.hostname or "localhost"
+    user = unquote(parts.username or "")
+    password = unquote(parts.password or "")
+{{/if}}
+{{#if has.postgresql}}
+    if scheme in ("postgresql", "postgres"):
+        # psycopg 3: peewee uses it when psycopg2 is not installed.
+        return PostgresqlDatabase(name, host=host, port=parts.port or 5432, user=user, password=password)
+{{/if}}
+{{#if has.mysql}}
+{{#if has.mariadb}}
+    if scheme in ("mysql", "mariadb"):
+{{else}}
+    if scheme == "mysql":
+{{/if}}
+{{else}}
+{{#if has.mariadb}}
+    if scheme == "mariadb":
+{{/if}}
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+        return MySQLDatabase(name, host=host, port=parts.port or 3306, user=user, password=password)
+{{/if}}
+    schemes = ", ".join(PEEWEE_SCHEMES)
+    raise ValueError(f'peewee has no backend for the database URL "{mask_url(url)}"; it starts with one of: {schemes}')

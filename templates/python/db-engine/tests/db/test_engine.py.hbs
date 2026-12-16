@@ -1,0 +1,42 @@
+{{#if project.includeExamples}}
+"""The SQLAlchemy URL of DB_URL (db/engine.py): no server is needed."""
+
+import pytest
+
+from {{py.packages.db}}.db.engine import sqlalchemy_url
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+{{#if has.postgresql}}
+        ("postgresql://user:secret@db:5432/tests", "postgresql+psycopg://user:secret@db:5432/tests"),
+{{/if}}
+{{#if has.mysql}}
+        ("mysql://user:secret@db:3306/tests", "mysql+pymysql://user:secret@db:3306/tests"),
+{{/if}}
+{{#if has.mariadb}}
+        ("mariadb://user:secret@db:3306/tests", "mariadb+pymysql://user:secret@db:3306/tests"),
+{{/if}}
+{{#if has.mssql}}
+        ("mssql://sa:secret@db:1433/tests", "mssql+pymssql://sa:secret@db:1433/tests"),
+{{/if}}
+{{#if has.oracle}}
+        ("oracle://user:secret@db:1521/FREEPDB1", "oracle+oracledb://user:secret@db:1521/?service_name=FREEPDB1"),
+{{/if}}
+{{#if has.sqlite}}
+        ("sqlite::memory:", "sqlite://"),
+        ("sqlite:data/tests.db", "sqlite:///data/tests.db"),
+{{/if}}
+    ],
+)
+def test_the_scheme_selects_the_dialect_and_the_driver(url: str, expected: str) -> None:
+    assert sqlalchemy_url(url) == expected
+
+
+@pytest.mark.smoke
+def test_an_unknown_scheme_is_rejected_with_the_password_masked() -> None:
+    with pytest.raises(ValueError, match=r'"db2://user:\*\*\*@db/tests"'):
+        sqlalchemy_url("db2://user:secret@db/tests")
+{{/if}}

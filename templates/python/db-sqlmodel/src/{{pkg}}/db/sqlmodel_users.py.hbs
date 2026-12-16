@@ -1,0 +1,35 @@
+{{#if project.includeExamples}}
+"""The example users table on a SQLModel class; it passes the same users checks as the `sql()` repository."""
+
+from sqlalchemy import Engine
+from sqlmodel import Field, Session, SQLModel, select
+
+from {{py.packages.db}}.db.users import User
+
+
+class UserRow(SQLModel, table=True):
+    """A row of the users table; the same class validates the data (Pydantic) and maps the table."""
+
+    __tablename__ = "users"
+
+    id: int = Field(primary_key=True, sa_column_kwargs={"autoincrement": False})
+    username: str = Field(max_length=50, unique=True)
+    display_name: str = Field(max_length=100)
+
+
+class SqlModelUsers:
+    """The users table through a SQLModel session; each call commits on its own."""
+
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, user: User) -> None:
+        with Session(self._engine) as session:
+            session.add(UserRow(id=user.id, username=user.username, display_name=user.display_name))
+            session.commit()
+
+    def find_by_username(self, username: str) -> User | None:
+        with Session(self._engine) as session:
+            row = session.exec(select(UserRow).where(UserRow.username == username)).one_or_none()
+            return None if row is None else User(row.id, row.username, row.display_name)
+{{/if}}

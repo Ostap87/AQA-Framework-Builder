@@ -1,0 +1,59 @@
+"""SQLAlchemy for DB_URL: `sqlalchemy_url(url)` names the dialect and the driver, `open_engine(url)` connects."""
+
+{{#if has.oracle}}
+from urllib.parse import urlsplit
+
+{{/if}}
+from sqlalchemy import Engine, create_engine
+
+from {{py.packages.db}}.db.database import database_schemes, mask_url
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+DIALECTS: dict[str, str] = {
+{{#if has.postgresql}}
+    "postgresql": "postgresql+psycopg",
+    "postgres": "postgresql+psycopg",
+{{/if}}
+{{#if has.mysql}}
+    "mysql": "mysql+pymysql",
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": "mariadb+pymysql",
+{{/if}}
+{{#if has.mssql}}
+    "mssql": "mssql+pymssql",
+{{/if}}
+}
+{{else}}
+DIALECTS: dict[str, str] = {}
+{{/if}}
+"""The SQLAlchemy dialect and driver of each server URL scheme that keeps the form scheme://user:password@host/db."""
+
+
+def sqlalchemy_url(url: str) -> str:
+    """The SQLAlchemy URL of `url` (`settings.db_url`, DB_URL), for example postgresql+psycopg://user:password@host/db.
+
+    Raises ValueError for a scheme of no selected driver (the message masks the password).
+    """
+    scheme, _, rest = url.partition(":")
+    scheme = scheme.lower()
+{{#if has.sqlite}}
+    if scheme == "sqlite":
+        return "sqlite://" if rest == ":memory:" else f"sqlite:///{rest}"
+{{/if}}
+{{#if has.oracle}}
+    if scheme == "oracle":
+        # python-oracledb takes the service name as a query parameter; the path would be a SID.
+        parts = urlsplit(url)
+        return f"oracle+oracledb://{parts.netloc}/?service_name={parts.path.lstrip('/')}"
+{{/if}}
+    dialect = DIALECTS.get(scheme)
+    if dialect is None or not rest.startswith("//"):
+        schemes = ", ".join(database_schemes())
+        raise ValueError(f'No SQLAlchemy dialect for the URL "{mask_url(url)}"; it starts with one of: {schemes}')
+    return f"{dialect}:{rest}"
+
+
+def open_engine(url: str) -> Engine:
+    """A SQLAlchemy engine for `url`; call `engine.dispose()` when the tests are done."""
+    return create_engine(sqlalchemy_url(url))

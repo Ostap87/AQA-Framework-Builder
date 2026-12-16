@@ -1,0 +1,46 @@
+{{#if project.includeExamples}}
+{{#if (or has.testcontainers has.sqlite)}}
+"""The users contract on the SQLModel repository (SqlModelUsers), on every database of `sql_target`."""
+
+from collections.abc import Iterator
+
+import pytest
+{{#unless has.alembic}}
+from sqlmodel import SQLModel
+{{/unless}}
+
+from {{py.packages.db}}.db.engine import open_engine
+{{#if has.alembic}}
+from {{py.packages.db}}.db.migrate import migrate, migrate_down
+{{/if}}
+from {{py.packages.db}}.db.sqlmodel_users import SqlModelUsers
+from {{py.packages.db}}.db.users import DEMO_USER
+
+from .users_contract import SqlTarget, UsersContract
+
+
+class TestSqlModelUsers(UsersContract):
+    @pytest.fixture
+    def users(self, sql_target: SqlTarget) -> Iterator[SqlModelUsers]:
+        """A fresh users table{{#if has.alembic}} from the migrations{{/if}} with DEMO_USER, removed after the test."""
+{{#if has.alembic}}
+        migrate(sql_target.url)
+{{/if}}
+        engine = open_engine(sql_target.url)
+        try:
+{{#unless has.alembic}}
+            SQLModel.metadata.create_all(engine)
+{{/unless}}
+            users = SqlModelUsers(engine)
+            users.add(DEMO_USER)
+            yield users
+        finally:
+{{#if has.alembic}}
+            engine.dispose()
+            migrate_down(sql_target.url)
+{{else}}
+            SQLModel.metadata.drop_all(engine)
+            engine.dispose()
+{{/if}}
+{{/if}}
+{{/if}}
