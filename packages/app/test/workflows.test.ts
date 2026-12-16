@@ -50,7 +50,7 @@ describe('ci workflow', () => {
     // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
     expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
     expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
-    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14');
+    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14 3.15');
     const harness = steps.findIndex((s) => s.run === 'npm run harness');
     expect(uv).toBeGreaterThanOrEqual(0);
     expect(install).toBeGreaterThan(uv);

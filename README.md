@@ -479,7 +479,7 @@ npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
 
 Python combos (`harness/combos/py-*.json`, `"language": "python"`) need uv: the binary in `HARNESS_UV`, else `uv` on
 `PATH`, and it must be the catalog's uv version (a mismatch FAILs). The Python comes from uv only
-(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14`;
+(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14 3.15`;
 `UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` are kept), never from `PATH`; without uv or the combo's Python the combo
 SKIPs. The harness generates the project, checks `.python-version`, runs `uv sync`, then every tool in the project's
 `.venv` (`uv run --no-sync python -P -m …`): `ruff check .` and `ruff format --check .` with ruff, `mypy` with mypy,

@@ -109,10 +109,12 @@
 //   sync (UV_NO_DEV, UV_FROZEN, UV_NO_SYNC, UV_OFFLINE, ...; see python-combo.mjs), so the Python is a uv-managed one of
 //   .python-version and never one from PATH; UV_PYTHON_INSTALL_DIR, UV_CACHE_DIR and the index settings are kept.
 //   Without uv, or without a uv-managed Python of the combo's version (`uv python find`; install it with
-//   `uv python install 3.12 3.13 3.14`), the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). Environment: ENV=dev,
+//   `uv python install 3.12 3.13 3.14 3.15`), the combo SKIPs (FAILs with HARNESS_REQUIRE_ALL=1). Environment: ENV=dev,
 //   PW_CHANNEL as for TypeScript combos (the generated conftest starts the demo app on an ephemeral port, R-P9), and
 //   PLAYWRIGHT_BROWSERS_PATH=<out>/<combo>.browsers, an empty directory removed after the run: no downloaded browser can
-//   stand in for the PW_CHANNEL one.
+//   stand in for the PW_CHANNEL one. With Firefox or WebKit chosen in the browsers step (plan 9b), the harness downloads
+//   those browsers into it after the probe (`python -m playwright install firefox webkit` with the project's interpreter,
+//   without --with-deps, as for TypeScript combos).
 //   With an option of the buildtool step (plan 9b) the package manager is the `packageManager` of its catalog variant
 //   (`poetry@x.y[.z]`, `pip@x.y[.z]`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
 //   package-mode = false; uv, pip: no [tool.poetry]). Poetry is never installed: uv runs the pinned one
@@ -1007,6 +1009,12 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   }
   const probeProblem = venvProbeProblem(probe.stdout, venvDir, samePath);
   if (probeProblem) return fail(probeProblem);
+  const downloads = harnessBrowserDownloads(selection.choices);
+  if (downloads.length > 0) {
+    const failed = await exec(pythonModuleCommand(pm.tool, tools, 'playwright', ['install', ...downloads]), `playwright install ${downloads.join(' ')}`);
+    if (failed) return failed;
+    counts.push(`downloaded ${downloads.join(', ')}`);
+  }
   for (const [module, ...args] of checks) {
     const failed = await exec(pythonModuleCommand(pm.tool, tools, module, args), `${module} ${args.join(' ')}`.trim());
     if (failed) return failed;
