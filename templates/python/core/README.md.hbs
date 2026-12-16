@@ -2,7 +2,7 @@
 
 {{project.description}}
 
-Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}, managed with {{py.pm.titleVersion}}.
+Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq id "pytest")}}{{name}} {{version}}{{/if}}{{/each}}, managed with {{py.pm.titleVersion}}.
 {{#if py.multi}}
 Project `{{py.projectName}}`, version `{{py.projectVersion}}`: {{py.pm.multi.whole}} of {{py.modules.length}} modules, each a Python distribution with its own
 import package (see "Project structure").
@@ -19,9 +19,24 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 
 {{py.pm.readme.prerequisites}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+- **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
+{{#if py.browsers.download}}
+  - Playwright's own {{py.browsers.downloadTitle}}: `{{py.pm.run}}playwright install {{py.browsers.download}}` (once per machine);
+{{/if}}
+{{#if py.browsers.edge}}
+  - Microsoft Edge installed on the machine (the `edge` tests launch it, nothing is downloaded); where it is missing,
+    `{{py.pm.run}}playwright install msedge` installs it (with administrator rights);
+{{/if}}
+{{#if py.browsers.channelEnv}}
+  - instead of Playwright's Chromium, an installed Google Chrome or Microsoft Edge: set `PW_CHANNEL=chrome` or
+    `PW_CHANNEL=msedge` (it changes the `chromium` tests only).
+{{/if}}
+{{else}}
 - **A Chromium-based browser** for the web tests, one of:
   - Playwright's own Chromium: `{{py.pm.run}}playwright install chromium` (once per machine, about 150 MB);
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
+{{/if}}
 {{/if}}
 - Internet access for `{{py.pm.sync}}` (the packages are cached afterwards).
 
@@ -32,7 +47,13 @@ macOS, Linux, Git Bash:
 ```bash
 {{py.pm.readme.setupBash}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+{{py.pm.run}}playwright install {{py.browsers.download}}
+{{/if}}
+{{else}}
 {{py.pm.run}}playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
 {{/if}}
 {{py.pm.run}}pytest -m smoke
 ```
@@ -42,7 +63,13 @@ Windows PowerShell:
 ```powershell
 {{py.pm.readme.setupPowershell}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+{{py.pm.run}}playwright install {{py.browsers.download}}
+{{/if}}
+{{else}}
 $env:PW_CHANNEL = 'msedge'          # or: {{py.pm.run}}playwright install chromium
+{{/if}}
 {{/if}}
 {{py.pm.run}}pytest -m smoke
 ```
@@ -84,7 +111,83 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 
 Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
-Debug: `{{py.pm.run}}pytest --headed`, `{{py.pm.run}}pytest --slowmo 500`, `PWDEBUG=1 {{py.pm.run}}pytest` (the Playwright Inspector).
+{{#if py.browsers.chosen}}
+The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
+`{{py.pm.run}}pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs the tests of one browser, and
+`{{py.pm.run}}pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that Playwright browser instead of
+the list in `{{py.conftest}}`. The markers of pytest-playwright take these ids too:
+`@pytest.mark.only_browser("{{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}")` runs a test only in that browser,
+`@pytest.mark.skip_browser("{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}")` skips it there, and an engine that is no id of the table
+(`chromium`, `firefox`, `webkit`) picks every entry of that engine; the fixtures `is_chromium`, `is_firefox` and
+`is_webkit` follow the engine of the entry (Microsoft Edge is Chromium).
+{{/if}}
+Debug: `{{py.pm.run}}pytest --headed`, `{{py.pm.run}}pytest --slowmo 500`; the Playwright Inspector:
+
+```bash
+PWDEBUG=1 {{py.pm.run}}pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}
+```
+
+```powershell
+$env:PWDEBUG = '1'; {{py.pm.run}}pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}
+```
+
+In PowerShell the variable stays set for the session: `Remove-Item Env:PWDEBUG` turns the Inspector off again.
+{{/if}}
+{{#if has.pytestXdist}}
+
+pytest-xdist runs the tests in parallel, one worker process per CPU (`--numprocesses=auto` in `pyproject.toml`); each
+worker has its own browser{{#if project.includeExamples}} and its own demo application{{/if}}. `{{py.pm.run}}pytest -n 0` runs them in this process, without
+workers (see "Debugging with the plugins" below).
+{{/if}}
+{{#if has.pytestRerunfailures}}
+
+pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
+passes on a rerun is reported as passed with its reruns counted. `{{py.pm.run}}pytest --reruns 0` turns the reruns off, for
+instance to see a flaky test fail.{{#if has.ci}} In `test-results/junit.xml` every rerun is one more `<testcase>` without a failure,
+so the test tab of a CI counts it as a passed test.{{/if}}
+{{/if}}
+{{#if has.pytestTimeout}}
+
+pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` in `[tool.pytest.ini_options]`, the
+fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `{{py.pm.run}}pytest --timeout 0` turns the
+limit off. On Windows pytest-timeout can only end the whole process: {{#if has.pytestXdist}}pytest-xdist replaces the worker and reports
+the test as crashed{{else}}the run stops at the first test that exceeds the limit, without a report{{/if}}.
+{{#if has.pytestRerunfailures}}
+With pytest-rerunfailures a test over the limit runs up to 2 more times, each time for the full 120 seconds{{#if has.pytestXdist}}
+(on Windows pytest-xdist reschedules the crashed test on a new worker){{else}} (on Linux
+and macOS; on Windows the run has stopped already){{/if}}: add `--reruns 0` when chasing a hanging test.
+{{/if}}
+{{/if}}
+{{#if (or has.pytestXdist has.pytestRerunfailures has.pytestTimeout)}}
+
+Debugging with the plugins:
+
+- `{{py.pm.run}}pytest --pdb{{#if has.pytestRerunfailures}} --reruns 0{{/if}}` opens the Python debugger at the first failure:
+{{#if has.pytestXdist}}
+  - pytest-xdist runs the tests in this process by itself when `--pdb` is given.
+{{/if}}
+{{#if has.pytestRerunfailures}}
+  - pytest-rerunfailures stops with `--reruns incompatible with --pdb` unless the reruns are off.
+{{/if}}
+{{#if has.pytestTimeout}}
+  - pytest-timeout stops counting when the debugger opens.
+{{/if}}
+{{#if has.pytestXdist}}
+- `{{py.pm.run}}pytest -s -n 0` shows the output of `print`, and `{{py.pm.run}}pytest -n 0 -k <test>` stops at a `breakpoint()` in
+  the code: the workers of pytest-xdist discard that output and have no terminal for the debugger.
+{{/if}}
+{{#if has.web}}
+{{#if has.pytestTimeout}}
+- A pause in the Playwright Inspector counts towards the timeout (pytest-timeout recognises only Python debuggers),
+  hence `--timeout 0` in the `PWDEBUG=1` command above.
+{{/if}}
+{{#if has.pytestXdist}}
+- `{{py.pm.run}}pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
+  pauses the test for `playwright cli attach`: pytest-playwright refuses `--playwright-debug=cli` with `-n 0`,
+  `-n 1` hides the attach command, and `-p no:xdist` alone fails on `--numprocesses=auto`, so `-o addopts=""`
+  drops the options of `pyproject.toml` (reports, traces{{#if has.pytestRerunfailures}}, reruns{{/if}}) for that run.
+{{/if}}
+{{/if}}
 {{/if}}
 
 ## Project structure
@@ -187,7 +290,7 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 {{/if}}
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
-`APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+`APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
@@ -274,7 +377,7 @@ On every change the CI configuration:
 
 {{py.pm.readme.ciInstall}}
 {{#if has.web}}
-- installs Playwright's Chromium for the browser tests;
+- installs {{#if py.browsers.chosen}}the browsers of the web tests ({{py.browsers.title}}){{else}}Playwright's Chromium for the browser tests{{/if}};
 {{/if}}
 {{#if has.ruff}}
 - checks the code with `{{py.pm.ciRun}}ruff check .` and `{{py.pm.ciRun}}ruff format --check .`;

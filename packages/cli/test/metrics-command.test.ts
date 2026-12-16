@@ -51,6 +51,17 @@ describe('fb metrics', () => {
     expect(readFileSync(join(dir, 'metrics.json'), 'utf8')).toBe(before);
   });
 
+  it('rejects the Python catalog before any request (R-P14)', async () => {
+    const fail = async (): Promise<never> => {
+      throw new Error('no request expected');
+    };
+    const python = join(CATALOG, '..', 'python');
+    const { out, io } = capture();
+    expect(await run(['metrics', '--catalog', python], io, { githubClient: { repository: fail, latestRelease: fail } })).toBe(1);
+    expect(out.stderr).toContain('fb metrics does not support Python catalogs yet (plan 9a, R-P14)');
+    expect(out.stdout).toBe('');
+  });
+
   it('--write writes sorted, valid metrics.json for every githubRepo', async () => {
     const dir = copyCatalog();
     const { io } = capture();

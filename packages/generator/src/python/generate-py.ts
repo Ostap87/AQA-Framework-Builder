@@ -36,6 +36,8 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
+import { browsersOf } from './browsers.ts';
+import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
@@ -74,6 +76,8 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The browsers of the web tests (plan 9b, R-P34; `browsers.ts`). */
+  browsers: PyBrowsers;
   /** The package manager: uv by default, Poetry or pip (plan 9b, R-P35). */
   pm: PythonPackageManager;
 }
@@ -134,8 +138,6 @@ const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
  */
 export const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ');
 
-/** The Python-dotenv option: its `.env.<env>` files sit next to `.env.example`. */
-const DOTENV_OPTION = 'python-dotenv';
 const RESERVED_ENVIRONMENT = 'example';
 
 function caveats(resolved: ResolvedProject): Caveat[] {
@@ -233,6 +235,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
   };
 }
@@ -245,10 +248,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   };
   const defaultEnv = project.environments[0];
   if (defaultEnv === undefined) throw new Error('Project has no environments.');
-  const dotenv = resolved.options.some(({ option }) => option.id === DOTENV_OPTION);
-  if (dotenv && project.environments.includes(RESERVED_ENVIRONMENT)) {
+  // An option flagged envFiles (python-dotenv) writes a .env.<env> file per environment next to .env.example.
+  const envFiles = resolved.options.find(({ option }) => option.envFiles === true);
+  if (envFiles !== undefined && project.environments.includes(RESERVED_ENVIRONMENT)) {
     throw new Error(
-      `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with python-dotenv every environment has a .env.<env> file. Rename the environment.`,
+      `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with ${envFiles.option.name} every environment has a .env.<env> file. Rename the environment.`,
     );
   }
   const facts = pythonFacts(resolved);

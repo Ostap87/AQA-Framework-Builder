@@ -1,0 +1,51 @@
+id: webkit
+step: browsers
+name: WebKit (Playwright)
+summary:
+  en: >-
+    The web tests run in Playwright's WebKit build, the engine of Safari. With another browser chosen too, the web tests
+    run once per browser.
+  uk: >-
+    Вебтести працюють у збірці WebKit від Playwright, рушії Safari. Якщо обрано ще один браузер, вебтести запускаються
+    окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the closest to Safari that runs on Windows and Linux too, so Safari-specific bugs show up without a Mac.
+    Playwright downloads its own WebKit build (playwright install webkit). What is generated: the webkit entry of the
+    BROWSERS table in tests/conftest.py (the tests get the [webkit] id) and webkit in the playwright install line of the
+    README, the tutorial and the CI files. When not: you need the real Safari (WebKit is its engine, not Safari itself)
+    or your users do not use Safari.
+  uk: >-
+    Чому обирають: найближче до Safari, що працює й у Windows та Linux, тож помилки Safari видно без Mac. Playwright
+    завантажує власну збірку WebKit (playwright install webkit). Що генерується: запис webkit у таблиці BROWSERS файлу
+    tests/conftest.py (тести отримують ідентифікатор [webkit]) і webkit у рядку playwright install у README, туторіалі
+    та файлах CI. Коли не підходить: вам потрібен справжній Safari (WebKit — його рушій, а не сам Safari) або ваші
+    користувачі не працюють у Safari.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+  note:
+    en: WebKit is BSD-2-Clause and LGPL-2.1 in parts.
+    uk: WebKit — BSD-2-Clause, частково LGPL-2.1.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: A browser runs the web tests; choose Playwright browser tests in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright browser tests на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://playwright.dev/python/docs/browsers
+  - https://playwright.dev/python/docs/test-runners
+docsUrl: https://playwright.dev/python/docs/browsers#webkit

@@ -204,6 +204,11 @@ export interface Option {
   pricing: { model: 'free' | 'freemium' | 'paid'; note?: I18n };
   license: { spdx: string; restrictive?: boolean; note?: I18n };
   default?: boolean;
+  /**
+   * The option writes a `.env.<environment>` file for every environment next to `.env.example`, so no environment
+   * may be named "example" (plan 9a, R-P31).
+   */
+  envFiles?: boolean;
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
   /** Id of one of the step's `groups`; the wizard shows the option under that heading. */

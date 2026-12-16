@@ -52,8 +52,8 @@ jobs:
         displayName: Install the dependencies
 {{#if has.web}}
 
-      - bash: {{py.pm.ciRun}}playwright install --with-deps chromium
-        displayName: Install Playwright's Chromium and its system libraries
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+        displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
 {{#if (or has.ruff has.mypy)}}
 

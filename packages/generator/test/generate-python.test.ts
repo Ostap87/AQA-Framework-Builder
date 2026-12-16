@@ -299,6 +299,16 @@ describe('generatePython (plan 9a)', () => {
       'ENVIRONMENTS: Final = ("dev", "example")',
     );
   });
+
+  it("reserves the environment name 'example' for an option flagged envFiles, not for the id python-dotenv", () => {
+    const resolved = resolvePy(withChoices({}));
+    const renamed: ResolvedProject = {
+      ...resolved,
+      project: { ...resolved.project, environments: ['dev', 'example'] },
+      options: resolved.options.map((o) => (o.option.id === 'python-dotenv' ? { ...o, option: { ...o.option, id: 'env-files' } } : o)),
+    };
+    expect(() => generatePython(renamed, TEMPLATES, META)).toThrow("Environment name 'example' is reserved");
+  });
 });
 
 describe('pyproject helpers (plan 9a)', () => {

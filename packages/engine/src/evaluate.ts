@@ -162,7 +162,7 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
   }
   const clash = artifactIdModuleClash(byId, selection);
   if (clash !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [clash] });
-  const reserved = reservedEnvironmentClash(selection);
+  const reserved = reservedEnvironmentClash(byId, selection);
   if (reserved !== null) issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'environments', reasons: [reserved] });
   for (const reason of pythonModuleClashes(byId, selection)) {
     issues.push({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId', reasons: [reason] });
@@ -184,14 +184,13 @@ export function validateSelection(catalog: Catalog, selection: Selection): Selec
 }
 
 /**
- * TypeScript always, and Python with python-dotenv, write a `.env.<environment>` file next to
- * `.env.example`, so an environment named "example" would overwrite the template.
+ * TypeScript always, and any language with a selected option flagged `envFiles` (Python: python-dotenv), write a
+ * `.env.<environment>` file next to `.env.example`, so an environment named "example" would overwrite the template.
  */
-function reservedEnvironmentClash(selection: Selection): I18n | null {
+function reservedEnvironmentClash(byId: Map<OptionId, Option>, selection: Selection): I18n | null {
   if (!selection.project.environments.includes('example')) return null;
-  const language = selectionLanguage(selection);
-  const dotenv = Object.values(selection.choices).some((ids) => ids.includes('python-dotenv'));
-  if (language !== 'typescript' && !(language === 'python' && dotenv)) return null;
+  const envFiles = [...effectiveSelected(byId, selection)].some((id) => byId.get(id)?.envFiles === true);
+  if (selectionLanguage(selection) !== 'typescript' && !envFiles) return null;
   return {
     en: 'Environment "example" is reserved: its .env.example file is the configuration template. Rename the environment.',
     uk: 'Середовище "example" зарезервоване: файл .env.example — це шаблон конфігурації. Перейменуйте середовище.',
@@ -226,7 +225,7 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'referencing', 'rpds-py', 'mypy-extensions', 'colorama', 'win32-setctime', 'ast-serialize', 'librt', 'pathspec',
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
-  'charset-normalizer', 'idna', 'urllib3',
+  'charset-normalizer', 'idna', 'urllib3', 'execnet',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

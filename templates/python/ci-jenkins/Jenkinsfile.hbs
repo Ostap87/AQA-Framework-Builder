@@ -4,8 +4,18 @@
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{py.pm.ci.jenkinsNote}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+{{#if py.browsers.download}}
+// The agent needs the Linux libraries of Playwright's {{py.browsers.downloadTitle}}: install them once on the agent {{py.pm.ci.depsWhere}} with
+// `{{py.pm.ci.depsCommand}} install-deps {{py.browsers.download}}`. The build downloads {{py.browsers.downloadTitle}} itself.
+{{/if}}
+{{#if py.browsers.edge}}
+// Microsoft Edge must be installed on the agent: run `{{py.pm.ci.depsCommand}} install msedge` once.
+{{/if}}
+{{else}}
 // The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent {{py.pm.ci.depsWhere}} with
 // `{{py.pm.ci.depsCommand}} install-deps chromium`. The build downloads Chromium itself.
+{{/if}}
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
 pipeline {
@@ -42,7 +52,9 @@ pipeline {
         // {{py.pm.installNote}}
         sh '{{py.pm.agentInstall}}'
 {{#if has.web}}
-        sh '{{py.pm.agentRun}}playwright install chromium'
+{{#if py.browsers.download}}
+        sh '{{py.pm.agentRun}}playwright install {{py.browsers.download}}'
+{{/if}}
 {{/if}}
       }
     }
