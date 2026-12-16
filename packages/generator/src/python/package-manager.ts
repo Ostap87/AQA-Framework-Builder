@@ -103,9 +103,9 @@ export interface PythonPackageManager {
   tutorialEn: { about: string; install: string; ciInstalls: string };
   tutorialUk: { about: string; install: string; ciInstalls: string };
   /**
-   * How the tool installs the modules of a `multi` project (R-P36), for README.md and TUTORIAL.md: `whole` names the
-   * project (`a uv workspace` of N modules), `readme` opens "Project structure" (the sentence goes on with "and the
-   * settings of pytest"), `*Pyproject` describe the root pyproject.toml in the project trees.
+   * How the tool installs the modules of a `multi` project (R-P59, R-P60), for README.md and TUTORIAL.md: `whole`
+   * names the project (`a uv workspace` of N modules), `readme` opens "Project structure" (the sentence goes on with
+   * "and the settings of pytest"), `*Pyproject` describe the root pyproject.toml in the project trees.
    */
   multi: {
     whole: string;

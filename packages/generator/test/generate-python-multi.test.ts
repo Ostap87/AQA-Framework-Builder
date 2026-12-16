@@ -327,8 +327,8 @@ describe('generatePython multi (plan 9b, stream F)', () => {
   });
 });
 
-// Plan 9b, stream G: `multi` with each package manager (R-P36): uv a workspace, Poetry path dependencies installed in
-// place (`develop = true`), pip an editable install (`-e`) of every module next to the dev group.
+// Plan 9b, stream G: `multi` with each package manager (R-P59, R-P60): uv a workspace, Poetry path dependencies
+// installed in place (`develop = true`), pip an editable install (`-e`) of every module next to the dev group.
 const MODULE_DIRS = ['framework/framework-core', 'framework/framework-ui', 'framework/framework-api', 'tests/ui-tests', 'tests/api-tests', 'tests/e2e-tests'];
 const moduleName = (dir: string): string => dir.slice(dir.indexOf('/') + 1);
 const EDITABLE = MODULE_DIRS.map((dir) => `-e ${dir}`).join(' ');
