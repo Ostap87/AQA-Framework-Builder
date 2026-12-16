@@ -38,6 +38,10 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 {{/if}}
+{{#if dockerHelper}}
+- **Docker** (optional), for the tests that start containers: a running Docker engine (Docker Desktop, or Docker
+  Engine on Linux). Without one these tests skip themselves; on CI (`CI` set) or with `REQUIRE_DOCKER=1` they fail.
+{{/if}}
 - Internet access for `{{py.pm.sync}}` (the packages are cached afterwards).
 
 ## Quick start
@@ -99,8 +103,15 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | Command | What it does |
 | --- | --- |
 {{py.pm.readme.installRow}}
+{{#if taggedRuns.length}}
+| `{{py.pm.run}}pytest` | runs every test except the tagged ones ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}) |
+{{else}}
 | `{{py.pm.run}}pytest` | runs every test |
+{{/if}}
 | `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
+{{#each taggedRuns}}
+| `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}` | runs only the tests marked `@pytest.mark.{{this}}`{{#if @root.has.pytestXdist}}, in one process{{/if}} |
+{{/each}}
 {{#if has.ruff}}
 | `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
 | `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
@@ -109,6 +120,18 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
+{{#if taggedRuns.length}}
+The tagged tests stay out of the other runs: `addopts` in `pyproject.toml` has `-m "{{taggedRunsDeselect}}"`, and an `-m` on
+the command line replaces it. Never mark a tagged test `smoke` as well: `{{py.pm.run}}pytest -m smoke` would run it.
+
+{{/if}}
+{{#if dockerHelper}}
+A test that needs Docker calls `require_docker()` of `{{dockerHelper.path}}` in a fixture or in the test
+(`from {{dockerHelper.module}} import require_docker`), never at import time: it skips the test when no Docker engine
+answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=0` turns that off), so a CI job
+without Docker cannot pass unnoticed.
+
+{{/if}}
 Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}

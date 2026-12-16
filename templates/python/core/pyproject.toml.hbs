@@ -43,9 +43,17 @@ testpaths = ["tests"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#each taggedRuns}}
+    "{{this}}: left out of the default run ({{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}})",
+{{/each}}
 ]
 addopts = [
     "--strict-markers",
+{{#if taggedRuns.length}}
+    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m {{taggedRuns.[0]}}`).
+    "-m",
+    "{{taggedRunsDeselect}}",
+{{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",

@@ -13,6 +13,11 @@
  *
  * Template flags are the TypeScript ones: `has.<option id>`, its camelCase alias (`allure-pytest` →
  * `has.allurePytest`) and `has.<step id>` for every step with a resolved option.
+ *
+ * Tagged runs (plan 9b, R-P119) are the catalog's `taggedRuns` (as in TypeScript, `../tagged-runs.ts`): every tag is a
+ * pytest marker that the addopts filter `-m "not (...)"` leaves out of the default run, with its own README command. An
+ * option whose variant has the tag `docker` also brings the `docker-tests` folder (`require_docker()`, R-P120), as does
+ * an option that lists that folder in its `templates`.
  */
 import { optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
@@ -21,6 +26,7 @@ import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
+import { taggedRunsDeselect, taggedRunsOf } from '../tagged-runs.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
 import { pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
 import type { PythonPackageManager } from './package-manager.ts';
@@ -47,6 +53,9 @@ export const PY_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['env', 'pkg']);
 const TREE_COLUMN = 23;
+/** The tag of the tagged run that needs a Docker engine; it brings the folder of the Docker helper (R-P120). */
+const DOCKER_TAG = 'docker';
+const DOCKER_TESTS_FOLDER = 'docker-tests';
 
 /** What the templates know about Python, uv and `pyproject.toml`. */
 export interface PyFacts {
@@ -82,6 +91,16 @@ export interface PyFacts {
   pm: PythonPackageManager;
 }
 
+/** The Docker helper of the tests (`docker-tests/`, R-P120). */
+export interface PyDockerHelper {
+  /** The output path of `docker_runtime.py`. */
+  path: string;
+  /** Its import module (`<core package>.docker.docker_runtime`). */
+  module: string;
+  /** Whether the project installs testcontainers: the helper then asks its Docker client, else the docker CLI. */
+  testcontainers: boolean;
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
@@ -112,6 +131,12 @@ export interface PyTemplateContext {
   stamp: TsStamp;
   /** The project explained for TUTORIAL.md: set only while the options of the Learning step render; `null` otherwise. */
   learn: PyLearnContext | null;
+  /** The tags of the tagged runs (`taggedRuns` of the variants, sorted; R-P119): pytest markers out of the default run. */
+  taggedRuns: string[];
+  /** The `-m` expression of the default run that leaves them out (`not docker`), `''` without tags. */
+  taggedRunsDeselect: string;
+  /** The Docker helper, when the tag `docker` or an option's `templates` bring `docker-tests`; `null` otherwise. */
+  dockerHelper: PyDockerHelper | null;
 }
 
 /**
@@ -271,6 +296,16 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   };
 
   let learn: PyLearnContext | null = null;
+  const taggedRuns = taggedRunsOf(resolved);
+  const taggedDocker = ({ variant }: ResolvedProject['options'][number]): boolean => (variant.taggedRuns ?? []).includes(DOCKER_TAG);
+  const dockerHelper: PyDockerHelper | null =
+    resolved.options.some((o) => taggedDocker(o) || (o.option.templates ?? []).includes(DOCKER_TESTS_FOLDER))
+      ? {
+          path: layout.place(`src/${py.package}/docker/docker_runtime.py`),
+          module: `${layout.packages.core}.docker.docker_runtime`,
+          testcontainers: pythonDistributionsOf(resolved).includes('testcontainers'),
+        }
+      : null;
   const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file' | 'rootDepth'> = {
     project,
     language: resolved.language,
@@ -310,6 +345,9 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
         ...(resolved.selection.preset === undefined ? {} : { preset: resolved.selection.preset }),
       },
     },
+    taggedRuns,
+    taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
+    dockerHelper,
   };
 
   const files: FileTree = new Map();
@@ -355,9 +393,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
   const coreOwner = resolved.options.find(({ option }) => option.step === 'build')?.option.id ?? '';
   renderFolder(PY_CORE_FOLDER, 'every Python project', coreOwner);
-  for (const { option } of resolved.options) {
+  for (const resolvedOption of resolved.options) {
+    const { option } = resolvedOption;
     if (deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+    if (taggedDocker(resolvedOption)) renderFolder(DOCKER_TESTS_FOLDER, `option "${option.id}" (taggedRuns: docker)`, option.id);
   }
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
   for (const { option } of resolved.options) {
