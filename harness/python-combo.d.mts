@@ -50,7 +50,7 @@ export type PythonTool = 'uv' | 'poetry' | 'pip';
 export type PythonCommand = { command: string; args: string[] };
 /** The executables of a Python combo: uv, the uv-managed Python, the `.venv` interpreter, the pinned Poetry or pip version. */
 export type PythonTools = { uv: string; python?: string; venv: string; version?: string };
-/** The package manager of the buildtool option's variant (`poetry@x.y.z`, `pip@x.y.z`), uv without one, or a problem. */
+/** The package manager of the buildtool option's variant (`poetry@x.y[.z]`, `pip@x.y[.z]`), uv without one, or a problem. */
 export function catalogPackageManager(
   catalog: { options: { id: string; step: string; versions: { label: string; packageManager?: string }[] }[] } | undefined,
   choices: Record<string, string[]>,

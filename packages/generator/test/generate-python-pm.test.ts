@@ -8,7 +8,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
-import { pythonPackageManagerOf } from '../src/python/package-manager.ts';
+import { pythonCatalogText, pythonPackageManagerOf } from '../src/python/package-manager.ts';
 
 // Plan 9b, Task E: the package manager step of Python projects (uv by default, Poetry, pip).
 
@@ -107,7 +107,11 @@ describe('Python package manager (plan 9b, Task E)', () => {
     expect(readme).toContain(
       'python3.14 -m venv .venv    # Git Bash on Windows: py -3.14 -m venv .venv\n. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate\npython -m pip install pip==26.3.1\npip install --group dev\n',
     );
-    expect(readme).toContain('py -3.14 -m venv .venv\n.venv\\Scripts\\Activate.ps1\n');
+    // QE1: no Activate.ps1, which the default execution policy (Restricted) blocks; the installs name the .venv interpreter.
+    expect(readme).toContain(
+      'py -3.14 -m venv .venv\n.venv\\Scripts\\python -m pip install pip==26.3.1\n.venv\\Scripts\\python -m pip install --group dev\n$env:PATH = "$PWD\\.venv\\Scripts;$env:PATH"',
+    );
+    for (const path of ['README.md', 'TUTORIAL.md']) expect(text(tree, path), path).not.toContain('Activate.ps1');
     expect(readme).toContain('pip writes no lock file');
     expect(readme).toContain('\npytest -m smoke\n');
     for (const path of ['README.md', 'TUTORIAL.md']) expect(ownText(tree, path), path).not.toMatch(UV_COMMAND);
@@ -150,10 +154,43 @@ describe('Python package manager (plan 9b, Task E)', () => {
     const steps = (buildtool: string): Array<Record<string, any>> =>
       (parse(text(gen({ buildtool: [buildtool] }), '.github/workflows/tests.yml')) as Record<string, any>).jobs.tests.steps;
     const poetry = steps('poetry');
-    const setup = poetry.findIndex((s) => s.uses === 'actions/setup-python@v7');
+    const setup = poetry.findIndex((s) => s.uses === 'actions/setup-python@v7.1.0');
     expect(poetry.findIndex((s) => s.run === 'pipx install poetry==2.5.3')).toBeLessThan(setup);
     expect(poetry[setup]!.with).toEqual({ 'python-version-file': '.python-version', cache: 'poetry', 'cache-dependency-path': 'pyproject.toml' });
-    expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7')!.with.cache).toBe('pip');
+    expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7.1.0')!.with.cache).toBe('pip');
+  });
+
+  it('a two-part PEP 440 version (pip 27.0) is a pin', () => {
+    const pip = resolved({ buildtool: ['pip'] });
+    const options = pip.options.map((o) => (o.option.step === 'buildtool' ? { ...o, variant: { ...o.variant, packageManager: 'pip@27.0' } } : o));
+    expect(pythonPackageManagerOf({ ...pip, options })).toMatchObject({ name: 'pip', version: '27.0', titleVersion: 'pip 27.0' });
+    expect(text(generate({ ...pip, options }, TEMPLATES, META), 'README.md')).toContain('\n.venv\\Scripts\\python -m pip install pip==27.0\n');
+    expect(() => pythonPackageManagerOf({ ...pip, options: pip.options.map((o) => (o.option.step === 'buildtool' ? { ...o, variant: { ...o.variant, packageManager: 'pip@27' } } : o)) })).toThrow(/pip@27/);
+  });
+
+  it('the catalog texts in README and TUTORIAL name the chosen tool, and stay as they are with uv', () => {
+    const flat = (t: string): string => t.replace(/\s+/g, ' ').trim();
+    const texts = [
+      ...catalog.steps.filter((s) => s.id !== 'buildtool').flatMap((s) => [s.learn?.en ?? '', s.learn?.uk ?? '']),
+      ...catalog.options.filter((o) => o.step !== 'buildtool').flatMap((o) => [o.summary.en, o.summary.uk]),
+    ].map(flat);
+    const uv = pythonPackageManagerOf(resolved({}));
+    for (const t of texts) expect(pythonCatalogText(uv, t)).toBe(t);
+    for (const tool of ['poetry', 'pip']) {
+      const pm = pythonPackageManagerOf(resolved({ buildtool: [tool] }));
+      for (const t of texts) expect(pythonCatalogText(pm, t), `${tool}: ${t}`).not.toMatch(/\buv\b/);
+      for (const learning of ['tutorial-en', 'tutorial-uk']) {
+        const tree = gen({ buildtool: [tool], quality: ['ruff', 'mypy'], learning: [learning] });
+        // Only the buildtool step and its option may name uv (the default it replaces).
+        const doc = text(tree, 'TUTORIAL.md').replace(/\n### [^\n]*\n\n[^\n]*Poetry \(poetry\.lock\)[\s\S]*?(?=\n### )/, '');
+        expect(doc, `${tool} ${learning}`).not.toMatch(/\buv\b/);
+        const readme = text(tree, 'README.md').replace(/\n\| (Poetry|pip) \|[^\n]*/, '');
+        expect(readme, `${tool} README`).not.toMatch(/\buv\b/);
+      }
+    }
+    expect(text(gen({ buildtool: ['pip'], learning: ['tutorial-en'] }), 'TUTORIAL.md')).toContain(
+      'pip, the package manager of the generated project, installs the exact package versions from pyproject.toml into the virtual environment .venv;',
+    );
   });
 
   it('throws on two package managers and on a tool it does not know', () => {

@@ -245,7 +245,9 @@ describe('harness/python-combo.mjs', () => {
       step: 'buildtool',
       versions: [{ label: 'current', version: '1', artifacts: [], ...(packageManager ? { packageManager } : {}) }],
     });
-    const catalog = { options: [tool('poetry', 'poetry@2.5.3'), tool('pip', 'pip@26.3.1'), tool('hatch'), { ...tool('pdm', 'pip@1.0.0'), step: 'runner' }] };
+    const catalog = {
+      options: [tool('poetry', 'poetry@2.5.3'), tool('pip', 'pip@26.3.1'), tool('hatch'), { ...tool('pdm', 'pip@1.0.0'), step: 'runner' }, tool('pip27', 'pip@27.0'), tool('pip-major', 'pip@27')],
+    };
     const choices = (ids: string[]) => ({ build: ['python-314'], buildtool: ids });
     expect(catalogPackageManager(catalog, { build: ['python-314'] }, pickVariant)).toEqual({ tool: 'uv' });
     expect(catalogPackageManager(catalog, choices([]), pickVariant)).toEqual({ tool: 'uv' });
@@ -258,6 +260,9 @@ describe('harness/python-combo.mjs', () => {
       'the catalog\'s buildtool option "hatch" (current) pins no Poetry or pip (packageManager "")',
     );
     expect(catalogPackageManager(catalog, choices(['pdm']), pickVariant).problem).toBe('buildtool option "pdm" is not in the Python catalog');
+    // QE4: PEP 440 X.Y (pip 27.0) is a pin, a bare major is not.
+    expect(catalogPackageManager(catalog, choices(['pip27']), pickVariant)).toEqual({ tool: 'pip', version: '27.0' });
+    expect(catalogPackageManager(catalog, choices(['pip-major']), pickVariant).problem).toMatch(/pins no Poetry or pip \(packageManager "pip@27"\)/);
   });
   it('installs with uv sync, with Poetry run by uv on the uv-managed Python, or with pip in a venv of that Python', () => {
     const tools = { uv: 'C:/uv/uv.exe', python: 'C:/uv/python/python.exe', venv: 'C:/p/.venv/Scripts/python.exe', version: '2.5.3' };
@@ -295,6 +300,13 @@ describe('harness/python-combo.mjs', () => {
     const poetry = packageManagerEnvironment('poetry', env);
     expect(Object.keys(poetry).sort()).toEqual(['PATH', 'PIP_INDEX_URL', 'PIP_TARGET', 'POETRY_CACHE_DIR', 'UV_MANAGED_PYTHON', 'UV_PYTHON_DOWNLOADS', 'pip_no_deps']);
     const pip = packageManagerEnvironment('pip', env);
+    // QE5: no tool runs inside an active virtual or Conda environment or with another Python home.
+    const active = { ...env, virtual_env: 'v2', CONDA_PREFIX: 'c', CONDA_DEFAULT_ENV: 'base', PYTHONHOME: 'h', PYTHONPATH: 'p' };
+    for (const name of ['uv', 'poetry', 'pip'] as const) {
+      expect(Object.keys(packageManagerEnvironment(name, active)).map((k) => k.toUpperCase()), name).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/^(VIRTUAL_ENV|CONDA_PREFIX|CONDA_DEFAULT_ENV|PYTHONHOME|PYTHONPATH)$/)]),
+      );
+    }
     expect(Object.keys(pip).sort()).toEqual(['PATH', 'PIP_INDEX_URL', 'POETRY_CACHE_DIR', 'POETRY_VIRTUALENVS_IN_PROJECT', 'UV_MANAGED_PYTHON', 'UV_PYTHON_DOWNLOADS', 'poetry_virtualenvs_path']);
   });
   it('checks the Poetry and pip versions against the pins and the [tool.poetry] table of pyproject.toml', () => {
@@ -303,6 +315,12 @@ describe('harness/python-combo.mjs', () => {
     expect(packageManagerVersionProblem('pip', 'pip 26.3.1 from C:\\p\\.venv\\Lib\\site-packages\\pip (python 3.14)', '26.3.1')).toBeUndefined();
     expect(packageManagerVersionProblem('pip', 'pip 25.0.1 from x', '26.3.1')).toBe('pip 25.0.1 runs, but the catalog pins pip@26.3.1');
     expect(packageManagerVersionProblem('pip', '', '26.3.1')).toBe('cannot read the pip version from ""');
+    // QE4: two-part versions, compared as PEP 440 release numbers (27.0 is 27.0.0, not 27.0.1).
+    expect(packageManagerVersionProblem('pip', 'pip 27.0 from C:\\p\\.venv\\Lib\\site-packages\\pip (python 3.14)', '27.0')).toBeUndefined();
+    expect(packageManagerVersionProblem('pip', 'pip 27.0.0 from x', '27.0')).toBeUndefined();
+    expect(packageManagerVersionProblem('pip', 'pip 27.0.1 from x', '27.0')).toBe('pip 27.0.1 runs, but the catalog pins pip@27.0');
+    expect(packageManagerVersionProblem('pip', 'pip 27.1 from x', '27.0')).toBe('pip 27.1 runs, but the catalog pins pip@27.0');
+    expect(packageManagerVersionProblem('poetry', 'Poetry (version 2.6)', '2.6.0')).toBeUndefined();
     const poetryToml = '[project]\nname = "x"\n\n[tool.poetry]\npackage-mode = false\n';
     expect(pyprojectPackageManagerProblem('poetry', poetryToml)).toBeUndefined();
     expect(pyprojectPackageManagerProblem('poetry', '[project]\nname = "x"\n')).toMatch(/no \[tool\.poetry\] package-mode = false/);

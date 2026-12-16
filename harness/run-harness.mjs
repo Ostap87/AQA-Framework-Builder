@@ -114,12 +114,13 @@
 //   PLAYWRIGHT_BROWSERS_PATH=<out>/<combo>.browsers, an empty directory removed after the run: no downloaded browser can
 //   stand in for the PW_CHANNEL one.
 //   With an option of the buildtool step (plan 9b) the package manager is the `packageManager` of its catalog variant
-//   (`poetry@x.y.z`, `pip@x.y.z`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
+//   (`poetry@x.y[.z]`, `pip@x.y[.z]`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
 //   package-mode = false; uv, pip: no [tool.poetry]). Poetry is never installed: uv runs the pinned one
 //   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry install` (poetry.toml keeps
 //   the environment in .venv). pip: `<uv-managed Python> -m venv .venv`, `.venv` python `-m pip install pip==x.y.z`,
-//   then `-m pip install --group dev`. The `poetry --version` or `pip --version` must show the catalog's pin; the
-//   probe, the checks and both pytest runs then use the `.venv` interpreter directly (`python -P -m <module>`).
+//   then `-m pip install --group dev`. The `poetry --version` or `pip --version` must show the catalog's pin (PEP 440:
+//   27.0 is 27.0.0); the probe, the checks and both pytest runs then use the `.venv` interpreter directly
+//   (`python -P -m <module>`).
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
 //   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project

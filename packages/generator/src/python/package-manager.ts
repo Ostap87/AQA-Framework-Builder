@@ -98,9 +98,15 @@ export interface PythonPackageManager {
   };
   tutorialEn: { about: string; install: string; ciInstalls: string };
   tutorialUk: { about: string; install: string; ciInstalls: string };
+  /**
+   * The phrases of the catalog texts (step learn texts and option summaries, written for uv, the default) that name uv,
+   * and what README and TUTORIAL say instead with this tool (`pythonCatalogText`); none for uv.
+   */
+  catalogPhrases: [RegExp, string][];
 }
 
-const SPEC = /^(poetry|pip)@([0-9]+\.[0-9]+\.[0-9]+)$/;
+/** A two-part PEP 440 release (`pip@27.0`) is a version too: pip numbers its releases so. */
+const SPEC = /^(poetry|pip)@([0-9]+\.[0-9]+(?:\.[0-9]+)?)$/;
 
 /** The package manager of the resolved project; throws on two `buildtool` options or on a tool it does not know. */
 export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackageManager {
@@ -119,9 +125,38 @@ export function pythonPackageManagerOf(resolved: ResolvedProject): PythonPackage
   const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='))?.slice('playwright=='.length) ?? '';
   if (found === undefined) return uv(uvVersionOf(resolved), python, playwright);
   const match = SPEC.exec(found.spec);
-  if (match === null) throw new Error(`Option "${found.option}" names "${found.spec}", not a Python package manager (poetry@x.y.z, pip@x.y.z).`);
+  if (match === null) throw new Error(`Option "${found.option}" names "${found.spec}", not a Python package manager (poetry@x.y[.z], pip@x.y[.z]).`);
   return match[1] === 'poetry' ? poetry(match[2]!, python, playwright) : pip(match[2]!, python, playwright);
 }
+
+/** A catalog text (step learn text, option summary) as README and TUTORIAL show it with `pm` (see `catalogPhrases`). */
+export function pythonCatalogText(pm: PythonPackageManager, text: string): string {
+  return pm.catalogPhrases.reduce((result, [phrase, replacement]) => result.replace(phrase, replacement), text);
+}
+
+/**
+ * The phrases of the catalog texts that name uv, with the words of another tool: `tool` is what installs the packages
+ * (the build options), `ci` the CI install (the CI options), `venv` the build step's sentence on the virtual environment.
+ * Every `uv run ` becomes the run prefix of the tool.
+ */
+const catalogPhrases = (
+  run: string,
+  text: { en: { tool: string; ci: string; venv: string }; uk: { tool: string; ci: string; venv: string } },
+): [RegExp, string][] => [
+  [/uv [0-9.]+ creates the virtual environment and installs the packages \(uv sync\)/g, text.en.tool],
+  [/uv [0-9.]+ створює віртуальне середовище й встановлює пакети \(uv sync\)/g, text.uk.tool],
+  [/uv with the Python version of \.python-version, uv sync --locked once uv\.lock is committed \(uv sync before\)/g, text.en.ci],
+  [/uv з версією Python з \.python-version, uv sync --locked, щойно uv\.lock закомічено \(до того — uv sync\)/g, text.uk.ci],
+  [
+    /uv, the package manager of the generated project, creates the virtual environment in \.venv and installs the exact package versions from pyproject\.toml; \.python-version names the Python version for uv, every machine and the CI, and uv can download that version when a machine lacks it\./g,
+    text.en.venv,
+  ],
+  [
+    /uv, менеджер пакетів згенерованого проєкту, створює віртуальне середовище в \.venv і встановлює точні версії пакетів із pyproject\.toml; \.python-version вказує версію Python для uv, кожної машини та CI, а uv може завантажити цю версію, якщо на машині її немає\./g,
+    text.uk.venv,
+  ],
+  [/\buv run /g, run],
+];
 
 const UV_INSTALL = 'if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi';
 const UV_AGENT_INSTALL = 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi';
@@ -263,12 +298,13 @@ function uv(version: string, python: string, playwright: string): PythonPackageM
       ].join('\n'),
       ciInstalls: `встановлює uv ${version} і залежності\n(\`uv sync --locked\`, щойно закомічено \`uv.lock\`)`,
     },
+    catalogPhrases: [],
   };
 }
 
 /** The steps of GitHub Actions and Azure Pipelines that put Python of `.python-version` on the PATH. */
 const githubPython = (cache: string): string[] => [
-  '      - uses: actions/setup-python@v7',
+  '      - uses: actions/setup-python@v7.1.0',
   '        with:',
   '          python-version-file: .python-version',
   `          cache: ${cache}`,
@@ -422,6 +458,20 @@ function poetry(version: string, python: string, playwright: string): PythonPack
       ].join('\n'),
       ciInstalls: `встановлює Poetry ${version} і залежності\n(\`poetry install\` — з \`poetry.lock\`, щойно його закомічено)`,
     },
+    catalogPhrases: catalogPhrases('poetry run ', {
+      en: {
+        tool: `Poetry ${version} creates the virtual environment and installs the packages (poetry install)`,
+        ci: `Python of .python-version and Poetry ${version}, poetry install (from poetry.lock once it is committed)`,
+        venv:
+          'Poetry, the package manager of the generated project, creates the virtual environment in .venv and installs the exact package versions from pyproject.toml; .python-version names the Python version for every machine and the CI, and Python itself is installed separately.',
+      },
+      uk: {
+        tool: `Poetry ${version} створює віртуальне середовище й встановлює пакети (poetry install)`,
+        ci: `Python з .python-version і Poetry ${version}, poetry install (з poetry.lock, щойно його закомічено)`,
+        venv:
+          'Poetry, менеджер пакетів згенерованого проєкту, створює віртуальне середовище в .venv і встановлює точні версії пакетів із pyproject.toml; .python-version вказує версію Python для кожної машини та CI, а сам Python установлюють окремо.',
+      },
+    }),
   };
 }
 
@@ -432,7 +482,15 @@ function pip(version: string, python: string, playwright: string): PythonPackage
     `python${python} -m venv .venv    # Git Bash on Windows: py -${python} -m venv .venv`,
     '. .venv/bin/activate          # Git Bash on Windows: . .venv/Scripts/activate',
     `python -m pip install pip==${version}`, 'pip install --group dev'];
-  const powershell = [`py -${python} -m venv .venv`, '.venv\\Scripts\\Activate.ps1', `python -m pip install pip==${version}`, 'pip install --group dev'];
+  // No Activate.ps1: the default execution policy of Windows (Restricted) blocks scripts, and the next lines would run the
+  // global Python. The installs name the .venv interpreter; the PATH line makes the later commands run from .venv.
+  const activate = '$env:PATH = "$PWD\\.venv\\Scripts;$env:PATH"';
+  const powershell = [
+    `py -${python} -m venv .venv`,
+    `.venv\\Scripts\\python -m pip install pip==${version}`,
+    '.venv\\Scripts\\python -m pip install --group dev',
+    `${activate}    # .venv first on PATH in this terminal, no activation script needed`,
+  ];
   return {
     name: 'pip',
     title: 'pip',
@@ -498,7 +556,7 @@ function pip(version: string, python: string, playwright: string): PythonPackage
       lockParagraph: [
         'pip writes no lock file: the versions in `pyproject.toml` are exact (`==`), but the versions of their dependencies are',
         'resolved at every install, so two machines may install different ones. Activate `.venv/` in every new terminal',
-        '(`. .venv/bin/activate`; PowerShell: `.venv\\Scripts\\Activate.ps1`) before the commands below.',
+        `(\`. .venv/bin/activate\`; PowerShell, in the project folder: \`${activate}\`) before the commands below.`,
       ].join('\n'),
       installRow: '| `pip install --group dev` | installs the pinned packages (the `dev` group) into the active `.venv/` |',
       pythonVersionNote: 'the Python version of the project',
@@ -514,8 +572,8 @@ function pip(version: string, python: string, playwright: string): PythonPackage
       ].join('\n'),
       install: [
         `You need **Python ${python}**: \`python${python} --version\` shows yours (on Windows: \`py -${python} --version\`). Open a`,
-        'terminal in the project folder, create the virtual environment `.venv/`, activate it and install the dependencies',
-        'once:',
+        'terminal in the project folder, create the virtual environment `.venv/`, install the dependencies into it once and',
+        'activate it:',
         '',
         '```bash',
         ...bash,
@@ -526,7 +584,8 @@ function pip(version: string, python: string, playwright: string): PythonPackage
         '```',
         '',
         'pip reads the `dev` group of `pyproject.toml` and installs the packages into `.venv/`. It writes no lock file: the',
-        'dependencies of the pinned packages are resolved at every install. Activate `.venv/` again in every new terminal.',
+        'dependencies of the pinned packages are resolved at every install. Activate `.venv/` again in every new terminal (the',
+        'second line in bash, the last one in PowerShell).',
       ].join('\n'),
       ciInstalls: `creates \`.venv/\` with pip ${version} and installs\nthe dependencies (\`pip install --group dev\`)`,
     },
@@ -537,8 +596,8 @@ function pip(version: string, python: string, playwright: string): PythonPackage
       ].join('\n'),
       install: [
         `Потрібен **Python ${python}**: \`python${python} --version\` покаже вашу версію (у Windows: \`py -${python} --version\`).`,
-        'Відкрийте термінал у теці проєкту, створіть віртуальне середовище `.venv/`, активуйте його й один раз установіть',
-        'залежності:',
+        'Відкрийте термінал у теці проєкту, створіть віртуальне середовище `.venv/`, один раз установіть у нього залежності',
+        'й активуйте його:',
         '',
         '```bash',
         ...bash,
@@ -549,9 +608,24 @@ function pip(version: string, python: string, playwright: string): PythonPackage
         '```',
         '',
         'pip читає групу `dev` з `pyproject.toml` і встановлює пакети в `.venv/`. Lock-файла він не записує: залежності',
-        'закріплених пакетів визначаються під час кожного встановлення. Активуйте `.venv/` знову в кожному новому терміналі.',
+        'закріплених пакетів визначаються під час кожного встановлення. Активуйте `.venv/` знову в кожному новому терміналі',
+        '(другий рядок у bash, останній у PowerShell).',
       ].join('\n'),
       ciInstalls: `створює \`.venv/\` з pip ${version} і встановлює\nзалежності (\`pip install --group dev\`)`,
     },
+    catalogPhrases: catalogPhrases('', {
+      en: {
+        tool: `pip ${version} installs the packages into the virtual environment .venv (pip install --group dev)`,
+        ci: `Python of .python-version, a virtual environment .venv with pip ${version} and pip install --group dev (no lockfile)`,
+        venv:
+          'pip, the package manager of the generated project, installs the exact package versions from pyproject.toml into the virtual environment .venv; .python-version names the Python version for every machine and the CI, and Python itself is installed separately.',
+      },
+      uk: {
+        tool: `pip ${version} встановлює пакети у віртуальне середовище .venv (pip install --group dev)`,
+        ci: `Python з .python-version, віртуальне середовище .venv з pip ${version} і pip install --group dev (без lock-файла)`,
+        venv:
+          'pip, менеджер пакетів згенерованого проєкту, встановлює точні версії пакетів із pyproject.toml у віртуальне середовище .venv; .python-version вказує версію Python для кожної машини та CI, а сам Python установлюють окремо.',
+      },
+    }),
   };
 }

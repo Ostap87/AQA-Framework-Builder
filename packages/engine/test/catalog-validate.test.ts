@@ -78,6 +78,13 @@ describe('validateCatalog', () => {
     });
   });
 
+  it('accepts a two-part PEP 440 version for Poetry and pip only (plan 9b)', () => {
+    const named = (packageManager: string) =>
+      catalog({ options: [option({ versions: [{ label: 'current', version: '1', artifacts: [], packageManager }] })] });
+    for (const spec of ['pip@27.0', 'poetry@2.6', 'pip@26.3.1', 'uv@0.13.15', 'pnpm@12.29.0']) expect(messages(named(spec)), spec).toBe('');
+    for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;

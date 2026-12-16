@@ -275,11 +275,12 @@ export function uvVersionProblem(versionOutput, expected) {
   return `uv ${actual} runs, but the catalog pins uv@${expected} (R-P4): install it or point HARNESS_UV at it`;
 }
 
-const PACKAGE_MANAGER_SPEC = /^(poetry|pip)@(\d+\.\d+\.\d+)$/;
+/** `poetry@x.y.z`, `pip@x.y.z` or a two-part PEP 440 release (`pip@27.0`), as the catalog schema allows. */
+const PACKAGE_MANAGER_SPEC = /^(poetry|pip)@(\d+\.\d+(?:\.\d+)?)$/;
 
 /**
  * The package manager of a Python combo (plan 9b): `{ tool: 'uv' }` when no option of the buildtool step is chosen
- * (uv of the build option, R-P4), else the `packageManager` (`poetry@x.y.z`, `pip@x.y.z`) of the variant of the
+ * (uv of the build option, R-P4), else the `packageManager` (`poetry@x.y[.z]`, `pip@x.y[.z]`) of the variant of the
  * chosen option that `pickVariant` picks, as `{ tool, version }`, or `{ problem }` (two options, no pin). As the
  * generator, it reads the catalog's `packageManager`, not option ids.
  */
@@ -399,15 +400,17 @@ export function pythonVenvProbe(tool, { uv, venv }, modules) {
 }
 
 /**
- * Why the output of `packageManagerVersionCommand` (`Poetry (version 2.5.3)`, `pip 26.3.1 from ...`) is not the version the
- * catalog pins for `tool`, or undefined.
+ * Why the output of `packageManagerVersionCommand` (`Poetry (version 2.5.3)`, `pip 26.3.1 from ...`, `pip 27.0 from ...`) is
+ * not the version the catalog pins for `tool`, or undefined. The release numbers compare as PEP 440 does: trailing
+ * zeros do not count (27.0 is 27.0.0).
  */
 export function packageManagerVersionProblem(tool, output, expected) {
   const text = String(output ?? '').trim();
-  const pattern = tool === 'poetry' ? /Poetry \(version (\d+\.\d+\.\d+)\)/ : /^pip (\d+\.\d+\.\d+)(?:\s|$)/m;
+  const pattern = tool === 'poetry' ? /Poetry \(version (\d+(?:\.\d+)+)\)/ : /^pip (\d+(?:\.\d+)+)(?:\s|$)/m;
   const actual = pattern.exec(text)?.[1];
   if (!actual) return `cannot read the ${tool} version from "${text}"`;
-  return actual === expected ? undefined : `${tool} ${actual} runs, but the catalog pins ${tool}@${expected}`;
+  const release = (version) => String(version).split('.').map(Number).join('.').replace(/(\.0)+$/, '');
+  return release(actual) === release(expected) ? undefined : `${tool} ${actual} runs, but the catalog pins ${tool}@${expected}`;
 }
 
 /**
