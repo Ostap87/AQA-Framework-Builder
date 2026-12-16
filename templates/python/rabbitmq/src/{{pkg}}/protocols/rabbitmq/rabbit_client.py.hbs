@@ -1,0 +1,114 @@
+"""RabbitMQ (AMQP 0-9-1) with pika's thread-safe connection (its I/O loop runs in a background thread, its calls
+block): JSON messages with text headers, a durable queue, publish through the default exchange, and a read of the next
+messages of a queue with a timeout."""
+
+import json
+import time
+from dataclasses import dataclass, field
+from types import TracebackType
+from typing import Any, Self, cast
+
+import pika
+from pika import spec
+from pika.adapters.thread_safe_connection import Channel
+from pika.connection import Parameters
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("rabbitmq")
+{{/if}}
+
+
+@dataclass(frozen=True)
+class RabbitEvent:
+    """A message as the tests publish and read it: a JSON body and text headers."""
+
+    body: Any
+    headers: dict[str, str] = field(default_factory=dict)
+
+
+def encode_body(body: Any) -> bytes:
+    """The body as the content of an AMQP message: JSON text."""
+    return json.dumps(body).encode()
+
+
+def from_rabbit_message(content: bytes, properties: pika.BasicProperties) -> RabbitEvent:
+    """The event of a delivered message: the body parsed, the headers as text. Content that is not JSON raises
+    json.JSONDecodeError."""
+    headers = {name: str(value) for name, value in (properties.headers or {}).items()}
+    return RabbitEvent(json.loads(content), headers)
+
+
+class RabbitConnection:
+    """A connection with one channel to a RabbitMQ broker; use it as a context manager to close it."""
+
+    def __init__(self, parameters: Parameters) -> None:
+        """Connects with `parameters` (pika.URLParameters, pika.ConnectionParameters); raises
+        pika.exceptions.AMQPConnectionError when no broker answers."""
+        self.connection = pika.Connection(parameters)
+        self.channel: Channel = self.connection.channel()
+
+    @classmethod
+    def open(cls, url: str) -> Self:
+        """Connects to `url` (`amqp://user:password@host:port/vhost`, or amqps://)."""
+        return cls(pika.URLParameters(url))
+
+    def declare_queue(self, queue: str) -> None:
+        """Declares a durable queue (RabbitMQ 4 refuses transient queues that are not exclusive)."""
+        self.channel.queue_declare(queue, durable=True)
+
+    def publish(self, queue: str, event: RabbitEvent) -> None:
+        """Publishes the event to `queue` through the default exchange, as persistent JSON."""
+{{#if has.loguru}}
+        _log.debug("RabbitMQ publish {} {}", queue, event)
+{{/if}}
+        properties = pika.BasicProperties(
+            content_type="application/json",
+            delivery_mode=pika.DeliveryMode.Persistent,
+            headers=dict(event.headers) or None,
+        )
+        self.channel.basic_publish(exchange="", routing_key=queue, body=encode_body(event.body), properties=properties)
+
+    def next_events(self, queue: str, count: int, timeout: float = 5.0) -> list[RabbitEvent]:
+        """The next `count` events of `queue`, acknowledged. Raises TimeoutError when fewer arrive within `timeout`
+        seconds and ValueError when a message is not JSON (it goes back to the queue); a queue that does not exist
+        raises pika.exceptions.ChannelClosedByBroker (404) and closes the channel."""
+        events: list[RabbitEvent] = []
+        deadline = time.monotonic() + timeout
+        while len(events) < count:
+            # pika 1.5 annotates basic_get as tuple[None, ...]: it returns (method, properties, body), or three Nones.
+            method, properties, content = cast(
+                tuple[spec.Basic.GetOk | None, spec.BasicProperties | None, bytes | None],
+                self.channel.basic_get(queue, auto_ack=False),
+            )
+            if method is None or method.delivery_tag is None or properties is None or content is None:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f'{len(events)} of {count} RabbitMQ messages on "{queue}" within {timeout} s')
+                time.sleep(0.05)
+                continue
+            tag = method.delivery_tag
+            try:
+                event = from_rabbit_message(content, properties)
+            except json.JSONDecodeError as error:
+                self.channel.basic_nack(tag, requeue=True)
+                text = content.decode(errors="replace")
+                raise ValueError(f'A RabbitMQ message on "{queue}" is not JSON: {text}') from error
+            self.channel.basic_ack(tag)
+{{#if has.loguru}}
+            _log.debug("RabbitMQ consume {} {}", queue, event)
+{{/if}}
+            events.append(event)
+        return events
+
+    def close(self) -> None:
+        if self.connection.is_open:
+            self.connection.close()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        self.close()
