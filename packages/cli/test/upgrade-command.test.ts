@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { run } from '../src/main.ts';
+import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { safeTarget } from '../src/upgrade/disk.ts';
 import { removeWorkspace } from '../src/upgrade/git-source.ts';
@@ -30,11 +31,16 @@ function project(): string {
   return dir;
 }
 
-async function upgrade(args: string[], repoRoot = REPO) {
+/**
+ * Runs `fb upgrade`. Old commits are not rebuilt unless `maxGitCandidates` says so: this branch's first-parent history
+ * would otherwise decide how long a same-version test takes (R-P32 of plan 9a).
+ */
+async function upgrade(args: string[], repoRoot = REPO, maxGitCandidates = 0) {
   let out = '';
   let err = '';
   const code = await upgradeCommand(args, {
     repoRoot,
+    maxGitCandidates,
     stdout: (s) => {
       out += s;
     },
@@ -275,7 +281,7 @@ describe('fb upgrade with BASE rebuilt from git history', () => {
       writeFileSync(target, file.content);
     }
     write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
-    const result = await upgrade([dir]);
+    const result = await upgrade([dir], REPO, MAX_GIT_CANDIDATES);
     expect(result.code, result.err).toBe(0);
     const report = read(dir, 'UPGRADE.md');
     // The newest commit stamped 2026.12.23 is the merge base: 0bd43e5 on main, or a later branch commit with the same

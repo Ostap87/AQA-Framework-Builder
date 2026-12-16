@@ -61,6 +61,8 @@ export interface UpgradeDeps {
   repoRoot: string;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
+  /** How many old commits may be rebuilt as BASE candidates; MAX_GIT_CANDIDATES by default (tests pass 0). */
+  maxGitCandidates?: number;
 }
 
 /** The selection keys a generated project records (as `fb generate` keeps), plus `language` when present. */
@@ -230,6 +232,7 @@ export async function upgradeCommand(argv: string[], deps: UpgradeDeps): Promise
     fromVersion,
     currentVersion: catalog.catalogVersion,
     baseRef: values['base-ref'],
+    maxGitCandidates: deps.maxGitCandidates ?? MAX_GIT_CANDIDATES,
     inProcessIsRepo: values.catalog === undefined && values.templates === undefined,
     inProcess: () => generate(resolve(catalog, applyRequiredDefaults(catalog, stamp.selection)), templates, { generatorVersion: GENERATOR_VERSION }),
     ours,
@@ -308,6 +311,7 @@ interface FindBaseOptions {
   fromVersion: string | undefined;
   currentVersion: string;
   baseRef: string | undefined;
+  maxGitCandidates: number;
   /** The in-process generator uses this repository's catalog and templates (no --catalog/--templates). */
   inProcessIsRepo: boolean;
   inProcess: () => FileTree;
@@ -344,6 +348,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       }
       return;
     }
+    if (options.maxGitCandidates <= 0) return;
     const exclude = new Set<string>();
     if (options.fromVersion === options.currentVersion && options.inProcessIsRepo) {
       const key = await workingTreeGenerationKey(options.repoRoot, options.language);
@@ -353,7 +358,7 @@ async function findBase(options: FindBaseOptions): Promise<BaseResult> {
       options.repoRoot,
       options.language,
       options.fromVersion,
-      MAX_GIT_CANDIDATES,
+      options.maxGitCandidates,
       exclude,
     )) {
       enumerated++;
