@@ -13,6 +13,7 @@ import {
   packageManagerVersionProblem,
   pyprojectPackageManagerProblem,
   pythonCheckCommands,
+  pythonDockerProblem,
   pythonExpectProblems,
   pythonInstallCommands,
   pythonModuleCommand,
@@ -90,25 +91,36 @@ describe('harness/python-combo.mjs', () => {
     expect(() => junitCounts('')).toThrow(/testsuite/);
   });
 
-  it('accepts the expect keys of a TypeScript combo except docker', () => {
-    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke']);
+  it('accepts the expect keys of a TypeScript combo, docker included (plan 9d)', () => {
+    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker']);
     expect(pythonExpectProblems(undefined)).toEqual([]);
-    expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true })).toEqual([]);
+    expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true, docker: true })).toEqual([]);
     expect(pythonExpectProblems({ smokeTestsMax: 0, fullTestsMax: 0 })).toEqual([]);
   });
 
   it('rejects unknown keys, bad counts and bad flags in expect', () => {
     expect(pythonExpectProblems([])).toEqual(['"expect" must be an object']);
     expect(pythonExpectProblems(null)).toEqual(['"expect" must be an object']);
-    expect(pythonExpectProblems({ docker: true, verify: true })).toEqual([
-      '"expect" key "docker" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
-      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
+    expect(pythonExpectProblems({ mobile: true, verify: true })).toEqual([
+      '"expect" key "mobile" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
+      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke, docker)',
     ]);
-    expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes' })).toEqual([
+    expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes', docker: 1 })).toEqual([
       '"expect.smokeTestsMin" must be a non-negative integer',
       '"expect.fullTestsMax" must be a non-negative integer',
       '"expect.fullRunExceedsSmoke" must be true or false',
+      '"expect.docker" must be true or false',
     ]);
+  });
+
+  it('requires expect.docker exactly when pyproject.toml declares the docker marker (plan 9d)', () => {
+    const withMarker = '[tool.pytest.ini_options]\nmarkers = [\n    "smoke: fast checks",\n    "docker: needs Docker, a throwaway container (pytest -m docker)",\n]\n';
+    const without = '[tool.pytest.ini_options]\nmarkers = [\n    "smoke: fast checks",\n]\naddopts = ["-m", "smoke or docker"]\n';
+    expect(pythonDockerProblem({ docker: true }, withMarker)).toBeUndefined();
+    expect(pythonDockerProblem({}, without)).toBeUndefined();
+    expect(pythonDockerProblem(undefined, without)).toBeUndefined();
+    expect(pythonDockerProblem({}, withMarker)).toBe('pyproject.toml declares the docker marker: set "expect.docker": true');
+    expect(pythonDockerProblem({ docker: true }, without)).toBe('"expect.docker" is set, but pyproject.toml declares no docker marker');
   });
 
   it('reads the Python version of a build option', () => {

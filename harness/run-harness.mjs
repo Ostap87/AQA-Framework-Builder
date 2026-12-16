@@ -125,9 +125,11 @@
 //   (`python -P -m <module>`).
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
-//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project
-//   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). Python combos are
-//   not written to timings.json.
+//   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke, docker; `smokeTestsMax: 0` allows a project
+//   without examples (its conftest turns pytest's "no tests collected" exit status 5 into 0, R-P11). `docker` (plan 9d)
+//   must be set exactly when pyproject.toml declares the docker marker (Testcontainers tests, deselected by the project's
+//   addopts `-m "not docker"`); with HARNESS_DOCKER=1 a third run `pytest -m docker` must execute at least one test (none
+//   without examples). Python combos are not written to timings.json.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
@@ -142,7 +144,7 @@ import {
 } from './node-combo.mjs';
 import {
   catalogPackageManager, catalogUvVersion, junitCounts, junitExecutedTests, packageManagerEnvironment,
-  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonExpectProblems,
+  packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonDockerProblem, pythonExpectProblems,
   pythonInstallCommands, pythonModuleCommand, pythonReportOutputs, pythonVenvProbe, pythonVersionOf, reportOutputProblem,
   uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
@@ -985,6 +987,8 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
     return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `exit code ${outcome.code} (${run})`);
   };
 
+  const dockerProblem = pythonDockerProblem(expect, readFileSync(join(projectDir, 'pyproject.toml'), 'utf8'));
+  if (dockerProblem) return fail(dockerProblem);
   const counts = [`Python ${needed}`, uvSetup.version];
   for (const install of pythonInstallCommands(pm.tool, tools)) {
     const failed = await exec(install, install.run);
@@ -1061,6 +1065,20 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   if (reportOutputs.length > 0) counts.push(`reports: ${reportOutputs.map((o) => o.path).join(', ')}`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      // The command line's -m wins over the project's addopts -m "not docker".
+      const docker = await countedRun(['-m', 'docker'], 'docker');
+      if (docker.failed) return docker.failed;
+      counts.push(`docker: ${docker.executed} tests`);
+      const examples = selection.project?.includeExamples !== false;
+      if (examples && docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      if (!examples && docker.executed > 0) return fail(`the docker run of a project without examples ran ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
+    }
+  }
   return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
 }
 

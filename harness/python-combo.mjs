@@ -2,8 +2,11 @@
 // (`runPythonCombo`) and tested in packages/cli/test/python-combo.test.ts. No file system, no processes.
 import { join, resolve } from 'node:path';
 
-/** `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos). */
-export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+/**
+ * `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos), and
+ * `docker` (plan 9d): the project has Testcontainers tests marked docker.
+ */
+export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
@@ -18,10 +21,22 @@ export function pythonExpectProblems(expect) {
       problems.push(`"expect.${key}" must be a non-negative integer`);
     }
   }
-  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
-    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  for (const key of ['fullRunExceedsSmoke', 'docker']) {
+    if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
   return problems;
+}
+
+/**
+ * Why `expect.docker` does not match the generated pyproject.toml (`text`), or undefined (plan 9d): it must be set exactly
+ * when the pytest markers declare `docker` (Testcontainers tests).
+ */
+export function pythonDockerProblem(expect, text) {
+  const declared = /^\s*"docker:/m.test(String(text));
+  if (Boolean(expect?.docker) === declared) return undefined;
+  return declared
+    ? 'pyproject.toml declares the docker marker: set "expect.docker": true'
+    : '"expect.docker" is set, but pyproject.toml declares no docker marker';
 }
 
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
