@@ -167,6 +167,11 @@ export function pythonCheckCommands(choices) {
   const commands = [];
   if (quality.includes('ruff')) commands.push(['ruff', 'check', '.'], ['ruff', 'format', '--check', '.']);
   if (quality.includes('mypy')) commands.push(['mypy']);
+  // Plan 9f, K2: the settings of each tool are in pyproject.toml.
+  if (quality.includes('pyright')) commands.push(['pyright']);
+  if (quality.includes('bandit')) commands.push(['bandit', '-c', 'pyproject.toml', '-r', '.', '-q']);
+  if (quality.includes('vulture')) commands.push(['vulture']);
+  if (quality.includes('deptry')) commands.push(['deptry', '.']);
   return commands;
 }
 
