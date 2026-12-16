@@ -41,17 +41,17 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 1.5.2
+    version: 1.5.1
     artifacts: []
     packages:
       - name: pika
-        version: 1.5.2
+        version: 1.5.1
         dev: true
       - name: testcontainers
         version: 4.15.0
         dev: true
 templates: [protocols-package, docker-tests, rabbitmq]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/pika/
   - https://pika.readthedocs.io/en/stable/

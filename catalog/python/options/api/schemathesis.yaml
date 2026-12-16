@@ -3,11 +3,11 @@ step: api
 name: Schemathesis (property-based API tests)
 summary:
   en: >-
-    Schemathesis 4.36.2: property-based tests generated from the OpenAPI description of the API. The generator adds
+    Schemathesis 4.36.1: property-based tests generated from the OpenAPI description of the API. The generator adds
     the description of the users API of the demo service (users.yaml), a helper that loads it as a Schemathesis schema
     and a test per operation that sends generated requests and checks the responses against the description.
   uk: >-
-    Schemathesis 4.36.2: property-based тести, згенеровані з OpenAPI-опису API. Генератор додає опис users API
+    Schemathesis 4.36.1: property-based тести, згенеровані з OpenAPI-опису API. Генератор додає опис users API
     демосервісу (users.yaml), помічник, що завантажує його як схему Schemathesis, і тест на кожну операцію, що надсилає
     згенеровані запити та перевіряє відповіді за описом.
 details:
@@ -34,14 +34,14 @@ depth: full
 module: api
 versions:
   - label: current
-    version: 4.36.2
+    version: 4.36.1
     artifacts: []
     packages:
       - name: schemathesis
-        version: 4.36.2
+        version: 4.36.1
         dev: true
 templates: [api-openapi-spec, schemathesis]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/schemathesis/
   - https://schemathesis.readthedocs.io/en/stable/

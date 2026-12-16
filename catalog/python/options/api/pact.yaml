@@ -3,11 +3,11 @@ step: api
 name: Pact (pact-python)
 summary:
   en: >-
-    Pact Python 4.3.0 (V4 specification): consumer-driven contract tests. The generator creates a consumer test that
+    Pact Python 4.2.0 (V4 specification): consumer-driven contract tests. The generator creates a consumer test that
     defines the expected GET /users/1 interaction, runs it against the Pact mock server and writes the pact file to
     pacts/, and a provider test that verifies the same contract against the demo service.
   uk: >-
-    Pact Python 4.3.0 (специфікація V4): контрактні тести, керовані споживачем. Генератор створює consumer-тест, що
+    Pact Python 4.2.0 (специфікація V4): контрактні тести, керовані споживачем. Генератор створює consumer-тест, що
     описує очікувану взаємодію GET /users/1, запускає його проти mock-сервера Pact і пише pact-файл у pacts/, та
     provider-тест, що перевіряє той самий контракт на демосервісі.
 details:
@@ -34,14 +34,14 @@ depth: full
 module: api
 versions:
   - label: current
-    version: 4.3.0
+    version: 4.2.0
     artifacts: []
     packages:
       - name: pact-python
-        version: 4.3.0
+        version: 4.2.0
         dev: true
 templates: [pact]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/pact-python/
   - https://docs.pact.io/implementation_guides/python

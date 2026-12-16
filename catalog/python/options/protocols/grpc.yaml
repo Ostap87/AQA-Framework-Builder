@@ -51,10 +51,10 @@ versions:
         version: 1.85.0.20261122
         dev: true
       - name: types-protobuf
-        version: 7.35.1.20261215
+        version: 7.35.1.20261122
         dev: true
 templates: [protocols-package, grpc]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/grpcio/
   - https://pypi.org/project/grpcio-tools/
