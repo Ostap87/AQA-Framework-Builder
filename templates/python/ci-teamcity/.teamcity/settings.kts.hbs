@@ -1,0 +1,144 @@
+// TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
+// settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
+// Linux agents with curl: the build installs uv {{py.uv}} into the checkout directory (.uv/bin, with the official installer),
+// and uv installs Python {{py.version}} of .python-version when the agent does not have it.{{#if has.web}} The agents also need the Linux
+// libraries of Playwright's Chromium: install them once per agent (uv on its PATH) with
+// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`.{{/if}}
+// - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
+//   suite and the environment
+// - Nightly full run: every night at 02:00 (server time), the full suite (uv run pytest)
+import jetbrains.buildServer.configs.kotlin.*
+import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
+import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
+import jetbrains.buildServer.configs.kotlin.buildSteps.script
+import jetbrains.buildServer.configs.kotlin.triggers.schedule
+import jetbrains.buildServer.configs.kotlin.triggers.vcs
+
+version = "2026.03"
+
+project {
+    buildType(Tests)
+    buildType(NightlyFull)
+}
+
+// Shared by both build types (an object: build types may not read script values).
+object Uv {
+    // Installs uv {{py.uv}}, then the dependencies (uv sync --locked once uv.lock is committed){{#if has.web}} and Playwright's Chromium{{/if}}.
+    const val INSTALL = """
+        curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh
+        if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi
+{{#if has.web}}
+        .uv/bin/uv run playwright install chromium
+{{/if}}
+    """
+
+    const val REPORTS = """
+        +:test-results/** => test-results.zip
+{{#if has.pytestHtml}}
+        +:reports/** => reports.zip
+{{/if}}
+{{#if has.allurePytest}}
+        +:allure-results/** => allure-results.zip
+{{/if}}
+    """
+}
+
+object Tests : BuildType({
+    name = "Tests"
+    description = "{{#if (or has.ruff has.mypy)}}{{#if has.ruff}}Ruff{{#if has.mypy}} and mypy{{/if}}{{else}}mypy{{/if}} checks, then the{{else}}The{{/if}} chosen suite against the chosen environment"
+    artifactRules = Uv.REPORTS.trimIndent()
+
+    params {
+        select("env.SUITE", "smoke", label = "Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)", options = listOf("smoke", "full"))
+        select(
+            "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
+            options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
+        )
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Uv.INSTALL.trimIndent()
+        }
+{{#if (or has.ruff has.mypy)}}
+        script {
+            name = "Checks"
+            scriptContent = """
+{{#if has.ruff}}
+                .uv/bin/uv run ruff check .
+                .uv/bin/uv run ruff format --check .
+{{/if}}
+{{#if has.mypy}}
+                .uv/bin/uv run mypy
+{{/if}}
+            """.trimIndent()
+        }
+{{/if}}
+        script {
+            name = "Run the tests"
+            scriptContent = """
+                if [ "%env.SUITE%" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi
+            """.trimIndent()
+        }
+    }
+
+    triggers {
+        vcs {
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})
+
+object NightlyFull : BuildType({
+    name = "Nightly full run"
+    description = "The full suite (uv run pytest) against {{defaultEnv}}, every night"
+    artifactRules = Uv.REPORTS.trimIndent()
+
+    params {
+        param("env.ENV", "{{defaultEnv}}")
+    }
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+        script {
+            name = "Install"
+            scriptContent = Uv.INSTALL.trimIndent()
+        }
+        script {
+            name = "Run the full suite"
+            scriptContent = ".uv/bin/uv run pytest"
+        }
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 2
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+})

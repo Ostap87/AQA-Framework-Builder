@@ -1,0 +1,273 @@
+# {{project.name}}
+
+{{project.description}}
+
+Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}, managed with uv {{py.uv}}.
+Project `{{py.projectName}}`, version `{{py.projectVersion}}`; the framework code is the Python package `{{py.package}}`.
+{{#if has.learning}}
+
+New to test automation or to this stack? [TUTORIAL.md](TUTORIAL.md) walks you through this project step by step: how to
+run it, where everything is, what each chosen tool does, and exercises to write your first tests.
+{{/if}}
+
+## Prerequisites
+
+- **uv {{py.uv}}** or newer (check with `uv --version`): it installs Python {{py.version}} (`.python-version`) when the machine
+  does not have it, creates the virtual environment `.venv/` and installs the pinned packages. Install it once per
+  machine, one of these ways ([installation guide](https://docs.astral.sh/uv/getting-started/installation/)):
+  - macOS, Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh` (or `brew install uv`);
+  - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (or
+    `winget install --id=astral-sh.uv -e`).
+{{#if has.web}}
+- **A Chromium-based browser** for the web tests, one of:
+  - Playwright's own Chromium: `uv run playwright install chromium` (once per machine, about 150 MB);
+  - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
+{{/if}}
+- Internet access for `uv sync` (the packages are cached afterwards).
+
+## Quick start
+
+macOS, Linux, Git Bash:
+
+```bash
+uv sync
+{{#if has.web}}
+uv run playwright install chromium   # or: export PW_CHANNEL=msedge
+{{/if}}
+uv run pytest -m smoke
+```
+
+Windows PowerShell:
+
+```powershell
+uv sync
+{{#if has.web}}
+$env:PW_CHANNEL = 'msedge'          # or: uv run playwright install chromium
+{{/if}}
+uv run pytest -m smoke
+```
+
+{{#if project.includeExamples}}
+The smoke tests need no external system: while `BASE_URL` is not set, `tests/conftest.py` starts the offline demo
+application (`demo_sut/server.py`, standard library only) on a free port of 127.0.0.1 for the test session, and the
+{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `uv run pytest` runs every test, not only the `smoke` ones.
+{{else}}
+The project was generated without example tests: `uv run pytest` and `uv run pytest -m smoke` pass with no tests (a
+hook in `tests/conftest.py` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
+under `tests/` (see "Project structure").
+{{/if}}
+
+`uv sync` creates `uv.lock`: commit it. The versions in `pyproject.toml` are exact (`==`), and the lock file pins the
+versions of their dependencies too, so every machine and the CI install the same tree (`uv sync --locked` uses it and
+fails when it is out of date).
+
+To put the project under Git with an initial commit, run `./init-git.sh` (or `.\init-git.ps1` in PowerShell). When
+`uv.lock` is missing, the script first writes it (`uv lock`, nothing is installed), so the first commit already pins
+the dependency tree; if `uv lock` fails, the script stops with an error and commits nothing.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `uv sync` | creates `.venv/` and installs the pinned packages (the `dev` group) |
+| `uv run pytest` | runs every test |
+| `uv run pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
+{{#if has.ruff}}
+| `uv run ruff check .` | lints the code (`uv run ruff check --fix .` fixes what it can) |
+| `uv run ruff format .` | formats the code (`--check` only reports) |
+{{/if}}
+{{#if has.mypy}}
+| `uv run mypy` | checks the types (strict) |
+{{/if}}
+
+Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
+{{#if has.web}}
+Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest` (the Playwright Inspector).
+{{/if}}
+
+## Project structure
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         dependencies (exact versions) and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}}
+├── .python-version        the Python version uv uses ({{py.version}})
+{{#if project.includeExamples}}
+├── demo_sut/              offline demo application: HTML pages and JSON API stubs
+{{/if}}
+├── src/{{py.package}}/
+│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+{{#if (or has.playwrightRequest has.requests)}}
+│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} api/               API clients
+{{/if}}
+{{#if has.faker}}
+│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} data/              test data factory
+{{/if}}
+{{#if has.loguru}}
+│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+{{/if}}
+{{#if has.web}}
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+{{/if}}
+{{#if (or has.pydantic has.jsonschema)}}
+│   └── schemas/           response schemas
+{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
+```
+
+The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
+(`from {{py.package}}.config.env import settings`){{#if has.mypy}}, and mypy finds it through `mypy_path = "src"`{{/if}}.
+
+Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
+and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `uv run pytest -m smoke` runs only
+those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+
+## Environments and configuration
+
+`ENV` selects the environment: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}} (default `{{defaultEnv}}`).
+
+```bash
+ENV={{defaultEnv}} uv run pytest -m smoke
+```
+
+```powershell
+$env:ENV = '{{defaultEnv}}'; uv run pytest -m smoke
+```
+
+`src/{{py.package}}/config/env.py` resolves every setting once and exports it typed (`settings`); tests and fixtures
+read settings from there, never from `os.environ`. A value is looked up in this order; the first non-blank value wins:
+
+1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
+{{#if has.pythonDotenv}}
+2. The git-ignored `.env.<env>` file at the project root, loaded with python-dotenv. One file per environment is
+   generated ({{#each environments}}{{#unless @first}}, {{/unless}}`.env.{{this}}`{{/each}}); they are not committed, so keep secrets only there or in the CI secret store.
+3. The default in `env.py`{{#if project.includeExamples}} (no `BASE_URL`: the offline demo application){{else}} (`https://<env>.example.com`){{/if}}.
+{{else}}
+2. The default in `env.py`{{#if project.includeExamples}} (no `BASE_URL`: the offline demo application){{else}} (`https://<env>.example.com`){{/if}}.
+{{/if}}
+
+`.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
+`APP_USERNAME`, `APP_PASSWORD`, `PW_CHANNEL`{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+{{#if project.includeExamples}}
+While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
+examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
+your product.
+
+To try the demo application in a browser, or to run the tests against one long-running instance, start it yourself
+(`uv run python -m demo_sut.server 4310`; the port is optional, Ctrl+C stops it) and point `BASE_URL` at it in a second
+terminal:
+
+```powershell
+$env:BASE_URL = 'http://127.0.0.1:4310'
+uv run pytest -m smoke
+```
+{{/if}}
+
+## Reports
+
+{{#if has.web}}
+A trace and a screenshot of every failed browser test go to `test-results/playwright/` (open a trace with
+`uv run playwright show-trace <zip>`). A trace records what the test typed (`fill()` values, passwords included) and
+the headers of the page's requests: do not run with real secrets while tracing is on in a public CI, and keep the
+retention of the CI artifacts short.
+{{/if}}
+{{#if has.ci}}
+The JUnit results go to `test-results/junit.xml` (the CI shows them in its test view).
+{{/if}}
+{{#if has.pytestHtml}}
+pytest-html writes a single-file report to `reports/report.html`.
+{{/if}}
+{{#if has.allurePytest}}
+Allure: allure-pytest writes `allure-results/`; build the report with the [Allure CLI](https://allurereport.org/docs/install/)
+(`allure serve allure-results`).
+{{/if}}
+{{#unless (or has.web has.ci has.pytestHtml has.allurePytest)}}
+pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.
+{{/unless}}
+
+{{#if (or has.requests has.pydantic has.jsonschema has.faker has.loguru)}}
+## Framework modules
+
+{{#if has.requests}}
+- **requests** (`src/{{py.package}}/api/requests_client.py`): `RequestsClient(base_url)` sends requests to the API base
+  URL with a 10-second timeout and returns every status (requests raises no exception for 4xx/5xx), so tests check the
+  status themselves. Set headers for every request on its `session`; paths are relative to the base URL (`users/1`), and
+  an absolute URL raises ValueError, so those headers never go to another host.{{#if project.includeExamples}} Example: `tests/api/test_users_requests.py`.{{/if}}
+{{/if}}
+{{#if has.pydantic}}
+- **pydantic** (`src/{{py.package}}/schemas/user.py`): `User.model_validate(body)` checks a JSON body and returns it
+  typed; a mismatch raises a `ValidationError` that lists every field that does not match.
+{{/if}}
+{{#if has.jsonschema}}
+- **jsonschema** (`src/{{py.package}}/schemas/json_schema.py`): `assert_json_schema("user.schema.json", body)` fails
+  with every mismatch when the body does not match the JSON Schema file of `src/{{py.package}}/schemas/`.
+{{/if}}
+{{#if has.faker}}
+- **Faker** (`src/{{py.package}}/data/users.py`): `new_user()` returns a new test user with realistic random data; its id
+  starts with the run id (`RUN_ID`), so the data of one run is easy to find and never clashes with another run's.
+{{/if}}
+{{#if has.loguru}}
+- **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
+  shows it for failed tests) and to `test-results/logs/<process id>.log`; every line of a test carries its id.
+  `LOG_LEVEL` sets the level (default `INFO`).
+{{/if}}
+
+{{/if}}
+{{#if (or has.ruff has.mypy)}}
+## Code quality
+
+{{#if has.ruff}}
+- **Ruff** (`[tool.ruff]` in `pyproject.toml`): the pycodestyle, Pyflakes, isort, bugbear, pyupgrade and pytest-style
+  rules. `uv run ruff check .` checks the project, `uv run ruff check --fix .` fixes what it can; `uv run ruff format .`
+  formats the code and `uv run ruff format --check .` fails when a file is not formatted (the CI runs both checks).
+{{/if}}
+{{#if has.mypy}}
+- **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of `src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}; `uv run mypy`
+  checks the project (the CI runs it).
+{{/if}}
+
+{{/if}}
+{{#if has.ci}}
+## Continuous integration
+
+On every change the CI configuration:
+
+- installs uv {{py.uv}} and Python {{py.version}} (from `.python-version`);
+- runs `uv sync --locked` when `uv.lock` is committed, `uv sync` otherwise;
+{{#if has.web}}
+- installs Playwright's Chromium for the browser tests;
+{{/if}}
+{{#if has.ruff}}
+- checks the code with `uv run ruff check .` and `uv run ruff format --check .`;
+{{/if}}
+{{#if has.mypy}}
+- checks the types with `uv run mypy`;
+{{/if}}
+- runs the smoke tests: `uv run pytest -m smoke`.
+
+Every night it runs the full suite (`uv run pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
+CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
+each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+
+{{/if}}
+## Technology stack
+
+| Component | What it does | Version |
+| --- | --- | --- |
+{{#each stack}}
+| {{name}} | {{summary}} | {{version}} |
+{{/each}}
+
+All PyPI packages are pinned to exact versions in `pyproject.toml`.
+{{#if caveats.length}}
+
+## Known caveats
+
+{{#each caveats}}
+- {{name}}: {{reason}}
+{{/each}}
+{{/if}}
+
+---
+
+Generated by AQA Framework Builder {{generatorVersion}}, catalog {{catalogVersion}}. The complete selection is
+recorded in `framework-builder.json`.

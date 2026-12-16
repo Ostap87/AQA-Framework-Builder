@@ -1,11 +1,337 @@
 /**
  * The Python + pytest generator (plan 9a): a `ResolvedProject` of the Python catalog plus the `templates/python` tree
- * → the files of the generated project. Skeleton: implemented by plan 9a stream C.
+ * → the files of the generated project.
+ *
+ * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without what only npm projects have (package.json,
+ * workspaces, package managers, browsers, the multi-module layout): template folders are `core` followed by the
+ * `templates` of every resolved option (resolution order, each folder once; the options of the Learning step last,
+ * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
+ * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
+ * conditional with `{{#if}}`. Other files are copied verbatim. Path tokens: `{{env}}` produces one file per environment
+ * (rendered with that `env`), `{{pkg}}` is the import package of the framework code (R-P5). Line endings are LF (CRLF
+ * for `*.cmd` / `*.bat`); `*.sh` files get mode 0755. `pyproject.toml` is the `core/pyproject.toml.hbs` template (R-P6).
+ *
+ * Template flags are the TypeScript ones: `has.<option id>`, its camelCase alias (`allure-pytest` →
+ * `has.allurePytest`) and `has.<step id>` for every step with a resolved option.
  */
-import type { ResolvedProject } from '@fb/engine';
+import { optionWarnings } from '@fb/engine';
+import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
+import { renderTemplate } from '../render.ts';
+import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
+import { LEARNING_STEP } from '../adr.ts';
+import { tsTemplateFlags } from '../typescript/generate-ts.ts';
+import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
+import {
+  pep440VersionOf,
+  pythonDependencies,
+  pythonDistributionsOf,
+  pythonPackageOf,
+  pythonProjectNameOf,
+  pythonTarget,
+  pythonVersionOf,
+  tomlString,
+  uvVersionOf,
+} from './pyproject.ts';
 
-export function generatePython(_resolved: ResolvedProject, _templates: TemplateSource, _meta: GeneratorMeta): FileTree {
-  throw new Error('The Python generator is not implemented yet (plan 9a).');
+/** The template folder every Python project starts from. */
+export const PY_CORE_FOLDER = 'core';
+const EXECUTABLE = 0o755;
+const PATH_TOKENS = new Set(['env', 'pkg']);
+const TREE_COLUMN = 23;
+
+/** What the templates know about Python, uv and `pyproject.toml`. */
+export interface PyFacts {
+  /** The Python version of the `build` option (`3.14`, R-P3). */
+  version: string;
+  /** Ruff's `target-version` (`py314`). */
+  target: string;
+  /** The import package of the framework code under `src/` (R-P5). */
+  package: string;
+  /** Whether `package` sorts before `demo_sut` in an import block (isort, ruff's I001), as both are first-party. */
+  packageBeforeDemoSut: boolean;
+  /** `src/<package>/` padded with spaces for the file trees of the tutorials (their second column starts after 23 characters). */
+  srcTree: string;
+  /** The pinned uv version (`0.13.15`, R-P4). */
+  uv: string;
+  /** `[project] dependencies`, `name==version`, sorted. */
+  dependencies: string[];
+  /** `[dependency-groups] dev`, `name==version`, sorted. */
+  devDependencies: string[];
+  /** `[project] name`: the artifactId, `<artifactId>-tests` if a dependency has that name (R-P21). */
+  projectName: string;
+  /** `projectName` as a TOML basic string. */
+  nameToml: string;
+  /** The pinned Playwright version (`1.66.0`), `''` without Playwright. */
+  playwright: string;
+  /** The project description as a TOML basic string. */
+  descriptionToml: string;
+  /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
+  projectVersion: string;
+}
+
+export interface PyTemplateContext {
+  project: ProjectInfo;
+  language: Language;
+  /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
+  lang: 'en';
+  py: PyFacts;
+  /** The output path of the file being rendered. */
+  file: string;
+  /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
+  has: Record<string, boolean>;
+  /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
+  env: string;
+  /** The first configured environment, used when `ENV` is not set. */
+  defaultEnv: string;
+  environments: string[];
+  /** Resolved options in resolution order (`packages`: the PyPI packages, `name==version`, space-separated). */
+  options: TsOptionEntry[];
+  /** The names of the resolved options of each step, joined with ", " (`{{stepOptions.ci}}` → "GitHub Actions"). */
+  stepOptions: Record<string, string>;
+  /** Resolved options for the README stack table; `summary` is safe inside a Markdown table cell. */
+  stack: StackEntry[];
+  /** Warnings of the selected options (`warnWith`); empty when there are none. */
+  caveats: Caveat[];
+  generatorVersion: string;
+  catalogVersion: string;
+  stamp: TsStamp;
+  /** The project explained for TUTORIAL.md: set only while the options of the Learning step render; `null` otherwise. */
+  learn: PyLearnContext | null;
+}
+
+/**
+ * An option in TUTORIAL.md, listed as `**<heading>**: <text>` per language: the name and the version once, also when the
+ * summary starts with them (`pytest 9.2.0: tests under tests/...`).
+ */
+export interface PyLearnOption extends TsLearnOption {
+  heading: I18n;
+  text: I18n;
+}
+
+export interface PyLearnContext {
+  steps: (Omit<TsLearnStep, 'options'> & { options: PyLearnOption[] })[];
+}
+
+/** At most this many files per option are listed in TUTORIAL.md. */
+const LEARN_FILES = 5;
+
+const flat = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * `text` on one line: every run of control characters and line separators becomes one space, so a value can never end
+ * the `//` or `#` comment of a Jenkinsfile, settings.kts or YAML file it is rendered into.
+ */
+export const oneLine = (text: string): string => text.replace(/[\u0000-\u001f\u007f\u0085\u2028\u2029]+/g, ' ');
+
+/** The Python-dotenv option: its `.env.<env>` files sit next to `.env.example`. */
+const DOTENV_OPTION = 'python-dotenv';
+const RESERVED_ENVIRONMENT = 'example';
+
+function caveats(resolved: ResolvedProject): Caveat[] {
+  const selected = new Set(resolved.options.map((o) => o.option.id));
+  return resolved.options.flatMap(({ option }) =>
+    optionWarnings(option, selected).map((w: I18n) => ({ name: option.name, reason: flat(w.en) })),
+  );
+}
+
+function stepOptionNames(resolved: ResolvedProject): Record<string, string> {
+  const names: Record<string, string[]> = {};
+  for (const { option } of resolved.options) (names[option.step] ??= []).push(option.name);
+  return Object.fromEntries(Object.entries(names).map(([step, list]) => [step, list.join(', ')]));
+}
+
+/** The heading and the text of an option in TUTORIAL.md (see `PyLearnOption`). */
+export function learnEntry(name: string, version: string, summary: string): [string, string] {
+  const versioned = version !== 'n/a' && !name.includes(version) ? `${name} ${version}` : name;
+  for (const lead of [versioned, name]) {
+    if (summary.startsWith(`${lead}: `)) return [versioned, summary.slice(lead.length + 2)];
+  }
+  return [version !== 'n/a' && summary.includes(version) ? name : versioned, summary];
+}
+
+function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[]>): PyLearnContext {
+  const steps: PyLearnContext['steps'] = [];
+  for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
+    if (step.id === LEARNING_STEP) continue;
+    const options = resolved.options
+      .filter(({ option }) => option.step === step.id)
+      .map(({ option, variant, auto }) => {
+        const files = producedBy.get(option.id) ?? [];
+        const summary = { en: flat(option.summary.en), uk: flat(option.summary.uk) };
+        const entry = (text: string): [string, string] => learnEntry(option.name, variant.version, text);
+        const [headingEn, textEn] = entry(summary.en);
+        const [headingUk, textUk] = entry(summary.uk);
+        return {
+          id: option.id,
+          name: option.name,
+          version: variant.version,
+          heading: { en: headingEn, uk: headingUk },
+          text: { en: textEn, uk: textUk },
+          auto,
+          summary,
+          files: files.slice(0, LEARN_FILES),
+          moreFiles: Math.max(0, files.length - LEARN_FILES),
+        };
+      });
+    if (options.length === 0) continue;
+    steps.push({
+      id: step.id,
+      title: step.title,
+      learn: { en: flat(step.learn?.en ?? ''), uk: flat(step.learn?.uk ?? '') },
+      options,
+    });
+  }
+  return { steps };
+}
+
+function expandPath(path: string, sourcePath: string, pkg: string): (env: string) => string {
+  for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
+    if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
+  }
+  return (env) => path.replace(/\{\{env\}\}/g, env).replace(/\{\{pkg\}\}/g, pkg);
+}
+
+function normalizeLineEndings(path: string, content: string): string {
+  const lf = content.replace(/\r\n?/g, '\n');
+  return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
+}
+
+const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** The facts of `py` (see `PyFacts`). */
+export function pythonFacts(resolved: ResolvedProject): PyFacts {
+  const version = pythonVersionOf(resolved);
+  const { main, dev } = pythonDependencies(resolved);
+  const distributions = pythonDistributionsOf(resolved);
+  const projectName = pythonProjectNameOf(resolved.project.artifactId, distributions);
+  const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='));
+  const pkg = pythonPackageOf(resolved.project.artifactId, distributions);
+  return {
+    version,
+    target: pythonTarget(version),
+    package: pkg,
+    packageBeforeDemoSut: pkg < 'demo_sut',
+    srcTree: `src/${pkg}/`.padEnd(TREE_COLUMN - 1) + ' ',
+    uv: uvVersionOf(resolved),
+    dependencies: main,
+    devDependencies: dev,
+    projectName,
+    nameToml: tomlString(projectName),
+    playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
+    descriptionToml: tomlString(oneLine(resolved.project.description)),
+    projectVersion: pep440VersionOf(resolved.project.version),
+  };
+}
+
+export function generatePython(resolved: ResolvedProject, templates: TemplateSource, meta: GeneratorMeta): FileTree {
+  const project: ProjectInfo = {
+    ...resolved.project,
+    name: oneLine(resolved.project.name),
+    description: oneLine(resolved.project.description),
+  };
+  const defaultEnv = project.environments[0];
+  if (defaultEnv === undefined) throw new Error('Project has no environments.');
+  const dotenv = resolved.options.some(({ option }) => option.id === DOTENV_OPTION);
+  if (dotenv && project.environments.includes(RESERVED_ENVIRONMENT)) {
+    throw new Error(
+      `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with python-dotenv every environment has a .env.<env> file. Rename the environment.`,
+    );
+  }
+  const py = pythonFacts(resolved);
+
+  let learn: PyLearnContext | null = null;
+  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file'> = {
+    project,
+    language: resolved.language,
+    lang: 'en',
+    py,
+    has: tsTemplateFlags(resolved),
+    defaultEnv,
+    environments: project.environments,
+    options: resolved.options.map(({ option, variant, auto }) => ({
+      id: option.id,
+      step: option.step,
+      name: option.name,
+      version: variant.version,
+      auto,
+      packages: (variant.packages ?? []).map((p) => `${p.name}==${p.version}`).join(' '),
+    })),
+    stepOptions: stepOptionNames(resolved),
+    stack: resolved.options.map(({ option, variant }) => ({
+      id: option.id,
+      name: option.name,
+      summary: flat(option.summary.en).replace(/\|/g, '\\|'),
+      version: variant.version,
+    })),
+    caveats: caveats(resolved),
+    generatorVersion: meta.generatorVersion,
+    catalogVersion: resolved.catalogVersion,
+    stamp: {
+      generatorVersion: meta.generatorVersion,
+      catalogVersion: resolved.catalogVersion,
+      language: resolved.language,
+      selection: {
+        language: resolved.language,
+        project: resolved.selection.project,
+        structure: resolved.selection.structure,
+        choices: resolved.selection.choices,
+        ...(resolved.selection.moduleRenames === undefined ? {} : { moduleRenames: resolved.selection.moduleRenames }),
+        ...(resolved.selection.preset === undefined ? {} : { preset: resolved.selection.preset }),
+      },
+    },
+  };
+
+  const files: FileTree = new Map();
+  const emit = (path: string, content: string, source: string): void => {
+    if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
+    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+  };
+
+  const seen = new Set<string>();
+  /** The files each option's template folders produced, in generation order (core counts for the `build` option). */
+  const producedBy = new Map<string, string[]>();
+  const renderFolder = (folder: string, owner: string, ownerId: string): void => {
+    if (seen.has(folder)) return;
+    seen.add(folder);
+    let paths: string[];
+    try {
+      paths = templates.list(folder);
+    } catch {
+      paths = [];
+    }
+    if (paths.length === 0) throw new Error(`Template folder "${folder}" required by ${owner} does not exist or is empty.`);
+    for (const source of [...paths].sort(byPath)) {
+      const rel = source.slice(folder.length + 1);
+      const isTemplate = rel.endsWith('.hbs');
+      const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
+      const expand = expandPath(outRel, source, py.package);
+      const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
+      for (const env of envs) {
+        const path = expand(env);
+        const raw = templates.read(source);
+        const content = isTemplate ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
+        if (isTemplate && content.trim() === '') continue;
+        emit(path, normalizeLineEndings(path, content), source);
+        const produced = producedBy.get(ownerId) ?? [];
+        produced.push(path);
+        producedBy.set(ownerId, produced);
+      }
+    }
+  };
+
+  const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
+  const coreOwner = resolved.options.find(({ option }) => option.step === 'build')?.option.id ?? '';
+  renderFolder(PY_CORE_FOLDER, 'every Python project', coreOwner);
+  for (const { option } of resolved.options) {
+    if (deferred(option)) continue;
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
+  for (const { option } of resolved.options) {
+    if (!deferred(option)) continue;
+    for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  return files;
 }
