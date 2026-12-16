@@ -3,14 +3,24 @@
 
 /**
  * `expect` keys a TypeScript combo may use: test counts of the smoke run and of the full run (R-T13), `docker` (plan
- * 7c3: the project has tests tagged @docker, run by `test:docker`), `taggedRuns` (plan 7f2: the exact test count of
- * every other `test:<tag>` script, `{ "a11y": 2 }`) and `scripts` (plan 7f2: the tool scripts that
+ * 7c3: the project has tests tagged @docker, run by `test:docker`), `cloud` (plan 7h: tests tagged @cloud, run by
+ * `test:cloud`), `container` (plan 7h: a Dockerfile and a compose file), `taggedRuns` (plan 7f2: the exact test count
+ * of every other `test:<tag>` script, `{ "a11y": 2 }`) and `scripts` (plan 7f2: the tool scripts that
  * HARNESS_NONFUNCTIONAL=1 runs, `["perf:k6", "audit"]`).
  */
 export const NODE_EXPECT_KEYS = [
-  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'docker', 'taggedRuns', 'scripts',
+  'smokeTestsMin',
+  'smokeTestsMax',
+  'fullTestsMin',
+  'fullTestsMax',
+  'fullRunExceedsSmoke',
+  'docker',
+  'cloud',
+  'container',
+  'taggedRuns',
+  'scripts',
 ];
-const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker'];
+const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'docker', 'cloud', 'container'];
 const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
 
 /** Problems with the `expect` block of a TypeScript combo; empty when it is absent or valid. */
@@ -44,13 +54,19 @@ export function nodeExpectProblems(expect) {
 }
 
 /**
+ * Tags of `test:<tag>` scripts that the harness handles itself, or never runs: smoke, docker (plan 7c3), cloud (plan
+ * 7h: `expect.cloud`) and ai (plan 7g: the @ai tests of Stagehand need a model API key and run only through test:ai).
+ */
+const OWN_RUNS = new Set(['smoke', 'docker', 'cloud', 'ai']);
+
+/**
  * The tags of the `test:<tag>` scripts of a generated package.json that run only the tests tagged @<tag> (plan 7f2:
- * a11y, visual), without smoke and docker, which have checks of their own; sorted.
+ * a11y, visual), without the runs of OWN_RUNS, which have checks of their own; sorted.
  */
 export function nodeTaggedRuns(packageJson) {
   return Object.entries(packageJson.scripts ?? {})
     .map(([name, command]) => [/^test:(.+)$/.exec(name)?.[1], command])
-    .filter(([tag, command]) => tag !== undefined && tag !== 'smoke' && tag !== 'docker' && String(command).includes(`--grep @${tag} `))
+    .filter(([tag, command]) => tag !== undefined && !OWN_RUNS.has(tag) && String(command).includes(`--grep @${tag} `))
     .map(([tag]) => tag)
     .sort();
 }

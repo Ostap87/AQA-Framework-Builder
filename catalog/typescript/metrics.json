@@ -1,12 +1,22 @@
 {
-  "collectedAt": "2026-12-14",
+  "collectedAt": "2026-12-15",
   "source": "https://docs.github.com/en/rest/repos/repos#get-a-repository",
   "repositories": {
+    "Azure/azure-sdk-for-js": {
+      "url": "https://github.com/Azure/azure-sdk-for-js",
+      "stars": 2302,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "@azure/arm-azurestackhci_4.3.0",
+        "publishedAt": "2026-12-15"
+      }
+    },
     "DefinitelyTyped/DefinitelyTyped": {
       "url": "https://github.com/DefinitelyTyped/DefinitelyTyped",
-      "stars": 51528,
+      "stars": 51525,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "0.1.450",
         "publishedAt": "2019-09-04"
@@ -44,7 +54,7 @@
     },
     "WiseLibs/better-sqlite3": {
       "url": "https://github.com/WiseLibs/better-sqlite3",
-      "stars": 7568,
+      "stars": 7570,
       "archived": false,
       "pushedAt": "2026-11-14",
       "latestRelease": {
@@ -54,7 +64,7 @@
     },
     "ajv-validator/ajv": {
       "url": "https://github.com/ajv-validator/ajv",
-      "stars": 14902,
+      "stars": 14903,
       "archived": false,
       "pushedAt": "2026-09-06",
       "latestRelease": {
@@ -64,7 +74,7 @@
     },
     "allure-framework/allure-js": {
       "url": "https://github.com/allure-framework/allure-js",
-      "stars": 283,
+      "stars": 284,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -92,11 +102,21 @@
         "publishedAt": "2026-08-14"
       }
     },
+    "aws/aws-sdk-js-v3": {
+      "url": "https://github.com/aws/aws-sdk-js-v3",
+      "stars": 3687,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v3.1190.0",
+        "publishedAt": "2026-12-14"
+      }
+    },
     "axios/axios": {
       "url": "https://github.com/axios/axios",
-      "stars": 109393,
+      "stars": 109400,
       "archived": false,
-      "pushedAt": "2026-12-08",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v1.22.0",
         "publishedAt": "2026-12-02"
@@ -104,14 +124,14 @@
     },
     "brianc/node-postgres": {
       "url": "https://github.com/brianc/node-postgres",
-      "stars": 13254,
+      "stars": 13253,
       "archived": false,
       "pushedAt": "2026-10-23",
       "latestRelease": null
     },
     "cenfun/monocart-reporter": {
       "url": "https://github.com/cenfun/monocart-reporter",
-      "stars": 328,
+      "stars": 329,
       "archived": false,
       "pushedAt": "2026-10-28",
       "latestRelease": {
@@ -121,9 +141,9 @@
     },
     "colinhacks/zod": {
       "url": "https://github.com/colinhacks/zod",
-      "stars": 44619,
+      "stars": 44553,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v4.6.7",
         "publishedAt": "2026-10-12"
@@ -151,9 +171,9 @@
     },
     "drizzle-team/drizzle-orm": {
       "url": "https://github.com/drizzle-team/drizzle-orm",
-      "stars": 36615,
+      "stars": 36540,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "0.45.4",
         "publishedAt": "2026-10-08"
@@ -161,7 +181,7 @@
     },
     "eslint/eslint": {
       "url": "https://github.com/eslint/eslint",
-      "stars": 27714,
+      "stars": 27708,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -221,7 +241,7 @@
     },
     "graphql/graphql-js": {
       "url": "https://github.com/graphql/graphql-js",
-      "stars": 20359,
+      "stars": 20358,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -239,6 +259,16 @@
         "publishedAt": "2026-10-29"
       }
     },
+    "hashicorp/vault": {
+      "url": "https://github.com/hashicorp/vault",
+      "stars": 36641,
+      "archived": false,
+      "pushedAt": "2026-12-08",
+      "latestRelease": {
+        "tag": "v2.2.2",
+        "publishedAt": "2026-11-12"
+      }
+    },
     "ihsw/toxiproxy-node-client": {
       "url": "https://github.com/ihsw/toxiproxy-node-client",
       "stars": 49,
@@ -249,9 +279,19 @@
         "publishedAt": "2026-04-28"
       }
     },
+    "keycloak/keycloak": {
+      "url": "https://github.com/keycloak/keycloak",
+      "stars": 38382,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "26.8.2",
+        "publishedAt": "2026-11-05"
+      }
+    },
     "knex/knex": {
       "url": "https://github.com/knex/knex",
-      "stars": 20329,
+      "stars": 20327,
       "archived": false,
       "pushedAt": "2026-06-26",
       "latestRelease": {
@@ -271,9 +311,9 @@
     },
     "kysely-org/kysely": {
       "url": "https://github.com/kysely-org/kysely",
-      "stars": 14417,
+      "stars": 14422,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v0.29.9",
         "publishedAt": "2026-11-12"
@@ -291,9 +331,9 @@
     },
     "mariadb-corporation/mariadb-connector-nodejs": {
       "url": "https://github.com/mariadb-corporation/mariadb-connector-nodejs",
-      "stars": 412,
+      "stars": 413,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "3.5.5",
         "publishedAt": "2026-11-05"
@@ -301,9 +341,9 @@
     },
     "microsoft/TypeScript": {
       "url": "https://github.com/microsoft/TypeScript",
-      "stars": 112050,
+      "stars": 112051,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v7.0.2",
         "publishedAt": "2026-08-20"
@@ -311,19 +351,29 @@
     },
     "microsoft/playwright": {
       "url": "https://github.com/microsoft/playwright",
-      "stars": 102506,
+      "stars": 102557,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v1.66.0",
         "publishedAt": "2026-12-10"
       }
     },
-    "mongodb/node-mongodb-native": {
-      "url": "https://github.com/mongodb/node-mongodb-native",
-      "stars": 10177,
+    "moby/moby": {
+      "url": "https://github.com/moby/moby",
+      "stars": 72384,
       "archived": false,
       "pushedAt": "2026-12-14",
+      "latestRelease": {
+        "tag": "docker-v29.10.2",
+        "publishedAt": "2026-12-10"
+      }
+    },
+    "mongodb/node-mongodb-native": {
+      "url": "https://github.com/mongodb/node-mongodb-native",
+      "stars": 10178,
+      "archived": false,
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v7.10.0",
         "publishedAt": "2026-12-03"
@@ -340,10 +390,10 @@
       "url": "https://github.com/mskelton/eslint-plugin-playwright",
       "stars": 399,
       "archived": false,
-      "pushedAt": "2026-12-12",
+      "pushedAt": "2026-12-14",
       "latestRelease": {
-        "tag": "v2.12.2",
-        "publishedAt": "2026-11-02"
+        "tag": "v2.12.3",
+        "publishedAt": "2026-12-14"
       }
     },
     "mtth/avsc": {
@@ -380,7 +430,7 @@
       "url": "https://github.com/pact-foundation/pact-js",
       "stars": 1827,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v17.1.4",
         "publishedAt": "2026-09-07"
@@ -398,7 +448,7 @@
     },
     "pinojs/pino": {
       "url": "https://github.com/pinojs/pino",
-      "stars": 18340,
+      "stars": 18339,
       "archived": false,
       "pushedAt": "2026-11-27",
       "latestRelease": {
@@ -408,19 +458,29 @@
     },
     "pnpm/pnpm": {
       "url": "https://github.com/pnpm/pnpm",
-      "stars": 37265,
+      "stars": 37269,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "v12.29.0",
         "publishedAt": "2026-12-10"
       }
     },
+    "podman-container-tools/podman": {
+      "url": "https://github.com/podman-container-tools/podman",
+      "stars": 33522,
+      "archived": false,
+      "pushedAt": "2026-12-15",
+      "latestRelease": {
+        "tag": "v6.2.1",
+        "publishedAt": "2026-11-24"
+      }
+    },
     "prettier/prettier": {
       "url": "https://github.com/prettier/prettier",
-      "stars": 52808,
+      "stars": 52809,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "3.10.3",
         "publishedAt": "2026-12-14"
@@ -438,7 +498,7 @@
     },
     "redis/ioredis": {
       "url": "https://github.com/redis/ioredis",
-      "stars": 15376,
+      "stars": 15375,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -448,7 +508,7 @@
     },
     "redis/node-redis": {
       "url": "https://github.com/redis/node-redis",
-      "stars": 17605,
+      "stars": 17606,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -466,9 +526,19 @@
         "publishedAt": "2026-12-03"
       }
     },
+    "saucelabs/saucectl": {
+      "url": "https://github.com/saucelabs/saucectl",
+      "stars": 46,
+      "archived": false,
+      "pushedAt": "2026-12-03",
+      "latestRelease": {
+        "tag": "v0.217.0",
+        "publishedAt": "2026-11-05"
+      }
+    },
     "sequelize/umzug": {
       "url": "https://github.com/sequelize/umzug",
-      "stars": 2226,
+      "stars": 2225,
       "archived": false,
       "pushedAt": "2026-12-13",
       "latestRelease": {
@@ -478,19 +548,19 @@
     },
     "sidorares/node-mysql2": {
       "url": "https://github.com/sidorares/node-mysql2",
-      "stars": 4398,
+      "stars": 4399,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
-        "tag": "v3.26.6",
-        "publishedAt": "2026-12-10"
+        "tag": "v3.27.0",
+        "publishedAt": "2026-12-15"
       }
     },
     "tediousjs/node-mssql": {
       "url": "https://github.com/tediousjs/node-mssql",
       "stars": 2274,
       "archived": false,
-      "pushedAt": "2026-12-07",
+      "pushedAt": "2026-12-14",
       "latestRelease": {
         "tag": "v12.8.4",
         "publishedAt": "2026-12-02"
@@ -508,19 +578,19 @@
     },
     "testcontainers/testcontainers-node": {
       "url": "https://github.com/testcontainers/testcontainers-node",
-      "stars": 2667,
+      "stars": 2669,
       "archived": false,
-      "pushedAt": "2026-12-14",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
-        "tag": "v12.2.2",
-        "publishedAt": "2026-11-19"
+        "tag": "v12.2.3",
+        "publishedAt": "2026-12-14"
       }
     },
     "typeorm/typeorm": {
       "url": "https://github.com/typeorm/typeorm",
-      "stars": 36702,
+      "stars": 36699,
       "archived": false,
-      "pushedAt": "2026-12-04",
+      "pushedAt": "2026-12-15",
       "latestRelease": {
         "tag": "1.1.4",
         "publishedAt": "2026-12-03"
@@ -528,12 +598,12 @@
     },
     "typescript-eslint/typescript-eslint": {
       "url": "https://github.com/typescript-eslint/typescript-eslint",
-      "stars": 16493,
+      "stars": 16492,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
-        "tag": "v8.75.0",
-        "publishedAt": "2026-12-07"
+        "tag": "v8.76.0",
+        "publishedAt": "2026-12-14"
       }
     },
     "videojs/m3u8-parser": {
@@ -568,7 +638,7 @@
     },
     "websockets/ws": {
       "url": "https://github.com/websockets/ws",
-      "stars": 22857,
+      "stars": 22856,
       "archived": false,
       "pushedAt": "2026-12-13",
       "latestRelease": {
@@ -578,7 +648,7 @@
     },
     "yarnpkg/berry": {
       "url": "https://github.com/yarnpkg/berry",
-      "stars": 8156,
+      "stars": 8157,
       "archived": false,
       "pushedAt": "2026-12-14",
       "latestRelease": {
@@ -599,20 +669,32 @@
   },
   "downloadsSource": "https://api.npmjs.org/downloads/point/last-week/",
   "packages": {
+    "@aws-sdk/client-secrets-manager": {
+      "weeklyDownloads": 25132523,
+      "repository": "aws/aws-sdk-js-v3"
+    },
     "@axe-core/playwright": {
       "weeklyDownloads": 30629560,
       "repository": "dequelabs/axe-core-npm"
     },
+    "@azure/identity": {
+      "weeklyDownloads": 28438973,
+      "repository": "Azure/azure-sdk-for-js"
+    },
+    "@azure/playwright": {
+      "weeklyDownloads": 67269,
+      "repository": "Azure/azure-sdk-for-js"
+    },
     "@confluentinc/kafka-javascript": {
-      "weeklyDownloads": 1801209,
+      "weeklyDownloads": 1785581,
       "repository": "confluentinc/confluent-kafka-javascript"
     },
     "@eslint/js": {
-      "weeklyDownloads": 189221288,
+      "weeklyDownloads": 189786189,
       "repository": "eslint/eslint"
     },
     "@faker-js/faker": {
-      "weeklyDownloads": 27857384,
+      "weeklyDownloads": 27947904,
       "repository": "faker-js/faker"
     },
     "@gatling.io/cli": {
@@ -628,67 +710,75 @@
       "repository": "gatling/gatling-js"
     },
     "@grpc/grpc-js": {
-      "weeklyDownloads": 95969011,
+      "weeklyDownloads": 96379377,
       "repository": "grpc/grpc-node"
     },
     "@grpc/proto-loader": {
-      "weeklyDownloads": 122867473,
+      "weeklyDownloads": 123258081,
       "repository": "grpc/grpc-node"
     },
     "@pact-foundation/pact": {
-      "weeklyDownloads": 984364,
+      "weeklyDownloads": 999316,
       "repository": "pact-foundation/pact-js"
     },
     "@playwright/test": {
-      "weeklyDownloads": 145264124,
+      "weeklyDownloads": 144015525,
       "repository": "microsoft/playwright"
     },
     "@testcontainers/kafka": {
-      "weeklyDownloads": 492320,
+      "weeklyDownloads": 481675,
+      "repository": "testcontainers/testcontainers-node"
+    },
+    "@testcontainers/localstack": {
+      "weeklyDownloads": 1066268,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/mariadb": {
-      "weeklyDownloads": 20391,
+      "weeklyDownloads": 20250,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/mongodb": {
-      "weeklyDownloads": 384572,
+      "weeklyDownloads": 387562,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/mssqlserver": {
-      "weeklyDownloads": 124150,
+      "weeklyDownloads": 126932,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/mysql": {
-      "weeklyDownloads": 592686,
+      "weeklyDownloads": 586868,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/oraclefree": {
-      "weeklyDownloads": 6632,
+      "weeklyDownloads": 6676,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/postgresql": {
-      "weeklyDownloads": 7578791,
+      "weeklyDownloads": 7604538,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/rabbitmq": {
-      "weeklyDownloads": 168219,
+      "weeklyDownloads": 161251,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/redis": {
-      "weeklyDownloads": 1897539,
+      "weeklyDownloads": 1919174,
       "repository": "testcontainers/testcontainers-node"
     },
     "@testcontainers/toxiproxy": {
       "weeklyDownloads": 125573,
       "repository": "testcontainers/testcontainers-node"
     },
+    "@testcontainers/vault": {
+      "weeklyDownloads": 5788,
+      "repository": "testcontainers/testcontainers-node"
+    },
     "@types/better-sqlite3": {
-      "weeklyDownloads": 8574784,
+      "weeklyDownloads": 8628880,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/fhir": {
-      "weeklyDownloads": 902568,
+      "weeklyDownloads": 915579,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/k6": {
@@ -696,47 +786,47 @@
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/m3u8-parser": {
-      "weeklyDownloads": 25690,
+      "weeklyDownloads": 24983,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/mssql": {
-      "weeklyDownloads": 3178468,
+      "weeklyDownloads": 3154682,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/node": {
-      "weeklyDownloads": 736784646,
+      "weeklyDownloads": 739738625,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/oracledb": {
-      "weeklyDownloads": 7179641,
+      "weeklyDownloads": 7093868,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/pg": {
-      "weeklyDownloads": 112381575,
+      "weeklyDownloads": 112889833,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/supertest": {
-      "weeklyDownloads": 24986497,
+      "weeklyDownloads": 25095857,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@types/ws": {
-      "weeklyDownloads": 146506026,
+      "weeklyDownloads": 149309608,
       "repository": "DefinitelyTyped/DefinitelyTyped"
     },
     "@yarnpkg/cli-dist": {
-      "weeklyDownloads": 1734769,
+      "weeklyDownloads": 1800045,
       "repository": "yarnpkg/berry"
     },
     "ajv": {
-      "weeklyDownloads": 575847009,
+      "weeklyDownloads": 578283520,
       "repository": "ajv-validator/ajv"
     },
     "allure-playwright": {
-      "weeklyDownloads": 2602685,
+      "weeklyDownloads": 2587809,
       "repository": "allure-framework/allure-js"
     },
     "amqplib": {
-      "weeklyDownloads": 4727744,
+      "weeklyDownloads": 4717325,
       "repository": "amqp-node/amqplib"
     },
     "artillery": {
@@ -744,59 +834,63 @@
       "repository": "artilleryio/artillery"
     },
     "avsc": {
-      "weeklyDownloads": 3753990,
+      "weeklyDownloads": 3773162,
       "repository": "mtth/avsc"
     },
     "axios": {
-      "weeklyDownloads": 156656910,
+      "weeklyDownloads": 157203252,
       "repository": "axios/axios"
     },
     "better-sqlite3": {
-      "weeklyDownloads": 18451313,
+      "weeklyDownloads": 18530230,
       "repository": "WiseLibs/better-sqlite3"
     },
+    "browserstack-node-sdk": {
+      "weeklyDownloads": 377290,
+      "repository": null
+    },
     "dotenv": {
-      "weeklyDownloads": 315501219,
+      "weeklyDownloads": 317067343,
       "repository": "motdotla/dotenv"
     },
     "drizzle-kit": {
-      "weeklyDownloads": 45492096,
+      "weeklyDownloads": 45943862,
       "repository": "drizzle-team/drizzle-orm"
     },
     "drizzle-orm": {
-      "weeklyDownloads": 54639656,
+      "weeklyDownloads": 55122792,
       "repository": "drizzle-team/drizzle-orm"
     },
     "eslint": {
-      "weeklyDownloads": 225165899,
+      "weeklyDownloads": 226256250,
       "repository": "eslint/eslint"
     },
     "eslint-plugin-playwright": {
-      "weeklyDownloads": 9670381,
+      "weeklyDownloads": 9687765,
       "repository": "mskelton/eslint-plugin-playwright"
     },
     "fhir-kit-client": {
-      "weeklyDownloads": 17519,
+      "weeklyDownloads": 20225,
       "repository": "Vermonster/fhir-kit-client"
     },
     "graphql": {
-      "weeklyDownloads": 79789320,
+      "weeklyDownloads": 80070940,
       "repository": "graphql/graphql-js"
     },
     "graphql-request": {
-      "weeklyDownloads": 13476784,
+      "weeklyDownloads": 13532787,
       "repository": "graffle-js/graffle"
     },
     "ioredis": {
-      "weeklyDownloads": 47925688,
+      "weeklyDownloads": 47993563,
       "repository": "redis/ioredis"
     },
     "knex": {
-      "weeklyDownloads": 7497228,
+      "weeklyDownloads": 7504379,
       "repository": "knex/knex"
     },
     "kysely": {
-      "weeklyDownloads": 33144843,
+      "weeklyDownloads": 33264054,
       "repository": "kysely-org/kysely"
     },
     "lighthouse": {
@@ -804,59 +898,59 @@
       "repository": "GoogleChrome/lighthouse"
     },
     "m3u8-parser": {
-      "weeklyDownloads": 1564443,
+      "weeklyDownloads": 1575156,
       "repository": "videojs/m3u8-parser"
     },
     "mariadb": {
-      "weeklyDownloads": 2288260,
+      "weeklyDownloads": 2323224,
       "repository": "mariadb-corporation/mariadb-connector-nodejs"
     },
     "mongodb": {
-      "weeklyDownloads": 23153277,
+      "weeklyDownloads": 23140228,
       "repository": "mongodb/node-mongodb-native"
     },
     "monocart-reporter": {
-      "weeklyDownloads": 481962,
+      "weeklyDownloads": 485939,
       "repository": "cenfun/monocart-reporter"
     },
     "mpd-parser": {
-      "weeklyDownloads": 1502266,
+      "weeklyDownloads": 1515098,
       "repository": "videojs/mpd-parser"
     },
     "mssql": {
-      "weeklyDownloads": 6420912,
+      "weeklyDownloads": 6373002,
       "repository": "tediousjs/node-mssql"
     },
     "mysql2": {
-      "weeklyDownloads": 28539606,
+      "weeklyDownloads": 28715220,
       "repository": "sidorares/node-mysql2"
     },
     "node-pg-migrate": {
-      "weeklyDownloads": 1606631,
+      "weeklyDownloads": 1604310,
       "repository": "salsita/node-pg-migrate"
     },
     "openapi-fetch": {
-      "weeklyDownloads": 20034868,
+      "weeklyDownloads": 20169018,
       "repository": "openapi-ts/openapi-typescript"
     },
     "openapi-typescript": {
-      "weeklyDownloads": 20105520,
+      "weeklyDownloads": 20213214,
       "repository": "openapi-ts/openapi-typescript"
     },
     "oracledb": {
-      "weeklyDownloads": 2153170,
+      "weeklyDownloads": 2183633,
       "repository": "oracle/node-oracledb"
     },
     "pactum": {
-      "weeklyDownloads": 111161,
+      "weeklyDownloads": 111750,
       "repository": "pactumjs/pactum"
     },
     "pg": {
-      "weeklyDownloads": 115187225,
+      "weeklyDownloads": 115766522,
       "repository": "brianc/node-postgres"
     },
     "pino": {
-      "weeklyDownloads": 87873091,
+      "weeklyDownloads": 88331760,
       "repository": "pinojs/pino"
     },
     "playwright-core": {
@@ -864,39 +958,39 @@
       "repository": "microsoft/playwright"
     },
     "pnpm": {
-      "weeklyDownloads": 387927714,
+      "weeklyDownloads": 390582206,
       "repository": "pnpm/pnpm"
     },
     "prettier": {
-      "weeklyDownloads": 207762991,
+      "weeklyDownloads": 208848730,
       "repository": "prettier/prettier"
     },
     "protobufjs": {
-      "weeklyDownloads": 145783373,
+      "weeklyDownloads": 145988840,
       "repository": "protobufjs/protobuf.js"
     },
     "redis": {
-      "weeklyDownloads": 24408401,
+      "weeklyDownloads": 24437616,
       "repository": "redis/node-redis"
     },
     "soap": {
-      "weeklyDownloads": 1467031,
+      "weeklyDownloads": 1486223,
       "repository": "vpulim/node-soap"
     },
     "supertest": {
-      "weeklyDownloads": 29439979,
+      "weeklyDownloads": 29549714,
       "repository": "ladjs/supertest"
     },
     "tarn": {
-      "weeklyDownloads": 13031762,
+      "weeklyDownloads": 13087805,
       "repository": "knex/tarn.js"
     },
     "tedious": {
-      "weeklyDownloads": 9552845,
+      "weeklyDownloads": 9531059,
       "repository": "tediousjs/tedious"
     },
     "testcontainers": {
-      "weeklyDownloads": 12630398,
+      "weeklyDownloads": 12659489,
       "repository": "testcontainers/testcontainers-node"
     },
     "toxiproxy-node-client": {
@@ -904,27 +998,27 @@
       "repository": "ihsw/toxiproxy-node-client"
     },
     "typeorm": {
-      "weeklyDownloads": 7879243,
+      "weeklyDownloads": 7901475,
       "repository": "typeorm/typeorm"
     },
     "typescript": {
-      "weeklyDownloads": 486749011,
+      "weeklyDownloads": 489073567,
       "repository": "microsoft/TypeScript"
     },
     "typescript-eslint": {
-      "weeklyDownloads": 127963078,
+      "weeklyDownloads": 128542837,
       "repository": "typescript-eslint/typescript-eslint"
     },
     "umzug": {
-      "weeklyDownloads": 3381907,
+      "weeklyDownloads": 3369656,
       "repository": "sequelize/umzug"
     },
     "ws": {
-      "weeklyDownloads": 451033134,
+      "weeklyDownloads": 459293306,
       "repository": "websockets/ws"
     },
     "zod": {
-      "weeklyDownloads": 481556242,
+      "weeklyDownloads": 491795540,
       "repository": "colinhacks/zod"
     }
   }

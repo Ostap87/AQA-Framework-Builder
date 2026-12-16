@@ -102,13 +102,15 @@ describe('fb metrics with npm packages (plan 7i2)', () => {
     const dir = copyCatalog();
     const catalog = await loadCatalogFromDir(dir);
     const schemas = await loadSchemas(dir);
-    // Every option's githubRepo (pnpm, Yarn, the tools of plan 7f2, ...) plus the repository of the knex package entry.
-    const optionRepos = catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo]));
     const metrics: CatalogMetrics = {
       collectedAt: '2026-12-14',
       source: 'https://docs.github.com/en/rest/repos/repos#get-a-repository',
       repositories: Object.fromEntries(
-        [...new Set([...optionRepos, 'knex/knex'])].map((r) => [r, { url: `https://github.com/${r}`, stars: 1, archived: false, pushedAt: '2026-12-01', latestRelease: null }]),
+        // Every option's githubRepo (pnpm/pnpm, yarnpkg/berry, the infrastructure step of plan 7h, ...) plus knex/knex.
+        [...new Set([...catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])), 'knex/knex'])].map((r) => [
+          r,
+          { url: `https://github.com/${r}`, stars: 1, archived: false, pushedAt: '2026-12-01', latestRelease: null },
+        ]),
       ),
       downloadsSource: 'https://api.npmjs.org/downloads/point/last-week/',
       packages: { knex: { weeklyDownloads: 5, repository: 'knex/knex' } },

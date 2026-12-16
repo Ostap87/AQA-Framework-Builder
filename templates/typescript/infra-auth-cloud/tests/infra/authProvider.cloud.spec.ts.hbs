@@ -1,0 +1,26 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { authClient } from '{{importOf "src/auth/authProviders.ts"}}';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+// A real token from the identity provider of AUTH_PROVIDER, with the settings of .env.<env> or the CI variables. Runs
+// with `{{@root.pm.run}} test:cloud`; skipped until AUTH_CLIENT_SECRET or AUTH_USERNAME (and the provider's issuer and
+// client id) are set.
+test.describe('Identity provider (cloud)', { tag: '@cloud' }, () => {
+  test('the provider issues an access token to the test client', async () => {
+    test.skip(
+      env.auth.clientSecret === '' && env.auth.username === '',
+      'AUTH_CLIENT_SECRET or AUTH_USERNAME is not set',
+    );
+    const client = authClient();
+
+    const token = await client.accessToken();
+    expect(token.length).toBeGreaterThan(20);
+    expect(await client.accessToken()).toBe(token);
+  });
+});
+{{/if}}

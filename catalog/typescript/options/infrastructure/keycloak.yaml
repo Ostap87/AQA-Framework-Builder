@@ -1,0 +1,85 @@
+id: keycloak
+step: infrastructure
+group: auth
+name: Keycloak
+summary:
+  en: >-
+    A generated AuthClient gets OIDC access tokens (client credentials or password grant, cached until shortly before
+    they expire) from Keycloak 26.8.2. The project gets a ready realm, a Keycloak service in compose.yaml and a Docker
+    check that imports the realm through Testcontainers 12.2.2, gets real tokens and calls the protected userinfo
+    endpoint.
+  uk: >-
+    Згенерований AuthClient отримує OIDC-токени доступу (client credentials або password grant, кешуються до моменту
+    незадовго перед закінченням строку) від Keycloak 26.8.2. Проєкт отримує готовий realm, сервіс Keycloak у
+    compose.yaml і Docker-перевірку, яка імпортує realm через Testcontainers 12.2.2, отримує справжні токени й викликає
+    захищений endpoint userinfo.
+details:
+  en: >-
+    Why chosen: Keycloak is the most used open-source identity provider and runs locally in one container, so token
+    handling is tested without a cloud tenant; it is the recommended provider of this group and the default of
+    AUTH_PROVIDER. What is generated: src/auth/authClient.ts (AuthClient on fetch: OIDC discovery or AUTH_TOKEN_URL,
+    HTTP Basic client authentication, scope and audience, a token cache renewed 30 seconds before expiry),
+    src/auth/authProviders.ts (issuer http://localhost:8180/realms/aqa), src/auth/authRequest.ts (a Playwright request
+    context with the bearer token for API tests), infra/keycloak/aqa-realm.json (realm aqa, a confidential client and a
+    test user with local-only fixture secrets) mounted by the auth profile of compose.yaml,
+    tests/infra/authClient.spec.ts (smoke: an in-process OIDC stub) and tests/infra/keycloak.spec.ts (@docker: Keycloak
+    in a container, both grants and the userinfo endpoint; run with test:docker). The client secret is read from
+    AUTH_CLIENT_SECRET. A browser login (storageState) depends on the application's login flow and is not generated.
+    Apache-2.0. When not: the system under test uses another identity provider (choose its preset) or no OAuth 2.0.
+  uk: >-
+    Чому обирають: Keycloak — найпоширеніший відкритий постачальник ідентичності, і він працює локально в одному
+    контейнері, тож роботу з токенами перевіряють без хмарного тенанта; це рекомендований постачальник цієї групи і
+    значення AUTH_PROVIDER за замовчуванням. Що генерується: src/auth/authClient.ts (AuthClient на fetch: OIDC discovery
+    або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30
+    секунд до закінчення строку), src/auth/authProviders.ts (issuer http://localhost:8180/realms/aqa),
+    src/auth/authRequest.ts (контекст запитів Playwright із bearer-токеном для API-тестів),
+    infra/keycloak/aqa-realm.json (realm aqa, конфіденційний клієнт і тестовий користувач із секретами-фікстурами лише
+    для локального запуску), який монтує профіль auth у compose.yaml, tests/infra/authClient.spec.ts (smoke: заглушка
+    OIDC у тому ж процесі) і tests/infra/keycloak.spec.ts (@docker: Keycloak у контейнері, обидва grant і endpoint
+    userinfo; запуск — test:docker). Секрет клієнта читається з AUTH_CLIENT_SECRET. Вхід через браузер (storageState)
+    залежить від процесу входу застосунку й не генерується. Apache-2.0. Коли не підходить: система під тестом
+    використовує іншого постачальника ідентичності (оберіть його набір) або взагалі не використовує OAuth 2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Testcontainers 12 asks for Node.js 22.22 or newer: an older Node.js 22 release warns on install (EBADENGINE) and
+        may fail in the @docker tests; update Node.js 22 or choose Node.js 24.
+      uk: >-
+        Testcontainers 12 потребує Node.js 22.22 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE) і може падати в тестах @docker; оновіть Node.js 22 або оберіть Node.js 24.
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: Its tests use Playwright Test (test, expect and its request API); choose Playwright Test in the Test runner step.
+      uk: Його тести використовують Playwright Test (test, expect і його request API); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
+depth: full
+module: core
+autoInclude: [auth-client]
+versions:
+  - label: current
+    version: 26.8.2
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 12.2.2
+        dev: true
+    blockedScripts: [cpu-features, protobufjs, ssh2]
+    taggedRuns: [docker]
+templates: [docker-tests, infra-keycloak]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/testcontainers
+  - https://github.com/keycloak/keycloak/releases
+  - https://quay.io/repository/keycloak/keycloak?tab=tags
+  - https://www.keycloak.org/server/importExport
+  - https://www.keycloak.org/server/containers
+docsUrl: https://www.keycloak.org/documentation
+githubRepo: keycloak/keycloak

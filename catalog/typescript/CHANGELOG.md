@@ -12,7 +12,7 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
-## 2026.12.12 - 2026-12-14
+## 2026.12.14 - 2026-12-14
 
 Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
 
@@ -28,6 +28,29 @@ Non-functional checks: axe accessibility scans and Playwright screenshot compari
 - **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
 - **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
 - **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
+## 2026.12.13 - 2026-12-14
+
+Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_
+
+### Added
+
+- Wizard step `infrastructure`.
+- **OIDC token client** (`auth-client`), step `infrastructure`: n/a (hidden companion option).
+- **Auth0** (`auth0`), step `infrastructure`: n/a.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 3.1189.0.
+- **Azure Playwright Workspaces** (`azure-playwright`), step `infrastructure`: 1.1.6.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: 1.81.8.
+- **Docker (Dockerfile + Compose)** (`docker`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: n/a.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: n/a.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: n/a.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.65.2.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
 
 ## 2026.12.11 - 2026-12-14
 
