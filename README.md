@@ -84,7 +84,9 @@ and without a choice it stays the one Chromium of 9a. The multi-module structure
 `e2e-tests`) into modules with their own `pyproject.toml`, installed in place: a uv workspace, Poetry path dependencies
 with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lock`), or `pip install --group dev`
 then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
-names and renames are the same as Java and TypeScript. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
+into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
@@ -505,7 +507,9 @@ With Poetry or pip chosen (plan 9b) the package manager is the catalog's pin: Po
 (`uv tool run --python <uv-managed Python> --from poetry==x.y.z poetry`: `poetry env use <uv-managed Python>`, `poetry sync`); pip gets
 `<uv-managed Python> -m venv .venv`, the pinned pip, then `pip install --group dev`. In a multi-module project every
 folder with a `pyproject.toml` is a module, pip installs them with the `--no-deps -e` list of the README's Quick start (which must
-name every module), and every module's package must import from its own folder (`modules: N in place`).
+name every module), and every module's package must import from its own folder (`modules: N in place`). `expect.docker` is required exactly
+when the project declares the `docker` marker: no tagged test may appear in the smoke or full report, and with
+`HARNESS_DOCKER=1` a third run, `pytest -m docker`, must run at least one test.
 For example, every Python combo on Windows:
 
 ```powershell
