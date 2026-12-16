@@ -1,0 +1,52 @@
+id: pip-audit
+step: nonfunctional
+group: security
+name: pip-audit (dependency audit)
+summary:
+  en: >-
+    pip-audit 2.10.1 checks the installed packages of the project against the Python Packaging Advisory Database and
+    the OSV database (uv run pip-audit --skip-editable), locally and in the non-functional CI job.
+  uk: >-
+    pip-audit 2.10.1 перевіряє встановлені пакети проєкту за базою Python Packaging Advisory Database і базою OSV
+    (uv run pip-audit --skip-editable) локально й у нефункціональному завданні CI.
+details:
+  en: >-
+    Why chosen: pip-audit is the dependency vulnerability scanner of the Python Packaging Authority: it reads the
+    installed distributions of the virtual environment, whatever tool installed them (uv, Poetry or pip), and reports
+    every known vulnerability with its fixed version; it is the counterpart of the dependency audit of the TypeScript
+    catalog. What is generated: the dev package, the command in the README and a step of the non-functional CI job
+    (nightly and manual runs, not pull requests) that fails on any known vulnerability; --skip-editable leaves out the
+    packages of the project itself, which are not on PyPI. No test file. Licence: Apache-2.0. When not: GitHub
+    Dependabot alerts, Renovate or a software composition analysis service already watch the dependencies, or the CI
+    has no internet access.
+  uk: >-
+    Чому обирають: pip-audit — сканер уразливостей залежностей від Python Packaging Authority: він читає встановлені
+    дистрибутиви віртуального середовища, хоч би який інструмент їх встановив (uv, Poetry чи pip), і повідомляє про
+    кожну відому вразливість з версією, де її виправлено; це відповідник аудиту залежностей з каталогу TypeScript. Що
+    генерується: dev-пакет, команда в README і крок нефункціонального завдання CI (нічні й ручні запуски, не pull
+    request), що падає на будь-якій відомій уразливості; --skip-editable пропускає пакети самого проєкту, яких немає на
+    PyPI. Тестового файла немає. Ліцензія: Apache-2.0. Коли не підходить: за залежностями вже стежать сповіщення
+    Dependabot від GitHub, Renovate або сервіс аналізу складу ПЗ, або CI не має доступу до інтернету.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 2.10.1
+    artifacts: []
+    packages:
+      - name: pip-audit
+        version: 2.10.1
+        dev: true
+# No template folder of its own (R-P6): the command is in the README and the CI templates of templates/python.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pip-audit/
+  - https://github.com/pypa/pip-audit#readme
+docsUrl: https://github.com/pypa/pip-audit#readme
+githubRepo: pypa/pip-audit

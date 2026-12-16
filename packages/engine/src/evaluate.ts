@@ -225,7 +225,14 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'referencing', 'rpds-py', 'mypy-extensions', 'colorama', 'win32-setctime', 'ast-serialize', 'librt', 'pathspec',
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
-  'charset-normalizer', 'idna', 'urllib3', 'execnet',
+  'charset-normalizer', 'idna', 'urllib3', 'execnet', 'pyyaml', 'rich', 'stevedore', 'msgpack', 'requests', 'pycparser',
+  'license-expression', 'packageurl-python', 'py-serializable', 'sortedcontainers', 'click', 'requirements-parser',
+  'pywin32', 'blinker', 'itsdangerous', 'werkzeug', 'flask', 'cffi', 'zope-event', 'zope-interface', 'brotli', 'gevent',
+  'six', 'boolean-py', 'configargparse', 'flask-cors', 'flask-login', 'geventhttpclient', 'psutil', 'python-engineio',
+  'python-socketio', 'pyzmq', 'mdurl', 'pip', 'cachecontrol', 'cyclonedx-python-lib', 'pip-api',
+  'pip-requirements-parser', 'platformdirs', 'tomli-w', 'pyparsing', 'cfgv', 'identify', 'nodeenv', 'virtualenv',
+  'defusedxml', 'jproperties', 'tomli', 'filelock', 'simple-websocket', 'bidict', 'markdown-it-py', 'wsproto', 'docker',
+  'python-dotenv', 'wrapt', 'distlib', 'python-discovery', 'h11',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

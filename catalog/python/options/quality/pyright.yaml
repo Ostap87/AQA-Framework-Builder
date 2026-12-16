@@ -1,0 +1,51 @@
+id: pyright
+step: quality
+group: checks
+name: Pyright
+summary:
+  en: >-
+    Pyright 1.1.414 (the PyPI wrapper of Microsoft's type checker) checks the type hints of the framework and the
+    tests (uv run pyright) with its settings in [tool.pyright] of pyproject.toml, for the chosen Python version.
+  uk: >-
+    Pyright 1.1.414 (PyPI-обгортка засобу перевірки типів від Microsoft) перевіряє підказки типів фреймворку й тестів
+    (uv run pyright) з налаштуваннями в [tool.pyright] файлу pyproject.toml для обраної версії Python.
+details:
+  en: >-
+    Why chosen: Pyright is the type checker behind Pylance, the Python extension of VS Code, so the CI reports what
+    the editor shows; it is fast, follows the typing specification closely and infers more than mypy where hints are
+    missing. With mypy chosen too, both check the same files (standard mode), which catches the cases one of them
+    accepts. The PyPI package downloads the pinned Node.js-based pyright on its first run (it needs Node.js or
+    downloads a private one; the CI caches nothing, so the first run needs internet access). MIT. When not: one type
+    checker is enough for the team (mypy), or the CI has no internet access and no Node.js.
+  uk: >-
+    Чому обирають: Pyright — засіб перевірки типів, що стоїть за Pylance, розширенням Python для VS Code, тож CI
+    повідомляє те саме, що показує редактор; він швидкий, точно дотримується специфікації типізації й виводить більше
+    типів, ніж mypy, там, де підказок немає. Якщо обрано й mypy, обидва перевіряють ті самі файли (режим standard), що
+    ловить випадки, які приймає один із них. Пакет з PyPI завантажує закріплений pyright на Node.js під час першого
+    запуску (йому потрібен Node.js, або він завантажує власний; CI нічого не кешує, тож першому запуску потрібен доступ
+    до інтернету). MIT. Коли не підходить: команді досить одного засобу перевірки типів (mypy), або CI не має ні
+    доступу до інтернету, ні Node.js.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 1.1.414
+    artifacts: []
+    packages:
+      - name: pyright
+        version: 1.1.414
+        dev: true
+# No template folder of its own (R-P6): [tool.pyright] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pyright/
+  - https://microsoft.github.io/pyright/#/configuration
+  - https://github.com/RobertCraigie/pyright-python
+docsUrl: https://microsoft.github.io/pyright/
+githubRepo: microsoft/pyright

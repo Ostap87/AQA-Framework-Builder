@@ -1,0 +1,60 @@
+id: locust
+step: nonfunctional
+group: perf
+name: Locust
+summary:
+  en: >-
+    Load tests with Locust 2.48.0 written in Python: a locustfile with a user that browses the demo pages, and a
+    pytest test that runs it headless for ten seconds and checks the failure ratio and the 95th percentile, in uv run
+    pytest -m perf.
+  uk: >-
+    Навантажувальні тести з Locust 2.48.0, написані на Python: locustfile з користувачем, що переглядає
+    демосторінки, і тест pytest, що запускає його без інтерфейсу на десять секунд і перевіряє частку помилок і 95-й
+    перцентиль, в uv run pytest -m perf.
+details:
+  en: >-
+    Why chosen: Locust is the load-testing tool of the Python world: the scenario is plain Python (an HttpUser with
+    tasks), so the test engineers write it in the language of the framework, and it is the counterpart of k6 and
+    Artillery of the TypeScript catalog. What is generated: tests/nonfunctional/locustfile.py (ten users request the
+    demo pages with a short random wait) and tests/nonfunctional/test_load.py: a smoke test of the helpers that read
+    the CSV statistics, and the test marked perf that starts Locust in its own process (gevent must not patch the
+    pytest process) against BASE_URL or the demo application, then fails when more than 1% of the requests fail or the
+    95th percentile is above 500 ms. The CSV and HTML reports are in nonfunctional-reports/locust. The default run
+    leaves the perf test out; it runs only with uv run pytest -m perf. Licence: MIT. When not: the load must come from
+    many machines or the cloud (Locust distributes, but the generated test runs one process), or the team already has
+    a load tool such as k6 or JMeter.
+  uk: >-
+    Чому обирають: Locust — інструмент навантажувального тестування світу Python: сценарій — звичайний Python
+    (HttpUser із задачами), тож тестувальники пишуть його мовою фреймворку; це відповідник k6 і Artillery з каталогу
+    TypeScript. Що генерується: tests/nonfunctional/locustfile.py (десять користувачів запитують демосторінки з
+    короткою випадковою паузою) і tests/nonfunctional/test_load.py: smoke-тест допоміжних функцій, що читають
+    CSV-статистику, і тест з маркером perf, що запускає Locust в окремому процесі (gevent не має патчити процес
+    pytest) проти BASE_URL або демозастосунку й падає, коли понад 1% запитів завершуються помилкою або 95-й перцентиль
+    перевищує 500 мс. Звіти CSV і HTML — у nonfunctional-reports/locust. Звичайний запуск пропускає тест perf; він
+    запускається лише через uv run pytest -m perf. Ліцензія: MIT. Коли не підходить: навантаження має йти з багатьох
+    машин або з хмари (Locust розподіляє навантаження, але згенерований тест запускає один процес), або команда вже
+    має інструмент навантаження, як-от k6 чи JMeter.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 2.48.0
+    artifacts: []
+    packages:
+      - name: locust
+        version: 2.48.0
+        dev: true
+    taggedRuns: [perf]
+templates: [nf-support, nf-locust]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/locust/
+  - https://docs.locust.io/en/stable/configuration.html
+  - https://github.com/locustio/locust/blob/master/LICENSE
+docsUrl: https://docs.locust.io/en/stable/
+githubRepo: locustio/locust

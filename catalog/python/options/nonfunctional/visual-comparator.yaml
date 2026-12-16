@@ -1,0 +1,72 @@
+id: visual-comparator
+step: nonfunctional
+group: visual
+name: Visual comparison (pixelmatch)
+summary:
+  en: >-
+    Screenshot comparison with pixelmatch 0.4.0 and Pillow 13.0.0: a VisualComparator compares a full-page screenshot
+    with its recorded baseline per browser, writes a diff image on a mismatch, and uv run pytest -m visual checks the
+    demo pages.
+  uk: >-
+    Порівняння знімків екрана з pixelmatch 0.4.0 і Pillow 13.0.0: VisualComparator порівнює знімок усієї сторінки із
+    записаним еталоном для кожного браузера, пише зображення різниці, якщо вони не збігаються, а uv run pytest -m
+    visual перевіряє демосторінки.
+details:
+  en: >-
+    Why chosen: pytest-playwright has no toHaveScreenshot like the Playwright Test runner of the TypeScript catalog,
+    and pixelmatch (the Python port of the comparison Playwright itself uses) with Pillow does the same in a few lines,
+    with the anti-aliasing detection that keeps font rendering from failing the test. What is generated:
+    pages/visual.py (VisualComparator: the baseline <name>-<browser>.png in tests/web/visual-baselines/; a missing one
+    is recorded and fails the test, as in Playwright, and UPDATE_BASELINES=1 re-records them; a mismatch above 1% of the pixels fails and writes the actual
+    and the diff image to nonfunctional-reports/visual) and tests/web/test_visual.py: a smoke test that a page matches
+    itself and a script-changed page does not, and the tests marked visual that compare the demo pages with their
+    baselines, run only with uv run pytest -m visual. Baselines depend on the browser, the OS and the fonts: record the
+    CI ones on the CI image. Licence: ISC (pixelmatch), MIT-CMU (Pillow). When not: a visual review service (Percy,
+    Applitools) already holds the baselines, or the pages change too often for pixel baselines.
+  uk: >-
+    Чому обирають: pytest-playwright не має toHaveScreenshot, як Playwright Test з каталогу TypeScript, а pixelmatch
+    (Python-порт порівняння, яким користується сам Playwright) з Pillow робить те саме кількома рядками, з
+    розпізнаванням згладжування, тож рендеринг шрифтів не валить тест. Що генерується: pages/visual.py
+    (VisualComparator: еталон <name>-<browser>.png у tests/web/visual-baselines/; відсутній еталон записується, а тест
+    падає, як у Playwright, а UPDATE_BASELINES=1 перезаписує еталони; розбіжність понад 1% пікселів валить тест і пише фактичне зображення й
+    різницю в nonfunctional-reports/visual) і tests/web/test_visual.py: smoke-тест, що сторінка збігається сама із
+    собою, а змінена скриптом — ні, і тести з маркером visual, що порівнюють демосторінки з еталонами й запускаються
+    лише через uv run pytest -m visual. Еталони залежать від браузера, ОС і шрифтів: записуйте еталони CI на образі
+    CI. Ліцензія: ISC (pixelmatch), MIT-CMU (Pillow). Коли не підходить: еталони вже зберігає сервіс візуального
+    рев'ю (Percy, Applitools), або сторінки змінюються надто часто для піксельних еталонів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: ISC
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The visual comparison takes Playwright screenshots; choose Playwright in the Web UI step.
+      uk: Візуальне порівняння бере знімки екрана Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 0.4.0
+    artifacts: []
+    packages:
+      - name: pixelmatch
+        version: 0.4.0
+        dev: true
+      - name: pillow
+        version: 13.0.0
+        dev: true
+    taggedRuns: [visual]
+templates: [nf-visual]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pixelmatch/
+  - https://pypi.org/project/pillow/
+  - https://github.com/whtsky/pixelmatch-py
+  - https://playwright.dev/python/docs/screenshots
+docsUrl: https://github.com/whtsky/pixelmatch-py
+githubRepo: whtsky/pixelmatch-py

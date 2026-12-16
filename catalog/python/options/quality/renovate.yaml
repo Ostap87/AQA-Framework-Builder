@@ -1,0 +1,60 @@
+id: renovate
+step: quality
+group: updates
+name: Renovate
+summary:
+  en: >-
+    Renovate opens one pull request a week with the minor and patch updates of the Python packages, the lock file and
+    the CI images, from renovate.json, on GitHub, GitLab, Bitbucket and Azure DevOps.
+  uk: >-
+    Renovate щотижня відкриває один pull request з мінорними й патч-оновленнями пакетів Python, lock-файла й образів
+    CI, з файлу renovate.json, на GitHub, GitLab, Bitbucket і Azure DevOps.
+details:
+  en: >-
+    Why chosen: Renovate works on every git host of this catalog and reads pyproject.toml of uv, Poetry and pip
+    projects with their lock files (uv.lock, poetry.lock), the CI files and the Docker images; it is the Renovate
+    option of the TypeScript catalog. What is generated: renovate.json with the recommended preset and one grouped
+    pull request on Monday mornings for the minor and patch updates; major updates come apart. Install the Mend
+    Renovate app (GitHub, Bitbucket Cloud) or run the bot on your own CI. When not: the repository is on GitHub and
+    the simpler built-in Dependabot is enough.
+  uk: >-
+    Чому обирають: Renovate працює на кожному git-хостингу цього каталогу й читає pyproject.toml проєктів uv, Poetry і
+    pip з їхніми lock-файлами (uv.lock, poetry.lock), файли CI та образи Docker; це опція Renovate з каталогу
+    TypeScript. Що генерується: renovate.json з рекомендованим набором налаштувань і одним згрупованим pull request у
+    понеділок зранку з мінорними й патч-оновленнями; мажорні оновлення йдуть окремо. Встановіть застосунок Mend
+    Renovate (GitHub, Bitbucket Cloud) або запускайте бота у власному CI. Коли не підходить: репозиторій на GitHub, і
+    простішого вбудованого Dependabot досить.
+status: active
+pricing:
+  model: free
+  note:
+    en: The Mend Renovate app for GitHub is free; self-hosting needs your own runner.
+    uk: Застосунок Mend Renovate для GitHub безкоштовний; власне розгортання потребує вашого runner.
+license:
+  spdx: AGPL-3.0-only
+  note:
+    en: Only renovate.json is generated; the bot runs outside your project.
+    uk: Генерується лише renovate.json; бот працює поза вашим проєктом.
+constraints:
+  - type: conflictsWith
+    options: [dependabot]
+    reason:
+      en: Renovate and Dependabot would open duplicate update pull requests. Keep one of them.
+      uk: Renovate і Dependabot відкривали б однакові pull request з оновленнями. Залиште один із них.
+    fixStep: quality
+    alternatives: [dependabot]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [quality-renovate]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://docs.renovatebot.com/
+  - https://docs.renovatebot.com/modules/manager/pep621/
+  - https://docs.renovatebot.com/modules/manager/poetry/
+  - https://github.com/renovatebot/renovate
+docsUrl: https://docs.renovatebot.com/presets-config/
+githubRepo: renovatebot/renovate

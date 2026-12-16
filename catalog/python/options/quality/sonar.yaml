@@ -1,0 +1,61 @@
+id: sonar
+step: quality
+group: platforms
+name: SonarQube (Cloud or Server)
+summary:
+  en: >-
+    The SonarScanner for Python (pysonar 1.11.0.6012) sends the code to SonarQube Cloud or a SonarQube Server for
+    bugs, code smells, duplication and security hotspots: sonar-project.properties and a CI job that runs when the
+    SONAR_TOKEN secret exists.
+  uk: >-
+    SonarScanner для Python (pysonar 1.11.0.6012) надсилає код до SonarQube Cloud або SonarQube Server на пошук
+    помилок, проблем коду, дублювання й місць ризику безпеки: sonar-project.properties і завдання CI, що запускається,
+    коли існує секрет SONAR_TOKEN.
+details:
+  en: >-
+    Why chosen: SonarQube is the code quality platform most companies already run, with a quality gate on pull
+    requests and a history of the issues; it is the Sonar option of the TypeScript catalog. What is generated:
+    sonar-project.properties (the project key is the project name, the framework packages are the sources and the
+    test folders the tests, the output folders are left out), the dev package pysonar (uv run pysonar) and a CI job
+    on pull requests and manual runs that skips with a notice while SONAR_TOKEN is not set. SONAR_HOST_URL selects a
+    SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION). The scanner downloads its Java
+    runtime from the server. Licence: LGPL-3.0 (the scanner, a dev tool only). When not: the team has no Sonar
+    instance and no wish for a hosted service; Ruff, mypy and Bandit cover the checks locally.
+  uk: >-
+    Чому обирають: SonarQube — платформа якості коду, яку вже використовує більшість компаній, з бар'єром якості на
+    pull request та історією проблем; це опція Sonar з каталогу TypeScript. Що генерується: sonar-project.properties
+    (ключ проєкту — назва проєкту, джерела — пакети фреймворку, тести — тестові папки, вихідні папки виключено),
+    dev-пакет pysonar (uv run pysonar) і завдання CI на pull request і ручних запусках, яке з повідомленням
+    пропускається, поки не задано SONAR_TOKEN. SONAR_HOST_URL обирає SonarQube Server (без нього — SonarQube Cloud,
+    якому потрібен ще й SONAR_ORGANIZATION). Сканер завантажує своє середовище Java із сервера. Ліцензія: LGPL-3.0
+    (сканер, лише інструмент розробки). Коли не підходить: команда не має екземпляра Sonar і не хоче хмарного сервісу;
+    Ruff, mypy і Bandit покривають перевірки локально.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: SonarQube Cloud is free up to 50,000 lines of private code (Team from $34 a month); the Community Build server is free.
+    uk: SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер Community Build безкоштовний.
+license:
+  spdx: LGPL-3.0-only
+  note:
+    en: The SonarScanner for Python is LGPL-3.0 and runs only as a dev tool; SonarQube Cloud is a hosted service.
+    uk: SonarScanner для Python — LGPL-3.0 і працює лише як інструмент розробки; SonarQube Cloud — хмарний сервіс.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 1.11.0.6012
+    artifacts: []
+    packages:
+      - name: pysonar
+        version: 1.11.0.6012
+        dev: true
+templates: [quality-sonar]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pysonar/
+  - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-python
+  - https://www.sonarsource.com/plans-and-pricing/
+docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-python
+githubRepo: SonarSource/sonar-scanner-python

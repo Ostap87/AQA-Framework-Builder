@@ -1,0 +1,68 @@
+id: axe-playwright
+step: nonfunctional
+group: a11y
+name: axe-core for Playwright
+summary:
+  en: >-
+    Accessibility checks with axe-playwright-python 0.1.10 (axe-core 4.14.1) in the Playwright page: an
+    AccessibilityChecker that scans a page against WCAG 2.2 AA and writes the violations to a JSON report, a smoke
+    check of the login page and a full scan of the demo pages in uv run pytest -m a11y.
+  uk: >-
+    Перевірки доступності через axe-playwright-python 0.1.10 (axe-core 4.14.1) у сторінці Playwright:
+    AccessibilityChecker, що сканує сторінку за WCAG 2.2 AA і пише порушення у JSON-звіт, smoke-перевірка сторінки
+    входу й повне сканування демосторінок в uv run pytest -m a11y.
+details:
+  en: >-
+    Why chosen: axe-core is the de-facto accessibility rules engine (Lighthouse uses it too), and axe-playwright-python
+    bundles it and injects it into the page the test already opened, with no extra service; it is the Python
+    counterpart of Deque's @axe-core/playwright of the TypeScript catalog. What is generated: pages/a11y.py
+    (AccessibilityChecker runs axe with the WCAG 2.0/2.1/2.2 A and AA tags and writes the violations with impact, rule,
+    help link and the failing elements to nonfunctional-reports/a11y/<name>.json) and tests/web/test_accessibility.py:
+    the smoke check fails on a critical or serious violation of the login page, the tests marked a11y fail on any
+    violation of every demo page and run only with uv run pytest -m a11y; the default run leaves them out. The package
+    has no type hints, so pyproject.toml tells mypy to accept it untyped. Licence: MIT (the bundled axe-core:
+    MPL-2.0). When not: automatic rules cover about half of WCAG, keyboard and screen reader checks stay manual.
+  uk: >-
+    Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а
+    axe-playwright-python містить його й впроваджує в сторінку, яку тест уже відкрив, без додаткового сервісу; це
+    відповідник @axe-core/playwright від Deque з каталогу TypeScript. Що генерується: pages/a11y.py
+    (AccessibilityChecker запускає axe з тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом,
+    посиланням на довідку й елементами, що не пройшли, у nonfunctional-reports/a11y/<name>.json) і
+    tests/web/test_accessibility.py: smoke-перевірка падає на критичному чи серйозному порушенні сторінки входу, тести
+    з маркером a11y падають на будь-якому порушенні кожної демосторінки й запускаються лише через uv run pytest -m
+    a11y; звичайний запуск їх пропускає. Пакет не має підказок типів, тож pyproject.toml дозволяє mypy приймати його
+    без типів. Ліцензія: MIT (вбудований axe-core: MPL-2.0). Коли не підходить: автоматичні правила покривають
+    приблизно половину WCAG, перевірки клавіатурою й читачем екрана лишаються ручними.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: axe-core for Playwright scans a Playwright page; choose Playwright in the Web UI step.
+      uk: axe-core для Playwright сканує сторінку Playwright; оберіть Playwright у кроці Web UI.
+    fixStep: web
+    alternatives: [playwright-web]
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 0.1.10
+    artifacts: []
+    packages:
+      - name: axe-playwright-python
+        version: 0.1.10
+        dev: true
+    taggedRuns: [a11y]
+templates: [nf-axe]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/axe-playwright-python/
+  - https://github.com/pamelafox/axe-playwright-python
+  - https://github.com/dequelabs/axe-core
+  - https://playwright.dev/python/docs/accessibility-testing
+docsUrl: https://playwright.dev/python/docs/accessibility-testing
+githubRepo: pamelafox/axe-playwright-python
