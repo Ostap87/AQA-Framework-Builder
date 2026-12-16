@@ -217,6 +217,12 @@ const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function pythonFacts(resolved: ResolvedProject): PyFacts {
   const version = pythonVersionOf(resolved);
   const { main, dev } = pythonDependencies(resolved);
+  // Every install reads the dev group only (pip: `pip install --group dev`); `fb validate` reports such a package first.
+  if (main.length > 0) {
+    throw new Error(
+      `PyPI package ${main.join(', ')} has no dev: true; a Python project installs only its [dependency-groups] dev group.`,
+    );
+  }
   const distributions = pythonDistributionsOf(resolved);
   const projectName = pythonProjectNameOf(resolved.project.artifactId, distributions);
   const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='));

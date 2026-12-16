@@ -439,7 +439,8 @@ describe('stream G QA fixes (plan 9b)', () => {
     for (const learning of ['tutorial-en', 'tutorial-uk']) {
       const tree = generatePy(multi({ buildtool: ['poetry'], learning: [learning] }));
       const readme = text(tree, 'README.md');
-      expect(readme).toContain('Add a PyPI package to the root `pyproject.toml`');
+      expect(readme).toContain('Add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root\n`pyproject.toml`');
+      expect(text(tree, 'TUTORIAL.md'), learning).toContain('[dependency-groups] dev');
       expect(readme).toContain('run `poetry lock` after editing a module\'s `pyproject.toml`');
       expect(readme).toContain('| `poetry install` | creates `.venv/` and installs the pinned packages (the `dev` group) and every module (editable, `develop = true`) |');
       expect(text(tree, 'TUTORIAL.md'), learning).toContain('`poetry lock`');

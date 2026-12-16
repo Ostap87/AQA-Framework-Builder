@@ -553,7 +553,8 @@ function poetry(version: string, python: string, playwright: string, modules: Py
       readme: [
         'Every module is a Python distribution with its own `pyproject.toml` (its import package and the modules it depends',
         'on), and `poetry install` installs every module in place (editable: a path dependency with `develop = true`), so a',
-        'change in a module needs no reinstall. Add a PyPI package to the root `pyproject.toml`, not to a module: neither',
+        'change in a module needs no reinstall. Add a PyPI package to the `dev` group (`[dependency-groups] dev`) of the root',
+        '`pyproject.toml`, not to a module: neither',
         '`poetry check --lock` nor `poetry sync` notices a change in a module\'s `pyproject.toml`, so',
         'run `poetry lock` after editing a module\'s `pyproject.toml`. The root `pyproject.toml` pins the PyPI packages and',
         'holds the path dependencies of the modules (`[tool.poetry.dependencies]`)',
@@ -562,14 +563,15 @@ function poetry(version: string, python: string, playwright: string, modules: Py
       tutorialEn: [
         'The project is made of modules: each module is a small Python distribution with its own `pyproject.toml` and import',
         'package, and depends only on the modules it imports. `poetry install` installs every module in place (editable).',
-        'Add PyPI packages to the root `pyproject.toml`; after editing a module\'s `pyproject.toml`, run `poetry lock`',
+        'Add PyPI packages to the `dev` group (`[dependency-groups] dev`) of the root `pyproject.toml`; after editing a',
+        'module\'s `pyproject.toml`, run `poetry lock`',
         '(`poetry sync` does not notice the change).',
       ].join('\n'),
       tutorialEnPyproject: 'the modules, the dependencies and the tool settings',
       tutorialUk: [
         'Проєкт складається з модулів: кожен модуль — невеликий Python-дистрибутив із власним `pyproject.toml` та пакетом',
         'імпорту, і він залежить лише від модулів, які імпортує. `poetry install` установлює кожен модуль на місці',
-        '(editable). PyPI-пакети додавайте в кореневий `pyproject.toml`;',
+        '(editable). PyPI-пакети додавайте в групу `dev` (`[dependency-groups] dev`) кореневого `pyproject.toml`;',
         'після зміни `pyproject.toml` модуля виконайте `poetry lock` (`poetry sync` цієї зміни не помічає).',
       ].join('\n'),
       tutorialUkPyproject: 'модулі, залежності та налаштування інструментів',
