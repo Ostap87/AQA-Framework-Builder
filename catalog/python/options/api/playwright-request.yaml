@@ -7,7 +7,7 @@ summary:
     smoke. Adds playwright 1.66.0 and pytest-playwright 0.10.0, the same pins as Playwright browser tests, so the
     project works with or without them.
   uk: >-
-    API-тести через APIRequestContext із Playwright: невеликий API-клієнт для демо-сервісу і GET-тест з маркером
+    API-тести через APIRequestContext із Playwright: невеликий API-клієнт для демосервісу і GET-тест з маркером
     smoke. Додає playwright 1.66.0 і pytest-playwright 0.10.0 тих самих версій, що й браузерні тести Playwright, тож
     проєкт працює як із ними, так і без них.
 details:

@@ -8,7 +8,7 @@ summary:
     default and only runner of this catalog.
   uk: >-
     pytest 9.2.0: тести в tests/, спільні фікстури в tests/conftest.py, маркер smoke (uv run pytest -m smoke) з
-    --strict-markers та офлайн демо-застосунок, який conftest.py запускає на вільному локальному порту перед тестами.
+    --strict-markers та офлайн демозастосунок, який conftest.py запускає на вільному локальному порту перед тестами.
     Раннер за замовчуванням і єдиний у цьому каталозі.
 details:
   en: >-
