@@ -151,6 +151,15 @@ describe('pytest plugins of the runner step (R-P33)', () => {
     expect(details('pytest-timeout')).toContain('PWDEBUG=1');
     expect(details('edge')).not.toMatch(/root CI images|кореневі образи/);
   });
+
+  it('the README says a test over the limit is rerun, each time for the full timeout', () => {
+    const readme = (...plugins: string[]): string => text(gen({ runner: ['pytest', ...plugins] }), 'README.md');
+    const phrase = 'a test over the limit runs up to 2 more times';
+    expect(readme('pytest-timeout', 'pytest-rerunfailures')).toContain(phrase);
+    expect(readme('pytest-timeout', 'pytest-rerunfailures', 'pytest-xdist')).toContain(phrase);
+    expect(readme('pytest-timeout', 'pytest-rerunfailures', 'pytest-xdist')).toContain('pytest-xdist reschedules the crashed test');
+    expect(readme('pytest-timeout')).not.toContain(phrase);
+  });
 });
 
 describe('browsers step (R-P34)', () => {
@@ -274,6 +283,37 @@ describe('browsers step (R-P34)', () => {
     expect(conftest).toContain('    if browser_name == "chromium":\n');
     expect(conftest).toContain('        channel = browser_type_launch_args.get("channel", channel)\n');
     expect(text(gen({ browsers: ['edge'] }), 'tests/conftest.py')).not.toContain('browser_type_launch_args.get(');
+  });
+
+  // pytest-playwright 0.10.0 puts --browser-channel into its browser_type_launch_args for every browser.
+  it('every entry launches with its own channel only: --browser-channel never reaches Edge, Firefox or WebKit', () => {
+    for (const browsers of [['edge', 'firefox', 'webkit'], ['chrome', 'edge', 'firefox', 'webkit']]) {
+      const conftest = text(gen({ browsers }), 'tests/conftest.py');
+      expect(conftest).toContain(
+        '    launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}\n' +
+          '    return launch_args if channel is None else {**launch_args, "channel": channel}\n',
+      );
+      expect(conftest).not.toContain('    if channel is None:\n        return browser_type_launch_args\n');
+    }
+  });
+
+  // pytest-playwright 0.10.0 knows only chromium, firefox and webkit: is_chromium compares the id, and
+  // only_browser("edge") fails in its _get_skiplist (list.remove).
+  it('is_chromium/is_firefox/is_webkit and the browser markers follow the BROWSERS table', () => {
+    const tree = gen({ browsers: ['chrome', 'edge'] });
+    const conftest = text(tree, 'tests/conftest.py');
+    for (const engine of ['chromium', 'firefox', 'webkit']) {
+      expect(conftest).toContain(`def is_${engine}(browser_name: str) -> bool:\n`);
+      expect(conftest).toContain(`    return _engine(browser_name) == "${engine}"\n`);
+    }
+    expect(conftest).toContain('def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:\n');
+    expect(conftest).toContain('item.add_marker(pytest.mark.skip(reason=f"skipped for this browser: {name}"))');
+    expect(conftest).toContain('item.add_marker(pytest.mark.only_browser(_engine(name)), append=False)');
+    expect(text(tree, 'README.md')).toContain('`@pytest.mark.only_browser("edge")`');
+    const edge = catalog.options.find((o) => o.id === 'edge')!;
+    expect(edge.details.en).toContain('only_browser("edge")');
+    expect(edge.details.uk).toContain('only_browser("edge")');
+    expect(text(gen({}), 'tests/conftest.py')).not.toMatch(/is_chromium|pytest_collection_modifyitems|_engine/);
   });
 
   it('browsersOf rejects a browser the Python generator does not know', () => {

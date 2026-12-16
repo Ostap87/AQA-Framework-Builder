@@ -110,9 +110,14 @@ the dependency tree; if `uv lock` fails, the script stops with an error and comm
 Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
-The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}): `uv run pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs
-the tests of one browser, and `uv run pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that
-Playwright browser instead of the list in `tests/conftest.py`.
+The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
+`uv run pytest -k {{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}` runs the tests of one browser, and
+`uv run pytest --browser firefox` (or `chromium`, `webkit`) runs every web test in that Playwright browser instead of
+the list in `tests/conftest.py`. The markers of pytest-playwright take these ids too:
+`@pytest.mark.only_browser("{{#each py.browsers.targets}}{{#if @last}}{{name}}{{/if}}{{/each}}")` runs a test only in that browser,
+`@pytest.mark.skip_browser("{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}")` skips it there, and an engine that is no id of the table
+(`chromium`, `firefox`, `webkit`) picks every entry of that engine; the fixtures `is_chromium`, `is_firefox` and
+`is_webkit` follow the engine of the entry (Microsoft Edge is Chromium).
 {{/if}}
 Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestTimeout}} --timeout 0{{/if}}` (the Playwright Inspector).
 {{/if}}
@@ -132,6 +137,11 @@ pytest-timeout fails a test that runs longer than 120 seconds (`timeout = 120` i
 fixtures included); `@pytest.mark.timeout(300)` gives one slow test more time, `uv run pytest --timeout 0` turns the
 limit off. On Windows pytest-timeout can only end the whole process: {{#if has.pytestXdist}}pytest-xdist replaces the worker and reports
 the test as crashed{{else}}the run stops at the first test that exceeds the limit, without a report{{/if}}.
+{{#if has.pytestRerunfailures}}
+With pytest-rerunfailures a test over the limit runs up to 2 more times, each time for the full 120 seconds{{#if has.pytestXdist}}
+(on Windows pytest-xdist reschedules the crashed test on a new worker){{else}} (on Linux
+and macOS; on Windows the run has stopped already){{/if}}: add `--reruns 0` when chasing a hanging test.
+{{/if}}
 {{/if}}
 {{#if (or has.pytestXdist has.pytestRerunfailures has.pytestTimeout)}}
 

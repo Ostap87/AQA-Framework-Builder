@@ -14,7 +14,9 @@ details:
     until the CI system kills it, without a report. On Linux and macOS the timeout fails only that test and the run
     goes on; on Windows the plugin has no signals, so it prints the stacks of all threads and ends the whole pytest
     process. What is generated: the pytest-timeout dev dependency and timeout = 120 in [tool.pytest.ini_options]; the
-    README shows --timeout 0 and @pytest.mark.timeout for a slower test. When not: you debug step by step (a debugger
+    README shows --timeout 0 and @pytest.mark.timeout for a slower test; with pytest-rerunfailures a test over the
+    limit runs up to two more times, each for the full timeout (with pytest-xdist on Windows the crashed test is
+    rescheduled on a new worker), so the README suggests --reruns 0 when chasing a hang. When not: you debug step by step (a debugger
     pause counts towards the timeout; pytest-timeout detects the common debuggers and skips the timeout then, but not
     a pause in the Playwright Inspector, so the README runs PWDEBUG=1 with --timeout 0); your tests legitimately take
     longer than two minutes. MIT.
@@ -23,7 +25,9 @@ details:
     доки її не зупинить сама CI-система, без звіту. У Linux і macOS тайм-аут валить лише цей тест, а запуск триває;
     у Windows плагін не має сигналів, тож друкує стеки всіх потоків і завершує весь процес pytest. Що генерується:
     dev-залежність pytest-timeout і timeout = 120 у [tool.pytest.ini_options]; README показує --timeout 0 і
-    @pytest.mark.timeout для повільнішого тесту. Коли не підходить: ви налагоджуєте покроково (пауза в налагоджувачі
+    @pytest.mark.timeout для повільнішого тесту; з pytest-rerunfailures тест понад ліміт запускається ще до двох разів,
+    щоразу на повний тайм-аут (з pytest-xdist у Windows тест, що впав, перепланується на новий процес-виконавець), тож
+    README радить --reruns 0, коли шукаєте завислий тест. Коли не підходить: ви налагоджуєте покроково (пауза в налагоджувачі
     рахується в тайм-аут; pytest-timeout розпізнає поширені налагоджувачі й тоді пропускає тайм-аут, але не паузу в
     Playwright Inspector, тож README запускає PWDEBUG=1 з --timeout 0); ваші тести справді тривають довше за дві
     хвилини. MIT.

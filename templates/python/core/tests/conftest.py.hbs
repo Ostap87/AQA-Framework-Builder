@@ -79,26 +79,73 @@ def pytest_configure(config: pytest.Config) -> None:
         config.option.browser = list(BROWSERS)
 
 
+def _engine(browser_name: str) -> str:
+    return BROWSERS[browser_name][0] if browser_name in BROWSERS else browser_name
+
+
+def _marks(value: object, name: str) -> bool:
+    """A browser marker value picks the entry of its id, or every entry of its engine when no entry has that id."""
+    return value == name or (value not in BROWSERS and value == _engine(name))
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Applies skip_browser and only_browser to the entries of BROWSERS by their ids, like `-k`.
+
+    pytest-playwright compares the markers with its engines only: it would run `[edge]` under only_browser("chromium")
+    and fails on only_browser("edge"). The tests skipped here never reach it; for a test that runs, it sees the engine.
+    """
+    for item in items:
+        callspec = getattr(item, "callspec", None)
+        name = callspec.params.get("browser_name") if callspec is not None else None
+        if name not in BROWSERS:
+            continue
+        only = item.get_closest_marker("only_browser")
+        skip = item.get_closest_marker("skip_browser")
+        excluded = only is not None and not _marks(only.args[0], name)
+        if excluded or (skip is not None and _marks(skip.args[0], name)):
+            item.add_marker(pytest.mark.skip(reason=f"skipped for this browser: {name}"))
+        elif only is not None and only.args[0] != _engine(name):
+            # pytest-playwright rejects only_browser("edge"): it gets the engine of the test.
+            item.add_marker(pytest.mark.only_browser(_engine(name)), append=False)
+
+
 @pytest.fixture(scope="session")
 def browser_type(playwright: Playwright, browser_name: str) -> BrowserType:
     """The Playwright browser type of the browser of the test (Microsoft Edge and Chrome are Chromium)."""
-    engine = BROWSERS[browser_name][0] if browser_name in BROWSERS else browser_name
-    found: BrowserType = getattr(playwright, engine)
+    found: BrowserType = getattr(playwright, _engine(browser_name))
     return found
+
+
+@pytest.fixture(scope="session")
+def is_chromium(browser_name: str) -> bool:
+    """True for every Chromium entry of BROWSERS (Edge too), not only for `[chromium]`."""
+    return _engine(browser_name) == "chromium"
+
+
+@pytest.fixture(scope="session")
+def is_firefox(browser_name: str) -> bool:
+    return _engine(browser_name) == "firefox"
+
+
+@pytest.fixture(scope="session")
+def is_webkit(browser_name: str) -> bool:
+    return _engine(browser_name) == "webkit"
 
 
 @pytest.fixture(scope="session")
 def browser_type_launch_args(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any]:
     """Launches the installed browser of the entry (its channel) instead of Playwright's build."""
-    channel = BROWSERS[browser_name][1] if browser_name in BROWSERS else None
+    if browser_name not in BROWSERS:
+        return browser_type_launch_args
+    channel = BROWSERS[browser_name][1]
 {{#if py.browsers.channelEnvName}}
     if browser_name == "{{py.browsers.channelEnvName}}":
         # An explicit --browser-channel (pytest-playwright put it in the arguments already) wins over PW_CHANNEL.
         channel = browser_type_launch_args.get("channel", channel)
 {{/if}}
-    if channel is None:
-        return browser_type_launch_args
-    return {**browser_type_launch_args, "channel": channel}
+    # pytest-playwright adds --browser-channel to the arguments of every browser; each entry keeps its own channel.
+    launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
+    return launch_args if channel is None else {**launch_args, "channel": channel}
 {{else}}
 
 
