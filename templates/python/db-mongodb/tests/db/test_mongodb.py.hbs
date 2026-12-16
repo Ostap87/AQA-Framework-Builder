@@ -1,0 +1,73 @@
+{{#if project.includeExamples}}
+{{#if has.testcontainers}}
+"""MongoDB through PyMongo (db/mongodb.py): the mapping between id and _id needs no server; the docker tests start one
+in a container (`{{py.pm.run}}pytest -m docker`)."""
+
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from pymongo.collection import Collection
+from pymongo.errors import DuplicateKeyError
+
+from {{py.packages.db}}.db.containers import docker_available, mongodb_container
+from {{py.packages.db}}.db.mongodb import Document, from_document, open_mongo, to_document
+
+DEMO_USER: dict[str, Any] = {"id": 1, "username": "demo-user", "display_name": "Demo User"}
+{{else}}
+"""MongoDB through PyMongo (db/mongodb.py): the mapping between id and _id needs no server."""
+
+import pytest
+
+from {{py.packages.db}}.db.mongodb import from_document, to_document
+{{/if}}
+
+
+@pytest.mark.smoke
+def test_the_id_of_an_entity_becomes_the_id_of_its_document() -> None:
+    assert to_document({"id": 1, "username": "demo-user"}) == {"_id": 1, "username": "demo-user"}
+
+
+@pytest.mark.smoke
+def test_a_stored_document_becomes_an_entity_with_an_id() -> None:
+    assert from_document({"_id": "u-1", "username": "demo-user"}) == {"id": "u-1", "username": "demo-user"}
+{{#if has.testcontainers}}
+
+
+@pytest.fixture(scope="module")
+def users() -> Iterator[Collection[Document]]:
+    """The users collection of MongoDB in a container, with a unique username index and DEMO_USER."""
+    if not docker_available():
+        pytest.skip("Docker is not available")
+    with mongodb_container() as uri:
+        client = open_mongo(uri)
+        try:
+            collection = client.get_default_database()["users"]
+            collection.create_index("username", unique=True)
+            collection.insert_one(to_document(DEMO_USER))
+            yield collection
+        finally:
+            client.close()
+
+
+@pytest.mark.docker
+def test_a_document_is_found_by_a_field(users: Collection[Document]) -> None:
+    found = users.find_one({"username": DEMO_USER["username"]})
+
+    assert found is not None
+    assert from_document(found) == DEMO_USER
+
+
+@pytest.mark.docker
+def test_an_unknown_username_finds_no_document(users: Collection[Document]) -> None:
+    assert users.find_one({"username": "nobody"}) is None
+
+
+@pytest.mark.docker
+def test_a_duplicate_username_is_rejected_by_the_unique_index(users: Collection[Document]) -> None:
+    duplicate = to_document({"id": 2, "username": DEMO_USER["username"], "display_name": "Another User"})
+
+    with pytest.raises(DuplicateKeyError, match="E11000"):
+        users.insert_one(duplicate)
+{{/if}}
+{{/if}}

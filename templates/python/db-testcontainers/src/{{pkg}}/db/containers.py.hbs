@@ -1,0 +1,163 @@
+"""Throwaway database containers for the docker tests (Testcontainers).
+
+Each function starts a container, yields its URL in the format of the settings and removes the container when the
+`with` block ends: `with postgresql_container() as url: ...`. The first run pulls the image{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle
+about 1 GB each){{/if}}.
+"""
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
+{{else}}
+from collections.abc import Iterator
+from contextlib import contextmanager
+{{/if}}
+from functools import cache
+{{#if has.mssql}}
+from urllib.parse import quote
+{{/if}}
+
+{{#if has.mongodb}}
+from testcontainers.community.mongodb import MongoDbContainer
+{{/if}}
+{{#if has.mssql}}
+from testcontainers.community.mssql import SqlServerContainer
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+from testcontainers.community.mysql import MySqlContainer
+{{/if}}
+{{#if has.oracle}}
+from testcontainers.community.oracle import OracleDbContainer
+{{/if}}
+{{#if has.postgresql}}
+from testcontainers.community.postgres import PostgresContainer
+{{/if}}
+{{#if has.redis}}
+from testcontainers.community.redis import RedisContainer
+{{/if}}
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.docker_client import DockerClient
+
+{{#if has.postgresql}}
+POSTGRESQL_IMAGE = "postgres:17-alpine"
+{{/if}}
+{{#if has.mysql}}
+MYSQL_IMAGE = "mysql:8.4"
+{{/if}}
+{{#if has.mariadb}}
+MARIADB_IMAGE = "mariadb:11.4"
+{{/if}}
+{{#if has.mssql}}
+# About 1.5 GB; the first run pulls it.
+MSSQL_IMAGE = "mcr.microsoft.com/mssql/server:2022-latest"
+{{/if}}
+{{#if has.oracle}}
+# Oracle Database Free; the first run pulls about 1 GB.
+ORACLE_IMAGE = "gvenzl/oracle-free:23-slim-faststart"
+{{/if}}
+{{#if has.mongodb}}
+MONGODB_IMAGE = "mongo:8.0"
+{{/if}}
+{{#if has.redis}}
+REDIS_IMAGE = "redis:7-alpine"
+{{/if}}
+
+
+@cache
+def docker_available() -> bool:
+    """Whether Docker answers; the docker tests skip themselves when it does not."""
+    try:
+        DockerClient().client.ping()
+    except Exception:
+        return False
+    return True
+
+
+def _address(container: DockerContainer, port: int) -> str:
+    """host:port of the container's `port` as the tests reach it."""
+    return f"{container.get_container_host_ip()}:{container.get_exposed_port(port)}"
+{{#if has.postgresql}}
+
+
+@contextmanager
+def postgresql_container() -> Iterator[str]:
+    """PostgreSQL in a container: postgresql://test:test@host:port/test."""
+    with PostgresContainer(POSTGRESQL_IMAGE, username="test", password="test", dbname="test") as container:
+        yield f"postgresql://test:test@{_address(container, 5432)}/test"
+{{/if}}
+{{#if has.mysql}}
+
+
+@contextmanager
+def mysql_container() -> Iterator[str]:
+    """MySQL in a container: mysql://test:test@host:port/test."""
+    with MySqlContainer(MYSQL_IMAGE, username="test", password="test", dbname="test") as container:
+        yield f"mysql://test:test@{_address(container, 3306)}/test"
+{{/if}}
+{{#if has.mariadb}}
+
+
+@contextmanager
+def mariadb_container() -> Iterator[str]:
+    """MariaDB in a container (MySqlContainer starts it too): mariadb://test:test@host:port/test."""
+    with MySqlContainer(MARIADB_IMAGE, username="test", password="test", dbname="test") as container:
+        yield f"mariadb://test:test@{_address(container, 3306)}/test"
+{{/if}}
+{{#if has.mssql}}
+
+
+@contextmanager
+def mssql_container() -> Iterator[str]:
+    """SQL Server in a container: mssql://SA:password@host:port/tempdb."""
+    with SqlServerContainer(MSSQL_IMAGE) as container:
+        yield f"mssql://SA:{quote(container.password, safe='')}@{_address(container, 1433)}/tempdb"
+{{/if}}
+{{#if has.oracle}}
+
+
+@contextmanager
+def oracle_container() -> Iterator[str]:
+    """Oracle Database Free in a container, with the user test: oracle://test:test@host:port/FREEPDB1."""
+    with OracleDbContainer(ORACLE_IMAGE, oracle_password="test", username="test", password="test") as container:
+        yield f"oracle://test:test@{_address(container, 1521)}/FREEPDB1"
+{{/if}}
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
+
+
+SQL_CONTAINERS: dict[str, Callable[[], AbstractContextManager[str]]] = {
+{{#if has.postgresql}}
+    "postgresql": postgresql_container,
+{{/if}}
+{{#if has.mysql}}
+    "mysql": mysql_container,
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": mariadb_container,
+{{/if}}
+{{#if has.mssql}}
+    "mssql": mssql_container,
+{{/if}}
+{{#if has.oracle}}
+    "oracle": oracle_container,
+{{/if}}
+}
+"""The container of each selected SQL database, by the scheme of its URL."""
+{{/if}}
+{{#if has.mongodb}}
+
+
+@contextmanager
+def mongodb_container() -> Iterator[str]:
+    """MongoDB in a container: mongodb://test:test@host:port/tests?authSource=admin."""
+    with MongoDbContainer(MONGODB_IMAGE, username="test", password="test", dbname="tests") as container:
+        yield f"mongodb://test:test@{_address(container, 27017)}/tests?authSource=admin"
+{{/if}}
+{{#if has.redis}}
+
+
+@contextmanager
+def redis_container() -> Iterator[str]:
+    """Redis in a container: redis://host:port."""
+    with RedisContainer(REDIS_IMAGE) as container:
+        yield f"redis://{_address(container, 6379)}"
+{{/if}}
