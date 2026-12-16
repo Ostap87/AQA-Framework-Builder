@@ -1,0 +1,21 @@
+{{#if project.includeExamples}}
+"""Checks the framework itself: the configuration of the selected environment (ENV) is complete."""
+
+from urllib.parse import urlsplit
+
+import pytest
+
+from {{py.package}}.config.env import ENVIRONMENTS, settings
+
+
+def _is_url(value: str) -> bool:
+    parts = urlsplit(value)
+    return parts.scheme in {"http", "https"} and parts.netloc != ""
+
+
+@pytest.mark.smoke
+def test_configuration_of_the_selected_environment_is_valid(base_url: str, api_base_url: str) -> None:
+    assert settings.name in ENVIRONMENTS
+    assert _is_url(base_url), base_url
+    assert _is_url(api_base_url), api_base_url
+{{/if}}

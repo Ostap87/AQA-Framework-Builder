@@ -1,0 +1,276 @@
+// Pure helpers of the harness for Python combos (plan 9a R-P16: uv + pytest), used by run-harness.mjs
+// (`runPythonCombo`) and tested in packages/cli/test/python-combo.test.ts. No file system, no processes.
+import { resolve } from 'node:path';
+
+/** `expect` keys a Python combo may use: test counts of the smoke run and of the full run (as TypeScript combos). */
+export const PYTHON_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke'];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+
+/** Problems with the `expect` block of a Python combo; empty when it is absent or valid. */
+export function pythonExpectProblems(expect) {
+  if (expect === undefined) return [];
+  if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
+  const problems = Object.keys(expect)
+    .filter((k) => !PYTHON_EXPECT_KEYS.includes(k))
+    .map((k) => `"expect" key "${k}" is not supported for Python combos (allowed: ${PYTHON_EXPECT_KEYS.join(', ')})`);
+  for (const key of COUNT_KEYS) {
+    if (key in expect && !(Number.isInteger(expect[key]) && expect[key] >= 0)) {
+      problems.push(`"expect.${key}" must be a non-negative integer`);
+    }
+  }
+  if ('fullRunExceedsSmoke' in expect && typeof expect.fullRunExceedsSmoke !== 'boolean') {
+    problems.push('"expect.fullRunExceedsSmoke" must be true or false');
+  }
+  return problems;
+}
+
+/** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
+export function pythonVersionOf(buildOption) {
+  const match = /^python-3(\d+)$/.exec(buildOption ?? '');
+  return match ? `3.${match[1]}` : undefined;
+}
+
+const JUNIT_COUNT_ATTRIBUTES = ['tests', 'failures', 'errors', 'skipped'];
+// A start, end or empty-element tag; attribute values may hold `>` (XML allows it unescaped).
+const XML_TAG = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
+
+/**
+ * The counts of a JUnit XML report as pytest writes it (`--junitxml`): the `tests`, `failures`, `errors` and `skipped`
+ * attributes summed over the top-level suites, that is the `<testsuite>` children of a root `<testsuites>` or a root
+ * `<testsuite>` itself (nested suites and the totals of `<testsuites>` are not counted). Comments, CDATA sections,
+ * processing instructions and the DOCTYPE are ignored. `tests` is required on every counted suite, the other three
+ * count 0 when absent; every value must be a non-negative integer. Throws when the report breaks one of these rules or
+ * has no top-level suite.
+ */
+export function junitCounts(xml) {
+  const text = String(xml)
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '')
+    .replace(/<\?[\s\S]*?\?>/g, '')
+    .replace(/<!DOCTYPE[^>]*>/gi, '');
+  const suites = [];
+  let depth = 0;
+  let root;
+  for (const [, closing, name, attributes, selfClosing] of text.matchAll(XML_TAG)) {
+    if (closing) {
+      depth -= 1;
+      continue;
+    }
+    if (depth === 0 && root === undefined) root = name;
+    const topLevel = (depth === 0 && name === 'testsuite') || (depth === 1 && root === 'testsuites' && name === 'testsuite');
+    if (topLevel) suites.push(attributes);
+    if (!selfClosing) depth += 1;
+  }
+  if (root !== 'testsuite' && root !== 'testsuites') {
+    throw new Error(`the JUnit XML report's root element is ${root ? `<${root}>` : 'missing'}, expected <testsuites> or <testsuite>`);
+  }
+  if (suites.length === 0) throw new Error('the JUnit XML report has no <testsuite> element');
+  const counts = { tests: 0, failures: 0, errors: 0, skipped: 0 };
+  for (const attributes of suites) {
+    for (const attribute of JUNIT_COUNT_ATTRIBUTES) {
+      const value = new RegExp(`\\s${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attributes);
+      if (!value) {
+        if (attribute === 'tests') throw new Error('a <testsuite> of the JUnit XML report has no "tests" attribute');
+        continue;
+      }
+      const raw = (value[1] ?? value[2]).trim();
+      if (!/^\d+$/.test(raw)) {
+        throw new Error(`a <testsuite> of the JUnit XML report has ${attribute}="${raw}", expected a non-negative integer`);
+      }
+      counts[attribute] += Number(raw);
+    }
+  }
+  return counts;
+}
+/** Tests a pytest run executed according to its JUnit counts: every reported test except the skipped ones. */
+export function junitExecutedTests(counts) {
+  return counts.tests - counts.skipped;
+}
+
+/** The uv executable of the harness: the path in HARNESS_UV, else `uv` on PATH. */
+export function uvExecutable(env) {
+  return env.HARNESS_UV ? resolve(env.HARNESS_UV) : 'uv';
+}
+
+/**
+ * Variables (uv 0.13 reference, docs.astral.sh/uv/reference/environment) that would make uv pick a Python other than a
+ * uv-managed one of the project's .python-version, or a virtual environment other than the project's `.venv`, or change
+ * the Python it runs (PYTHONHOME, PYTHONPATH).
+ */
+export const UV_INTERPRETER_VARS = [
+  'UV_PYTHON',
+  'UV_PYTHON_PREFERENCE',
+  'UV_NO_MANAGED_PYTHON',
+  'UV_SYSTEM_PYTHON',
+  'UV_PYTHON_SEARCH_PATH',
+  'UV_PYTHON_ARCH',
+  'UV_PROJECT_ENVIRONMENT',
+  'VIRTUAL_ENV',
+  'CONDA_PREFIX',
+  'CONDA_DEFAULT_ENV',
+  'PYTHONHOME',
+  'PYTHONPATH',
+];
+/**
+ * Variables (same reference) that would change what `uv sync` installs or `uv run` does: dependency groups, lock and
+ * sync modes, network, resolution, the project and configuration uv reads, `.env` files.
+ */
+export const UV_SYNC_VARS = [
+  'UV_DEV',
+  'UV_NO_DEV',
+  'UV_NO_DEFAULT_GROUPS',
+  'UV_NO_GROUP',
+  'UV_FROZEN',
+  'UV_LOCKED',
+  'UV_NO_SYNC',
+  'UV_OFFLINE',
+  'UV_NO_INSTALL_PROJECT',
+  'UV_NO_INSTALL_LOCAL',
+  'UV_NO_INSTALL_WORKSPACE',
+  'UV_NO_EDITABLE',
+  'UV_NO_SOURCES',
+  'UV_NO_SOURCES_PACKAGE',
+  'UV_RESOLUTION',
+  'UV_PRERELEASE',
+  'UV_EXCLUDE_NEWER',
+  'UV_CONSTRAINT',
+  'UV_OVERRIDE',
+  'UV_EXCLUDE',
+  'UV_NO_PROJECT',
+  'UV_PROJECT',
+  'UV_WORKING_DIR',
+  'UV_WORKING_DIRECTORY',
+  'UV_ISOLATED',
+  'UV_CONFIG_FILE',
+  'UV_NO_CONFIG',
+  'UV_ENV_FILE',
+];
+
+/**
+ * The environment of every uv command of a Python combo: `env` (UV_PYTHON_INSTALL_DIR, UV_CACHE_DIR and the index
+ * settings kept) without UV_INTERPRETER_VARS and UV_SYNC_VARS, with UV_PYTHON_DOWNLOADS=never and UV_MANAGED_PYTHON=1,
+ * so uv neither downloads a Python nor uses one from PATH, a registry, an active virtual or Conda environment, and syncs
+ * the project's default groups into its own `.venv`. Variable names are compared case-insensitively (Windows).
+ */
+export function uvEnvironment(env) {
+  const drop = new Set([...UV_INTERPRETER_VARS, ...UV_SYNC_VARS, 'UV_PYTHON_DOWNLOADS', 'UV_MANAGED_PYTHON']);
+  const kept = Object.fromEntries(Object.entries(env).filter(([k]) => !drop.has(k.toUpperCase())));
+  return { ...kept, UV_PYTHON_DOWNLOADS: 'never', UV_MANAGED_PYTHON: '1' };
+}
+
+/**
+ * The static checks of a Python combo (R-P16): ruff check and ruff format --check with ruff, mypy with mypy. Each is a
+ * module name and its arguments, run with `uvRunModule`.
+ */
+export function pythonCheckCommands(choices) {
+  const quality = choices?.quality ?? [];
+  const commands = [];
+  if (quality.includes('ruff')) commands.push(['ruff', 'check', '.'], ['ruff', 'format', '--check', '.']);
+  if (quality.includes('mypy')) commands.push(['mypy']);
+  return commands;
+}
+
+/**
+ * The `uv` arguments that run `module` with the interpreter of the project's `.venv`, after the harness's explicit
+ * `uv sync`: `--no-sync` (no second sync), `python -P -m` (the venv's `python`, which `uv run` puts first on PATH; a
+ * module missing from the venv fails instead of falling back to a console script elsewhere on PATH; `-P` keeps the
+ * project directory off sys.path, as the console scripts `uv run pytest` would start).
+ */
+export function uvRunModule(module, args = []) {
+  return ['run', '--no-sync', 'python', '-P', '-m', module, ...args];
+}
+
+// Prints {"prefix": sys.prefix, "missing": [modules not importable]} as JSON.
+const VENV_PROBE =
+  'import importlib.util, json, sys; ' +
+  'print(json.dumps({"prefix": sys.prefix, "missing": [m for m in sys.argv[1:] if importlib.util.find_spec(m) is None]}))';
+
+/** The `uv` arguments of the probe `venvProbeProblem` reads: the interpreter's prefix and the missing `modules`. */
+export function uvVenvProbe(modules) {
+  return ['run', '--no-sync', 'python', '-P', '-c', VENV_PROBE, ...modules];
+}
+
+/**
+ * Why the probe's output (`stdout` of `uvVenvProbe`) shows that the harness would not run the project's `.venv`
+ * (`venvDir`): another interpreter, or modules the combo runs (pytest, ruff, mypy) missing from it; undefined when all
+ * is well. `samePath`
+ * compares two paths (case-insensitive on Windows).
+ */
+export function venvProbeProblem(stdout, venvDir, samePath = (a, b) => a === b) {
+  let probe;
+  try {
+    probe = JSON.parse(String(stdout).trim().split(/\r?\n/).at(-1) ?? '');
+  } catch {
+    probe = undefined;
+  }
+  if (typeof probe?.prefix !== 'string' || !Array.isArray(probe.missing)) {
+    return `the virtual environment probe printed no result (${String(stdout).trim() || 'nothing'})`;
+  }
+  if (!samePath(probe.prefix, venvDir)) return `uv run uses the Python at ${probe.prefix}, not the project's ${venvDir}`;
+  if (probe.missing.length > 0) {
+    return `${probe.missing.join(', ')} not installed in the project's virtual environment ${venvDir}`;
+  }
+  return undefined;
+}
+
+/**
+ * The report outputs a full pytest run must leave in the project for the combo's reports choices (R-P12): pytest-html
+ * writes `reports/report.html`, allure-pytest an `allure-results` directory. The JUnit XML of the project's addopts is
+ * not listed: the harness's own --junitxml replaces it.
+ */
+export function pythonReportOutputs(choices) {
+  const reports = choices?.reports ?? [];
+  const outputs = [];
+  if (reports.includes('pytest-html')) outputs.push({ option: 'pytest-html', path: 'reports/report.html', kind: 'file' });
+  if (reports.includes('allure-pytest')) outputs.push({ option: 'allure-pytest', path: 'allure-results', kind: 'directory' });
+  return outputs;
+}
+
+/**
+ * Why `output` (of `pythonReportOutputs`) is not as a full run of `executed` tests must leave it, or undefined. `found`
+ * is what the harness saw at its path: `{ type: 'file' | 'directory' | 'other', entries }`, or undefined when absent.
+ * pytest-html 4.2.0 writes its report even when no test ran; allure-pytest 2.16.2 then creates `allure-results` but
+ * writes no result into it, so the directory may be empty only after 0 tests (includeExamples false, R-P11).
+ */
+export function reportOutputProblem(output, found, executed) {
+  const where = `${output.option}: the full run`;
+  if (found?.type !== output.kind) return `${where} left no ${output.kind} ${output.path} (R-P12)`;
+  if (output.kind === 'directory' && executed > 0 && !(found.entries > 0)) {
+    return `${where} of ${executed} tests left ${output.path} empty (R-P12)`;
+  }
+  return undefined;
+}
+
+/** The version `uv --version` printed (`uv 0.13.15 (<commit> <date>)`), or undefined. */
+export function uvVersionOf(output) {
+  return /^uv (\d+\.\d+\.\d+)(?:\s|$)/.exec(String(output ?? '').trim())?.[1];
+}
+
+/**
+ * The uv version the catalog pins for a Python combo (R-P4): the `packageManager` (`uv@x.y.z`) of the variant of its
+ * build option that `pickVariant` (the engine's) chooses for `choices`, as `{ version }`, or `{ problem }`.
+ */
+export function catalogUvVersion(catalog, choices, pickVariant) {
+  const id = choices?.build?.[0];
+  const option = catalog?.options?.find((o) => o.id === id && o.step === 'build');
+  if (!option) return { problem: `build option "${id ?? ''}" is not in the Python catalog` };
+  let variant;
+  try {
+    variant = pickVariant(option, new Set(Object.values(choices).flat()));
+  } catch (error) {
+    return { problem: error instanceof Error ? error.message : String(error) };
+  }
+  const version = /^uv@(\d+\.\d+\.\d+)$/.exec(variant.packageManager ?? '')?.[1];
+  if (!version) {
+    return { problem: `the catalog's build option "${id}" (${variant.label}) pins no uv (packageManager "${variant.packageManager ?? ''}", R-P4)` };
+  }
+  return { version };
+}
+
+/** Why the uv that printed `versionOutput` (`uv --version`) is not the catalog's `expected` version, or undefined. */
+export function uvVersionProblem(versionOutput, expected) {
+  const actual = uvVersionOf(versionOutput);
+  if (!actual) return `cannot read the uv version from "${String(versionOutput ?? '').trim()}"`;
+  if (actual === expected) return undefined;
+  return `uv ${actual} runs, but the catalog pins uv@${expected} (R-P4): install it or point HARNESS_UV at it`;
+}

@@ -1,0 +1,39 @@
+{{#if has.web}}
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+"""End to end: a user created through the API logs in on the login page."""
+{{#unless has.faker}}
+
+import uuid
+{{/unless}}
+
+from playwright.sync_api import APIRequestContext, Page, expect
+
+from {{py.package}}.api.users_api import UsersApi
+{{#if has.faker}}
+from {{py.package}}.data.users import new_user
+{{/if}}
+from {{py.package}}.pages.login_page import LoginPage
+
+
+def test_a_user_created_through_the_api_logs_in(api_request: APIRequestContext, page: Page) -> None:
+{{#if has.faker}}
+    # A new user per test run (the id starts with the run id).
+    user = new_user()
+    username = user["username"]
+{{else}}
+    # A new user per call: parallel tests and runs never share a user.
+    username = f"e2e-user-{uuid.uuid4().hex[:8]}"
+    user = {"id": username, "username": username}
+{{/if}}
+    created = UsersApi(api_request).create_user(user)
+    assert created.status == 201
+
+    login = LoginPage(page)
+    login.open()
+    login.log_in(username, "e2e-password")
+
+    expect(login.message).to_have_text(f"Welcome, {username}!")
+{{/if}}
+{{/if}}
+{{/if}}

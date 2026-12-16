@@ -1,0 +1,231 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  PYTHON_EXPECT_KEYS,
+  UV_INTERPRETER_VARS,
+  UV_SYNC_VARS,
+  catalogUvVersion,
+  junitCounts,
+  junitExecutedTests,
+  pythonCheckCommands,
+  pythonExpectProblems,
+  pythonReportOutputs,
+  pythonVersionOf,
+  reportOutputProblem,
+  uvEnvironment,
+  uvExecutable,
+  uvRunModule,
+  uvVenvProbe,
+  uvVersionOf,
+  uvVersionProblem,
+  venvProbeProblem,
+} from '../../../harness/python-combo.mjs';
+import { pickVariant } from '../../engine/src/versions.ts';
+
+// Plan 9a R-P16: the pure helpers of the harness for Python combos (run-harness.mjs `runPythonCombo`).
+
+// As pytest 9 writes it: deselected tests are not reported, skipped ones are.
+const PYTEST_JUNIT =
+  '<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" ' +
+  'skipped="1" tests="3" time="0.030" timestamp="2026-12-15T21:24:09.977326+02:00" hostname="h"><testcase classname="test_a" ' +
+  'name="test_one" time="0.001" /><testcase classname="test_a" name="test_two" time="0.000" /><testcase classname="test_a" ' +
+  'name="test_three" time="0.000"><skipped type="pytest.skip" message="unconditional skip">test_a.py:7</skipped></testcase>' +
+  '</testsuite></testsuites>';
+
+describe('harness/python-combo.mjs', () => {
+  it('reads the counts of a pytest JUnit XML report and counts the executed tests without the skipped ones', () => {
+    const counts = junitCounts(PYTEST_JUNIT);
+    expect(counts).toEqual({ tests: 3, failures: 0, errors: 0, skipped: 1 });
+    expect(junitExecutedTests(counts)).toBe(2);
+  });
+
+  it('sums every testsuite of a report, not the enclosing testsuites element', () => {
+    const xml =
+      '<testsuites tests="99" skipped="99"><testsuite tests="2" failures="1" errors="0" skipped="0"></testsuite>' +
+      '<testsuite errors="1" tests="4" skipped="3"/></testsuites>';
+    expect(junitCounts(xml)).toEqual({ tests: 6, failures: 1, errors: 1, skipped: 3 });
+  });
+
+  it('ignores testsuite tags inside comments and CDATA sections', () => {
+    const xml =
+      '<?xml version="1.0"?><!-- <testsuite tests="50"/> --><testsuites><testsuite tests="2" skipped="1">' +
+      '<testcase name="a"><system-out><![CDATA[<testsuite tests="70" skipped="0">]]></system-out></testcase>' +
+      '</testsuite></testsuites>';
+    expect(junitCounts(xml)).toEqual({ tests: 2, failures: 0, errors: 0, skipped: 1 });
+  });
+
+  it('counts only the top-level suites: the children of testsuites, or a root testsuite, not nested ones', () => {
+    const nested = '<testsuites><testsuite tests="3"><testsuite tests="2"/></testsuite><testsuite tests="1"/></testsuites>';
+    expect(junitCounts(nested).tests).toBe(4);
+    expect(junitCounts('<testsuite tests="5" skipped="2"><testsuite tests="9"/></testsuite>')).toEqual({ tests: 5, failures: 0, errors: 0, skipped: 2 });
+    expect(() => junitCounts('<report><testsuite tests="1"/></report>')).toThrow(/root element is <report>/);
+  });
+
+  it('reads attributes with spaces around = and single quotes, and values holding >', () => {
+    const xml = `<testsuites><testsuite name="a > b" tests = '4' failures= "0" errors ='0' skipped =  "1"/></testsuites>`;
+    expect(junitCounts(xml)).toEqual({ tests: 4, failures: 0, errors: 0, skipped: 1 });
+  });
+
+  it('requires tests on every counted suite and non-negative integer counts', () => {
+    expect(() => junitCounts('<testsuites><testsuite tests="1"/><testsuite skipped="0"/></testsuites>')).toThrow(/no "tests" attribute/);
+    expect(() => junitCounts('<testsuite tests="-1"/>')).toThrow(/tests="-1", expected a non-negative integer/);
+    expect(() => junitCounts('<testsuite tests="2.5"/>')).toThrow(/tests="2.5"/);
+    expect(() => junitCounts('<testsuite tests="3" skipped="x"/>')).toThrow(/skipped="x"/);
+    expect(() => junitCounts('<testsuite tests=""/>')).toThrow(/tests=""/);
+  });
+
+  it('counts an empty run (no tests collected) as 0 and rejects a report without a testsuite', () => {
+    const empty = '<testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="0" time="0.01"></testsuite></testsuites>';
+    expect(junitExecutedTests(junitCounts(empty))).toBe(0);
+    expect(() => junitCounts('<testsuites name="pytest tests"></testsuites>')).toThrow(/testsuite/);
+    expect(() => junitCounts('')).toThrow(/testsuite/);
+  });
+
+  it('accepts the expect keys of a TypeScript combo except docker', () => {
+    expect(PYTHON_EXPECT_KEYS).toEqual(['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke']);
+    expect(pythonExpectProblems(undefined)).toEqual([]);
+    expect(pythonExpectProblems({ smokeTestsMin: 4, smokeTestsMax: 4, fullTestsMin: 7, fullTestsMax: 7, fullRunExceedsSmoke: true })).toEqual([]);
+    expect(pythonExpectProblems({ smokeTestsMax: 0, fullTestsMax: 0 })).toEqual([]);
+  });
+
+  it('rejects unknown keys, bad counts and bad flags in expect', () => {
+    expect(pythonExpectProblems([])).toEqual(['"expect" must be an object']);
+    expect(pythonExpectProblems(null)).toEqual(['"expect" must be an object']);
+    expect(pythonExpectProblems({ docker: true, verify: true })).toEqual([
+      '"expect" key "docker" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
+      '"expect" key "verify" is not supported for Python combos (allowed: smokeTestsMin, smokeTestsMax, fullTestsMin, fullTestsMax, fullRunExceedsSmoke)',
+    ]);
+    expect(pythonExpectProblems({ smokeTestsMin: -1, fullTestsMax: 1.5, fullRunExceedsSmoke: 'yes' })).toEqual([
+      '"expect.smokeTestsMin" must be a non-negative integer',
+      '"expect.fullTestsMax" must be a non-negative integer',
+      '"expect.fullRunExceedsSmoke" must be true or false',
+    ]);
+  });
+
+  it('reads the Python version of a build option', () => {
+    expect(pythonVersionOf('python-312')).toBe('3.12');
+    expect(pythonVersionOf('python-314')).toBe('3.14');
+    expect(pythonVersionOf('node-24')).toBeUndefined();
+    expect(pythonVersionOf('python-3')).toBeUndefined();
+    expect(pythonVersionOf('python-3.14')).toBeUndefined();
+    expect(pythonVersionOf(undefined)).toBeUndefined();
+  });
+
+  it('runs uv from HARNESS_UV, else from PATH', () => {
+    expect(uvExecutable({})).toBe('uv');
+    expect(uvExecutable({ HARNESS_UV: '' })).toBe('uv');
+    expect(uvExecutable({ HARNESS_UV: 'tools/uv/uv.exe' })).toBe(resolve('tools/uv/uv.exe'));
+  });
+
+  it('runs uv without Python downloads and with uv-managed Pythons only, keeping its install and cache directories', () => {
+    const env = uvEnvironment({
+      PATH: '/bin',
+      UV_PYTHON_INSTALL_DIR: '/py',
+      UV_CACHE_DIR: '/cache',
+      UV_PYTHON_DOWNLOADS: 'automatic',
+      UV_PYTHON: '3.10',
+      VIRTUAL_ENV: '/venv',
+      CONDA_PREFIX: '/conda',
+      CONDA_DEFAULT_ENV: 'base',
+      uv_managed_python: '0',
+    });
+    expect(env).toEqual({ PATH: '/bin', UV_PYTHON_INSTALL_DIR: '/py', UV_CACHE_DIR: '/cache', UV_PYTHON_DOWNLOADS: 'never', UV_MANAGED_PYTHON: '1' });
+  });
+
+  it('drops every variable that changes the interpreter or the sync, and keeps the index settings', () => {
+    const changing = [
+      'UV_PYTHON_PREFERENCE', 'UV_NO_MANAGED_PYTHON', 'UV_SYSTEM_PYTHON', 'UV_PROJECT_ENVIRONMENT', 'PYTHONHOME',
+      'UV_NO_DEV', 'UV_NO_DEFAULT_GROUPS', 'UV_FROZEN', 'UV_LOCKED', 'UV_NO_SYNC', 'UV_OFFLINE', 'UV_ENV_FILE',
+    ];
+    for (const name of changing) expect([...UV_INTERPRETER_VARS, ...UV_SYNC_VARS]).toContain(name);
+    const env = uvEnvironment({ ...Object.fromEntries(changing.map((n) => [n, '1'])), uv_no_dev: '1', UV_DEFAULT_INDEX: 'https://mirror/simple' });
+    expect(env).toEqual({ UV_DEFAULT_INDEX: 'https://mirror/simple', UV_PYTHON_DOWNLOADS: 'never', UV_MANAGED_PYTHON: '1' });
+  });
+
+  it('runs a tool as a module of the venv interpreter without a second sync', () => {
+    expect(uvRunModule('pytest', ['-m', 'smoke', '--junitxml=out/x.xml'])).toEqual([
+      'run', '--no-sync', 'python', '-P', '-m', 'pytest', '-m', 'smoke', '--junitxml=out/x.xml',
+    ]);
+    expect(uvRunModule('mypy')).toEqual(['run', '--no-sync', 'python', '-P', '-m', 'mypy']);
+    const probe = uvVenvProbe(['pytest', 'ruff']);
+    expect(probe.slice(0, 5)).toEqual(['run', '--no-sync', 'python', '-P', '-c']);
+    expect(probe.slice(-2)).toEqual(['pytest', 'ruff']);
+  });
+
+  it('fails a probe that shows another interpreter or modules missing from the venv', () => {
+    const ok = JSON.stringify({ prefix: '/p/.venv', missing: [] });
+    expect(venvProbeProblem(`${ok}\n`, '/p/.venv')).toBeUndefined();
+    expect(venvProbeProblem(JSON.stringify({ prefix: '/opt/anaconda3', missing: [] }), '/p/.venv')).toBe(
+      "uv run uses the Python at /opt/anaconda3, not the project's /p/.venv",
+    );
+    expect(venvProbeProblem(JSON.stringify({ prefix: '/p/.venv', missing: ['pytest', 'mypy'] }), '/p/.venv')).toBe(
+      "pytest, mypy not installed in the project's virtual environment /p/.venv",
+    );
+    expect(venvProbeProblem('C:\\P\\.VENV', 'c:\\p\\.venv')).toMatch(/printed no result/);
+    expect(venvProbeProblem(JSON.stringify({ prefix: 'C:\\P\\.VENV', missing: [] }), 'c:\\p\\.venv', (a, b) => a.toLowerCase() === b.toLowerCase())).toBeUndefined();
+    expect(venvProbeProblem('', '/p/.venv')).toBe('the virtual environment probe printed no result (nothing)');
+  });
+
+  it('expects reports/report.html with pytest-html and allure-results with allure-pytest (R-P12)', () => {
+    expect(pythonReportOutputs({ reports: ['pytest-html', 'allure-pytest'] })).toEqual([
+      { option: 'pytest-html', path: 'reports/report.html', kind: 'file' },
+      { option: 'allure-pytest', path: 'allure-results', kind: 'directory' },
+    ]);
+    expect(pythonReportOutputs({ reports: [] })).toEqual([]);
+    expect(pythonReportOutputs(undefined)).toEqual([]);
+  });
+
+  it('requires the report file, and a non-empty allure-results unless the full run executed no test', () => {
+    const html = { option: 'pytest-html', path: 'reports/report.html', kind: 'file' } as const;
+    const allure = { option: 'allure-pytest', path: 'allure-results', kind: 'directory' } as const;
+    expect(reportOutputProblem(html, { type: 'file' }, 3)).toBeUndefined();
+    // pytest-html 4.2.0 writes its report after 0 tests too.
+    expect(reportOutputProblem(html, undefined, 0)).toBe('pytest-html: the full run left no file reports/report.html (R-P12)');
+    expect(reportOutputProblem(html, { type: 'directory', entries: 1 }, 3)).toMatch(/left no file/);
+    expect(reportOutputProblem(allure, { type: 'directory', entries: 4 }, 3)).toBeUndefined();
+    // allure-pytest 2.16.2 creates allure-results but writes nothing into it when no test ran (includeExamples false).
+    expect(reportOutputProblem(allure, { type: 'directory', entries: 0 }, 0)).toBeUndefined();
+    expect(reportOutputProblem(allure, { type: 'directory', entries: 0 }, 2)).toBe(
+      'allure-pytest: the full run of 2 tests left allure-results empty (R-P12)',
+    );
+    expect(reportOutputProblem(allure, undefined, 0)).toBe('allure-pytest: the full run left no directory allure-results (R-P12)');
+    expect(reportOutputProblem(allure, { type: 'file' }, 0)).toMatch(/left no directory/);
+  });
+
+  it('compares the running uv with the uv the catalog pins for the build option variant (R-P4)', () => {
+    expect(uvVersionOf('uv 0.13.15 (0a1b2c3d4 2026-12-01)\n')).toBe('0.13.15');
+    expect(uvVersionOf('uv 0.13.15')).toBe('0.13.15');
+    expect(uvVersionOf('uv 0.13')).toBeUndefined();
+    expect(uvVersionOf('ruff 0.13.15')).toBeUndefined();
+    expect(uvVersionProblem('uv 0.13.15 (0a1b2c3d4 2026-12-01)', '0.13.15')).toBeUndefined();
+    expect(uvVersionProblem('uv 0.13.14 (0a1b2c3d4 2026-11-01)', '0.13.15')).toBe(
+      'uv 0.13.14 runs, but the catalog pins uv@0.13.15 (R-P4): install it or point HARNESS_UV at it',
+    );
+    expect(uvVersionProblem('', '0.13.15')).toBe('cannot read the uv version from ""');
+
+    const build = (id: string, packageManager?: string) => ({
+      id,
+      step: 'build',
+      versions: [{ label: 'current', version: '3.14', artifacts: [], ...(packageManager ? { packageManager } : {}) }],
+    });
+    const catalog = { options: [build('python-314', 'uv@0.13.15'), build('python-313'), { ...build('python-312', 'uv@0.13.15'), step: 'runner' }] };
+    const choices = (id: string) => ({ build: [id], runner: ['pytest'] });
+    expect(catalogUvVersion(catalog, choices('python-314'), pickVariant)).toEqual({ version: '0.13.15' });
+    expect(catalogUvVersion(catalog, choices('python-313'), pickVariant)).toEqual({
+      problem: 'the catalog\'s build option "python-313" (current) pins no uv (packageManager "", R-P4)',
+    });
+    expect(catalogUvVersion(catalog, choices('python-312'), pickVariant)).toEqual({
+      problem: 'build option "python-312" is not in the Python catalog',
+    });
+    expect(catalogUvVersion(catalog, { build: [] }, pickVariant).problem).toBe('build option "" is not in the Python catalog');
+    expect(catalogUvVersion({ options: [{ ...build('python-314', 'uv@0.13.15'), versions: [] }] }, choices('python-314'), pickVariant).problem).toMatch(
+      /No version variant of option "python-314"/,
+    );
+  });
+  it('runs ruff check and ruff format --check with ruff and mypy with mypy', () => {
+    expect(pythonCheckCommands({ quality: ['ruff', 'mypy'] })).toEqual([['ruff', 'check', '.'], ['ruff', 'format', '--check', '.'], ['mypy']]);
+    expect(pythonCheckCommands({ quality: ['mypy'] })).toEqual([['mypy']]);
+    expect(pythonCheckCommands({ quality: [] })).toEqual([]);
+    expect(pythonCheckCommands(undefined)).toEqual([]);
+  });
+});

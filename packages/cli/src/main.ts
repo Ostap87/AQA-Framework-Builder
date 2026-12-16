@@ -39,7 +39,7 @@ const USAGE = `Usage: fb generate --selection <file.json> --out <dir> [--languag
   --out        output directory; the project goes to <dir>/<artifactId>/ (or <dir>/<artifactId>.zip with --zip)
   --preset     domain preset id (e.g. medical, finance; see catalog/java/presets): adds its recommended options to the
                selection, as choosing the domain in the wizard does; a "preset" key in the file alone only labels the domain
-  --language   ${LANGUAGES.join(' or ')} (default: the selection's "language", else java); it picks the default catalog and
+  --language   ${LANGUAGES.join(', ')} (default: the selection's "language", else java); it picks the default catalog and
                template directories
   --zip        write a ZIP archive instead of a directory tree
   --catalog    catalog directory (default: catalog/<language> in the repository)

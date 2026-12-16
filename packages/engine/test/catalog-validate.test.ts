@@ -595,7 +595,7 @@ describe('validateCatalog', () => {
       const b = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('typescript', '6.0.2') });
       const same = option({ id: 'prettier', step: 'quality', default: false, versions: pkg('typescript', '6.0.3') });
       const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
-      const issues = validateCatalog(catalog({ steps, options: [a, b, same] }), schemas);
+      const issues = validateCatalog(catalog({ language: 'typescript', steps, options: [a, b, same] }), schemas);
       expect(issues).toEqual([
         {
           code: 'packageVersionConflict',
@@ -608,6 +608,18 @@ describe('validateCatalog', () => {
       ]);
     });
 
+    it('names the package kind of the catalog language: PyPI for Python, neutral for Java', () => {
+      const pkg = (version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'pytest', version }] }];
+      const a = option({ id: 'python-314', default: true, versions: pkg('9.0.2') });
+      const b = option({ id: 'ruff', step: 'quality', default: false, versions: pkg('9.0.1') });
+      const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
+      const message = (language: Catalog['language']) =>
+        validateCatalog(catalog({ language, steps, options: [a, b] }), schemas).map((i) => i.message);
+      const tail = "pytest is requested in version 9.0.2 by 'python-314' and 9.0.1 by 'ruff'; every option must use one version";
+      expect(message('python')).toEqual([`PyPI package ${tail}`]);
+      expect(message('java')).toEqual([`package ${tail}`]);
+    });
+
     it('does not compare the options of one single-select step, which are never selected together', () => {
       const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
       const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });
@@ -616,7 +628,7 @@ describe('validateCatalog', () => {
       expect(validateCatalog(catalog({ steps, options: [node22, node24] }), schemas)).toEqual([]);
       // An option of another step is still compared with each of them.
       const other = option({ id: 'eslint', step: 'quality', default: false, versions: pkg('24.19.5') });
-      expect(validateCatalog(catalog({ steps, options: [node22, node24, other] }), schemas)).toEqual([
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [node22, node24, other] }), schemas)).toEqual([
         expect.objectContaining({
           code: 'packageVersionConflict',
           optionId: 'eslint',
@@ -646,7 +658,7 @@ describe('validateCatalog', () => {
         });
       const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
       expect(validateCatalog(catalog({ steps, options: [node, tool('typescript')] }), schemas)).toEqual([]);
-      expect(validateCatalog(catalog({ steps, options: [node, tool('typescrpt')] }), schemas)).toEqual([
+      expect(validateCatalog(catalog({ language: 'typescript', steps, options: [node, tool('typescrpt')] }), schemas)).toEqual([
         {
           optionId: 'openapi',
           message: "npm package openapi-typescript accepts the peer typescrpt, which no option of the catalog adds as a package",

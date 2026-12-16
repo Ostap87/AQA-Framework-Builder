@@ -3,9 +3,10 @@
 Українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md).
 
 Thank you for helping! Most contributions add a tool to the catalog or update one. The catalog is data: every tool
-the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/` or `catalog/typescript/`), and the
-engine, the generator and the web app read it without knowing any tool by name. This guide shows how to change that
-data safely; the pull-request check (`fb validate`) tells you, file and line, what is still missing.
+the wizard offers is one YAML file under `catalog/<language>/` (`catalog/java/`, `catalog/typescript/` or
+`catalog/python/`), and the engine, the generator and the web app read it without knowing any tool by name. This guide
+shows how to change that data safely; the pull-request check (`fb validate`) tells you, file and line, what is still
+missing.
 
 ## Ways to contribute
 
@@ -57,6 +58,7 @@ Required: `id`, `step`, `name`, `summary`, `details`, `status`, `pricing`, `lice
 | `module` | the Maven module of a multi-module project that receives it (`core`, `ui`, `api`, `db`, …, `root`) |
 | `default` | only when it should be pre-selected; never for a paid or restrictive tool |
 | `group` | a group declared by the step, when the step has groups |
+| `envFiles` | `true` only when the option writes a `.env.<environment>` file for every environment next to `.env.example` (Python: python-dotenv); the environment name `example` is then rejected |
 | `docsUrl`, `githubRepo` | official documentation; `owner/name` of the GitHub repository (then run `npm run fb -- metrics --write`) |
 | `criteria` | values of the step's comparison criteria, when the step declares them |
 
@@ -155,6 +157,18 @@ driver's message, so a library that wraps driver errors must rethrow the driver 
 they are and listed in `.prettierignore`. Code must run without a build step under Node type stripping and the
 Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
 `{{@root.pm.exec}}` with `pathOf` paths.
+
+**Python options (plan 9a).** An option of `catalog/python/` has `artifacts: []` and lists its PyPI packages in
+`packages` (`name` normalized as PEP 503 — lowercase, `-` — the exact `version` from PyPI, `dev: true` for the `dev`
+dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
+`sourceUrls` names the `https://pypi.org/project/<name>/` page of every package at least. The Python version is the
+`build` option's variant `version` (`"3.12"`, …) and every `build` variant has `packageManager: "uv@x.y.z"`.
+`acceptPeers`, `blockedScripts`, `allowedScripts`, `scripts` and `taggedRuns` are not used. A tool with no files of its
+own (ruff, mypy, pytest-html, allure-pytest) has `templates: []` and acts only through `{{#if has.<id>}}` blocks in
+`templates/python/core/pyproject.toml.hbs`. Framework code goes into `src/{{pkg}}/`. A new or bumped package may need
+an entry in the `DISTRIBUTIONS` map of `packages/generator/src/python/pyproject.ts` (its import names and the
+distributions it requires, read from its `RECORD` file and `uv tree`), which keeps the framework package and the
+project name clear of every installed distribution; it is maintained by hand.
 
 ### 5. Licence and pricing
 
@@ -289,7 +303,8 @@ docsUrl: https://example.org/my-tool/docs
 
 ## Adding a language
 
-Java and TypeScript are the two languages today (plan 7a); the next one (Python) follows the same steps. Nothing in
+Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.
+Nothing in
 the engine knows an option id, so a language is mostly data plus one generator module.
 
 ### Catalog metadata
@@ -316,14 +331,15 @@ calendar version (TypeScript started at `2026.12.1`) and its own `changelog.yaml
    switch in `packages/generator/src/generate.ts`. It must stay pure (no `fs`, `path`, `process`) and derive the
    template flags generically (`has.<id>`), without option ids in code.
 5. **Harness runner.** Combos `harness/combos/<prefix>-*.json` with `"language": "<id>"`; `harness/run-harness.mjs`
-   picks the runner by the combo's language (`runNodeCombo` for TypeScript). Every selectable option must be in some
-   combo of its language.
+   picks the runner by the combo's language (`runNodeCombo` for TypeScript, `runPythonCombo` for Python). Every
+   selectable option must be in some combo of its language.
 6. **App bundle.** The wizard bundles every `catalog/*` and `templates/*` folder by itself
    (`packages/app/src/data/catalog-bundle.ts`, `template-bundle.ts`); check the language picker, a ZIP download
    (`npm run app:e2e`) and the ZIP parity test, which compares the browser ZIP with the CLI ZIP for every combo.
 7. **Docs and checks.** `npm test`, `npm run typecheck`, `npm run catalog:validate` (every catalog), the new combos
-   through the harness, and the Java byte-identity proof: generate every Java combo before and after with
-   `node harness/generate-all.mjs <dir>` and compare with `node harness/compare-trees.mjs <before> <after>`.
+   through the harness, and the byte-identity proof of the other languages: generate every Java and TypeScript combo
+   before and after with `node harness/generate-all.mjs <dir>` and compare with
+   `node harness/compare-trees.mjs <before> <after>`.
 
 ## Running the checks
 

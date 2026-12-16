@@ -1,0 +1,50 @@
+id: jenkins
+step: ci
+name: Jenkins (declarative pipeline)
+summary:
+  en: >-
+    A declarative Jenkinsfile for a Linux agent: uv with the Python version of .python-version, uv sync --locked once
+    uv.lock is committed (uv sync before), Playwright's Chromium when browser tests are chosen (the agent needs its
+    system libraries, installed once), then Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in
+    test-results/junit.xml. Reports are archived.
+  uk: >-
+    Декларативний Jenkinsfile для Linux-агента: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock
+    закомічено (до того — uv sync), Chromium від Playwright, якщо обрано браузерні тести (системні бібліотеки для нього
+    агенту встановлюють один раз), далі Ruff і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у
+    test-results/junit.xml. Звіти архівуються.
+details:
+  en: >-
+    Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The agent
+    needs uv on its PATH (uv can download the Python version of .python-version). When not: you have no Jenkins server
+    (a hosted CI needs no maintenance), or your agents run Windows (the steps use sh). Jenkins is free and open source;
+    you pay for the servers.
+  uk: >-
+    Чому обирають: Jenkins — CI на власних серверах, який уже працює в багатьох компаніях і підходить до будь-якого
+    хостингу коду. Агенту потрібен uv у PATH (uv може сам завантажити версію Python з .python-version). Коли не
+    підходить: сервера Jenkins немає (хмарний CI не потребує обслуговування) або агенти працюють на Windows (кроки
+    використовують sh). Jenkins безкоштовний і відкритий; платите лише за сервери.
+status: active
+pricing:
+  model: free
+  note:
+    en: Free and open source; you run and pay for the controller and agents.
+    uk: Безкоштовний і відкритий; контролер і агенти ви запускаєте й оплачуєте самі.
+license:
+  spdx: MIT
+  note:
+    en: Jenkins core is MIT; the generated Jenkinsfile belongs to your project.
+    uk: Ядро Jenkins — MIT; згенерований Jenkinsfile належить вашому проєкту.
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.580.3
+    artifacts: []
+templates: [ci-jenkins]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://updates.jenkins.io/stable/latestCore.txt
+  - https://www.jenkins.io/doc/book/pipeline/syntax/
+  - https://docs.astral.sh/uv/getting-started/installation/
+  - https://playwright.dev/python/docs/ci
+docsUrl: https://www.jenkins.io/doc/book/pipeline/syntax/

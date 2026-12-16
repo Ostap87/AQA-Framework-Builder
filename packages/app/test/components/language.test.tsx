@@ -8,6 +8,7 @@ import { LANGUAGES_KEY, STORAGE_KEY } from '../../src/model/persist.ts';
 import { initialState } from '../../src/model/state.ts';
 import { exportJson } from '../../src/model/transfer.ts';
 import { fixtureCatalog } from '../fixtures/catalog.ts';
+import { pythonCatalog } from '../fixtures/python-catalog.ts';
 import { FIXTURE_TODAY, setupCleanWizard, stepNav } from './helpers.tsx';
 
 const java = bundledCatalogFor('java')!;
@@ -35,11 +36,11 @@ describe('language picker (plan 7a)', () => {
     expect(screen.queryByRole('group', { name: 'Programming language' })).toBeNull();
   });
 
-  it('offers Java (checked) and TypeScript in the header; switching from the defaults needs no confirmation', async () => {
+  it('offers Java (checked), TypeScript and Python in the header; switching from the defaults needs no confirmation', async () => {
     const user = userEvent.setup();
     render(<App today={FIXTURE_TODAY} />);
     const radios = within(picker()).getAllByRole('radio');
-    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript']);
+    expect(radios.map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', 'Python']);
     expect(within(picker()).getByRole('radio', { name: 'Java' })).toHaveProperty('checked', true);
 
     await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
@@ -154,5 +155,36 @@ describe('language picker (plan 7a)', () => {
     render(<App today={FIXTURE_TODAY} />);
     expect(navTitles()).toEqual([...java.steps.map((s) => s.title.en), 'Project']);
     expect(screen.queryByRole('status')?.textContent ?? '').not.toMatch(/dropped|removed/i);
+  });
+});
+
+describe('language picker with Python (plan 9a, in-memory catalog)', () => {
+  setupCleanWizard();
+
+  it('offers Java, TypeScript and Python; Python loads its steps, single-module, with no Maven fields', async () => {
+    const user = userEvent.setup();
+    render(<App catalogs={[java, ts, pythonCatalog]} today={FIXTURE_TODAY} />);
+    expect(within(picker()).getAllByRole('radio').map((r) => r.closest('label')?.textContent)).toEqual(['Java', 'TypeScript', 'Python']);
+
+    await user.click(within(picker()).getByRole('radio', { name: 'Python' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(navTitles()).toEqual([...pythonCatalog.steps.map((s) => s.title.en), 'Project']);
+    expect(within(picker()).getByRole('radio', { name: 'Python' })).toHaveProperty('checked', true);
+    expect(screen.getByRole('status').textContent).toContain('The wizard now builds a framework in: Python');
+    expect(stored().selection.language).toBe('python');
+    expect(stored().selection.structure).toBe('single');
+
+    await user.click(within(stepNav()).getByRole('button', { name: /^Project/ }));
+    expect(screen.getByRole('textbox', { name: 'Artifact ID' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: 'Group ID' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Multi-module' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Build' }).getAttribute('aria-disabled')).toBe('false');
+
+    // Python is at its defaults: TypeScript without a question, then Python again.
+    await user.click(within(picker()).getByRole('radio', { name: 'TypeScript' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(stored().selection.language).toBe('typescript');
+    await user.click(within(picker()).getByRole('radio', { name: 'Python' }));
+    expect(stored().selection.language).toBe('python');
   });
 });

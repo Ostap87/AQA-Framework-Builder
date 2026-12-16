@@ -36,6 +36,31 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
+  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.14 for the py-* combos (plan 9a)', (name) => {
+    const job = Object.values(workflow(name).jobs).find((j) => j.steps.some((s) => (s as { run?: string }).run === 'npm run harness'))!;
+    const steps = job.steps as {
+      id?: string;
+      uses?: string;
+      with?: Record<string, unknown>;
+      run?: string;
+      env?: Record<string, string>;
+      'continue-on-error'?: boolean;
+    }[];
+    const uv = steps.findIndex((s) => s.uses?.startsWith('astral-sh/setup-uv@'));
+    // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
+    expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
+    expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
+    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14');
+    const harness = steps.findIndex((s) => s.run === 'npm run harness');
+    expect(uv).toBeGreaterThanOrEqual(0);
+    expect(install).toBeGreaterThan(uv);
+    expect(harness).toBeGreaterThan(install);
+    expect(steps[harness]?.env?.['HARNESS_UV']).toBe(`\${{ steps.${steps[uv]?.id}.outputs.uv-path }}`);
+    // A uv or Python download failure blocks only the Python combos, which then FAIL in the harness.
+    expect(steps[uv]?.['continue-on-error']).toBe(true);
+    expect(steps[install]?.['continue-on-error']).toBe(true);
+  });
+
   it('uploads the Playwright report and the traces of the app job on failure', () => {
     const upload = workflow('ci.yml').jobs['app']?.steps.find((s) => s.uses?.startsWith('actions/upload-artifact'));
     expect(upload?.if).toBe('failure()');

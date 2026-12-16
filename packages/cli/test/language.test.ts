@@ -8,6 +8,7 @@ import { loadCatalogFromDir } from '../src/fs-catalog.ts';
 import { languageDirs, run } from '../src/main.ts';
 
 // Plan 7a, Task 1: the CLI picks catalog/<language> and templates/<language>; `fb validate` checks every catalog.
+// Plan 9a: the same for Python, the third language.
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const project: ProjectInfo = {
@@ -28,15 +29,15 @@ function capture() {
 
 /**
  * A minimal catalog in `<root>/catalog/<language>` with a `build` and a `runner` option, both using the template folder
- * `core` (created in `<root>/templates/<language>`). The TypeScript one supports single-module projects only.
+ * `core` (created in `<root>/templates/<language>`). The TypeScript and Python ones support single-module projects only.
  */
-function writeCatalog(root: string, language: 'java' | 'typescript', build: string, runner: string): void {
+function writeCatalog(root: string, language: 'java' | 'typescript' | 'python', build: string, runner: string): void {
   const dir = join(root, 'catalog', language);
   mkdirSync(join(dir, 'steps'), { recursive: true });
   mkdirSync(join(dir, 'options', 'build'), { recursive: true });
   mkdirSync(join(dir, 'options', 'runner'), { recursive: true });
   cpSync(join(REPO, 'catalog', 'java', 'schema'), join(dir, 'schema'), { recursive: true });
-  const structures = language === 'typescript' ? { structures: ['single'] } : {};
+  const structures = language === 'java' ? {} : { structures: ['single'] };
   writeFileSync(join(dir, 'catalog.json'), JSON.stringify({ catalogVersion: '2026.12.1', language, ...structures }));
   const step = (id: string, order: number) => `id: ${id}\norder: ${order}\ntitle: { en: ${id}, uk: ${id} }\nselect: single\nrequired: true\n`;
   writeFileSync(join(dir, 'steps', 'build.yaml'), step('build', 1));
@@ -58,7 +59,7 @@ function writeCatalog(root: string, language: 'java' | 'typescript', build: stri
       '  - label: current',
       `    version: "${version}"`,
       '    artifacts: []',
-      ...(language === 'typescript' ? [`    packages: [{ name: ${id}, version: "${version}.0.0", dev: true }]`] : []),
+      ...(language === 'java' ? [] : [`    packages: [{ name: ${id}, version: "${version}.0.0", dev: true }]`]),
       'templates: [core]',
       'verifiedAt: "2026-12-12"',
       'sourceUrls: ["https://www.npmjs.com/"]',
@@ -100,6 +101,7 @@ describe('fb generate picks the catalog by language (plan 7a)', { timeout: 60_00
       catalog: join('/repo', 'catalog', 'typescript'),
       templates: join('/repo', 'templates', 'typescript'),
     });
+    expect(languageDirs('python', '/repo')).toEqual({ catalog: join('/repo', 'catalog', 'python'), templates: join('/repo', 'templates', 'python') });
   });
 
   it('uses selection.language: a TypeScript selection reaches the TypeScript generator through catalog/typescript', async () => {
@@ -149,22 +151,33 @@ describe('fb generate picks the catalog by language (plan 7a)', { timeout: 60_00
     expect(c.out.stderr).toContain('[LANGUAGE_MISMATCH]');
   });
 
+  it('--language python against an explicit Java --catalog exits 2 with LANGUAGE_MISMATCH (plan 9a)', async () => {
+    const c = capture();
+    const argv = [
+      'generate', '--selection', selectionFile('py-java', javaSelection), '--out', join(tmp, 'out-py-mismatch'), '--language', 'python',
+      '--catalog', join(REPO, 'catalog', 'java'), '--templates', join(REPO, 'templates', 'java'),
+    ];
+    expect(await run(argv, c.io)).toBe(2);
+    expect(c.out.stderr).toContain('[LANGUAGE_MISMATCH]');
+  });
+
   it('exits 64 for an unknown --language or selection language', async () => {
     let c = capture();
     expect(await run(['generate', '--selection', selectionFile('j', javaSelection), '--out', join(tmp, 'x'), '--language', 'cobol'], c.io)).toBe(64);
-    expect(c.out.stderr).toContain('--language must be one of java, typescript');
+    expect(c.out.stderr).toContain('--language must be one of java, typescript, python');
     c = capture();
     expect(await run(['generate', '--selection', selectionFile('cobol', { ...javaSelection, language: 'cobol' }), '--out', join(tmp, 'y')], c.io)).toBe(64);
     expect(c.out.stderr).toContain('"cobol"');
   });
 });
 
-describe('fb validate without --catalog checks every catalog/*/catalog.json folder (plan 7a)', { timeout: 60_000 }, () => {
+describe('fb validate without --catalog checks every catalog/*/catalog.json folder (plans 7a, 9a)', { timeout: 60_000 }, () => {
   it('validates each language catalog with its own templates and the combos of its language', async () => {
     const root = mkdtempSync(join(tmpdir(), 'fb-lang-validate-'));
     try {
       writeCatalog(root, 'java', 'java-21', 'junit6');
       writeTsCatalog(root);
+      writeCatalog(root, 'python', 'python-314', 'pytest');
       mkdirSync(join(root, 'catalog', 'notes')); // no catalog.json: not a catalog
       mkdirSync(join(root, 'harness', 'combos'), { recursive: true });
       const javaCombo = { project: { ...project, artifactId: 'java-smoke' }, structure: 'single', choices: { build: ['java-21'], runner: ['junit6'] } };
@@ -177,25 +190,32 @@ describe('fb validate without --catalog checks every catalog/*/catalog.json fold
       };
 
       // Each catalog finds its template folder in templates/<language>; the Java combo covers the Java options only, so
-      // the TypeScript options are uncovered and the Java combo is not checked against the TypeScript catalog.
+      // the TypeScript and Python options are uncovered and the Java combo is not checked against the other catalogs.
       const first = await validate();
       expect(first.lines).toEqual([
         expect.stringMatching(/^java: fb validate: \d+ problems?\.$/),
+        "catalog/python/options/build/python-314.yaml:1:1: option 'python-314' is in no harness combo: add it to one in harness/combos (or add a combo) so the harness builds it.",
+        "catalog/python/options/runner/pytest.yaml:1:1: option 'pytest' is in no harness combo: add it to one in harness/combos (or add a combo) so the harness builds it.",
+        expect.stringMatching(/^python: fb validate: \d+ problems\.$/),
         "catalog/typescript/options/build/node-24.yaml:1:1: option 'node-24' is in no harness combo: add it to one in harness/combos (or add a combo) so the harness builds it.",
         "catalog/typescript/options/runner/playwright-test.yaml:1:1: option 'playwright-test' is in no harness combo: add it to one in harness/combos (or add a combo) so the harness builds it.",
         expect.stringMatching(/^typescript: fb validate: \d+ problems\.$/),
       ]);
       expect(first.code).toBe(1);
 
-      // A TypeScript combo covers the TypeScript options and is not checked against the Java catalog.
+      // A TypeScript and a Python combo cover their options and are not checked against the other catalogs.
       writeFileSync(join(root, 'harness', 'combos', 'ts-smoke.json'), JSON.stringify({ ...tsSelection, project: { ...project, artifactId: 'ts-smoke' } }));
+      const pyCombo = { language: 'python', project: { ...project, artifactId: 'py-smoke' }, structure: 'single', choices: { build: ['python-314'], runner: ['pytest'] } };
+      writeFileSync(join(root, 'harness', 'combos', 'py-smoke.json'), JSON.stringify(pyCombo));
       expect((await validate()).lines).toEqual([
         expect.stringMatching(/^java: fb validate: \d+ problems?\.$/),
+        expect.stringMatching(/^python: fb validate: \d+ problems?\.$/),
         expect.stringMatching(/^typescript: fb validate: \d+ problems?\.$/),
       ]);
 
       // --catalog validates one catalog, without a language prefix; its templates are templates/<catalog.json language>.
       expect((await validate(['--catalog', join(root, 'catalog', 'typescript')])).lines).toEqual([expect.stringMatching(/^fb validate: \d+ problems?\.$/)]);
+      expect((await validate(['--catalog', join(root, 'catalog', 'python')])).lines).toEqual([expect.stringMatching(/^fb validate: \d+ problems?\.$/)]);
       expect((await validate(['--templates', join(root, 'templates', 'java')])).code).toBe(64);
     } finally {
       rmSync(root, { recursive: true, force: true });

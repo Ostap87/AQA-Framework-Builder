@@ -5,9 +5,9 @@ export type Lang = 'en' | 'uk';
  * The programming language of a catalog and of the frameworks generated from it (plan 7a): one catalog and one
  * template tree per language (`catalog/<language>/`, `templates/<language>/`).
  */
-export type Language = 'java' | 'typescript';
+export type Language = 'java' | 'typescript' | 'python';
 /** Every `Language`, Java (the default) first. */
-export const LANGUAGES: readonly Language[] = ['java', 'typescript'];
+export const LANGUAGES: readonly Language[] = ['java', 'typescript', 'python'];
 export type I18n = Record<Lang, string>;
 export type StepId = string; // e.g. 'build','runner','web','api','assertions','logging','reports','ci'
 export type OptionId = string; // e.g. 'java-21','junit6','playwright'
@@ -204,6 +204,11 @@ export interface Option {
   pricing: { model: 'free' | 'freemium' | 'paid'; note?: I18n };
   license: { spdx: string; restrictive?: boolean; note?: I18n };
   default?: boolean;
+  /**
+   * The option writes a `.env.<environment>` file for every environment next to `.env.example`, so no environment
+   * may be named "example" (plan 9a, R-P31).
+   */
+  envFiles?: boolean;
   depth: 'full' | 'wired' | 'dependency';
   module: ModuleKind;
   /** Id of one of the step's `groups`; the wizard shows the option under that heading. */

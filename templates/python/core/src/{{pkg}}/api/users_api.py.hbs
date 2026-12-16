@@ -1,0 +1,27 @@
+{{#if has.playwrightRequest}}
+{{#if project.includeExamples}}
+"""The users and login endpoints of the demo API (demo_sut/server.py)."""
+
+from collections.abc import Mapping
+
+from playwright.sync_api import APIResponse
+
+from {{py.package}}.api.api_client import ApiClient
+
+
+class UsersApi(ApiClient):
+    """The users and login endpoints of the demo API."""
+
+    def get_user(self, user_id: int | str) -> APIResponse:
+        return self._get(f"users/{user_id}")
+
+    def create_user(self, user: Mapping[str, object]) -> APIResponse:
+        return self._post("users", dict(user))
+
+    def delete_user(self, user_id: int | str) -> APIResponse:
+        return self._delete(f"users/{user_id}")
+
+    def log_in(self, username: str, password: str) -> APIResponse:
+        return self._post("login", {"username": username, "password": password})
+{{/if}}
+{{/if}}

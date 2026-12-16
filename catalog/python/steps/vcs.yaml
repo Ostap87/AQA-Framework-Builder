@@ -1,0 +1,14 @@
+id: vcs
+order: 11
+title:
+  en: Version control
+  uk: Система контролю версій
+learn:
+  en: >-
+    Version control (Git) keeps the history of every change to the tests and lets the team review changes before they
+    are merged. This step picks where the repository is hosted, which also decides the files for pull requests.
+  uk: >-
+    Система контролю версій (Git) зберігає історію кожної зміни тестів і дає команді переглянути зміни до злиття. Цей
+    крок обирає, де розміщено репозиторій, і від цього залежать файли для pull request.
+select: single
+required: true

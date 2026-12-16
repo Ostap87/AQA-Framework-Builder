@@ -1,0 +1,73 @@
+[project]
+name = {{py.nameToml}}
+version = "{{py.projectVersion}}"
+description = {{py.descriptionToml}}
+requires-python = ">={{py.version}}"
+{{#if py.dependencies.length}}
+dependencies = [
+{{#each py.dependencies}}
+    {{json this}},
+{{/each}}
+]
+{{else}}
+dependencies = []
+{{/if}}
+
+# Everything the tests need is a development dependency: `uv sync` installs the "dev" group by default.
+[dependency-groups]
+dev = [
+{{#each py.devDependencies}}
+    {{json this}},
+{{/each}}
+]
+
+# A test project, not a library: uv installs the dependencies only; the code in src/ is imported through `pythonpath`.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "smoke: fast, essential checks (uv run pytest -m smoke)",
+]
+addopts = [
+    "--strict-markers",
+{{#if (or has.web has.playwrightRequest)}}
+    # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
+    "--output=test-results/playwright",
+{{/if}}
+{{#if has.web}}
+    "--tracing=retain-on-failure",
+    "--screenshot=only-on-failure",
+{{/if}}
+{{#if has.ci}}
+    "--junitxml=test-results/junit.xml",
+{{/if}}
+{{#if has.pytestHtml}}
+    "--html=reports/report.html",
+    "--self-contained-html",
+{{/if}}
+{{#if has.allurePytest}}
+    "--alluredir=allure-results",
+{{/if}}
+]
+{{#if has.ruff}}
+
+[tool.ruff]
+target-version = "{{py.target}}"
+line-length = 120
+src = [".", "src"]
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade, flake8-pytest-style
+select = ["E", "F", "I", "B", "UP", "PT"]
+{{/if}}
+{{#if has.mypy}}
+
+[tool.mypy]
+python_version = "{{py.version}}"
+strict = true
+mypy_path = "src"
+files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}

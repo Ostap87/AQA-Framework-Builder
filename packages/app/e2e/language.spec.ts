@@ -9,6 +9,7 @@ import {
   exportSelection,
   nextButton,
   openApp,
+  PY_STEP_TITLES,
   STEP_TITLES,
   stepHeading,
   stepNav,
@@ -162,6 +163,45 @@ test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the Z
 
   const exported = await exportSelection(page);
   expect((exported.selection as { structure?: string }).structure).toBe('multi');
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('Python (plan 9a): pick the language, step through, and the ZIP has pyproject.toml with requires-python, as the CLI builds it', async ({ page }) => {
+  expect(PY_STEP_TITLES).toContain('CI/CD');
+  await openApp(page);
+  // The defaults are unchanged, so the switch needs no confirmation.
+  await picker(page).getByText('Python', { exact: true }).click();
+  await expect(picker(page).getByRole('radio', { name: 'Python' })).toBeChecked();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expectSteps(page, PY_STEP_TITLES);
+  await expect(stepHeading(page)).toHaveText(PY_STEP_TITLES[0]!);
+  // No starters or domain presets in the Python catalog (R-P13).
+  await expect(page.getByRole('heading', { name: 'Start from a preset' })).toHaveCount(0);
+  for (const title of PY_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    // R-P20: GitHub Actions is the CI default.
+    if (title === 'CI/CD') await expect(page.getByRole('checkbox', { name: /^GitHub Actions/ })).toBeChecked();
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  // Single module only (R-P1): no structure choice; no Maven fields.
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Group ID' })).toHaveCount(0);
+  await expect(page.locator('.file-tree')).toContainText('pyproject.toml');
+
+  await expect(buildButton(page)).toHaveAttribute('aria-disabled', 'false');
+  const zip = await download(page, buildButton(page));
+  expect(zip.suggestedFilename()).toBe('my-test-framework.zip');
+  const uiBytes = await downloadBytes(zip);
+  // R-P3: the default build option is Python 3.14.
+  expect(zipTexts(uiBytes, '/pyproject.toml')).toContain('requires-python = ">=3.14"');
+  expect(zipTexts(uiBytes, '/.python-version').trim()).toBe('3.14');
+  const stamp = JSON.parse(zipTexts(uiBytes, '/framework-builder.json')) as { selection: { language?: string } };
+  expect(stamp.selection.language).toBe('python');
+
+  const exported = await exportSelection(page);
+  expect((exported.selection as { language?: string }).language).toBe('python');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

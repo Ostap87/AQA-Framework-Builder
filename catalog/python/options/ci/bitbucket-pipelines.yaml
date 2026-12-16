@@ -1,0 +1,55 @@
+id: bitbucket-pipelines
+step: ci
+name: Bitbucket Pipelines
+summary:
+  en: >-
+    A bitbucket-pipelines.yml pipeline: uv with the Python version of .python-version, uv sync --locked once uv.lock is
+    committed (uv sync before), Playwright's Chromium with its system dependencies when browser tests are chosen, then
+    Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports are kept as
+    artifacts.
+  uk: >-
+    Конвеєр bitbucket-pipelines.yml: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock закомічено
+    (до того — uv sync), Chromium від Playwright з його системними залежностями, якщо обрано браузерні тести, далі Ruff
+    і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у test-results/junit.xml. Звіти зберігаються як
+    артефакти.
+details:
+  en: >-
+    Why chosen: the CI built into Bitbucket Cloud, configured next to the code. The Free plan includes 50 build minutes
+    a month. When not: the code is not on Bitbucket Cloud, or a browser run would exceed the minutes.
+  uk: >-
+    Чому обирають: CI, вбудований у Bitbucket Cloud, налаштовується поруч із кодом. План Free дає 50 хвилин збірки на
+    місяць. Коли не підходить: код не в Bitbucket Cloud або запуски з браузером перевищать хвилини.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The Free plan includes 50 build minutes a month; paid plans add more.
+    uk: План Free дає 50 хвилин збірки на місяць; платні плани — більше.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted Atlassian service; the generated bitbucket-pipelines.yml belongs to your project.
+    uk: Хмарний сервіс Atlassian; згенерований bitbucket-pipelines.yml належить вашому проєкту.
+constraints:
+  - type: requiresAnyOf
+    options: [bitbucket]
+    reason:
+      en: Bitbucket Pipelines runs only for repositories hosted on Bitbucket Cloud. With another host, use its own CI, Jenkins or TeamCity.
+      uk: Bitbucket Pipelines працює лише для репозиторіїв у Bitbucket Cloud. З іншим хостингом оберіть його CI, Jenkins або TeamCity.
+    fixStep: vcs
+    alternatives: [jenkins, teamcity]
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [ci-bitbucket-pipelines]
+verifiedAt: "2026-12-15"
+sourceUrls:
+  - https://support.atlassian.com/bitbucket-cloud/docs/bitbucket-pipelines-configuration-reference/
+  - https://support.atlassian.com/bitbucket-cloud/docs/test-reporting-in-pipelines/
+  - https://www.atlassian.com/software/bitbucket/pricing
+  - https://docs.astral.sh/uv/getting-started/installation/
+  - https://playwright.dev/python/docs/ci
+docsUrl: https://support.atlassian.com/bitbucket-cloud/docs/bitbucket-pipelines-configuration-reference/

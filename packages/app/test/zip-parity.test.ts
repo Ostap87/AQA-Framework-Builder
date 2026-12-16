@@ -10,7 +10,8 @@ import { readCombo } from '../../../harness/combo.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
 const COMBOS = join(ROOT, 'harness', 'combos');
-// Every harness combo: the Java ones and, since plan 7a, the TypeScript ones (`ts-*.json`, `"language": "typescript"`).
+// Every harness combo: the Java ones, since plan 7a the TypeScript ones (`ts-*.json`, `"language": "typescript"`) and,
+// since plan 9a, the Python ones (`py-*.json`, `"language": "python"`).
 const combos = readdirSync(COMBOS)
   .filter((name) => name.endsWith('.json'))
   .sort();
@@ -24,10 +25,11 @@ function diskCatalog(language: Language): Promise<Catalog> {
 }
 
 describe('buildZip', () => {
-  it('has harness combos to compare, Java and TypeScript', () => {
+  it('has harness combos to compare, Java, TypeScript and Python', () => {
     const languages = combos.map((name) => selectionLanguage(readCombo(join(COMBOS, name)).selection));
     expect(languages.filter((l) => l === 'java').length).toBeGreaterThan(0);
     expect(languages.filter((l) => l === 'typescript').length).toBeGreaterThan(0);
+    expect(languages.filter((l) => l === 'python').length).toBeGreaterThan(0);
   });
 
   it.each(combos)('produces the same bytes as the disk sources for %s', async (name) => {

@@ -1,0 +1,81 @@
+// Jenkins declarative pipeline for {{project.name}} (Linux agents).
+// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite (uv run pytest)
+// - "Build with Parameters": the chosen suite against the chosen environment
+// The build installs uv {{py.uv}} into the workspace (.uv/bin, with the official installer: the agent needs curl), and uv
+// installs Python {{py.version}} of .python-version when the agent does not have it.
+{{#if has.web}}
+// The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent (uv on its PATH) with
+// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`. The build downloads Chromium itself.
+{{/if}}
+// Plugins used: Pipeline, JUnit, Timestamper, Workspace Cleanup.
+pipeline {
+  agent any
+
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
+  }
+
+  triggers {
+    cron('H 2 * * *')
+  }
+
+  parameters {
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)')
+    choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
+  }
+
+  stages {
+    stage('Install') {
+      steps {
+        script {
+          // The nightly timer build runs the full suite; other builds run the chosen one.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          env.SUITE = nightly ? 'full' : (params.SUITE ?: 'smoke')
+          env.ENV = params.ENV ?: '{{defaultEnv}}'
+        }
+        sh '''curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="$WORKSPACE/.uv/bin" sh'''
+        // The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+        sh 'if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi'
+{{#if has.web}}
+        sh '.uv/bin/uv run playwright install chromium'
+{{/if}}
+      }
+    }
+{{#if (or has.ruff has.mypy)}}
+
+    stage('Checks') {
+      // {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}}; skipped on the nightly run.
+      when {
+        not { triggeredBy 'TimerTrigger' }
+      }
+      steps {
+{{#if has.ruff}}
+        sh '.uv/bin/uv run ruff check .'
+        sh '.uv/bin/uv run ruff format --check .'
+{{/if}}
+{{#if has.mypy}}
+        sh '.uv/bin/uv run mypy'
+{{/if}}
+      }
+    }
+{{/if}}
+
+    stage('Tests') {
+      steps {
+        sh 'if [ "$SUITE" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi'
+      }
+    }
+  }
+
+  post {
+    always {
+      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}

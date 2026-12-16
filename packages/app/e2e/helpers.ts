@@ -7,6 +7,7 @@ import { inflateRawSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 import { parse } from 'yaml';
 import type { Download, Locator, Page } from '@playwright/test';
+import type { Language } from '@fb/engine';
 
 const REPO_ROOT = join(import.meta.dirname, '..', '..', '..');
 const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
@@ -15,7 +16,7 @@ const CLI = join(REPO_ROOT, 'packages', 'cli', 'src', 'main.ts');
  * Catalog step titles (`en`) of a language in wizard order, read from catalog/<language>/steps/*.yaml (sorted by
  * `order`), so that adding or renumbering a step needs no change here. The Project step comes after them.
  */
-export function stepTitles(language: 'java' | 'typescript'): readonly string[] {
+export function stepTitles(language: Language): readonly string[] {
   const dir = join(REPO_ROOT, 'catalog', language, 'steps');
   return readdirSync(dir)
     .filter((file) => file.endsWith('.yaml'))
@@ -28,6 +29,8 @@ export function stepTitles(language: 'java' | 'typescript'): readonly string[] {
 export const STEP_TITLES: readonly string[] = stepTitles('java');
 /** The TypeScript steps (plan 7a). */
 export const TS_STEP_TITLES: readonly string[] = stepTitles('typescript');
+/** The Python steps (plan 9a). */
+export const PY_STEP_TITLES: readonly string[] = stepTitles('python');
 
 /** The heading of the current step (focusable, tabindex -1); the first step also has the starters heading. */
 export const stepHeading = (page: Page): Locator => page.locator('main h2[tabindex="-1"]');

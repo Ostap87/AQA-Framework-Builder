@@ -71,6 +71,8 @@ const JAVA_IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 const ENVIRONMENT = /^[a-z][a-z0-9-]*$/;
+// Line breaks would end a `//` or `#` comment in a generated CI file and make the rest executable.
+const CONTROL_CHARS = /[\u0000-\u001f\u007f\u0085\u2028\u2029]/;
 
 /**
  * Project fields only a Java project uses (plan 7b): a TypeScript project has no Maven coordinates or packages, so the
@@ -94,6 +96,19 @@ export function validateProject(
 
   if (p.name.trim() === '') {
     add('name', 'Project name must not be empty.', 'Назва проєкту не може бути порожньою.');
+  } else if (CONTROL_CHARS.test(p.name)) {
+    add(
+      'name',
+      'Project name must be a single line without control characters.',
+      'Назва проєкту має бути одним рядком без керівних символів.',
+    );
+  }
+  if (CONTROL_CHARS.test(p.description)) {
+    add(
+      'description',
+      'Description must be a single line without control characters.',
+      'Опис має бути одним рядком без керівних символів.',
+    );
   }
   if (!ARTIFACT_ID.test(p.artifactId)) {
     add(
@@ -148,6 +163,14 @@ export function validateProject(
     if (dup !== undefined) {
       add('environments', `Environment "${dup}" is listed more than once.`, `Середовище "${dup}" вказано більше одного разу.`);
     }
+  }
+  // A selection file is only shape-checked when read, so a non-boolean here would be generated as truthy/falsy.
+  if (typeof (p.includeExamples as unknown) !== 'boolean') {
+    add(
+      'includeExamples',
+      'Include examples must be true or false.',
+      'Поле «Додати приклади тестів» має бути true або false.',
+    );
   }
   return errors;
 }

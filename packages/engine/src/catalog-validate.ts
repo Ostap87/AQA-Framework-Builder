@@ -366,11 +366,12 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
-  // 3b. One version per npm package (plan 7a, R-T4): the generated package.json has one entry per name, so two options
-  // pinning a package to different versions must fail here. Current variants only (the variants of one option are
+  // 3b. One version per package (npm in plan 7a, R-T4; PyPI in plan 9a): the generated package.json or pyproject.toml
+  // has one entry per name, so two options pinning a package to different versions must fail here. Current variants only (the variants of one option are
   // alternatives); packages of one option are not compared with each other, nor are the options of one single-select
   // step (alternatives as well, e.g. @types/node 22 and 24 of the Node.js options; `singleSteps` is set in 2b).
   const alternatives = (a: Option, b: Option) => a.id === b.id || (a.step === b.step && singleSteps.has(a.step));
+  const packageKind = catalog.language === 'typescript' ? 'npm package' : catalog.language === 'python' ? 'PyPI package' : 'package';
   const packages = new Map<string, { option: Option; version: string }[]>();
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
@@ -385,7 +386,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           issues.push({
             code: 'packageVersionConflict',
             optionId: option.id,
-            message: `npm package ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
+            message: `${packageKind} ${p.name} is requested in version ${first.version} by '${first.option.id}' and ${p.version} by '${option.id}'; every option must use one version`,
             ...at('option', option.id, `${pointer}/version`),
           });
         }
@@ -402,7 +403,7 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
           if (packageNames.has(peer)) return;
           issues.push({
             optionId: option.id,
-            message: `npm package ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
+            message: `${packageKind} ${p.name} accepts the peer ${peer}, which no option of the catalog adds as a package`,
             ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'acceptPeers', ri)),
           });
         });
