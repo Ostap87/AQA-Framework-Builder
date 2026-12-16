@@ -1,0 +1,62 @@
+id: serial
+step: hardware
+group: instruments
+name: Serial ports (pyserial)
+summary:
+  en: >-
+    pyserial 3.5 for RS-232, RS-485 and USB virtual COM ports (firmware consoles, bootloaders, bench controllers), plus
+    a generated in-memory device on pyserial's port interface, so the QAT smoke tests talk to a firmware console without
+    a cable.
+  uk: >-
+    pyserial 3.5 для портів RS-232, RS-485 і віртуальних COM-портів USB (консолі прошивок, завантажувачі, контролери
+    стендів), а також згенерований пристрій у пам'яті на інтерфейсі порту pyserial, тож smoke-тести QAT працюють із
+    консоллю прошивки без кабелю.
+details:
+  en: >-
+    Why chosen: pyserial is the serial port library of Python for Windows, Linux and macOS, pure Python with nothing to
+    compile, and it also opens network ports by URL (socket://, rfc2217://) (BSD-3-Clause; types from types-pyserial).
+    It has had no release since 2020, but its API is stable and it is what the other Python device libraries build on.
+    What is generated: SerialDevice (open a port by name and baud rate or take any pyserial port, one command line and
+    one answer line, numeric answers, a timeout), SerialSimulator (a pyserial port in memory whose other end answers
+    every command line with your firmware function and lists the commands it received) and, with the examples, a smoke
+    procedure that queries a firmware console with limits into a JSON test record (the shared QAT core) plus a test
+    that lists the ports of the machine. When not: the device speaks a binary framed protocol (use its own library,
+    for example pymodbus for Modbus RTU), or the port is opened by a web page (Web Serial in the browser).
+  uk: >-
+    Чому обирають: pyserial — бібліотека послідовних портів Python для Windows, Linux і macOS, на чистому Python без
+    компіляції, яка також відкриває мережеві порти за URL (socket://, rfc2217://) (BSD-3-Clause; типи з
+    types-pyserial). Нових випусків з 2020 року немає, але її API стабільний, і на ній будуються інші бібліотеки
+    пристроїв для Python. Що генерується: SerialDevice (відкриття порту за назвою й швидкістю або будь-який порт
+    pyserial, один рядок команди й один рядок відповіді, числові відповіді, тайм-аут), SerialSimulator (порт pyserial
+    у пам'яті, інший кінець якого відповідає на кожен рядок команди вашою функцією прошивки й зберігає отримані
+    команди) і, з прикладами, smoke-процедура, що опитує консоль прошивки з межами в JSON-запис тесту (спільне ядро
+    QAT), а також тест, що перелічує порти машини. Коли не підходить: пристрій працює з двійковим протоколом із
+    кадрами (використовуйте його власну бібліотеку, наприклад pymodbus для Modbus RTU) або порт відкриває вебсторінка
+    (Web Serial у браузері).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: "3.5"
+    artifacts: []
+    packages:
+      - name: pyserial
+        # PyPI's release is 3.5; the catalog pins three parts and PEP 440 pads the missing zero (==3.5.0 matches 3.5).
+        version: 3.5.0
+        dev: true
+      - name: types-pyserial
+        version: 3.5.0.20261216
+        dev: true
+templates: [qat-core, qat-serial]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pyserial/
+  - https://pypi.org/project/types-pyserial/
+  - https://github.com/pyserial/pyserial
+docsUrl: https://pyserial.readthedocs.io/
+githubRepo: pyserial/pyserial

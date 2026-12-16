@@ -1,0 +1,67 @@
+"""An OPC UA device: a PLC or a sensor, read and written through the variables of its address space."""
+
+from asyncua import ua
+from asyncua.sync import Client
+from asyncua.ua.uaerrors import UaError
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+
+class OpcUaDevice(Device):
+    """An OPC UA server of a device, reached with asyncua's synchronous client.
+
+    Variables are found by their string node id (`Device/Temperature`) in the namespace `namespace_uri`; the namespace
+    index is looked up when the device opens, because a server may number its namespaces differently after a restart.
+    Security mode None and anonymous access; for a device that needs a certificate or a user, see
+    `Client.set_security` and `Client.set_user` of asyncua.
+    """
+
+    def __init__(self, endpoint_url: str, namespace_uri: str, timeout: float = 10.0) -> None:
+        self.endpoint_url = endpoint_url
+        self.namespace_uri = namespace_uri
+        self._client = Client(endpoint_url, timeout=timeout)
+        self._namespace = -1
+
+    def open(self) -> None:
+        try:
+            self._client.connect()
+        except (OSError, TimeoutError, UaError) as error:
+            raise DeviceError(f"The OPC UA server {self.endpoint_url} does not answer") from error
+        try:
+            self._namespace = self._client.get_namespace_index(self.namespace_uri)
+        except (UaError, ValueError) as error:
+            self._client.disconnect()
+            raise DeviceError(f"The OPC UA server {self.endpoint_url} has no namespace {self.namespace_uri}") from error
+
+    def identify(self) -> str:
+        return self.endpoint_url
+
+    def _node(self, node_id: str) -> ua.NodeId:
+        if self._namespace < 0:
+            raise DeviceError(f"The OPC UA device {self.endpoint_url} is not open")
+        return ua.NodeId.string(node_id, self._namespace)
+
+    def read_double(self, node_id: str) -> float:
+        """Reads a numeric variable."""
+        try:
+            value = self._client.get_node(self._node(node_id)).read_value()
+        except UaError as error:
+            raise DeviceError(f"Reading {node_id} failed") from error
+        if not isinstance(value, int | float):
+            raise DeviceError(f"{node_id} is not a number: {value!r}")
+        return float(value)
+
+    def write_double(self, node_id: str, value: float) -> None:
+        """Writes a Double variable."""
+        try:
+            self._client.get_node(self._node(node_id)).write_value(
+                ua.DataValue(ua.Variant(float(value), ua.VariantType.Double))
+            )
+        except UaError as error:
+            raise DeviceError(f"Writing {value} to {node_id} failed") from error
+
+    def close(self) -> None:
+        if self._namespace < 0:
+            return
+        self._namespace = -1
+        self._client.disconnect()

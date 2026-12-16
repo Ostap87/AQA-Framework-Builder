@@ -139,4 +139,24 @@ files = [
 mypy_path = "src"
 files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
 {{/if}}
+{{#if py.packages.hardware}}
+{{#if (or has.modbus has.allurePytest)}}
+# Functions of these packages have no type hints: the hardware code may call them.
+untyped_calls_exclude = [
+{{#if has.modbus}}
+    "pymodbus",
+{{/if}}
+{{#if has.allurePytest}}
+    "allure_commons",
+{{/if}}
+]
+{{/if}}
+{{/if}}
+{{#if has.snmp}}
+
+# pysnmp and pyasn1 have no type hints: their imports are not checked.
+[[tool.mypy.overrides]]
+module = ["pysnmp.*", "pyasn1.*"]
+ignore_missing_imports = true
+{{/if}}
 {{/if}}

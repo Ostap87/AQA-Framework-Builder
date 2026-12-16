@@ -1,0 +1,28 @@
+"""Stores a finished test record as evidence of the test and fails the test when the record failed."""
+
+from pathlib import Path
+
+{{#if has.allurePytest}}
+import allure
+
+{{/if}}
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+
+
+def store(record: TestRecord) -> Path:
+{{#if has.allurePytest}}
+    """Writes the record to `test-results/qat-records/`, attaches the file to the Allure report and returns its path."""
+    path = record.write()
+    allure.attach.file(str(path), name=f"QAT record {record.procedure}", attachment_type=allure.attachment_type.JSON)
+    return path
+{{else}}
+    """Writes the record to `test-results/qat-records/` and returns the path of the file."""
+    return record.write()
+{{/if}}
+
+
+def finish_and_assert(record: TestRecord) -> Path:
+    """Finishes the record, stores it and raises AssertionError listing every failed measurement when it failed."""
+    path = store(record.finish())
+    record.assert_passed()
+    return path

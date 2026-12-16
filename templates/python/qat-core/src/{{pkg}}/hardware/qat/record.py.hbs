@@ -1,0 +1,179 @@
+"""The test record of a qualification or acceptance procedure, stored as JSON evidence."""
+
+import getpass
+import json
+import math
+import os
+import re
+import socket
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, Self
+
+from {{py.packages.hardware}}.hardware.qat.limits import Limits, Outcome, number, worst
+
+
+@dataclass(frozen=True)
+class Measurement:
+    """One recorded measurement: what was measured, the value, the limits it was judged against and the verdict."""
+
+    name: str
+    value: float
+    limits: Limits
+    outcome: Outcome
+    taken_at: datetime
+
+    def describe(self) -> str:
+        """The measurement as one line, for example `supply voltage = 12 V [11.4 .. 12.6] V -> PASS`."""
+        unit = f" {self.limits.unit}" if self.limits.unit else ""
+        return f"{self.name} = {number(self.value)}{unit} {self.limits.describe()} -> {self.outcome}"
+
+
+@dataclass(frozen=True)
+class TestStation:
+    """The test station a record was produced on and the operator who ran it."""
+
+    __test__ = False  # not a pytest test class
+
+    station: str
+    operator: str
+
+
+def current_station() -> TestStation:
+    """The station of this process: `QAT_STATION` and `QAT_OPERATOR`, else the host name and the user name."""
+
+    def user() -> str:
+        try:
+            return getpass.getuser()
+        except OSError:
+            return "unknown-operator"
+
+    station = os.environ.get("QAT_STATION", "").strip() or socket.gethostname() or "unknown-station"
+    operator = os.environ.get("QAT_OPERATOR", "").strip() or user()
+    return TestStation(station, operator)
+
+
+def records_dir() -> Path:
+    """Where `write()` stores records: `QAT_RECORDS_DIR`, else `test-results/qat-records` of the working folder."""
+    return Path(os.environ.get("QAT_RECORDS_DIR", "").strip() or Path("test-results", "qat-records")).resolve()
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _json_number(value: float) -> float | str:
+    # JSON has no infinity: a one-sided limit is written as the text "Infinity" or "-Infinity".
+    if math.isfinite(value):
+        return value
+    return "Infinity" if value > 0 else "-Infinity"
+
+
+@dataclass
+class TestRecord:
+    """The record of one procedure run against one device, modelled on the test record of OpenHTF.
+
+    It holds who ran it where, against which unit, every measurement with its limits and verdict, and the overall
+    outcome. Measurements are collected softly: a failed measurement does not stop the procedure. Call
+    `assert_passed()` at the end; it fails once and lists every failed measurement. `write()` stores the record as
+    JSON, so a station keeps the evidence of every unit it tested::
+
+        record = TestRecord("psu-acceptance", dut.identify())
+        record.measure("output voltage", dut.read_voltage(), Limits.between(11.4, 12.6, "V"))
+        record.check("firmware version", dut.firmware() == "1.2.3")
+        record.finish().write()
+        record.assert_passed()
+    """
+
+    __test__ = False  # not a pytest test class
+
+    procedure: str
+    dut: str
+    station: TestStation = field(default_factory=current_station)
+    started_at: datetime = field(default_factory=_now)
+    finished_at: datetime | None = None
+    _measurements: list[Measurement] = field(default_factory=list, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        if not self.procedure.strip():
+            raise ValueError("A test record needs a procedure name")
+
+    def measure(self, name: str, value: float, limits: Limits) -> Measurement:
+        """Records a numeric measurement against its limits and returns it; a failure is kept, not raised."""
+        measurement = Measurement(name, value, limits, limits.evaluate(value), _now())
+        self._measurements.append(measurement)
+        return measurement
+
+    def check(self, name: str, ok: bool) -> Measurement:
+        """Records a pass/fail check (1 passes, 0 fails) and returns it; a failure is kept, not raised."""
+        return self.measure(name, 1 if ok else 0, Limits.between(1, 1))
+
+    def finish(self) -> Self:
+        """Marks the end of the procedure (the first call counts) and returns this record."""
+        if self.finished_at is None:
+            self.finished_at = _now()
+        return self
+
+    @property
+    def measurements(self) -> tuple[Measurement, ...]:
+        return tuple(self._measurements)
+
+    @property
+    def outcome(self) -> Outcome:
+        """The worst outcome of all measurements; a record without measurements passes."""
+        outcome = Outcome.PASS
+        for measurement in self._measurements:
+            outcome = worst(outcome, measurement.outcome)
+        return outcome
+
+    def assert_passed(self) -> None:
+        """Raises AssertionError listing every failed measurement when the outcome is FAIL; MARGINAL passes."""
+        failed = [m.describe() for m in self._measurements if not m.outcome.passed]
+        if failed:
+            lines = "\n  ".join(failed)
+            raise AssertionError(f"{self.procedure} on {self.dut} failed {len(failed)} measurement(s):\n  {lines}")
+
+    def to_dict(self) -> dict[str, Any]:
+        """The record as plain data for JSON."""
+        return {
+            "procedure": self.procedure,
+            "dut": self.dut,
+            "station": self.station.station,
+            "operator": self.station.operator,
+            "startedAt": self.started_at.isoformat(),
+            "finishedAt": "" if self.finished_at is None else self.finished_at.isoformat(),
+            "outcome": str(self.outcome),
+            "measurements": [
+                {
+                    "name": m.name,
+                    "value": _json_number(m.value),
+                    "unit": m.limits.unit,
+                    "low": _json_number(m.limits.low),
+                    "high": _json_number(m.limits.high),
+                    "marginal": m.limits.marginal,
+                    "outcome": str(m.outcome),
+                    "takenAt": m.taken_at.isoformat(),
+                }
+                for m in self._measurements
+            ],
+        }
+
+    def write(self, directory: Path | None = None) -> Path:
+        """Writes the record as JSON to `<records_dir()>/<procedure>.json` and returns the path of the file.
+
+        A repeated run of the procedure gets `-2`, `-3`, ... so no record is overwritten.
+        """
+        folder = records_dir() if directory is None else directory
+        folder.mkdir(parents=True, exist_ok=True)
+        base = re.sub(r"[^A-Za-z0-9._-]+", "-", self.procedure)
+        content = json.dumps(self.to_dict(), indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+        attempt = 1
+        while True:
+            path = folder / (f"{base}.json" if attempt == 1 else f"{base}-{attempt}.json")
+            try:
+                with path.open("x", encoding="utf-8", newline="\n") as file:
+                    file.write(content)
+                return path
+            except FileExistsError:
+                attempt += 1

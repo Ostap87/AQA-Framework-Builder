@@ -1,0 +1,52 @@
+id: snmp
+step: hardware
+group: protocols
+name: SNMP (pysnmp)
+summary:
+  en: >-
+    pysnmp 7.1.37 as an SNMP v2c manager for UPSs, PDUs, switches and other networked devices, plus a generated
+    in-process SNMP agent (simulator), so the QAT smoke tests read objects by OID without a device.
+  uk: >-
+    pysnmp 7.1.37 як SNMP v2c-менеджер для ДБЖ, PDU, комутаторів та інших мережевих пристроїв, а також згенерований
+    SNMP-агент у процесі тестів (симулятор), тож smoke-тести QAT читають об'єкти за OID без пристрою.
+details:
+  en: >-
+    Why chosen: SNMP is how networked power, cooling and network equipment reports its state, and pysnmp (maintained by
+    LeXtudio) is the pure-Python SNMP stack with v1, v2c and v3 and a protocol API for agents (BSD-2-Clause). What is
+    generated: SnmpDevice (v2c get, getNext and numeric reads by OID through pysnmp's asyncio API, errors of the agent
+    as DeviceError), SnmpSimulator (an agent on 127.0.0.1 and a free UDP port with sysDescr, sysName and the scalar
+    objects the test puts) and, with the examples, a smoke procedure that reads the health of a UPS with limits into a
+    JSON test record (the shared QAT core). pysnmp has no type hints: with mypy, its imports are not checked. When not:
+    the device needs SNMP v3 with authentication and privacy (pysnmp supports it; replace CommunityData with
+    UsmUserData), or traps are under test (add a trap receiver).
+  uk: >-
+    Чому обирають: через SNMP мережеве обладнання живлення, охолодження й мережі повідомляє свій стан, а pysnmp (його
+    підтримує LeXtudio) — SNMP-стек на чистому Python з v1, v2c і v3 та протокольним API для агентів (BSD-2-Clause).
+    Що генерується: SnmpDevice (get, getNext і числові читання за OID через asyncio-API pysnmp за v2c, помилки агента
+    як DeviceError), SnmpSimulator (агент на 127.0.0.1 і вільному UDP-порту з sysDescr, sysName і скалярними
+    об'єктами, які додає тест) і, з прикладами, smoke-процедура, що читає стан ДБЖ із межами в JSON-запис тесту
+    (спільне ядро QAT). pysnmp не має підказок типів: з mypy його імпорти не перевіряються. Коли не підходить:
+    пристрій потребує SNMP v3 з автентифікацією й шифруванням (pysnmp його підтримує; замініть CommunityData на
+    UsmUserData) або тестуються trap-повідомлення (додайте їхній приймач).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-2-Clause
+depth: full
+module: hardware
+versions:
+  - label: current
+    version: 7.1.37
+    artifacts: []
+    packages:
+      - name: pysnmp
+        version: 7.1.37
+        dev: true
+templates: [qat-core, qat-snmp]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pysnmp/
+  - https://github.com/lextudio/pysnmp
+docsUrl: https://docs.lextudio.com/pysnmp/
+githubRepo: lextudio/pysnmp
