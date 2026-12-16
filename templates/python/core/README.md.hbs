@@ -20,7 +20,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 {{py.pm.readme.prerequisites}}
 {{#if has.web}}
 {{#if py.browsers.chosen}}
-- **The browsers of the web tests: {{py.browsers.title}}.** Every web test runs in each of them:
+- **The browser{{#unless py.browsers.single}}s{{/unless}} of the web tests: {{py.browsers.title}}.** Every web test runs in {{#if py.browsers.single}}it{{else}}each of them{{/if}}:
 {{#if py.browsers.download}}
   - Playwright's own {{py.browsers.downloadTitle}}: `{{py.pm.run}}playwright install {{py.browsers.download}}` (once per machine);
 {{/if}}
@@ -109,7 +109,7 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
 
-Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{py.paths.apiTest}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
+Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
 {{#if has.web}}
 {{#if py.browsers.chosen}}
 The id of a web test ends with its browser ({{#each py.browsers.targets}}{{#unless @first}}, {{/unless}}`[{{name}}]`{{/each}}):
@@ -205,7 +205,7 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
@@ -478,6 +478,9 @@ On every change the CI configuration:
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
 each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+{{#if py.ciPythonPinText}}
+Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
+{{/if}}
 
 {{/if}}
 ## Technology stack

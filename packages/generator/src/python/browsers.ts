@@ -30,6 +30,8 @@ export interface PyBrowserTarget {
 export interface PyBrowsers {
   /** At least one browser is chosen (the `BROWSERS` table exists). */
   chosen: boolean;
+  /** The web tests run in one browser (the prose is singular, QI3). */
+  single: boolean;
   /** The entries of `BROWSERS` in catalog order; empty when no browser is chosen. */
   targets: PyBrowserTarget[];
   /**
@@ -85,6 +87,7 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
   if (chosen.length === 0) {
     return {
       chosen: false,
+      single: true,
       targets: [],
       install: 'chromium',
       download: 'chromium',
@@ -100,6 +103,7 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
   const edge = chosen.length > downloaded.length;
   return {
     chosen: true,
+    single: chosen.length === 1,
     targets: chosen.map(({ name, engine, channel }) => ({ name, engine, channel })),
     // msedge goes last: when Edge is already installed and CI is unset, `playwright install` stops at it and skips the
     // browsers after it (the TypeScript rule, plan 7b).

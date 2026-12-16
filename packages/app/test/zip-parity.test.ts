@@ -1,8 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { resolve, selectionLanguage } from '@fb/engine';
-import type { Catalog, Language } from '@fb/engine';
+import type { Catalog, Language, Selection } from '@fb/engine';
 import { generate, GENERATOR_VERSION, toZip } from '@fb/generator';
 import { fsTemplateSource, loadCatalogFromDir } from '@fb/cli';
 import { buildZip } from '../src/model/build.ts';
@@ -24,9 +24,16 @@ function diskCatalog(language: Language): Promise<Catalog> {
   return catalog;
 }
 
+/** The selection of every combo (without the harness-only `expect` block), read once: reading them per test was slow under load. */
+const selections = new Map<string, Selection>();
+
 describe('buildZip', () => {
+  beforeAll(() => {
+    for (const name of combos) selections.set(name, readCombo(join(COMBOS, name)).selection as Selection);
+  }, 60_000);
+
   it('has harness combos to compare, Java, TypeScript and Python', () => {
-    const languages = combos.map((name) => selectionLanguage(readCombo(join(COMBOS, name)).selection));
+    const languages = combos.map((name) => selectionLanguage(selections.get(name)!));
     expect(languages.filter((l) => l === 'java').length).toBeGreaterThan(0);
     expect(languages.filter((l) => l === 'typescript').length).toBeGreaterThan(0);
     expect(languages.filter((l) => l === 'python').length).toBeGreaterThan(0);
@@ -34,7 +41,7 @@ describe('buildZip', () => {
 
   it.each(combos)('produces the same bytes as the disk sources for %s', async (name) => {
     // Without the harness-only `expect` block: the selection the harness generates from.
-    const { selection } = readCombo(join(COMBOS, name));
+    const selection = selections.get(name)!;
     // The CLI's sources for the selection's language (absent: Java); `buildZip` picks the bundled ones the same way.
     const language = selectionLanguage(selection);
     const catalog = await diskCatalog(language);
@@ -45,5 +52,6 @@ describe('buildZip', () => {
     const expected = await toZip(tree, selection.project.artifactId);
     const actual = await buildZip(selection);
     expect(Buffer.from(actual).equals(Buffer.from(expected))).toBe(true);
-  });
+    // Generating and zipping a large combo twice takes seconds when the whole suite runs in parallel.
+  }, 30_000);
 });
