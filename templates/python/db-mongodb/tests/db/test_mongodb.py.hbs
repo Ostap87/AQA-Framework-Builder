@@ -10,8 +10,16 @@ import pytest
 from pymongo.collection import Collection
 from pymongo.errors import DuplicateKeyError
 
-from {{py.packages.db}}.db.containers import docker_available, mongodb_container
-from {{py.packages.db}}.db.mongodb import Document, from_document, open_mongo, to_document
+from {{py.packages.db}}.db.containers import (
+    docker_available,
+    mongodb_container,
+)
+from {{py.packages.db}}.db.mongodb import (
+    Document,
+    from_document,
+    open_mongo,
+    to_document,
+)
 
 DEMO_USER: dict[str, Any] = {"id": 1, "username": "demo-user", "display_name": "Demo User"}
 {{else}}

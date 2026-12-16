@@ -1,4 +1,4 @@
-"""The SQL layer every driver shares: `sql()` keeps the values apart from the statement, so a value never becomes SQL."""
+"""The SQL layer every driver shares: `sql()` keeps the values apart from the statement; a value never becomes SQL."""
 
 from collections.abc import Callable
 from dataclasses import dataclass

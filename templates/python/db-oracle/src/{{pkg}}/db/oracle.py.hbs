@@ -1,10 +1,16 @@
-"""Oracle Database through python-oracledb in Thin mode: `open_oracle(url)` for oracle://user:password@host:1521/service."""
+"""Oracle through python-oracledb in Thin mode: `open_oracle(url)` for oracle://user:password@host:1521/service."""
 
 from urllib.parse import unquote, urlsplit
 
 import oracledb
 
-from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+from {{py.packages.db}}.db.sql import (
+    DbApiDatabase,
+    Sql,
+    SqlDatabase,
+    Statement,
+    to_statement,
+)
 
 
 def to_oracle_statement(query: Sql) -> Statement:

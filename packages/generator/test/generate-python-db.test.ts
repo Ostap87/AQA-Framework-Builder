@@ -189,7 +189,7 @@ describe('Python db step (plan 9d)', () => {
     expect(tree.has(`${db}/containers.py`)).toBe(true);
     expect(tree.has(`${tests}/conftest.py`)).toBe(true);
     expect(text(tree, `${tests}/test_mongodb.py`)).toContain(`from ${PKG}_db.db.mongodb import`);
-    expect(text(tree, `${tests}/test_mongodb.py`)).toContain(`from ${PKG}_db.db.containers import docker_available, mongodb_container`);
+    expect(text(tree, `${tests}/test_mongodb.py`)).toContain(`from ${PKG}_db.db.containers import (\n    docker_available,\n    mongodb_container,\n)`);
     expect(text(tree, `${tests}/test_users.py`)).toContain('from .users_contract import SqlTarget, UsersContract');
     expect(dbPaths(tree).filter((p) => p.startsWith('src/') || p.startsWith('tests/db/'))).toEqual([]);
   });

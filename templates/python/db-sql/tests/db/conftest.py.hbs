@@ -8,7 +8,10 @@ import pytest
 {{#if has.testcontainers}}
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
 
-from {{py.packages.db}}.db.containers import SQL_CONTAINERS, docker_available
+from {{py.packages.db}}.db.containers import (
+    SQL_CONTAINERS,
+    docker_available,
+)
 {{/if}}
 {{/if}}
 

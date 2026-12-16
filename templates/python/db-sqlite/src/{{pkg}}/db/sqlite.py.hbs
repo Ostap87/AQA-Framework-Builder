@@ -2,7 +2,13 @@
 
 import sqlite3
 
-from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+from {{py.packages.db}}.db.sql import (
+    DbApiDatabase,
+    Sql,
+    SqlDatabase,
+    Statement,
+    to_statement,
+)
 
 
 def to_sqlite_statement(query: Sql) -> Statement:

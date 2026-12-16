@@ -11,7 +11,12 @@ from {{py.packages.db}}.db.database import open_database
 from {{py.packages.db}}.db.migrate import migrate, migrate_down
 from {{py.packages.db}}.db.users import DEMO_USER, SqlUsers
 {{else}}
-from {{py.packages.db}}.db.users import DEMO_USER, SqlUsers, create_users_table, drop_users_table
+from {{py.packages.db}}.db.users import (
+    DEMO_USER,
+    SqlUsers,
+    create_users_table,
+    drop_users_table,
+)
 {{/if}}
 
 from .users_contract import SqlTarget, UsersContract

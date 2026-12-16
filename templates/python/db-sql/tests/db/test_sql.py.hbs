@@ -5,7 +5,11 @@ import re
 
 import pytest
 
-from {{py.packages.db}}.db.database import database_schemes, mask_url, open_database
+from {{py.packages.db}}.db.database import (
+    database_schemes,
+    mask_url,
+    open_database,
+)
 from {{py.packages.db}}.db.sql import Statement, sql, to_statement
 
 
@@ -30,7 +34,8 @@ def test_markers_and_values_must_match_in_number() -> None:
 @pytest.mark.smoke
 def test_the_password_is_masked_in_messages_and_logs() -> None:
     assert mask_url("postgresql://app:s3cret@db:5432/tests") == "postgresql://app:***@db:5432/tests"
-    assert mask_url("mssql://db:1433/tests?password=s3cret&encrypt=false") == "mssql://db:1433/tests?password=***&encrypt=false"
+    masked = mask_url("mssql://db:1433/tests?password=s3cret&encrypt=false")
+    assert masked == "mssql://db:1433/tests?password=***&encrypt=false"
 
 
 def test_a_url_of_no_selected_driver_is_rejected_without_its_password() -> None:

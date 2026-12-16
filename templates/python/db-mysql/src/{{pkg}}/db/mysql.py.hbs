@@ -4,7 +4,13 @@ from urllib.parse import unquote, urlsplit
 
 import pymysql
 
-from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+from {{py.packages.db}}.db.sql import (
+    DbApiDatabase,
+    Sql,
+    SqlDatabase,
+    Statement,
+    to_statement,
+)
 
 
 def to_mysql_statement(query: Sql) -> Statement:
@@ -13,7 +19,7 @@ def to_mysql_statement(query: Sql) -> Statement:
 
 
 def open_mysql(url: str) -> SqlDatabase:
-    """A connection to MySQL or MariaDB for `url` (the user and the password may be percent-encoded), in autocommit mode."""
+    """A connection to MySQL or MariaDB for `url` (user and password may be percent-encoded), in autocommit mode."""
     parts = urlsplit(url)
     connection = pymysql.connect(
         host=parts.hostname or "localhost",

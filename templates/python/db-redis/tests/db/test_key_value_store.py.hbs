@@ -7,14 +7,25 @@ from collections.abc import Iterator
 
 import pytest
 
-from {{py.packages.db}}.db.containers import docker_available, redis_container
-from {{py.packages.db}}.db.key_value_store import KeyValueStore, decode_value, encode_value, open_redis
+from {{py.packages.db}}.db.containers import (
+    docker_available,
+    redis_container,
+)
+from {{py.packages.db}}.db.key_value_store import (
+    KeyValueStore,
+    decode_value,
+    encode_value,
+    open_redis,
+)
 {{else}}
 """Redis through redis-py (db/key_value_store.py): the JSON encoding needs no server."""
 
 import pytest
 
-from {{py.packages.db}}.db.key_value_store import decode_value, encode_value
+from {{py.packages.db}}.db.key_value_store import (
+    decode_value,
+    encode_value,
+)
 {{/if}}
 
 

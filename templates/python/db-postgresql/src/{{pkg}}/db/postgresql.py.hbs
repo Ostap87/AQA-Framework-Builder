@@ -2,7 +2,13 @@
 
 import psycopg
 
-from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+from {{py.packages.db}}.db.sql import (
+    DbApiDatabase,
+    Sql,
+    SqlDatabase,
+    Statement,
+    to_statement,
+)
 
 
 def to_postgresql_statement(query: Sql) -> Statement:

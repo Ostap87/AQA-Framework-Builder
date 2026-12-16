@@ -4,7 +4,13 @@ from urllib.parse import unquote, urlsplit
 
 import pymssql
 
-from {{py.packages.db}}.db.sql import DbApiDatabase, Sql, SqlDatabase, Statement, to_statement
+from {{py.packages.db}}.db.sql import (
+    DbApiDatabase,
+    Sql,
+    SqlDatabase,
+    Statement,
+    to_statement,
+)
 
 
 def to_mssql_statement(query: Sql) -> Statement:
