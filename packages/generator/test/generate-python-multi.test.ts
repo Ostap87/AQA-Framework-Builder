@@ -521,3 +521,34 @@ describe('CI quoting of every tool and structure (plan 9b, RI2)', () => {
     }
   }
 });
+describe('the e2e module without the Playwright request client (plan 9b, QI4)', () => {
+  const E2E_LINE = /^.*e2e-tests\/ .*$/m;
+  const NOTE_EN = "; no example: it creates its user with Playwright's request client";
+  const NOTE_UK = '; без прикладу: він створює користувача клієнтом запитів Playwright';
+
+  it('keeps the module (as TypeScript does) and says in the trees that it has no example', () => {
+    const tree = generatePy(multi({ api: ['requests'], learning: ['tutorial-en'] }));
+    const files = [...tree.keys()].filter((p) => p.startsWith('tests/e2e-tests/')).sort();
+    expect(files).toEqual([`tests/e2e-tests/${PKG}_e2e_tests/__init__.py`, 'tests/e2e-tests/pyproject.toml']);
+    for (const doc of ['README.md', 'TUTORIAL.md']) {
+      expect(text(tree, doc).match(E2E_LINE)![0], doc).toContain(`end-to-end tests (the API and the browser together)${NOTE_EN}`);
+    }
+    const uk = generatePy(multi({ api: ['requests'], learning: ['tutorial-uk'] }));
+    expect(text(uk, 'TUTORIAL.md').match(E2E_LINE)![0]).toContain(`наскрізні тести (API і браузер разом)${NOTE_UK}`);
+  });
+
+  it('writes no note when the example is there or when the project has no examples', () => {
+    const withExample = generatePy(multi({ api: ['playwright-request', 'requests'], learning: ['tutorial-en'] }));
+    const noExamples = generatePy(multi({ api: ['requests'], learning: ['tutorial-uk'] }, undefined, { includeExamples: false }));
+    for (const [tree, doc] of [
+      [withExample, 'README.md'],
+      [withExample, 'TUTORIAL.md'],
+      [noExamples, 'README.md'],
+      [noExamples, 'TUTORIAL.md'],
+    ] as const) {
+      const line = text(tree, doc).match(E2E_LINE)![0];
+      expect(line, doc).not.toContain(NOTE_EN);
+      expect(line, doc).not.toContain(NOTE_UK);
+    }
+  });
+});

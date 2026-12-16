@@ -39,6 +39,11 @@ export interface PyTreeLine {
   prefix: string;
   en: string;
   uk: string;
+  /**
+   * The line of the e2e test module: the templates note that it has no example when the API client is not Playwright's
+   * (the example creates its user with it; TypeScript keeps the module empty the same way, QI4).
+   */
+  e2e: boolean;
 }
 
 /** What the templates know about the layout (`py.multi`, `py.packages.core`, ...). */
@@ -104,6 +109,7 @@ function treeLines(modules: PyModule[]): PyTreeLine[] {
         prefix,
         en: text?.en ?? '',
         uk: text?.uk ?? '',
+        e2e: module?.kind === 'tests-e2e',
       });
       walk(folder, `${indent}${last ? '    ' : '│   '}`);
     });

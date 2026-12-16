@@ -205,7 +205,7 @@ and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
