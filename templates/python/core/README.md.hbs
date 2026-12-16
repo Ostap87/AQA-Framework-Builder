@@ -82,7 +82,17 @@ the dependency tree; if `uv lock` fails, the script stops with an error and comm
 
 Run one file or one test: `uv run pytest {{#if has.web}}tests/web/test_login.py{{else}}tests/api/test_users.py{{/if}}`, `uv run pytest -k "<part of a test name>"`.
 {{#if has.web}}
-Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`, `PWDEBUG=1 uv run pytest` (the Playwright Inspector).
+Debug: `uv run pytest --headed`, `uv run pytest --slowmo 500`; the Playwright Inspector:
+
+```bash
+PWDEBUG=1 uv run pytest
+```
+
+```powershell
+$env:PWDEBUG = '1'; uv run pytest
+```
+
+In PowerShell the variable stays set for the session: `Remove-Item Env:PWDEBUG` turns the Inspector off again.
 {{/if}}
 
 ## Project structure
