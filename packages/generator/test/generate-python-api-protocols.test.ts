@@ -145,18 +145,13 @@ describe('Python API options (plan 9c, stream H)', () => {
     }
   });
 
-  it('openapi: Poetry locks for Python below 4.0 (openapi-python-client), uv and pip keep requires-python', () => {
-    const range = 'python = ">=3.14,<4.0"';
-    const single = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] })), 'pyproject.toml');
-    expect(single).toContain(`package-mode = false\n\n[tool.poetry.dependencies]\n`);
-    expect(single).toContain(`# openapi-python-client supports Python below 4.0 only: Poetry locks for that range.\n${range}\n`);
-    const multi = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] }, { structure: 'multi' })), 'pyproject.toml');
-    expect(multi).toMatch(/\[tool\.poetry\.dependencies\]\n# openapi-python-client [^\n]+\npython = ">=3\.14,<4\.0"\npy-defaults-single-framework-core = /);
-    expect(text(generatePy(select({ buildtool: ['poetry'], api: ['httpx'] })), 'pyproject.toml')).not.toContain('[tool.poetry.dependencies]');
-    for (const tool of [[], ['pip']]) {
-      expect(text(generatePy(select({ buildtool: tool, api: ['openapi'] })), 'pyproject.toml')).not.toContain(range);
+  it('openapi with Poetry: requires-python caps below 4, as openapi-python-client requires', () => {
+    for (const options of [{}, { structure: 'multi' as const }]) {
+      const pyproject = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] }, options)), 'pyproject.toml');
+      expect(pyproject).toContain('requires-python = ">=3.14,<4"\n');
     }
   });
+
 });
 
 describe('Python README of the API and protocol modules (plan 9c, stream H)', () => {

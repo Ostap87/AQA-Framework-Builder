@@ -280,13 +280,10 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
 
 /**
  * The import names and requirements of the PyPI distributions the Python catalog pins, by normalized name (PEP 503),
- * read from the `RECORD` files and `uv tree` of a project with every option, and the upper bound of its `Requires-Python`
- * (`pythonBelow`) when it has one. A distribution not listed here imports as its normalized name with `-` → `_`,
- * requires nothing known and supports every later Python.
+ * read from the `RECORD` files and `uv tree` of a project with every option. A distribution not listed here imports
+ * as its normalized name with `-` → `_` and requires nothing known.
  */
-const DISTRIBUTIONS: Readonly<
-  Record<string, { imports?: readonly string[]; requires?: readonly string[]; pythonBelow?: string }>
-> = {
+const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requires?: readonly string[] }>> = {
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
   anyio: { requires: ['idna'] },
@@ -321,7 +318,6 @@ const DISTRIBUTIONS: Readonly<
     requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'typing-extensions'],
   },
   'openapi-python-client': {
-    pythonBelow: '4.0',
     requires: ['attrs', 'colorama', 'httpx2', 'jinja2', 'pydantic', 'ruamel-yaml', 'ruff', 'shellingham', 'typer'],
   },
   'pact-python': { imports: ['pact'], requires: ['pact-python-ffi'] },
@@ -405,28 +401,6 @@ export function pythonDistributionsOf(resolved: ResolvedProject): string[] {
     for (const pkg of variant.packages ?? []) visit(normalizeDistribution(pkg.name));
   }
   return [...found].sort();
-}
-
-/**
- * The lowest upper bound of `Requires-Python` among the distributions of the resolved options (`4.0` for
- * `openapi-python-client`), with the distributions that set it; `undefined` when none has one.
- */
-export function pythonUpperBoundOf(resolved: ResolvedProject): { below: string; distributions: string[] } | undefined {
-  let found: { below: string; distributions: string[] } | undefined;
-  const parts = (version: string): number[] => version.split('.').map(Number);
-  const compare = (a: string, b: string): number => {
-    const [x, y] = [parts(a), parts(b)];
-    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
-    return 0;
-  };
-  for (const distribution of pythonDistributionsOf(resolved)) {
-    const below = DISTRIBUTIONS[distribution]?.pythonBelow;
-    if (below === undefined) continue;
-    const order = found === undefined ? -1 : compare(below, found.below);
-    if (order < 0) found = { below, distributions: [distribution] };
-    else if (order === 0) found!.distributions.push(distribution);
-  }
-  return found;
 }
 
 /** The top-level import names of a PyPI distribution (normalized name). */
