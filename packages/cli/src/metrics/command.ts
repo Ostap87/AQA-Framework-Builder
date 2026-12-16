@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { staleness, validateCatalog } from '@fb/engine';
 import type { CatalogMetrics, RepoMetrics } from '@fb/engine';
 import { loadCatalogFromDir, loadSchemas } from '../fs-catalog.ts';
+import { catalogLanguageOf, rejectUnsupportedLanguage } from '../language-support.ts';
 import { UsageError } from '../usage-error.ts';
 import { httpGithubClient } from './github.ts';
 import type { GithubClient } from './github.ts';
@@ -63,6 +64,7 @@ export async function metricsCommand(argv: string[], deps: MetricsDeps): Promise
   }
 
   const dir = values.catalog ?? deps.defaultCatalogDir;
+  rejectUnsupportedLanguage('metrics', await catalogLanguageOf(dir), 'catalogs', `the wizard shows no GitHub metrics for ${dir}.`);
   const catalog = await loadCatalogFromDir(dir);
   const repos = [...new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])))].sort();
   if (olderThan !== undefined && catalog.metrics !== undefined) {

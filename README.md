@@ -70,8 +70,9 @@ Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offlin
 `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
 Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
 otherwise run `uv run playwright install chromium` once. Python 9a has the single-module structure only, no presets or
-starters, and `fb metrics` / `status` / `upgrade` and the freshness bot stay Java and TypeScript only (`fb validate`,
-the Catalog PR check and the wizard cover the Python catalog).
+starters, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
+cover the Python catalog.
 
 ## Web app
 
