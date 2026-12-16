@@ -49,7 +49,9 @@ export type PythonTool = 'uv' | 'poetry' | 'pip';
 /** A command of a Python combo: the executable and its arguments. */
 export type PythonCommand = { command: string; args: string[] };
 /** The executables of a Python combo: uv, the uv-managed Python, the `.venv` interpreter, the pinned Poetry or pip version. */
-export type PythonTools = { uv: string; python?: string; venv: string; version?: string };
+export type PythonTools = { uv: string; python?: string; venv: string; version?: string; modules?: string[] };
+/** A module of a multi project: its folder relative to the project (with `/`) and the import package its wheel holds. */
+export type PythonModule = { dir: string; package: string };
 /** The package manager of the buildtool option's variant (`poetry@x.y[.z]`, `pip@x.y[.z]`), uv without one, or a problem. */
 export function catalogPackageManager(
   catalog: { options: { id: string; step: string; versions: { label: string; packageManager?: string }[] }[] } | undefined,
@@ -74,6 +76,24 @@ export function packageManagerVersionCommand(tool: PythonTool, tools: PythonTool
 export function pythonModuleCommand(tool: PythonTool, tools: PythonTools, module: string, args?: string[]): PythonCommand;
 /** The virtual environment probe for `tool`. */
 export function pythonVenvProbe(tool: PythonTool, tools: PythonTools, modules: string[]): PythonCommand;
+/** The modules of a multi project from the `pyproject.toml` of each, sorted by folder, or a problem. */
+export function pythonModulesOf(
+  pyprojects: { dir: string; text: string }[],
+): { modules: PythonModule[]; problem?: undefined } | { problem: string; modules?: undefined };
+/** The `-e <dir>` folders of README.md's `pip install --group dev` line, all of `moduleDirs` and no other. */
+export function pipEditablesOf(
+  readme: string,
+  moduleDirs: string[],
+): { dirs: string[]; problem?: undefined } | { problem: string; dirs?: undefined };
+/** The probe that prints, as JSON, where each of `packages` imports from. */
+export function pythonPackagesProbe(tool: PythonTool, tools: PythonTools, packages: string[]): PythonCommand;
+/** Why the probe's output shows a module not installed in place from its folder in `projectDir`; undefined when all are. */
+export function modulesInPlaceProblem(
+  stdout: string,
+  projectDir: string,
+  modules: PythonModule[],
+  inside?: (path: string, folder: string) => boolean,
+): string | undefined;
 /** Why the Poetry or pip version output is not the catalog's `expected` version; undefined when it is. */
 export function packageManagerVersionProblem(tool: PythonTool, output: string | undefined, expected: string): string | undefined;
 /** Why the generated pyproject.toml does not suit `tool` ([tool.poetry] package-mode = false for Poetry only). */
