@@ -12,12 +12,11 @@ The packages and their exact versions are listed in `pyproject.toml`, which also
 mypy{{/if}}.
 
 {{#if py.multi}}
-The project is a uv workspace of modules: each module is a small Python distribution with its own `pyproject.toml`
-and import package, and depends only on the modules it imports. `uv sync` installs every module in place.
+{{py.pm.multi.tutorialEn}}
 
 ```text
 {{project.artifactId}}/
-├── pyproject.toml         the workspace, the dependencies and the tool settings
+├── pyproject.toml         {{py.pm.multi.tutorialEnPyproject}}
 ├── .python-version        the Python version ({{py.version}})
 ├── conftest.py            the fixtures of every test
 {{#if project.includeExamples}}

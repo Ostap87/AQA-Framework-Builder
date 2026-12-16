@@ -78,6 +78,7 @@ jobs:
 
       # {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}} run on pull requests and manual runs, not on the nightly run.
       - bash: |
+          set -e
 {{#if has.ruff}}
           {{py.pm.ciRun}}ruff check .
           {{py.pm.ciRun}}ruff format --check .

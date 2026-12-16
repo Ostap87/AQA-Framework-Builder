@@ -29,6 +29,7 @@ project {
 object {{py.pm.ci.teamcityObject}} {
     // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.web}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
+        set -e
 {{#if py.pm.ci.teamcitySetup}}
         {{py.pm.ci.teamcitySetup}}
 {{/if}}
@@ -77,6 +78,7 @@ object Tests : BuildType({
         script {
             name = "Checks"
             scriptContent = """
+                set -e
 {{#if has.ruff}}
                 {{py.pm.agentRun}}ruff check .
                 {{py.pm.agentRun}}ruff format --check .

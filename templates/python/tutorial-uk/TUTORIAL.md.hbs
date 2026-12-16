@@ -11,13 +11,11 @@ Builder згенерував саме для обраних вами інстр�
 mypy{{/if}}.
 
 {{#if py.multi}}
-Проєкт — це робочий простір (workspace) uv із модулів: кожен модуль — невеликий Python-дистрибутив із власним
-`pyproject.toml` та пакетом імпорту, і він залежить лише від модулів, які імпортує. `uv sync` установлює кожен модуль
-на місці (editable).
+{{py.pm.multi.tutorialUk}}
 
 ```text
 {{project.artifactId}}/
-├── pyproject.toml         робочий простір, залежності та налаштування інструментів
+├── pyproject.toml         {{py.pm.multi.tutorialUkPyproject}}
 ├── .python-version        версія Python ({{py.version}})
 ├── conftest.py            фікстури кожного тесту
 {{#if project.includeExamples}}

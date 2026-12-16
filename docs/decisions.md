@@ -1106,7 +1106,7 @@
 
 **Повторна перевірка (2026-12-17, план 9b: Python 3.15, менеджери пакетів, `multi`, браузери, плагіни pytest)**
 
-План — `docs/superpowers/plans/2026-12-16-plan-9b-python.md`. Каталог Python отримує Python 3.15, крок `buildtool` (uv, Poetry, pip), структуру `multi`, крок `browsers` і плагіни pytest; каталоги Java і TypeScript не змінено. Номери: рішення плану R-P32 … R-P37 і номери потоків (D: R-P38 … R-P43, R-P60, R-P61; E: R-P44 … R-P49, R-P59 … R-P62; F: R-P50 … R-P57) на інтеграції перенумеровано підряд від R-P33, бо R-P32 уже має план 9a (знахідка QA5); рішення плану ввійшли в рішення потоків. Кожне рішення — рядком: рішення — чому — ціна помилки.
+План — `docs/superpowers/plans/2026-12-16-plan-9b-python.md`. Каталог Python отримує Python 3.15, крок `buildtool` (uv, Poetry, pip), структуру `multi`, крок `browsers` і плагіни pytest; каталоги Java і TypeScript не змінено. Номери: рішення плану R-P32 … R-P37 і номери потоків (D: R-P38 … R-P43, R-P60, R-P61; E: R-P44 … R-P49, R-P59 … R-P62; F: R-P50 … R-P57; G: R-P70 … R-P75 і виправлення QA) на інтеграції перенумеровано підряд від R-P33, бо R-P32 уже має план 9a (знахідка QA5); рішення плану ввійшли в рішення потоків. Кожне рішення — рядком: рішення — чому — ціна помилки.
 
 - ✅ **Рішення R-P33:** Python 3.15 — опція `python-315` кроку `build` (схема ідентифікаторів R-P17), а 3.14 лишається за замовчуванням. `requires-python`, `.python-version`, CI, `target-version` Ruff і `python_version` mypy беруть 3.15 з таблиці версій, а не з розгалужень у шаблонах. Кожен закріплений пакет каталогу перевірено справжнім `uv sync` і згенерованими тестами на CPython 3.15.3 (уключно з плагінами R-P34). Обґрунтування «не за замовчуванням»: бібліотека, яку користувач додасть сам, може ще не мати wheel для 3.15 — ціна помилки: проєкт на 3.15 не встановлюється або CI-образ не має 3.15 (лікується вибором 3.14).
 - ✅ **Рішення R-P34:** плагіни pytest — надбудови кроку `runner`. Крок стає `select: multi`, `pytest` 9.2.0 лишається обов'язковим і за замовчуванням, а `pytest-xdist` 3.9.0, `pytest-rerunfailures` 16.7.0 і `pytest-timeout` 2.4.0 мають `requiresAnyOf: [pytest]`; версії точні, перевірені на PyPI. Налаштування лежать лише в `[tool.pytest.ini_options]` і однакові локально й у CI:
@@ -1183,6 +1183,20 @@
   - `.env.*`, README і TUTORIAL називають справжній шлях `env.py` (`py.envPy`) і справжні `files` mypy.
   - Валідні назви (artifactId ≤ 64, модулі ≤ 64) проходять E501, а вихід `single` байт-у-байт той самий — ціна помилки: `ruff check` падає на E501 для валідних довгих назв, або документація вказує неіснуючі шляхи.
 - ✅ **Рішення R-P58:** у `multi` без прикладів кореневий `conftest.py` шукає тестові файли в `config.getini("testpaths")` з `pyproject.toml`, а не в продубльованому списку тек. «Ще немає тестів» дає exit 0, а наявний, але відфільтрований тест і далі дає exit 5 — ціна помилки: розбіжність між `pyproject.toml` і `conftest.py`, через яку порожній проєкт падає або справжній результат «нічого не зібрано» маскується.
+- ✅ **Рішення R-P59:** Poetry `multi`: корінь має `package-mode = false`, кожен модуль указано в `[project] dependencies` і в `[tool.poetry.dependencies] <dist> = { path = "<dir>", develop = true }`; `poetry check`, `poetry check --lock` і `poetry sync` проходять — ціна помилки: Poetry ставить копії модулів, і правок у модулях не видно без перевстановлення.
+- ✅ **Рішення R-P60:** pip `multi`: одна команда `pip install --group dev -e <модуль> …` для всіх модулів у порядку layout, однакова в README, TUTORIAL і всіх 7 CI — ціна помилки: пропущений модуль не імпортується або імпортується з копії.
+- ✅ **Рішення R-P61:** єдине джерело команд і текстів `multi` — таблиця pm (`py.pm.toolSection`, `py.pm.multi.*`); шаблони не розгалужуються за назвою інструмента, вивід uv `single` і uv `multi` байт-ідентичний — ціна помилки: тексти різних інструментів розходяться, а вивід перестає бути ідентичним.
+- ✅ **Рішення R-P62:** harness знаходить вкладені `pyproject.toml` (hatch `packages`) і перевіряє, що кожен пакет імпортується зі своєї теки (`modules: N in place`, `python -P`, канонічні шляхи без урахування регістру) — ціна помилки: зелений прогін на копіях модулів.
+- ✅ **Рішення R-P63:** `multi` увімкнено в `catalog/python/catalog.json` (`["single","multi"]`); типова структура майстра — `structures[0]` = `single`, як у TS, код app не змінювався — ціна помилки: Python-проєкти несподівано генеруються як `multi`.
+- ✅ **Рішення R-P64:** власні фрази pip у каталозі в `multi` переписуються на `pip install --group dev -e <модуль> …` (regex `install --group dev(?! -e )`) — ціна помилки: README і TUTORIAL радять команду, яка не ставить модулі.
+- ✅ **Рішення R-P65:** багаторядкові скрипти Azure Pipelines (Checks) і TeamCity (INSTALL, Checks) починаються з `set -e`, бо обидві системи повертають код лише останньої команди; змінено й вивід `single` (дефект з 9a) — ціна помилки: CI зелений, коли падає `ruff check` чи встановлення.
+- ✅ **Рішення R-P66:** у Poetry `multi` PyPI-залежності додаються лише в кореневий `pyproject.toml`, а після зміни `pyproject.toml` модуля треба виконати `poetry lock` (перевірено: `poetry check --lock` і `poetry sync` цієї зміни не бачать); задокументовано в README і TUTORIAL en/uk — ціна помилки: застарілий `poetry.lock` і CI без нової залежності при зеленому `poetry check --lock`.
+- ✅ **Рішення R-P67:** у pip `multi` модулі встановлюються лише однією командою Quick start (усі `-e` разом); README, `devGroupNote` у `pyproject.toml` і коментарі Jenkins/TeamCity називають модулі — ціна помилки: часткове встановлення тягне модуль із PyPI (dependency confusion) або падає.
+- ✅ **Рішення R-P68:** harness ставить Poetry через `poetry sync` (як CI), а pip — списком `-e` з README у його порядку; README мусить назвати рівно всі знайдені модулі, інакше FAIL — ціна помилки: harness зелений, коли згенерований README пропустив модуль.
+- ✅ **Рішення R-P69:** тексти інструментів у `multi` точні.
+  - pip README пояснює, чому не використовується `pip lock`/`pylock.toml`: у pip 26.3.1 він експериментальний, а файл дійсний лише для однієї версії Python і платформи.
+  - Корінь проєкту в коментарі `env.py` береться з `py.pm.multi.envRoot`: uv лишає «the uv workspace root», Poetry і pip мають «the folder of the root pyproject.toml».
+  - Рядок встановлення в README Poetry `multi` називає модулі (`develop = true`) — ціна помилки: користувач покладається на `pylock.toml`, що не підходить платформі CI, або читає хибний опис інструмента.
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -1598,7 +1612,7 @@
 - `--playwright-debug=cli` разом із pytest-xdist працює лише з `-s -p no:xdist -o addopts=""`, тож на цей запуск зникають звіти, трасування й повтори з `pyproject.toml`.
 - Деталі каталогу (edge, chrome тощо) називають `tests/conftest.py` дослівно; у багатомодульному проєкті (потік F) файл — `conftest.py` у корені.
 - Python 3.15 не за замовчуванням: сторонні бібліотеки, додані користувачем, можуть ще не мати wheel для 3.15.
-- Проєкти Poetry з браузерами перевірено лише за згенерованими файлами CI; справжній запуск виконано для проєкту pip (webkit + edge, xdist) і uv.
+- Проєкти Poetry з браузерами запущено лише з Edge (потік G, `multi`); інші рушії для Poetry перевірено за згенерованими файлами CI, справжній запуск виконано для pip (webkit + edge, xdist) і uv.
 - Заміни `catalogPhrases` прив'язані до точного формулювання uv-фраз каталогу; якщо його змінити без оновлення таблиці, падає тест «catalog texts … name the chosen tool».
 - Майстер і UI показують summary та details опцій із каталогу як є, тобто з uv-формулюванням, навіть коли обрано Poetry чи pip.
 - Активний `VIRTUAL_ENV` у терміналі користувача забирає середовище Poetry (пакети йдуть у чужий venv); harness його відкидає, README про це не попереджає.
@@ -1607,9 +1621,13 @@
 - pip не має аналога `sync`: у `.venv`, який агент Jenkins/TeamCity зберігає між збірками, лишаються пакети, вилучені з `pyproject.toml` (`python -m venv .venv` поверх наявного середовища його не очищає).
 - Поточні Debian stable (trixie) і Ubuntu LTS не мають пакета `python3.14-venv`; Python 3.14 на таких агентах ставлять окремо (deadsnakes, власна збірка), і модуль `venv` там може постачатися інакше.
 - Генератор не встановлює Poetry: розробник ставить закріплену версію сам (`pipx install poetry==2.5.3`), інша версія Poetry не перевіряється.
-- Changelog каталогу Python для кроку `buildtool` і опцій `poetry`, `pip` не оновлено (поза зоною потоку; `catalog:validate` повідомляє про це).
 - Engine перевіряє зіткнення з PyPI за плоским надмножинним списком `PYTHON_REQUIRED_DISTRIBUTIONS`: у штучних випадках він може відхилити назву, яку генератор прийняв би, або порахувати назву проєкту інакше; тест генератора стежить за повнотою списку, запобіжник у генераторі лишається.
 - Помилки назв модулів Python прив'язані до поля `artifactId` (окремого поля для модулів у engine немає), тож wizard показує їх на кроці project.
-- Потік F перевірив `multi` лише з uv (`uv sync`, smoke, ruff, mypy); Poetry (path-залежності `develop = true`) і pip (`pip install -e`) для `multi` додає й перевіряє координатор.
-- `multi` не ввімкнено в `catalog/python/catalog.json`, а harness-комбо `py-*-multi` потік F не додавав: їх запускає координатор після інтеграції.
+- `multi` з Poetry і pip додано потоком G (R-P59–R-P69); harness-комбо `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi`, `py-pip-jenkins-teamcity-multi` не обирають кроку браузерів і плагінів потоку D — `multi` з ними перевірено вручну (uv, Poetry, pip), не через harness.
+- Poetry `multi` бачить зміну `pyproject.toml` модуля лише після `poetry lock`: `poetry check --lock` і `poetry sync` її не помічають (задокументовано, R-P66); поки `poetry.lock` не закомічено, `poetry sync` у CI розв'язує версії заново.
+- Рядок встановлення pip `multi` з усіма `-e` довгий (README, CI); pip `multi` не має lock-файла, як і `single`.
+- Ключі кешу CI для Poetry і pip не враховують `pyproject.toml` модулів.
+- У GitLab, CircleCI і Bitbucket Poetry ставиться через `pip install poetry==<версія>` у системний Python образу; дії GitHub Actions закріплені тегами, а не SHA.
+- Harness визначає пакет модуля лише з hatch `[tool.hatch.build.targets.wheel] packages`.
+- TUTORIAL у `multi` ще наводить шляхи розкладки `single` (рядок «Page objects» і `# File: src/<pkg>/pages/start_page.py`); відповідність тек модулів дано на початку TUTORIAL.
 - Розкладка `multi` знає лише модулі каталогу Python (core, ui, api, ui-tests, api-tests, e2e-tests); модуль іншого виду в дереві engine — помилка генератора.

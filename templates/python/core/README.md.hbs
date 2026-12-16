@@ -4,7 +4,7 @@
 
 Test automation framework on Python {{py.version}} with {{#each options}}{{#if (eq id "pytest")}}{{name}} {{version}}{{/if}}{{/each}}, managed with {{py.pm.titleVersion}}.
 {{#if py.multi}}
-Project `{{py.projectName}}`, version `{{py.projectVersion}}`: a uv workspace of {{py.modules.length}} modules, each a Python distribution with its own
+Project `{{py.projectName}}`, version `{{py.projectVersion}}`: {{py.pm.multi.whole}} of {{py.modules.length}} modules, each a Python distribution with its own
 import package (see "Project structure").
 {{else}}
 Project `{{py.projectName}}`, version `{{py.projectVersion}}`; the framework code is the Python package `{{py.package}}`.
@@ -193,15 +193,13 @@ Debugging with the plugins:
 ## Project structure
 
 {{#if py.multi}}
-A uv workspace: every module is a Python distribution with its own `pyproject.toml` (its import package and the modules
-it depends on), and `uv sync` installs every module in place (editable), so a change in a module needs no reinstall.
-The root `pyproject.toml` pins the PyPI packages and holds the workspace (`[tool.uv.workspace]`, `[tool.uv.sources]`)
+{{py.pm.multi.readme}}
 and the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}}, mypy{{/if}} for every module.
 
 ```text
 {{project.artifactId}}/
-├── pyproject.toml         the workspace, the dependencies (exact versions) and the tool settings
-├── .python-version        the Python version uv uses ({{py.version}})
+├── pyproject.toml         {{py.pm.multi.readmePyproject}}
+├── .python-version        {{py.pm.readme.pythonVersionNote}} ({{py.version}})
 ├── conftest.py            fixtures of every test (pytest's root conftest.py)
 {{#if project.includeExamples}}
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs

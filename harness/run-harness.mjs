@@ -118,11 +118,17 @@
 //   With an option of the buildtool step (plan 9b) the package manager is the `packageManager` of its catalog variant
 //   (`poetry@x.y[.z]`, `pip@x.y[.z]`) instead of uv, and the generated pyproject.toml must suit it (Poetry: [tool.poetry]
 //   package-mode = false; uv, pip: no [tool.poetry]). Poetry is never installed: uv runs the pinned one
-//   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry install` (poetry.toml keeps
+//   (`uv tool run --from poetry==x.y.z poetry`): `poetry env use <uv-managed Python>`, `poetry sync` (poetry.toml keeps
 //   the environment in .venv). pip: `<uv-managed Python> -m venv .venv`, `.venv` python `-m pip install pip==x.y.z`,
 //   then `-m pip install --group dev`. The `poetry --version` or `pip --version` must show the catalog's pin (PEP 440:
 //   27.0 is 27.0.0); the probe, the checks and both pytest runs then use the `.venv` interpreter directly
 //   (`python -P -m <module>`).
+//   A multi project (plan 9b, stream G): its modules are the folders below the root with a pyproject.toml (outside
+//   hidden folders), each with the import package of its `[tool.hatch.build.targets.wheel] packages`. uv and Poetry
+//   install them from the root pyproject.toml (the workspace, the path dependencies); pip gets `-e <folder>` for each
+//   in the same `pip install --group dev`, in the order of README.md's Quick start, which must name every module (a
+//   module left out fails the combo). After the venv probe every module's package must import from its own
+//   folder (installed in place, editable), not from a copy in .venv.
 //   POETRY_VIRTUALENVS_* (Poetry) and the pip variables that change the install (PIP_TARGET, PIP_NO_DEPS, ...; see
 //   python-combo.mjs) are dropped as well.
 //   `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0` allows a project
@@ -132,7 +138,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
+import { delimiter, dirname, isAbsolute, join, relative, resolve as resolvePath } from 'node:path';
 import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -143,8 +149,8 @@ import {
 import {
   catalogPackageManager, catalogUvVersion, junitCounts, junitExecutedTests, packageManagerEnvironment,
   packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonExpectProblems,
-  pythonInstallCommands, pythonModuleCommand, pythonReportOutputs, pythonVenvProbe, pythonVersionOf, reportOutputProblem,
-  uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
+  modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
+  pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -888,18 +894,45 @@ function appendLog(logPath, text) {
   appendFileSync(logPath, text.endsWith('\n') ? text : `${text}\n`);
 }
 
+/** `p` absolute, symbolic links resolved, lower case on Windows. */
+function canonicalPath(p) {
+  let real = resolvePath(p);
+  try {
+    real = realpathSync.native(real);
+  } catch {
+    // A path that does not exist compares as written.
+  }
+  return process.platform === 'win32' ? real.toLowerCase() : real;
+}
+
+/** Whether `path` is inside the directory `folder` (symbolic links resolved; case-insensitive on Windows). */
+function insidePath(path, folder) {
+  const rel = relative(canonicalPath(folder), canonicalPath(path));
+  return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
+}
+
+/**
+ * The `pyproject.toml` of every module of a multi project (`{ dir, text }`, `dir` relative with `/`): every one below
+ * the project root, outside hidden folders (`.venv`) and `node_modules`; none in a single project.
+ */
+function modulePyprojects(projectDir) {
+  const found = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+      const sub = join(dir, entry.name);
+      const file = join(sub, 'pyproject.toml');
+      if (existsSync(file)) found.push({ dir: relative(projectDir, sub).replace(/\\/g, '/'), text: readFileSync(file, 'utf8') });
+      walk(sub);
+    }
+  };
+  walk(projectDir);
+  return found;
+}
+
 /** Whether two paths name the same directory (symbolic links resolved; case-insensitive on Windows). */
 function samePath(a, b) {
-  const canonical = (p) => {
-    let real = resolvePath(p);
-    try {
-      real = realpathSync.native(real);
-    } catch {
-      // A path that does not exist compares as written.
-    }
-    return process.platform === 'win32' ? real.toLowerCase() : real;
-  };
-  return canonical(a) === canonical(b);
+  return canonicalPath(a) === canonicalPath(b);
 }
 
 /** Runs a Python combo (plan 9a R-P16; see the header). */
@@ -963,23 +996,31 @@ async function runPythonCombo(name) {
   if (pinned !== needed) return fail(`.python-version is ${pinned === undefined ? 'missing' : `"${pinned}"`}, expected "${needed}"`);
   const pyprojectProblem = pyprojectPackageManagerProblem(pm.tool, readFileSync(join(projectDir, 'pyproject.toml'), 'utf8'));
   if (pyprojectProblem) return fail(pyprojectProblem);
+  const projectModules = pythonModulesOf(modulePyprojects(projectDir));
+  if (projectModules.problem) return fail(projectModules.problem);
+  // pip installs the modules the README names, in its order: a module the README leaves out fails the combo (RG5).
+  const editables = pm.tool === 'pip' ? pipEditablesOf(readFileSync(join(projectDir, 'README.md'), 'utf8'), projectModules.modules.map((m) => m.dir)) : { dirs: [] };
+  if (editables.problem) return fail(editables.problem);
 
   // An empty browsers directory: the run proves PW_CHANNEL is honoured, no downloaded Chromium can stand in for it.
   const browsersDir = join(OUT_DIR, `${name}.browsers`);
   rmSync(browsersDir, { recursive: true, force: true });
   mkdirSync(browsersDir, { recursive: true });
   try {
-    return await runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail });
+    return await runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules: projectModules.modules, editables: editables.dirs });
   } finally {
     rmSync(browsersDir, { recursive: true, force: true });
   }
 }
 
 /** The package manager part of `runPythonCombo` (uv, Poetry or pip), in the generated project `projectDir`. */
-async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail }) {
+async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, projectDir, logPath, browsersDir, fail, projectModules, editables }) {
   const channel = process.env.PW_CHANNEL ?? defaultBrowserChannel(process.platform);
   const env = { ...packageManagerEnvironment(pm.tool, process.env), ENV: 'dev', PW_CHANNEL: channel, PLAYWRIGHT_BROWSERS_PATH: browsersDir };
-  const tools = { uv: uvSetup.uv, python: uvSetup.python, venv: venvPython(projectDir, process.platform), version: pm.version };
+  const tools = {
+    uv: uvSetup.uv, python: uvSetup.python, venv: venvPython(projectDir, process.platform), version: pm.version,
+    modules: editables,
+  };
   const exec = async ({ command, args }, run) => {
     const outcome = await runLogged(command, args, { cwd: projectDir, env }, logPath);
     return outcome.code === 0 ? undefined : fail(outcome.error ? `${run}: ${outcome.error}` : `exit code ${outcome.code} (${run})`);
@@ -1009,6 +1050,15 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
   }
   const probeProblem = venvProbeProblem(probe.stdout, venvDir, samePath);
   if (probeProblem) return fail(probeProblem);
+  if (projectModules.length > 0) {
+    const modulesProbe = pythonPackagesProbe(pm.tool, tools, projectModules.map((m) => m.package));
+    const shown = spawnSync(modulesProbe.command, modulesProbe.args, { cwd: projectDir, env, encoding: 'utf8' });
+    appendLog(logPath, `> ${modulesProbe.command} ${modulesProbe.args.join(' ')}\n${shown.stdout ?? ''}${shown.stderr ?? ''}`);
+    if (shown.error || shown.status !== 0) return fail(`the module probe failed (${shown.error?.message ?? `exit code ${shown.status}`})`);
+    const inPlaceProblem = modulesInPlaceProblem(shown.stdout, projectDir, projectModules, insidePath);
+    if (inPlaceProblem) return fail(inPlaceProblem);
+    counts.push(`modules: ${projectModules.length} in place`);
+  }
   const downloads = harnessBrowserDownloads(selection.choices);
   if (downloads.length > 0) {
     const failed = await exec(pythonModuleCommand(pm.tool, tools, 'playwright', ['install', ...downloads]), `playwright install ${downloads.join(' ')}`);
