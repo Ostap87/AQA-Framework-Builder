@@ -57,8 +57,14 @@ export interface PyLayoutFacts {
   testpaths: string[];
   pythonpath: string[];
   ruffSrc: string[];
+  /** Ruff's `known-first-party` in `multi`: the importable folders at the project root (`demo_sut`). */
+  ruffFirstParty: string[];
   mypyPath: string[];
   mypyFiles: string[];
+  /** `mypyFiles` for README.md: "`conftest.py`, `demo_sut/`, `framework/` and `tests/`". */
+  mypyFilesText: string;
+  /** The output path of `src/<package>/config/env.py`. */
+  envPy: string;
   /** The module lines of the project tree (folders below the project root), in tree order. */
   tree: PyTreeLine[];
   /** Single-layout folders and files → where they are in this project, for README.md and TUTORIAL.md. */
@@ -67,6 +73,8 @@ export interface PyLayoutFacts {
   paths: { webTest: string; apiTest: string };
 }
 
+const textList = (items: string[]): string =>
+  items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]!}`;
 const tomlKey = (key: string): string => (/^[A-Za-z0-9_-]+$/.test(key) ? key : tomlString(key));
 const tomlArray = (values: string[]): string =>
   values.length === 0 ? '[]' : `[\n${values.map((v) => `    ${tomlString(v)},\n`).join('')}]`;
@@ -119,6 +127,10 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
   const tests = layout.modules.filter((m) => !m.library);
   const core = libraries.find((m) => m.kind === 'core');
   const folderOf = (path: string): string => layout.place(`${path}/__init__.py`).slice(0, -'__init__.py'.length);
+  // One entry per top-level folder: the modules nested in a group folder share it.
+  const mypyFiles = layout.multi
+    ? ['conftest.py', ...(includeExamples ? ['demo_sut'] : []), ...new Set(layout.modules.map((m) => m.dir.split('/')[0]!))]
+    : [];
   const pathMap: PyLayoutFacts['pathMap'] = [];
   if (layout.multi) {
     pathMap.push({ from: `src/${pkg}/`, to: folderOf(`src/${pkg}`) });
@@ -137,12 +149,14 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     conftest: layout.place('tests/conftest.py'),
     testpaths: core === undefined ? [] : [`${core.dir}/tests`, ...tests.map((m) => m.dir)],
     pythonpath: libraries.map((m) => m.importRoot),
-    ruffSrc: layout.multi ? ['.', ...libraries.map((m) => m.importRoot), ...tests.map((m) => m.importRoot)] : [],
+    // Not ".": a root folder named after a dependency's import package (a group renamed to `requests`) would make that
+    // package first-party, and isort would sort its imports with the project's.
+    ruffSrc: layout.multi ? [...libraries.map((m) => m.importRoot), ...tests.map((m) => m.importRoot)] : [],
+    ruffFirstParty: layout.multi && includeExamples ? ['demo_sut'] : [],
     mypyPath: libraries.map((m) => m.importRoot),
-    // One entry per top-level folder: the modules nested in a group folder share it.
-    mypyFiles: layout.multi
-      ? ['conftest.py', ...(includeExamples ? ['demo_sut'] : []), ...new Set(layout.modules.map((m) => m.dir.split('/')[0]!))]
-      : [],
+    mypyFiles,
+    mypyFilesText: textList(mypyFiles.map((f) => `\`${f.endsWith('.py') ? f : `${f}/`}\``)),
+    envPy: layout.place(`src/${pkg}/config/env.py`),
     tree: treeLines(layout.modules),
     pathMap,
     paths: { webTest: layout.place('tests/web/test_login.py'), apiTest: layout.place('tests/api/test_users.py') },
@@ -193,7 +207,10 @@ export function pyModuleFiles(layout: PyLayout, project: PyModuleProject): PyMod
   return layout.modules.flatMap((module) => {
     const packageDir = `${module.importRoot}/${module.package}`;
     const text = KIND_TEXT[module.kind]!.en;
-    const docstring = `"""Module ${module.name}: ${text[0]!.toUpperCase()}${text.slice(1)}."""\n`;
+    const sentence = `${text[0]!.toUpperCase()}${text.slice(1)}.`;
+    const line = `"""Module ${module.name}: ${sentence}"""`;
+    // A long module name: the summary line alone, within Ruff's line length (120).
+    const docstring = line.length <= 120 ? `${line}\n` : `"""Module ${module.name}.\n\n${sentence}\n"""\n`;
     return [
       { path: `${module.dir}/pyproject.toml`, content: modulePyproject(module, project), ifAbsent: false },
       { path: `${packageDir}/__init__.py`, content: docstring, ifAbsent: true },

@@ -74,7 +74,10 @@ const TEST_KINDS: [folder: string, kind: string][] = [
   ['api', 'tests-api'],
   ['e2e', 'tests-e2e'],
 ];
-/** Folders the Python .gitignore ignores at any depth that the engine does not reserve: a module there would never be committed. */
+/**
+ * Folders the Python .gitignore ignores at any depth that the engine does not reserve: a module or group folder there
+ * would never be committed. The engine reports the same names as a selection issue (plan 9b QF4); this is the backstop.
+ */
 const RESERVED_MODULE_NAMES = new Set(['reports']);
 
 const under = (path: string, prefix: string): boolean => path === prefix || path.startsWith(`${prefix}/`);
@@ -90,6 +93,11 @@ function modulesOf(resolved: ResolvedProject): PyModule[] {
   const tree = resolved.modules;
   const nodes: ModuleNode[] = [];
   const visit = (node: ModuleNode): void => {
+    if (node !== tree && RESERVED_MODULE_NAMES.has(node.name)) {
+      throw new Error(
+        `Module name "${node.name}" is reserved for Python projects: .gitignore ignores the folder at any depth. Rename the module.`,
+      );
+    }
     if (node !== tree && node.kind !== 'group') nodes.push(node);
     node.children.forEach(visit);
   };
@@ -101,13 +109,13 @@ function modulesOf(resolved: ResolvedProject): PyModule[] {
   const owners = new Map<string, string>();
   const pypi = new Set(distributions);
   for (const node of nodes) {
-    if (RESERVED_MODULE_NAMES.has(node.name)) {
-      throw new Error(
-        `Module name "${node.name}" is reserved for Python projects: .gitignore ignores the folder at any depth. Rename the module.`,
-      );
-    }
     if (SUFFIXES[node.kind] === undefined) throw new Error(`Python projects have no module of kind "${node.kind}".`);
     const distribution = normalize(`${projectName}-${node.name}`);
+    if (distribution === normalize(projectName)) {
+      throw new Error(
+        `Module "${node.name}" would be the distribution "${distribution}", the name of the project. Rename the module.`,
+      );
+    }
     if (pypi.has(distribution)) {
       throw new Error(
         `Module "${node.name}" would be the distribution "${distribution}", the name of a PyPI package of the project. Rename the module.`,

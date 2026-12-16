@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { resolve } from '@fb/engine';
+import { buildModuleTree, resolve } from '@fb/engine';
 import type { Catalog, ResolvedProject, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -8,7 +8,9 @@ import { readCombo } from '../../../harness/combo.mjs';
 import type { FileTree } from '../src/generate.ts';
 import { generatePython } from '../src/python/generate-py.ts';
 import { pyLayoutOf } from '../src/python/layout.ts';
+import { normalizeDistribution, pythonDistributionsOf } from '../src/python/pyproject.ts';
 import { HATCHLING } from '../src/python/workspace.ts';
+import { PYTHON_REQUIRED_DISTRIBUTIONS } from '../../engine/src/evaluate.ts';
 
 // Plan 9b, stream F: the multi-module layout of a Python project (a uv workspace, one distribution per module).
 
@@ -37,6 +39,13 @@ const multi = (
 });
 const resolvePy = (selection: Selection): ResolvedProject => resolve(catalog, selection);
 const layoutOf = (selection: Selection) => pyLayoutOf(resolvePy(selection));
+// The generator's own checks (a backstop: the engine reports these names first, see evaluate.test.ts).
+const uncheckedLayoutOf = (selection: Selection) => {
+  const { moduleRenames, ...valid } = selection;
+  const resolved = resolvePy(valid);
+  const modules = buildModuleTree(selection.project.artifactId, resolved.options, 'multi', moduleRenames);
+  return pyLayoutOf({ ...resolved, selection, modules });
+};
 const generatePy = (selection: Selection): FileTree =>
   generatePython(resolvePy(selection), TEMPLATES, { generatorVersion: '0.1.0' });
 const text = (tree: FileTree, path: string): string => {
@@ -137,14 +146,25 @@ describe('Python layout (plan 9b, stream F)', () => {
   });
 
   it('multi: rejects distribution names that clash and the folder names .gitignore ignores', () => {
-    expect(() => layoutOf(multi({ reports: ['allure-pytest'] }, { 'ui-tests': 'pytest' }, { artifactId: 'allure' }))).toThrow(
+    expect(() => uncheckedLayoutOf(multi({ reports: ['allure-pytest'] }, { 'ui-tests': 'pytest' }, { artifactId: 'allure' }))).toThrow(
       'Module "pytest" would be the distribution "allure-pytest", the name of a PyPI package of the project. Rename the module.',
     );
-    expect(() => layoutOf(multi({}, { 'ui-tests': 'reports' }))).toThrow(
+    expect(() => uncheckedLayoutOf(multi({}, { 'ui-tests': 'reports' }))).toThrow(
       'Module name "reports" is reserved for Python projects',
     );
-    expect(() => layoutOf(multi({}, { 'ui-tests': 'web-', 'api-tests': 'web' }))).toThrow(
+    expect(() => uncheckedLayoutOf(multi({}, { 'ui-tests': 'web-', 'api-tests': 'web' }))).toThrow(
       'Modules "web-" and "web" would be the same distribution',
+    );
+  });
+
+  it('multi: the reserved folder names apply to the group folders too (QF1)', () => {
+    expect(() => uncheckedLayoutOf(multi({}, { framework: 'reports' }))).toThrow('Module name "reports" is reserved for Python projects');
+    expect(() => uncheckedLayoutOf(multi({}, { tests: 'reports' }))).toThrow('Module name "reports" is reserved for Python projects');
+  });
+
+  it('multi: rejects a module whose distribution would be the name of the project (QF4)', () => {
+    expect(() => uncheckedLayoutOf(multi({}, { 'ui-tests': '-' }))).toThrow(
+      `Module "-" would be the distribution "${DIST}", the name of the project. Rename the module.`,
     );
   });
 });
@@ -194,8 +214,9 @@ describe('generatePython multi (plan 9b, stream F)', () => {
       'pythonpath = [\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n]\n',
     );
     expect(root).toContain(
-      'src = [\n    ".",\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n    "tests/ui-tests",\n    "tests/api-tests",\n    "tests/e2e-tests",\n]\n',
+      'src = [\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n    "tests/ui-tests",\n    "tests/api-tests",\n    "tests/e2e-tests",\n]\n',
     );
+    expect(root).toContain('\n[tool.ruff.lint.isort]\nknown-first-party = ["demo_sut"]\n');
     expect(root).toContain(
       'mypy_path = [\n    "framework/framework-core/src",\n    "framework/framework-ui/src",\n    "framework/framework-api/src",\n]\n',
     );
@@ -241,8 +262,37 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     const tree = generatePy(multi({}, undefined, { includeExamples: false }));
     expect(text(tree, `tests/ui-tests/${PKG}_ui_tests/__init__.py`)).toMatch(/^""".+"""\n$/);
     const conftest = text(tree, 'conftest.py');
-    expect(conftest).toContain('PROJECT_DIR / "tests/e2e-tests",\n)');
+    expect(conftest).toContain('config.getini("testpaths")');
     expect(conftest).not.toContain('TESTS_DIR');
+    expect(conftest).not.toContain('from pathlib import Path');
+    expect(text(tree, 'pyproject.toml')).not.toContain('known-first-party');
+  });
+
+  it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
+    const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
+    for (const includeExamples of [true, false]) {
+      const tree = generatePy(
+        multi(ALL_CORE, { 'framework-core': long('core-'), tests: long('tests-'), 'e2e-tests': long('e2e-') }, {
+          artifactId: long('a'),
+          includeExamples,
+        }),
+      );
+      const tooLong = [...tree.keys()]
+        .filter((path) => path.endsWith('.py'))
+        .flatMap((path) => text(tree, path).split('\n').filter((line) => line.length > 120).map((line) => `${path}: ${line}`));
+      expect(tooLong).toEqual([]);
+    }
+  });
+
+  it('the .env files and the Code quality section name the files of the modules (QF5)', () => {
+    const tree = generatePy(multi({ ...ALL_CORE, config: ['python-dotenv'] }));
+    const envPy = `framework/framework-core/src/${PKG}_core/config/env.py`;
+    expect(text(tree, '.env.dev').split('\n')[0]).toContain(`loaded by ${envPy} with python-dotenv`);
+    expect(text(tree, '.env.example').split('\n')[0]).toContain(`# The keys ${envPy} reads.`);
+    expect(text(tree, 'README.md')).toContain(
+      'strict type checking of `conftest.py`, `demo_sut/`, `framework/` and `tests/`; `uv run mypy`',
+    );
+    expect(text(tree, 'README.md')).toContain(`\`${envPy}\` resolves every setting once`);
   });
 
   it('README.md and TUTORIAL.md draw the module tree and map the single-layout paths to the modules', () => {
@@ -257,6 +307,17 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(readme).toContain('└── web/                   web tests\n```');
     expect(readme).toContain(`\`uv run pytest web/${PKG}_ui_tests/test_login.py\``);
     expect(readme).toContain('This README and TUTORIAL.md name the files');
+  });
+
+  it('the engine knows every PyPI distribution a Python option can bring (QF4)', () => {
+    const everything = {
+      options: catalog.options.flatMap((option) => option.versions.map((variant) => ({ option, variant }))),
+    } as unknown as ResolvedProject;
+    const direct = new Set(
+      catalog.options.flatMap((o) => o.versions.flatMap((v) => (v.packages ?? []).map((p) => normalizeDistribution(p.name)))),
+    );
+    const unknown = pythonDistributionsOf(everything).filter((d) => !direct.has(d) && !PYTHON_REQUIRED_DISTRIBUTIONS.includes(d));
+    expect(unknown).toEqual([]);
   });
 
   it('single output is unchanged by the layout', () => {

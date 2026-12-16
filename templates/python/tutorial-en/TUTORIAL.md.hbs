@@ -104,7 +104,7 @@ in `tests/conftest.py` allows it). Add your first test in step 5.
 | --- | --- |
 | Dependencies, pytest settings and markers | `pyproject.toml` |
 | Fixtures every test can use{{#if project.includeExamples}}, demo application start{{/if}} | `tests/conftest.py` |
-| Settings of each environment, typed | `src/{{py.package}}/config/env.py` (read `settings` instead of `os.environ`) |
+| Settings of each environment, typed | `{{py.envPy}}` (read `settings` instead of `os.environ`) |
 {{#if has.pythonDotenv}}
 | Local values per environment (git-ignored) | `.env.<env>`, for example `.env.{{defaultEnv}}`; all keys: `.env.example` |
 {{else}}
@@ -367,7 +367,7 @@ Chosen CI: {{stepOptions.ci}}.
 ## {{#if has.ci}}8{{else}}7{{/if}}. Next steps
 
 - Read `README.md` from the start: it explains the configuration, the commands and every chosen tool in detail.
-- Run the smoke tests against another environment (`ENV=<name>`) and read in `src/{{py.package}}/config/env.py` how each setting
+- Run the smoke tests against another environment (`ENV=<name>`) and read in `{{py.envPy}}` how each setting
   is resolved.
 - Point the framework at your own system: set `BASE_URL` and `API_BASE_URL`, then write
   {{#if has.web}}page objects{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API clients{{/if}}{{#unless (or has.web has.api)}}tests{{/unless}} for it, the same way as in the exercises.

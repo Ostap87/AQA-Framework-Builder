@@ -183,7 +183,7 @@ ENV={{defaultEnv}} uv run pytest -m smoke
 $env:ENV = '{{defaultEnv}}'; uv run pytest -m smoke
 ```
 
-`src/{{py.package}}/config/env.py` resolves every setting once and exports it typed (`settings`); tests and fixtures
+`{{py.envPy}}` resolves every setting once and exports it typed (`settings`); tests and fixtures
 read settings from there, never from `os.environ`. A value is looked up in this order; the first non-blank value wins:
 
 1. The environment variable (`BASE_URL`, `API_BASE_URL`, ...), set in the shell or by the CI.
@@ -271,7 +271,7 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   formats the code and `uv run ruff format --check .` fails when a file is not formatted (the CI runs both checks).
 {{/if}}
 {{#if has.mypy}}
-- **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of `src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}; `uv run mypy`
+- **mypy** (`[tool.mypy]` in `pyproject.toml`): strict type checking of {{#if py.multi}}{{py.mypyFilesText}}{{else}}`src/`{{#if project.includeExamples}}, `tests/` and `demo_sut/`{{else}} and `tests/`{{/if}}{{/if}}; `uv run mypy`
   checks the project (the CI runs it).
 {{/if}}
 

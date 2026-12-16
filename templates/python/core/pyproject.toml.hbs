@@ -100,6 +100,11 @@ src = [".", "src"]
 [tool.ruff.lint]
 # pycodestyle, Pyflakes, isort, flake8-bugbear, pyupgrade, flake8-pytest-style
 select = ["E", "F", "I", "B", "UP", "PT"]
+{{#if py.ruffFirstParty.length}}
+
+[tool.ruff.lint.isort]
+known-first-party = [{{#each py.ruffFirstParty}}{{#unless @first}}, {{/unless}}{{json this}}{{/each}}]
+{{/if}}
 {{/if}}
 {{#if has.mypy}}
 
