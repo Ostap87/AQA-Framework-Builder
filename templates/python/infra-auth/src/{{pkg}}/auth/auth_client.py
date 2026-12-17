@@ -20,12 +20,11 @@ import math
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Any, Final, NotRequired, TypedDict, cast
 from urllib.parse import quote_plus, urlsplit
 
 import requests
-from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.requests_client import OAuth2Session
 from urllib3.exceptions import LocationParseError
 from urllib3.util import parse_url
@@ -51,8 +50,8 @@ class SecretText(str):
     Only repr() is masked: the arguments and the locals pytest prints (`--tb=long`, `--showlocals`), its repr of the
     dicts and lists that hold the value, logging with %r and tracebacks that show locals. pytest's text diff of a failed
     == or `in` shows the characters of a str, so the token fixtures (fixtures.py) replace the explanation of a
-    comparison with a SecretText operand. A str made from it (str(), slices, +, format(), f-strings, .upper()) is a
-    plain str that shows the value everywhere: assert on the length or the claims of a token, never on its text.
+    comparison whose operands hold a SecretText (also in dataclass fields). A str made from it (str(), slices, +,
+    format(), f-strings, .upper()) is a plain str that shows the value: assert on the length or the claims of a token.
     """
 
     __slots__ = ()
@@ -91,6 +90,12 @@ class AuthSettings:
     # http to another host than localhost (a test provider in a container, AUTH_ALLOW_HTTP=1); never for a real one.
     allow_http: bool = False
 
+    def __repr__(self) -> str:
+        # The user info of a URL can hold a password: masked like the secrets, which repr() leaves out.
+        shown = {item.name: getattr(self, item.name) for item in fields(self) if item.repr}
+        shown.update(issuer=_without_user_info(self.issuer), token_url=_without_user_info(self.token_url))
+        return f"{type(self).__name__}({', '.join(f'{name}={value!r}' for name, value in shown.items())})"
+
 
 class Discovery(TypedDict):
     """The fields of the discovery document the client uses."""
@@ -113,6 +118,18 @@ def _check_placeholder(value: str, what: str) -> None:
 # Named tuples: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
 _URL_ERRORS = (ValueError, LocationParseError)
 _NOT_SECONDS = (ValueError, TypeError, OverflowError)
+# json raises RecursionError for an answer nested too deep ([[[...]]]).
+_NOT_JSON = (ValueError, RecursionError)
+
+
+def _without_user_info(url: str) -> str:
+    """`url` for repr(): its user info (a password), up to the last @, masked."""
+    if "@" not in url:
+        return url
+    at = url.rindex("@")
+    scheme_end = url.find("://")
+    start = scheme_end + 3 if 0 <= scheme_end < at else 0
+    return f"{url[:start]}***{url[at:]}"
 
 
 def _host_of(url: str) -> str | None:
@@ -131,24 +148,33 @@ def _host_of(url: str) -> str | None:
     return host if host == (sent_to or "").lower().strip("[]") else None
 
 
-def _check_url(url: str, what: str, settings: AuthSettings) -> str:
-    """`url` when it can carry a secret: one host for every parser, no placeholder left, https, or http to localhost
-    (or with allow_http)."""
+def _url_problem(url: str, what: str, settings: AuthSettings) -> str:
+    """Why `url` cannot carry a secret, or "": one host for every parser, no placeholder left, https, or http to
+    localhost (or with allow_http)."""
     host = _host_of(url)
     if host is None:
         # The URL is not shown: user info can hold a password.
-        raise AuthError(
+        return (
             f"AuthClient: {what} must be a plain URL, without user info, a backslash, whitespace or control characters."
         )
-    _check_placeholder(url, what)
-    parts = urlsplit(url)
-    if parts.scheme == "https" and host:
-        return url
-    if parts.scheme == "http" and host and (host in LOOPBACK_HOSTS or settings.allow_http):
-        return url
-    raise AuthError(
-        f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
-    )
+    if _has_placeholder(url):
+        return f"AuthClient: replace the placeholder in {what} ({url})."
+    scheme = urlsplit(url).scheme
+    if host and (scheme == "https" or (scheme == "http" and (host in LOOPBACK_HOSTS or settings.allow_http))):
+        return ""
+    return f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+
+
+def _check_url(url: str, what: str, settings: AuthSettings) -> str:
+    """`url` when it can carry a secret (see _url_problem), or an AuthError."""
+    # pytest leaves this frame out of a traceback, and `url` (which can hold a password in its user info) is deleted
+    # before the raise, so neither --tb=long nor --full-trace prints it with the arguments of the frame.
+    __tracebackhide__ = True
+    problem = _url_problem(url, what, settings)
+    if problem:
+        del url
+        raise AuthError(problem)
+    return url
 
 
 def _same_issuer(configured: str, announced: object) -> bool:
@@ -187,7 +213,7 @@ def _check_token_response(endpoint: str) -> Callable[[requests.Response], reques
             raise AuthError(f"{prefix} (a redirect: the client does not follow it).")
         try:
             body = response.json()
-        except ValueError:
+        except _NOT_JSON:
             body = None
         details = body if isinstance(body, dict) else {}
         if not (response.ok and isinstance(details.get("access_token"), str)):
@@ -253,8 +279,9 @@ class AuthClient:
         """The token endpoint: token_url, or the one of the discovery document."""
         if self._settings.token_url:
             return _check_url(self._settings.token_url, "the token URL (AUTH_TOKEN_URL)", self._settings)
-        endpoint = self.discovery()["token_endpoint"]
-        return _check_url(endpoint, "the token endpoint of the discovery document", self._settings)
+        return _check_url(
+            self.discovery()["token_endpoint"], "the token endpoint of the discovery document", self._settings
+        )
 
     def access_token(self) -> SecretText:
         """A valid access token (its repr is masked: see SecretText): the cached one, or a new one when it is about to
@@ -273,10 +300,10 @@ class AuthClient:
         return {"Authorization": self.authorization()}
 
     def _fetch_discovery(self) -> Discovery:
-        issuer = self._settings.issuer
-        if not issuer:
+        if not self._settings.issuer:
             raise AuthError("AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).")
-        _check_url(issuer, "the issuer (AUTH_ISSUER)", self._settings)
+        # Checked before it is a local: a frame would show a URL with user info under --showlocals.
+        issuer = _check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings)
         url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
         try:
             response = requests.get(
@@ -288,7 +315,7 @@ class AuthClient:
             raise AuthError(f"AuthClient: the discovery document {url} answered HTTP {response.status_code}.")
         try:
             document = response.json()
-        except ValueError:
+        except _NOT_JSON:
             document = None
         if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
             raise AuthError(f"AuthClient: {url} has no token_endpoint.")
@@ -328,7 +355,8 @@ class AuthClient:
             except requests.RequestException as error:
                 # The request carries the secret: only the kind of the failure is shown.
                 failure = f"AuthClient: the token endpoint {endpoint} is not reachable ({type(error).__name__})."
-            except (AuthlibBaseError, KeyError, TypeError, ValueError, OverflowError) as error:
+            except Exception as error:
+                # Authlib's errors, an answer it cannot read, anything else: never raised with the frames of Authlib.
                 failure = f"AuthClient: the token endpoint {endpoint} sent an unusable answer ({type(error).__name__})."
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.

@@ -1,7 +1,11 @@
 {{#if project.includeExamples}}
 """The token client against the in-process OIDC stub (oidc_stub.py): no identity provider and no network."""
 
+import os
+import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
+import sys
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -23,11 +27,33 @@ from {{py.packages.core}}.auth.auth_client import (
 from {{py.packages.core}}.auth.oidc_stub import (
     STUB_CLIENT_ID,
     STUB_CLIENT_SECRET,
+    STUB_DEEP_JSON_CLIENT_ID,
     STUB_PUBLIC_CLIENT_ID,
     STUB_SPECIAL_CLIENT_ID,
     STUB_SPECIAL_CLIENT_SECRET,
     OidcStub,
 )
+
+USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a fixture of the inner run
+# Failing tests with a URL whose user info holds a password; it comes from the environment, so no source line shows it.
+USER_INFO_LEAK_TESTS = """
+import os
+
+from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
+
+
+def test_an_issuer_with_user_info():
+    AuthClient(AuthSettings(issuer=os.environ["LEAK_CHECK_URL"], client_id="stub-client")).access_token()
+
+
+def test_a_token_url_with_user_info():
+    AuthClient(AuthSettings(token_url=os.environ["LEAK_CHECK_URL"], client_id="stub-client")).access_token()
+
+
+def test_compares_the_settings_with_user_info():
+    settings = AuthSettings(issuer=os.environ["LEAK_CHECK_URL"], token_url=os.environ["LEAK_CHECK_URL"])
+    assert settings is None
+"""
 
 
 def stub_settings(stub: OidcStub, **overrides: Any) -> AuthSettings:
@@ -161,6 +187,39 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
 
 
 @pytest.mark.smoke
+@pytest.mark.parametrize(
+    "options", [[], ["--tb=long", "-l"], ["--full-trace", "-l"]], ids=["default", "long-showlocals", "full-trace"]
+)
+def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
+    # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
+    # assert: the settings mask the user info of their URLs, and the URL check leaves no frame that holds it.
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
+    environment = {
+        **os.environ,
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTHONPATH": os.pathsep.join(sys.path),
+        "LEAK_CHECK_URL": f"https://tester:{USER_INFO_PASSWORD}@idp.example.com",
+    }
+    run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
+        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *options, str(tmp_path)],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    output = run.stdout + run.stderr
+
+    assert "3 failed" in run.stdout, run.stdout[-2000:]
+    assert "must be a plain URL" in output, "The URL check did not stop the client."
+    assert "https://***@idp.example.com" in output, "The failures do not show the masked settings."
+    leaked = USER_INFO_PASSWORD in output
+    assert not leaked, "A failed test shows the password in the user info of a URL."
+
+
+@pytest.mark.smoke
 def test_the_discovery_document_of_another_issuer_is_rejected(oidc_stub: OidcStub) -> None:
     client = AuthClient(stub_settings(oidc_stub, issuer=f"{oidc_stub.issuer}/other"))
 
@@ -186,6 +245,7 @@ def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: 
         ("stub-nan-expiry", "with an expires_in that is not a number of seconds"),
         ("stub-boolean-expiry", "with an expires_in that is not a number of seconds"),
         ("stub-mac-token", "with the token type 'mac'; the client sends Bearer tokens only"),
+        (STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\.$"),
     ):
         with pytest.raises(AuthError, match=message) as error:
             AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret="")).access_token()

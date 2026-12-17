@@ -410,13 +410,15 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   `https://login.microsoftonline.com/<tenant id>/v2.0` with the tenant id (a GUID, not a domain name or `common`;
   national clouds: `login.microsoftonline.us` for US Government, `login.partner.microsoftonline.cn` for the cloud
   operated by 21Vianet).
-- **Secrets in test output**: the errors and the `repr()` of the settings and of the Authorization header hold no
-  secret, and the example tests compare tokens and secrets as booleans. `access_token()` returns a `SecretText`, a
-  `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in the arguments and local variables it
-  prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token fixtures replace pytest's text diff of a
-  failed `==` or `in` with the token. Only `repr()` is masked: a string made from the token (`str(token)`, a slice,
-  `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert on the length or the claims of a
-  token, never on its text.
+- **Secrets in test output**: the errors and the `repr()` of the settings (the user info of a URL masked: `https://***@`)
+  and of the Authorization header hold no secret, and the example tests compare tokens and secrets as booleans.
+  `access_token()` returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in
+  the arguments and local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token
+  fixtures replace pytest's explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token (a
+  `str`, or a field or an item of a dataclass, an attrs class, a named tuple, a list, a tuple, a set or a dict, four
+  levels down) with the masked token and the type and size of the other operand. Only `repr()` is masked: a string made
+  from the token (`str(token)`, a slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert
+  on the length or the claims of a token, never on its text.
   pytest prints the arguments of the failing
   frames (of every frame under `--tb=long`), those of requests, urllib3 and http.client included: a failed request
   sent with `BearerAuth` shows the request bytes with the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or

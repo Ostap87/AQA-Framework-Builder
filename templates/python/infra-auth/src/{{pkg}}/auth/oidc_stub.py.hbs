@@ -34,6 +34,9 @@ STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
     "stub-expired-token": {"expires_in": 0},
     "stub-negative-expiry": {"expires_in": -60},
 }
+# A public client whose token answer is JSON nested too deep for json (RecursionError).
+STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"
+_DEEP_JSON = "[" * 100_000 + "]" * 100_000
 {{#if has.web}}
 # A page of the stub app: it shows the token the app finds in localStorage, as a single-page app would use it.
 STUB_PAGE = (
@@ -125,10 +128,13 @@ class _StubHandler(BaseHTTPRequestHandler):
         confidential = credentials is not None and _STUB_SECRETS.get(credentials[0]) == credentials[1]
         client_id = form.get("client_id", "")
         public = "Authorization" not in self.headers and (
-            client_id == STUB_PUBLIC_CLIENT_ID or client_id in STUB_ODD_CLIENTS
+            client_id in (STUB_PUBLIC_CLIENT_ID, STUB_DEEP_JSON_CLIENT_ID) or client_id in STUB_ODD_CLIENTS
         )
         if not (confidential or public):
             self._json(401, {"error": "invalid_client", "error_description": "Client authentication failed"})
+            return
+        if client_id == STUB_DEEP_JSON_CLIENT_ID:
+            self._send(200, _DEEP_JSON)
             return
         token = f"token-{len(stub.token_requests)}"
         answer = {

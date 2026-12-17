@@ -119,4 +119,18 @@ def publish_port(container: DockerContainer, port: int) -> DockerContainer:
     binding = ("127.0.0.1", None) if _local_engine() else None
     cast(dict[str, object], container.ports)[str(port)] = binding
     return container
+
+
+def container_host(container: DockerContainer) -> str:
+    """The host the tests reach a port of publish_port on: 127.0.0.1 with a local engine (Testcontainers' localhost
+    tries ::1 first, which the IPv4 binding misses: about 2 s per connection on Windows), its host otherwise."""
+    return "127.0.0.1" if _local_engine() else container.get_container_host_ip()
+
+
+def container_url(container: DockerContainer, port: int) -> str:
+    """The http URL of `port` of `container` (published with publish_port); an IPv6 host goes in brackets."""
+    host = container_host(container)
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    return f"http://{host}:{container.get_exposed_port(port)}"
 {{/if}}

@@ -136,23 +136,48 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
     expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
     expect(JSON.parse(text(tree, 'infra/keycloak/aqa-realm.json'))).toMatchObject({ realm: 'aqa' });
-    expect(server).toContain(`from ${PKG}.docker.docker_runtime import publish_port`);
+    expect(server).toContain(`from ${PKG}.docker.docker_runtime import container_url, publish_port`);
+    expect(server).toContain('yield f"{container_url(container, HTTP_PORT)}/realms/{REALM}"');
+    expect(server).not.toContain('get_container_host_ip');
     expect(server).not.toContain('def publish_on_loopback');
     const runtime = text(tree, `src/${PKG}/docker/docker_runtime.py`);
     expect(runtime).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:');
+    // localhost tries ::1 first, which the 127.0.0.1 binding misses (R-P343).
+    expect(runtime).toContain('return "127.0.0.1" if _local_engine() else container.get_container_host_ip()');
+    expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
     expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
   });
 
   it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
     expect(text(tree, `src/${PKG}/auth/auth_client.py`)).toContain('class SecretText(str):');
     expect(text(tree, `src/${PKG}/auth/storage_state.py`)).toContain('"value": SecretText(token)');
-    expect(text(tree, `src/${PKG}/auth/fixtures.py`)).toContain(
+    const fixtures = text(tree, `src/${PKG}/auth/fixtures.py`);
+    expect(fixtures).toContain(
       '@pytest.hookimpl(tryfirst=True)\ndef pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:',
     );
+    // pytest drills into the fields of dataclasses and named tuples: a token nested there is found too (R-P330).
+    expect(fixtures).toContain('if not (_holds_secret(left) or _holds_secret(right)):');
+    expect(fixtures).toContain('return f"<str of {len(value)} characters>"');
+    expect(fixtures).not.toContain('reprlib');
     const leakCheck = text(tree, 'tests/auth/test_auth_storage_state.py');
     expect(leakCheck).toContain('def test_a_failed_test_never_shows_the_token_of_auth_storage_state(');
     expect(leakCheck).toContain('def test_compares_the_token(auth_storage_state):');
-    expect(leakCheck).toContain('assert "4 failed" in run.stdout');
+    expect(leakCheck).toContain('assert Box(token_of(auth_storage_state)) == Box("fake-token-of-another-check")');
+    expect(leakCheck).toContain('def test_compares_two_plain_texts():');
+    expect(leakCheck).toContain('assert "9 failed" in run.stdout');
+  });
+
+  it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
+    const client = text(tree, `src/${PKG}/auth/auth_client.py`);
+    expect(client).toContain('shown.update(issuer=_without_user_info(self.issuer), token_url=_without_user_info(self.token_url))');
+    expect(client).toContain('    __tracebackhide__ = True\n    problem = _url_problem(url, what, settings)\n    if problem:\n        del url\n');
+    expect(client).toContain('_NOT_JSON = (ValueError, RecursionError)');
+    expect(client).toContain('            except Exception as error:\n');
+    expect(client).not.toContain('AuthlibBaseError');
+    expect(text(tree, `src/${PKG}/auth/oidc_stub.py`)).toContain('STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"');
+    const tests = text(tree, 'tests/auth/test_auth_client.py');
+    expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
+    expect(tests).toContain('(STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\\.$"),');
   });
 
   it('caps the lifetime of a token at a day and reads expires_in with int(), as Authlib does (R-P341)', () => {
@@ -334,7 +359,11 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(vault).toContain('VAULT_ALLOW_HTTP');
     expect(vault).toContain('allow_redirects=False');
     expect(vault).toContain('VAULT_ADDR must be a plain URL');
+    expect(vault).toContain('shown["addr"] = _without_user_info(self.addr)');
+    expect(vault).toContain('    __tracebackhide__ = True\n    host = _host_of(settings.addr)');
     expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('with publish_port(container, HTTP_PORT):');
+    expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('endpoint=container_url(container, HTTP_PORT)');
+    expect(text(tree, `src/${PKG}/secrets/vault_server.py`)).toContain('addr=container_url(container, HTTP_PORT)');
     expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
     expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(text(tree, '.gitignore')).not.toContain('.auth/');
