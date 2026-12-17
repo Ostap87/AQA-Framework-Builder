@@ -1,19 +1,15 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if has.web}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
-{{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
+{{#if py.conftestImports.iterator}}
 from collections.abc import Iterator
 {{/if}}
-{{#unless (or project.includeExamples py.multi)}}
+{{#if py.conftestImports.path}}
 from pathlib import Path
-{{/unless}}
-{{#if has.web}}
+{{/if}}
+{{#if py.conftestImports.any}}
 from typing import Any
 {{/if}}
-{{!-- The blank line after the standard-library imports, only when there is one (a multi project without examples
-may have none: ruff format would remove the extra blank line). --}}
-{{#if (or project.includeExamples has.playwrightRequest has.loguru has.web)}}
-
-{{else unless py.multi}}
+{{#if py.conftestImports.stdlib}}
 
 {{/if}}
 import pytest
