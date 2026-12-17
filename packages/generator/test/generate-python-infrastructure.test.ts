@@ -302,11 +302,13 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(redact).toContain('        report.sections = [(title, redact(content, secrets)) for title, content in report.sections]\n');
     expect(redact).toContain('            return [f"{left!r} {op} {right!r}"]\n');
     const init = text(tree, `src/${PKG}/infra/__init__.py`);
-    for (const key of ['PLAYWRIGHT_SERVICE_ACCESS_TOKEN', 'BROWSERSTACK_ACCESS_KEY', 'SAUCE_ACCESS_KEY', 'LT_ACCESS_KEY']) expect(init).toContain(`    "${key}",\n`);
-    expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    "LT_ACCESS_KEY",\n)\n');
+    for (const key of ['PLAYWRIGHT_SERVICE_ACCESS_TOKEN', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY', 'SAUCE_USERNAME', 'SAUCE_ACCESS_KEY', 'LT_USERNAME', 'LT_ACCESS_KEY']) expect(init).toContain(`    "${key}",\n`);
+    expect(text(gen({ infrastructure: ['testmu-ai-web'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final = (\n    "LT_USERNAME",\n    "LT_ACCESS_KEY",\n)\n');
     expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/infra/__init__.py`)).toContain('SECRET_VARIABLES: Final[tuple[str, ...]] = ()\n');
+    expect(redact).toContain('        for escaped in _escaped_forms(value.strip())\n');
+    expect(redact).toContain('        json.dumps(value, ensure_ascii=False)[1:-1],\n        repr(value)[1:-1],\n        ascii(value)[1:-1],\n');
     const smoke = text(tree, 'tests/infra/test_redact.py');
-    for (const name of ['test_the_report_hook_masks_the_failure_text_and_the_captured_output', 'test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key']) {
+    for (const name of ['test_the_escaped_forms_of_a_value_and_their_url_forms_become_masks', 'test_the_report_hook_masks_the_failure_text_and_the_captured_output', 'test_a_failed_connect_names_the_endpoint_without_its_query_and_no_key']) {
       expect(smoke).toContain(`def ${name}(`);
     }
     expect(text(tree, 'README.md')).toContain('`pytest --full-trace`');

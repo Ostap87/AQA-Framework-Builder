@@ -1,6 +1,9 @@
 {{#if project.includeExamples}}
 """The redaction of secrets in test reports, and a failed connect that names no key."""
 
+import json
+from urllib.parse import quote, quote_plus
+
 import pytest
 from playwright.sync_api import Playwright
 
@@ -20,6 +23,22 @@ def test_the_values_of_the_variables_and_their_url_forms_become_masks_and_short_
         " short ab"
     )
     assert redact(text, secrets) == f"raw {MASK}, quote {MASK} {MASK}, quote_plus {MASK}, short ab"
+
+
+@pytest.mark.smoke
+def test_the_escaped_forms_of_a_value_and_their_url_forms_become_masks() -> None:
+    key = 'fake key/QA7+"é\\x'
+    secrets = environ_secrets(("FAKE_ACCESS_KEY",), {"FAKE_ACCESS_KEY": key})
+    shown = [
+        quote(json.dumps({"key": key})),
+        quote_plus(json.dumps({"key": key}, ensure_ascii=False)),
+        repr({"headers": {"Authorization": f"Bearer {key}"}}),
+        ascii([key]),
+        json.dumps(key),
+    ]
+    for text in shown:
+        assert "fake" not in redact(text, secrets), text
+    assert len(secrets) == len(set(secrets))
 
 
 @pytest.mark.smoke

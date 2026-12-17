@@ -225,7 +225,7 @@ def launch_browser(
     return launch
 
 
-# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in every test report (the terminal,
+# Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
 # junit.xml, the HTML report), and an assertion on ConnectOptions prints no dict diff. Another secret: pass the names
 # of its variables too.
 pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))

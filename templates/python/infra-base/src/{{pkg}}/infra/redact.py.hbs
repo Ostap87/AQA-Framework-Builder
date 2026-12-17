@@ -1,10 +1,12 @@
 """Keeps secrets out of what pytest prints and saves (the terminal, junit.xml, the HTML report).
 
 The pytest hooks of `redaction_hooks` take the names of the environment variables that hold secrets: their values, also
-URL-encoded, become *** in the failure text and the captured output of every test report, and an assertion on a hidden
-type (ConnectOptions) prints its repr instead of a dict diff with the values.
+escaped (JSON, repr) and URL-encoded, become *** in the failure text and the captured output of every test report, and
+an assertion on a hidden type (ConnectOptions) prints its repr instead of a dict diff with the values. Values shorter
+than MIN_SECRET_LENGTH, the warnings summary and output pytest does not capture (-s, log_cli) are not masked.
 """
 
+import json
 import os
 from collections.abc import Callable, Generator, Iterable, Mapping
 from typing import Final
@@ -20,14 +22,29 @@ MakeReport = Callable[[pytest.Item, pytest.CallInfo[None]], Generator[None, pyte
 AssertReprCompare = Callable[[pytest.Config, str, object, object], list[str] | None]
 
 
+def _escaped_forms(value: str) -> tuple[str, ...]:
+    """The value and its escaped forms inside a JSON string (ASCII or not) and a repr or ascii of a string."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    return (
+        value,
+        json.dumps(value)[1:-1],
+        json.dumps(value, ensure_ascii=False)[1:-1],
+        repr(value)[1:-1],
+        ascii(value)[1:-1],
+    )
+
+
 def secret_forms(values: Iterable[str]) -> list[str]:
-    """The values and their URL forms (quote, also keeping "/", and quote_plus), longest first; short ones left out."""
+    """The values, their escaped forms (JSON, repr, ascii) and the URL forms of each (quote, also keeping "/", and
+    quote_plus), once each and longest first; short values left out.
+    """
     __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
     forms = {
         form
         for value in values
         if len(value.strip()) >= MIN_SECRET_LENGTH
-        for form in (value.strip(), quote(value.strip(), safe=""), quote(value.strip()), quote_plus(value.strip()))
+        for escaped in _escaped_forms(value.strip())
+        for form in (escaped, quote(escaped, safe=""), quote(escaped), quote_plus(escaped))
     }
     return sorted(forms, key=len, reverse=True)
 

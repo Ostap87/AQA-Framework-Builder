@@ -19,19 +19,23 @@ SECRET_VARIABLES: Final = (
     "PLAYWRIGHT_SERVICE_ACCESS_TOKEN",
 {{/if}}
 {{#if has.browserstackWeb}}
+    "BROWSERSTACK_USERNAME",
     "BROWSERSTACK_ACCESS_KEY",
 {{/if}}
 {{#if has.sauceLabsWeb}}
+    "SAUCE_USERNAME",
     "SAUCE_ACCESS_KEY",
 {{/if}}
 {{#if has.testmuAiWeb}}
+    "LT_USERNAME",
     "LT_ACCESS_KEY",
 {{/if}}
 )
 {{else}}
 SECRET_VARIABLES: Final[tuple[str, ...]] = ()
 {{/if}}
-"""The variables whose values the conftest.py redaction masks in every test report (redact.redaction_hooks)."""
+"""The variables whose values the conftest.py redaction masks in the test reports (redact.redaction_hooks): the keys and
+the user names, which name the paid account."""
 _LAUNCH_OPTIONS_HEADER: Final = "x-playwright-launch-options"
 
 

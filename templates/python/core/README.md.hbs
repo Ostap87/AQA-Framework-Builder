@@ -457,8 +457,10 @@ The `connect_options` fixture of `{{py.conftest}}` connects the browsers of the 
 to {{/if}}{{/if}}{{#if has.playwrightServer}}the Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine. The
 keys come from the environment (`.env.<env>` or the CI secrets; see `.env.example`), not from `settings`.
 The connect options and every failure to connect name the endpoint without its query, never a key, and the conftest.py
-hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`) with `***` in every test report (terminal,
-junit.xml, HTML). `pytest --full-trace` turns off the hiding of the frames that hold the keys: do not use it with real keys.
+hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`: the cloud keys and user names), also escaped
+and URL-encoded, with `***` in the failure text and captured output of the test reports (terminal, junit.xml, HTML);
+values shorter than 6 characters, the warnings summary and output pytest does not capture (`-s`, `log_cli`) are not
+masked. `pytest --full-trace` turns off the hiding of the frames that hold the keys: do not use it with real keys.
 
 {{#if has.playwrightServer}}
 - **Playwright server**: start one of Playwright {{py.playwright}}{{#if (or has.docker has.podman)}} (`{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright`){{/if}} and set
