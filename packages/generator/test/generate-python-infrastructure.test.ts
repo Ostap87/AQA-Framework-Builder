@@ -443,9 +443,17 @@ describe('Selenium Grid (R-P400..)', () => {
     expect(driver).toContain('raise error.with_traceback(None) from None\n');
     expect(driver).toContain('_chromium(chrome, local=grid is None)\n');
     expect(driver).not.toContain('{grid.url}');
+    // Round 3 (N-1): start_driver's frame holds the raw remote_url; the pytester -l run covers it.
+    expect(driver).toContain('    __tracebackhide__ = remote_url is not None');
+    expect(module).toContain('punycode (xn--...)');
+    expect(module).toContain('def seleniumbase_options(grid: Grid, port: str | None = None, protocol: str | None = None)');
     const test = text(tree, 'tests/web/test_selenium_grid.py');
     expect(test).toContain('@pytest.mark.docker\n');
-    expect(test).toContain(`from ${PKG}.docker.docker_runtime import container_host, publish_port, require_docker\n`);
+    expect(test).toContain(`from ${PKG}.docker.docker_runtime import container_host, container_url, publish_port, require_docker\n`);
+    expect(test).toContain('address = container_url(container, GRID_PORT).removeprefix("http://")\n');
+    expect(test).toContain('    monkeypatch.setenv("GRID_FOR_START_DRIVER", "http://u:Zq7pw@h/x?y")\n');
+    expect(test).toContain('    start_driver("chrome", os.environ["GRID_FOR_START_DRIVER"])\n');
+    expect(test).toContain('result.assert_outcomes(failed=3)\n');
     expect(test).toContain('with publish_port(container, GRID_PORT), pytest.MonkeyPatch.context() as patch:\n');
     expect(test).toContain('host = container_host(container)\n');
     expect(test).not.toContain('container.ports');
@@ -462,6 +470,9 @@ describe('Selenium Grid (R-P400..)', () => {
     expect(runtime).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:\n');
     expect(runtime).toContain('    binding = ("127.0.0.1", None) if _local_engine() else None\n');
     expect(runtime).toContain('def container_host(container: DockerContainer) -> str:\n');
+    // The same helpers as M2 (ded5287), so the merge folds them into one block.
+    expect(runtime).toContain('@cache\ndef _local_engine() -> bool:\n');
+    expect(runtime).toContain('def container_url(container: DockerContainer, port: int) -> str:\n');
     // No infra package: its __init__ imports Playwright, which a Selenium project does not install.
     expect([...tree.keys()].filter((path) => path.includes('/infra/'))).toEqual([]);
     const pyproject = text(tree, 'pyproject.toml');
@@ -485,10 +496,14 @@ describe('Selenium Grid (R-P400..)', () => {
     // Only --server drops the Grid; --port or --protocol alone replace their part (QG-4); a bad URL is a usage error.
     expect(conftest).toContain('    if _given(args, "--server"):\n        return\n');
     expect(conftest).toContain('raise pytest.UsageError(str(error)) from None\n');
+    // A --protocol=http given goes through the BROWSER_REMOTE_ALLOW_HTTP rule as well (QG-9).
+    expect(conftest).toContain('config.option.protocol if _given(args, "--protocol") else None,\n');
+    expect(conftest).not.toContain('not _given(args, f"--{name}")');
     expect(conftest).toContain('if config.option.servername != "localhost":\n');
     const test = text(tree, 'tests/web/test_selenium_grid.py');
     expect(test).toContain('with SB(browser="chrome", headless=True, **seleniumbase_options(grid)) as sb:\n');
     expect(test).not.toContain('start_driver');
+    expect(test).toContain('result.assert_outcomes(failed=2)\n');
     expect(tree.has(`src/${PKG}/pages/selenium/driver.py`)).toBe(false);
     expect(text(tree, 'README.md')).toContain('`uv run pytest -m docker -n 0`');
   });

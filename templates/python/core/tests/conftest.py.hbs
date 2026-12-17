@@ -257,7 +257,8 @@ def pytest_configure(config: pytest.Config) -> None:
 {{#if has.seleniumGrid}}
 
     BROWSER_REMOTE_URL becomes SeleniumBase's --server, --protocol and --port (its Selenium Grid) unless --server is
-    given; a --protocol or --port given replaces that part of the URL. An invalid URL is a usage error.
+    given (SeleniumBase has no --servername); a --protocol or --port given replaces that part of the URL. An invalid
+    URL, or a --protocol=http that sends its user and password where BROWSER_REMOTE_URL may not, is a usage error.
 {{/if}}
 
     --browser counts on the command line, in PYTEST_ADDOPTS and in the addopts of pyproject.toml.
@@ -314,12 +315,15 @@ def _use_selenium_grid(config: pytest.Config, args: list[str]) -> None:
         grid = remote_grid()
         if grid is None:
             return
-        options = seleniumbase_options(grid, config.option.port if _given(args, "--port") else None)
+        options = seleniumbase_options(
+            grid,
+            config.option.port if _given(args, "--port") else None,
+            config.option.protocol if _given(args, "--protocol") else None,
+        )
     except ValueError as error:
         raise pytest.UsageError(str(error)) from None
     for name, value in options.items():
-        if name == "servername" or not _given(args, f"--{name}"):
-            setattr(config.option, name, value)
+        setattr(config.option, name, value)
 {{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}

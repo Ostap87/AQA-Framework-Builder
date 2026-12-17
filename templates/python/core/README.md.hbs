@@ -635,10 +635,11 @@ The {{#if has.selenium}}Selenium{{/if}}{{#if has.stagehand}}{{#if has.selenium}}
 With `BROWSER_REMOTE_URL` set (for example `http://localhost:4444`), the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests open their
 browser on that Selenium Grid instead of this machine{{#if has.selenium}}: `start_driver()` of `{{py.paths.seleniumDriver}}` starts a Remote WebDriver
 session{{/if}}{{#if has.seleniumbase}}{{#if has.selenium}}, and{{else}}:{{/if}} `{{py.conftest}}` hands the Grid to SeleniumBase's `--server`, `--protocol` and `--port` (`--server`
-on the command line turns the Grid of the URL off; `--protocol` or `--port` replaces that part of it){{/if}}. When it is empty, the browsers launch on
+on the command line turns the Grid of the URL off, SeleniumBase has no `--servername`; `--protocol` or `--port` replaces
+that part of it, and `--protocol=http` sends a user and password only where `BROWSER_REMOTE_URL` could){{/if}}. When it is empty, the browsers launch on
 this machine. `{{py.packages.core}}.config.selenium_grid` reads the URL: http:// or https://, a host, an optional port and path, no
 query, and for a Grid with basic authentication a user and password (`https://user:password@grid.example.com:4444`).
-Percent-encode `@ : / ? # % [ ]` in them (an `@` or `:` of the password would parse, but encoding is the safe rule); a
+Write a non-ASCII host in punycode (`xn--…`), without `%` or an IPv6 zone. Percent-encode `@ : / ? # % [ ]` in them (an `@` or `:` of the password would parse, but encoding is the safe rule); a
 URL with an `@` after its host is rejected. Its errors name the scheme, host and port at most (only the scheme when the
 value has an `@`), its repr and log lines show no user and password, and `pytest -l` prints no local of its frames. A
 password goes over `http://` only to `localhost`, `127.0.0.1` or `::1`; for a test Grid elsewhere set

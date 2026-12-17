@@ -67,6 +67,7 @@ def start_driver(browser: str | None = None, remote_url: str | None = None) -> W
 
     It runs on the Selenium Grid of `remote_url` (default: BROWSER_REMOTE_URL), else on this machine.
     """
+    __tracebackhide__ = remote_url is not None  # pytest prints no local of this frame then: the URL holds a password
     name = browser or settings.browser
     grid = remote_grid(remote_url)
 {{#if has.loguru}}

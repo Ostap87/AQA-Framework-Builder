@@ -112,17 +112,16 @@ def remote_grid(value: str | None = None) -> Grid | None:
     if port == 0:
         raise ValueError(f"BROWSER_REMOTE_URL has an invalid port or host: {_shown(raw, parts)}.")
     if hostname != (sent_to or "").lower().strip("[]"):
-        raise ValueError(f"BROWSER_REMOTE_URL reads as two different hosts: {_shown(raw, parts)}.")
+        raise ValueError(
+            "BROWSER_REMOTE_URL reads as two different hosts: write a non-ASCII host in punycode (xn--...), without "
+            "percent-encoding or an IPv6 zone (%); the value is not shown."
+        )
     if parts.query or parts.fragment:
         raise ValueError(f"BROWSER_REMOTE_URL takes no query or fragment: {_shown(raw, parts, port)}.")
     if parts.username is not None and not (parts.username and parts.password):
         raise ValueError(f"BROWSER_REMOTE_URL needs both a user and a password, or neither: {_shown(raw, parts)}.")
-    allow_http = os.environ.get("BROWSER_REMOTE_ALLOW_HTTP", "").strip().lower() in _ON
-    if parts.username and parts.scheme == "http" and hostname not in _LOOPBACK_HOSTS and not allow_http:
-        raise ValueError(
-            "BROWSER_REMOTE_URL sends its user and password over http:// to another machine: use https://, or set "
-            "BROWSER_REMOTE_ALLOW_HTTP=1 for a test Grid."
-        )
+    if parts.username:
+        _check_http(parts.scheme, hostname)
     host = f"[{hostname}]" if ":" in hostname else hostname
     return Grid(
         url=f"{parts.scheme}://{host}:{port}{parts.path.rstrip('/')}",
@@ -131,11 +130,23 @@ def remote_grid(value: str | None = None) -> Grid | None:
     )
 
 
-def seleniumbase_options(grid: Grid, port: str | None = None) -> dict[str, str]:
+def _check_http(scheme: str, hostname: str) -> None:
+    """Rejects a user and password over http:// to a host other than this machine, unless BROWSER_REMOTE_ALLOW_HTTP."""
+    allow_http = os.environ.get("BROWSER_REMOTE_ALLOW_HTTP", "").strip().lower() in _ON
+    if scheme == "http" and hostname not in _LOOPBACK_HOSTS and not allow_http:
+        raise ValueError(
+            "BROWSER_REMOTE_URL sends its user and password over http:// to another machine: use https://, or set "
+            "BROWSER_REMOTE_ALLOW_HTTP=1 for a test Grid."
+        )
+
+
+def seleniumbase_options(grid: Grid, port: str | None = None, protocol: str | None = None) -> dict[str, str]:
     """SeleniumBase's protocol, servername and port of the Grid (its --protocol, --server and --port).
 
-    The servername holds the port (`port` when given, else the one of the URL), the path, the user and the password,
-    so SeleniumBase takes it as it is and adds /wd/hub unless it ends with it. The user and password go in unencoded:
+    The protocol is `protocol` when given (with a user, http:// only as remote_grid allows it), else the one of the
+    URL. The servername holds the port (`port` when given, else the one of the URL), the path, the user and the
+    password, so SeleniumBase takes it as it is and adds /wd/hub unless it ends with it. The user and password go in
+    unencoded:
     Selenium does not decode them. A user with : or a user or password with / ? # [ ] \\, whitespace or a control
     character cannot pass that way: ValueError, which shows no part of the URL. With a user, the log lines of Selenium
     and urllib3 show //***@ instead (hide_credentials_in_logs).
@@ -150,11 +161,13 @@ def seleniumbase_options(grid: Grid, port: str | None = None) -> dict[str, str]:
                 "BROWSER_REMOTE_URL: SeleniumBase cannot pass a user with : or a user or password with / ? # [ ] \\, "
                 "whitespace or a control character to the Grid; the value is not shown."
             )
+        if protocol is not None:
+            _check_http(protocol, parts.hostname or "")
         credentials = f"{grid.username}:{grid.password}@"
         hide_credentials_in_logs()
     port = port or str(parts.port)
     host = f"[{parts.hostname}]" if ":" in (parts.hostname or "") else parts.hostname
-    return {"protocol": parts.scheme, "servername": f"{credentials}{host}:{port}{parts.path}", "port": port}
+    return {"protocol": protocol or parts.scheme, "servername": f"{credentials}{host}:{port}{parts.path}", "port": port}
 
 
 class _HideUserInfo(logging.Filter):
