@@ -1,16 +1,20 @@
 """Accessibility scans with axe-core (https://github.com/dequelabs/axe-core) in the browser a WebDriver drives.
 
 The project carries axe-core itself: vendor/axe-core/axe.min.js of the axe-core npm package (licence MPL-2.0, next to
-it; vendor/axe-core/README.md says where it comes from and how to update it). The checker verifies its SHA-256 and
-sends the script with every scan: execute_async_script evaluates it in a function scope of its own and runs that copy
-of axe-core, so a window.axe of the page (another version, or a script of the page) never answers for it; the browser
-returns only the fields the report keeps. The content of iframes is not scanned (`iframes: false`): axe needs its
-script in every frame, and the checker evaluates it in the top document only.
+it; vendor/axe-core/README.md says where it comes from and how to update it). The checker verifies its SHA-256 and sends
+the script with every scan: execute_async_script evaluates it in a function scope of its own and runs that copy of
+axe-core, so an axe-core the page ships (any version, as window.axe or to an AMD loader) does not replace it. The scan
+fails when a script of the page could intercept the copy while it loads (an accessor or read-only window.axe, an
+accessor on Object.prototype) and when run or version of the loaded copy are not its own data properties. A page script
+can still tamper with the built-ins axe-core uses (Promise, Array, DOM methods): the check is no defence against a
+hostile page. The browser returns only the fields the report keeps. The content of iframes is not
+scanned (`iframes: false`): axe needs its script in every frame, and the checker evaluates it in the top document only.
 Automatic rules find about half of the WCAG issues: keyboard use and screen readers still need a manual check.
 """
 
 import hashlib
 import json
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any, Protocol, TypedDict, cast
@@ -33,6 +37,24 @@ _PAGE_SIZE = "return document.getElementsByTagName('*').length;"
 _AXE_SOURCE_SLOT = "/* the verified axe.min.js */"
 _RUN_AXE = """
 const [expected, options, htmlLimit, done] = arguments;
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const accessor = (found) => found !== undefined && (own(found, "get") || own(found, "set"));
+// A setter of the page would receive the axe-core instance while it loads (it sets window.axe, axe.version, ...).
+for (let target = window; target !== null; target = Object.getPrototypeOf(target)) {
+  const found = Object.getOwnPropertyDescriptor(target, "axe");
+  if (found !== undefined && (accessor(found) || !found.writable)) {
+    done({ error: "window.axe of the page is an accessor or read-only: it could intercept the vendored axe-core" });
+    return;
+  }
+}
+const hooks = Reflect.ownKeys(Object.prototype).filter(
+  (key) => key !== "__proto__" && accessor(Object.getOwnPropertyDescriptor(Object.prototype, key)),
+);
+if (hooks.length > 0) {
+  const names = hooks.map(String).join(", ");
+  done({ error: `Object.prototype has accessors of the page (${names}): they could intercept the vendored axe-core` });
+  return;
+}
 let axeCore;
 try {
   // module and define are parameters: axe-core exports itself to this module and to no AMD loader of the page.
@@ -45,12 +67,26 @@ try {
   done({ error: `the vendored axe-core did not load: ${error}` });
   return;
 }
-if (!axeCore || typeof axeCore.run !== "function" || axeCore.version !== expected) {
-  done({ error: `the vendored script is axe-core ${axeCore && axeCore.version}, expected ${expected}` });
+if (axeCore === null || typeof axeCore !== "object") {
+  done({ error: "the vendored axe-core did not export itself" });
+  return;
+}
+const data = (key) => {
+  const found = Object.getOwnPropertyDescriptor(axeCore, key);
+  return found !== undefined && !accessor(found) && found.writable ? found.value : undefined;
+};
+const version = data("version");
+const run = data("run");
+if (version !== expected) {
+  done({ error: `the vendored script is axe-core ${version}, expected ${expected}` });
+  return;
+}
+if (typeof run !== "function") {
+  done({ error: "run of the vendored axe-core is not its own function: a script of the page replaced it" });
   return;
 }
 const short = (html) => (html.length > htmlLimit ? `${html.slice(0, htmlLimit)}...` : html);
-axeCore.run(document, options).then(
+Reflect.apply(run, axeCore, [document, options]).then(
   (results) => done({
     url: results.url,
     violations: results.violations.map((rule) => ({
@@ -68,9 +104,10 @@ axeCore.run(document, options).then(
   (error) => done({ error: String(error) }),
 );
 """
-"""Runs the copy of axe-core it carries (in place of _AXE_SOURCE_SLOT): it never reads window.axe of the page."""
-REPORT_NAME_FORBIDDEN = "/\\:"
-"""Characters a report name cannot hold: the report stays in the reports directory."""
+"""Runs the copy of axe-core it carries (in place of _AXE_SOURCE_SLOT), never window.axe of the page; it fails when a
+script of the page could intercept that copy while it loads."""
+REPORT_NAME = re.compile(r"[\w.-]{1,200}")
+"""A report name: letters, digits, "_", "." and "-", so the report stays in the reports directory on every OS."""
 
 
 class ScriptDriver(Protocol):
@@ -165,8 +202,10 @@ class AccessibilityChecker:
 
     def scan(self, name: str) -> list[Violation]:
         """The WCAG A and AA violations of the page that is open; `name` names the JSON report."""
-        if not name.strip(".") or any(char in name for char in REPORT_NAME_FORBIDDEN):
-            raise ValueError(f"report name {name!r} is not a file name: no {REPORT_NAME_FORBIDDEN!r}, not dots only")
+        if not REPORT_NAME.fullmatch(name) or not name.strip("."):
+            raise ValueError(
+                f"report name {name!r} is not a file name: 1 to 200 letters, digits, '_', '.' or '-', not dots only"
+            )
         url = self.driver.current_url
         script = _run_axe_script()
         try:

@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 """The axe-core checker without a browser: a fake WebDriver answers its scan, so the smoke run checks the script it
-sends, the report, and the scans that fail (an error of axe-core, a navigation, a timeout, a report name with a path).
+sends, the report, and the scans that fail (an error of axe-core, a navigation, a timeout, a bad report name).
 """
 
 import json
@@ -111,11 +111,15 @@ def test_a_scan_that_outruns_the_script_timeout_names_the_timeout(tmp_path: Path
 
 
 @pytest.mark.smoke
-def test_a_report_name_with_a_path_is_refused(tmp_path: Path) -> None:
-    checker = AccessibilityChecker(FakeDriver(), tmp_path)
+def test_a_report_name_that_is_no_file_name_is_refused_before_the_scan(tmp_path: Path) -> None:
+    driver = FakeDriver()
+    checker = AccessibilityChecker(driver, tmp_path)
+    paths = ["../escape", "sub/dir", "sub\\dir", "C:report", "..", ""]
+    not_on_windows = ["a*b", "a?b", 'a"b', "a<b>", "a|b", "a\tb", "x" * 201]
 
-    for name in ("../escape", "sub/dir", "sub\\dir", "C:report", "..", ""):
+    for name in paths + not_on_windows:
         with pytest.raises(ValueError, match="is not a file name"):
             checker.scan(name)
+    assert driver.scans == []
     assert list(tmp_path.iterdir()) == []
 {{/if}}

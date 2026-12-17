@@ -167,8 +167,10 @@ describe('axe-selenium (plan 9h, L1)', () => {
     const checker = text(gen(SELENIUM), CHECKER);
     expect(checker).toContain('const [expected, options, htmlLimit, done] = arguments;');
     expect(checker).toContain('  axeCore = (function (module, exports, define) {\n/* the verified axe.min.js */\n;\n    return module.exports;\n  })({ exports: {} }, undefined, undefined);\n');
-    expect(checker).toContain('if (!axeCore || typeof axeCore.run !== "function" || axeCore.version !== expected) {');
-    expect(checker).toContain('axeCore.run(document, options).then(');
+    expect(checker).toContain('const version = data("version");\nconst run = data("run");\n');
+    expect(checker).toContain('return found !== undefined && !accessor(found) && found.writable ? found.value : undefined;');
+    expect(checker).toContain('run of the vendored axe-core is not its own function: a script of the page replaced it');
+    expect(checker).toContain('Reflect.apply(run, axeCore, [document, options]).then(');
     expect(checker).toContain('    return _RUN_AXE.replace(_AXE_SOURCE_SLOT, _axe_source(), 1)\n');
     expect(checker).toContain('self.driver.execute_async_script(script, AXE_VERSION, AXE_OPTIONS, HTML_LIMIT)');
     // The only window.axe left is in the docstrings: no script reads it.
@@ -177,10 +179,20 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(checker).toContain('an editor or git changed its line endings or trailing whitespace');
   });
 
-  it('the report name is a file name: no path out of the reports directory', () => {
+  it('fails the scan when a script of the page could intercept the vendored axe-core while it loads', () => {
     const checker = text(gen(SELENIUM), CHECKER);
-    expect(checker).toContain('REPORT_NAME_FORBIDDEN = "/\\\\:"');
-    expect(checker).toContain('        if not name.strip(".") or any(char in name for char in REPORT_NAME_FORBIDDEN):\n            raise ValueError(');
+    expect(checker).toContain('for (let target = window; target !== null; target = Object.getPrototypeOf(target)) {\n  const found = Object.getOwnPropertyDescriptor(target, "axe");\n  if (found !== undefined && (accessor(found) || !found.writable)) {');
+    expect(checker).toContain('(key) => key !== "__proto__" && accessor(Object.getOwnPropertyDescriptor(Object.prototype, key)),');
+    expect(checker).toContain('they could intercept the vendored axe-core');
+    // Both checks come before the vendored script, which sets window.axe and axe.version as it loads.
+    expect(checker.indexOf('Reflect.ownKeys(Object.prototype)')).toBeLessThan(checker.indexOf('/* the verified axe.min.js */\n;'));
+  });
+
+  it('the report name is a file name, checked before the scan: no path out of the reports directory', () => {
+    const checker = text(gen(SELENIUM), CHECKER);
+    expect(checker).toContain('REPORT_NAME = re.compile(r"[\\w.-]{1,200}")');
+    expect(checker).toContain('        if not REPORT_NAME.fullmatch(name) or not name.strip("."):\n            raise ValueError(');
+    expect(checker.indexOf('REPORT_NAME.fullmatch(name)')).toBeLessThan(checker.indexOf('self.driver.execute_async_script('));
   });
   it('the browser returns a small payload; the report keeps the URL and the version; timeouts and navigations are named', () => {
     const checker = text(gen(SELENIUM), CHECKER);
@@ -202,7 +214,9 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(test).toContain(`from ${PKG}.pages.webdriver_a11y import (\n    AXE_SCRIPT,\n    AXE_VERSION,\n    AccessibilityChecker,\n    blocking,\n)`);
     expect(test.match(/@pytest\.mark\.smoke/g)).toHaveLength(5);
     expect(test).toContain('vendored in script and args[0] == AXE_VERSION');
-    expect(test).toContain('for name in ("../escape", "sub/dir", "sub\\\\dir", "C:report", "..", ""):');
+    expect(test).toContain('paths = ["../escape", "sub/dir", "sub\\\\dir", "C:report", "..", ""]');
+    expect(test).toContain('not_on_windows = ["a*b", "a?b", \'a"b\', "a<b>", "a|b", "a\\tb", "x" * 201]');
+    expect(test).toContain('    assert driver.scans == []\n');
     expect(test).not.toContain('@pytest.mark.a11y');
     expect(gen(SELENIUM, {}, { includeExamples: false }).has('tests/web/test_accessibility_report.py')).toBe(false);
     const multi = gen(SELENIUMBASE, { structure: 'multi' });
@@ -299,7 +313,8 @@ describe('axe-selenium (plan 9h, L1)', () => {
     expect(readme).toContain(`\`src/${PKG}/pages/webdriver_a11y.py\``);
     expect(readme).toContain('`vendor/axe-core/axe.min.js`');
     expect(readme).toContain('Examples:\n  `tests/web/test_accessibility_selenium.py`\n  (a smoke test plants a `window.axe` in the page to show it is not used); `tests/web/test_accessibility_report.py` checks the\n  checker with a fake WebDriver in the smoke run.');
-    expect(readme).toContain('runs that copy in a scope of its own (a `window.axe` of the page never stands in for it)');
+    expect(readme).toContain('runs that copy in a scope of its own (an axe-core the page ships does not replace it; the\n  scan fails when a script of the page could intercept that copy while it loads');
+    expect(readme).toContain('(`name`: 1 to 200 letters, digits, `_`, `.` or\n  `-`)');
     expect(readme).not.toContain('unless the page already runs');
     expect(readme).not.toContain('pages/a11y.py');
     const sonar = text(gen({ ...SELENIUM, quality: ['sonar'] }), 'sonar-project.properties');
