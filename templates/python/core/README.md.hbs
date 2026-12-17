@@ -399,7 +399,7 @@ The connections come from `settings`: {{#if (or has.postgresql has.mysql has.mar
   ({{#if has.alembic}}insert, find; the table comes from the migrations{{else}}create the table, insert, find{{/if}}) and the tests in `tests/db/`{{#if (or has.testcontainers has.sqlite)}};
   `users_contract.py` runs the same checks on every database of the `sql_target` fixture (`conftest.py`){{#if has.sqlite}}: SQLite in
   a file of pytest's temporary folder{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}{{#if has.sqlite}},{{else}}:{{/if}} the server databases in containers with
-  `{{py.pm.run}}pytest -m docker`{{/if}}{{/if}}{{/if}}.{{/if}}
+  `{{py.pm.run}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}`{{/if}}{{/if}}{{/if}}.{{/if}}
 {{/if}}
 {{#if (or has.sqlalchemy has.sqlmodel)}}
 - **SQLAlchemy** (`src/{{py.package}}/db/engine.py`): `open_engine(settings.db_url)` returns an engine; `sqlalchemy_url`
@@ -435,10 +435,10 @@ The connections come from `settings`: {{#if (or has.postgresql has.mysql has.mar
 {{#if has.testcontainers}}
 - **Testcontainers** (`src/{{py.package}}/db/containers.py`): each function starts a throwaway container of its database,
   yields its URL and removes the container when its `with` block ends. The tests that need one are marked
-  `@pytest.mark.docker`: `{{py.pm.run}}pytest -m docker` runs them, the other commands leave them out (`-m "not docker"` in
-  `pyproject.toml`), and without Docker they skip themselves. pytest finishes the tests of one database before it starts
-  the next container, so one runs at a time. The first run pulls the images{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle about
-  1 GB each){{/if}}.{{#if has.pytestXdist}} Run them with `-n 0`: every pytest-xdist worker would start its own containers.{{/if}}
+  `@pytest.mark.docker` (the docker tagged run above) and their fixtures call `require_docker()` before they start a
+  container. pytest finishes the tests of one database before it starts the next container, so one runs at a time. The
+  first run pulls the images{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle about 1 GB each){{/if}}.{{#if has.pytestXdist}} The `-n 0` of the docker run keeps them in one
+  process: every pytest-xdist worker would start its own containers.{{/if}}
 {{/if}}
 
 {{/if}}

@@ -20,7 +20,8 @@ from {{py.packages.db}}.db.sql import SqlDatabase
 from {{py.packages.db}}.db.sqlite import open_sqlite
 {{/if}}
 
-_USER_PASSWORD = re.compile(r"(//[^/@:\s]*):[^/@\s]*@")
+_USER_PASSWORD = re.compile(r"(//[^/@:\s]*):[^/?#\s]*@")
+"""user:password@ up to the last @ before the path: a password may hold a raw @ too."""
 _PASSWORD_PARAMETER = re.compile(r"((?:password|pwd)=)[^&;\s]*", re.IGNORECASE)
 
 

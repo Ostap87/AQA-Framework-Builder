@@ -2,16 +2,36 @@
 {{#if (or has.testcontainers has.sqlite)}}
 """Fixtures of the database tests: `sql_target`, every selected SQL database the users tests run on."""
 
+{{#if has.sqlite}}
+import sqlite3
+{{/if}}
 from collections.abc import Iterator
 
+{{#if has.testcontainers}}
+{{#if has.oracle}}
+import oracledb
+{{/if}}
+{{#if has.postgresql}}
+import psycopg
+{{/if}}
+{{#if has.mssql}}
+import pymssql
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+import pymysql
+{{/if}}
+{{/if}}
 import pytest
 {{#if has.testcontainers}}
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
 
-from {{py.packages.db}}.db.containers import (
-    SQL_CONTAINERS,
-    docker_available,
-)
+{{#if py.multi}}
+from {{dockerHelper.module}} import require_docker
+from {{py.packages.db}}.db.containers import SQL_CONTAINERS
+{{else}}
+from {{py.packages.db}}.db.containers import SQL_CONTAINERS
+from {{dockerHelper.module}} import require_docker
+{{/if}}
 {{/if}}
 {{/if}}
 
@@ -60,7 +80,26 @@ DUPLICATE_ERRORS = {
     "oracle": "ORA-00001",
 {{/if}}
 }
-"""The error each database reports for a duplicate unique key."""
+"""The message each database reports for a duplicate unique key."""
+
+INTEGRITY_ERRORS: dict[str, type[Exception]] = {
+{{#if has.postgresql}}
+    "postgresql": psycopg.errors.UniqueViolation,
+{{/if}}
+{{#if has.mysql}}
+    "mysql": pymysql.err.IntegrityError,
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": pymysql.err.IntegrityError,
+{{/if}}
+{{#if has.mssql}}
+    "mssql": pymssql.IntegrityError,
+{{/if}}
+{{#if has.oracle}}
+    "oracle": oracledb.IntegrityError,
+{{/if}}
+}
+"""The error each driver raises for a duplicate unique key."""
 {{/if}}
 {{/if}}
 
@@ -74,15 +113,14 @@ def sql_target(request: pytest.FixtureRequest{{#if has.sqlite}}, tmp_path_factor
     if name == "sqlite":
         # A file, not :memory:, so that every connection of the session opens the same database.
         path = tmp_path_factory.mktemp("sqlite") / "tests.db"
-        yield SqlTarget(name, f"sqlite:{path.as_posix()}", "UNIQUE constraint failed")
+        yield SqlTarget(name, f"sqlite:{path.as_posix()}", "UNIQUE constraint failed", sqlite3.IntegrityError)
         return
 {{/if}}
 {{#if has.testcontainers}}
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
-    if not docker_available():
-        pytest.skip("Docker is not available")
+    require_docker()
     with SQL_CONTAINERS[name]() as url:
-        yield SqlTarget(name, url, DUPLICATE_ERRORS[name])
+        yield SqlTarget(name, url, DUPLICATE_ERRORS[name], INTEGRITY_ERRORS[name])
 {{else}}
     raise ValueError(f"No SQL target {name!r}")
 {{/if}}

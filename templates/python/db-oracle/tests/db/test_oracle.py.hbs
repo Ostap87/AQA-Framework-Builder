@@ -1,12 +1,16 @@
 {{#if project.includeExamples}}
-"""Oracle through python-oracledb (db/oracle.py): the statement needs no server.{{#if has.testcontainers}}
+"""Oracle through python-oracledb (db/oracle.py): the statement and the connect options need no server.{{#if has.testcontainers}}
 
-The users tests run on Oracle in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.{{/if}}
-"""
+The users tests run on Oracle in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
 
+from types import SimpleNamespace
+from typing import Any
+
+import oracledb
 import pytest
 
-from {{py.packages.db}}.db.oracle import to_oracle_statement
+from {{py.packages.db}}.db.oracle import open_oracle, to_oracle_statement
 from {{py.packages.db}}.db.sql import Statement, sql
 
 
@@ -15,4 +19,18 @@ def test_the_markers_are_numbered() -> None:
     statement = to_oracle_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
 
     assert statement == Statement("SELECT :1 AS id, '100%' AS share WHERE :2 = :3", (7, "a", "b"))
+
+
+def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+
+    def connect(**options: Any) -> SimpleNamespace:
+        opened.append(options)
+        return SimpleNamespace(autocommit=False)
+
+    monkeypatch.setattr(oracledb, "connect", connect)
+
+    open_oracle("oracle://app:s%40cret@db:1521/FREEPDB1?tcp_connect_timeout=5")
+
+    assert opened == [{"user": "app", "password": "s@cret", "dsn": "db:1521/FREEPDB1", "tcp_connect_timeout": 5}]
 {{/if}}

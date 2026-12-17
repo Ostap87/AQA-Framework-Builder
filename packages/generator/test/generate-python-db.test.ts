@@ -70,6 +70,7 @@ describe('Python db step (plan 9d)', () => {
         `${SRC}/sql.py`,
         `${SRC}/sqlalchemy_users.py`,
         `${SRC}/users.py`,
+        `${SRC}/url.py`,
         'tests/db/__init__.py',
         'tests/db/conftest.py',
         'tests/db/test_engine.py',
@@ -88,9 +89,13 @@ describe('Python db step (plan 9d)', () => {
     const conftest = text(tree, 'tests/db/conftest.py');
     expect(conftest).toContain('pytest.param("postgresql", marks=pytest.mark.docker)');
     expect(conftest).not.toContain('"sqlite"');
-    expect(conftest).toContain('pytest.skip("Docker is not available")');
+    expect(conftest).toContain(`from ${PKG}.db.containers import SQL_CONTAINERS\nfrom ${PKG}.docker.docker_runtime import require_docker\n`);
+    expect(conftest).toContain('    require_docker()\n    with SQL_CONTAINERS[name]() as url:');
+    // The shared docker tagged run (R-P119): the testcontainers variant declares `taggedRuns: [docker]`.
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
+    expect(text(tree, `${SRC}/containers.py`)).not.toMatch(/docker_available|DockerClient/);
     const pyproject = text(tree, 'pyproject.toml');
-    expect(pyproject).toContain('    "docker: needs Docker, a throwaway database container (uv run pytest -m docker)",\n');
+    expect(pyproject).toContain('    "docker: left out of the default run (uv run pytest -m docker)",\n');
     expect(pyproject).toContain('    "-m",\n    "not docker",\n');
     expect(pyproject).toContain('"sqlalchemy==2.1.10"');
     expect(pyproject).toContain('"testcontainers[postgres]==4.15.0"');
@@ -113,6 +118,7 @@ describe('Python db step (plan 9d)', () => {
         `${SRC}/sql.py`,
         `${SRC}/sqlite.py`,
         `${SRC}/users.py`,
+        `${SRC}/url.py`,
         'tests/db/__init__.py',
         'tests/db/conftest.py',
         'tests/db/test_sql.py',
@@ -189,9 +195,30 @@ describe('Python db step (plan 9d)', () => {
     expect(tree.has(`${db}/containers.py`)).toBe(true);
     expect(tree.has(`${tests}/conftest.py`)).toBe(true);
     expect(text(tree, `${tests}/test_mongodb.py`)).toContain(`from ${PKG}_db.db.mongodb import`);
-    expect(text(tree, `${tests}/test_mongodb.py`)).toContain(`from ${PKG}_db.db.containers import (\n    docker_available,\n    mongodb_container,\n)`);
+    // isort: <package>_core (the docker helper) sorts before <package>_db.
+    expect(text(tree, `${tests}/test_mongodb.py`)).toContain(
+      `from ${PKG}_core.docker.docker_runtime import require_docker\nfrom ${PKG}_db.db.containers import mongodb_container\n`,
+    );
+    expect(text(tree, `${tests}/conftest.py`)).toContain(
+      `from ${PKG}_core.docker.docker_runtime import require_docker\nfrom ${PKG}_db.db.containers import SQL_CONTAINERS\n`,
+    );
     expect(text(tree, `${tests}/test_users.py`)).toContain('from .users_contract import SqlTarget, UsersContract');
     expect(dbPaths(tree).filter((p) => p.startsWith('src/') || p.startsWith('tests/db/'))).toEqual([]);
+  });
+
+  // QI-9d-1: `ruff format` turns a docstring whose text is one line into `"""text"""`, so a rendered `"""text` with the
+  // closing quotes alone on the next line fails `ruff format --check`.
+  it.each(['postgresql', 'mysql', 'mariadb', 'mssql', 'oracle', 'sqlite', 'mongodb', 'redis'].flatMap((db) =>
+    db === 'sqlite' ? [[db, false]] : [[db, false], [db, true]],
+  ))('%s, Testcontainers %s: no one-line docstring with its closing quotes on a line of their own', (db, testcontainers) => {
+    const orm = ['mongodb', 'redis'].includes(db) ? [] : db === 'mssql' || db === 'oracle' ? ['sqlalchemy'] : ['sqlalchemy', 'peewee'];
+    const tree = gen({ db: [db, ...orm, ...(testcontainers === true ? ['testcontainers'] : [])] });
+    const python = [...tree.keys()].filter((p) => p.endsWith('.py'));
+    expect(python.length).toBeGreaterThan(0);
+    for (const path of python) {
+      expect(text(tree, path), path).not.toMatch(/^[ \t]*"""[^"\n]*\S[^"\n]*\n[ \t]*"""[ \t]*$/m);
+      expect(text(tree, path), path).not.toMatch(/[ \t]+$/m);
+    }
   });
 
   it('Poetry and pip: the docker marker names their run command', () => {
@@ -200,7 +227,7 @@ describe('Python db step (plan 9d)', () => {
       ['pip', ''],
     ] as const) {
       const pyproject = text(gen({ buildtool: [buildtool], db: ['redis', 'testcontainers'] }), 'pyproject.toml');
-      expect(pyproject).toContain(`"docker: needs Docker, a throwaway database container (${run}pytest -m docker)",`);
+      expect(pyproject).toContain(`"docker: left out of the default run (${run}pytest -m docker)",`);
     }
   });
 });

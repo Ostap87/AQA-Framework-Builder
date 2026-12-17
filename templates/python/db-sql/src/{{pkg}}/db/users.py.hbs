@@ -46,8 +46,8 @@ def create_users_table(database: SqlDatabase) -> None:
 
 
 def drop_users_table(database: SqlDatabase) -> None:
-    """Removes the users table."""
-    database.query(sql("DROP TABLE users"))
+    """Removes the users table if it exists (DROP TABLE IF EXISTS: {{#if has.oracle}}Oracle 23ai and {{/if}}every other supported database)."""
+    database.query(sql("DROP TABLE IF EXISTS users"))
 {{/unless}}
 
 

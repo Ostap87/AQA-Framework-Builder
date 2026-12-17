@@ -5,6 +5,7 @@
 from collections.abc import Iterator
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 {{#unless has.alembic}}
 from sqlmodel import SQLModel
 {{/unless}}
@@ -20,26 +21,35 @@ from .users_contract import SqlTarget, UsersContract
 
 
 class TestSqlModelUsers(UsersContract):
+    integrity_error = IntegrityError
+
     @pytest.fixture
     def users(self, sql_target: SqlTarget) -> Iterator[SqlModelUsers]:
         """A fresh users table{{#if has.alembic}} from the migrations{{/if}} with DEMO_USER, removed after the test."""
 {{#if has.alembic}}
         migrate(sql_target.url)
-{{/if}}
-        engine = open_engine(sql_target.url)
         try:
-{{#unless has.alembic}}
-            SQLModel.metadata.create_all(engine)
-{{/unless}}
-            users = SqlModelUsers(engine)
-            users.add(DEMO_USER)
-            yield users
+            engine = open_engine(sql_target.url)
+            try:
+                users = SqlModelUsers(engine)
+                users.add(DEMO_USER)
+                yield users
+            finally:
+                engine.dispose()
         finally:
-{{#if has.alembic}}
-            engine.dispose()
             migrate_down(sql_target.url)
 {{else}}
-            SQLModel.metadata.drop_all(engine)
+        engine = open_engine(sql_target.url)
+        try:
+            SQLModel.metadata.create_all(engine)
+            try:
+                users = SqlModelUsers(engine)
+                users.add(DEMO_USER)
+                yield users
+            finally:
+                # drop_all checks first: DROP TABLE only for a table that exists.
+                SQLModel.metadata.drop_all(engine)
+        finally:
             engine.dispose()
 {{/if}}
 {{/if}}

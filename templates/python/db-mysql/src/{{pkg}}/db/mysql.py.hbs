@@ -1,5 +1,6 @@
 """MySQL and MariaDB through PyMySQL: `open_mysql(url)` for mysql:// or mariadb://user:password@host:3306/database."""
 
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import pymysql
@@ -11,6 +12,7 @@ from {{py.packages.db}}.db.sql import (
     Statement,
     to_statement,
 )
+from {{py.packages.db}}.db.url import connect_options
 
 
 def to_mysql_statement(query: Sql) -> Statement:
@@ -19,14 +21,18 @@ def to_mysql_statement(query: Sql) -> Statement:
 
 
 def open_mysql(url: str) -> SqlDatabase:
-    """A connection to MySQL or MariaDB for `url` (user and password may be percent-encoded), in autocommit mode."""
+    """A connection to MySQL or MariaDB for `url` (user and password may be percent-encoded), in autocommit mode.
+
+    The query parameters of `url` (?connect_timeout=5&charset=utf8mb4) go to `pymysql.connect` (db/url.py).
+    """
     parts = urlsplit(url)
-    connection = pymysql.connect(
-        host=parts.hostname or "localhost",
-        port=parts.port or 3306,
-        user=unquote(parts.username or ""),
-        password=unquote(parts.password or ""),
-        database=unquote(parts.path.lstrip("/")) or None,
-        autocommit=True,
-    )
+    options: dict[str, Any] = {
+        "host": parts.hostname or "localhost",
+        "port": parts.port or 3306,
+        "user": unquote(parts.username or ""),
+        "password": unquote(parts.password or ""),
+        "database": unquote(parts.path.lstrip("/")) or None,
+        "autocommit": True,
+    }
+    connection = pymysql.connect(**(options | connect_options(url)))
     return DbApiDatabase(connection, to_mysql_statement)

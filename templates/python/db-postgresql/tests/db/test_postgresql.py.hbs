@@ -1,8 +1,8 @@
 {{#if project.includeExamples}}
 """PostgreSQL through psycopg (db/postgresql.py): the statement needs no server.{{#if has.testcontainers}}
 
-The users tests run on PostgreSQL in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.{{/if}}
-"""
+The users tests run on PostgreSQL in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
 
 import pytest
 

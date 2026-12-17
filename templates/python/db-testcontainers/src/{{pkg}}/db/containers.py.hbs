@@ -3,6 +3,8 @@
 Each function starts a container, yields its URL in the format of the settings and removes the container when the
 `with` block ends: `with postgresql_container() as url: ...`. The first run pulls the image{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle
 about 1 GB each){{/if}}.
+A test calls `require_docker()` before it starts a container; the function lives in
+{{dockerHelper.module}}.
 """
 
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}
@@ -12,7 +14,6 @@ from contextlib import AbstractContextManager, contextmanager
 from collections.abc import Iterator
 from contextlib import contextmanager
 {{/if}}
-from functools import cache
 {{#if has.mssql}}
 from urllib.parse import quote
 {{/if}}
@@ -36,7 +37,6 @@ from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
 {{/if}}
 from testcontainers.core.container import DockerContainer
-from testcontainers.core.docker_client import DockerClient
 
 {{#if has.postgresql}}
 POSTGRESQL_IMAGE = "postgres:17-alpine"
@@ -61,16 +61,6 @@ MONGODB_IMAGE = "mongo:8.0"
 {{#if has.redis}}
 REDIS_IMAGE = "redis:7-alpine"
 {{/if}}
-
-
-@cache
-def docker_available() -> bool:
-    """Whether Docker answers; the docker tests skip themselves when it does not."""
-    try:
-        DockerClient().client.ping()
-    except Exception:
-        return False
-    return True
 
 
 def _address(container: DockerContainer, port: int) -> str:

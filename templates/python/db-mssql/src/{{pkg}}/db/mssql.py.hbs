@@ -1,5 +1,6 @@
 """SQL Server through pymssql: `open_mssql(url)` for mssql://user:password@host:1433/database."""
 
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import pymssql
@@ -11,22 +12,38 @@ from {{py.packages.db}}.db.sql import (
     Statement,
     to_statement,
 )
+from {{py.packages.db}}.db.url import connect_options
 
 
 def to_mssql_statement(query: Sql) -> Statement:
-    """The statement for pymssql: the markers are %s; a % of the text stays as it is (pymssql does not format it)."""
-    return to_statement(query, lambda _: "%s")
+    """The statement for pymssql: named markers %(p1)s, %(p2)s, ... with the values in a dict.
+
+    pymssql has no escape for %: with a tuple of values it would read every %s and %d of the text as a marker (LIKE
+    '%smith%' too). With a dict it reads only %(name)s, and a statement without values gets no parameters at all, so
+    the text reaches SQL Server as it is. Raises ValueError for a %( in the text of a statement with values: pymssql
+    would read it as a marker.
+    """
+    if not query.values:
+        return Statement("".join(query.parts), None)
+    if any("%(" in part for part in query.parts):
+        raise ValueError(f"pymssql would read the %( of the text as a marker: {'?'.join(query.parts)}")
+    statement = to_statement(query, lambda n: f"%(p{n})s")
+    return Statement(statement.text, {f"p{n}": value for n, value in enumerate(query.values, start=1)})
 
 
 def open_mssql(url: str) -> SqlDatabase:
-    """A connection to SQL Server for `url` (the user and the password may be percent-encoded), in autocommit mode."""
+    """A connection to SQL Server for `url` (the user and the password may be percent-encoded), in autocommit mode.
+
+    The query parameters of `url` (?login_timeout=5&tds_version=7.4) go to `pymssql.connect` (db/url.py).
+    """
     parts = urlsplit(url)
-    connection = pymssql.connect(
-        server=parts.hostname or "localhost",
-        port=str(parts.port or 1433),
-        user=unquote(parts.username or ""),
-        password=unquote(parts.password or ""),
-        database=unquote(parts.path.lstrip("/")),
-        autocommit=True,
-    )
+    options: dict[str, Any] = {
+        "server": parts.hostname or "localhost",
+        "port": str(parts.port or 1433),
+        "user": unquote(parts.username or ""),
+        "password": unquote(parts.password or ""),
+        "database": unquote(parts.path.lstrip("/")),
+        "autocommit": True,
+    }
+    connection = pymssql.connect(**(options | connect_options(url)))
     return DbApiDatabase(connection, to_mssql_statement)

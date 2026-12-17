@@ -7,6 +7,7 @@ DEMO_USER added. The name does not start with Test, so pytest collects the check
 """
 
 from dataclasses import dataclass
+from typing import ClassVar
 
 import pytest
 
@@ -20,11 +21,16 @@ class SqlTarget:
     name: str
     url: str
     duplicate_error: str
-    """A regular expression that the error of a duplicate unique key matches."""
+    """A regular expression that the message of a duplicate unique key matches."""
+    integrity_error: type[Exception]
+    """The error the driver raises for a duplicate unique key."""
 
 
 class UsersContract:
     """The users checks; a test class inherits them and gives a `users` fixture."""
+
+    integrity_error: ClassVar[type[Exception] | None] = None
+    """The error of a duplicate unique key of a library with its own (SQLAlchemy, peewee); None: the driver's."""
 
     def test_a_user_is_found_by_username(self, users: Users) -> None:
         assert users.find_by_username(DEMO_USER.username) == DEMO_USER
@@ -35,7 +41,7 @@ class UsersContract:
     def test_a_duplicate_username_is_rejected_by_the_unique_key(self, users: Users, sql_target: SqlTarget) -> None:
         duplicate = User(2, DEMO_USER.username, "Another User")
 
-        with pytest.raises(Exception, match=sql_target.duplicate_error):
+        with pytest.raises(self.integrity_error or sql_target.integrity_error, match=sql_target.duplicate_error):
             users.add(duplicate)
 {{/if}}
 {{/if}}

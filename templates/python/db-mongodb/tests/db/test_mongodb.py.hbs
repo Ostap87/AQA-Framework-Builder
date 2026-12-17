@@ -10,16 +10,19 @@ import pytest
 from pymongo.collection import Collection
 from pymongo.errors import DuplicateKeyError
 
-from {{py.packages.db}}.db.containers import (
-    docker_available,
-    mongodb_container,
-)
+{{#if py.multi}}
+from {{dockerHelper.module}} import require_docker
+{{/if}}
+from {{py.packages.db}}.db.containers import mongodb_container
 from {{py.packages.db}}.db.mongodb import (
     Document,
     from_document,
     open_mongo,
     to_document,
 )
+{{#unless py.multi}}
+from {{dockerHelper.module}} import require_docker
+{{/unless}}
 
 DEMO_USER: dict[str, Any] = {"id": 1, "username": "demo-user", "display_name": "Demo User"}
 {{else}}
@@ -45,8 +48,7 @@ def test_a_stored_document_becomes_an_entity_with_an_id() -> None:
 @pytest.fixture(scope="module")
 def users() -> Iterator[Collection[Document]]:
     """The users collection of MongoDB in a container, with a unique username index and DEMO_USER."""
-    if not docker_available():
-        pytest.skip("Docker is not available")
+    require_docker()
     with mongodb_container() as uri:
         client = open_mongo(uri)
         try:

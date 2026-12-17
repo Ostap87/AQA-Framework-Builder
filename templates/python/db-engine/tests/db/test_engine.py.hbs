@@ -12,18 +12,34 @@ from {{py.packages.db}}.db.engine import sqlalchemy_url
     [
 {{#if has.postgresql}}
         ("postgresql://user:secret@db:5432/tests", "postgresql+psycopg://user:secret@db:5432/tests"),
+        (
+            "postgresql://user:secret@db:5432/tests?sslmode=require",
+            "postgresql+psycopg://user:secret@db:5432/tests?sslmode=require",
+        ),
 {{/if}}
 {{#if has.mysql}}
         ("mysql://user:secret@db:3306/tests", "mysql+pymysql://user:secret@db:3306/tests"),
+        (
+            "mysql://user:secret@db:3306/tests?charset=utf8mb4",
+            "mysql+pymysql://user:secret@db:3306/tests?charset=utf8mb4",
+        ),
 {{/if}}
 {{#if has.mariadb}}
         ("mariadb://user:secret@db:3306/tests", "mariadb+pymysql://user:secret@db:3306/tests"),
 {{/if}}
 {{#if has.mssql}}
         ("mssql://sa:secret@db:1433/tests", "mssql+pymssql://sa:secret@db:1433/tests"),
+        (
+            "mssql://sa:secret@db:1433/tests?login_timeout=5",
+            "mssql+pymssql://sa:secret@db:1433/tests?login_timeout=5",
+        ),
 {{/if}}
 {{#if has.oracle}}
         ("oracle://user:secret@db:1521/FREEPDB1", "oracle+oracledb://user:secret@db:1521/?service_name=FREEPDB1"),
+        (
+            "oracle://user:secret@db:1521/FREEPDB1?tcp_connect_timeout=5",
+            "oracle+oracledb://user:secret@db:1521/?service_name=FREEPDB1&tcp_connect_timeout=5",
+        ),
 {{/if}}
 {{#if has.sqlite}}
         ("sqlite::memory:", "sqlite://"),

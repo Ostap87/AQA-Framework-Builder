@@ -33,6 +33,7 @@ DIALECTS: dict[str, str] = {}
 def sqlalchemy_url(url: str) -> str:
     """The SQLAlchemy URL of `url` (`settings.db_url`, DB_URL), for example postgresql+psycopg://user:password@host/db.
 
+    The query parameters of `url` stay in the SQLAlchemy URL; the dialect hands them to the driver's connect.
     Raises ValueError for a scheme of no selected driver (the message masks the password).
     """
     scheme, _, rest = url.partition(":")
@@ -45,7 +46,8 @@ def sqlalchemy_url(url: str) -> str:
     if scheme == "oracle":
         # python-oracledb takes the service name as a query parameter; the path would be a SID.
         parts = urlsplit(url)
-        return f"oracle+oracledb://{parts.netloc}/?service_name={parts.path.lstrip('/')}"
+        query = f"&{parts.query}" if parts.query else ""
+        return f"oracle+oracledb://{parts.netloc}/?service_name={parts.path.lstrip('/')}{query}"
 {{/if}}
     dialect = DIALECTS.get(scheme)
     if dialect is None or not rest.startswith("//"):

@@ -10,7 +10,7 @@ type Row = dict[str, Any]
 
 @dataclass(frozen=True)
 class Sql:
-    """A statement split at its `?` markers, and the values of the markers in order."""
+    """A statement split at its `?` markers (a `??` already a `?` of the text), and their values in order."""
 
     parts: tuple[str, ...]
     values: tuple[Any, ...]
@@ -19,21 +19,30 @@ class Sql:
 def sql(text: str, *values: Any) -> Sql:
     """A statement whose `?` markers stand for `values`: `sql("SELECT * FROM users WHERE id = ?", 7)`.
 
-    Every value becomes a bind parameter of the driver, never text in the SQL. Each `?` is a marker, so the text has
-    no other `?` (pass a literal as a value). Raises ValueError when the markers and the values differ in number.
+    Every value becomes a bind parameter of the driver, never text in the SQL. Each `?` is a marker; write `??` for a
+    `?` the SQL needs as text: `sql("SELECT 'why??' AS q WHERE id = ?", 7)`. Raises ValueError when the markers and the
+    values differ in number.
     """
-    parts = tuple(text.split("?"))
+    parts = [""]
+    for n, chunk in enumerate(text.split("??")):
+        first, *rest = chunk.split("?")
+        parts[-1] += ("?" if n > 0 else "") + first
+        parts.extend(rest)
     if len(parts) - 1 != len(values):
         raise ValueError(f"The statement has {len(parts) - 1} ? markers and {len(values)} values: {text}")
-    return Sql(parts, values)
+    return Sql(tuple(parts), values)
 
 
 @dataclass(frozen=True)
 class Statement:
-    """The text a driver runs, with its own markers, and the values of the markers."""
+    """The text a driver runs, with its own markers, and the values of the markers.
+
+    `values` is a tuple for the positional markers, a dict for the named ones, or None: the driver gets no parameters
+    at all and reads nothing of the text.
+    """
 
     text: str
-    values: tuple[Any, ...]
+    values: tuple[Any, ...] | dict[str, Any] | None
 
 
 def to_statement(query: Sql, placeholder: Callable[[int], str], *, escape_percent: bool = False) -> Statement:
@@ -85,7 +94,10 @@ class DbApiDatabase:
         driver_statement = self._statement_of(statement)
         cursor = self._connection.cursor()
         try:
-            cursor.execute(driver_statement.text, driver_statement.values)
+            if driver_statement.values is None:
+                cursor.execute(driver_statement.text)
+            else:
+                cursor.execute(driver_statement.text, driver_statement.values)
             if cursor.description is None:
                 return []
             columns = [str(column[0]) for column in cursor.description]

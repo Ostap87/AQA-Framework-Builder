@@ -5,6 +5,7 @@
 from collections.abc import Iterator
 
 import pytest
+from peewee import IntegrityError
 
 from {{py.packages.db}}.db.peewee_database import open_peewee
 from {{py.packages.db}}.db.peewee_users import PeeweeUsers
@@ -14,6 +15,8 @@ from .users_contract import SqlTarget, UsersContract
 
 
 class TestPeeweeUsers(UsersContract):
+    integrity_error = IntegrityError
+
     @pytest.fixture
     def users(self, sql_target: SqlTarget) -> Iterator[PeeweeUsers]:
         """A fresh users table with DEMO_USER, removed after the test."""
@@ -22,13 +25,15 @@ class TestPeeweeUsers(UsersContract):
             pytest.skip(f"peewee has no {sql_target.name} backend")
 {{/if}}
         database = open_peewee(sql_target.url)
-        users = PeeweeUsers(database)
         try:
+            users = PeeweeUsers(database)
             users.create_table()
-            users.add(DEMO_USER)
-            yield users
+            try:
+                users.add(DEMO_USER)
+                yield users
+            finally:
+                users.drop_table()
         finally:
-            users.drop_table()
             database.close()
 {{/if}}
 {{/if}}

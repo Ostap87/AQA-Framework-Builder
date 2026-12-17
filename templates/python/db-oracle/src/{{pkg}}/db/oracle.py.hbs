@@ -1,5 +1,6 @@
 """Oracle through python-oracledb in Thin mode: `open_oracle(url)` for oracle://user:password@host:1521/service."""
 
+from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import oracledb
@@ -11,6 +12,7 @@ from {{py.packages.db}}.db.sql import (
     Statement,
     to_statement,
 )
+from {{py.packages.db}}.db.url import connect_options
 
 
 def to_oracle_statement(query: Sql) -> Statement:
@@ -21,13 +23,15 @@ def to_oracle_statement(query: Sql) -> Statement:
 def open_oracle(url: str) -> SqlDatabase:
     """A connection to Oracle for `url` (the path is the service name), in autocommit mode.
 
-    Oracle returns the column names in upper case; the rows have them in lower case, as the other databases do.
+    Oracle returns the column names in upper case; the rows have them in lower case, as the other databases do. The
+    query parameters of `url` (?tcp_connect_timeout=5) go to `oracledb.connect` (db/url.py).
     """
     parts = urlsplit(url)
-    connection = oracledb.connect(
-        user=unquote(parts.username or ""),
-        password=unquote(parts.password or ""),
-        dsn=f"{parts.hostname or 'localhost'}:{parts.port or 1521}/{unquote(parts.path.lstrip('/'))}",
-    )
+    options: dict[str, Any] = {
+        "user": unquote(parts.username or ""),
+        "password": unquote(parts.password or ""),
+        "dsn": f"{parts.hostname or 'localhost'}:{parts.port or 1521}/{unquote(parts.path.lstrip('/'))}",
+    }
+    connection = oracledb.connect(**(options | connect_options(url)))
     connection.autocommit = True
     return DbApiDatabase(connection, to_oracle_statement, lower_case_columns=True)

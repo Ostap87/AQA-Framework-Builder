@@ -1,12 +1,15 @@
 {{#if project.includeExamples}}
-"""MySQL and MariaDB through PyMySQL (db/mysql.py): the statement needs no server.{{#if has.testcontainers}}
+"""MySQL and MariaDB through PyMySQL (db/mysql.py): the statement and the connect options need no server.{{#if has.testcontainers}}
 
-The users tests run on {{#if has.mysql}}MySQL{{/if}}{{#if (eq has.mysql has.mariadb)}} and {{/if}}{{#if has.mariadb}}MariaDB{{/if}} in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.{{/if}}
-"""
+The users tests run on {{#if has.mysql}}MySQL{{/if}}{{#if (eq has.mysql has.mariadb)}} and {{/if}}{{#if has.mariadb}}MariaDB{{/if}} in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
 
+from typing import Any
+
+import pymysql
 import pytest
 
-from {{py.packages.db}}.db.mysql import to_mysql_statement
+from {{py.packages.db}}.db.mysql import open_mysql, to_mysql_statement
 from {{py.packages.db}}.db.sql import Statement, sql
 
 
@@ -15,4 +18,24 @@ def test_the_markers_are_percent_s_and_a_percent_is_doubled() -> None:
     statement = to_mysql_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
 
     assert statement == Statement("SELECT %s AS id, '100%%' AS share WHERE %s = %s", (7, "a", "b"))
+
+
+def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:s%40cret@db:3306/tests?connect_timeout=5&charset=utf8mb4")
+
+    assert opened == [
+        {
+            "host": "db",
+            "port": 3306,
+            "user": "app",
+            "password": "s@cret",
+            "database": "tests",
+            "autocommit": True,
+            "connect_timeout": 5,
+            "charset": "utf8mb4",
+        }
+    ]
 {{/if}}

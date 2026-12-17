@@ -11,6 +11,7 @@ from {{py.packages.db}}.db.database import (
     open_database,
 )
 from {{py.packages.db}}.db.sql import Statement, sql, to_statement
+from {{py.packages.db}}.db.url import connect_options
 
 
 @pytest.mark.smoke
@@ -26,6 +27,17 @@ def test_a_statement_without_values_has_no_placeholders() -> None:
     assert to_statement(sql("SELECT 1"), lambda _: "?") == Statement("SELECT 1", ())
 
 
+def test_a_double_question_mark_is_a_question_mark_of_the_text() -> None:
+    query = sql("SELECT 'why??' AS q, 'a???' AS r WHERE id = ?", 7, 8)
+
+    assert to_statement(query, lambda n: f"${n}") == Statement("SELECT 'why?' AS q, 'a?$1' AS r WHERE id = $2", (7, 8))
+
+
+def test_a_double_question_mark_is_no_marker() -> None:
+    with pytest.raises(ValueError, match=r"has 0 \? markers and 1 values"):
+        sql("SELECT 'why??' AS q", 1)
+
+
 def test_markers_and_values_must_match_in_number() -> None:
     with pytest.raises(ValueError, match=r"has 1 \? markers and 2 values"):
         sql("SELECT * FROM users WHERE id = ?", 1, 2)
@@ -36,6 +48,20 @@ def test_the_password_is_masked_in_messages_and_logs() -> None:
     assert mask_url("postgresql://app:s3cret@db:5432/tests") == "postgresql://app:***@db:5432/tests"
     masked = mask_url("mssql://db:1433/tests?password=s3cret&encrypt=false")
     assert masked == "mssql://db:1433/tests?password=***&encrypt=false"
+
+
+@pytest.mark.parametrize("password", ["p%40ss", "p@ss", "p@ss:w@rd"])
+def test_a_password_with_an_at_sign_is_masked_whole(password: str) -> None:
+    masked = mask_url(f"postgresql://app:{password}@db:5432/tests?sslmode=require&owner=a@b")
+
+    assert masked == "postgresql://app:***@db:5432/tests?sslmode=require&owner=a@b"
+
+
+def test_the_query_of_the_url_becomes_keyword_arguments_of_the_driver() -> None:
+    options = connect_options("mysql://app:secret@db:3306/tests?connect_timeout=5&ssl_disabled=TRUE&charset=utf8mb4")
+
+    assert options == {"connect_timeout": 5, "ssl_disabled": True, "charset": "utf8mb4"}
+    assert connect_options("mysql://app:secret@db:3306/tests") == {}
 
 
 def test_a_url_of_no_selected_driver_is_rejected_without_its_password() -> None:
