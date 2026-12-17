@@ -1,0 +1,66 @@
+id: auth0
+step: infrastructure
+group: auth
+name: Auth0
+summary:
+  en: >-
+    A generated AuthClient on Authlib gets OIDC access tokens from Auth0 (issuer https://<tenant>.auth0.com/, client
+    credentials with the API audience), cached until shortly before they expire. The client secret comes from
+    AUTH_CLIENT_SECRET; a cloud check (pytest -m cloud) gets a real token and fails with what to set without it.
+  uk: >-
+    Згенерований AuthClient на Authlib отримує OIDC-токени доступу від Auth0 (issuer https://<tenant>.auth0.com/,
+    client credentials з audience API) і кешує їх до моменту незадовго перед закінченням строку. Секрет клієнта
+    береться з AUTH_CLIENT_SECRET; хмарна перевірка (pytest -m cloud) отримує справжній токен, а без нього падає й
+    пояснює, що задати.
+details:
+  en: >-
+    Why chosen: Auth0 (Okta Customer Identity) is a common identity service for customer-facing applications, with a
+    free plan. What is generated: src/<package>/auth/auth_client.py (AuthClient on Authlib's OAuth2Session: OIDC
+    discovery or AUTH_TOKEN_URL, HTTP Basic client authentication, scope and audience, client credentials or the
+    password grant, a token cache renewed 30 seconds before expiry, BearerAuth for Requests),
+    src/<package>/auth/providers.py (the presets of the selected providers; AUTH_PROVIDER picks one, every AUTH_*
+    variable overrides it), the auth_client fixture (with web tests also auth_storage_state, which puts the token into
+    the local storage of a browser context), the AUTH_* keys in .env.example, tests/auth/ (smoke: an in-process OIDC
+    stub) and tests/auth/test_auth_cloud.py (pytest -m cloud: a real token; fails until AUTH_CLIENT_SECRET is set). The
+    Auth0 example needs AUTH_AUDIENCE (the API identifier) for an access token of that API. The Auth0 SDKs are not used:
+    a standard token request needs only an OAuth 2.0 client. Free plan; paid plans by monthly active users. Not checked
+    against the real service by this builder. When not: the system under test uses another identity provider.
+  uk: >-
+    Чому обирають: Auth0 (Okta Customer Identity) — поширений сервіс ідентичності для клієнтських застосунків із
+    безкоштовним тарифом. Що генерується: src/<пакет>/auth/auth_client.py (AuthClient на OAuth2Session з Authlib: OIDC
+    discovery або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і audience, client credentials або
+    password grant, кеш токена, що оновлюється за 30 секунд до закінчення строку, BearerAuth для Requests),
+    src/<пакет>/auth/providers.py (набори обраних постачальників; AUTH_PROVIDER обирає один, кожна змінна AUTH_*
+    перевизначає його значення), фікстура auth_client (з вебтестами також auth_storage_state, яка кладе токен у
+    local storage контексту браузера), ключі AUTH_* у .env.example, tests/auth/ (smoke: заглушка OIDC у тому ж процесі)
+    і tests/auth/test_auth_cloud.py (pytest -m cloud: справжній токен; падає, доки не задано AUTH_CLIENT_SECRET).
+    Приклад для Auth0 потребує AUTH_AUDIENCE (ідентифікатор API) для токена доступу до цього API. SDK Auth0 не
+    використовуються: для стандартного запиту токена досить клієнта OAuth 2.0. Безкоштовний тариф; платні — за
+    кількістю активних користувачів на місяць. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не
+    підходить: система під тестом використовує іншого постачальника ідентичності.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: A free plan; paid plans by monthly active users.
+    uk: Безкоштовний тариф; платні — за кількістю активних користувачів на місяць.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Authlib (BSD-3-Clause) only; Auth0 is a commercial service.
+    uk: Згенерований код використовує лише Authlib (BSD-3-Clause); Auth0 — комерційний сервіс.
+depth: wired
+module: core
+autoInclude: [auth-client]
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-auth-cloud]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-credentials-flow/call-your-api-using-the-client-credentials-flow
+  - https://auth0.com/docs/get-started/applications/application-settings
+  - https://auth0.com/pricing
+docsUrl: https://auth0.com/docs/api/authentication

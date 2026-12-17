@@ -1,0 +1,63 @@
+id: generic-oidc
+step: infrastructure
+group: auth
+name: Generic OIDC provider
+summary:
+  en: >-
+    A generated AuthClient on Authlib gets access tokens from any OpenID Connect provider (OIDC discovery of
+    AUTH_ISSUER) or any OAuth 2.0 token endpoint (AUTH_TOKEN_URL), with client credentials or the password grant, cached
+    until shortly before they expire. Every value comes from the AUTH_* variables; a cloud check (pytest -m cloud) gets
+    a real token and fails with what to set without them.
+  uk: >-
+    Згенерований AuthClient на Authlib отримує токени доступу від будь-якого постачальника OpenID Connect (OIDC
+    discovery з AUTH_ISSUER) або будь-якого endpoint токенів OAuth 2.0 (AUTH_TOKEN_URL) через client credentials або
+    password grant і кешує їх до моменту незадовго перед закінченням строку. Усі значення беруться зі змінних AUTH_*;
+    хмарна перевірка (pytest -m cloud) отримує справжній токен, а без них падає й пояснює, що задати.
+details:
+  en: >-
+    Why chosen: the system under test uses an identity provider without its own preset (Ping, ForgeRock, Zitadel,
+    Authentik, Google, a company server), or several providers that follow the standard. What is generated:
+    src/<package>/auth/auth_client.py (AuthClient on Authlib's OAuth2Session: OIDC discovery or AUTH_TOKEN_URL, HTTP
+    Basic client authentication or a public client, scope and audience, client credentials or the password grant, a
+    token cache renewed 30 seconds before expiry, BearerAuth for Requests), src/<package>/auth/providers.py (an empty
+    generic-oidc preset; AUTH_PROVIDER picks it), the auth_client fixture (with web tests also auth_storage_state), the
+    AUTH_* keys in .env.example, tests/auth/ (smoke: an in-process OIDC stub) and tests/auth/test_auth_cloud.py
+    (pytest -m cloud: a real token; fails until AUTH_CLIENT_SECRET or AUTH_USERNAME is set). When not: the provider
+    needs client authentication other than client_secret_basic (private_key_jwt, mutual TLS) or a flow with a browser
+    redirect (authorization code with PKCE): extend auth_client.py with Authlib's own support.
+  uk: >-
+    Чому обирають: система під тестом використовує постачальника ідентичності без власного набору (Ping, ForgeRock,
+    Zitadel, Authentik, Google, сервер компанії) або кілька постачальників, що дотримуються стандарту. Що генерується:
+    src/<пакет>/auth/auth_client.py (AuthClient на OAuth2Session з Authlib: OIDC discovery або AUTH_TOKEN_URL,
+    автентифікація клієнта через HTTP Basic або публічний клієнт, scope і audience, client credentials або password
+    grant, кеш токена, що оновлюється за 30 секунд до закінчення строку, BearerAuth для Requests),
+    src/<пакет>/auth/providers.py (порожній набір generic-oidc; AUTH_PROVIDER обирає його), фікстура auth_client
+    (з вебтестами також auth_storage_state), ключі AUTH_* у .env.example, tests/auth/ (smoke: заглушка OIDC у тому ж
+    процесі) і tests/auth/test_auth_cloud.py (pytest -m cloud: справжній токен; падає, доки не задано
+    AUTH_CLIENT_SECRET або AUTH_USERNAME). Коли не підходить: постачальник потребує іншої автентифікації клієнта, ніж
+    client_secret_basic (private_key_jwt, взаємний TLS), або процесу з перенаправленням браузера (authorization code з
+    PKCE): розширте auth_client.py власними засобами Authlib.
+status: active
+pricing:
+  model: free
+license:
+  spdx: NOASSERTION
+  note:
+    en: The provider is yours; the generated code uses Authlib (BSD-3-Clause) and belongs to your project.
+    uk: Постачальник — ваш; згенерований код використовує Authlib (BSD-3-Clause) і належить вашому проєкту.
+depth: wired
+module: core
+autoInclude: [auth-client]
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-auth-cloud]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://openid.net/specs/openid-connect-discovery-1_0.html
+  - https://www.rfc-editor.org/rfc/rfc6749#section-4.4
+  - https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
+  - https://docs.authlib.org/en/latest/client/oauth2.html
+docsUrl: https://openid.net/developers/how-connect-works/
