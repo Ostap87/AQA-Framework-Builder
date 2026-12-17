@@ -2,12 +2,46 @@
 {{#if project.includeExamples}}
 """A browser that starts signed in: the token of the client in localStorage of the stub app (no login page)."""
 
+import os
+import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
+import sys
+from pathlib import Path
+
 import pytest
 from playwright.sync_api import Browser, expect
 
 from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
 from {{py.packages.core}}.auth.oidc_stub import STUB_CLIENT_ID, STUB_CLIENT_SECRET, OidcStub
 from {{py.packages.core}}.auth.storage_state import origin_of, token_storage_state
+
+LEAK_CHECK_TOKEN = "fake-token-of-the-leak-check"  # nosec B105  # a fixture of the inner run, not a credential
+# Two failing tests that take the real auth_storage_state fixture, with a client that returns a plain str token.
+LEAK_CHECK_TESTS = f"""
+import pytest
+
+
+class FakeClient:
+    def access_token(self) -> str:
+        return "{LEAK_CHECK_TOKEN}"
+
+
+@pytest.fixture
+def base_url() -> str:
+    return "http://127.0.0.1:1/"
+
+
+@pytest.fixture(scope="session")
+def auth_client() -> FakeClient:
+    return FakeClient()
+
+
+def test_takes_the_storage_state(auth_storage_state):
+    assert not auth_storage_state["origins"]
+
+
+def test_compares_the_storage_state(auth_storage_state):
+    assert auth_storage_state == dict(cookies=[], origins=[])
+"""
 
 
 @pytest.mark.smoke
@@ -30,5 +64,31 @@ def test_the_storage_state_belongs_to_the_origin_of_the_url() -> None:
     assert origin_of("http://[::1]:8080/") == "http://[::1]:8080"
     with pytest.raises(ValueError, match="is not an http"):
         origin_of("about:blank")
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize("options", [[], ["--tb=long", "--showlocals", "-vv"]], ids=["default", "long-showlocals"])
+def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Path, options: list[str]) -> None:
+    # pytest prints the fixtures a failed test takes, both sides of a failed == and, with --showlocals, the locals.
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    (tmp_path / "test_leak_check.py").write_text(LEAK_CHECK_TESTS, encoding="utf-8")
+    report = tmp_path / "junit.xml"
+    environment = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1", "PYTHONPATH": os.pathsep.join(sys.path)}
+    command = [sys.executable, "-m", "pytest", "-p", "{{py.packages.core}}.auth.fixtures", "-p", "no:cacheprovider"]
+    run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
+        [*command, *options, f"--junitxml={report}", str(tmp_path)],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    output = run.stdout + run.stderr + report.read_text(encoding="utf-8")
+
+    assert "2 failed" in run.stdout, run.stdout[-2000:]
+    assert "'***'" in output, "The failures do not show the masked storage state."
+    leaked = LEAK_CHECK_TOKEN in output
+    assert not leaked, "A failed test shows the token of auth_storage_state."
 {{/if}}
 {{/if}}

@@ -36,7 +36,8 @@ def auth_client() -> AuthClient:
 
 @pytest.fixture
 def auth_storage_state(base_url: str, auth_client: AuthClient) -> StorageState:
-    """A storage state that signs the browser in: the token in localStorage (AUTH_STORAGE_KEY) of the base URL."""
+    """A storage state that signs the browser in: the token in localStorage (AUTH_STORAGE_KEY) of the base URL; the
+    token's repr is masked, so a failed test that takes this fixture never shows it."""
     key = os.environ.get("AUTH_STORAGE_KEY", "").strip() or DEFAULT_STORAGE_KEY
     return token_storage_state(base_url, auth_client.access_token(), key)
 {{/if}}

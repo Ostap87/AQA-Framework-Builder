@@ -4,11 +4,14 @@ The client credentials grant, or the password grant when a username is set: only
 The password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
 OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
 from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
-must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and a
-redirect is an error, never followed. The client authenticates with HTTP Basic (client_secret_basic), or sends only its
-id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds, or
-half its lifetime when that is shorter); a refresh token is not used: the client gets a new token. An error names the
-endpoint, the HTTP status and the provider's error code, never a secret, and is raised without the frames of Authlib.
+must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and
+have no user info, backslash or control character (a host another URL parser could read differently); a redirect is
+an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id, the scope or the audience
+stops the client before any request. The client authenticates with HTTP Basic (client_secret_basic), or sends only
+its id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds,
+or half its lifetime when that is shorter); a refresh token is not used: the client gets a new token. An error names
+the endpoint, the HTTP status and the provider's error code, never a secret, and is raised without the frames of
+Authlib. The tokens and the Authorization values it returns have a masked repr (SecretText, Credential).
 """
 
 import base64
@@ -22,6 +25,8 @@ from urllib.parse import quote_plus, urlsplit
 import requests
 from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.requests_client import OAuth2Session
+from urllib3.exceptions import LocationParseError
+from urllib3.util import parse_url
 
 # Refresh at most this long before the token expires (half the lifetime of a shorter token), so a request never
 # carries a token that expires on the way.
@@ -36,12 +41,22 @@ class AuthError(RuntimeError):
     """A discovery or token request failed, or the settings cannot be used."""
 
 
-class Credential(str):
-    """An Authorization header value whose repr is masked; its text (str(), ==, the bytes on the wire) is the value.
+class SecretText(str):
+    """A secret (an access token) whose repr is masked; its text (str(), ==, the bytes on the wire) is the value.
 
-    pytest prints the arguments of the frames of a failure (all of them under `--tb=long`) and the locals under
-    `--showlocals`, the frames of requests, urllib3 and Playwright included, and their headers dicts by repr.
+    pytest prints the arguments of the frames of a failure (all of them under `--tb=long`), the locals under
+    `--showlocals` and both sides of a failed ==, the frames of requests, urllib3 and Playwright included, and the
+    dicts and lists that hold the value by the repr of their items.
     """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "'***'"
+
+
+class Credential(SecretText):
+    """An Authorization header value whose repr is masked (see SecretText)."""
 
     __slots__ = ()
 
@@ -79,12 +94,48 @@ class Discovery(TypedDict):
     userinfo_endpoint: NotRequired[str]
 
 
-def _check_url(url: str, what: str, settings: AuthSettings) -> str:
-    """`url` when it can carry a secret: no placeholder left, https, or http to localhost (or with allow_http)."""
-    if "<" in url or ">" in url or "%3c" in url.lower():
-        raise AuthError(f"AuthClient: replace the placeholder in {what} ({url}).")
-    parts = urlsplit(url)
+def _has_placeholder(value: str) -> bool:
+    """Whether `value` still holds an example placeholder (`<tenant>`, also URL-encoded)."""
+    return "<" in value or ">" in value or "%3c" in value.lower() or "%3e" in value.lower()
+
+
+def _check_placeholder(value: str, what: str) -> None:
+    if _has_placeholder(value):
+        raise AuthError(f"AuthClient: replace the placeholder in {what} ({value}).")
+
+
+# Named tuples: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
+_URL_ERRORS = (ValueError, LocationParseError)
+_NOT_SECONDS = (ValueError, TypeError, OverflowError)
+
+
+def _host_of(url: str) -> str | None:
+    """The lowercase host of `url`, or None when urllib.parse and urllib3 (which requests sends through) could read
+    another host: a backslash, user info, whitespace or a control character (`http://evil.example\\@localhost/`)."""
+    if "\\" in url or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in url):
+        return None
+    try:
+        parts = urlsplit(url)
+        sent_to = parse_url(url).host
+    except _URL_ERRORS:
+        return None
+    if "@" in parts.netloc:
+        return None
     host = (parts.hostname or "").lower()
+    return host if host == (sent_to or "").lower().strip("[]") else None
+
+
+def _check_url(url: str, what: str, settings: AuthSettings) -> str:
+    """`url` when it can carry a secret: one host for every parser, no placeholder left, https, or http to localhost
+    (or with allow_http)."""
+    host = _host_of(url)
+    if host is None:
+        # The URL is not shown: user info can hold a password.
+        raise AuthError(
+            f"AuthClient: {what} must be a plain URL, without user info, a backslash, whitespace or control characters."
+        )
+    _check_placeholder(url, what)
+    parts = urlsplit(url)
     if parts.scheme == "https" and host:
         return url
     if parts.scheme == "http" and host and (host in LOOPBACK_HOSTS or settings.allow_http):
@@ -95,7 +146,8 @@ def _check_url(url: str, what: str, settings: AuthSettings) -> str:
 
 
 def _same_issuer(configured: str, announced: object) -> bool:
-    """RFC 8414 3.3: the issuer of the document is the configured one (one trailing slash aside)."""
+    """OpenID Connect Discovery 1.0, section 4.3: the issuer of the document is the configured one (one trailing slash
+    aside)."""
     return isinstance(announced, str) and announced.removesuffix("/") == configured.removesuffix("/")
 
 
@@ -150,12 +202,13 @@ def _check_token_response(endpoint: str) -> Callable[[requests.Response], reques
 
 
 def _is_seconds(value: object) -> bool:
-    """Whether Authlib can read `value` as expires_in (it calls int() on it, with the token in its locals)."""
+    """Whether Authlib can read `value` as expires_in (it calls int() on it, with the token in its locals); a JSON
+    true is not a number of seconds, and Infinity overflows int()."""
+    if isinstance(value, bool):
+        return False
     try:
         int(cast(str, value))
-    except ValueError:
-        return False
-    except TypeError:
+    except _NOT_SECONDS:
         return False
     return True
 
@@ -176,7 +229,7 @@ class AuthClient:
         self._now = now
         self._discovery: Discovery | None = None
         # The token and the time to renew it.
-        self._token: tuple[str, float] | None = None
+        self._token: tuple[SecretText, float] | None = None
         self._lock = threading.Lock()
 
     @property
@@ -196,8 +249,9 @@ class AuthClient:
         endpoint = self.discovery()["token_endpoint"]
         return _check_url(endpoint, "the token endpoint of the discovery document", self._settings)
 
-    def access_token(self) -> str:
-        """A valid access token: the cached one, or a new one when it is about to expire."""
+    def access_token(self) -> SecretText:
+        """A valid access token (its repr is masked: see SecretText): the cached one, or a new one when it is about to
+        expire."""
         with self._lock:
             if self._token is None or self._token[1] <= self._now():
                 self._token = self._request_token()
@@ -237,8 +291,15 @@ class AuthClient:
             )
         return cast(Discovery, document)
 
-    def _request_token(self) -> tuple[str, float]:
+    def _request_token(self) -> tuple[SecretText, float]:
         settings = self._settings
+        # Before any request: an example value must not reach the provider.
+        for value, what in (
+            (settings.client_id, "the client id (AUTH_CLIENT_ID)"),
+            (settings.scope, "the scope (AUTH_SCOPE)"),
+            (settings.audience, "the audience (AUTH_AUDIENCE)"),
+        ):
+            _check_placeholder(value, what)
         endpoint = self.token_endpoint()
         session = OAuth2Session(
             client_id=settings.client_id,
@@ -259,13 +320,13 @@ class AuthClient:
             except requests.RequestException as error:
                 # The request carries the secret: only the kind of the failure is shown.
                 failure = f"AuthClient: the token endpoint {endpoint} is not reachable ({type(error).__name__})."
-            except (AuthlibBaseError, KeyError, TypeError, ValueError) as error:
+            except (AuthlibBaseError, KeyError, TypeError, ValueError, OverflowError) as error:
                 failure = f"AuthClient: the token endpoint {endpoint} sent an unusable answer ({type(error).__name__})."
         if failure:
             # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
             raise AuthError(failure)
         lifetime = _lifetime(token.get("expires_in"))
-        return str(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
+        return SecretText(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
 
 
 class BearerAuth(requests.auth.AuthBase):
@@ -305,5 +366,6 @@ def _attempt(
     try:
         return send(request, **kwargs)
     except requests.RequestException as error:
-        clean = type(error)(str(error), response=error.response)
+        # The same request and response (their reprs hold no header): only the frames are left out.
+        clean = type(error)(str(error), request=error.request, response=error.response)
     return clean

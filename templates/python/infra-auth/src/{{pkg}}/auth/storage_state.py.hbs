@@ -12,11 +12,16 @@ a module with the `auth_storage_state` fixture:
 Set the localStorage key your app reads (AUTH_STORAGE_KEY, default access_token). An app that keeps its session in a
 cookie needs a real login instead: log in once in the browser and save `context.storage_state(path=".auth/state.json")`
 (`.auth/` is git-ignored: the file holds the session of the user).
+
+The token in the storage state is a SecretText: pytest prints the fixtures of a failed test (`auth_storage_state = ...`)
+and both sides of a failed ==, and the token shows there as '***'; Playwright sends its text.
 """
 
 from urllib.parse import urlsplit
 
 from playwright.sync_api import StorageState
+
+from {{py.packages.core}}.auth.auth_client import SecretText
 
 DEFAULT_STORAGE_KEY = "access_token"
 
@@ -43,7 +48,10 @@ def token_storage_state(url: str, token: str, key: str = DEFAULT_STORAGE_KEY) ->
     except ValueError as error:
         failure = error
     else:
-        return {"cookies": [], "origins": [{"origin": origin, "localStorage": [{"name": key, "value": token}]}]}
+        return {
+            "cookies": [],
+            "origins": [{"origin": origin, "localStorage": [{"name": key, "value": SecretText(token)}]}],
+        }
     del token  # pytest prints the arguments of the frames of a traceback: the token must not be one of them
     raise failure
 {{/if}}

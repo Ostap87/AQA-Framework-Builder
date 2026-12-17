@@ -128,6 +128,39 @@ def test_an_unfilled_placeholder_is_named_before_any_request() -> None:
 
 
 @pytest.mark.smoke
+def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stub: OidcStub) -> None:
+    settings = stub_settings(oidc_stub)
+    placeholder = "<value-of-the-provider>"
+    for unfilled, what in (
+        (replace(settings, client_id=placeholder), r"the client id \(AUTH_CLIENT_ID\)"),
+        (replace(settings, scope=placeholder), r"the scope \(AUTH_SCOPE\)"),
+        (replace(settings, audience=placeholder), r"the audience \(AUTH_AUDIENCE\)"),
+    ):
+        with pytest.raises(AuthError, match=f"replace the placeholder in {what}"):
+            AuthClient(unfilled).access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "issuer",
+    [
+        "http://evil.example\\@127.0.0.1",
+        "http://user:stub-password@127.0.0.1",
+        "http://local host",
+        "http://127.0.0.1/\t",
+    ],
+)
+def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
+    # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example.
+    with pytest.raises(AuthError, match=r"the issuer \(AUTH_ISSUER\) must be a plain URL") as error:
+        AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+    shown = "stub-password" in str(error.value)
+    assert not shown, "the URL with its user info is in the message"
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
 def test_the_discovery_document_of_another_issuer_is_rejected(oidc_stub: OidcStub) -> None:
     client = AuthClient(stub_settings(oidc_stub, issuer=f"{oidc_stub.issuer}/other"))
 
@@ -149,6 +182,8 @@ def test_a_redirect_of_the_token_endpoint_is_not_followed(oidc_stub: OidcStub) -
 def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: OidcStub) -> None:
     for client_id, message in (
         ("stub-malformed-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-infinite-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-boolean-expiry", "with an expires_in that is not a number of seconds"),
         ("stub-mac-token", "with the token type 'mac'; the client sends Bearer tokens only"),
     ):
         with pytest.raises(AuthError, match=message) as error:

@@ -400,8 +400,10 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   or a federated login: prefer client credentials.
 - **Token endpoint checks**: the client sends its secret only over https, or over http to `localhost`, `127.0.0.1` or
   `::1` (`AUTH_ALLOW_HTTP=1` allows http to another host: a test provider only); it follows no redirect, accepts only a
-  discovery document whose `issuer` is the configured one (one trailing slash aside) and only `Bearer` tokens, and an
-  issuer that still holds a `<placeholder>` fails before any request. The issuer is the provider's own: Auth0
+  discovery document whose `issuer` is the configured one (one trailing slash aside) and only `Bearer` tokens. A URL
+  with user info, a backslash, whitespace or a control character is refused, as URL parsers could read another host in
+  it (an internationalised host goes in punycode, `xn--...`), and a `<placeholder>` left in the issuer, the client id,
+  the scope or the audience fails before any request. The issuer is the provider's own: Auth0
   `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`; `https://<tenant>.auth0.com/` for older
   US tenants) or your custom domain; Okta `https://<org>.okta.com/oauth2/default` (also `oktapreview.com`,
   `okta-emea.com`, `okta-gov.com`, `okta.mil`) or your custom domain; Microsoft Entra ID
@@ -409,7 +411,10 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   national clouds: `login.microsoftonline.us` for US Government, `login.partner.microsoftonline.cn` for the cloud
   operated by 21Vianet).
 - **Secrets in test output**: the errors and the `repr()` of the settings and of the Authorization header hold no
-  secret, and the example tests compare tokens and secrets as booleans. pytest prints the arguments of the failing
+  secret, and the example tests compare tokens and secrets as booleans. `access_token()` returns a `SecretText`, a
+  `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in a failed comparison and in the arguments and
+  local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}; `str(token)` is the plain value.
+  pytest prints the arguments of the failing
   frames (of every frame under `--tb=long`), those of requests, urllib3 and http.client included: a failed request
   sent with `BearerAuth` shows the request bytes with the token there, a request of `AuthorizedSession`{{#if has.playwrightRequest}} or
   `authorized_request`{{/if}} raises without those frames. pytest's `-l` (`--showlocals`) prints the local variables of
@@ -422,7 +427,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{#if has.keycloak}}
 - **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
   client `aqa-tests` and the user `tester`; their secret and password are local fixtures, never import the realm into a
-  shared Keycloak. The docker run (`{{py.pm.run}}pytest -m docker`) starts Keycloak with Testcontainers.
+  shared Keycloak. The docker run (`{{py.pm.run}}pytest -m docker`) starts Keycloak with Testcontainers; with a local
+  Docker engine its port is published on 127.0.0.1 only.
 {{/if}}
 {{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
 - **Cloud check** (`{{py.pm.run}}pytest -m cloud`): a real token from the provider of `AUTH_PROVIDER`; it needs the
@@ -433,7 +439,9 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **hvac** (`src/{{py.package}}/secrets/vault_secret_store.py`): `vault_secret_store().get("aqa/app", "password")` reads a
   key of a secret of the KV version 2 engine of HashiCorp Vault (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`,
   `VAULT_NAMESPACE`); the docker run tests it against a Vault dev server. The token goes only to an https Vault, or to
-  http on `localhost` (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error.
+  http on `localhost` (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. An
+  address with user info, a backslash, whitespace or a control character is refused, and an answer that is not a KV
+  secret (the page of a proxy) is a `SecretError`.
   Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
   Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
   service is not.
@@ -444,7 +452,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   docker run tests it against moto, the cloud run (`{{py.pm.run}}pytest -m cloud`) reads the secret of `AWS_SECRET_ID`.
 {{/if}}
 {{#if (or has.hashicorpVault has.awsSecretsManager)}}
-  A missing secret or key raises `SecretError` with the path and the key, never a value.
+  A missing secret or key raises `SecretError` with the path and the key, never a value. With a local Docker engine the
+  containers of the docker run publish their port on 127.0.0.1 only.
 {{/if}}
 
 {{/if}}

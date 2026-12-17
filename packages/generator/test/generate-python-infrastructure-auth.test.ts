@@ -136,6 +136,19 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
     expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
     expect(JSON.parse(text(tree, 'infra/keycloak/aqa-realm.json'))).toMatchObject({ realm: 'aqa' });
+    expect(server).toContain(`from ${PKG}.docker.docker_runtime import publish_port`);
+    expect(server).not.toContain('def publish_on_loopback');
+    const runtime = text(tree, `src/${PKG}/docker/docker_runtime.py`);
+    expect(runtime).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:');
+    expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
+  });
+
+  it('masks the access token in reprs, also inside the storage state, and proves it with a failing test', () => {
+    expect(text(tree, `src/${PKG}/auth/auth_client.py`)).toContain('class SecretText(str):');
+    expect(text(tree, `src/${PKG}/auth/storage_state.py`)).toContain('"value": SecretText(token)');
+    expect(text(tree, 'tests/auth/test_auth_storage_state.py')).toContain(
+      'def test_a_failed_test_never_shows_the_token_of_auth_storage_state(',
+    );
   });
 
   it('documents the AUTH_* keys in .env.example and the README', () => {
@@ -278,7 +291,7 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
     expect(client).toContain('password: str = field(default="", repr=False, compare=False)');
     expect(client).toContain('allow_redirects=False');
-    expect(client).toContain('class Credential(str):');
+    expect(client).toContain('class Credential(SecretText):');
     expect(client).toContain('class AuthorizedSession(requests.Session):');
     expect(text(tree, `src/${PKG}/auth/api_request.py`)).toContain('class AuthorizedRequest:');
     expect(text(tree, '.env.example')).toMatch(/^# AUTH_ALLOW_HTTP=$/m);
@@ -295,6 +308,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     const vault = text(tree, `src/${PKG}/secrets/vault_secret_store.py`);
     expect(vault).toContain('VAULT_ALLOW_HTTP');
     expect(vault).toContain('allow_redirects=False');
+    expect(vault).toContain('VAULT_ADDR must be a plain URL');
+    expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('with publish_port(container, HTTP_PORT):');
     expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
     expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
     expect(text(tree, '.gitignore')).not.toContain('.auth/');

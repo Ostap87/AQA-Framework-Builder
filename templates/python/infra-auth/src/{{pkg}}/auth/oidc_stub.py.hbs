@@ -25,6 +25,8 @@ _STUB_SECRETS = {STUB_CLIENT_ID: STUB_CLIENT_SECRET, STUB_SPECIAL_CLIENT_ID: STU
 # Public clients whose token answer is unusual, for the error handling of the client.
 STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
     "stub-malformed-expiry": {"expires_in": "soon"},
+    "stub-infinite-expiry": {"expires_in": float("inf")},  # sent as the JSON extension Infinity
+    "stub-boolean-expiry": {"expires_in": True},
     "stub-mac-token": {"token_type": "mac"},
     "stub-expired-token": {"expires_in": 0},
 }

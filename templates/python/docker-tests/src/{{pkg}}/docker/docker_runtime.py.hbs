@@ -9,10 +9,21 @@ import os
 import shutil
 import subprocess  # nosec B404  # runs the docker CLI with fixed arguments, no shell
 from functools import cache
+{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager)}}
+from typing import cast
+from urllib.parse import urlsplit
+{{/if}}
 
 import pytest
+{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager)}}
+from testcontainers.core.config import testcontainers_config
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.docker_client import DockerClient, get_docker_host
+from testcontainers.core.utils import inside_container
+{{else}}
 {{#if dockerHelper.testcontainers}}
 from testcontainers.core.docker_client import DockerClient
+{{/if}}
 {{/if}}
 
 _OFF = ("", "0", "false", "no")
@@ -73,3 +84,30 @@ def require_docker(*, cli: bool = False) -> None:
     if _required():
         pytest.fail(f"Docker is required here (CI or REQUIRE_DOCKER is set), but {problem}", pytrace=False)
     pytest.skip(f"Docker is not available ({problem}); start Docker or set DOCKER_HOST")
+{{#if (or has.keycloak has.hashicorpVault has.awsSecretsManager)}}
+
+
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+
+
+def _local_engine() -> bool:
+    """Whether the tests run on the machine of the Docker engine and reach its ports there: not in a container, no
+    TC_HOST / TESTCONTAINERS_HOST_OVERRIDE, and the engine (tc.host of ~/.testcontainers.properties, DOCKER_HOST or
+    the docker context) on a socket, a named pipe or a TCP port of localhost."""
+    if inside_container() or testcontainers_config.tc_host_override:
+        return False
+    host = get_docker_host()
+    if not host or host.startswith(("unix:", "npipe:")):
+        return True
+    parts = urlsplit(host)
+    return parts.scheme in ("tcp", "http", "https") and (parts.hostname or "").lower() in _LOOPBACK_HOSTS
+
+
+def publish_port(container: DockerContainer, port: int) -> DockerContainer:
+    """Publishes `port` of `container` on a free host port: on 127.0.0.1 only, out of reach of the network, with a
+    local engine; on every interface otherwise (a remote engine, tests in a container), where the tests reach it."""
+    # docker-py takes (host IP, host port) for one interface, a host port (None: a free one) for all of them.
+    binding = ("127.0.0.1", None) if _local_engine() else None
+    cast(dict[str, object], container.ports)[str(port)] = binding
+    return container
+{{/if}}

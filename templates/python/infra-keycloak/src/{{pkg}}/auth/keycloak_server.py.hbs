@@ -6,16 +6,16 @@ the port is published on 127.0.0.1 only (with a local Docker engine). Testcontai
 first run and removes the container afterwards; Keycloak needs 20-60 seconds to start and import the realm.
 """
 
-import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from secrets import token_urlsafe
-from typing import Final, cast
+from typing import Final
 
 from testcontainers.core.container import DockerContainer
-from testcontainers.core.utils import inside_container
 from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+from {{dockerHelper.module}} import publish_port
 
 KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"
 REALM_FILE: Final = Path(__file__).resolve().parents[{{rootDepth}}] / "infra" / "keycloak" / "aqa-realm.json"
@@ -26,20 +26,6 @@ TEST_USERNAME: Final = "tester"
 TEST_PASSWORD: Final = "tester-local-only-password"  # nosec B105  # a fixture of the local test realm
 HTTP_PORT: Final = 8080
 STARTUP_TIMEOUT_SECONDS: Final = 240
-
-
-def publish_on_loopback(container: DockerContainer, port: int) -> DockerContainer:
-    """Publishes `port` on 127.0.0.1 only, out of reach of the network, when the tests reach a local engine there; a
-    remote engine (DOCKER_HOST=tcp://, ssh://, TESTCONTAINERS_HOST_OVERRIDE) or tests in a container need every
-    interface."""
-    container.with_exposed_ports(port)
-    remote = os.environ.get("DOCKER_HOST", "").startswith(("tcp:", "ssh:")) or os.environ.get(
-        "TESTCONTAINERS_HOST_OVERRIDE"
-    )
-    if not remote and not inside_container():
-        # docker-py takes (host IP, host port); None: a free port.
-        cast(dict[str, object], container.ports)[str(port)] = ("127.0.0.1", None)
-    return container
 
 
 @contextmanager
@@ -58,6 +44,6 @@ def running_keycloak() -> Iterator[str]:
             )
         )
     )
-    with publish_on_loopback(container, HTTP_PORT):
+    with publish_port(container, HTTP_PORT):
         host = container.get_container_host_ip()
         yield f"http://{host}:{container.get_exposed_port(HTTP_PORT)}/realms/{REALM}"
