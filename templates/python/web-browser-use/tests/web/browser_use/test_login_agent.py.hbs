@@ -22,8 +22,15 @@ def test_browser_agent_model_names_a_known_provider() -> None:
 
 
 @pytest.mark.smoke
-def test_the_agent_stays_on_the_application_under_test(base_url: str) -> None:
+def test_the_agent_may_navigate_to_the_application_host_only(base_url: str) -> None:
     assert agent.allowed_domains_of(f"{base_url}/login.html") == [urlsplit(base_url).hostname]
+
+
+@pytest.mark.smoke
+def test_the_secrets_are_typed_on_the_application_origin_only(base_url: str) -> None:
+    origin = f"{urlsplit(base_url).scheme}://{urlsplit(base_url).netloc}"
+    secrets = agent.sensitive_data_of(f"{base_url}/login.html", {"app_password": "x"})
+    assert secrets == {origin: {"app_password": "x"}}
 
 
 def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:
@@ -33,6 +40,12 @@ def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:
 
 
 @pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(agent.AI_TEST_TIMEOUT)
+{{/if}}
 def test_the_agent_logs_in(base_url: str) -> None:
     history = agent.run_task(
         "Log in with the user name demo-user and the secret app_password as the password, "

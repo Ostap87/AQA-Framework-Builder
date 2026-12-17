@@ -23,6 +23,8 @@ AI_RUN_HINT = (
 )
 DEFAULT_TIMEOUT = 120.0
 """Seconds one SDK call (`StagehandSession.run`) may take: an AI step is an LLM round trip, so keep it generous."""
+AI_TEST_TIMEOUT = 360
+"""Seconds an ai test may take with pytest-timeout: a few SDK calls, each within the session's timeout."""
 
 
 def require_model(config: Settings = settings) -> tuple[str, str]:

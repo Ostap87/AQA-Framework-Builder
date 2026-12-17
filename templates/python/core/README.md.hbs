@@ -430,24 +430,28 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 ## AI browser tests
 
 {{#if has.stagehand}}
-- **Stagehand** (`src/{{py.package}}/pages/stagehand/`): `StagehandSession().start()` launches a headless local Chrome
+- **Stagehand** (`{{py.paths.stagehandPages}}`): `StagehandSession().start()` launches a headless local Chrome
   (`STAGEHAND_BROWSER_PATH` picks another Chromium, else `CHROME_PATH` or the installed Google Chrome) and Stagehand on
   it, over CDP: no Browserbase account is needed. The SDK is asynchronous; `session.run(...)` runs one of its calls from a
   synchronous test. The page objects use plain locators, so `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` never call an LLM;
   `log_in_with_ai()` performs the same steps from a plain-language instruction (`stagehand.act`), and
   `stagehand.extract` reads the page into a Pydantic model. The password goes to `act` as a variable (`%password%`):
-  the LLM sees only that placeholder and Stagehand types the value.{{#if project.includeExamples}} Example: `tests/web/stagehand/test_login_stagehand.py`.{{/if}}
+  the LLM sees only that placeholder and Stagehand types the value. Stagehand sets no domain limit: an `act` step can
+  follow a link to any site, so give it instructions for the application under test only.{{#if project.includeExamples}} Example: `{{py.paths.stagehandTest}}`.{{/if}}
   This is not the Java library of the same name (deprecated page objects): it is Browserbase's AI browser framework.
 {{/if}}
 {{#if has.browserUse}}
-- **browser-use** (`src/{{py.package}}/pages/browser_use/agent.py`): `run_task(task, start_url, secrets=...)` lets an AI
+- **browser-use** (`{{py.paths.browserUseAgent}}`): `run_task(task, start_url, secrets=...)` lets an AI
   agent perform a task described in plain language in a headless local Chrome, Chromium or Edge
-  (`BROWSER_AGENT_BROWSER_PATH` picks one) and returns its history (`final_result()`, `is_successful()`). The agent opens
-  the pages of the host of `start_url` only (`allowed_domains`); `secrets` are browser-use's `sensitive_data`: the task
-  names them, the LLM sees only those placeholder names and the agent types the values. The helper turns off
-  browser-use's anonymous telemetry, its cloud sign-in prompt and its
-  update check. `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` start no agent and no browser: they check the configuration.{{#if project.includeExamples}}
-  Example: `tests/web/browser_use/test_login_agent.py`.{{/if}}
+  (`BROWSER_AGENT_BROWSER_PATH` picks one) and returns its history (`final_result()`, `is_successful()`).
+  `allowed_domains` (the host of `start_url`, any port) limits navigation only: it does not contain the agent (see
+  below). `secrets` are browser-use's `sensitive_data`, scoped to the origin of `start_url`: the task names them, the
+  LLM sees only those placeholder names and the agent types the values on that origin only. The helper turns off
+  browser-use's anonymous telemetry, its cloud sign-in prompt and its update check, and keeps the agent's files in
+  `test-results/browser-use/` while it runs. On import, browser-use loads the first `.env` file it finds in the working
+  folder or a parent folder into the environment (variables already set win), so keep other projects' keys out of the
+  folders above this one. `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` start no agent and no browser: they check the configuration.{{#if project.includeExamples}}
+  Example: `{{py.paths.browserUseTest}}`.{{/if}}
 {{/if}}
 
 The tests marked `ai` call the LLM of {{#if has.stagehand}}`STAGEHAND_MODEL` (`provider/model`, default `openai/gpt-5.4-mini`){{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL` (`provider/model` with a provider of `openai`,
@@ -469,6 +473,25 @@ Never commit a key; in PowerShell `Remove-Item Env:{{#if has.stagehand}}STAGEHAN
 The placeholders keep a password out of the prompt, but they are not a sandbox: a screenshot sent to the LLM or a
 script of the page can reveal a typed value{{#if has.browserUse}}, and so can Python that the browser-use model writes{{/if}}. Use
 test-only credentials in the `ai` tests, never a real account's.
+{{#if has.browserUse}}
+
+**browser-use runs Python that the model writes on this machine.** An agent step can be a Python cell that browser-use
+executes in a worker process as your user. The worker's own environment leaves out variables that look like secrets,
+but that code can still read your files (`.env` files included), the environment of your other processes, and reach
+the network; browser-use itself calls this "not a sandbox", and `allowed_domains` does not change it. A page the agent
+reads can also tell the model what to write. Run `{{py.pm.run}}pytest -m ai` only in a throwaway container or VM that holds no
+other secrets, only against pages you trust, and with an LLM key you can revoke.
+{{/if}}
+
+The `ai` tests never rerun{{#if has.pytestRerunfailures}} (`@pytest.mark.flaky(reruns=0)` overrides `--reruns`){{/if}}: a second
+try costs tokens again.{{#if has.browserUse}} The agent loop stops after `AGENT_TIMEOUT` seconds, and the agent then closes its browser.{{/if}}{{#if has.stagehand}} Each Stagehand call stops after the session's timeout.{{/if}}{{#if has.pytestTimeout}}
+pytest-timeout gives each `ai` test `AI_TEST_TIMEOUT` seconds instead of the usual limit.{{/if}}
+{{#if has.browserUse}}
+
+browser-use pins exact versions of its dependencies, young ones among them, so {{#if py.pm.lockFile}}commit `{{py.pm.lockFile}}`: every
+machine then installs the tree that was tested.{{else}}keep a constraints file: `pip freeze > constraints.txt` once the
+tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if}}
+{{/if}}
 
 {{/if}}
 {{#if (or has.ruff has.mypy)}}
@@ -521,9 +544,7 @@ each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
 Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
 {{/if}}
 {{#if has.stagehand}}
-The nightly full run starts the Stagehand tests in Google Chrome: a hosted Ubuntu runner (GitHub Actions, Azure
-Pipelines) has it; a container image or an agent without Chrome needs it installed, or `STAGEHAND_BROWSER_PATH` set to
-another Chromium. The smoke run needs no browser.
+The nightly full run starts the Stagehand tests in Google Chrome{{#if (or has.githubActions has.azurePipelines)}}, which the hosted Ubuntu runners have{{/if}}{{#if (or has.gitlabCi has.bitbucketPipelines has.circleci)}}; the container jobs install it from dl.google.com{{/if}}{{#if (or has.jenkins has.teamcity)}}; the Jenkins and TeamCity agents need it installed, or `STAGEHAND_BROWSER_PATH` set to another Chromium{{/if}}. The smoke run needs no browser.
 {{/if}}
 {{#if (or has.stagehand has.browserUse)}}
 The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI browser tests").

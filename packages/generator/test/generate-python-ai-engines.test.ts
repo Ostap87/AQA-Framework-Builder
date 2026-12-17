@@ -261,6 +261,141 @@ describe('QA L2: the README of the AI engines with the web convention of L1 (R-P
   });
 });
 
+describe('review L2: the AI engines run untrusted model output (R-P277–R-P279)', () => {
+  const optionOf = (id: string) => catalog.options.find((o) => o.id === id)!;
+  const pinOf = (id: string, pkg: string): string =>
+    optionOf(id).versions.flatMap((v) => v.packages ?? []).find((p) => p.name === pkg)!.version;
+
+  it('RL2-1: README, both tutorials and the catalog say the browser-use model runs Python on the host', () => {
+    const tree = gen(BROWSER_USE);
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('runs Python that the model writes on this machine');
+    expect(readme).toContain('throwaway container or VM');
+    expect(readme).not.toContain('opens the pages of the host of `start_url` only');
+    expect(readme).toContain('limits navigation only');
+    expect(text(tree, 'TUTORIAL.md')).toContain('throwaway container or VM');
+    expect(text(gen({ ...BROWSER_USE, learning: ['tutorial-uk'] }), 'TUTORIAL.md')).toContain('одноразовому контейнері чи віртуальній машині');
+    const details = optionOf('browser-use').details;
+    expect(details.en).toContain('runs Python that the model writes');
+    expect(details.uk).toContain('Python, який пише модель');
+    expect(text(gen(STAGEHAND), 'README.md')).not.toContain('throwaway container or VM');
+  });
+
+  it('RL2-2: the API keys of the settings stay out of repr and equality', () => {
+    const stagehand = at(gen(STAGEHAND), '/config/env.py');
+    expect(stagehand).toContain('stagehand_api_key: str = field(repr=False, compare=False)');
+    expect(stagehand).toContain('from dataclasses import dataclass, field');
+    expect(stagehand).toMatch(/^ {4}password: str$/m);
+    expect(at(gen(BROWSER_USE), '/config/env.py')).toContain('browser_agent_api_key: str = field(repr=False, compare=False)');
+    expect(at(gen(BASE), '/config/env.py')).toContain('from dataclasses import dataclass\n');
+  });
+
+  it('RL2-3: the secrets are typed on the origin of the start URL only', () => {
+    const tree = gen(BROWSER_USE);
+    const agent = at(tree, '/pages/browser_use/agent.py');
+    expect(agent).toContain('def sensitive_data_of(');
+    expect(agent).toContain('sensitive_data=sensitive_data_of(start_url, secrets)');
+    expect(at(tree, 'tests/web/browser_use/test_login_agent.py')).toContain('agent.sensitive_data_of(');
+  });
+
+  it('RL2-4: the ai tests never rerun and stop within their own timeout', () => {
+    const runner = { runner: ['pytest', 'pytest-rerunfailures', 'pytest-timeout'] };
+    const agentTest = at(gen({ ...BROWSER_USE, ...runner }), 'tests/web/browser_use/test_login_agent.py');
+    const stagehandTest = at(gen({ ...STAGEHAND, ...runner }), 'tests/web/stagehand/test_login_stagehand.py');
+    for (const test of [agentTest, stagehandTest]) {
+      for (const ai of test.split('@pytest.mark.ai').slice(1)) {
+        expect(ai).toMatch(/^\n@pytest\.mark\.flaky\(reruns=0\)\n@pytest\.mark\.timeout\((agent\.)?AI_TEST_TIMEOUT\)\ndef /);
+      }
+    }
+    for (const test of [
+      at(gen(BROWSER_USE), 'tests/web/browser_use/test_login_agent.py'),
+      at(gen(STAGEHAND), 'tests/web/stagehand/test_login_stagehand.py'),
+    ]) {
+      expect(test).not.toContain('@pytest.mark.flaky');
+      expect(test).not.toContain('@pytest.mark.timeout');
+    }
+    const agent = at(gen(BROWSER_USE), '/pages/browser_use/agent.py');
+    expect(agent).toContain('agent.run_sync(max_steps=max_steps, timeout=timeout)');
+    expect(agent).toMatch(/^AGENT_TIMEOUT = 240\.0$/m);
+    expect(agent).toMatch(/^AI_TEST_TIMEOUT = 360$/m);
+    expect(at(gen(STAGEHAND), '/pages/stagehand/session.py')).toMatch(/^AI_TEST_TIMEOUT = 360$/m);
+  });
+
+  it('RL2-5: the container CIs install Google Chrome for Stagehand, not for browser-use alone', () => {
+    const files: [string, string, string][] = [
+      ['gitlab-ci', '.gitlab-ci.yml', 'gitlab'],
+      ['bitbucket-pipelines', 'bitbucket-pipelines.yml', 'bitbucket'],
+      ['circleci', '.circleci/config.yml', 'github'],
+    ];
+    for (const [ci, file, vcs] of files) {
+      expect(text(gen({ ...STAGEHAND, vcs: [vcs], ci: [ci] }), file), ci).toContain('google-chrome-stable_current_amd64.deb');
+      expect(text(gen({ ...BROWSER_USE, vcs: [vcs], ci: [ci] }), file), ci).not.toContain('google-chrome-stable_current_amd64.deb');
+    }
+    const both = text(gen({ ...BASE, web: ['stagehand', 'selenium'], vcs: ['gitlab'], ci: ['gitlab-ci'] }), '.gitlab-ci.yml');
+    expect(both.match(/google-chrome-stable_current_amd64\.deb/g)!.length).toBe(1);
+    expect(text(gen({ ...STAGEHAND, vcs: ['gitlab'], ci: ['gitlab-ci'] }), 'README.md')).toContain('the container jobs install it from dl.google.com');
+  });
+
+  it('RL2-6: browser-use settings are assigned, and the README names its .env lookup', () => {
+    const agent = at(gen(BROWSER_USE), '/pages/browser_use/agent.py');
+    expect(agent).not.toContain('setdefault');
+    expect(agent).toContain('os.environ["ANONYMIZED_TELEMETRY"] = "false"');
+    expect(text(gen(BROWSER_USE), 'README.md').replace(/\s+/g, ' ')).toContain('the first `.env` file it finds in the working folder or a parent folder');
+  });
+
+  it('RL2-7, RL2-8: the conflicts are named on both sides', () => {
+    const details = optionOf('browser-use').details;
+    expect(details.en).toContain('SeleniumBase');
+    expect(details.uk).toContain('SeleniumBase');
+    const pydantic = optionOf('pydantic');
+    const conflict = (pydantic.constraints ?? []).find((c) => c.type === 'conflictsWith' && c.options.includes('browser-use'));
+    expect(conflict).toBeDefined();
+    expect(conflict!.fixStep).toBe('web');
+    expect(issueCodes({ ...BASE, assertions: ['pydantic'], web: ['browser-use'] })).toContain('SELECTED_DISABLED');
+  });
+
+  it('RL2-9: the python-dotenv option keeps the version browser-use pins; the README asks to commit the lock file', () => {
+    // browser-use 1.0.12 requires python-dotenv==1.2.4 (and pydantic==2.14.3): a different version of the python-dotenv
+    // option makes every browser-use project with it unresolvable.
+    const BROWSER_USE_PINS = { 'python-dotenv': '1.2.4', pydantic: '2.14.3' };
+    expect(pinOf('browser-use', 'browser-use')).toBe('1.0.12');
+    expect(pinOf('python-dotenv', 'python-dotenv')).toBe(BROWSER_USE_PINS['python-dotenv']);
+    expect(pinOf('pydantic', 'pydantic')).not.toBe(BROWSER_USE_PINS.pydantic);
+    expect(text(gen(BROWSER_USE), 'README.md')).toContain('commit `uv.lock`');
+    expect(text(gen({ ...BROWSER_USE, buildtool: ['poetry'] }), 'README.md')).toContain('commit `poetry.lock`');
+  });
+
+  it('RL2-10: Stagehand declares the Pydantic its extract test imports, the version of the Pydantic option', () => {
+    expect(pinOf('stagehand', 'pydantic')).toBe(pinOf('pydantic', 'pydantic'));
+    expect(text(gen(STAGEHAND), 'pyproject.toml')).toContain(`"pydantic==${pinOf('pydantic', 'pydantic')}"`);
+    expect(() => gen({ ...STAGEHAND, assertions: ['pydantic'] })).not.toThrow();
+  });
+
+  it('RL2-11, RL2-12: the agent works in test-results/, and the README says Stagehand has no domain limit', () => {
+    const agent = at(gen(BROWSER_USE), '/pages/browser_use/agent.py');
+    expect(agent).toContain('workspace=workspace');
+    expect(agent).toContain('PROJECT_ROOT / "test-results" / "browser-use"');
+    expect(agent).toContain('shutil.rmtree(workspace, ignore_errors=True)');
+    expect(text(gen(STAGEHAND), 'README.md')).toContain('Stagehand sets no domain limit');
+  });
+
+  it('RL2-14: the multi README names the module paths of the AI engines', () => {
+    for (const [choices, page, example] of [
+      [STAGEHAND, '/pages/stagehand/', 'tests/web/stagehand/test_login_stagehand.py'],
+      [BROWSER_USE, '/pages/browser_use/agent.py', 'tests/web/browser_use/test_login_agent.py'],
+    ] as const) {
+      const tree = gen(choices, { structure: 'multi' });
+      const section = text(tree, 'README.md').split('## AI browser tests')[1]!.split('\n## ')[0]!;
+      const pagePath = /\(`([^`]+)`\)/.exec(section)![1]!;
+      expect(pagePath.endsWith(page)).toBe(true);
+      expect([...tree.keys()].some((p) => p.startsWith(pagePath)), pagePath).toBe(true);
+      const examplePath = /Example: `([^`]+)`/.exec(section)![1]!;
+      expect(examplePath.endsWith(example.split('/').pop()!)).toBe(true);
+      expect(tree.has(examplePath), examplePath).toBe(true);
+    }
+  });
+});
+
 describe('the AI engine options (R-P262)', () => {
   it('their texts name no tool version', () => {
     for (const id of ['stagehand', 'browser-use']) {

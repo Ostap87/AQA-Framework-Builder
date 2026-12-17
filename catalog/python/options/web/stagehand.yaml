@@ -58,6 +58,10 @@ versions:
       - name: stagehand
         version: 4.5.0
         dev: true
+      # The schema of extract is a Pydantic model: declared, at the version of the Pydantic option (stagehand needs 2.x).
+      - name: pydantic
+        version: 2.14.4
+        dev: true
     taggedRuns: [ai]
 templates: [web-stagehand]
 verifiedAt: "2026-12-17"

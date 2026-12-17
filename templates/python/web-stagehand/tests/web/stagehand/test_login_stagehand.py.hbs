@@ -12,7 +12,16 @@ from pydantic import BaseModel
 
 from {{py.packages.core}}.config.env import settings
 from {{py.packages.ui}}.pages.stagehand.login_page import StagehandLoginPage
+{{#if has.pytestTimeout}}
+from {{py.packages.ui}}.pages.stagehand.session import (
+    AI_RUN_HINT,
+    AI_TEST_TIMEOUT,
+    StagehandSession,
+    require_model,
+)
+{{else}}
 from {{py.packages.ui}}.pages.stagehand.session import AI_RUN_HINT, StagehandSession, require_model
+{{/if}}
 
 
 class WelcomeMessage(BaseModel):
@@ -51,6 +60,12 @@ def test_login_without_a_password_shows_an_error(stagehand_session: StagehandSes
 
 
 @pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(AI_TEST_TIMEOUT)
+{{/if}}
 def test_the_llm_logs_in(stagehand_ai_session: StagehandSession, base_url: str) -> None:
     login = StagehandLoginPage(stagehand_ai_session, base_url)
     login.open()
@@ -61,6 +76,12 @@ def test_the_llm_logs_in(stagehand_ai_session: StagehandSession, base_url: str) 
 
 
 @pytest.mark.ai
+{{#if has.pytestRerunfailures}}
+@pytest.mark.flaky(reruns=0)
+{{/if}}
+{{#if has.pytestTimeout}}
+@pytest.mark.timeout(AI_TEST_TIMEOUT)
+{{/if}}
 def test_the_llm_reads_the_welcome_message(stagehand_ai_session: StagehandSession, base_url: str) -> None:
     login = StagehandLoginPage(stagehand_ai_session, base_url)
     login.open()

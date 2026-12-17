@@ -1,15 +1,19 @@
 """The browser-use agent: an LLM that performs a task described in plain language in a local Chrome or Edge.
 
 Every step of the agent is a call to the LLM of BROWSER_AGENT_MODEL, billed to BROWSER_AGENT_API_KEY: only the ai
-tests start it (`pytest -m ai`). The browser stays on the hosts of `allowed_domains` (the application under test).
+tests start it (`pytest -m ai`). browser-use runs Python that the model writes on this machine, as your user: that code
+can read your files and reach the network. This is not a sandbox (browser-use's own words), and `allowed_domains` limits
+navigation only, so run the ai tests in a throwaway container or VM, against pages you trust.
 """
 
 import os
+import shutil
+import uuid
 from urllib.parse import urlsplit
 
 from browser_use import Agent, AgentHistoryList, Browser, ChatAnthropic, ChatGoogle, ChatOpenAI
 
-from {{py.packages.core}}.config.env import Settings, settings
+from {{py.packages.core}}.config.env import PROJECT_ROOT, Settings, settings
 
 AI_RUN_HINT = (
     "The ai tests call an LLM: set BROWSER_AGENT_API_KEY (the API key of the provider of BROWSER_AGENT_MODEL) "
@@ -21,6 +25,10 @@ PROVIDERS: dict[str, type[ChatOpenAI] | type[ChatAnthropic] | type[ChatGoogle]] 
     "google": ChatGoogle,
 }
 """The providers BROWSER_AGENT_MODEL may name (`openai/<model>`) and the browser-use chat model of each."""
+AGENT_TIMEOUT = 240.0
+"""Seconds the agent loop (LLM requests and the steps they choose) may take; the browser start and stop come on top."""
+AI_TEST_TIMEOUT = 360
+"""Seconds an ai test may take with pytest-timeout: the agent loop, the browser start and its shutdown."""
 
 
 def model_of(config: Settings = settings) -> tuple[str, str]:
@@ -43,11 +51,22 @@ def require_llm(config: Settings = settings) -> ChatOpenAI | ChatAnthropic | Cha
 
 
 def allowed_domains_of(url: str) -> list[str]:
-    """The host of `url`: the agent may open its pages only (any port)."""
+    """The host of `url`: the agent may navigate to its pages only (any port). A navigation limit, not a sandbox."""
     host = urlsplit(url).hostname
     if not host:
         raise ValueError(f'"{url}" has no host.')
     return [host]
+
+
+def sensitive_data_of(url: str, secrets: dict[str, str] | None) -> dict[str, str | dict[str, str]] | None:
+    """browser-use's `sensitive_data` for `secrets`, typed only on the origin of `url` (scheme, host and its port)."""
+    if secrets is None:
+        return None
+    parts = urlsplit(url)
+    if not parts.scheme or not parts.hostname:
+        raise ValueError(f'"{url}" has no scheme or host.')
+    origin = f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
+    return {origin: dict(secrets)}
 
 
 def run_task(
@@ -56,33 +75,41 @@ def run_task(
     *,
     secrets: dict[str, str] | None = None,
     max_steps: int = 10,
+    timeout: float = AGENT_TIMEOUT,
     config: Settings = settings,
 ) -> AgentHistoryList:
     """Lets the agent perform `task`, starting at `start_url`, in a headless local browser; returns its history.
 
-    `secrets` are browser-use's `sensitive_data`: the task names them (`the secret app_password`), the LLM sees only
-    that placeholder name and the agent types the value. This is not a sandbox (browser-use's own words): Python the
-    model writes can read the values, and a screenshot or a script of the page can reveal a typed one, so use
-    test-only credentials.
+    `secrets` are browser-use's `sensitive_data`, typed on the origin of `start_url` only: the task names them (`the
+    secret app_password`), the LLM sees only that placeholder name and the agent types the value. This is not a sandbox
+    (browser-use's own words): Python the model writes can read the values, and a screenshot or a script of the page can
+    reveal a typed one, so use test-only credentials. The agent loop stops after `timeout` seconds; browser-use then
+    closes the browser, and the agent's files (test-results/browser-use/<run>) are deleted.
     """
     llm = require_llm(config)
-    sensitive: dict[str, str | dict[str, str]] | None = None if secrets is None else {**secrets}
     # No anonymous usage data to browser-use, no sign-in prompt to its cloud, no update check: a test run stays local.
-    os.environ.setdefault("ANONYMIZED_TELEMETRY", "false")
-    os.environ.setdefault("BROWSER_USE_AUTO_LOGIN", "false")
-    os.environ.setdefault("BROWSER_USE_NO_UPDATE_CHECK", "1")
+    # Assigned, not defaulted: a value from the shell or a .env file browser-use loads on import cannot turn them on.
+    os.environ["ANONYMIZED_TELEMETRY"] = "false"
+    os.environ["BROWSER_USE_AUTO_LOGIN"] = "false"
+    os.environ["BROWSER_USE_NO_UPDATE_CHECK"] = "1"
     browser = Browser(
         "chromium",
         headless=True,
         executable_path=config.browser_agent_browser_path,
         allowed_domains=allowed_domains_of(start_url),
     )
-    agent = Agent(
-        f"Open {start_url}. {task}",
-        llm,
-        browser=browser,
-        sensitive_data=sensitive,
-        # The judge is a second LLM call per run that grades the result; the test asserts the result itself.
-        judge=False,
-    )
-    return agent.run_sync(max_steps=max_steps)
+    workspace = PROJECT_ROOT / "test-results" / "browser-use" / uuid.uuid4().hex
+    try:
+        agent = Agent(
+            f"Open {start_url}. {task}",
+            llm,
+            browser=browser,
+            sensitive_data=sensitive_data_of(start_url, secrets),
+            # The agent's files: browser-use's default is a temporary folder it never deletes.
+            workspace=workspace,
+            # The judge is a second LLM call per run that grades the result; the test asserts the result itself.
+            judge=False,
+        )
+        return agent.run_sync(max_steps=max_steps, timeout=timeout)
+    finally:
+        shutil.rmtree(workspace, ignore_errors=True)

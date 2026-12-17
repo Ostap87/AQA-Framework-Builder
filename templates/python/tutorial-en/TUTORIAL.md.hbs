@@ -451,6 +451,15 @@ Without the key those tests fail at once and name the variable to set. The model
 Keep the key in the shell{{#if has.pythonDotenv}} or in the git-ignored `.env.<env>`{{/if}}, never in a committed file.
 The password reaches the LLM only as a placeholder name, but that is not a sandbox: a screenshot or a script of the page
 can still reveal it. Use test-only credentials in the `ai` tests.
+{{#if has.browserUse}}
+
+browser-use also runs Python that the model writes, on your machine and as your user: that code can read your files,
+your environment variables and `.env` files, and reach the network. `allowed_domains` only limits where the browser
+navigates; it does not contain the agent. Run `{{py.pm.run}}pytest -m ai` only in a throwaway container or VM that holds no
+other secrets, only against pages you trust, and with an LLM key you can revoke.
+{{/if}}
+The `ai` tests never rerun after a failure, and every agent or AI step has its own time limit, so a stuck step fails
+instead of billing tokens until someone stops it.
 {{/if}}
 
 ## 6. Reports

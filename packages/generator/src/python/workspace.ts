@@ -86,6 +86,11 @@ export interface PyLayoutFacts {
     seleniumbaseTest: string;
     seleniumDriver: string;
     aiEngineTest?: string;
+    /** Stagehand's session and page objects (a folder, ending in `/`) and its example; the browser-use helper and its example (plan 9g, L2). */
+    stagehandPages: string;
+    stagehandTest: string;
+    browserUseAgent: string;
+    browserUseTest: string;
   };
 }
 
@@ -181,6 +186,10 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       seleniumTest: layout.place('tests/web/test_login_selenium.py'),
       seleniumbaseTest: layout.place('tests/web/test_login_seleniumbase.py'),
       seleniumDriver: layout.place(`src/${pkg}/pages/selenium/driver.py`),
+      stagehandPages: layout.place(`src/${pkg}/pages/stagehand/session.py`).replace(/session\.py$/, ''),
+      stagehandTest: layout.place('tests/web/stagehand/test_login_stagehand.py'),
+      browserUseAgent: layout.place(`src/${pkg}/pages/browser_use/agent.py`),
+      browserUseTest: layout.place('tests/web/browser_use/test_login_agent.py'),
     },
   };
 }
