@@ -8,9 +8,9 @@
 // Microsoft Edge must be installed on the agents: run `{{py.pm.ci.depsCommand}} install msedge` once.
 {{/if}}
 {{/if}}
-// - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
+// - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
-// - Nightly full run: every night at 02:00 (server time), the full suite ({{py.pm.ciRun}}pytest)
+// - Nightly full run: every night at 02:00 (server time), the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -89,12 +89,28 @@ object Tests : BuildType({
             """.trimIndent()
         }
 {{/if}}
+{{#if py.openapiCheck}}
+        script {
+            // The committed client of users.yaml must match a fresh generation (regenerate.py).
+            name = "Check the generated API client"
+            scriptContent = "{{py.pm.agentRun}}{{py.openapiCheck}}"
+        }
+{{/if}}
         script {
             name = "Run the tests"
             scriptContent = """
                 if [ "%env.SUITE%" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi
             """.trimIndent()
         }
+{{#if py.propertyRun}}
+        script {
+            // The property-based tests (marked property) are a tagged run of their own, with the full suite.
+            name = "Run the property-based tests"
+            scriptContent = """
+                if [ "%env.SUITE%" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi
+            """.trimIndent()
+        }
+{{/if}}
     }
 
     triggers {
@@ -105,7 +121,7 @@ object Tests : BuildType({
     features {
         xmlReport {
             reportType = XmlReport.XmlReportType.JUNIT
-            rules = "+:test-results/junit.xml"
+            rules = "+:test-results/junit{{#if py.propertyRun}}*{{/if}}.xml"
         }
     }
 })
@@ -128,10 +144,22 @@ object NightlyFull : BuildType({
             name = "Install"
             scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
         }
+{{#if py.openapiCheck}}
+        script {
+            name = "Check the generated API client"
+            scriptContent = "{{py.pm.agentRun}}{{py.openapiCheck}}"
+        }
+{{/if}}
         script {
             name = "Run the full suite"
             scriptContent = "{{py.pm.agentRun}}pytest"
         }
+{{#if py.propertyRun}}
+        script {
+            name = "Run the property-based tests"
+            scriptContent = "{{py.pm.agentRun}}{{py.propertyRun}}"
+        }
+{{/if}}
     }
 
     triggers {
@@ -148,7 +176,7 @@ object NightlyFull : BuildType({
     features {
         xmlReport {
             reportType = XmlReport.XmlReportType.JUNIT
-            rules = "+:test-results/junit.xml"
+            rules = "+:test-results/junit{{#if py.propertyRun}}*{{/if}}.xml"
         }
     }
 })

@@ -12,6 +12,13 @@ test-results/
 reports/
 allure-results/
 allure-report/
+{{#if has.pact}}
+pacts/
+{{/if}}
+{{#if has.schemathesis}}
+# Hypothesis (Schemathesis): the examples that failed, replayed first on the next run.
+.hypothesis/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

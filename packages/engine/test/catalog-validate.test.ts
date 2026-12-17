@@ -643,6 +643,18 @@ describe('validateCatalog', () => {
       expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas)).toEqual([]);
     });
 
+    it('takes a two-segment PyPI release as published (websockets 17.4); outside Python a version has three segments', () => {
+      const versions = [{ label: 'current' as const, version: '17.4', artifacts: [], packages: [{ name: 'websockets', version: '17.4', dev: true }] }];
+      const o = option({ id: 'websockets', default: true, versions });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas).map((i) => [i.message, i.pointer])).toEqual([
+        [
+          'npm package websockets has the version 17.4; outside Python a package version has three segments (major.minor.patch)',
+          '/versions/0/packages/0/version',
+        ],
+      ]);
+    });
+
     it('does not compare the options of one single-select step, which are never selected together', () => {
       const pkg = (version: string) => [{ label: 'current' as const, version: version.split('.')[0]!, artifacts: [], packages: [{ name: '@types/node', version, dev: true }] }];
       const node22 = option({ id: 'node-22', default: false, versions: pkg('22.20.8') });

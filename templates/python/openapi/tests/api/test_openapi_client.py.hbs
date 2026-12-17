@@ -1,0 +1,49 @@
+{{#if project.includeExamples}}
+"""The users API client generated from users.yaml (users_client/) against the demo app.
+
+Whether users_client/ still matches users.yaml is not a test: regenerate.py --check checks it{{#if has.ci}} (the CI runs it){{/if}}.
+"""
+
+from http import HTTPStatus
+
+import pytest
+
+from {{py.packages.api}}.api.openapi.users_api import users_api
+from {{py.packages.api}}.api.openapi.users_client.api.default import (
+    create_user,
+    get_user,
+)
+from {{py.packages.api}}.api.openapi.users_client.models import (
+    Error,
+    NewUser,
+    User,
+)
+
+
+@pytest.mark.smoke
+def test_gets_user_1(api_base_url: str) -> None:
+    with users_api(api_base_url) as client:
+        response = get_user.sync_detailed("1", client=client)
+
+    assert response.status_code == HTTPStatus.OK
+    assert isinstance(response.parsed, User)
+    assert response.parsed.username == "demo-user"
+    assert response.parsed.active
+
+
+def test_an_unknown_user_is_the_documented_error(api_base_url: str) -> None:
+    with users_api(api_base_url) as client:
+        error = get_user.sync("999", client=client)
+
+    assert isinstance(error, Error)
+    assert error.error == "User 999 not found"
+
+
+def test_creates_a_user(api_base_url: str) -> None:
+    with users_api(api_base_url) as client:
+        created = create_user.sync(client=client, body=NewUser(username="new-user"))
+
+    assert isinstance(created, NewUser)
+    assert created.id == "generated-id"
+    assert created.username == "new-user"
+{{/if}}

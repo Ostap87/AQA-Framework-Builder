@@ -213,6 +213,17 @@ SHA коміту з коментарем `# vX.Y.Z` — і в згенерова
 із версією: визначте його через `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, а анотований тег розіменуйте до
 коміту.
 
+**Python, план 9c.** Каталог Python отримує п'ять опцій API і крок Інші протоколи (order 7). Опції API: httpx (демо-тести
+Requests на httpx), Pact (контракт споживача плюс перевірка провайдера), DeepDiff (порівняння всієї відповіді),
+Schemathesis (property-based тести з опису OpenAPI) і openapi (закомічений клієнт openapi-python-client того самого
+опису). Крок протоколів має GraphQL (gql), gRPC (grpcio), payload-и Protocol Buffers і Avro, Kafka (confluent-kafka),
+RabbitMQ (pika), WebSocket (websockets, а в браузері — `route_web_socket` Playwright), SOAP (zeep), FHIR (fhir.resources)
+і маніфести HLS/DASH (m3u8, mpegdash). Кожен протокол приносить клієнт і приклад тесту проти stub-сервера в процесі тестів.
+Тести Kafka і RabbitMQ запускаються в контейнерах Docker і мають тег `docker`; тести Schemathesis мають тег `property`,
+який CI запускає разом із повним набором. CI перевіряє, що закомічений клієнт OpenAPI відповідає своєму опису
+(`regenerate.py --check`). Клієнт SOAP відхиляє DTD, зовнішні сутності й локальні імпорти. Хелпери FHIR перевіряють id
+ресурсів, а хелпер DASH розгортає шаблони сегментів за номером до межі `max_segments`.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

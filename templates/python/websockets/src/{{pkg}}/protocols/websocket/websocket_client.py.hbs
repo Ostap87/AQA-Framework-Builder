@@ -1,0 +1,54 @@
+"""A WebSocket client on websockets (its threading API, no asyncio)."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+from websockets.sync.client import ClientConnection, connect
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("websocket")
+{{/if}}
+
+
+class WebSocketClient:
+    """An open WebSocket connection whose received messages are read in order with `next_message`.
+
+    The connection buffers every message that arrives before the test reads it, so none is lost. Text messages are
+    `str`, binary messages `bytes`. Open one with `open_websocket`.
+    """
+
+    def __init__(self, url: str, connection: ClientConnection) -> None:
+        self.url = url
+        self.connection = connection
+
+    def send(self, message: str | bytes) -> None:
+{{#if has.loguru}}
+        _log.debug("WebSocket send {} {!r}", self.url, message)
+{{/if}}
+        self.connection.send(message)
+
+    def next_message(self, timeout: float = 5.0) -> str | bytes:
+        """The next received message; raises TimeoutError when none arrives within `timeout` seconds."""
+        try:
+            message = self.connection.recv(timeout=timeout)
+        except TimeoutError:
+            raise TimeoutError(f"No WebSocket message within {timeout} s") from None
+{{#if has.loguru}}
+        _log.debug("WebSocket received {} {!r}", self.url, message)
+{{/if}}
+        return message
+
+
+@contextmanager
+def open_websocket(url: str, open_timeout: float = 5.0) -> Iterator[WebSocketClient]:
+    """Opens a connection to `url` (ws:// or wss://) and closes it on exit.
+
+    Raises TimeoutError when the connection is not open within `open_timeout` seconds.
+    """
+    with connect(url, open_timeout=open_timeout) as connection:
+{{#if has.loguru}}
+        _log.debug("WebSocket open {}", url)
+{{/if}}
+        yield WebSocketClient(url, connection)

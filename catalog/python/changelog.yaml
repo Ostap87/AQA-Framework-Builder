@@ -4,6 +4,100 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.4
+    date: 2026-12-17
+    source: plan 9c
+    summary:
+      en: "Python gains five API options (httpx, Pact, DeepDiff, Schemathesis, openapi) and the Other protocols step: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR and streaming manifests (plan 9c)."
+      uk: "Python отримує п'ять опцій API (httpx, Pact, DeepDiff, Schemathesis, openapi) і крок «Інші протоколи»: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR і маніфести стримінгу (план 9c)."
+    notes:
+      - en: "New Python step `protocols` (order 7) with 11 options: gql 4.4.0, grpc 1.86.1, protobuf 7.37.0, avro 1.14.0, kafka 2.16.2, rabbitmq 1.5.1, websockets 17.4, playwright-websocket, soap 5.0.0, fhir 8.4.0, streaming-manifests 6.0.0; new api options httpx 0.29.0, pact 4.2.0, deepdiff 9.3.0, schemathesis 4.36.1, openapi 0.30.0. Kafka and RabbitMQ tests carry the `docker` tag, Schemathesis tests the `property` tag."
+        uk: "Новий Python-крок `protocols` (order 7) з 11 опціями: gql 4.4.0, grpc 1.86.1, protobuf 7.37.0, avro 1.14.0, kafka 2.16.2, rabbitmq 1.5.1, websockets 17.4, playwright-websocket, soap 5.0.0, fhir 8.4.0, streaming-manifests 6.0.0; нові опції api: httpx 0.29.0, pact 4.2.0, deepdiff 9.3.0, schemathesis 4.36.1, openapi 0.30.0. Тести Kafka і RabbitMQ мають тег `docker`, тести Schemathesis — тег `property`."
+    changes:
+      steps:
+        added: [ protocols ]
+      options:
+        added:
+          - id: avro
+            name: Avro payloads (fastavro)
+            step: protocols
+            status: active
+            versions: [ 1.14.0 ]
+          - id: deepdiff
+            name: DeepDiff
+            step: api
+            status: active
+            versions: [ 9.3.0 ]
+          - id: fhir
+            name: FHIR (fhir.resources)
+            step: protocols
+            status: active
+            versions: [ 8.4.0 ]
+          - id: gql
+            name: GraphQL (gql)
+            step: protocols
+            status: active
+            versions: [ 4.4.0 ]
+          - id: grpc
+            name: gRPC (grpcio)
+            step: protocols
+            status: active
+            versions: [ 1.86.1 ]
+          - id: httpx
+            name: HTTPX
+            step: api
+            status: active
+            versions: [ 0.29.0 ]
+          - id: kafka
+            name: Apache Kafka (confluent-kafka)
+            step: protocols
+            status: active
+            versions: [ 2.16.2 ]
+          - id: openapi
+            name: OpenAPI client (openapi-python-client)
+            step: api
+            status: active
+            versions: [ 0.30.0 ]
+          - id: pact
+            name: Pact (pact-python)
+            step: api
+            status: active
+            versions: [ 4.2.0 ]
+          - id: playwright-websocket
+            name: WebSocket in the browser (Playwright)
+            step: protocols
+            status: active
+            versions: [ n/a ]
+          - id: protobuf
+            name: Protobuf payloads (protobuf)
+            step: protocols
+            status: active
+            versions: [ 7.37.0 ]
+          - id: rabbitmq
+            name: RabbitMQ (pika)
+            step: protocols
+            status: active
+            versions: [ 1.5.1 ]
+          - id: schemathesis
+            name: Schemathesis (property-based API tests)
+            step: api
+            status: active
+            versions: [ 4.36.1 ]
+          - id: soap
+            name: SOAP (zeep)
+            step: protocols
+            status: active
+            versions: [ 5.0.0 ]
+          - id: streaming-manifests
+            name: Streaming manifests (m3u8, mpegdash)
+            step: protocols
+            status: active
+            versions: [ 6.0.0 ]
+          - id: websockets
+            name: WebSocket (websockets)
+            step: protocols
+            status: active
+            versions: [ "17.4" ]
   - catalogVersion: 2026.12.3
     date: 2026-12-17
     source: plan 9b-fix

@@ -1,0 +1,65 @@
+id: grpc
+step: protocols
+group: rpc
+name: gRPC (grpcio)
+summary:
+  en: >-
+    grpcio 1.86 as a gRPC client and test server, with grpcio-tools compiling the .proto files at run time (no code
+    generation step): a sample service users.proto, its client with typed responses, a channel that logs every call
+    when Loguru is selected, and example tests against a server in the test process.
+  uk: >-
+    grpcio 1.86 як gRPC-клієнт і тестовий сервер, а grpcio-tools компілює .proto-файли під час виконання (без кроку
+    генерування коду): зразок сервісу users.proto, його клієнт із типізованими відповідями, канал, що журналює кожен
+    виклик, якщо обрано Loguru, та приклади тестів проти сервера в процесі тестів.
+details:
+  en: >-
+    Why chosen: grpcio is the gRPC implementation of the gRPC project for Python, client and server in one package;
+    grpc.protos_and_services (with grpcio-tools) turns a .proto into its modules when the tests start, so a changed
+    .proto needs no regeneration. The modules are not typed: the client describes the response with a TypedDict, and
+    the stub packages types-grpcio and types-protobuf type grpcio and protobuf for mypy. When not: the .proto files
+    are many or large (generate typed modules with grpc_tools.protoc --pyi_out and commit them), or the service also
+    speaks gRPC-Web or Connect (add their clients). Apache-2.0 (protobuf: BSD-3-Clause).
+  uk: >-
+    Чому обирають: grpcio — реалізація gRPC від проєкту gRPC для Python, клієнт і сервер в одному пакеті;
+    grpc.protos_and_services (разом із grpcio-tools) перетворює .proto на модулі під час запуску тестів, тож змінений
+    .proto не потребує повторного генерування. Модулі не типізовані: клієнт описує відповідь через TypedDict, а
+    stub-пакети types-grpcio і types-protobuf типізують grpcio та protobuf для mypy. Коли не підходить: .proto-файлів
+    багато або вони великі (згенеруйте типізовані модулі через grpc_tools.protoc --pyi_out і закомітьте їх), або
+    сервіс також говорить gRPC-Web чи Connect (додайте їхні клієнти). Apache-2.0 (protobuf: BSD-3-Clause).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 1.86.1
+    artifacts: []
+    packages:
+      - name: grpcio
+        version: 1.86.1
+        dev: true
+      - name: grpcio-tools
+        version: 1.86.1
+        dev: true
+      - name: protobuf
+        version: 7.37.0
+        dev: true
+      - name: types-grpcio
+        version: 1.85.0.20261122
+        dev: true
+      - name: types-protobuf
+        version: 7.35.1.20261122
+        dev: true
+templates: [protocols-package, grpc]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/grpcio/
+  - https://pypi.org/project/grpcio-tools/
+  - https://grpc.github.io/grpc/python/grpc.html
+  - https://pypi.org/project/types-grpcio/
+  - https://pypi.org/project/types-protobuf/
+docsUrl: https://grpc.io/docs/languages/python/
+githubRepo: grpc/grpc

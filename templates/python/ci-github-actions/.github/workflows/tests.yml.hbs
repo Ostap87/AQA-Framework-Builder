@@ -1,6 +1,6 @@
 # Runs the pytest suite on Python {{py.version}} (.python-version) with {{py.pm.titleVersion}}:
-# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
-# - nightly at 02:00 UTC: the full suite ({{py.pm.ciRun}}pytest)
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
+# - nightly at 02:00 UTC: the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
 name: tests
 
@@ -67,9 +67,22 @@ jobs:
         if: github.event_name != 'schedule'
         run: {{py.pm.ciRun}}mypy
 {{/if}}
+{{#if py.openapiCheck}}
+
+      # The committed client of users.yaml must match a fresh generation (regenerate.py).
+      - name: Check the generated API client
+        run: {{py.pm.ciRun}}{{py.openapiCheck}}
+{{/if}}
 
       - name: Run the $\{{ env.SUITE }} suite
         run: if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{#if py.propertyRun}}
+
+      # The property-based tests (marked property) are a tagged run of their own, with the full suite.
+      - name: Run the property-based tests
+        if: env.SUITE == 'full'
+        run: {{py.pm.ciRun}}{{py.propertyRun}}
+{{/if}}
 
       - name: Upload the reports
         if: always()

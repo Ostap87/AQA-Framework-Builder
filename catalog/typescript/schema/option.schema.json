@@ -259,7 +259,7 @@
               "required": ["name", "version"],
               "properties": {
                 "name": { "description": "npm or PyPI package name, e.g. @playwright/test, zod or pytest-playwright.", "type": "string", "pattern": "^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$" },
-                "version": { "description": "Exact version from the npm registry or PyPI (no range); PyPI stub packages have a fourth date segment, e.g. 2.33.0.20261030.", "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(\\.[0-9]+)?(-[0-9A-Za-z.-]+)?$" },
+                "version": { "description": "Exact version from the npm registry or PyPI (no range); PyPI stub packages have a fourth date segment, e.g. 2.33.0.20261030, and a PyPI release may have two segments, as published (websockets 17.4; outside Python fb validate requires three).", "type": "string", "pattern": "^[0-9]+\\.[0-9]+(\\.[0-9]+(\\.[0-9]+)?)?(-[0-9A-Za-z.-]+)?$" },
                 "dev": { "description": "true: a devDependencies entry (npm) or a [dependency-groups] dev entry (Python); absent: dependencies (npm) or [project] dependencies (Python).", "type": "boolean" },
                 "acceptPeers": {
                   "description": "Peer dependencies of this package whose declared range excludes the version the project pins (plan 7c); each must be a package of the project. npm: overrides in package.json; pnpm: overrides <package>><peer>:peer in pnpm-workspace.yaml; Yarn has no equivalent and warns.",

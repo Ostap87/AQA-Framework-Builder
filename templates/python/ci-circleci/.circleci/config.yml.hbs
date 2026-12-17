@@ -1,5 +1,5 @@
 # CircleCI configuration for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
-# - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
+# - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
 version: 2.1
@@ -69,11 +69,27 @@ jobs:
           name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
           command: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
+{{#if py.openapiCheck}}
+      # The committed client of users.yaml must match a fresh generation (regenerate.py).
+      - run:
+          name: Check the generated API client
+          command: {{py.pm.ciRun}}{{py.openapiCheck}}
+{{/if}}
       - run:
           name: Run the << parameters.suite >> suite
           command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{#if py.propertyRun}}
+      # The property-based tests (marked property) are a tagged run of their own, with the full suite.
+      - run:
+          name: Run the property-based tests
+          command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{/if}}
       - store_test_results:
           path: test-results/junit.xml
+{{#if py.propertyRun}}
+      - store_test_results:
+          path: test-results/junit-property.xml
+{{/if}}
       - store_artifacts:
           path: test-results
           destination: test-results

@@ -1,0 +1,67 @@
+{{#if project.includeExamples}}
+"""A tiny FHIR R4 server of Patient resources in the test process, base URL `<url>/fhir` (on http_stub.py)."""
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any
+from urllib.parse import parse_qs, urlsplit
+
+from {{py.packages.protocols}}.protocols.fhir.fhir_client import (
+    FHIR_JSON,
+)
+from {{py.packages.protocols}}.protocols.http_stub import (
+    StubRequest,
+    StubResponse,
+    running_http_stub,
+)
+
+PATIENTS: list[dict[str, Any]] = [
+    {
+        "resourceType": "Patient",
+        "id": "p1",
+        "active": True,
+        "name": [{"family": "Doe", "given": ["Jane"]}],
+        "gender": "female",
+        "birthDate": "1990-04-01",
+    },
+    {"resourceType": "Patient", "id": "p2", "active": False, "name": [{"family": "Roe", "given": ["Richard"]}]},
+]
+
+
+def _fhir(status: int, resource: dict[str, Any]) -> StubResponse:
+    return StubResponse(status, json.dumps(resource).encode(), FHIR_JSON)
+
+
+def _not_found(diagnostics: str) -> StubResponse:
+    issue = {"severity": "error", "code": "not-found", "diagnostics": diagnostics}
+    return _fhir(404, {"resourceType": "OperationOutcome", "issue": [issue]})
+
+
+@contextmanager
+def running_fhir_stub() -> Iterator[str]:
+    """Serves `GET Patient/<id>` (read) and `GET Patient?family=<name>` (search, a searchset Bundle) as FHIR JSON and
+    yields the base URL of the FHIR server (`http://127.0.0.1:<port>/fhir`)."""
+    base: list[str] = []
+
+    def handle(request: StubRequest) -> StubResponse:
+        url = urlsplit(request.path)
+        if request.method == "GET" and url.path.startswith("/fhir/Patient/"):
+            patient_id = url.path.removeprefix("/fhir/Patient/")
+            patient = next((patient for patient in PATIENTS if patient["id"] == patient_id), None)
+            return _fhir(200, patient) if patient else _not_found(f"Patient/{patient_id} is not known")
+        if request.method == "GET" and url.path == "/fhir/Patient":
+            family = parse_qs(url.query).get("family", [""])[0].lower()
+            matches = [
+                patient
+                for patient in PATIENTS
+                if any(name["family"].lower().startswith(family) for name in patient["name"])
+            ]
+            entries = [{"fullUrl": f"{base[0]}/Patient/{patient['id']}", "resource": patient} for patient in matches]
+            return _fhir(200, {"resourceType": "Bundle", "type": "searchset", "total": len(matches), "entry": entries})
+        return _not_found(f"{request.method} {url.path} is not supported")
+
+    with running_http_stub(handle) as url:
+        base.append(f"{url}/fhir")
+        yield base[0]
+{{/if}}
