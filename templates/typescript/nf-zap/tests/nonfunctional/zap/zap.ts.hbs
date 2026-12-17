@@ -1,0 +1,49 @@
+import { dockerTarget, dockerVolume } from '../support/tools.ts';
+
+/** The pinned ZAP image (stable release). */
+export const ZAP_IMAGE = 'zaproxy/zap-stable:{{#each options}}{{#if (eq id "zap")}}{{version}}{{/if}}{{/each}}';
+
+/**
+ * The docker arguments of a baseline scan of `baseUrl` (a spider, then the passive rules only: no attack), with the
+ * reports written to `reportDir` of this machine. `-I`: warnings do not fail the scan; run.ts fails on High alerts.
+ */
+export function zapBaselineCommand(baseUrl: string, reportDir: string, platform: string = process.platform): string[] {
+  const target = dockerTarget(baseUrl, platform);
+  return [
+    'run',
+    '--rm',
+    ...target.args,
+    '-v',
+    dockerVolume(reportDir, '/zap/wrk', 'rw'),
+    ZAP_IMAGE,
+    'zap-baseline.py',
+    '-t',
+    target.url,
+    '-m',
+    '1',
+    '-I',
+    '-J',
+    'zap-report.json',
+    '-r',
+    'zap-report.html',
+  ];
+}
+
+/** An alert of the JSON report (`riskcode`: 0 informational, 1 low, 2 medium, 3 high). */
+export interface ZapAlert {
+  name: string;
+  riskcode: string;
+  riskdesc: string;
+}
+
+/** The alerts of a JSON report of ZAP, highest risk first. */
+export function zapAlerts(report: { site?: { alerts?: ZapAlert[] }[] }): ZapAlert[] {
+  return (report.site ?? [])
+    .flatMap((site) => site.alerts ?? [])
+    .sort((a, b) => Number(b.riskcode) - Number(a.riskcode));
+}
+
+/** The High alerts of a JSON report of ZAP: the scan fails on any. */
+export function highAlerts(report: { site?: { alerts?: ZapAlert[] }[] }): ZapAlert[] {
+  return zapAlerts(report).filter((alert) => alert.riskcode === '3');
+}

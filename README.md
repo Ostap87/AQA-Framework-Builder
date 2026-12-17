@@ -12,7 +12,7 @@ The builder generates frameworks in two programming languages. Each language has
 | Language | Catalog | Project | Test runner | Structures |
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
-| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test | single, multi-module (workspaces) |
+| TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -26,6 +26,19 @@ npm run fb -- generate --language typescript --selection my-selection.json --out
 ```
 
 A selection without `language` is Java everywhere (old exports, share links and saved progress keep working).
+
+**TypeScript test runners and web engines (plan 7g).** Playwright Test stays the default runner. Vitest 5 and
+Jest 30 run the same API, database, protocol and Testcontainers examples: a generated `src/fixtures.ts` gives them the
+part of Playwright Test's API the examples use (`test` with `{ tag }`, `describe`, `beforeAll`/`afterAll`, `skip`,
+`expect`), the demo system starts in the runner's global setup, and the scripts keep their meaning (`test:smoke`,
+`test`, `test:docker`, passing with no tests when generated without examples). Vitest filters by native tags; Jest has
+none, so the tag goes into the test title and the scripts filter with `-t`. Jest runs as native ES modules with
+Node's type stripping (no ts-jest or Babel). With Vitest or Jest the options that need Playwright Test (Playwright
+browser tests, its request and WebSocket fixtures, the Allure and Monocart Playwright reporters, the browser projects
+and the tutorial) are unavailable, and the wizard says why. Web engines that run in any runner: WebdriverIO and
+Selenium WebDriver (`BROWSER` picks `chrome`, `edge` or `firefox`; the engine downloads its driver) and Stagehand,
+Browserbase's AI browser automation (not the Java option `stagehand`): its example pages use plain locators, and only
+`npm run test:ai` runs the `@ai` tests, which call an LLM with `STAGEHAND_API_KEY`.
 
 **What a TypeScript project contains.** `package.json` with exact versions (no lockfile in the download: the
 generated `init-git` script writes the chosen package manager's lockfile before the first commit), `tsconfig.json`, `playwright.config.ts`, page objects in
@@ -438,10 +451,13 @@ option: `node` on `PATH` when it matches, else the directory in `HARNESS_NODE_<m
 `HARNESS_NODE_26`), else the version `fnm` has installed (`fnm install 22`, `fnm install 26`); without it the combo
 SKIPs. The harness generates the project, installs it with its package manager (pnpm and Yarn through a Corepack the
 harness installs once per run), downloads Firefox/WebKit when the combo chose them, runs `typecheck` (and `lint` /
-`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from Playwright's
-JSON report, and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
+`format:check` when the project has them), then `test:smoke` and the full run, counting the tests from the runner's
+JSON report (Playwright, Vitest or Jest, chosen from the project's `test` script; for Vitest and Jest the executed
+tests are the passed and failed ones), and a last `test` with the project's own reporters. Their `expect` keys are `smokeTestsMin` / `smokeTestsMax`,
 `fullTestsMin` / `fullTestsMax` and `fullRunExceedsSmoke`. The browser is `PW_CHANNEL` (default `msedge` on Windows,
-`chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows). Each combo gets its own demo port from 4311. For
+`chrome` elsewhere; CI sets Chrome on ubuntu and Edge on windows); the WebDriver engines get `BROWSER` (default
+`edge` when `PW_CHANNEL` is `msedge`, else `chrome`), and Stagehand uses `STAGEHAND_BROWSER_PATH` when it is set (a
+Chromium without a policy that blocks extensions). Each combo gets its own demo port from 4311. For
 example, every TypeScript combo on Windows:
 
 ```powershell
@@ -528,6 +544,14 @@ versions" part of the G9 check; compatibility and "most used today" are still ch
 pull request. For the bot to open pull requests, enable "Allow GitHub Actions to create and approve pull
 requests" in the repository settings.
 
+**npm (plan 7i2).** With `--catalog catalog/typescript` it checks the npm `packages` and the `packageManager` of
+every option against the npm registry (`packageManager` `yarn@…` as the package `@yarnpkg/cli-dist`). It proposes the
+newest release on the line that is not deprecated and not above the `latest` dist-tag; a pinned pre-release moves
+only to a later stage of the same release (`1.0.0-rc.6` → `rc.7` or `1.0.0`). A release whose `engines.node` drops a
+Node.js major of the catalog's `build` options is reported under "Held", not applied. The weekly bot checks both
+catalogs and opens one pull request; when only the TypeScript catalog changed, its harness gate runs the `ts-*`
+combos only.
+
 ### Catalog validation
 
 `fb validate` (`npm run catalog:validate`) runs every catalog check a contributor needs: YAML and JSON syntax, the
@@ -585,6 +609,12 @@ With `--older-than-days <n>`, `--write` keeps a `metrics.json` younger than `n` 
 request; the weekly bot uses 28, so the snapshot is renewed about once a month in its pull request (the harness
 does not run for a metrics-only change).
 
+With `--catalog catalog/typescript` (plan 7i2) it also reads the repository of every npm package from its registry
+manifest and the weekly downloads from `api.npmjs.org`, and writes `catalog/typescript/metrics.json` with
+`packages` (weekly downloads and repository per package); the wizard's comparison shows them next to the stars.
+A repository that only a package manifest names and GitHub does not know is left out (the package keeps
+`repository: null`); any other failed request still writes nothing.
+
 ### Upstream status
 
 `fb status` reports libraries that need a G9 review: GitHub repositories (`githubRepo`) that are archived,
@@ -597,6 +627,10 @@ node packages/cli/src/main.ts status                         # print the Markdow
 node packages/cli/src/main.ts status --json status.json --markdown status.md
 ```
 
+With `--catalog catalog/typescript` (plan 7i2) it reports deprecated package versions (and a deprecated `latest`),
+packages or versions missing from the npm registry, and checks the GitHub repositories named by the packages'
+manifests and the options' `sourceUrls` as well.
+
 The weekly bot runs it after the freshness check and keeps one issue, "Catalog status: libraries to review":
 created or updated while something is to review, closed when nothing is left.
 
@@ -605,6 +639,9 @@ created or updated while something is to review, closed when nothing is left.
 The harness writes `<HARNESS_OUT_DIR>/timings.json` (the first smoke run of every passed combo). After a full
 run, `node harness/build-times.mjs --date <YYYY-MM-DD>` turns it into `catalog/java/build-time.json`: min,
 median and max seconds per complexity level, with the command, the host and the basis the wizard shows.
+For TypeScript (plan 7i2) the harness also records the dependency install of every passed `ts-*` combo, and
+`node harness/build-times.mjs --language typescript` writes `catalog/typescript/build-time.json`: install plus the
+first smoke run, per level and per package manager (npm, pnpm, Yarn).
 
 ### Publishing to GitHub Pages
 

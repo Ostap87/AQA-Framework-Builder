@@ -29,6 +29,7 @@ import { browsersOf } from './browsers.ts';
 import type { Browsers } from './browsers.ts';
 import { tsLayoutOf } from './layout.ts';
 import type { TsLayout } from './layout.ts';
+import { testRunnerOptionOf } from './test-runner.ts';
 
 /** The template folder every TypeScript project starts from. */
 export const TS_CORE_FOLDER = 'core';
@@ -65,6 +66,12 @@ export interface TsTemplateContext {
   lang: 'en';
   /** The Node.js major of the `build` option. */
   runtimeVersion: number;
+  /** The test runner: the name and version of the option that owns the `testRunner` (plan 7g). */
+  runnerName: string;
+  runnerVersion: string;
+  /** The runner's configuration file and the argument that passes a run without tests (its `testRunner`). */
+  runnerConfigFile: string;
+  runnerPassWithNoTests: string;
   /** The package manager and its commands (npm unless an option of the `buildtool` step names another; plan 7b). */
   pm: PackageManager;
   /** The pnpm settings `pnpm-workspace.yaml` carries (`peer overrides`, `blocked build scripts`; plan 7c), or empty. */
@@ -88,6 +95,11 @@ export interface TsTemplateContext {
   stepOptions: Record<string, string>;
   /** The npm scripts of `package.json` in its order (README). */
   scripts: { name: string; command: string }[];
+  /**
+   * The names of the npm scripts the resolved options of each step add, in resolution order (plan 7f2:
+   * `{{#each stepScripts.nonfunctional}}` lists the runs of the CI's non-functional job); a step without scripts has an empty list.
+   */
+  stepScripts: Record<string, string[]>;
   /**
    * The tags whose tests run only through their own `test:<tag>` script (plan 7c3: `docker`), sorted; empty when none.
    * Those tests skip themselves when what they need is missing, so the lint configuration allows a conditional skip.
@@ -183,6 +195,15 @@ function normalizeLineEndings(path: string, content: string): string {
   return /\.(cmd|bat)$/i.test(path) ? lf.replace(/\n/g, '\r\n') : lf;
 }
 
+function stepScriptNames(resolved: ResolvedProject): Record<string, string[]> {
+  // Every step has a list (empty without scripts): the templates are compiled in strict mode, so a missing key throws.
+  const names: Record<string, string[]> = Object.fromEntries(resolved.catalog.steps.map((step) => [step.id, []]));
+  for (const { option, variant } of resolved.options) {
+    for (const name of Object.keys(variant.scripts ?? {})) (names[option.step] ??= []).push(name);
+  }
+  return names;
+}
+
 function stepOptionNames(resolved: ResolvedProject): Record<string, string> {
   const names: Record<string, string[]> = {};
   for (const { option } of resolved.options) (names[option.step] ??= []).push(option.name);
@@ -228,11 +249,16 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
 
   let learn: TsLearnContext | null = null;
   const layout = tsLayoutOf(resolved);
+  const runner = testRunnerOptionOf(resolved);
   const base: Omit<TsTemplateContext, 'env' | 'learn' | 'file'> = {
     project,
     language: resolved.language,
     lang: 'en',
     runtimeVersion: resolved.runtimeVersion,
+    runnerName: runner.option.name,
+    runnerVersion: runner.variant.version,
+    runnerConfigFile: runner.variant.testRunner!.configFile,
+    runnerPassWithNoTests: runner.variant.testRunner!.passWithNoTests,
     pm: packageManagerOf(resolved),
     pnpmSettings: pnpmSettingsSummary(resolved),
     browsers: browsersOf(resolved),
@@ -250,6 +276,7 @@ export function generateTypeScript(resolved: ResolvedProject, templates: Templat
     })),
     stepOptions: stepOptionNames(resolved),
     scripts: Object.entries(packageScripts(resolved)).map(([name, command]) => ({ name, command })),
+    stepScripts: stepScriptNames(resolved),
     taggedRuns: taggedRunsOf(resolved),
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,

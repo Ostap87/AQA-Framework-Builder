@@ -679,14 +679,16 @@ describe('validateCatalog', () => {
       expect(messages(catalog({ options: [withVariant('java-21', { allowedScripts: [] })] }))).toMatch(/allowedScripts must NOT have fewer than 1 items/);
     });
 
-    it('accepts {{path:…}} in an npm script (plan 7c) and reports any other placeholder', () => {
+    it('accepts {{path:…}} (plan 7c) and {{pm:audit}} (plan 7f2) in an npm script and reports any other placeholder', () => {
       const withScript = (command: string) =>
         option({ versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'tool', version: '1.0.0' }], scripts: { gen: command } }] });
       expect(validateCatalog(catalog({ options: [withScript('tool {{path:src/a.yaml}} -o {{path:src/a.d.ts}}')] }), schemas)).toEqual([]);
+      expect(validateCatalog(catalog({ options: [withScript('{{pm:audit}}')] }), schemas)).toEqual([]);
+      expect(messages(catalog({ options: [withScript('{{pm:exec}} tool')] }))).toMatch(/unknown placeholder \{\{pm:exec\}\}/);
       expect(validateCatalog(catalog({ options: [withScript('tool {{paht:src/a.yaml}}')] }), schemas)).toEqual([
         {
           optionId: 'java-21',
-          message: 'npm script gen has an unknown placeholder {{paht:src/a.yaml}}; only {{path:<file of the single-module layout>}} is replaced',
+          message: 'npm script gen has an unknown placeholder {{paht:src/a.yaml}}; only {{path:<file of the single-module layout>}} and {{pm:audit}} are replaced',
           entity: 'option',
           entityId: 'java-21',
           pointer: '/versions/0/scripts/gen',

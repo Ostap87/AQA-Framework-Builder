@@ -1,0 +1,22 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+
+// The BrowserStack SDK settings (browserstack.yml), checked without an account: `{{@root.pm.run}} test:browserstack`
+// runs the tests in the cloud.
+const settings = readFileSync(resolve(import.meta.dirname, {{upToRoot}}, 'browserstack.yml'), 'utf8');
+
+test.describe('BrowserStack settings', () => {
+  test('browserstack.yml targets Playwright and keeps the credentials out', { tag: '@smoke' }, () => {
+    expect(settings).toMatch(/^framework: playwright$/m);
+    expect(settings).toMatch(/^platforms:$/m);
+    expect(settings).toMatch(/^browserstackLocal: true$/m);
+    expect(settings).not.toMatch(/^\s*(userName|accessKey):/m);
+  });
+});
+{{/if}}

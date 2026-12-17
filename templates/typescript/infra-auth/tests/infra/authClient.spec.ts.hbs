@@ -1,0 +1,131 @@
+{{#if project.includeExamples}}
+import { createServer } from 'node:http';
+import type { Server } from 'node:http';
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import { AuthClient } from '{{importOf "src/auth/authClient.ts"}}';
+import type { AuthSettings } from '{{importOf "src/auth/authClient.ts"}}';
+import { authorizedRequest } from '{{importOf "src/auth/authRequest.ts"}}';
+
+// The AuthClient against an in-process OpenID Connect stub: discovery, the token endpoint and an API that wants the
+// bearer token. No identity provider and no network are needed.
+const CLIENT_ID = 'stub-client';
+const CLIENT_SECRET = 'stub-only-secret';
+
+let server: Server;
+let issuer = '';
+let tokenRequests: URLSearchParams[] = [];
+
+test.beforeAll(async () => {
+  server = createServer((req, res) => {
+    const json = (status: number, body: unknown): void => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (req.url === '/.well-known/openid-configuration') {
+      json(200, { issuer, token_endpoint: `${issuer}/token` });
+    } else if (req.url === '/token' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+      req.on('end', () => {
+        const form = new URLSearchParams(body);
+        tokenRequests.push(form);
+        const basic = `Basic ${Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString('base64')}`;
+        if (req.headers.authorization !== basic) return json(401, { error: 'invalid_client' });
+        json(200, { access_token: `token-${tokenRequests.length}`, token_type: 'Bearer', expires_in: 300 });
+      });
+    } else if (req.url === '/api/me') {
+      if (req.headers.authorization?.startsWith('Bearer token-')) json(200, { subject: CLIENT_ID });
+      else json(401, { error: 'unauthorized' });
+    } else {
+      json(404, {});
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  if (address === null || typeof address === 'string') throw new Error('The stub has no port.');
+  issuer = `http://127.0.0.1:${address.port}`;
+});
+
+test.beforeEach(() => {
+  tokenRequests = [];
+});
+
+test.afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+});
+
+const settings = (overrides: Partial<AuthSettings> = {}): AuthSettings => ({
+  issuer,
+  tokenUrl: '',
+  clientId: CLIENT_ID,
+  clientSecret: CLIENT_SECRET,
+  scope: '',
+  audience: '',
+  username: '',
+  password: '',
+  ...overrides,
+});
+
+test.describe('AuthClient (OIDC stub)', () => {
+  test('client credentials: finds the token endpoint and caches the token', { tag: '@smoke' }, async () => {
+    const client = new AuthClient(settings({ scope: 'api.read', audience: 'https://api.example.com' }));
+
+    expect(await client.tokenEndpoint()).toBe(`${issuer}/token`);
+    expect(await client.accessToken()).toBe('token-1');
+    expect(await client.accessToken()).toBe('token-1');
+    expect(tokenRequests).toHaveLength(1);
+    expect(Object.fromEntries(tokenRequests[0]!)).toEqual({
+      grant_type: 'client_credentials',
+      scope: 'api.read',
+      audience: 'https://api.example.com',
+    });
+  });
+
+  test('a token is renewed 30 seconds before it expires', { tag: '@smoke' }, async () => {
+    let now = 1_000_000;
+    const client = new AuthClient(settings(), () => now);
+
+    expect(await client.accessToken()).toBe('token-1');
+    now += 269_000;
+    expect(await client.accessToken()).toBe('token-1');
+    now += 2_000;
+    expect(await client.accessToken()).toBe('token-2');
+  });
+
+  test('password grant for a test user', { tag: '@smoke' }, async () => {
+    const client = new AuthClient(settings({ username: 'tester', password: 'stub-password', scope: 'openid' }));
+
+    await client.accessToken();
+    expect(Object.fromEntries(tokenRequests[0]!)).toEqual({
+      grant_type: 'password',
+      username: 'tester',
+      password: 'stub-password',
+      scope: 'openid',
+    });
+  });
+
+  test('a rejected client gets the provider error, never the secret', { tag: '@smoke' }, async () => {
+    const client = new AuthClient(settings({ clientSecret: 'wrong-stub-secret' }));
+
+    const error = await client.accessToken().then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    expect(String(error)).toContain('HTTP 401 (invalid_client)');
+    expect(String(error)).not.toContain('wrong-stub-secret');
+  });
+
+  test('the bearer token reaches a protected API through the request context', { tag: '@smoke' }, async () => {
+    const api = await authorizedRequest(new AuthClient(settings()), issuer);
+
+    const response = await api.get('/api/me');
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toEqual({ subject: CLIENT_ID });
+    await api.dispose();
+  });
+});
+{{/if}}

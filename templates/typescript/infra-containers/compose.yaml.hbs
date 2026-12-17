@@ -1,0 +1,251 @@
+# The tests: {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests (smoke on the {{defaultEnv}} environment); another command after the
+# service name, e.g. {{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{pm.run}} test. The services below start only with their profile, e.g.
+# {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile {{#if has.playwrightServer}}playwright{{else if has.keycloak}}auth{{else if has.hashicorpVault}}secrets{{else if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.mongodb has.ioredis has.nodeRedis)}}db{{else}}<profile>{{/if}} up -d.
+# The image tags are the ones of the @docker tests: the Playwright, Keycloak, Vault and LocalStack versions are fixed,
+# the database and broker tags follow a version line (postgres:17-alpine, for example).
+# The tests service reads .env.<ENV> (dev by default) when it exists, and the variables below from your shell.
+# The @docker tests (Testcontainers) run on the host with {{pm.run}} test:docker, not in this container: it has no
+# container runtime of its own.
+services:
+  tests:
+    build: .
+    init: true
+    ipc: host
+    env_file:
+      - path: .env.${ENV:-dev}
+        required: false
+    environment:
+      - ENV
+      - BASE_URL
+      - API_BASE_URL
+      # Passed through from your shell when set (see .env.example); never write secrets into this file.
+      - APP_USERNAME
+      - APP_PASSWORD
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
+      - DB_URL
+{{/if}}
+{{#if has.mongodb}}
+      - MONGODB_URI
+{{/if}}
+{{#if (or has.ioredis has.nodeRedis)}}
+      - REDIS_URL
+{{/if}}
+{{#if has.playwrightServer}}
+      - PW_TEST_CONNECT_WS_ENDPOINT
+{{/if}}
+{{#if has.testmuAiWeb}}
+      - CLOUD_BROWSER
+      - LT_USERNAME
+      - LT_ACCESS_KEY
+      - TESTMU_BROWSER
+      - TESTMU_PLATFORM
+      - TESTMU_TUNNEL
+{{/if}}
+{{#if has.authClient}}
+      - AUTH_PROVIDER
+      - AUTH_ISSUER
+      - AUTH_TOKEN_URL
+      - AUTH_CLIENT_ID
+      - AUTH_CLIENT_SECRET
+      - AUTH_SCOPE
+      - AUTH_AUDIENCE
+      - AUTH_USERNAME
+      - AUTH_PASSWORD
+{{/if}}
+{{#if has.hashicorpVault}}
+      - VAULT_ADDR
+      - VAULT_TOKEN
+      - VAULT_MOUNT
+      - VAULT_NAMESPACE
+{{/if}}
+{{#if has.awsSecretsManager}}
+      - AWS_REGION
+      - AWS_SECRETS_ENDPOINT
+      - AWS_SECRET_ID
+      # The AWS credential chain: keys, a session token, or a profile of a mounted ~/.aws.
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - AWS_PROFILE
+{{/if}}
+{{#if has.postgresql}}
+
+  # PostgreSQL: {{#if has.podman}}podman{{else}}docker{{/if}} compose --profile db up -d; DB_URL=postgresql://aqa:aqa-local-only@localhost:5432/aqa from the host,
+  # postgresql://aqa:aqa-local-only@postgresql:5432/aqa from the tests service. The password is for this local container only.
+  postgresql:
+    image: postgres:17-alpine
+    profiles: [db]
+    environment:
+      - POSTGRES_USER=aqa
+      - POSTGRES_PASSWORD=aqa-local-only
+      - POSTGRES_DB=aqa
+    ports:
+      - '5432:5432'
+{{/if}}
+{{#if has.mysql}}
+
+  # MySQL: --profile db; DB_URL=mysql://aqa:aqa-local-only@localhost:3306/aqa?allowPublicKeyRetrieval=true (host
+  # mysql from the tests service).
+  mysql:
+    image: mysql:8.4
+    profiles: [db]
+    environment:
+      - MYSQL_ROOT_PASSWORD=aqa-local-only
+      - MYSQL_USER=aqa
+      - MYSQL_PASSWORD=aqa-local-only
+      - MYSQL_DATABASE=aqa
+    ports:
+      - '3306:3306'
+{{/if}}
+{{#if has.mariadb}}
+
+  # MariaDB: --profile db; DB_URL=mariadb://aqa:aqa-local-only@localhost:{{#if has.mysql}}3307{{else}}3306{{/if}}/aqa (host mariadb:3306 from the tests service).
+  mariadb:
+    image: mariadb:11.4
+    profiles: [db]
+    environment:
+      - MARIADB_ROOT_PASSWORD=aqa-local-only
+      - MARIADB_USER=aqa
+      - MARIADB_PASSWORD=aqa-local-only
+      - MARIADB_DATABASE=aqa
+    ports:
+      - '{{#if has.mysql}}3307{{else}}3306{{/if}}:3306'
+{{/if}}
+{{#if has.mssql}}
+
+  # SQL Server (Developer edition, accepted EULA): --profile db;
+  # DB_URL=mssql://sa:Aqa-local-only-1@localhost:1433/master?trustServerCertificate=true (host mssql from the tests service).
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [db]
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Aqa-local-only-1
+    ports:
+      - '1433:1433'
+{{/if}}
+{{#if has.oracle}}
+
+  # Oracle Database Free: --profile db; DB_URL=oracle://aqa:aqa-local-only@localhost:1521/FREEPDB1 (host oracle from the
+  # tests service). The first start takes a few minutes.
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    profiles: [db]
+    environment:
+      - ORACLE_PASSWORD=aqa-local-only
+      - APP_USER=aqa
+      - APP_USER_PASSWORD=aqa-local-only
+    ports:
+      - '1521:1521'
+{{/if}}
+{{#if has.mongodb}}
+
+  # MongoDB: --profile db; MONGODB_URI=mongodb://localhost:27017/tests (mongodb:27017 from the tests service).
+  mongodb:
+    image: mongo:8.0
+    profiles: [db]
+    ports:
+      - '27017:27017'
+{{/if}}
+{{#if (or has.ioredis has.nodeRedis)}}
+
+  # Redis: --profile db; REDIS_URL=redis://localhost:6379 (redis://redis:6379 from the tests service).
+  redis:
+    image: redis:7-alpine
+    profiles: [db]
+    ports:
+      - '6379:6379'
+{{/if}}
+{{#if has.kafka}}
+
+  # Kafka (KRaft, one node): --profile kafka; bootstrap server localhost:9092 from the host, kafka:29092 from the tests
+  # service.
+  kafka:
+    image: confluentinc/cp-kafka:8.4.1
+    profiles: [kafka]
+    environment:
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@kafka:9093
+      - KAFKA_LISTENERS=INTERNAL://:29092,CONTROLLER://:9093,EXTERNAL://:9092
+      - KAFKA_ADVERTISED_LISTENERS=INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      - KAFKA_INTER_BROKER_LISTENER_NAME=INTERNAL
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - CLUSTER_ID=4L6g3nShT-eMCtK--X86sw
+    ports:
+      - '9092:9092'
+{{/if}}
+{{#if has.rabbitmq}}
+
+  # RabbitMQ: --profile rabbitmq; amqp://guest:guest@localhost:5672 (rabbitmq:5672 from the tests service), management UI
+  # on http://localhost:15672.
+  rabbitmq:
+    image: rabbitmq:4.4.1-management-alpine
+    profiles: [rabbitmq]
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+{{/if}}
+{{#if has.playwrightServer}}
+
+  # Playwright server: --profile playwright; PW_TEST_CONNECT_WS_ENDPOINT=ws://localhost:3000/ from the host,
+  # ws://playwright:3000/ from the tests service. The version must equal @playwright/test of package.json.
+  playwright:
+    image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}}-noble
+    profiles: [playwright]
+    init: true
+    ipc: host
+    user: pwuser
+    working_dir: /home/pwuser
+    command: ['/bin/sh', '-c', 'npx -y playwright@{{#each options}}{{#if (eq id "playwright-test")}}{{version}}{{/if}}{{/each}} run-server --port 3000 --host 0.0.0.0']
+    ports:
+      - '3000:3000'
+{{/if}}
+{{#if has.keycloak}}
+
+  # Keycloak with the local test realm (infra/keycloak/aqa-realm.json): --profile auth; AUTH_ISSUER is
+  # http://localhost:8180/realms/aqa from the host, http://keycloak:8080/realms/aqa from the tests service (the issuer of
+  # the tokens follows the address used). The admin login below is for this local container only.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    profiles: [auth]
+    command: ['start-dev', '--import-realm']
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin-local-only
+    ports:
+      - '8180:8080'
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import:ro
+{{/if}}
+{{#if has.hashicorpVault}}
+
+  # HashiCorp Vault in dev mode (in memory, unsealed, KV v2 at secret/): --profile secrets, then
+  # VAULT_ADDR=http://localhost:8200 (http://vault:8200 from the tests service) and
+  # VAULT_TOKEN=aqa-local-only-root-token. Never use dev mode outside a laptop.
+  vault:
+    image: hashicorp/vault:2.2.2
+    profiles: [secrets]
+    cap_add: [IPC_LOCK]
+    environment:
+      - VAULT_DEV_ROOT_TOKEN_ID=aqa-local-only-root-token
+      - VAULT_DEV_LISTEN_ADDRESS=0.0.0.0:8200
+    ports:
+      - '8200:8200'
+{{/if}}
+{{#if has.awsSecretsManager}}
+
+  # LocalStack (AWS APIs on one port): --profile secrets, then AWS_SECRETS_ENDPOINT=http://localhost:4566
+  # (http://localstack:4566 from the tests service) and AWS_REGION=us-east-1 with the
+  # fake credentials AWS_ACCESS_KEY_ID=test and AWS_SECRET_ACCESS_KEY=test. 4.14.0 is the last image that runs without
+  # a LocalStack account (the 2026.x images ask for LOCALSTACK_AUTH_TOKEN).
+  localstack:
+    image: localstack/localstack:4.14.0
+    profiles: [secrets]
+    environment:
+      - SERVICES=secretsmanager
+    ports:
+      - '4566:4566'
+{{/if}}

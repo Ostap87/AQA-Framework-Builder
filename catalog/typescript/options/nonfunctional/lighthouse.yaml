@@ -1,0 +1,79 @@
+id: lighthouse
+step: nonfunctional
+group: perf
+name: Lighthouse
+summary:
+  en: >-
+    Page audits with Google Lighthouse 13.8.0 (performance, accessibility, best practices, SEO) in the browser of
+    Playwright, so the installed Edge or Chrome works the same: thresholds per category, HTML reports in
+    nonfunctional-reports/lighthouse, run by the lighthouse script.
+  uk: >-
+    Аудит сторінок з Google Lighthouse 13.8.0 (продуктивність, доступність, найкращі практики, SEO) у браузері
+    Playwright, тож встановлений Edge чи Chrome працює однаково: пороги для кожної категорії, HTML-звіти в
+    nonfunctional-reports/lighthouse, запускається скриптом lighthouse.
+details:
+  en: >-
+    Why chosen: Lighthouse is the standard page audit of Chromium browsers; driving it through the remote debugging port
+    of a browser Playwright launches reuses the project's browser choice (PW_CHANNEL=msedge, chrome or Playwright's own
+    Chromium) instead of chrome-launcher, which looks for Chrome only. What is generated:
+    tests/nonfunctional/lighthouse/lighthouseConfig.ts (the pages, the categories, desktop settings without throttling
+    and the minimum score per category), lighthouse/run.ts (starts the demo SUT when it is on, launches the browser on a
+    free debugging port, audits every page and fails below a threshold) and a smoke test of the configuration. Scores of
+    a local page on a busy machine vary: the thresholds leave room for that. Licence: Apache-2.0. When not: the pages
+    need a login first (script it in run.ts), or Core Web Vitals come from real-user monitoring.
+  uk: >-
+    Чому обирають: Lighthouse — стандартний аудит сторінок браузерів Chromium; керування ним через порт віддаленого
+    налагодження браузера, який запускає Playwright, використовує вибір браузера проєкту (PW_CHANNEL=msedge, chrome чи
+    власний Chromium Playwright) замість chrome-launcher, що шукає лише Chrome. Що генерується:
+    tests/nonfunctional/lighthouse/lighthouseConfig.ts (сторінки, категорії, налаштування desktop без уповільнення й
+    мінімальна оцінка для кожної категорії), lighthouse/run.ts (запускає демо-SUT, коли його ввімкнено, браузер на
+    вільному порту налагодження, перевіряє кожну сторінку й падає нижче порогу) і smoke-тест конфігурації. Оцінки
+    локальної сторінки на завантаженій машині коливаються: пороги залишають на це запас. Ліцензія: Apache-2.0. Коли не
+    підходить: сторінки спершу вимагають входу (додайте його в run.ts) або Core Web Vitals беруть із моніторингу
+    реальних користувачів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: >-
+        The Lighthouse launcher opens the browser with Playwright from @playwright/test; choose Playwright Test in the
+        Test runner step.
+      uk: >-
+        Лаунчер Lighthouse відкриває браузер через Playwright з @playwright/test; оберіть Playwright Test на кроці Test
+        runner.
+    fixStep: runner
+  - type: warnWith
+    options: [node-22]
+    reason:
+      en: >-
+        Lighthouse 13 asks for Node.js 22.19 or newer: an older Node.js 22 release warns on install (EBADENGINE); update
+        Node.js 22 or choose Node.js 24.
+      uk: >-
+        Lighthouse 13 потребує Node.js 22.19 або новішого: старіший випуск Node.js 22 попереджає під час встановлення
+        (EBADENGINE); оновіть Node.js 22 або оберіть Node.js 24.
+depth: full
+module: tests-nonfunctional
+versions:
+  - label: current
+    version: 13.8.0
+    artifacts: []
+    packages:
+      - name: lighthouse
+        version: 13.8.0
+        dev: true
+    scripts:
+      lighthouse: node {{path:tests/nonfunctional/lighthouse/run.ts}}
+templates: [nf-support, nf-lighthouse]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/lighthouse
+  - https://www.npmjs.com/package/chrome-launcher
+  - https://github.com/GoogleChrome/lighthouse/blob/main/docs/readme.md#using-programmatically
+  - https://github.com/GoogleChrome/lighthouse/blob/main/LICENSE
+docsUrl: https://github.com/GoogleChrome/lighthouse/blob/main/docs/readme.md
+githubRepo: GoogleChrome/lighthouse

@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** How long the demo app may take to answer its health check. */
+const STARTUP_MS = 30_000;
+
+async function answers(url: string): Promise<boolean> {
+  try {
+    return (await fetch(url, { signal: AbortSignal.timeout(1_000) })).ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Starts the offline demo app of the example tests (demo-sut/server.mjs) for the global setup of the test runner, as
+ * Playwright's webServer does: not when DEMO_SUT is false, and not when one already answers on its port outside a CI
+ * server. Resolves once it answers /health, with the function that stops it.
+ */
+export async function startDemoSut(): Promise<() => Promise<void>> {
+  const health = `${env.baseUrl}/health`;
+  if (!env.demoSut || (!env.ci && (await answers(health)))) return async () => {};
+  const script = join(import.meta.dirname, {{upToRoot}}, 'demo-sut', 'server.mjs');
+  const server = spawn(process.execPath, [script], {
+    env: { ...process.env, DEMO_SUT_PORT: String(env.demoSutPort) },
+    stdio: 'inherit',
+  });
+  const stop = async (): Promise<void> => {
+    if (server.exitCode !== null || server.signalCode !== null) return;
+    const exited = new Promise((resolve) => server.once('exit', resolve));
+    server.kill();
+    await exited;
+  };
+  const deadline = Date.now() + STARTUP_MS;
+  while (!(await answers(health))) {
+    if (server.exitCode !== null) throw new Error(`The demo app exited with code ${server.exitCode}.`);
+    if (Date.now() > deadline) {
+      await stop();
+      throw new Error(`The demo app did not answer ${health} within ${STARTUP_MS / 1000} s.`);
+    }
+    await sleep(200);
+  }
+  return stop;
+}
+{{/if}}

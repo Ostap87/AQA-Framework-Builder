@@ -132,6 +132,15 @@ binding) goes into `allowedScripts` (npm `allowScripts` and pnpm `allowBuilds` `
 `"expect": { "docker": true }`: the harness then checks that the smoke and full runs hold no `@docker` test and, with
 `HARNESS_DOCKER=1`, runs `test:docker` and requires at least one executed test.
 
+**Cloud tests and containers (plan 7h).** Tests of paid or external services (cloud browsers, hosted identity
+providers, AWS) are tagged `@cloud` through `taggedRuns: [cloud]`, as `@docker`: the generator adds `test:cloud`, the
+other scripts leave them out, and each skips itself without its credentials (never a credential in a template: an
+empty variable in `.env.example.hbs`). A TypeScript combo with such tests sets `"expect": { "cloud": true }`: the
+harness checks that the smoke and full runs hold no `@cloud` test, then runs `test:cloud`, which must pass, list at
+least one `@cloud` test (none without examples) and execute none. A combo whose project has a `Dockerfile` sets
+`"expect": { "container": true }`: with `HARNESS_DOCKER=1` the harness runs `docker compose config -q`, builds the
+image, runs the smoke tests inside it and removes the image.
+
 **Databases and companion options (plan 7d).** An option whose packages depend on what else is chosen (Testcontainers
 needs a module per chosen database) stays one visible option: it `requiresAnyOf` the options it serves and
 `autoInclude`s a hidden option (`status: hidden`, no template, just the package) per database with `ifSelected`, as the
@@ -155,6 +164,19 @@ driver's message, so a library that wraps driver errors must rethrow the driver 
 they are and listed in `.prettierignore`. Code must run without a build step under Node type stripping and the
 Playwright runner: no decorators (TypeORM entities use `EntitySchema`), and a CLI command in a README goes through
 `{{@root.pm.exec}}` with `pathOf` paths.
+
+**npm: the freshness bot, metrics and build time (plan 7i2).** The weekly workflow "Catalog freshness"
+(`.github/workflows/catalog-freshness.yml`) checks the TypeScript catalog against the npm registry too and puts both
+catalogs' bumps into one pull request: a newer release of the same line that is not deprecated and not above the
+`latest` dist-tag; a pinned pre-release (Drizzle `1.0.0-rc.6`) moves only to a later stage of the same release or to
+the stable one. A release whose `engines.node` drops one of the catalog's Node.js majors is reported, not applied.
+Versions the bot does not rewrite (a variant without packages that only shows a version, a version in a description
+or a template) are listed under "Review notes" of its report: update them in the bot's pull request. Run it locally
+with `npm run fb -- freshness --catalog catalog/typescript` (add `--apply` to write the bumps). After new TypeScript
+options are merged, refresh their metrics with `npm run fb -- metrics --write --catalog catalog/typescript` (GitHub
+token from `GITHUB_TOKEN` or `GH_TOKEN` only) and the build-time estimate with `npm run harness -- <ts-* combos>`
+followed by `node harness/build-times.mjs --language typescript --timings <harness output>/timings.json`; commit
+`catalog/typescript/metrics.json` and `catalog/typescript/build-time.json`.
 
 ### 5. Licence and pricing
 
@@ -217,6 +239,20 @@ textsWith:
       uk: Додає SonarScanner for Gradle до збірки ...
     version: '{gradlePlugin:org.sonarqube}'
 ```
+
+**TypeScript test runners (plan 7g).** A TypeScript spec template must work with every runner the option allows:
+Playwright Test, Vitest and Jest. Import `test` and `expect` from the project's `src/fixtures.ts` when
+`(or has.pino has.testAdapter)` is true, and from `@playwright/test` otherwise; with Vitest or Jest that file is an
+adapter (the hidden option `test-adapter`) with the part of Playwright Test's API the examples use:
+`test(title, { tag: '@smoke' }, body)`, `test.describe`, `test.beforeAll` / `test.afterAll`,
+`test.skip(condition, reason)`, `test.setTimeout` and `expect` (with `expect.poll`). Use nothing else from Playwright
+Test (no `page` or `request` fixtures, `test.step`, `test.use` or `test.extend`); an option that needs them declares
+`requiresAnyOf: [playwright-test]` with `fixStep: runner`, so the wizard disables it with Vitest and Jest. Tag tests
+in the options object, never in the title: Vitest gets a native tag, Jest gets the tag appended to the title and
+filters with `-t`. A new runner option describes how it runs in `testRunner` (`command`, `tagFilter`, `serial`,
+`passWithNoTests`, `configFile`); the generator builds the npm scripts from it, and `nodeTestRunner` in
+`harness/node-combo.mjs` must know its JSON report. Put Playwright-only lines of shared templates (CI, ESLint, `.env`)
+in `{{#if has.playwrightTest}}…{{/if}}`. Check the template with a Vitest or Jest harness combo.
 
 ### 8. A harness combo
 

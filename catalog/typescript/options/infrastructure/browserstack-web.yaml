@@ -1,0 +1,70 @@
+id: browserstack-web
+step: infrastructure
+group: cloud-browsers
+name: BrowserStack Automate
+summary:
+  en: >-
+    The BrowserStack Node SDK 1.81.8, the way BrowserStack recommends for Playwright Test: test:browserstack runs the
+    tests of playwright.config.ts on the platforms of browserstack.yml, with BrowserStack Local for the demo app. The
+    credentials come only from BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY; a smoke test checks the settings.
+  uk: >-
+    BrowserStack Node SDK 1.81.8 — спосіб, який BrowserStack рекомендує для Playwright Test: test:browserstack запускає
+    тести playwright.config.ts на платформах із browserstack.yml, з BrowserStack Local для демо-застосунку. Облікові
+    дані беруться лише з BROWSERSTACK_USERNAME і BROWSERSTACK_ACCESS_KEY; smoke-тест перевіряє налаштування.
+details:
+  en: >-
+    Why chosen: thousands of real desktop browser and OS versions without a browser lab; the SDK runs the existing
+    Playwright Test suite unchanged and starts the BrowserStack Local tunnel itself (the CDP endpoint without the SDK is
+    BrowserStack's legacy way). What is generated: browserstack.yml (framework playwright, Chrome on Windows 11,
+    browserstackLocal true, Test Observability off, no credentials in the file), the test:browserstack script
+    (browserstack-node-sdk playwright test) and tests/infra/browserstack.spec.ts (smoke: the settings file, no network).
+    Playwright 1.65 is on BrowserStack's list of supported versions. The SDK is proprietary (BrowserStack licence) and
+    the service is commercial with a free trial. Not checked against the real service by this builder. When not: you run
+    the browsers yourself (a Playwright server), or your company uses another cloud.
+  uk: >-
+    Чому обирають: тисячі реальних версій десктопних браузерів і ОС без власної лабораторії; SDK запускає наявний набір
+    Playwright Test без змін і сам відкриває тунель BrowserStack Local (CDP endpoint без SDK BrowserStack називає
+    застарілим способом). Що генерується: browserstack.yml (framework playwright, Chrome на Windows 11, browserstackLocal
+    true, Test Observability вимкнено, без облікових даних у файлі), скрипт test:browserstack (browserstack-node-sdk
+    playwright test) і tests/infra/browserstack.spec.ts (smoke: файл налаштувань, без мережі). Playwright 1.65 є в списку
+    версій, які підтримує BrowserStack. SDK пропрієтарний (ліцензія BrowserStack), сервіс комерційний із пробним
+    періодом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте браузери самі
+    (Playwright-сервер), або компанія користується іншою хмарою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available, and open-source projects can apply for a free plan.
+    uk: Платні тарифи; є пробний період, а проєкти з відкритим кодом можуть подати заявку на безкоштовний тариф.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The browserstack-node-sdk package is published under BrowserStack's own licence (LICENSE.md of the package).
+    uk: Пакет browserstack-node-sdk опубліковано під власною ліцензією BrowserStack (LICENSE.md пакета).
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The SDK runs Playwright web tests in the cloud; choose Playwright in the Web step.
+      uk: SDK запускає вебтести Playwright у хмарі; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 1.81.8
+    artifacts: []
+    packages:
+      - name: browserstack-node-sdk
+        version: 1.81.8
+        dev: true
+    scripts:
+      test:browserstack: browserstack-node-sdk playwright test
+templates: [infra-browserstack]
+verifiedAt: "2026-12-14"
+sourceUrls:
+  - https://www.npmjs.com/package/browserstack-node-sdk
+  - https://www.browserstack.com/docs/automate/playwright/getting-started/nodejs/integrate-your-tests
+  - https://www.browserstack.com/docs/automate/playwright/browsers-and-os
+  - https://www.browserstack.com/pricing
+docsUrl: https://www.browserstack.com/docs/automate/playwright

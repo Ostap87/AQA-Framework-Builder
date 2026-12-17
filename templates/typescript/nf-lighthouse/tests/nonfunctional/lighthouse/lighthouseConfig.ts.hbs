@@ -1,0 +1,42 @@
+import type { Config, Flags } from 'lighthouse';
+
+/** The pages Lighthouse audits, relative to the base URL. */
+{{#if project.includeExamples}}
+export const LIGHTHOUSE_PAGES = ['/', '/login.html'];
+{{else}}
+export const LIGHTHOUSE_PAGES = ['/'];
+{{/if}}
+
+/**
+ * The minimum score (0 to 1) of each audited category. Scores of a page on a busy machine vary from run to run, so keep
+ * some room below the usual result.
+ */
+export const LIGHTHOUSE_THRESHOLDS: Record<string, number> = {
+  performance: 0.7,
+  accessibility: 0.9,
+  'best-practices': 0.9,
+  seo: 0.8,
+};
+
+/** Desktop settings without simulated throttling: the test machine's own network and CPU are measured. */
+export const LIGHTHOUSE_CONFIG: Config = {
+  extends: 'lighthouse:default',
+  settings: {
+    formFactor: 'desktop',
+    screenEmulation: { disabled: true },
+    throttlingMethod: 'provided',
+    onlyCategories: Object.keys(LIGHTHOUSE_THRESHOLDS),
+  },
+};
+
+/** The flags of one audit through the debugging port of a browser that is already running. */
+export function lighthouseFlags(port: number): Flags {
+  return { port, output: 'html', logLevel: 'error' };
+}
+
+/** The categories of a result below their threshold, as "category: score < minimum". */
+export function failedCategories(scores: Record<string, number | null>): string[] {
+  return Object.entries(LIGHTHOUSE_THRESHOLDS)
+    .filter(([category, minimum]) => (scores[category] ?? 0) < minimum)
+    .map(([category, minimum]) => `${category}: ${scores[category] ?? 'no score'} < ${minimum}`);
+}

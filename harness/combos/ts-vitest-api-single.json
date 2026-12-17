@@ -1,0 +1,69 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS Vitest Api Single",
+    "artifactId": "ts-vitest-api-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsvitestapisingle",
+    "version": "0.1.0",
+    "description": "Vitest with fetch, Supertest, PactumJS, Zod, Faker and pino on Node.js 24 with npm; PostgreSQL with Testcontainers in the @docker tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "node-24"
+    ],
+    "runner": [
+      "vitest"
+    ],
+    "web": [],
+    "api": [
+      "fetch",
+      "supertest",
+      "pactum"
+    ],
+    "protocols": [],
+    "db": [
+      "postgresql",
+      "testcontainers"
+    ],
+    "assertions": [
+      "zod"
+    ],
+    "data": [
+      "faker"
+    ],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [
+      "pino"
+    ],
+    "reports": [],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [],
+    "buildtool": []
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 14,
+    "fullTestsMax": 14,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

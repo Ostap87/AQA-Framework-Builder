@@ -1,0 +1,22 @@
+{{#if project.includeExamples}}
+{{#if has.pino}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+{{fitImport "LIGHTHOUSE_CONFIG, LIGHTHOUSE_THRESHOLDS, failedCategories, lighthouseFlags" "tests/nonfunctional/lighthouse/lighthouseConfig.ts"}}
+
+// Lighthouse audits the pages in `{{@root.pm.run}} lighthouse`; the smoke test checks the configuration it builds.
+test.describe('Lighthouse configuration', () => {
+  test('audits the thresholded categories on desktop and reports the ones below', { tag: '@smoke' }, () => {
+    expect(LIGHTHOUSE_CONFIG.settings?.onlyCategories).toEqual(Object.keys(LIGHTHOUSE_THRESHOLDS));
+    expect(LIGHTHOUSE_CONFIG.settings?.formFactor).toBe('desktop');
+    expect(lighthouseFlags(9222)).toMatchObject({ port: 9222, output: 'html' });
+    for (const minimum of Object.values(LIGHTHOUSE_THRESHOLDS)) expect(minimum).toBeGreaterThan(0);
+    expect(failedCategories({ performance: 1, accessibility: 0.5, 'best-practices': 1, seo: null })).toEqual([
+      'accessibility: 0.5 < 0.9',
+      'seo: no score < 0.8',
+    ]);
+  });
+});
+{{/if}}

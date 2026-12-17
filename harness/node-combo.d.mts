@@ -17,6 +17,13 @@ export function defaultBrowserChannel(platform: string): string;
 export const DEMO_SUT_BASE_PORT: number;
 /** The DEMO_SUT_PORT of combo `name` among `names` (every TypeScript combo). */
 export function demoSutPort(name: string, names: string[]): number;
+/** The tags of the `test:<tag>` scripts that run only @<tag> tests, without smoke and docker (plan 7f2); sorted. */
+export function nodeTaggedRuns(packageJson: { scripts?: Record<string, string> }): string[];
+/** The first problem of `expect.taggedRuns` and `expect.scripts` against a generated package.json, or undefined. */
+export function nodeRunsProblem(
+  expect: { taggedRuns?: Record<string, number>; scripts?: string[] } | undefined,
+  packageJson: { scripts?: Record<string, string> },
+): string | undefined;
 /** The npm check scripts to run: typecheck, then lint and format:check when defined. */
 export function nodeCheckScripts(packageJson: unknown): string[];
 /** The Node.js major of a build option (`node-24` -> 24), or undefined. */
@@ -35,3 +42,14 @@ export function harnessPackageManager(packageJson: unknown): {
 };
 /** The browsers the harness downloads with `playwright install` (firefox, webkit). */
 export function harnessBrowserDownloads(choices: Record<string, string[]> | undefined): string[];
+/** The test runner of a generated package.json, from its test script (plan 7g); throws for an unknown one. */
+export function nodeTestRunner(packageJson: unknown): 'playwright' | 'vitest' | 'jest';
+/** The arguments (and environment) that make `runner` write its JSON report to `reportPath`. */
+export function nodeReportArguments(
+  runner: 'playwright' | 'vitest' | 'jest',
+  reportPath: string,
+): { args: string[]; env: Record<string, string> };
+/** Executed tests of a Jest-format report (Vitest and Jest): passed + failed. */
+export function jestFormatExecutedTests(report: unknown): number;
+/** Executed tests of a Jest-format report with `tag` (Vitest tags, or `@tag` in the full title). */
+export function jestFormatTaggedExecuted(report: unknown, tag: string): number;

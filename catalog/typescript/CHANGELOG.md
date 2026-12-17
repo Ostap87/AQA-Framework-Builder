@@ -12,6 +12,69 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.14 - 2026-12-14
+
+Non-functional checks: axe accessibility scans and Playwright screenshot comparison as tagged runs; k6, Gatling JS and Artillery load tests; Lighthouse audits through the installed browser; the ZAP baseline scan in Docker; the package manager's audit with OSV-Scanner in CI; Toxiproxy fault injection with Testcontainers. Each tool runs from its own package.json script, with a demo scenario against the demo application when the examples are chosen. _(plan 7f2)_
+
+### Added
+
+- Wizard step `nonfunctional`.
+- **Artillery** (`artillery`), step `nonfunctional`: 2.0.34.
+- **axe-core for Playwright** (`axe-playwright`), step `nonfunctional`: 4.14.1.
+- **Dependency audit (package manager and OSV-Scanner)** (`dependency-audit`), step `nonfunctional`: 2.7.1.
+- **Gatling JS** (`gatling-js`), step `nonfunctional`: 3.16.102.
+- **Grafana k6** (`k6`), step `nonfunctional`: 2.4.0.
+- **Lighthouse** (`lighthouse`), step `nonfunctional`: 13.8.0.
+- **Playwright screenshot comparison** (`playwright-visual`), step `nonfunctional`: 1.65.2.
+- **Toxiproxy (Testcontainers)** (`toxiproxy`), step `nonfunctional`: 2.13.0.
+- **ZAP (dynamic security scan)** (`zap`), step `nonfunctional`: 2.17.1.
+
+## 2026.12.13 - 2026-12-14
+
+Infrastructure step: Docker or Podman files (a Dockerfile on the Playwright image of the project's version, a compose file with the chosen databases and brokers in profiles), a Playwright server, cloud browsers (BrowserStack, Sauce Labs, TestMu AI, Azure Playwright Workspaces), identity providers (Keycloak, Auth0, Okta, Microsoft Entra ID, any OIDC provider) through one fetch-based token client, and secrets from HashiCorp Vault and AWS Secrets Manager. With the examples Keycloak, the Playwright server, Vault and LocalStack run in containers in the @docker tests; the paid services have @cloud tests that skip themselves without credentials. _(plan 7h)_
+
+### Added
+
+- Wizard step `infrastructure`.
+- **OIDC token client** (`auth-client`), step `infrastructure`: n/a (hidden companion option).
+- **Auth0** (`auth0`), step `infrastructure`: n/a.
+- **AWS Secrets Manager** (`aws-secrets-manager`), step `infrastructure`: 3.1189.0.
+- **Azure Playwright Workspaces** (`azure-playwright`), step `infrastructure`: 1.1.6.
+- **BrowserStack Automate** (`browserstack-web`), step `infrastructure`: 1.81.8.
+- **Docker (Dockerfile + Compose)** (`docker`), step `infrastructure`: n/a.
+- **Microsoft Entra ID** (`entra-id`), step `infrastructure`: n/a.
+- **Generic OIDC provider** (`generic-oidc`), step `infrastructure`: n/a.
+- **HashiCorp Vault** (`hashicorp-vault`), step `infrastructure`: 2.2.2.
+- **Keycloak** (`keycloak`), step `infrastructure`: 26.8.2.
+- **Okta** (`okta`), step `infrastructure`: n/a.
+- **Playwright server (Docker)** (`playwright-server`), step `infrastructure`: 1.65.2.
+- **Podman** (`podman`), step `infrastructure`: n/a.
+- **Sauce Labs** (`sauce-labs-web`), step `infrastructure`: n/a.
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`), step `infrastructure`: n/a.
+
+## 2026.12.11 - 2026-12-14
+
+Test runners and web engines: Vitest 5 and Jest 30 run the API, database, protocol and Testcontainers examples through a Playwright-style test API (src/fixtures.ts), with the same test, test:smoke and test:docker scripts; WebdriverIO and Selenium WebDriver (BROWSER picks Chrome, Edge or Firefox) and Stagehand, Browserbase's AI browser automation whose @ai tests run only through test:ai, work in any runner. With Vitest or Jest the options that need Playwright Test are unavailable, with the reason. _(plan 7g)_
+
+- Vitest needs vite (8.4.2, a required peer that pnpm and Yarn do not install by themselves); Jest runs as native ES modules with Node's type stripping (no ts-jest, which needs TypeScript below 6), so enum, namespace and decorators are not supported. Tests a tag filter leaves out are reported as skipped (Vitest) or pending (Jest); without Docker, Jest's @docker suites fail instead of skipping.
+- The WebDriver engines and Stagehand exclude the Playwright browser projects. Stagehand loads an unpacked extension, which a managed Edge or Chrome may forbid (then set STAGEHAND_BROWSER_PATH); its @ai tests cost LLM tokens and the CI does not run them.
+
+### Added
+
+- **Jest** (`jest`), step `runner`: 30.5.2.
+- **Selenium WebDriver** (`selenium-webdriver`), step `web`: 4.55.0.
+- **Stagehand (AI browser automation)** (`stagehand`), step `web`: 4.5.0.
+- **Playwright-style test API for Vitest and Jest** (`test-adapter`), step `runner`: 1 (hidden companion option).
+- **Vitest** (`vitest`), step `runner`: 5.1.2.
+- **WebdriverIO** (`webdriverio`), step `web`: 10.2.0.
+
+## 2026.12.10 - 2026-12-14
+
+Catalog tooling for npm: GitHub and npm metrics (weekly downloads) and build time per package manager for the wizard; the freshness bot, fb status and fb metrics check the npm registry. _(plan 7i2)_
+
+- metrics.json: stars, last push and latest release of every package repository, and weekly npm downloads of every package.
+- build-time.json: dependency install plus the first smoke run per complexity level, measured by the harness for npm, pnpm and Yarn.
+
 ## 2026.12.9 - 2026-12-14
 
 ORMs: Drizzle ORM (typed queries on a schema per dialect, SQL migrations written by drizzle-kit) for PostgreSQL, MySQL, MariaDB, SQL Server and SQLite, and TypeORM (EntitySchema entities, migration classes) for every SQL database; the URL scheme selects the driver. With the examples each comes with a users migration and the users checks on SQLite in memory and, with Testcontainers, on every chosen database it supports in a container. _(plan 7d3)_

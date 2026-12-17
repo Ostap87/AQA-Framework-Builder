@@ -1,4 +1,4 @@
-import type { ArtifactFinding, ArtifactFindingKind, RepoFinding, RepoFindingKind, StatusReport } from './check.ts';
+import type { ArtifactFinding, ArtifactFindingKind, PackageFinding, PackageFindingKind, RepoFinding, RepoFindingKind, StatusReport } from './check.ts';
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|');
 
@@ -25,14 +25,31 @@ export function statusCounts(report: StatusReport): Record<RepoFindingKind | Art
   };
 }
 
+/** Counts of the npm findings (plan 7i2). */
+export function packageCounts(report: StatusReport): Record<PackageFindingKind, number> {
+  const count = (k: PackageFindingKind): number => (report.packages?.findings ?? []).filter((f) => f.kind === k).length;
+  return {
+    deprecated: count('deprecated'),
+    'deprecated-latest': count('deprecated-latest'),
+    'package-not-found': count('package-not-found'),
+    'version-not-found': count('version-not-found'),
+    error: count('error'),
+  };
+}
+
 /** One summary line for the console. */
 export function statusSummary(report: StatusReport): string {
   const c = statusCounts(report);
+  const p = packageCounts(report);
   return (
     `status ${report.today}: ${report.actionable} to review; ${report.repositories.checked} repositories ` +
     `(${c.archived} archived, ${c.disabled} disabled, ${c['not-found']} not found, ${c.renamed} renamed, ${c.inactive} inactive, ${c.repoError} error(s)); ` +
     `${report.artifacts.checked} artifact versions (${c.relocated} relocated, ${c['relocated-later']} relocated in a newer release, ` +
-    `${c['pom-not-found']} POM not found, ${c.artifactError} error(s))`
+    `${c['pom-not-found']} POM not found, ${c.artifactError} error(s))` +
+    (report.packages === undefined
+      ? ''
+      : `; ${report.packages.checked} npm package versions (${p.deprecated} deprecated, ${p['deprecated-latest']} with a deprecated latest release, ` +
+        `${p['package-not-found']} package not found, ${p['version-not-found']} version not found, ${p.error} error(s))`)
   );
 }
 
@@ -44,15 +61,24 @@ export function renderStatusMarkdown(report: StatusReport): string {
   const c = statusCounts(report);
   const repos = (kind: RepoFindingKind): RepoFinding[] => report.repositories.findings.filter((f) => f.kind === kind);
   const artifacts = (kind: ArtifactFindingKind): ArtifactFinding[] => report.artifacts.findings.filter((f) => f.kind === kind);
+  const p = packageCounts(report);
   const lines: string[] = [
     `# Catalog status check (${report.today})`,
     '',
-    "Upstream status of every catalog library (plan 4b): the GitHub repository of each option's `githubRepo` and the Maven Central POM of each catalog artifact version. " +
+    (report.packages === undefined
+      ? "Upstream status of every catalog library (plan 4b): the GitHub repository of each option's `githubRepo` and the Maven Central POM of each catalog artifact version. "
+      : "Upstream status of every catalog library (plans 4b and 7i2): the GitHub repository of each option's `githubRepo` and of each npm package " +
+        "(the package's `repository`, the option's `sourceUrls`), the Maven Central POM of each catalog artifact version and the npm registry metadata of each catalog package version. ") +
       'Report only: the catalog is not changed; replacing or deprecating an option is a G9 review.',
     '',
     `- To review: ${report.actionable}`,
     `- GitHub repositories: ${report.repositories.checked} checked; archived: ${c.archived}; disabled: ${c.disabled}; not found: ${c['not-found']}; renamed: ${c.renamed}; inactive (no push for ${report.inactiveDays} days or more): ${c.inactive}; errors: ${c.repoError}`,
     `- Maven artifacts: ${report.artifacts.checked} versions of ${report.artifacts.coordinates} artifacts checked; relocated: ${c.relocated}; relocated in a newer release: ${c['relocated-later']}; POM not found: ${c['pom-not-found']}; errors: ${c.artifactError}`,
+    ...(report.packages === undefined
+      ? []
+      : [
+          `- npm packages: ${report.packages.checked} versions of ${report.packages.names} packages checked; deprecated: ${p.deprecated}; deprecated latest release: ${p['deprecated-latest']}; package not found: ${p['package-not-found']}; version not found: ${p['version-not-found']}; errors: ${p.error}`,
+        ]),
     '',
     '## Archived or disabled repositories (no longer maintained)',
     '',
@@ -63,7 +89,7 @@ export function renderStatusMarkdown(report: StatusReport): string {
     '## Repositories not found (deleted, private or a wrong `githubRepo`)',
     '',
     ...table(['Repository', 'Options'], repos('not-found').map((f) => [`\`${f.repo}\``, options(f)])),
-    '## Renamed repositories (update `githubRepo`)',
+    report.packages === undefined ? '## Renamed repositories (update `githubRepo`)' : '## Renamed repositories (update `githubRepo` or `sourceUrls`)',
     '',
     ...table(['Catalog', 'GitHub now', 'Options'], repos('renamed').map((f) => [`\`${f.repo}\``, link(f.renamedTo!), options(f)])),
     '## Relocated artifacts (the POM of the catalog version points elsewhere)',
@@ -84,15 +110,39 @@ export function renderStatusMarkdown(report: StatusReport): string {
     `## Inactive repositories (no push for ${report.inactiveDays} days or more; information only)`,
     '',
     ...table(['Repository', 'Last push', 'Days', 'Options'], repos('inactive').map((f) => [link(f.repo), f.pushedAt!, String(f.ageDays!), options(f)])),
+    ...(report.packages === undefined ? [] : npmSections(report)),
     '## Errors (not checked this run)',
     '',
     ...table(
-      ['Repository or artifact', 'Error'],
+      [report.packages === undefined ? 'Repository or artifact' : 'Repository, artifact or package', 'Error'],
       [
         ...repos('error').map((f) => [`\`${f.repo}\``, f.error ?? '']),
         ...artifacts('error').map((f) => [`\`${f.coordinate}:${f.version}\``, f.error ?? '']),
+        ...(report.packages?.findings ?? []).filter((f) => f.kind === 'error').map((f) => [`\`${f.name}@${f.version}\``, f.error ?? '']),
       ],
     ),
   ];
   return `${lines.join('\n').trimEnd()}\n`;
+}
+
+/** The npm sections (plan 7i2), only for a catalog with packages. */
+function npmSections(report: StatusReport): string[] {
+  const packages = (kind: PackageFindingKind): PackageFinding[] => (report.packages?.findings ?? []).filter((f) => f.kind === kind);
+  return [
+    '## npm packages or versions not found (unpublished or a wrong name)',
+    '',
+    ...table(
+      ['Package', 'Version', 'Status', 'Options'],
+      [...packages('package-not-found'), ...packages('version-not-found')].map((f) => [`\`${f.name}\``, f.version, f.kind, options(f)]),
+    ),
+    '## Deprecated npm versions (the catalog version)',
+    '',
+    ...table(['Package', 'Version', 'Message', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    '## npm packages whose latest release is deprecated',
+    '',
+    ...table(
+      ['Package', 'Catalog', 'Latest', 'Message', 'Options'],
+      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
+    ),
+  ];
 }

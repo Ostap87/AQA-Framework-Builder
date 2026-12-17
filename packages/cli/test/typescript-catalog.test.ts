@@ -12,7 +12,7 @@ const JAVA_DIR = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
 
 /** The steps of ruling R-T11, the package manager and browsers of plan 7b, the protocols of plan 7c2 and the databases of plan 7d, in wizard order. */
-const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'quality', 'vcs', 'ci', 'learning'];
+const TS_STEPS = ['build', 'buildtool', 'runner', 'web', 'browsers', 'api', 'protocols', 'db', 'assertions', 'data', 'config', 'logging', 'reports', 'nonfunctional', 'quality', 'vcs', 'ci', 'infrastructure', 'learning'];
 /** Options whose feature is part of Playwright Test or of a non-npm service, and the package managers: no npm packages of their own. */
 const WITHOUT_PACKAGES = new Set([
   'playwright-web', 'playwright-request', 'fetch', 'playwright-websocket',
@@ -21,10 +21,17 @@ const WITHOUT_PACKAGES = new Set([
   'tutorial-en', 'tutorial-uk',
   // Run through Corepack from the packageManager field of package.json (plan 7b), not installed as a package.
   'pnpm', 'yarn',
+  // The Playwright-style test API of Vitest and Jest projects (plan 7g): templates only.
+  'test-adapter',
   // Playwright downloads its browsers (or runs the installed Edge); the option only adds a project (plan 7b).
   'chrome', 'edge', 'firefox', 'webkit',
   // node:sqlite is part of Node.js (plan 7d).
   'sqlite',
+  // Playwright Test's toHaveScreenshot, the ZAP Docker image and the package manager's own audit (plan 7f2).
+  'playwright-visual', 'zap', 'dependency-audit',
+  // Plan 7h: container files, a globally installed saucectl, a CDP endpoint, and the fetch-based OIDC client.
+  'docker', 'podman', 'sauce-labs-web', 'testmu-ai-web',
+  'auth-client', 'auth0', 'okta', 'entra-id', 'generic-oidc',
 ]);
 /** Options pinned to an exact pre-release on purpose (R-T108: Drizzle 1.0 release candidate). */
 const PRERELEASE_PINS = new Set(['drizzle']);
@@ -35,6 +42,14 @@ beforeAll(async () => {
 });
 
 describe('TypeScript catalog (plan 7a Task 2)', () => {
+  it('pins the Playwright of axe and of the screenshot image to the Playwright Test version (plan 7f2)', () => {
+    const option = (id: string) => ts.options.find((o) => o.id === id)!;
+    const runner = option('playwright-test').versions[0]!.packages!.find((p) => p.name === '@playwright/test')!.version;
+    expect(option('axe-playwright').versions[0]!.packages!.find((p) => p.name === 'playwright-core')!.version).toBe(runner);
+    // The Docker image of the CI screenshot comparison (mcr.microsoft.com/playwright:v<version>-noble).
+    expect(option('playwright-visual').versions[0]!.version).toBe(runner);
+  });
+
   it('has the same JSON Schemas as the Java catalog, byte for byte', () => {
     const names = (dir: string) => readdirSync(join(dir, 'schema')).sort();
     expect(names(TS_DIR)).toEqual(names(JAVA_DIR));

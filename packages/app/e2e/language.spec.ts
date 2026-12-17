@@ -7,6 +7,7 @@ import {
   download,
   downloadBytes,
   exportSelection,
+  navButton,
   nextButton,
   openApp,
   STEP_TITLES,
@@ -165,6 +166,42 @@ test('TypeScript (plan 7b2): Multi-module with pnpm builds workspaces, and the Z
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 
+test('TypeScript (plan 7h): the Infrastructure step adds Docker and Keycloak, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  expect(TS_STEP_TITLES.indexOf('Infrastructure')).toBe(TS_STEP_TITLES.indexOf('Tutorial') - 1);
+  await navButton(page, 'Infrastructure').click();
+  await expect(stepHeading(page)).toHaveText('Infrastructure');
+  // An optional step: nothing is chosen by default.
+  await expect(page.locator('label.card-label input:checked')).toHaveCount(0);
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  for (const option of [/^Docker \(Dockerfile \+ Compose\)/, /^Keycloak/]) {
+    await card(option).click();
+    await expect(card(option).locator('input')).toBeChecked();
+  }
+  await navButton(page, 'Project').click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  await expect(page.locator('.file-tree')).toContainText('Dockerfile');
+
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as {
+    scripts: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  expect(zipTexts(uiBytes, '/Dockerfile')).toContain(`FROM mcr.microsoft.com/playwright:v${pkg.devDependencies['@playwright/test']}-noble`);
+  expect(zipTexts(uiBytes, '/compose.yaml')).toContain('image: quay.io/keycloak/keycloak:');
+  expect(zipTexts(uiBytes, '/infra/keycloak/aqa-realm.json')).toContain('"realm": "aqa"');
+  expect(zipTexts(uiBytes, '/src/auth/authClient.ts')).toContain('export class AuthClient');
+  expect(pkg.scripts['test:docker']).toContain('--grep @docker');
+  expect(pkg.devDependencies['testcontainers']).toMatch(/^\d+\.\d+\.\d+$/);
+
+  const exported = await exportSelection(page);
+  const choices = (exported.selection as { choices: Record<string, string[]> }).choices;
+  expect(choices['infrastructure']).toEqual(['docker', 'keycloak']);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
 test('switching a changed selection asks first; Stay keeps Java, Switch opens TypeScript, Java comes back unchanged', async ({ page }) => {
   await openApp(page);
   await stepNav(page).getByRole('button', { name: /^API client/ }).click();
@@ -235,4 +272,66 @@ test('a TypeScript share link opens TypeScript; old stored Java progress (no lan
   await page.getByRole('button', { name: 'Restore my previous selection' }).click();
   await expectSteps(page, STEP_TITLES);
   await expect(picker(page).getByRole('radio', { name: 'Java' })).toBeChecked();
+});
+
+test('TypeScript (plan 7f2): the Non-functional testing step adds axe, k6 and the audit; the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+  // The step comes right after Reports and before Code quality.
+  const index = TS_STEP_TITLES.indexOf('Non-functional testing');
+  expect(TS_STEP_TITLES[index - 1]).toBe('Reports');
+  expect(TS_STEP_TITLES[index + 1]).toBe('Code quality');
+  const card = (name: RegExp) => page.locator('label.card-label', { hasText: name });
+  const choose = [/^axe-core for Playwright/, /^Grafana k6/, /^Dependency audit/];
+  for (const title of TS_STEP_TITLES.slice(1)) {
+    await nextButton(page).click();
+    await expect(stepHeading(page)).toHaveText(title);
+    if (title !== 'Non-functional testing') continue;
+    // Optional step: nothing is chosen by default.
+    await expect(page.locator('label.card-label input:checked')).toHaveCount(0);
+    for (const option of choose) {
+      await card(option).click();
+      await expect(card(option).locator('input')).toBeChecked();
+    }
+  }
+  await nextButton(page).click();
+  await expect(stepHeading(page)).toHaveText('Project');
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const pkg = JSON.parse(zipTexts(uiBytes, '/package.json')) as { scripts: Record<string, string>; devDependencies: Record<string, string> };
+  expect(pkg.scripts).toMatchObject({
+    'test:a11y': 'playwright test --grep @a11y --workers=1',
+    'perf:k6': 'node tests/nonfunctional/k6/run.ts',
+    audit: 'npm audit --audit-level=high',
+  });
+  expect(pkg.devDependencies['@axe-core/playwright']).toBe('4.14.1');
+  expect(zipTexts(uiBytes, '/.github/workflows/tests.yml')).toContain('osv-scanner-action');
+  const exported = await exportSelection(page);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('TypeScript (plan 7i2): Compare options shows GitHub and npm downloads; the Project step estimates the build time per package manager', async ({ page }) => {
+  await openApp(page);
+  await picker(page).getByText('TypeScript', { exact: true }).click();
+  await expectSteps(page, TS_STEP_TITLES);
+
+  // ESLint has no githubRepo of its own: the repository and the downloads come from its npm packages.
+  await navButton(page, 'Code quality').click();
+  await page.getByRole('button', { name: 'Compare options' }).click();
+  const table = page.getByRole('table', { name: 'Options of the step Code quality' });
+  await expect(table.getByRole('columnheader', { name: /^GitHub and npm \(as of \d{4}-\d{2}-\d{2}\)$/ })).toBeVisible();
+  const eslint = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: /^ESLint/ }) });
+  await expect(eslint).toContainText(/[\d,]+ stars/);
+  await expect(eslint).toContainText(/eslint: [\d,]+ downloads a week/);
+
+  // npm is the default package manager; pnpm has its own measurement.
+  await navButton(page, 'Project').click();
+  const panel = page.getByRole('region', { name: 'Complexity' });
+  await expect(panel).toContainText(/Approximate build time: about \d+ s/);
+  await expect(panel).toContainText('Measured with npm.');
+  await navButton(page, 'Package manager').click();
+  await page.locator('label.card-label', { hasText: /^pnpm/ }).click();
+  await navButton(page, 'Project').click();
+  await expect(panel).toContainText(/Approximate build time: about \d+ s/);
+  await expect(panel).toContainText('Measured with pnpm.');
 });

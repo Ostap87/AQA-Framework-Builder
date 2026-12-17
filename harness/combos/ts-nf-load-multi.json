@@ -1,0 +1,72 @@
+{
+  "language": "typescript",
+  "project": {
+    "name": "TS NF Load Multi",
+    "artifactId": "ts-nf-load-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.tsnfloadmulti",
+    "version": "0.1.0",
+    "description": "k6, Gatling JS and Artillery in the non-functional test module on pnpm and Node.js 22, with ESLint, Prettier and GitLab CI",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "node-22"
+    ],
+    "runner": [
+      "playwright-test"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "protocols": [],
+    "db": [],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "nonfunctional": [
+      "k6",
+      "gatling-js",
+      "artillery"
+    ],
+    "quality": [
+      "eslint",
+      "prettier"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [],
+    "buildtool": [
+      "pnpm"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true,
+    "docker": false,
+    "scripts": [
+      "perf:k6",
+      "perf:gatling",
+      "perf:artillery"
+    ]
+  }
+}

@@ -1,0 +1,76 @@
+import { AuthClient } from './authClient.ts';
+import type { AuthSettings } from './authClient.ts';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/**
+ * The identity providers of this project and their example settings. AUTH_PROVIDER selects one (default
+ * {{#if has.keycloak}}keycloak{{else if has.entraId}}entra-id{{else if has.okta}}okta{{else if has.auth0}}auth0{{else}}generic-oidc{{/if}}); every AUTH_* variable overrides its value. The examples are placeholders: put the real
+ * tenant, issuer and client id in .env.<env> or in the CI variables, and the client secret only in AUTH_CLIENT_SECRET.
+ */
+export const AUTH_PROVIDERS = {
+{{#if has.keycloak}}
+  // The local Keycloak of compose.yaml with the test realm of infra/keycloak/aqa-realm.json.
+  keycloak: { issuer: 'http://localhost:8180/realms/aqa', clientId: 'aqa-tests', scope: '', audience: '' },
+{{/if}}
+{{#if has.entraId}}
+  // Client credentials with the API's .default scope (Microsoft discourages the password grant).
+  'entra-id': {
+    issuer: 'https://login.microsoftonline.com/<tenant-id>/v2.0',
+    clientId: '<application-client-id>',
+    scope: 'api://<api-application-id>/.default',
+    audience: '',
+  },
+{{/if}}
+{{#if has.okta}}
+  // An Okta custom authorization server (the default one is "default"); the scope is one of its custom scopes.
+  okta: {
+    issuer: 'https://<your-org>.okta.com/oauth2/default',
+    clientId: '<client-id>',
+    scope: '<custom-scope>',
+    audience: '',
+  },
+{{/if}}
+{{#if has.auth0}}
+  // Auth0 needs the API identifier as the audience for an access token of that API.
+  auth0: {
+    issuer: 'https://<tenant>.auth0.com/',
+    clientId: '<client-id>',
+    scope: '',
+    audience: 'https://<api-identifier>',
+  },
+{{/if}}
+{{#if has.genericOidc}}
+  // Any OpenID Connect provider (discovery), or any OAuth 2.0 token URL (AUTH_TOKEN_URL): fill in every value.
+  'generic-oidc': { issuer: '', clientId: '', scope: '', audience: '' },
+{{/if}}
+} as const satisfies Record<string, Pick<AuthSettings, 'issuer' | 'clientId' | 'scope' | 'audience'>>;
+
+export type AuthProviderName = keyof typeof AUTH_PROVIDERS;
+
+function isProvider(name: string): name is AuthProviderName {
+  return Object.hasOwn(AUTH_PROVIDERS, name);
+}
+
+/** The settings of the selected provider: the example values, overridden by every AUTH_* variable that is set. */
+export function authSettings(name: string = env.auth.provider): AuthSettings {
+  if (!isProvider(name)) {
+    throw new Error(`Unknown AUTH_PROVIDER "${name}"; expected one of: ${Object.keys(AUTH_PROVIDERS).join(', ')}.`);
+  }
+  const example = AUTH_PROVIDERS[name];
+  const { auth } = env;
+  return {
+    issuer: auth.issuer || example.issuer,
+    tokenUrl: auth.tokenUrl,
+    clientId: auth.clientId || example.clientId,
+    clientSecret: auth.clientSecret,
+    scope: auth.scope || example.scope,
+    audience: auth.audience || example.audience,
+    username: auth.username,
+    password: auth.password,
+  };
+}
+
+/** An AuthClient of the selected provider. */
+export function authClient(name?: string): AuthClient {
+  return new AuthClient(authSettings(name));
+}

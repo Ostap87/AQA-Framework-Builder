@@ -410,15 +410,16 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
-  // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c); the generator replaces it.
+  // 3d. An npm script names a project file only as {{path:<single-module path>}} (plan 7c) and a command of the package
+  // manager only as {{pm:audit}} (plan 7f2); the generator replaces both.
   for (const option of catalog.options) {
     (option.versions ?? []).forEach((variant, vi) => {
       for (const [name, command] of Object.entries(variant.scripts ?? {})) {
         for (const match of command.matchAll(/\{\{.*?\}\}/g)) {
-          if (/^\{\{path:[^{}]+\}\}$/.test(match[0])) continue;
+          if (/^\{\{path:[^{}]+\}\}$/.test(match[0]) || match[0] === '{{pm:audit}}') continue;
           issues.push({
             optionId: option.id,
-            message: `npm script ${name} has an unknown placeholder ${match[0]}; only {{path:<file of the single-module layout>}} is replaced`,
+            message: `npm script ${name} has an unknown placeholder ${match[0]}; only {{path:<file of the single-module layout>}} and {{pm:audit}} are replaced`,
             ...at('option', option.id, jsonPointer('versions', vi, 'scripts', name)),
           });
         }
@@ -534,16 +535,26 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
-  // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories.
+  // 6. GitHub metrics (plan 3f2, A3 tier 2): when the catalog has metrics, they cover exactly the options' repositories,
+  // plus (plan 7i2) the repositories its npm package entries name; a package without an entry is normal.
   if (catalog.metrics !== undefined) {
     const repos = new Set(catalog.options.flatMap((o) => (o.githubRepo === undefined ? [] : [o.githubRepo])));
     const collected = new Set(Object.keys(catalog.metrics.repositories ?? {}));
+    const packageRepos = new Map<string, string>();
+    for (const [name, entry] of Object.entries(catalog.metrics.packages ?? {})) {
+      if (entry?.repository !== null && entry?.repository !== undefined && !packageRepos.has(entry.repository)) packageRepos.set(entry.repository, name);
+    }
     for (const repo of [...repos].sort()) {
       if (!collected.has(repo)) issues.push({ message: `metrics: no entry for githubRepo '${repo}' (run fb metrics --write)`, ...at('metrics', undefined, '/repositories') });
     }
     for (const repo of [...collected].sort()) {
-      if (!repos.has(repo)) {
+      if (!repos.has(repo) && !packageRepos.has(repo)) {
         issues.push({ message: `metrics: '${repo}' is not the githubRepo of any option`, ...at('metrics', undefined, jsonPointer('repositories', repo)) });
+      }
+    }
+    for (const [repo, name] of [...packageRepos].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      if (!collected.has(repo)) {
+        issues.push({ message: `metrics: package '${name}' names repository '${repo}' without an entry (run fb metrics --write)`, ...at('metrics', undefined, jsonPointer('packages', name)) });
       }
     }
   }

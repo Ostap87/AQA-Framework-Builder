@@ -1,0 +1,22 @@
+# Kept out of the image: the dependencies (installed in the image), test output, local secrets, git and IDE files.
+node_modules/
+**/node_modules/
+test-results/
+playwright-report/
+blob-report/
+allure-results/
+allure-report/
+monocart-report/
+.env
+.env.*
+!.env.example
+.git/
+.idea/
+.vscode/
+{{#if (eq pm.name "yarn")}}
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+.pnp.*
+{{/if}}

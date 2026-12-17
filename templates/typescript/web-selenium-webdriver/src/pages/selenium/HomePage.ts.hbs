@@ -1,0 +1,23 @@
+{{#if project.includeExamples}}
+import { By } from 'selenium-webdriver';
+import type { WebDriver } from 'selenium-webdriver';
+import { urlOf } from './driver.ts';
+
+/** The start page of the demo app (Selenium). */
+export class HomePage {
+  constructor(private readonly driver: WebDriver) {}
+
+  async open(): Promise<void> {
+    await this.driver.get(urlOf('/'));
+  }
+
+  async title(): Promise<string> {
+    return this.driver.findElement(By.id('title')).getText();
+  }
+
+  /** Follows the "Log in" link. */
+  async goToLogin(): Promise<void> {
+    await this.driver.findElement(By.linkText('Log in')).click();
+  }
+}
+{{/if}}

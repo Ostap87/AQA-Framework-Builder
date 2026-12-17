@@ -1,0 +1,134 @@
+/**
+ * Gets OAuth 2.0 / OpenID Connect access tokens for the tests: the client credentials grant, or the password grant when
+ * a username is set (only for a test client of a test realm: providers such as Microsoft Entra ID discourage it). The
+ * token endpoint comes from `tokenUrl` or from the provider's discovery document (`<issuer>/.well-known/
+ * openid-configuration`); the client authenticates with HTTP Basic (client_secret_basic), or sends only its id when it
+ * has no secret (a public client). A token is cached until 30 seconds before it expires. Plain `fetch`, no library: one
+ * token request needs none.
+ */
+export interface AuthSettings {
+  /** Issuer URL of the provider (discovery); ignored when `tokenUrl` is set. */
+  issuer: string;
+  /** Token endpoint, for a provider without discovery; empty: from the discovery document. */
+  tokenUrl: string;
+  clientId: string;
+  /** Never commit it: it comes from AUTH_CLIENT_SECRET. Empty for a public client. */
+  clientSecret: string;
+  /** Space-separated scopes; empty: the provider's default. */
+  scope: string;
+  /** The API the token is for (Auth0, Okta custom servers); empty: not sent. */
+  audience: string;
+  /** A test user: the password grant instead of client credentials. Empty: client credentials. */
+  username: string;
+  password: string;
+}
+
+/** The discovery document fields the client uses. */
+export interface Discovery {
+  issuer: string;
+  token_endpoint: string;
+  userinfo_endpoint?: string;
+}
+
+interface CachedToken {
+  value: string;
+  expiresAt: number;
+}
+
+/** Refresh this long before the token expires, so a request never carries a token that expires on the way. */
+const REFRESH_MARGIN_MS = 30_000;
+
+export class AuthClient {
+  readonly #settings: AuthSettings;
+  readonly #now: () => number;
+  #discovery: Promise<Discovery> | undefined;
+  #token: CachedToken | undefined;
+  #pending: Promise<CachedToken> | undefined;
+
+  /** `now` is for tests that move the clock. */
+  constructor(settings: AuthSettings, now: () => number = Date.now) {
+    this.#settings = settings;
+    this.#now = now;
+  }
+
+  /** The provider's discovery document (fetched once; fetched again after a failure). */
+  discovery(): Promise<Discovery> {
+    this.#discovery ??= this.#fetchDiscovery().catch((error: unknown) => {
+      this.#discovery = undefined;
+      throw error;
+    });
+    return this.#discovery;
+  }
+
+  /** The token endpoint: `tokenUrl`, or the one of the discovery document. */
+  async tokenEndpoint(): Promise<string> {
+    if (this.#settings.tokenUrl !== '') return this.#settings.tokenUrl;
+    return (await this.discovery()).token_endpoint;
+  }
+
+  /** A valid access token: the cached one, or a new one when it expires within 30 seconds. */
+  async accessToken(): Promise<string> {
+    const cached = this.#token;
+    if (cached !== undefined && cached.expiresAt - REFRESH_MARGIN_MS > this.#now()) return cached.value;
+    // Parallel callers share one token request.
+    this.#pending ??= this.#requestToken().finally(() => {
+      this.#pending = undefined;
+    });
+    const token = await this.#pending;
+    this.#token = token;
+    return token.value;
+  }
+
+  /** The Authorization header value of the current token. */
+  async authorization(): Promise<string> {
+    return `Bearer ${await this.accessToken()}`;
+  }
+
+  async #fetchDiscovery(): Promise<Discovery> {
+    if (this.#settings.issuer === '')
+      throw new Error('AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).');
+    const url = `${this.#settings.issuer.replace(/\/+$/, '')}/.well-known/openid-configuration`;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`AuthClient: the discovery document ${url} answered HTTP ${response.status}.`);
+    const document = (await response.json()) as Partial<Discovery>;
+    if (typeof document.token_endpoint !== 'string') throw new Error(`AuthClient: ${url} has no token_endpoint.`);
+    return document as Discovery;
+  }
+
+  async #requestToken(): Promise<CachedToken> {
+    const { clientId, clientSecret, scope, audience, username, password } = this.#settings;
+    const form = new URLSearchParams(
+      username === '' ? { grant_type: 'client_credentials' } : { grant_type: 'password', username, password },
+    );
+    if (scope !== '') form.set('scope', scope);
+    if (audience !== '') form.set('audience', audience);
+    const headers: Record<string, string> = {
+      'content-type': 'application/x-www-form-urlencoded',
+      accept: 'application/json',
+    };
+    if (clientSecret === '') {
+      form.set('client_id', clientId);
+    } else {
+      // RFC 6749 2.3.1: the id and the secret are form-encoded before they are joined.
+      const basic = `${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`;
+      headers['authorization'] = `Basic ${Buffer.from(basic).toString('base64')}`;
+    }
+    const endpoint = await this.tokenEndpoint();
+    const requested = this.#now();
+    const response = await fetch(endpoint, { method: 'POST', headers, body: form });
+    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok || typeof body['access_token'] !== 'string') {
+      // The provider's error code and text only: never the secret or the request.
+      const reason = [body['error'], body['error_description']].filter((part) => typeof part === 'string').join(': ');
+      throw new Error(
+        `AuthClient: the token endpoint ${endpoint} answered HTTP ${response.status}${reason ? ` (${reason})` : ''}.`,
+      );
+    }
+    // Some providers send expires_in as a string; without a usable value the token counts as valid for 5 minutes.
+    const expiresIn = Number(body['expires_in']);
+    return {
+      value: body['access_token'],
+      expiresAt: requested + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 300) * 1000,
+    };
+  }
+}

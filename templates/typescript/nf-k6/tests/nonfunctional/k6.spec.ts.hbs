@@ -1,0 +1,31 @@
+{{#if project.includeExamples}}
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+{{#if (or has.pino has.testAdapter)}}
+{{fitImport "expect, test" "src/fixtures.ts"}}
+{{else}}
+import { expect, test } from '@playwright/test';
+{{/if}}
+import ts from 'typescript';
+import { K6_IMAGE, K6_SCRIPT, k6DockerCommand } from './k6/k6Command.ts';
+
+// The scenario itself runs in `{{@root.pm.run}} perf:k6` (Docker or a k6 binary); the smoke test checks that it compiles and that
+// the container reaches the application on this machine.
+test.describe('k6 load scenario', () => {
+  test('compiles, sets thresholds and reaches the host from the container', { tag: '@smoke' }, () => {
+    const source = readFileSync(join(import.meta.dirname, 'k6', K6_SCRIPT), 'utf8');
+    const compiled = ts.transpileModule(source, { reportDiagnostics: true });
+    expect(compiled.diagnostics ?? []).toEqual([]);
+    expect(source).toContain('thresholds');
+
+    const run = { baseUrl: 'http://127.0.0.1:4310', reportDir: 'C:\\p\\reports', users: '5', seconds: '5' };
+    const linux = k6DockerCommand({ ...run, scriptDir: '/p/k6' }, 'linux');
+    expect(linux).toEqual(expect.arrayContaining(['--network', 'host', 'BASE_URL=http://127.0.0.1:4310', K6_IMAGE]));
+    const windows = k6DockerCommand({ ...run, scriptDir: 'C:\\p\\k6' }, 'win32');
+    expect(windows).toEqual(
+      expect.arrayContaining(['C:/p/k6:/scripts:ro', 'BASE_URL=http://host.docker.internal:4310']),
+    );
+    expect(windows).not.toContain('--network');
+  });
+});
+{{/if}}

@@ -1,8 +1,10 @@
-# Runs the Playwright tests on Node.js {{runtimeVersion}} (.nvmrc):
+# Runs the {{#if has.playwrightTest}}Playwright{{else}}{{runnerName}}{{/if}} tests on Node.js {{runtimeVersion}} (.nvmrc):
 # - pull requests: type check{{#if has.eslint}}, lint{{/if}}{{#if has.prettier}}, format check{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - nightly at 02:00 UTC: the full suite ({{@root.pm.test}})
 # - manually (Actions tab, "Run workflow"): the chosen suite against the chosen environment
-name: tests
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
+# - nightly and manually: the non-functional checks ({{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}job nonfunctional{{#if has.playwrightVisual}}; {{/if}}{{/if}}{{#if has.playwrightVisual}}the screenshot comparison in job visual{{/if}}), never on pull requests
+{{/if}}name: tests
 
 on:
   pull_request:
@@ -56,9 +58,11 @@ jobs:
       - name: Install the dependencies
         run: {{@root.pm.installCi}}
 
+{{#if has.playwrightTest}}
       - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 
+{{/if}}
       - name: Type check
         if: github.event_name != 'schedule'
         run: {{@root.pm.run}} typecheck
@@ -84,7 +88,9 @@ jobs:
         with:
           name: test-reports
           path: |
+{{#if has.playwrightTest}}
             playwright-report/
+{{/if}}
             test-results/
 {{#if has.allurePlaywright}}
             allure-results/
@@ -93,3 +99,120 @@ jobs:
             monocart-report/
 {{/if}}
           if-no-files-found: ignore
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}
+
+  # The non-functional checks run nightly and on manual runs, not on pull requests. Each runs in its own step, after a
+  # failed one too, and the reports of every tool are kept.
+  nonfunctional:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+{{#if (or has.lighthouse has.artillery)}}
+      # The Google Chrome of the runner image runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}.
+      PW_CHANNEL: chrome
+{{/if}}
+    steps:
+      - uses: actions/checkout@v7
+
+{{#if (eq pm.name "npm")}}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package.json
+{{else}}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+{{/if}}
+
+      - name: Install the dependencies
+        run: {{@root.pm.installCi}}
+{{#if has.axePlaywright}}
+
+      - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+        run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
+{{#if has.dependencyAudit}}
+
+      # OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database (https://osv.dev) and fails on any known
+      # vulnerability, whatever its severity; `{{@root.pm.run}} audit` below fails only on high and critical ones.
+      - name: Scan the dependencies with OSV-Scanner
+        if: '!cancelled()'
+        uses: google/osv-scanner-action/osv-scanner-action@v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}}
+        with:
+          scan-args: --lockfile={{@root.pm.lockFile}}
+{{/if}}
+{{#each taggedRuns}}
+{{#unless (or (eq this "docker") (eq this "visual"))}}
+
+      - name: Run {{@root.pm.run}} test:{{this}}
+        if: '!cancelled()'
+        run: {{@root.pm.run}} test:{{this}}
+{{/unless}}
+{{/each}}
+{{#each stepScripts.nonfunctional}}
+
+      - name: Run {{@root.pm.run}} {{this}}
+        if: '!cancelled()'
+        run: {{@root.pm.run}} {{this}}
+{{/each}}
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nonfunctional-reports
+          path: |
+            nonfunctional-reports/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+{{/if}}
+{{#if has.playwrightVisual}}
+
+  # The screenshot comparison runs in the Playwright Docker image, whose fonts and libraries are fixed: record the
+  # baselines in the same image (see the README). A missing or changed screenshot fails the job; the actual and the
+  # expected images are in the test-results artifact.
+  visual:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v{{#each options}}{{#if (eq id "playwright-visual")}}{{version}}{{/if}}{{/each}}-noble
+    env:
+      ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
+    steps:
+      - uses: actions/checkout@v7
+
+{{#if (eq pm.name "npm")}}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package.json
+{{else}}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+{{/if}}
+
+      - name: Install the dependencies
+        run: {{@root.pm.installCi}}
+
+      - name: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}){{else}}Playwright's Chromium{{/if}} (already in the image when the versions match)
+        run: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+
+      - name: Run {{@root.pm.run}} test:visual
+        run: {{@root.pm.run}} test:visual
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-reports
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+{{/if}}

@@ -1,0 +1,97 @@
+// Shared by the run.ts scripts of the non-functional tools (see the README): where the reports go, how a tool runs and
+// which URL it checks. The scripts run with plain `node` (Node.js strips the types), so no TypeScript-only syntax here.
+import { spawn } from 'node:child_process';
+import { chmodSync, mkdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { env } from '{{importOf "src/config/env.ts"}}';
+
+/** The project root (the folder of package.json). */
+export const PROJECT_ROOT = join(import.meta.dirname, {{upToRoot}});
+
+/**
+ * The reports folder of a tool (nonfunctional-reports/<tool>, git-ignored). A folder a Docker container writes to is
+ * opened to every user on Linux and macOS: the images run as their own user, not as the owner of the folder.
+ */
+export function reportsDir(tool: string, writtenByContainer = false): string {
+  const dir = join(PROJECT_ROOT, 'nonfunctional-reports', tool);
+  mkdirSync(dir, { recursive: true });
+  if (writtenByContainer && process.platform !== 'win32') chmodSync(dir, 0o777);
+  return dir;
+}
+
+/** Runs a command with the console of this process and resolves with its exit code. */
+export function runTool(command: string, args: string[], extraEnv: Record<string, string> = {}): Promise<number> {
+  console.log(`> ${command} ${args.join(' ')}`);
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd: PROJECT_ROOT, env: { ...process.env, ...extraEnv }, stdio: 'inherit' });
+    child.on('error', (error) => {
+      console.error(`${command} did not start: ${error.message}`);
+      resolve(127);
+    });
+    child.on('close', (code) => resolve(code ?? 1));
+  });
+}
+
+/**
+ * The JavaScript file of the binary `bin` of the installed package `pkg`, to run with `node` (process.execPath): no
+ * shell, no `.cmd` wrapper on Windows, the version pinned in package.json.
+ */
+export function binOf(pkg: string, bin: string): string {
+  const manifestPath = createRequire(import.meta.url).resolve(`${pkg}/package.json`);
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as { bin?: string | Record<string, string> };
+  const file = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.[bin];
+  if (file === undefined) throw new Error(`${pkg} has no binary ${bin}`);
+  return join(dirname(manifestPath), file);
+}
+
+/**
+ * How a Docker container reaches `url` of this machine: on Linux the container shares the host network, so the URL
+ * stays; Docker Desktop (Windows, macOS) reaches the host as host.docker.internal.
+ */
+export function dockerTarget(url: string, platform: string = process.platform): { args: string[]; url: string } {
+  if (platform === 'linux') return { args: ['--network', 'host'], url };
+  return { args: [], url: url.replace(/\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/, '//host.docker.internal') };
+}
+
+/** A Docker volume argument for a folder of this machine (Docker Desktop takes Windows paths with forward slashes). */
+export function dockerVolume(hostDir: string, containerDir: string, mode: 'ro' | 'rw'): string {
+  return `${hostDir.replace(/\\/g, '/')}:${containerDir}:${mode}`;
+}
+{{#if project.includeExamples}}
+
+async function healthy(baseUrl: string): Promise<boolean> {
+  try {
+    return (await fetch(`${baseUrl}/health`)).ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Runs `check` against the application under test: with DEMO_SUT=true (the default) the demo SUT, started here unless
+ * it already answers and stopped afterwards; otherwise BASE_URL. Resolves with the exit code of `check`.
+ */
+export async function withTarget(check: (baseUrl: string) => Promise<number>): Promise<number> {
+  if (!env.demoSut || (await healthy(env.baseUrl))) return check(env.baseUrl);
+  const server = spawn(process.execPath, [join(PROJECT_ROOT, 'demo-sut', 'server.mjs')], {
+    env: { ...process.env, DEMO_SUT_PORT: String(env.demoSutPort) },
+    stdio: 'ignore',
+  });
+  try {
+    for (let attempt = 0; !(await healthy(env.baseUrl)); attempt++) {
+      if (attempt === 50) throw new Error(`The demo SUT did not start on ${env.baseUrl}`);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    return await check(env.baseUrl);
+  } finally {
+    server.kill();
+  }
+}
+{{else}}
+
+/** Runs `check` against the application under test (BASE_URL of the environment); resolves with its exit code. */
+export async function withTarget(check: (baseUrl: string) => Promise<number>): Promise<number> {
+  return check(env.baseUrl);
+}
+{{/if}}

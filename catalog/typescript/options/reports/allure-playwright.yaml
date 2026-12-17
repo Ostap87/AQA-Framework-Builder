@@ -26,6 +26,13 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: allure-playwright is a reporter of Playwright Test; choose Playwright Test in the Test runner step. Vitest and Jest write JUnit XML for the CI server.
+      uk: allure-playwright — репортер Playwright Test; оберіть Playwright Test на кроці Test runner. Vitest і Jest пишуть JUnit XML для CI-сервера.
+    fixStep: runner
 depth: wired
 module: core
 versions:

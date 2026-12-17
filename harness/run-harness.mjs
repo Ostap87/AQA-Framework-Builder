@@ -75,13 +75,24 @@
 //   (HTML, JUnit, Allure, Monocart as chosen), which must pass. Environment: ENV=dev, PW_CHANNEL from the environment
 //   (unset: msedge on Windows, chrome elsewhere), DEMO_SUT_PORT per combo (see harness/node-combo.mjs), so two combos
 //   never share a demo server. `expect` keys: smokeTestsMin/Max, fullTestsMin/Max, fullRunExceedsSmoke; `smokeTestsMax: 0`
-//   allows a project without examples (the npm scripts carry --pass-with-no-tests). TypeScript combos are not written to
-//   timings.json (the build-time estimate is Java's).
+//   allows a project without examples (the npm scripts carry --pass-with-no-tests). Plan 7i2: a passed TypeScript combo
+//   is written to timings.json under `typescript` (package manager, install and first smoke-run seconds), which
+//   `node harness/build-times.mjs --language typescript` turns into catalog/typescript/build-time.json.
 //   Plan 7c3: `docker` must be set exactly when the generated package.json has a test:docker script (Testcontainers tests
 //   tagged @docker). Then the smoke and full reports must hold no @docker test, not even a skipped one, and with
 //   HARNESS_DOCKER=1 a further `test:docker` run (counted like the others) must pass and execute at least one test (plan
 //   7d: none in a project without examples, whose scripts pass with no tests); without HARNESS_DOCKER it prints that the
 //   docker run was skipped.
+//   Plan 7f2: every other `test:<tag>` script (test:a11y, test:visual) needs its exact count in `expect.taggedRuns`; each
+//   runs once with --update-snapshots=all (recording the screenshot baselines), then counted. With
+//   HARNESS_NONFUNCTIONAL=1 the scripts of `expect.scripts` (perf:k6, lighthouse, security:zap, audit, …) must pass too;
+//   without it the harness prints that they were skipped.
+//   Plan 7h: likewise `cloud` must be set exactly when package.json has a test:cloud script (tests tagged @cloud: browser
+//   farms, identity providers, AWS); the smoke and full reports must hold no @cloud test, and a further `test:cloud` run
+//   must pass, list at least one @cloud test (none without examples) and execute none: without credentials every cloud
+//   test is skipped. `container` must be set exactly when the project has a Dockerfile; with HARNESS_DOCKER=1
+//   `docker compose config -q` (when there is a compose.yaml), `docker build` and `docker run --rm` of the image (the
+//   smoke tests inside the container) must pass, and the image is removed afterwards.
 //   Plan 7b: every TypeScript combo runs on the Node.js major of its build option (node-22 / node-24 / node-26): `node`
 //   from PATH when it has that major, else the directory in HARNESS_NODE_<major> (CI sets HARNESS_NODE_22 and
 //   HARNESS_NODE_26), else the version `fnm` has installed (`fnm install <major>`); that directory goes first on PATH for
@@ -91,6 +102,11 @@
 //   no longer bundles it) and runs with the combo's Node.js. With Firefox or WebKit chosen in the browsers step, the
 //   harness downloads those Playwright browsers after the install (`playwright install firefox webkit`, without
 //   --with-deps: CI installs the system libraries); Chrome and Edge use the installed channels.
+//   Plan 7g: the runner comes from the generated test script (harness/node-combo.mjs `nodeTestRunner`): Playwright Test
+//   as above; Vitest (`--reporter=default --reporter=json --outputFile.json=<report>`) and Jest (`--json
+//   --outputFile=<report>`) write a Jest-format report, in which executed = passed + failed. Vitest and Jest report the
+//   tests a tag filter leaves out as skipped, so for them the docker check counts executed @docker tests only. BROWSER
+//   (the browser of the WebDriver engines) follows PW_CHANNEL (msedge: edge, else chrome) unless it is set.
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve as resolvePath } from 'node:path';
@@ -98,8 +114,9 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
-  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, nodeCheckScripts, nodeCountProblem,
-  nodeExpectProblems, nodeHomeVar, nodeMajorOf, playwrightExecutedTests, playwrightTaggedTests,
+  defaultBrowserChannel, demoSutPort, harnessBrowserDownloads, harnessPackageManager, jestFormatExecutedTests,
+  jestFormatTaggedExecuted, nodeCheckScripts, nodeCountProblem, nodeExpectProblems, nodeHomeVar, nodeMajorOf,
+  nodeReportArguments, nodeRunsProblem, nodeTaggedRuns, nodeTestRunner, playwrightExecutedTests, playwrightTaggedTests,
 } from './node-combo.mjs';
 import { addedTests, singleTestCommand, tutorialSolutions } from './tutorial.mjs';
 import { gradleArgs } from '../packages/generator/src/commands.ts';
@@ -130,6 +147,7 @@ const EXPECT_KEYS = new Set(['smokeTestsMin', 'smokeTestsMax', 'qatSimulators', 
 const LOG_TAIL_LINES = 80;
 const REQUIRE_ALL = process.env.HARNESS_REQUIRE_ALL === '1';
 const RUN_DOCKER = process.env.HARNESS_DOCKER === '1';
+const RUN_NONFUNCTIONAL = process.env.HARNESS_NONFUNCTIONAL === '1';
 const GITLEAKS = process.env.HARNESS_GITLEAKS ? resolvePath(process.env.HARNESS_GITLEAKS) : undefined;
 // Built at run time so that a secret scan of this repository does not report the harness itself.
 const FAKE_AWS_KEY = ['AKIA', 'QWERTYUIOPASDFGH'].join('');
@@ -711,16 +729,30 @@ async function runNodeCombo(name) {
     ...nodeEnv.env,
     ENV: 'dev',
     PW_CHANNEL: channel,
+    // The browser of the WebDriver engines (plan 7g): the same installed browser as PW_CHANNEL, unless BROWSER is set.
+    BROWSER: process.env.BROWSER ?? (channel === 'msedge' ? 'edge' : 'chrome'),
     DEMO_SUT_PORT: String(demoSutPort(name, nodeCombos())),
     COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
   };
   const packageJson = JSON.parse(readFileSync(join(projectDir, 'package.json'), 'utf8'));
-  const hasDockerRun = typeof packageJson.scripts?.['test:docker'] === 'string';
-  if (Boolean(expect?.docker) !== hasDockerRun) {
+  const runsProblem = nodeRunsProblem(expect, packageJson);
+  if (runsProblem) return fail(runsProblem);
+  for (const tag of ['docker', 'cloud']) {
+    const hasRun = typeof packageJson.scripts?.[`test:${tag}`] === 'string';
+    if (Boolean(expect?.[tag]) !== hasRun) {
+      return fail(
+        hasRun
+          ? `package.json has a test:${tag} script: set "expect.${tag}": true`
+          : `"expect.${tag}" is set, but package.json has no test:${tag} script`,
+      );
+    }
+  }
+  const hasDockerfile = existsSync(join(projectDir, 'Dockerfile'));
+  if (Boolean(expect?.container) !== hasDockerfile) {
     return fail(
-      hasDockerRun
-        ? 'package.json has a test:docker script: set "expect.docker": true'
-        : '"expect.docker" is set, but package.json has no test:docker script',
+      hasDockerfile
+        ? 'the project has a Dockerfile: set "expect.container": true'
+        : '"expect.container" is set, but the project has no Dockerfile',
     );
   }
   let pm;
@@ -744,7 +776,9 @@ async function runNodeCombo(name) {
   if (pm.projectRootFile !== undefined && !existsSync(join(projectDir, pm.projectRootFile))) {
     writeFileSync(join(projectDir, pm.projectRootFile), '');
   }
+  const installStarted = performance.now();
   const installFailed = await npm(pm.install, `${pm.name} install`);
+  const installSeconds = Number(((performance.now() - installStarted) / 1000).toFixed(1));
   if (installFailed) return installFailed;
   const counts = [`Node.js ${needed}`, pm.name];
   const downloads = harnessBrowserDownloads(selection.choices);
@@ -759,16 +793,34 @@ async function runNodeCombo(name) {
   }
   counts.push(`checks: ${nodeCheckScripts(packageJson).join(', ')}`);
 
-  // The JSON report goes next to the log, outside the project. --reporter replaces the configured reporters for this run.
+  // The JSON report goes next to the log, outside the project; its arguments replace the configured reporters for this
+  // run. The runner (Playwright Test, Vitest, Jest; plan 7g) is read from the test script of package.json.
+  let runner;
+  try {
+    runner = nodeTestRunner(packageJson);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
+  }
   const countedRun = async (script, run) => {
     const reportPath = join(OUT_DIR, `${name}.${run}.json`);
     rmSync(reportPath, { force: true });
-    const failed = await npm(pm.run(script, ['--reporter=list,json']), `${run} run`, { PLAYWRIGHT_JSON_OUTPUT_NAME: reportPath });
+    const reporting = nodeReportArguments(runner, reportPath);
+    const failed = await npm(pm.run(script, reporting.args), `${run} run`, reporting.env);
     if (failed) return { failed };
     if (!existsSync(reportPath)) return { failed: fail(`the ${run} run wrote no JSON report (${reportPath})`) };
     try {
       const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-      return { executed: playwrightExecutedTests(report), docker: playwrightTaggedTests(report, 'docker') };
+      return runner === 'playwright'
+        ? {
+            executed: playwrightExecutedTests(report),
+            docker: playwrightTaggedTests(report, 'docker'),
+            cloud: playwrightTaggedTests(report, 'cloud'),
+          }
+        : {
+            executed: jestFormatExecutedTests(report),
+            docker: jestFormatTaggedExecuted(report, 'docker'),
+            cloud: jestFormatTaggedExecuted(report, 'cloud'),
+          };
     } catch (error) {
       return { failed: fail(`the ${run} run's JSON report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -782,9 +834,26 @@ async function runNodeCombo(name) {
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
   if (countProblem) return fail(countProblem);
-  // Tests tagged @docker never run in the smoke run or in the full run, not even as skipped tests.
+  // Tests tagged @docker never run in the smoke run or in the full run: Playwright does not even list them; Vitest and
+  // Jest report the tests a tag filter leaves out as skipped, and none of them may have been executed.
   if (smoke.docker > 0) return fail(`the smoke run ran ${smoke.docker} container tests (tagged @docker)`);
   if (full.docker > 0) return fail(`the full run ran ${full.docker} container tests (tagged @docker)`);
+  // Likewise tests tagged @cloud (plan 7h: paid or external services).
+  if (smoke.cloud > 0) return fail(`the smoke run ran ${smoke.cloud} cloud tests (tagged @cloud)`);
+  if (full.cloud > 0) return fail(`the full run ran ${full.cloud} cloud tests (tagged @cloud)`);
+
+  // Plan 7f2: every other tagged run (test:a11y, test:visual) runs twice: first recording the screenshot baselines
+  // (--update-snapshots=all; a missing one fails a normal run), then as the user runs it, with an exact count.
+  for (const tag of nodeTaggedRuns(packageJson)) {
+    const recorded = await npm(pm.run(`test:${tag}`, ['--update-snapshots=all']), `test:${tag} --update-snapshots=all`);
+    if (recorded) return recorded;
+    const run = await countedRun(`test:${tag}`, tag);
+    if (run.failed) return run.failed;
+    if (run.executed !== expect.taggedRuns[tag]) {
+      return fail(`the test:${tag} run executed ${run.executed} tests, expected ${expect.taggedRuns[tag]}`);
+    }
+    counts.push(`${tag}: ${run.executed} tests`);
+  }
 
   // The project's own reporters (HTML, JUnit with a CI, Allure, Monocart) must work too.
   const reportersFailed = await npm(pm.run('test'), 'run with the configured reporters');
@@ -804,7 +873,51 @@ async function runNodeCombo(name) {
       counts.push('docker run skipped');
     }
   }
-  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}` };
+  // Plan 7f2: the tool scripts (load tests, Lighthouse, ZAP, the audit) need Docker, downloads or minutes each, so they
+  // run only with HARNESS_NONFUNCTIONAL=1.
+  if (expect?.scripts) {
+    if (RUN_NONFUNCTIONAL) {
+      for (const script of expect.scripts) {
+        const started = performance.now();
+        const failed = await npm(pm.run(script), `${pm.name} run ${script}`);
+        if (failed) return failed;
+        counts.push(`${script} ok (${((performance.now() - started) / 1000).toFixed(0)}s)`);
+      }
+    } else {
+      console.log(`  ${expect.scripts.join(', ')} skipped (HARNESS_NONFUNCTIONAL not set)`);
+      counts.push(`${expect.scripts.join(', ')} skipped`);
+    }
+  }
+  if (expect?.cloud) {
+    // Without credentials every cloud test skips itself: the run passes, lists the @cloud tests and executes none.
+    const cloud = await countedRun('test:cloud', 'cloud');
+    if (cloud.failed) return cloud.failed;
+    counts.push(`cloud: ${cloud.cloud} tests listed, ${cloud.executed} executed`);
+    const examples = selection.project?.includeExamples !== false;
+    if (examples && cloud.cloud < 1) return fail('the cloud run listed no test tagged @cloud');
+    if (cloud.executed !== 0) return fail(`the cloud run executed ${cloud.executed} tests; without credentials every cloud test must be skipped`);
+  }
+  if (expect?.container) {
+    if (RUN_DOCKER) {
+      const docker = (args) => runLogged('docker', args, { cwd: projectDir }, logPath);
+      const image = `fb-harness-${name}`;
+      if (existsSync(join(projectDir, 'compose.yaml'))) {
+        const config = await docker(['compose', 'config', '-q']);
+        if (config.code !== 0) return fail(`docker compose config -q failed (exit code ${config.code})`);
+      }
+      const build = await docker(['build', '-q', '-t', image, '.']);
+      if (build.code !== 0) return fail(`docker build failed (exit code ${build.code})`);
+      const run = await docker(['run', '--rm', '--init', '--ipc=host', image]);
+      await docker(['image', 'rm', '-f', image]);
+      if (run.code !== 0) return fail(`the smoke run inside the container failed (exit code ${run.code})`);
+      counts.push('container: compose valid, image built, smoke passed inside');
+    } else {
+      console.log('  container check skipped (HARNESS_DOCKER not set)');
+      counts.push('container check skipped');
+    }
+  }
+  // Plan 7i2: the install and the first smoke run feed catalog/typescript/build-time.json (harness/build-times.mjs).
+  return { result: 'PASS', note: `${channel}, ${counts.join(', ')}`, nodeTiming: { packageManager: pm.name, installSeconds, smokeSeconds } };
 }
 
 function allCombos() {
@@ -870,8 +983,11 @@ function writeTimings(rows) {
     rows.filter((r) => r.result === 'PASS' && r.smokeSeconds !== undefined).map((r) => [r.name, r.smokeSeconds]),
   );
   const host = { os: `${process.platform}-${process.arch}`, cpus: availableParallelism(), node: process.version };
+  // Plan 7i2: TypeScript combos under their own key (install and smoke seconds, package manager); Java stays in `combos`.
+  const node = Object.fromEntries(rows.filter((r) => r.result === 'PASS' && r.nodeTiming !== undefined).map((r) => [r.name, r.nodeTiming]));
+  const typescript = Object.keys(node).length === 0 ? {} : { typescript: node };
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos }, null, 2)}\n`);
+  writeFileSync(join(OUT_DIR, 'timings.json'), `${JSON.stringify({ command: `mvnw ${MAVEN_GOALS.join(' ')}`, host, combos, ...typescript }, null, 2)}\n`);
 }
 
 process.exitCode = await main();

@@ -133,6 +133,15 @@ Testcontainers), мають тег `@docker`, а варіант перелічу
 що smoke- і повний запуски не містять тестів `@docker`, а з `HARNESS_DOCKER=1` запускає `test:docker` і вимагає
 принаймні одного виконаного тесту.
 
+**Хмарні тести й контейнери (план 7h).** Тести платних або зовнішніх сервісів (хмарні браузери, хмарні постачальники
+ідентичності, AWS) мають тег `@cloud` через `taggedRuns: [cloud]`, як `@docker`: генератор додає `test:cloud`, інші
+скрипти їх не запускають, а кожен тест пропускає себе без облікових даних (жодних облікових даних у шаблоні — лише
+порожня змінна в `.env.example.hbs`). Комбінація TypeScript із такими тестами задає `"expect": { "cloud": true }`:
+harness перевіряє, що smoke- і повний запуски не містять тестів `@cloud`, потім запускає `test:cloud`, який має
+пройти, містити хоча б один тест `@cloud` (без прикладів — жодного) і не виконати жодного. Комбінація, проєкт якої має
+`Dockerfile`, задає `"expect": { "container": true }`: з `HARNESS_DOCKER=1` harness виконує
+`docker compose config -q`, збирає образ, запускає в ньому smoke-тести й видаляє образ.
+
 **Бази даних і супутні опції (план 7d).** Опція, чиї пакети залежать від інших виборів (Testcontainers потрібен
 модуль для кожної обраної БД), лишається однією видимою опцією: вона `requiresAnyOf` опції, яким служить, і через
 `autoInclude` з `ifSelected` додає приховану опцію (`status: hidden`, без шаблону, лише пакет) для кожної БД — як у
@@ -156,6 +165,19 @@ Kysely не мають клієнта для `node:sqlite` і працюють �
 drizzle-kit), генеруються як є і вносяться в `.prettierignore`. Код має працювати без кроку збирання під вилученням
 типів Node і раннером Playwright: жодних декораторів (сутності TypeORM — через `EntitySchema`), а команда CLI в README
 йде через `{{@root.pm.exec}}` зі шляхами `pathOf`.
+
+**npm: бот свіжості, метрики й час збирання (план 7i2).** Щотижневий workflow «Catalog freshness»
+(`.github/workflows/catalog-freshness.yml`) перевіряє й каталог TypeScript у реєстрі npm і кладе оновлення обох
+каталогів в один pull request: новіший реліз тієї самої лінійки, не deprecated і не вище dist-tag `latest`;
+закріплений передреліз (Drizzle `1.0.0-rc.6`) переходить лише на пізнішу стадію того самого релізу або на стабільний.
+Реліз, чий `engines.node` втрачає одну з мажорних Node.js каталогу, потрапляє у звіт, але не застосовується. Версії,
+які бот не переписує (варіант без пакетів, що лише показує версію, версія в описі чи шаблоні), перелічено в «Review
+notes» його звіту: оновіть їх у pull request бота. Локально: `npm run fb -- freshness --catalog catalog/typescript`
+(з `--apply` — записати оновлення). Після злиття нових опцій TypeScript оновіть їхні метрики командою
+`npm run fb -- metrics --write --catalog catalog/typescript` (токен GitHub — лише зі змінної `GITHUB_TOKEN` або
+`GH_TOKEN`), а оцінку часу збирання — `npm run harness -- <комбінації ts-*>` і потім
+`node harness/build-times.mjs --language typescript --timings <тека виводу harness>/timings.json`; закомітьте
+`catalog/typescript/metrics.json` і `catalog/typescript/build-time.json`.
 
 ### 5. Ліцензія і ціна
 
@@ -218,6 +240,20 @@ textsWith:
       uk: Додає SonarScanner for Gradle до збірки ...
     version: '{gradlePlugin:org.sonarqube}'
 ```
+
+**Раннери тестів TypeScript (план 7g).** Шаблон специфікації TypeScript має працювати з кожним раннером, який
+дозволяє опція: Playwright Test, Vitest і Jest. Імпортуйте `test` і `expect` з `src/fixtures.ts` проєкту, коли
+`(or has.pino has.testAdapter)` істинне, інакше — з `@playwright/test`; з Vitest або Jest цей файл — адаптер
+(прихована опція `test-adapter`) з тією частиною API Playwright Test, яку використовують приклади:
+`test(title, { tag: '@smoke' }, body)`, `test.describe`, `test.beforeAll` / `test.afterAll`,
+`test.skip(condition, reason)`, `test.setTimeout` і `expect` (з `expect.poll`). Нічого іншого з Playwright Test не
+використовуйте (жодних фікстур `page` чи `request`, `test.step`, `test.use` чи `test.extend`); опція, якій вони
+потрібні, оголошує `requiresAnyOf: [playwright-test]` з `fixStep: runner`, і майстер вимикає її з Vitest і Jest.
+Позначайте тести тегом в об'єкті параметрів, а не в назві: Vitest отримує нативний тег, Jest — тег у кінці назви й
+фільтр `-t`. Нова опція раннера описує запуск у `testRunner` (`command`, `tagFilter`, `serial`, `passWithNoTests`,
+`configFile`); генератор будує з нього npm-скрипти, а `nodeTestRunner` у `harness/node-combo.mjs` має знати його
+JSON-звіт. Рядки спільних шаблонів (CI, ESLint, `.env`), потрібні лише Playwright, беріть у
+`{{#if has.playwrightTest}}…{{/if}}`. Перевірте шаблон комбінацією harness з Vitest або Jest.
 
 ### 8. Комбінація harness
 

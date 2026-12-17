@@ -1,0 +1,24 @@
+# Sauce Labs through saucectl (install it once: npm install --global saucectl, or the binary from
+# https://github.com/saucelabs/saucectl/releases): saucectl run uploads the project and runs its Playwright tests in the
+# Sauce Labs cloud. The credentials come only from SAUCE_USERNAME and SAUCE_ACCESS_KEY. Options:
+# https://docs.saucelabs.com/web-apps/automated-testing/playwright/yaml/
+apiVersion: v1alpha
+kind: playwright
+sauce:
+  # us-west-1 or eu-central-1.
+  region: us-west-1
+  concurrency: 1
+  metadata:
+    build: {{project.artifactId}}
+rootDir: ./
+playwright:
+  # The version of @playwright/test in package.json. Sauce Labs runs only the versions it lists; a newer one fails
+  # until it is supported (see the Sauce Labs Playwright page).
+  version: package.json
+  configFile: playwright.config.ts
+suites:
+  - name: {{project.artifactId}} chromium
+    platformName: Windows 11
+    testMatch: ['.*\.spec\.ts']
+    params:
+      browserName: chromium
