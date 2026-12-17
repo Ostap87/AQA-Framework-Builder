@@ -11,11 +11,11 @@ pytest{{#if has.web}} with Playwright (web{{#if has.api}} and API{{/if}} tests){
 - Install exactly what `{{py.pm.lockFile}}` pins: `{{py.pm.sync}}`.
 {{/if}}
 - Smoke suite, run it before you finish a change: `{{py.pm.run}}pytest -m smoke`.
-- All tests: `{{py.pm.run}}pytest`{{#each taggedRuns}}; tests marked `{{this}}` run only with `{{@root.py.pm.run}}pytest -m {{this}}`{{/each}}.
+- All tests: `{{py.pm.run}}pytest`{{#each collectedTaggedRuns}}; tests marked `{{this}}` run only with `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}`{{/each}}.
 - One file or one test: `{{py.pm.run}}pytest <file>`, `{{py.pm.run}}pytest -k "<name>"`.
 - Environments: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke`).
 {{#if (or has.ruff has.mypy has.pyright has.bandit has.vulture has.deptry)}}
-- Code checks, run them before you finish a change:{{#if has.ruff}} `{{py.pm.run}}ruff check .`, `{{py.pm.run}}ruff format --check .`{{/if}}{{#if has.mypy}} `{{py.pm.run}}mypy`{{/if}}{{#if has.pyright}} `{{py.pm.run}}pyright`{{/if}}{{#if has.bandit}} `{{py.pm.run}}bandit -c pyproject.toml -r . -q`{{/if}}{{#if has.vulture}} `{{py.pm.run}}vulture`{{/if}}{{#if has.deptry}} `{{py.pm.run}}deptry .`{{/if}}.{{#if has.ruff}} `{{py.pm.run}}ruff check --fix .` and `{{py.pm.run}}ruff format .` fix what they can.{{/if}}{{#if has.preCommit}} The pre-commit hooks run the checks on the staged files when you commit; do not skip them with `--no-verify`.{{else if has.gitleaks}} A pre-commit hook scans the staged changes for secrets; do not skip it with `--no-verify`.{{/if}}
+- Code checks, run them before you finish a change:{{#if has.ruff}} `{{py.pm.run}}ruff check .`, `{{py.pm.run}}ruff format --check .`{{/if}}{{#if has.mypy}} `{{py.pm.run}}mypy`{{/if}}{{#each extraChecks}} `{{@root.py.pm.run}}{{command}}`{{/each}}.{{#if has.ruff}} `{{py.pm.run}}ruff check --fix .` and `{{py.pm.run}}ruff format .` fix what they can.{{/if}}{{#if has.preCommit}} The pre-commit hooks run the checks on the staged files when you commit; do not skip them with `--no-verify`.{{else if has.gitleaks}} A pre-commit hook scans the staged changes for secrets; do not skip it with `--no-verify`.{{/if}}
 {{/if}}
 {{#if project.includeExamples}}
 - The example tests need no external system: the fixtures start the offline demo application (`demo_sut/`) themselves.
@@ -24,7 +24,7 @@ pytest{{#if has.web}} with Playwright (web{{#if has.api}} and API{{/if}} tests){
 ## Layout
 
 {{#if py.multi}}
-One uv workspace member per module; a module imports another by its import package
+One {{#if (eq py.pm.name "uv")}}uv workspace member{{else}}package{{/if}} per module; a module imports another by its import package
 (`from {{py.packages.core}}.config.env import settings`), and only the modules its `pyproject.toml` lists:
 
 {{#each py.modules}}
@@ -70,7 +70,7 @@ One uv workspace member per module; a module imports another by its import packa
   `pyproject.toml` (`--strict-markers` rejects a typo).
 - Configuration: read values through `settings` from `{{py.envPy}}`; never read `os.environ` elsewhere or hard-code
   URLs. Secrets come from environment variables (or a git-ignored `.env.<env>`), never from files in the repository.
-- Dependencies: exact versions in {{#if py.multi}}the `pyproject.toml` of each module{{else}}`pyproject.toml`{{/if}}{{#if py.pm.lockFile}}; commit `{{py.pm.lockFile}}`{{/if}}. Type hints on every function; the type checker must pass.
+- Dependencies: exact versions in {{#if py.multi}}the `pyproject.toml` of each module{{else}}`pyproject.toml`{{/if}}{{#if py.pm.lockFile}}; commit `{{py.pm.lockFile}}`{{/if}}. Type hints on every function{{#if (or has.mypy has.pyright)}}; {{#if has.mypy}}mypy{{#if has.pyright}} and Pyright{{/if}}{{else}}Pyright{{/if}} must pass{{/if}}.
 {{#if has.adr}}
 - Decisions: `docs/adr/` records why each library was chosen; read it before you replace one, and add a record when you do.
 {{/if}}

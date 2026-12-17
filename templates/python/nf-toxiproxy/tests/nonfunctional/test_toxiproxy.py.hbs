@@ -14,7 +14,8 @@ from typing import Any
 
 import pytest
 from testcontainers.core.container import DockerContainer
-from testcontainers.core.docker_client import DockerClient
+
+from {{dockerHelper.module}} import require_docker
 
 pytestmark = pytest.mark.docker
 
@@ -23,15 +24,6 @@ API_PORT = 8474
 PROXY_PORT = 8666
 TIMEOUT_S = 0.5
 LATENCY_MS = 1500
-
-
-def docker_available() -> bool:
-    """Whether Testcontainers reaches a Docker daemon."""
-    try:
-        DockerClient().client.ping()
-    except Exception:  # noqa: BLE001 - any failure means no usable Docker
-        return False
-    return True
 
 
 class Toxiproxy:
@@ -80,8 +72,7 @@ def call(url: str, timeout: float = 5.0) -> str:
 @pytest.fixture(scope="module")
 def toxiproxy() -> Iterator[tuple[Toxiproxy, str]]:
     """The Toxiproxy client and the URL of the proxy "service", for the tests of this module."""
-    if not docker_available():
-        pytest.skip("Docker is not available: Toxiproxy runs in a container")
+    require_docker()
     with DockerContainer(TOXIPROXY_IMAGE).with_exposed_ports(API_PORT, PROXY_PORT) as container:
         host = container.get_container_host_ip()
         api = Toxiproxy(f"http://{host}:{container.get_exposed_port(API_PORT)}")

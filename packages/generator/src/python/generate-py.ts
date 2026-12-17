@@ -49,6 +49,7 @@ import { browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import { pythonExtraChecks } from './checks.ts';
 import type { PyLayoutFacts } from './workspace.ts';
 
 /** The template folder every Python project starts from. */
@@ -128,10 +129,23 @@ export interface PyTemplateContext {
   adrs: AdrRecord[];
   /** The record a `{{adr}}` file is rendered for; elsewhere `null`. */
   adr: AdrRecord | null;
-  /** The tagged runs of the CI's non-functional job: all but `docker` and `visual` (they need Docker or fixed fonts). */
+  /** The tagged runs that collect tests: `taggedRuns` without `a11y` and `visual` in a project without examples. */
+  collectedTaggedRuns: string[];
+  /**
+   * The tagged runs of the non-functional job of a CI with Docker (GitHub Actions, Azure Pipelines, Jenkins, TeamCity):
+   * the collected ones but `docker` and `visual` (they need Docker or fixed fonts).
+   */
   ciTaggedRuns: string[];
-  /** The checks of the quality step after Ruff and mypy (plan 9f): a CI step title and the command, without `run`. */
-  extraChecks: { title: string; command: string }[];
+  /** The same on GitLab CI, CircleCI and Bitbucket Pipelines, whose job has no Docker engine: also without `security`. */
+  ciTaggedRunsNoDocker: string[];
+  /** The tags of `ciTaggedRuns` that `ciTaggedRunsNoDocker` leaves out (`security`). */
+  ciDockerOnlyRuns: string[];
+  /** The names of the chosen CIs whose job has no Docker engine ("GitLab CI, CircleCI"), `''` without one. */
+  ciWithoutDocker: string;
+  /** The checks of the quality step after Ruff and mypy (`checks.ts`): a CI step title, the README text, the command without `run`. */
+  extraChecks: { title: string; does: string; command: string }[];
+  /** The command of each check of `extraChecks` by option id (`checkCommands.bandit`). */
+  checkCommands: Record<string, string>;
   /** The first configured environment, used when `ENV` is not set. */
   defaultEnv: string;
   environments: string[];
@@ -259,17 +273,30 @@ function pythonAdrRecords(resolved: ResolvedProject, pm: PythonPackageManager): 
   );
 }
 
-const EXTRA_CHECKS: readonly (readonly [id: string, title: string, command: string])[] = [
-  ['pyright', 'Type check with Pyright', 'pyright'],
-  ['bandit', 'Scan the code with Bandit', 'bandit -c pyproject.toml -r . -q'],
-  ['vulture', 'Find dead code with Vulture', 'vulture'],
-  ['deptry', 'Check the dependencies with deptry', 'deptry .'],
-];
+/**
+ * The tags whose only tests are examples (they scan or photograph the demo pages): without examples no test collects
+ * them, so the README, AGENTS.md and the CI leave their runs out (the marker stays registered for your own tests).
+ */
+const EXAMPLE_ONLY_TAGS = new Set(['a11y', 'visual']);
+/**
+ * The tags the CI's non-functional job leaves out: `docker` (Toxiproxy) and `visual` (screenshots differ between
+ * machines) everywhere; `security` (ZAP runs `docker run`) also on GitLab CI, CircleCI and Bitbucket Pipelines, whose
+ * job images have no Docker engine.
+ */
+const CI_LOCAL_TAGS = new Set(['docker', 'visual']);
+const CI_WITHOUT_DOCKER = new Set(['gitlab-ci', 'circleci', 'bitbucket-pipelines']);
+const DOCKER_CLI_TAGS = new Set(['security']);
 
-function extraChecksOf(resolved: ResolvedProject): { title: string; command: string }[] {
-  const chosen = new Set(resolved.options.map(({ option }) => option.id));
-  return EXTRA_CHECKS.filter(([id]) => chosen.has(id)).map(([, title, command]) => ({ title, command }));
+/** The tagged runs that collect tests in this project (`taggedRuns` without the example-only tags when there are no examples). */
+function collectedTaggedRunsOf(taggedRuns: string[], includeExamples: boolean): string[] {
+  return includeExamples ? taggedRuns : taggedRuns.filter((tag) => !EXAMPLE_ONLY_TAGS.has(tag));
 }
+
+/** The tagged runs of the CI's non-functional job (R-P198, R-P226): on a CI with Docker, or (`docker: false`) without. */
+function ciTaggedRunsOf(collected: string[], docker: boolean): string[] {
+  return collected.filter((tag) => !CI_LOCAL_TAGS.has(tag) && (docker || !DOCKER_CLI_TAGS.has(tag)));
+}
+
 function expandPath(path: string, sourcePath: string, pkg: string): (values: { env: string; adr: string }) => string {
   for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
     if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
@@ -364,6 +391,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
 
   let learn: PyLearnContext | null = null;
   const taggedRuns = taggedRunsOf(resolved);
+  const collectedTaggedRuns = collectedTaggedRunsOf(taggedRuns, project.includeExamples);
+  const checks = pythonExtraChecks(
+    resolved.options.map(({ option }) => option.id),
+    py.codePaths,
+  );
   const taggedDocker = ({ variant }: ResolvedProject['options'][number]): boolean => (variant.taggedRuns ?? []).includes(DOCKER_TAG);
   const dockerHelper: PyDockerHelper | null =
     resolved.options.some((o) => taggedDocker(o) || (o.option.templates ?? []).includes(DOCKER_TESTS_FOLDER))
@@ -380,8 +412,16 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     py,
     has: tsTemplateFlags(resolved),
     adrs: pythonAdrRecords(resolved, py.pm),
-    ciTaggedRuns: taggedRuns.filter((tag) => tag !== 'docker' && tag !== 'visual'),
-    extraChecks: extraChecksOf(resolved),
+    collectedTaggedRuns,
+    ciTaggedRuns: ciTaggedRunsOf(collectedTaggedRuns, true),
+    ciTaggedRunsNoDocker: ciTaggedRunsOf(collectedTaggedRuns, false),
+    ciDockerOnlyRuns: ciTaggedRunsOf(collectedTaggedRuns, true).filter((tag) => DOCKER_CLI_TAGS.has(tag)),
+    ciWithoutDocker: resolved.options
+      .filter(({ option }) => option.step === 'ci' && CI_WITHOUT_DOCKER.has(option.id))
+      .map(({ option }) => option.name)
+      .join(', '),
+    extraChecks: checks.map(({ title, does, args }) => ({ title, does, command: args.join(' ') })),
+    checkCommands: Object.fromEntries(checks.map(({ id, args }) => [id, args.join(' ')])),
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({

@@ -9,6 +9,7 @@
 import type { I18n } from '@fb/engine';
 import type { PyLayout, PyModule } from './layout.ts';
 import { tomlString } from './pyproject.ts';
+import { pythonCodePaths } from './checks.ts';
 
 /**
  * The build backend of every module (R-P52): pure Python (one wheel for every platform, no Rust toolchain), PEP 660
@@ -70,6 +71,8 @@ export interface PyLayoutFacts {
   mypyFiles: string[];
   /** `mypyFiles` for README.md: "`conftest.py`, `demo_sut/`, `framework/` and `tests/`". */
   mypyFilesText: string;
+  /** The folders Bandit and Vulture scan (`checks.ts`): `src`, `tests`; multi: `conftest.py` and the module folders. */
+  codePaths: string[];
   /** The output path of `src/<package>/config/env.py`. */
   envPy: string;
   /** The module lines of the project tree (folders below the project root), in tree order. */
@@ -171,6 +174,7 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     mypyPath: libraries.map((m) => m.importRoot),
     mypyFiles,
     mypyFilesText: textList(mypyFiles.map((f) => `\`${f.endsWith('.py') ? f : `${f}/`}\``)),
+    codePaths: pythonCodePaths(layout.multi ? layout.modules.map((m) => m.dir) : []),
     envPy: layout.place(`src/${pkg}/config/env.py`),
     tree: treeLines(layout.modules),
     pathMap,

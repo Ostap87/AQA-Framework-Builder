@@ -318,9 +318,12 @@ describe('harness/python-combo.mjs', () => {
     expect(pythonCheckCommands(undefined)).toEqual([]);
   });
   it('runs the checks of pyright, bandit, vulture and deptry when they are chosen (plan 9f, K2)', () => {
+    expect(pythonCheckCommands({ quality: ['bandit'] }, ['modules/core', 'modules/web-tests', 'tools/data'])).toEqual([
+      ['bandit', '-c', 'pyproject.toml', '-r', 'conftest.py', 'modules', 'tools', '-q'],
+    ]);
     expect(pythonCheckCommands({ quality: ['deptry', 'vulture', 'bandit', 'pyright', 'gitleaks'] })).toEqual([
       ['pyright'],
-      ['bandit', '-c', 'pyproject.toml', '-r', '.', '-q'],
+      ['bandit', '-c', 'pyproject.toml', '-r', 'src', 'tests', '-q'],
       ['vulture'],
       ['deptry', '.'],
     ]);

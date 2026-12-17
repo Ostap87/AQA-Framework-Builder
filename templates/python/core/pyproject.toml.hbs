@@ -167,11 +167,13 @@ include = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
 {{#if has.bandit}}
 
 [tool.bandit]
+# `{{checkCommands.bandit}}` scans the framework and the tests; these folders stay out when a scan of `.`
+# or a pre-commit hook meets them (the caches are the ones of the CI jobs).
 {{#if project.includeExamples}}
-# demo_sut/ stands in for the system under test: the scan covers the framework and the tests.
-exclude_dirs = [".venv", "node_modules", "demo_sut"]
+# demo_sut/ stands in for the system under test.
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache", "demo_sut"]
 {{else}}
-exclude_dirs = [".venv", "node_modules"]
+exclude_dirs = [".venv", "node_modules", ".uv-cache", ".poetry-cache", ".pip-cache"]
 {{/if}}
 # B101 (assert_used): an assert is how a pytest test checks.
 skips = ["B101"]
@@ -184,10 +186,8 @@ skips = ["B101"]
 {{/if}}
 {{#if py.multi}}
 paths = [
-{{#each py.mypyFiles}}
-{{#unless (eq this "demo_sut")}}
+{{#each py.codePaths}}
     {{json this}},
-{{/unless}}
 {{/each}}
 ]
 {{else}}
