@@ -111,7 +111,9 @@ class SeleniumGridContainerTest {
     @DisplayName("a grid session opens the demo login page")
     void gridSessionOpensLoginPage() {
 {{/if}}
-        String hub = "http://" + grid.getHost() + ":" + grid.getMappedPort(GRID_PORT) + "/wd/hub";
+        // The port is bound to 127.0.0.1 only: localhost could resolve to ::1 first.
+        String host = localEngine() ? "127.0.0.1" : grid.getHost();
+        String hub = "http://" + host + ":" + grid.getMappedPort(GRID_PORT) + "/wd/hub";
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--headless=new", "--window-size=1280,800");
         WebDriver driver = new RemoteBrowser.Settings(hub, "none", "", "").start(options);

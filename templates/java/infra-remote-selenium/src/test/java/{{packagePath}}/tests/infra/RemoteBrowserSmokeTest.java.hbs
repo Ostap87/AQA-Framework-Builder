@@ -90,6 +90,9 @@ class RemoteBrowserSmokeTest extends BaseTest {
         // A space in the password: not a URL, and the message must not show it.
         RemoteBrowser.Settings broken =
             new RemoteBrowser.Settings("http://grid:fake pass@localhost:4444/wd/hub", "none", "", "");
+        // A password that looks like a port, then a ?: the rest reads as a query with an @ in it.
+        RemoteBrowser.Settings inQuery =
+            new RemoteBrowser.Settings("http://grid:12?" + fake + "@localhost:4444/wd/hub", "none", "", "");
 
 {{#if has.testng}}
         String message =
@@ -102,6 +105,8 @@ class RemoteBrowserSmokeTest extends BaseTest {
 {{/if}}
         assertFalse(message.contains("fake"), message);
         assertFalse(settings.toString().contains("fake"), settings.toString());
+        assertFalse(RemoteBrowser.masked(inQuery.hubUrl()).contains("fake"), RemoteBrowser.masked(inQuery.hubUrl()));
+        assertFalse(inQuery.toString().contains("fake"), inQuery.toString());
     }
 {{#if has.browserCloud}}
 

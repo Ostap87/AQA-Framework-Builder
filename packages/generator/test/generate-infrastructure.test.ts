@@ -95,7 +95,10 @@ const INFRA = [
 const count = (haystack: string, needle: string): number => haystack.split(needle).length - 1;
 
 interface Compose {
-  services: Record<string, { image?: string; build?: unknown; profiles?: string[]; environment?: unknown; depends_on?: unknown }>;
+  services: Record<
+    string,
+    { image?: string; build?: unknown; profiles?: string[]; environment?: unknown; depends_on?: unknown; ports?: string[] }
+  >;
 }
 const composeOf = (tree: FileTree): Compose => parse(text(tree, 'docker-compose.yml')) as Compose;
 /** Every image reference of the container files: compose `image:` values and Dockerfile `FROM` / `COPY --from=` images. */
@@ -199,6 +202,11 @@ describe('Infrastructure step (plan 3k)', () => {
     const playwright = composeOf(treeOf('single', { web: ['playwright'], infrastructure: ['docker', 'playwright-server'] }));
     expect(Object.keys(playwright.services)).toEqual(['tests', 'playwright']);
     expect(playwright.services['playwright']!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
+
+    // A published port is reachable from this machine only, not from every interface.
+    const published = [services, playwright.services].flatMap((all) => Object.values(all).flatMap((s) => s.ports ?? []));
+    expect(published.length).toBeGreaterThan(0);
+    for (const port of published) expect(port, port).toMatch(/^127\.0\.0\.1:/);
   });
 
   it('Podman uses the same container files and documents the rootless socket', () => {

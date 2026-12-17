@@ -55,8 +55,8 @@
     "quality": []
   },
   "expect": {
-    "smokeTestsMin": 43,
-    "smokeTestsMax": 43,
+    "smokeTestsMin": 44,
+    "smokeTestsMax": 44,
     "docker": true,
     "cloud": true
   }

@@ -212,13 +212,16 @@ class AuthClientSmokeTest extends BaseTest {
             "https://idp.example.test/realms/x#fake-password@x",
             "https://idp.example.test\\@fake-password/realms/x",
             "https://idp.example.test/realms/x fake-password")) {
-            AuthClient.Settings settings = new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", "");
+            // As the issuer, and as the token URL without an issuer.
+            for (AuthClient.Settings settings : List.of(
+                new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", ""),
+                new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "", "", ""))) {
+                String message = failure(new AuthClient(settings));
 
-            String message = failure(new AuthClient(settings));
-
-            assertTrue(message.contains("plain URL") && !message.contains("fake-password"), message);
-            assertFalse(settings.toString().contains("fake-password") || settings.toString().contains("fake-secret"),
-                settings.toString());
+                assertTrue(message.contains("plain URL") && !message.contains("fake-password"), message);
+                assertFalse(settings.toString().contains("fake-password") || settings.toString().contains("fake-secret"),
+                    settings.toString());
+            }
         }
 {{#if has.testng}}
         assertEquals(tokenCalls.get(), 0);
@@ -302,6 +305,21 @@ class AuthClientSmokeTest extends BaseTest {
             assertTrue(message.contains("without a query (?) or fragment (#)") && !message.contains(fake), message);
             assertFalse(settings.toString().contains(fake), settings.toString());
         }
+        // No URL has a fragment (RFC 6749, section 3.2): the token URL is refused with one too.
+        for (String url : List.of(issuer + "/token#x", "https://svc:12#" + fake + "-idp.example.test/token")) {
+            AuthClient.Settings settings = new AuthClient.Settings("", url, "aqa-tests", "fake-secret", "", "", "", "");
+
+            String message = failure(new AuthClient(settings));
+
+            assertTrue(message.contains("without a fragment (#)") && !message.contains(fake) && !message.contains("#x"),
+                message);
+            assertFalse(settings.toString().contains(fake) || settings.toString().contains("#x"), settings.toString());
+        }
+{{#if has.testng}}
+        assertEquals(tokenCalls.get(), 0);
+{{else}}
+        assertEquals(0, tokenCalls.get());
+{{/if}}
         AuthClient.Settings withQuery =
             new AuthClient.Settings("", issuer + "/token?tenant=a", "aqa-tests", "fake-secret", "", "", "", "");
         AuthClient client = new AuthClient(withQuery);
@@ -314,6 +332,41 @@ class AuthClientSmokeTest extends BaseTest {
         assertEquals(issuer + "/token?tenant=a", client.tokenEndpoint());
 {{/if}}
         assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?tenant=a"), withQuery.toString());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a discovered token_endpoint with user info, http or a fragment is refused")
+    public void discoveredTokenEndpointIsChecked() {
+{{else}}
+    @Test
+    @DisplayName("a discovered token_endpoint with user info, http or a fragment is refused")
+    void discoveredTokenEndpointIsChecked() {
+{{/if}}
+        String fake = "fake-password";
+        String base = issuer.replace("/realms/stub", "");
+        List<String> endpoints = List.of(
+            "https://aqa:" + fake + "@idp.example.test/token",
+            "https://svc:12/" + fake + "@idp.example.test/token",
+            "http://idp.example.test/token",
+            issuer + "/token#" + fake);
+        for (int i = 0; i < endpoints.size(); i++) {
+            String realm = base + "/realms/endpoint" + i;
+            String document = "{\"issuer\":\"" + realm + "\",\"token_endpoint\":\"" + endpoints.get(i) + "\"}";
+            server.createContext("/realms/endpoint" + i + "/.well-known/openid-configuration",
+                exchange -> respond(exchange, 200, document));
+
+            String message = failure(new AuthClient(
+                new AuthClient.Settings(realm, "", "aqa-tests", "fake-secret", "", "", "", "")));
+
+            assertTrue(message.contains("token_endpoint") && !message.contains(fake), message);
+        }
+        assertTrue(failure(new AuthClient(new AuthClient.Settings(base + "/realms/endpoint2", "", "aqa-tests",
+            "fake-secret", "", "", "", ""))).contains("must be an https URL"));
+{{#if has.testng}}
+        assertEquals(tokenCalls.get(), 0);
+{{else}}
+        assertEquals(0, tokenCalls.get());
+{{/if}}
     }
 
 {{#if has.testng}}

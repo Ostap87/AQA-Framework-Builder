@@ -165,7 +165,8 @@ public final class RemoteBrowser {
 
     /**
      * {@code url} for a message or a log: the user info (the grid login, the farm user and key) masked. A value that is
-     * not a plain URL keeps only its scheme, since a password with a / or # in it ends the user info early.
+     * not a plain URL keeps only its scheme, since a password with a / ? or # in it ends the user info early (an @ in
+     * the path, the query or the fragment).
      */
     public static String masked(String url) {
         if (url == null || url.indexOf('@') < 0) {
@@ -174,8 +175,10 @@ public final class RemoteBrowser {
         try {
             URI uri = new URI(url);
             String path = uri.getRawPath() == null ? "" : uri.getRawPath();
+            String query = uri.getRawQuery() == null ? "" : uri.getRawQuery();
             String fragment = uri.getRawFragment() == null ? "" : uri.getRawFragment();
-            if (uri.getHost() != null && !path.contains("@") && !fragment.contains("@") && url.indexOf('\\') < 0) {
+            if (uri.getHost() != null && !path.contains("@") && !query.contains("@") && !fragment.contains("@")
+                && url.indexOf('\\') < 0) {
                 return uri.getRawUserInfo() == null ? url : url.replace("//" + uri.getRawUserInfo() + "@", "//***@");
             }
         } catch (URISyntaxException e) {

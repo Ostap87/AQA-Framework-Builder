@@ -34,8 +34,8 @@ import java.util.stream.Collectors;
  * Basic; the secret comes from the environment variable {@code AUTH_CLIENT_SECRET} (or {@code .env}), never from a
  * committed file. A client without a secret is a public client and sends only its {@code client_id}.
  *
- * <p>The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info), the issuer
- * without a query or a fragment; http is allowed only to localhost, 127.0.0.1 and ::1, or with
+ * <p>The issuer, the token URL and the discovered token endpoint must be plain https URLs (no user info, no
+ * fragment), the issuer without a query either; http is allowed only to localhost, 127.0.0.1 and ::1, or with
  * {@code AUTH_ALLOW_HTTP=true} for a test provider without TLS.
  * The issuer of the discovery document must be the configured one (OpenID Connect Discovery 1.0, section 4.3).
  * Redirects are not followed, and a token is cached for {@value #MAX_LIFETIME_SECONDS} seconds at most, whatever
@@ -224,7 +224,10 @@ public final class AuthClient {
         return checkedUrl(url, what, true);
     }
 
-    /** {@link #checkedUrl(String, String)}, and without a query ({@code ?}) or a fragment ({@code #}) unless {@code query}. */
+    /**
+     * {@code url} when it can carry the credentials, without a fragment ({@code #}, RFC 6749, section 3.2) and, unless
+     * {@code query}, without a query ({@code ?}).
+     */
     private URI checkedUrl(String url, String what, boolean query) {
         URI uri = plainUrl(url);
         if (uri == null) {
@@ -235,6 +238,9 @@ public final class AuthClient {
         if (!query && (url.indexOf('?') >= 0 || url.indexOf('#') >= 0)) {
             // Not shown either: a password that looks like a port, then a ? or # (https://svc:12?pw@idp), reads as a query.
             throw new IllegalStateException(what + " must be a URL without a query (?) or fragment (#)");
+        }
+        if (url.indexOf('#') >= 0) {
+            throw new IllegalStateException(what + " must be a URL without a fragment (#)");
         }
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         String host = uri.getHost().toLowerCase(Locale.ROOT).replaceAll("^\\[|\\]$", "");
@@ -273,15 +279,15 @@ public final class AuthClient {
         return uri;
     }
 
-    /** {@code url} for a message: a plain URL as it is, any other value masked but for its scheme. */
+    /** {@code url} for a message: a plain URL without a fragment as it is, any other value masked but for its scheme. */
     private static String masked(String url) {
         return masked(url, true);
     }
 
-    /** {@link #masked(String)}, and a URL with a query ({@code ?}) or a fragment ({@code #}) masked unless {@code query}. */
+    /** {@link #masked(String)}: a URL with a fragment ({@code #}) masked, and one with a query ({@code ?}) unless {@code query}. */
     private static String masked(String url, boolean query) {
         if (url == null || url.isEmpty()
-            || (plainUrl(url) != null && (query || (url.indexOf('?') < 0 && url.indexOf('#') < 0)))) {
+            || (plainUrl(url) != null && url.indexOf('#') < 0 && (query || url.indexOf('?') < 0))) {
             return url;
         }
         Matcher scheme = SCHEME.matcher(url);
