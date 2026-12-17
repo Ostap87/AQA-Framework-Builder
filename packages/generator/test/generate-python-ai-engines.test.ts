@@ -298,6 +298,19 @@ describe('review L2: the AI engines run untrusted model output (R-P277–R-P279)
     expect(at(tree, 'tests/web/browser_use/test_login_agent.py')).toContain('agent.sensitive_data_of(');
   });
 
+  it('QL2-R-1: the secret origin drops the default port of the scheme and refuses an IPv6 host', () => {
+    const tree = gen(BROWSER_USE);
+    const agent = at(tree, '/pages/browser_use/agent.py');
+    expect(agent).toContain('DEFAULT_PORTS = {"http": 80, "https": 443}');
+    expect(agent).toContain('if port is not None and port != DEFAULT_PORTS.get(parts.scheme):');
+    expect(agent).toContain('if ":" in parts.hostname:');
+    const test = at(tree, 'tests/web/browser_use/test_login_agent.py');
+    expect(test).not.toContain('netloc');
+    expect(test).toContain('("https://app.example.test:443/login", "https://app.example.test")');
+    expect(test).toContain('("https://App.Example.TEST:8443/login", "https://app.example.test:8443")');
+    expect(test).toContain('agent.sensitive_data_of("http://[::1]:8080/login"');
+  });
+
   it('RL2-4: the ai tests never rerun and stop within their own timeout', () => {
     const runner = { runner: ['pytest', 'pytest-rerunfailures', 'pytest-timeout'] };
     const agentTest = at(gen({ ...BROWSER_USE, ...runner }), 'tests/web/browser_use/test_login_agent.py');
@@ -331,6 +344,23 @@ describe('review L2: the AI engines run untrusted model output (R-P277–R-P279)
       expect(text(gen({ ...STAGEHAND, vcs: [vcs], ci: [ci] }), file), ci).toContain('google-chrome-stable_current_amd64.deb');
       expect(text(gen({ ...BROWSER_USE, vcs: [vcs], ci: [ci] }), file), ci).not.toContain('google-chrome-stable_current_amd64.deb');
     }
+    // QL2-R-2: Stagehand alone needs Chrome only in the full suite; the smoke suite runs without a browser.
+    const installs = (choices: Record<string, string[]>, ci: string, file: string, vcs: string): string[] =>
+      text(gen({ ...choices, vcs: [vcs], ci: [ci] }), file).split('\n').filter((l) => l.includes('google-chrome-stable_current_amd64.deb'));
+    expect(installs(STAGEHAND, 'gitlab-ci', '.gitlab-ci.yml', 'gitlab')).toEqual([
+      expect.stringMatching(/^ {4}- if \[ "\$SUITE" = full \]; then curl .*; fi$/),
+    ]);
+    expect(installs(STAGEHAND, 'bitbucket-pipelines', 'bitbucket-pipelines.yml', 'bitbucket')).toEqual([
+      expect.stringMatching(/^ {10}- if \[ "\$\{SUITE:-smoke\}" = full \]; then curl .*; fi$/),
+      expect.stringMatching(/^ {12}- curl /),
+    ]);
+    const circle = text(gen({ ...STAGEHAND, vcs: ['github'], ci: ['circleci'] }), '.circleci/config.yml');
+    expect(circle).toContain('      - when:\n          condition:\n            equal: [full, << parameters.suite >>]\n          steps:\n            - run:\n                name: Install Google Chrome\n');
+    for (const [ci, file, vcs] of files) {
+      for (const line of installs({ ...BASE, web: ['stagehand', 'selenium'] }, ci, file, vcs)) {
+        expect(line, ci).toMatch(/^ +(- |command: )curl /);
+      }
+    }
     const both = text(gen({ ...BASE, web: ['stagehand', 'selenium'], vcs: ['gitlab'], ci: ['gitlab-ci'] }), '.gitlab-ci.yml');
     expect(both.match(/google-chrome-stable_current_amd64\.deb/g)!.length).toBe(1);
     expect(text(gen({ ...STAGEHAND, vcs: ['gitlab'], ci: ['gitlab-ci'] }), 'README.md')).toContain('the container jobs install it from dl.google.com');
@@ -351,6 +381,9 @@ describe('review L2: the AI engines run untrusted model output (R-P277–R-P279)
     const conflict = (pydantic.constraints ?? []).find((c) => c.type === 'conflictsWith' && c.options.includes('browser-use'));
     expect(conflict).toBeDefined();
     expect(conflict!.fixStep).toBe('web');
+    const reverse = (optionOf('browser-use').constraints ?? []).find((c) => c.type === 'conflictsWith' && c.options.includes('pydantic'));
+    expect(reverse).toBeDefined();
+    expect(reverse!.fixStep).toBe('assertions');
     expect(issueCodes({ ...BASE, assertions: ['pydantic'], web: ['browser-use'] })).toContain('SELECTED_DISABLED');
   });
 
@@ -377,6 +410,13 @@ describe('review L2: the AI engines run untrusted model output (R-P277–R-P279)
     expect(agent).toContain('PROJECT_ROOT / "test-results" / "browser-use"');
     expect(agent).toContain('shutil.rmtree(workspace, ignore_errors=True)');
     expect(text(gen(STAGEHAND), 'README.md')).toContain('Stagehand sets no domain limit');
+  });
+
+  it('QL2-R-4: the docs say the Stagehand LLM requests leave from its browser extension, not from Python', () => {
+    const flat = (choices: Record<string, string[]>, file: string): string => text(gen(choices), file).replace(/\s+/g, ' ');
+    expect(flat(STAGEHAND, 'README.md')).toContain('LLM requests are sent by its browser extension');
+    expect(flat({ ...STAGEHAND, learning: ['tutorial-en'] }, 'TUTORIAL.md')).toContain('browser extension sends those requests from inside Chrome');
+    expect(flat({ ...STAGEHAND, learning: ['tutorial-uk'] }, 'TUTORIAL.md')).toContain('надсилає розширення Stagehand зсередини Chrome');
   });
 
   it('RL2-14: the multi README names the module paths of the AI engines', () => {

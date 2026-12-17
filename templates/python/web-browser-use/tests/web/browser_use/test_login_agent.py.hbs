@@ -28,9 +28,27 @@ def test_the_agent_may_navigate_to_the_application_host_only(base_url: str) -> N
 
 @pytest.mark.smoke
 def test_the_secrets_are_typed_on_the_application_origin_only(base_url: str) -> None:
-    origin = f"{urlsplit(base_url).scheme}://{urlsplit(base_url).netloc}"
+    parts = urlsplit(base_url)
+    origin = f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
     secrets = agent.sensitive_data_of(f"{base_url}/login.html", {"app_password": "x"})
     assert secrets == {origin: {"app_password": "x"}}
+
+
+@pytest.mark.parametrize(
+    ("url", "origin"),
+    [
+        ("https://app.example.test:443/login", "https://app.example.test"),
+        ("http://app.example.test:80/login", "http://app.example.test"),
+        ("https://App.Example.TEST:8443/login", "https://app.example.test:8443"),
+    ],
+)
+def test_the_secret_origin_is_the_one_the_browser_shows(url: str, origin: str) -> None:
+    assert agent.sensitive_data_of(url, {"app_password": "x"}) == {origin: {"app_password": "x"}}
+
+
+def test_the_secrets_refuse_an_ipv6_host() -> None:
+    with pytest.raises(ValueError, match="IPv6"):
+        agent.sensitive_data_of("http://[::1]:8080/login", {"app_password": "x"})
 
 
 def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:

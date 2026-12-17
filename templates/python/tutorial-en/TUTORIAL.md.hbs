@@ -432,7 +432,8 @@ your first `test_*.py` file under `tests/` against your own system (see README.m
 {{#if has.stagehand}}
 Stagehand drives a local Chrome. Its page objects find elements with ordinary locators, like any page object; on top of
 that, `stagehand.act("...")` performs a step described in plain language and `stagehand.extract(...)` reads the page
-into a Pydantic model. Both ask an LLM what to do.
+into a Pydantic model. Both ask an LLM what to do. Stagehand's browser extension sends those requests from inside
+Chrome, not from Python, so `OPENAI_BASE_URL` or a proxy set for the Python process does not reach them.
 {{/if}}
 {{#if has.browserUse}}
 browser-use gives a whole task in plain language to an AI agent; the agent decides each click and keystroke in a local

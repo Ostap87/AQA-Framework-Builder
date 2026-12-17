@@ -29,6 +29,8 @@ AGENT_TIMEOUT = 240.0
 """Seconds the agent loop (LLM requests and the steps they choose) may take; the browser start and stop come on top."""
 AI_TEST_TIMEOUT = 360
 """Seconds an ai test may take with pytest-timeout: the agent loop, the browser start and its shutdown."""
+DEFAULT_PORTS = {"http": 80, "https": 443}
+"""The port a browser leaves out of the URL of each scheme."""
 
 
 def model_of(config: Settings = settings) -> tuple[str, str]:
@@ -59,13 +61,23 @@ def allowed_domains_of(url: str) -> list[str]:
 
 
 def sensitive_data_of(url: str, secrets: dict[str, str] | None) -> dict[str, str | dict[str, str]] | None:
-    """browser-use's `sensitive_data` for `secrets`, typed only on the origin of `url` (scheme, host and its port)."""
+    """browser-use's `sensitive_data` for `secrets`, typed only on the scheme and host of `url` (and its port).
+
+    browser-use matches a key without a port on any port of that host, and a key with a port only on that port. The
+    browser drops the default port of the scheme (443 for https, 80 for http) from its URLs, so the key leaves it out
+    too. browser-use cannot match an IPv6 host, so such a URL raises ValueError.
+    """
     if secrets is None:
         return None
     parts = urlsplit(url)
     if not parts.scheme or not parts.hostname:
         raise ValueError(f'"{url}" has no scheme or host.')
-    origin = f"{parts.scheme}://{parts.hostname}" + (f":{parts.port}" if parts.port else "")
+    if ":" in parts.hostname:
+        raise ValueError(f'"{url}" has an IPv6 host, which browser-use cannot match a secret to; use a host name.')
+    port = parts.port
+    origin = f"{parts.scheme}://{parts.hostname}"
+    if port is not None and port != DEFAULT_PORTS.get(parts.scheme):
+        origin += f":{port}"
     return {origin: dict(secrets)}
 
 
