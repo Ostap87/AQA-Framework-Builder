@@ -1,0 +1,72 @@
+"""The Selenium Grid of the WebDriver tests: BROWSER_REMOTE_URL, read from os.environ when a browser starts.
+
+An empty BROWSER_REMOTE_URL means a browser on this machine. The URL may carry the user and password of a Grid behind
+basic authentication (http://user:password@grid.example.com:4444); no error message or repr shows them.
+{{#if has.pythonDotenv}}
+Import `settings` of config.env first: load_settings() puts the values of the .env file into os.environ.
+{{/if}}
+"""
+
+import os
+from dataclasses import dataclass, field
+from typing import Final
+from urllib.parse import quote, unquote, urlsplit
+
+GRID_IMAGE: Final = "selenium/standalone-chrome:159.0-chromedriver-159.0-grid-4.55.0-20261212"
+"""The Grid of `pytest -m docker` and of the README: Chrome 159 on Grid 4.55.0, the version of the selenium package."""
+
+_DEFAULT_PORTS: Final = {"http": 80, "https": 443}
+
+
+@dataclass(frozen=True)
+class Grid:
+    """A Selenium Grid: its URL without the user and password, which the repr leaves out."""
+
+    url: str
+    username: str | None = field(default=None, repr=False)
+    password: str | None = field(default=None, repr=False)
+
+
+def remote_grid(value: str | None = None) -> Grid | None:
+    """The Grid of `value` (default: BROWSER_REMOTE_URL), or None for a browser on this machine when it is blank.
+
+    The URL is http:// or https:// with a host, and an optional port and path (default port 80 or 443); errors name its
+    scheme, host and port only.
+    """
+    raw = (os.environ.get("BROWSER_REMOTE_URL") if value is None else value) or ""
+    if not raw.strip():
+        return None
+    parts = urlsplit(raw.strip())
+    shown = f"{parts.scheme}://{parts.hostname or ''}"
+    if parts.scheme not in _DEFAULT_PORTS:
+        raise ValueError(f"BROWSER_REMOTE_URL must be an http:// or https:// URL of a Selenium Grid, not {shown}.")
+    if not parts.hostname:
+        raise ValueError(f"BROWSER_REMOTE_URL has no host: {shown}.")
+    try:
+        port = parts.port or _DEFAULT_PORTS[parts.scheme]
+    except ValueError:
+        raise ValueError(f"BROWSER_REMOTE_URL has an invalid port: {shown}.") from None
+    if parts.query or parts.fragment:
+        raise ValueError(f"BROWSER_REMOTE_URL takes no query or fragment: {shown}:{port}.")
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    return Grid(
+        url=f"{parts.scheme}://{host}:{port}{parts.path.rstrip('/')}",
+        username=None if parts.username is None else unquote(parts.username),
+        password=None if parts.password is None else unquote(parts.password),
+    )
+
+
+def seleniumbase_options(grid: Grid) -> dict[str, str]:
+    """SeleniumBase's protocol, servername and port of the Grid (its --protocol, --server and --port).
+
+    The servername holds the port, the path, the user and the password, so SeleniumBase takes it as it is; SeleniumBase
+    adds /wd/hub to it unless it ends with /wd/hub.
+    """
+    parts = urlsplit(grid.url)
+    credentials = ""
+    if grid.username is not None:
+        credentials = quote(grid.username, safe="")
+        if grid.password is not None:
+            credentials += f":{quote(grid.password, safe='')}"
+        credentials += "@"
+    return {"protocol": parts.scheme, "servername": f"{credentials}{parts.netloc}{parts.path}", "port": str(parts.port)}

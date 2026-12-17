@@ -1,0 +1,140 @@
+{{#if project.includeExamples}}
+"""The Selenium Grid settings, and a login on a Selenium Grid in a container (`{{py.pm.run}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}`)."""
+
+import re
+from collections.abc import Iterator
+from importlib.metadata import version
+
+import pytest
+{{#if has.seleniumbase}}
+from seleniumbase import SB
+{{/if}}
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+from {{py.packages.core}}.config.env import settings
+{{pyImport py.packages.core ".config.selenium_grid" "GRID_IMAGE, Grid, remote_grid, seleniumbase_options"}}
+{{pyImport dockerHelper.module "publish_port, require_docker"}}
+{{#if has.selenium}}
+from {{py.packages.ui}}.pages.selenium.driver import start_driver
+from {{py.packages.ui}}.pages.selenium.login_page import LoginPage
+{{/if}}
+{{#if has.seleniumbase}}
+{{pyImport py.packages.ui ".pages.seleniumbase.login_page" "LoginPage as SeleniumBaseLoginPage"}}
+{{/if}}
+
+GRID_PORT = 4444
+DEMO_SUT_PORT = 4310
+# The demo app runs inside the Grid container, where its browsers open 127.0.0.1: the app needs Python only, which the
+# image has, and an address of this machine is not reachable from every Docker engine.
+START_DEMO_SUT = (
+    f"cd /tmp && (python3 -m demo_sut.server {DEMO_SUT_PORT} > /tmp/demo_sut.log 2>&1 &)"
+    " && for i in $(seq 1 50); do"
+    f" curl -sf -o /dev/null http://127.0.0.1:{DEMO_SUT_PORT}/health && exit 0; sleep 0.2;"
+    " done; cat /tmp/demo_sut.log; exit 1"
+)
+
+
+@pytest.mark.smoke
+def test_an_empty_url_means_a_local_browser_and_a_grid_url_keeps_its_credentials_apart() -> None:
+    assert remote_grid("") is None
+    assert remote_grid("  ") is None
+    grid = remote_grid("http://fake-user:fake%40secret@grid.example.com/wd/hub/")
+    assert grid == Grid("http://grid.example.com:80/wd/hub", "fake-user", "fake@secret")
+    assert repr(grid) == "Grid(url='http://grid.example.com:80/wd/hub')"
+    assert remote_grid("https://grid.example.com") == Grid("https://grid.example.com:443")
+    assert remote_grid("http://[::1]:4444") == Grid("http://[::1]:4444")
+
+
+@pytest.mark.smoke
+def test_seleniumbase_gets_a_servername_with_the_port_so_it_never_means_localhost() -> None:
+    local = remote_grid("http://localhost:4444")
+    assert local is not None
+    assert seleniumbase_options(local) == {"protocol": "http", "servername": "localhost:4444", "port": "4444"}
+    secured = remote_grid("https://fake-user:fake%40secret@grid.example.com/wd/hub")
+    assert secured is not None
+    assert seleniumbase_options(secured) == {
+        "protocol": "https",
+        "servername": "fake-user:fake%40secret@grid.example.com:443/wd/hub",
+        "port": "443",
+    }
+
+
+@pytest.mark.smoke
+def test_errors_name_the_scheme_and_the_host_only() -> None:
+    secrets = ("fake-user", "fake-secret", "fake-path", "fake-token")
+    wrong = {
+        "ws://fake-user:fake-secret@grid.example.com/fake-path": r"not ws://grid\.example\.com\.",
+        "http://fake-user:fake-secret@grid.example.com:4444/fake-path?token=fake-token": "no query or fragment",
+        "http://fake-user:fake-secret@grid.example.com:fake-port/fake-path": "invalid port",
+        "http:///fake-path": "no host",
+    }
+    for url, message in wrong.items():
+        with pytest.raises(ValueError, match=message) as error:
+            remote_grid(url)
+        assert not [secret for secret in secrets if secret in str(error.value)], str(error.value)
+
+
+@pytest.mark.smoke
+def test_the_grid_image_has_the_version_of_the_selenium_package() -> None:
+    assert f"-grid-{version('selenium')}-" in GRID_IMAGE
+
+
+@pytest.fixture(scope="module")
+def selenium_grid(pytestconfig: pytest.Config) -> Iterator[tuple[str, str]]:
+    """A Grid of GRID_IMAGE, its port on 127.0.0.1 only with a Docker engine on this machine (publish_port); yields its
+    URL and the address of the app its browsers open.
+
+    The app is BASE_URL when it is set (the Grid must reach it), else the demo app, started inside the container.
+    """
+    require_docker()
+    # The first run pulls the image (about 1 GB to download, 3.4 GB on disk).
+    container = (
+        DockerContainer(GRID_IMAGE)
+        .with_kwargs(shm_size="2g")
+        .waiting_for(
+            HttpWaitStrategy(GRID_PORT, "/status")
+            .for_response_predicate(lambda body: re.search(r'"ready"\s*:\s*true', body) is not None)
+            .with_startup_timeout(180)
+        )
+    )
+    if settings.base_url is None:
+        container.with_copy_into_container(pytestconfig.rootpath / "demo_sut", "/tmp")
+    # The Grid has no authentication: with a local engine its port is out of reach of the network.
+    with publish_port(container, GRID_PORT):
+        app = settings.base_url
+        if app is None:
+            started = container.exec(["sh", "-c", START_DEMO_SUT])
+            assert started.exit_code == 0, started.output.decode(errors="replace")
+            app = f"http://127.0.0.1:{DEMO_SUT_PORT}"
+        yield f"http://{container.get_container_host_ip()}:{container.get_exposed_port(GRID_PORT)}", app
+{{#if has.selenium}}
+
+
+@pytest.mark.docker
+def test_a_selenium_session_on_the_grid_logs_in(selenium_grid: tuple[str, str]) -> None:
+    grid_url, app = selenium_grid
+    driver = start_driver("chrome", grid_url)
+    try:
+        login = LoginPage(driver, app)
+        login.open()
+        login.log_in("demo-user", "demo-password")
+        assert login.message() == "Welcome, demo-user!"
+    finally:
+        driver.quit()
+{{/if}}
+{{#if has.seleniumbase}}
+
+
+@pytest.mark.docker
+def test_a_seleniumbase_session_on_the_grid_logs_in(selenium_grid: tuple[str, str]) -> None:
+    grid_url, app = selenium_grid
+    grid = remote_grid(grid_url)
+    assert grid is not None
+    with SB(browser="chrome", headless=True, **seleniumbase_options(grid)) as sb:
+        login = SeleniumBaseLoginPage(sb, app)
+        login.open()
+        login.log_in("demo-user", "demo-password")
+        assert login.message() == "Welcome, demo-user!"
+{{/if}}
+{{/if}}

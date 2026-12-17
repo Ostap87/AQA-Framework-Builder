@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Selenium Grid Single",
+    "artifactId": "py-selenium-grid-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumgridsingle",
+    "version": "0.1.0",
+    "description": "uv project with Selenium WebDriver on a Selenium Grid from BROWSER_REMOTE_URL (a Grid container under the docker tag) and the requests API client, loguru, ruff and mypy, on GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "infrastructure": [
+      "selenium-grid"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

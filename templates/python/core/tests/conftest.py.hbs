@@ -45,6 +45,11 @@ from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
 from {{py.packages.core}}.config.env import settings
+{{#if has.seleniumbase}}
+{{#if has.seleniumGrid}}
+{{pyImport py.packages.core ".config.selenium_grid" "remote_grid, seleniumbase_options"}}
+{{/if}}
+{{/if}}
 {{#if has.playwrightWeb}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES, ConnectOptions, connect"}}
@@ -249,6 +254,11 @@ pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VA
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
     """Hands BROWSER to SeleniumBase's --browser unless --browser is given; headless unless --headed is given.
+{{#if has.seleniumGrid}}
+
+    BROWSER_REMOTE_URL becomes SeleniumBase's --protocol, --server and --port (its Selenium Grid) unless one of them is
+    given.
+{{/if}}
 
     --browser counts on the command line, in PYTEST_ADDOPTS and in the addopts of pyproject.toml.
     """
@@ -259,6 +269,14 @@ def pytest_configure(config: pytest.Config) -> None:
     ]
     if not any(arg == "--browser" or arg.startswith("--browser=") for arg in args):
         config.option.browser = settings.browser
+{{#if has.seleniumGrid}}
+    grid_options = ("--protocol", "--server", "--port")
+    if not any(arg in grid_options or arg.startswith(tuple(f"{name}=" for name in grid_options)) for arg in args):
+        grid = remote_grid()
+        if grid is not None:
+            for name, value in seleniumbase_options(grid).items():
+                setattr(config.option, name, value)
+{{/if}}
     if not config.option.headed:
         config.option.headless = True
 {{#if has.pytestXdist}}
@@ -272,6 +290,10 @@ def _download_driver(config: pytest.Config) -> None:
     Workers that download the driver at the same time replace the file another worker runs (PermissionError on Windows).
     Not for --collect-only (IDE test discovery), which starts no worker.
     """
+{{#if has.seleniumGrid}}
+    if config.option.servername != "localhost":
+        return  # the browsers run on the Selenium Grid, which has its drivers
+{{/if}}
     shortcuts = {"use_chrome": "chrome", "use_edge": "edge", "use_firefox": "firefox"}
     browser = next((name for dest, name in shortcuts.items() if config.getoption(dest, False)), config.option.browser)
     if browser not in ("chrome", "edge", "firefox"):
