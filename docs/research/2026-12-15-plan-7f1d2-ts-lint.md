@@ -1,5 +1,7 @@
 # Research for plan 7f1d2: the Quality step for TypeScript (strict lint rules, Biome, Knip, Husky + lint-staged)
 
+Під час злиття в main: catalogVersion 2026.12.25 (у стеку було .20).
+
 Probe run on 2026-12-15 … 2026-12-20 (Windows 11, Node.js 24 and 22 through fnm; npm 11, pnpm 12 and Yarn 4 through
 Corepack; Gitleaks 8.30.1; Microsoft Edge as the browser). Steps:
 

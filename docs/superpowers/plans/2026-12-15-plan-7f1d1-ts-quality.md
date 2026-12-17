@@ -1,5 +1,7 @@
 # Plan 7f1d1: TypeScript parity — the Quality step (dependency updates, secret scanning, SonarQube) Implementation Plan
 
+Під час злиття в main: catalogVersion 2026.12.24 (у стеку було .19).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** TypeScript gets the Dependabot, Renovate, Gitleaks and Sonar options of the Java `quality` step. Java output
@@ -25,7 +27,7 @@ TUTORIAL.md.
 - **Harness.** TypeScript combos accept `expect.gitHook`; `runNodeCombo` checks it as for Java (`checkGitHook`).
 - **README.** A Sonar subsection, "Secret scanning" and "Dependency updates".
 - **Records.** Decisions R-T177 … R-T183 in `docs/decisions.md`; the research is in
-  `docs/research/2026-12-19-plan-7f1d1-ts-quality.md`.
+  `docs/research/2026-12-15-plan-7f1d1-ts-quality.md`.
 
 **Tech Stack:** as plan 7f1c2, plus `@sonar/scan` 5.1.0 and Gitleaks 8.30.1 (CI and the optional local hook).
 

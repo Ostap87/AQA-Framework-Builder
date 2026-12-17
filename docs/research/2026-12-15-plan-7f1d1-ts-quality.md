@@ -1,5 +1,7 @@
 # Research for plan 7f1d1: the Quality step for TypeScript (dependency updates, secret scanning, SonarQube)
 
+Під час злиття в main: catalogVersion 2026.12.24 (у стеку було .19).
+
 Probe run on 2026-12-19 (Windows 11, Node.js 24 through fnm; npm 11, pnpm 12 and Yarn 4 through Corepack; Docker
 Desktop; Gitleaks 8.30.1; Microsoft Edge as the browser). Steps:
 

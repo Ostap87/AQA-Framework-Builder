@@ -1,5 +1,7 @@
 # Plan 7f1d2: TypeScript parity — the Quality step (strict lint rules, Biome, Knip, Husky + lint-staged) Implementation Plan
 
+Під час злиття в main: catalogVersion 2026.12.25 (у стеку було .20).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** TypeScript gets the rest of the approved `quality` list: the strict type-checked rules of typescript-eslint,
@@ -28,7 +30,7 @@ the catalog stamp (and the template fixes of task 1, which are style-neutral for
 - **Harness.** `expect.husky`; `checkGitHook` checks the Husky hook (hooks path `.husky/_`, a commit formatted by
   lint-staged) and the gitleaks hook behind it; the TypeScript checks include `knip`.
 - **Records.** Decisions R-T184 … R-T191 in `docs/decisions.md`; the research is in
-  `docs/research/2026-12-20-plan-7f1d2-ts-lint.md`.
+  `docs/research/2026-12-15-plan-7f1d2-ts-lint.md`.
 
 **Tech Stack:** as plan 7f1d1, plus typescript-eslint 8.75.0 (already there), `@biomejs/biome` 2.6.11, `knip` 6.55.0,
 `husky` 9.1.7 and `lint-staged` 17.7.0 / 16.4.0.
