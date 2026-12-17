@@ -7,8 +7,10 @@ LLM; `act`, `extract` and `observe` call the LLM of STAGEHAND_MODEL, and only th
 """
 
 import asyncio
+import concurrent.futures
 import threading
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Coroutine
+from types import TracebackType
 from typing import Self
 
 from stagehand import Page, Stagehand, StagehandBrowser, local_browser
@@ -19,6 +21,8 @@ AI_RUN_HINT = (
     "The ai tests call an LLM: set STAGEHAND_API_KEY (the API key of the provider of STAGEHAND_MODEL) "
     "to run `pytest -m ai`; the other tests never need it."
 )
+DEFAULT_TIMEOUT = 120.0
+"""Seconds one SDK call (`StagehandSession.run`) may take: an AI step is an LLM round trip, so keep it generous."""
 
 
 def require_model(config: Settings = settings) -> tuple[str, str]:
@@ -32,12 +36,17 @@ class StagehandSession:
     """A local Chrome (STAGEHAND_BROWSER_PATH, CHROME_PATH or the installed Google Chrome) with a Stagehand client.
 
     `with_model=False` (the default) starts no LLM: the locators work, `act` and `extract` fail. `with_model=True`
-    needs STAGEHAND_API_KEY and fails at once without it.
+    needs STAGEHAND_API_KEY and fails at once without it. `timeout` bounds each call of `run`. Use it as a context
+    manager (`with StagehandSession() as session:`) or call `start()` and `close()`; closing twice does nothing.
     """
 
-    def __init__(self, *, with_model: bool = False, config: Settings = settings) -> None:
+    def __init__(
+        self, *, with_model: bool = False, timeout: float = DEFAULT_TIMEOUT, config: Settings = settings
+    ) -> None:
         self._model = require_model(config) if with_model else None
         self._config = config
+        self._timeout = timeout
+        self._closed = False
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, name="stagehand-session", daemon=True)
         self._thread.start()
@@ -45,13 +54,47 @@ class StagehandSession:
         self._stagehand: Stagehand | None = None
         self._page: Page | None = None
 
-    def run[T](self, call: Awaitable[T]) -> T:
-        """Runs one call of the SDK (`session.run(page.goto(url))`) and returns its result."""
+    def __enter__(self) -> Self:
+        try:
+            return self.start()
+        except BaseException:
+            self.close()
+            raise
 
+    def __exit__(
+        self, kind: type[BaseException] | None, error: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        self.close()
+
+    @property
+    def closed(self) -> bool:
+        """True once `close()` ran: `run` then fails."""
+        return self._closed
+
+    def run[T](self, call: Awaitable[T]) -> T:
+        """Runs one call of the SDK (`session.run(page.goto(url))`) and returns its result.
+
+        Fails with TimeoutError (and cancels the call) when it takes longer than the session's timeout.
+        """
+        if self._closed:
+            if isinstance(call, Coroutine):
+                call.close()
+            raise RuntimeError("The Stagehand session is closed: start a new StagehandSession.")
+        return self._submit(call)
+
+    def _submit[T](self, call: Awaitable[T]) -> T:
         async def wait() -> T:
             return await call
 
-        return asyncio.run_coroutine_threadsafe(wait(), self._loop).result()
+        future = asyncio.run_coroutine_threadsafe(wait(), self._loop)
+        done, _ = concurrent.futures.wait([future], timeout=self._timeout)
+        if not done:
+            future.cancel()
+            raise TimeoutError(
+                f"The Stagehand call did not finish in {self._timeout} s and was cancelled; "
+                "pass a larger timeout to StagehandSession if the step is slow."
+            )
+        return future.result()
 
     def start(self) -> Self:
         """Launches the browser and connects Stagehand to it."""
@@ -81,8 +124,11 @@ class StagehandSession:
         return self._page
 
     def close(self) -> None:
-        """Closes Stagehand, the browser and the event loop."""
-        stagehand, browser = self._stagehand, self._browser
+        """Closes Stagehand, the browser and the event loop, and ends the loop's thread; a second call does nothing."""
+        if self._closed:
+            return
+        self._closed = True
+        stagehand, browser, loop = self._stagehand, self._browser, self._loop
 
         # StagehandBrowser.close() schedules a task on the running loop: call it from inside the loop.
         async def shut_down() -> None:
@@ -93,9 +139,23 @@ class StagehandSession:
                 if browser is not None:
                     await browser.close()
 
+        # What asyncio.run does before it closes its loop: cancel the leftover tasks, finish the async generators and
+        # the default executor.
+        async def drain() -> None:
+            leftovers = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
+            for task in leftovers:
+                task.cancel()
+            await asyncio.gather(*leftovers, return_exceptions=True)
+            await loop.shutdown_asyncgens()
+            await loop.shutdown_default_executor()
+
         try:
-            self.run(shut_down())
+            self._submit(shut_down())
         finally:
-            self._loop.call_soon_threadsafe(self._loop.stop)
-            self._thread.join()
-            self._loop.close()
+            try:
+                self._submit(drain())
+            finally:
+                loop.call_soon_threadsafe(loop.stop)
+                self._thread.join(timeout=self._timeout)
+                if not self._thread.is_alive():
+                    loop.close()

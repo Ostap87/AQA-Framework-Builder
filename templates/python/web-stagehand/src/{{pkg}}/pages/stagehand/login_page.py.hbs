@@ -31,7 +31,11 @@ class StagehandLoginPage:
         self._session.run(self.submit.click())
 
     def log_in_with_ai(self, username: str, password: str) -> ActResult:
-        """Lets the LLM fill in the form (ai tests only). The password goes as a variable: the LLM sees `%password%`."""
+        """Lets the LLM fill in the form (ai tests only).
+
+        The password goes as a variable: the LLM sees only the placeholder `%password%` and Stagehand types the value.
+        This is not a sandbox (a screenshot or a script of the page can still reveal it): use test-only credentials.
+        """
         return self._session.run(
             self._session.stagehand.act(
                 f"Log in with the user name {username} and the password %password%",

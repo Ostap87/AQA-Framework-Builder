@@ -410,15 +410,16 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   synchronous test. The page objects use plain locators, so `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` never call an LLM;
   `log_in_with_ai()` performs the same steps from a plain-language instruction (`stagehand.act`), and
   `stagehand.extract` reads the page into a Pydantic model. The password goes to `act` as a variable (`%password%`):
-  the LLM never sees it.{{#if project.includeExamples}} Example: `tests/web/stagehand/test_login_stagehand.py`.{{/if}}
+  the LLM sees only that placeholder and Stagehand types the value.{{#if project.includeExamples}} Example: `tests/web/stagehand/test_login_stagehand.py`.{{/if}}
   This is not the Java library of the same name (deprecated page objects): it is Browserbase's AI browser framework.
 {{/if}}
 {{#if has.browserUse}}
 - **browser-use** (`src/{{py.package}}/pages/browser_use/agent.py`): `run_task(task, start_url, secrets=...)` lets an AI
   agent perform a task described in plain language in a headless local Chrome, Chromium or Edge
   (`BROWSER_AGENT_BROWSER_PATH` picks one) and returns its history (`final_result()`, `is_successful()`). The agent opens
-  the pages of the host of `start_url` only (`allowed_domains`); `secrets` reach the browser, not the LLM (the task names
-  them, the agent types them). The helper turns off browser-use's anonymous telemetry, its cloud sign-in prompt and its
+  the pages of the host of `start_url` only (`allowed_domains`); `secrets` are browser-use's `sensitive_data`: the task
+  names them, the LLM sees only those placeholder names and the agent types the values. The helper turns off
+  browser-use's anonymous telemetry, its cloud sign-in prompt and its
   update check. `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` start no agent and no browser: they check the configuration.{{#if project.includeExamples}}
   Example: `tests/web/browser_use/test_login_agent.py`.{{/if}}
 {{/if}}
@@ -438,6 +439,10 @@ key in the shell{{#if has.pythonDotenv}} or in the git-ignored `.env.<env>`{{/if
 ```
 
 Never commit a key; in PowerShell `Remove-Item Env:{{#if has.stagehand}}STAGEHAND_API_KEY{{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY{{/if}}` drops it again.
+
+The placeholders keep a password out of the prompt, but they are not a sandbox: a screenshot sent to the LLM or a
+script of the page can reveal a typed value{{#if has.browserUse}}, and so can Python that the browser-use model writes{{/if}}. Use
+test-only credentials in the `ai` tests, never a real account's.
 
 {{/if}}
 {{#if (or has.ruff has.mypy)}}

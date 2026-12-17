@@ -160,6 +160,63 @@ describe('browser-use (R-P261)', () => {
   });
 });
 
+describe('QA L2: the Stagehand session lifecycle and the honest secret wording', () => {
+  it('the session closes once, drains the loop, stops its thread, times calls out and refuses calls after close', () => {
+    const session = at(gen(STAGEHAND), '/pages/stagehand/session.py');
+    expect(session).toContain('if self._closed:');
+    expect(session).toContain('await loop.shutdown_asyncgens()');
+    expect(session).toContain('await loop.shutdown_default_executor()');
+    expect(session).toContain('self._thread.join(');
+    expect(session).toContain('def __enter__(self) -> Self:');
+    expect(session).toContain('def __exit__(');
+    expect(session).toContain('DEFAULT_TIMEOUT = 120.0');
+    expect(session).toContain('future.cancel()');
+    expect(session).toContain('raise TimeoutError(');
+    expect(session).toContain('The Stagehand session is closed');
+  });
+
+  it('the default run tests the session lifecycle without a browser or an LLM', () => {
+    const tree = gen(STAGEHAND);
+    const test = at(tree, 'tests/web/stagehand/test_stagehand_session.py');
+    expect(test).not.toContain('@pytest.mark.ai');
+    expect(test).not.toContain('.start()');
+    for (const name of [
+      'test_closing_twice_is_harmless_and_stops_the_loop_thread',
+      'test_a_call_after_close_fails_with_a_clear_error',
+      'test_a_call_that_outlives_the_timeout_is_cancelled',
+      'test_the_session_is_a_context_manager_that_closes_when_start_fails',
+    ]) {
+      expect(test, name).toContain(`def ${name}(`);
+    }
+    const bare = gen(STAGEHAND, { project: { ...PYTHON_DEFAULTS.project, includeExamples: false } });
+    expect(find(bare, 'tests/web/stagehand/test_stagehand_session.py')).toBeUndefined();
+  });
+
+  it('the browser-use ai test reports the agent errors when it fails', () => {
+    const test = at(gen(BROWSER_USE), 'tests/web/browser_use/test_login_agent.py');
+    expect(test).toContain('history.errors()');
+    expect(test).not.toContain('assert history.is_successful(), history.final_result()\n');
+  });
+
+  it('README, TUTORIAL, the helpers and the catalog texts say secrets are no sandbox', () => {
+    for (const choices of [STAGEHAND, BROWSER_USE]) {
+      const tree = gen(choices);
+      const readme = text(tree, 'README.md');
+      expect(readme).toContain('not a sandbox');
+      expect(readme).toContain('test-only credentials');
+      expect(readme).not.toMatch(/never sees it|reach the browser, not the LLM/);
+      expect(text(tree, 'TUTORIAL.md')).toContain('test-only credentials');
+    }
+    const ukTree = gen({ ...STAGEHAND, learning: ['tutorial-uk'] });
+    expect(text(ukTree, 'TUTORIAL.md')).toContain('тестові облікові дані');
+    expect(at(gen(BROWSER_USE), '/pages/browser_use/agent.py')).toContain('not a sandbox');
+    expect(at(gen(STAGEHAND), '/pages/stagehand/login_page.py')).toContain('not a sandbox');
+    const prose = JSON.stringify(catalog.options.find((o) => o.id === 'browser-use')!.details);
+    expect(prose).not.toContain('never sees');
+    expect(prose).toContain('not a sandbox');
+  });
+});
+
 describe('the AI engine options (R-P262)', () => {
   it('their texts name no tool version', () => {
     for (const id of ['stagehand', 'browser-use']) {

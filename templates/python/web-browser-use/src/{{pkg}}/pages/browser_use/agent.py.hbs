@@ -60,8 +60,10 @@ def run_task(
 ) -> AgentHistoryList:
     """Lets the agent perform `task`, starting at `start_url`, in a headless local browser; returns its history.
 
-    `secrets` reach the browser, never the LLM: the task names them (`the secret app_password`) and the model types
-    them by name.
+    `secrets` are browser-use's `sensitive_data`: the task names them (`the secret app_password`), the LLM sees only
+    that placeholder name and the agent types the value. This is not a sandbox (browser-use's own words): Python the
+    model writes can read the values, and a screenshot or a script of the page can reveal a typed one, so use
+    test-only credentials.
     """
     llm = require_llm(config)
     sensitive: dict[str, str | dict[str, str]] | None = None if secrets is None else {**secrets}

@@ -38,10 +38,11 @@ def test_the_agent_logs_in(base_url: str) -> None:
         "Log in with the user name demo-user and the secret app_password as the password, "
         "then answer with the text of the status message under the form.",
         f"{base_url}/login.html",
-        # The LLM sees the name app_password only; browser-use types the value.
+        # The LLM sees the placeholder name app_password only; browser-use types the value. This is no sandbox (code
+        # the model writes, a screenshot or a script of the page can still reveal it): use test-only credentials.
         secrets={"app_password": "demo-password"},
     )
 
-    assert history.is_successful(), history.final_result()
+    assert history.is_successful(), f"result: {history.final_result()!r}; errors: {history.errors()!r}"
     assert "Welcome, demo-user!" in (history.final_result() or "")
 {{/if}}
