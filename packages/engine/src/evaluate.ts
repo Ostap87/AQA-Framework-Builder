@@ -237,6 +237,9 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   // docker, pywin32 and wrapt are listed above for plan 9c).
   'mako', 'sqlalchemy', 'cryptography', 'dnspython', 'requests', 'psycopg-binary', 'pydantic', 'python-dotenv',
   'pymongo', 'pymssql', 'pymysql', 'oracledb', 'redis',
+  // Plan 9e (multidict, propcache, sortedcontainers and yarl are listed above for plan 9c).
+  'aiohappyeyeballs', 'aiohttp', 'aiosignal', 'et-xmlfile', 'filelock', 'frozenlist', 'lazy-imports', 'more-itertools',
+  'python-dateutil', 'qase-api-client', 'qase-api-v2-client', 'qase-python-commons', 'reportportal-client',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

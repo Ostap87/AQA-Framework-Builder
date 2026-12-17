@@ -1,0 +1,45 @@
+"""The ReportPortal agent (pytest-reportportal), switched on only when RP_ENABLE=true.
+
+Without RP_ENABLE=true the agent stays off and every test runs without a server. With RP_ENABLE=true this plugin turns
+the agent on (as `--reportportal` would) and the agent reads RP_ENDPOINT, RP_PROJECT and RP_API_KEY from the
+environment; the launch is named after rp_launch of pyproject.toml (or RP_LAUNCH) and carries the environment as the
+attribute `env:<name>`.
+"""
+
+import os
+from collections.abc import Mapping
+from typing import Any, Final
+
+import pytest
+
+from {{py.packages.core}}.config.env import settings
+
+REQUIRED: Final = ("RP_ENDPOINT", "RP_PROJECT", "RP_API_KEY")
+
+
+def report_portal_options(environ: Mapping[str, str], environment: str) -> dict[str, Any]:
+    """The options the agent needs on top of the environment: none when RP_ENABLE is not true, else `rp_enabled` and
+    the environment as a launch attribute. Raises ValueError when RP_ENABLE is true but a required variable is not set.
+    """
+    if environ.get("RP_ENABLE", "").strip().lower() != "true":
+        return {}
+    missing = [name for name in REQUIRED if not environ.get(name, "").strip()]
+    if missing:
+        verb = "is" if len(missing) == 1 else "are"
+        raise ValueError(f"RP_ENABLE is true, but {', '.join(missing)} {verb} not set.")
+    return {"rp_enabled": True, "rp_launch_attributes": [f"env:{environment}"]}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    try:
+        options = report_portal_options(os.environ, settings.name)
+    except ValueError as error:
+        raise pytest.UsageError(str(error)) from None
+    if not options:
+        return
+    # The agent sends usage statistics to Google Analytics unless this is set.
+    os.environ.setdefault("AGENT_NO_ANALYTICS", "1")
+    config.option.rp_enabled = True
+    attributes = config.option.rp_launch_attributes or config.getini("rp_launch_attributes") or []
+    config.option.rp_launch_attributes = [*attributes, *options["rp_launch_attributes"]]

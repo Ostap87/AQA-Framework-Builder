@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from websockets.sync.client import ClientConnection, connect
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -24,7 +24,7 @@ class WebSocketClient:
         self.connection = connection
 
     def send(self, message: str | bytes) -> None:
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("WebSocket send {} {!r}", self.url, message)
 {{/if}}
         self.connection.send(message)
@@ -35,7 +35,7 @@ class WebSocketClient:
             message = self.connection.recv(timeout=timeout)
         except TimeoutError:
             raise TimeoutError(f"No WebSocket message within {timeout} s") from None
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("WebSocket received {} {!r}", self.url, message)
 {{/if}}
         return message
@@ -48,7 +48,7 @@ def open_websocket(url: str, open_timeout: float = 5.0) -> Iterator[WebSocketCli
     Raises TimeoutError when the connection is not open within `open_timeout` seconds.
     """
     with connect(url, open_timeout=open_timeout) as connection:
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("WebSocket open {}", url)
 {{/if}}
         yield WebSocketClient(url, connection)

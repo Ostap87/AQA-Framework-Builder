@@ -1,0 +1,5 @@
+{{#if (or has.dataCsv has.dataExcel has.dataJson has.dataYaml)}}
+"""Test data: the readers of the test data files{{#if (or has.faker has.factoryBoy has.polyfactory has.hypothesis)}} and the factories{{/if}}."""
+{{else}}
+"""Test data factories."""
+{{/if}}

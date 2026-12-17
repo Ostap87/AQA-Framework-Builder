@@ -234,6 +234,14 @@ smoke чи full; образи Oracle і SQL Server — близько 1 ГБ к�
 і multi, з Testcontainers і без, а також pytest-xdist; `generate-python-db.test.ts` рендерить кожну базу з
 Testcontainers і без.
 
+**Python, план 9e.** Кожен пакет PyPI опції Python має `dev: true`, а `pyproject.toml` модуля перелічує лише сусідні
+модулі. Згенерований код має проходити ruff і mypy strict: для пакета без типів додайте запис `[[tool.mypy.overrides]]`
+(або `untyped_calls_exclude`) у `pyproject.toml.hbs` за умовою опції. Список, довжина якого росте з назвою пакета,
+пишіть багаторядковим із кінцевою комою, щоб ruff зберіг цю форму. Тексти каталогу не називають версій інструментів:
+CI-інструмент, що не є залежністю проєкту (trcli, allurectl, Allure 3), тримає версію в `versions` опції, а контрольну суму
+чи мінімальну версію Node.js — у `packages/generator/src/python/tools.ts` (невідома версія зупиняє генерацію).
+Комбінації 9e — `py-9e-*`, по одній TMS у кожній (крок tms — з одиничним вибором).
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

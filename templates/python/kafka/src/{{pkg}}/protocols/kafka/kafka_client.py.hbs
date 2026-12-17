@@ -10,7 +10,7 @@ from typing import Any
 from confluent_kafka import Consumer, KafkaException, Producer
 from confluent_kafka.admin import AdminClient
 from confluent_kafka.cimpl import NewTopic
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -78,7 +78,7 @@ def produce(bootstrap_servers: str, topic: str, events: list[KafkaEvent], timeou
         if error is not None:
             errors.append(KafkaException(error))
 
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("Kafka produce {} {}", topic, events)
 {{/if}}
     for event in events:
@@ -122,7 +122,7 @@ def consume_events(bootstrap_servers: str, topic: str, count: int, timeout: floa
             except json.JSONDecodeError as decode_error:
                 value = message.value.decode(errors="replace") if message.value is not None else None
                 raise ValueError(f'A Kafka event on "{topic}" is not JSON: {value}') from decode_error
-{{#if has.loguru}}
+{{#if has.logging}}
             _log.debug("Kafka consume {} {}", topic, event)
 {{/if}}
             events.append(event)

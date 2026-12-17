@@ -1,0 +1,69 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py 9e Pip Polyfactory Reportportal Testrail Multi",
+    "artifactId": "py-9e-pip-polyfactory-reportportal-testrail-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.py9epippolyfactoryreportportaltestrailmulti",
+    "version": "0.1.0",
+    "description": "polyfactory and YAML test data, loguru, ReportPortal and TestRail, with ruff and mypy, as pip editable installs",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [
+      "polyfactory",
+      "data-yaml"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [
+      "loguru"
+    ],
+    "reports": [
+      "reportportal"
+    ],
+    "tms": [
+      "testrail"
+    ],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 23,
+    "fullTestsMax": 23,
+    "fullRunExceedsSmoke": true
+  }
+}

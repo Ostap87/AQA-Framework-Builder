@@ -6,7 +6,7 @@ import grpc
 from google.protobuf import descriptor_pool, message_factory
 from google.protobuf.json_format import MessageToDict, ParseDict
 from google.protobuf.message import Message
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -30,7 +30,7 @@ def encode_message(message_type: type[Message], message: dict[str, Any]) -> byte
     Raises google.protobuf.json_format.ParseError for an unknown field or a value of the wrong type.
     """
     data = ParseDict(message, message_type()).SerializeToString()
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("protobuf encode {} ({} bytes)", message_type.DESCRIPTOR.full_name, len(data))
 {{/if}}
     return data
@@ -45,7 +45,7 @@ def decode_message(message_type: type[Message], data: bytes) -> dict[str, Any]:
     message = MessageToDict(
         message_type.FromString(data), preserving_proto_field_name=True, always_print_fields_with_no_presence=True
     )
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("protobuf decode {} ({} bytes)", message_type.DESCRIPTOR.full_name, len(data))
 {{/if}}
     return message

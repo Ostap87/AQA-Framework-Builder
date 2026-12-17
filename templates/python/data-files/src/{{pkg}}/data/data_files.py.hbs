@@ -1,0 +1,121 @@
+"""Readers of the test data files: testdata/<env>/ holds the files of each environment, ENV selects the folder.
+
+Every reader returns the users of a file as `DataUser` records. Header names are matched without regard to case and
+surrounding spaces (` ID ` is `id`), and a byte order mark at the start of a text file (Excel writes one) is skipped.
+"""
+
+{{#if has.dataCsv}}
+import csv
+{{/if}}
+{{#if has.dataJson}}
+import json
+{{/if}}
+from collections.abc import {{#if has.dataExcel}}Iterable, {{/if}}Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Final
+{{#if (or has.dataExcel has.dataYaml)}}
+
+{{/if}}
+{{#if has.dataYaml}}
+import yaml
+{{/if}}
+{{#if has.dataExcel}}
+from openpyxl import Workbook, load_workbook
+{{/if}}
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT, settings
+
+TEST_DATA_DIR: Final = PROJECT_ROOT / "testdata" / settings.name
+"""The test data folder of the selected environment."""
+FIELDS: Final = ("id", "name", "email")
+
+
+@dataclass(frozen=True)
+class DataUser:
+    """A user of the test data files."""
+
+    id: str
+    name: str
+    email: str
+
+
+def data_file_path(name: str) -> Path:
+    """The path of a file of the test data folder; FileNotFoundError when the file does not exist."""
+    path = TEST_DATA_DIR / name
+    if not path.is_file():
+        raise FileNotFoundError(f"Test data file not found: {path}")
+    return path
+
+
+def _user(record: Mapping[Any, object], number: int, path: Path) -> DataUser:
+    """The user of one record (a row or an object) of a file; ValueError names the record and the missing field."""
+    fields = {str(key).strip().lower(): value for key, value in record.items()}
+    values: dict[str, str] = {}
+    for key in FIELDS:
+        value = fields.get(key)
+        if value is None or str(value).strip() == "":
+            raise ValueError(f"User {number} of {path} has no {key}.")
+        values[key] = str(value).strip()
+    return DataUser(**values)
+{{#if (or has.dataJson has.dataYaml)}}
+
+
+def _users(data: object, path: Path) -> list[DataUser]:
+    """The users of a parsed JSON or YAML file: a list of objects with id, name and email."""
+    if not isinstance(data, list) or not all(isinstance(record, dict) for record in data):
+        raise ValueError(f"{path} must hold a list of users (objects with {', '.join(FIELDS)}).")
+    return [_user(record, number, path) for number, record in enumerate(data, start=1)]
+{{/if}}
+{{#if has.dataCsv}}
+
+
+def users_from_csv(name: str) -> list[DataUser]:
+    """The users of a CSV file of the test data folder: a header line (id, name, email), then a user per line."""
+    path = data_file_path(name)
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        return [_user(row, number, path) for number, row in enumerate(csv.DictReader(file), start=1)]
+{{/if}}
+{{#if has.dataExcel}}
+
+
+def users_from_excel(name: str) -> list[DataUser]:
+    """The users of the first sheet of an Excel workbook (.xlsx) of the test data folder: a header row, then a user per
+    row (empty rows are skipped)."""
+    path = data_file_path(name)
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    try:
+        rows = workbook.worksheets[0].iter_rows(values_only=True)
+        header = [str(cell) for cell in next(rows, ())]
+        records = [dict(zip(header, row, strict=False)) for row in rows if any(cell is not None for cell in row)]
+    finally:
+        workbook.close()
+    return [_user(record, number, path) for number, record in enumerate(records, start=1)]
+
+
+def write_workbook(path: Path, users: Iterable[DataUser]) -> Path:
+    """Writes `users` to an Excel workbook (a header row, then a row per user) and returns its path."""
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet("users")
+    sheet.append(list(FIELDS))
+    for user in users:
+        sheet.append([user.id, user.name, user.email])
+    workbook.save(path)
+    return path
+{{/if}}
+{{#if has.dataJson}}
+
+
+def users_from_json(name: str) -> list[DataUser]:
+    """The users of a JSON file of the test data folder: a list of objects with id, name and email."""
+    path = data_file_path(name)
+    return _users(json.loads(path.read_text(encoding="utf-8-sig")), path)
+{{/if}}
+{{#if has.dataYaml}}
+
+
+def users_from_yaml(name: str) -> list[DataUser]:
+    """The users of a YAML file of the test data folder: a list of mappings with id, name and email."""
+    path = data_file_path(name)
+    return _users(yaml.safe_load(path.read_text(encoding="utf-8-sig")), path)
+{{/if}}

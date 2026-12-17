@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+"""A test linked to a Zephyr Scale test case: the case key PROJ-T1 (replace it with yours, - written as _) starts the
+function name, which pytest writes to the JUnit report as the name of the test case; the Zephyr Scale import matches
+the result to that case. pyproject.toml makes pytest collect functions named <KEY>_T<number>..., with their case on
+every OS ({{py.packages.core}}.reporting.zephyr)."""
+
+import pytest
+
+
+def make_t1_note() -> str:
+    """A helper, not a test: without its case, the pattern [A-Z]*_T[0-9]* would match it (pytest on Windows)."""
+    return "not a test"
+
+
+@pytest.mark.smoke
+def PROJ_T1_is_collected_by_its_case_key(request: pytest.FixtureRequest) -> None:
+    assert request.node.name.startswith("PROJ_T1_")
+    assert make_t1_note() == "not a test"
+    assert not [item.name for item in request.session.items if item.name.startswith("make_t1")]
+
+
+@pytest.mark.smoke
+def check_collected_by_its_test_attribute(request: pytest.FixtureRequest) -> None:
+    """Its name matches no pattern of python_functions; pytest collects it because __test__ is True."""
+    assert request.node.name == "check_collected_by_its_test_attribute"
+
+
+check_collected_by_its_test_attribute.__test__ = True  # type: ignore[attr-defined]
+{{/if}}

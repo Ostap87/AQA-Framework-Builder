@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable, Sequence
 
 from playwright.sync_api import Page, WebSocketRoute
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -42,7 +42,7 @@ def mock_websocket(
     """
 
     def handle(route: WebSocketRoute) -> None:
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("WebSocket mocked {} on_connect={!r}", route.url, on_connect)
 {{/if}}
         for message in on_connect:
@@ -50,7 +50,7 @@ def mock_websocket(
 
         def on_message(message: str | bytes) -> None:
             answers = _answers(reply(_text(message))) if reply else []
-{{#if has.loguru}}
+{{#if has.logging}}
             _log.debug("WebSocket message mocked {} {!r} -> {!r}", route.url, _text(message), answers)
 {{/if}}
             for answer in answers:

@@ -49,6 +49,8 @@ import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
+import { pythonToolsOf } from './tools.ts';
+import type { PyTools } from './tools.ts';
 
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
@@ -91,6 +93,8 @@ export interface PyFacts {
   browsers: PyBrowsers;
   /** The package manager: uv by default, Poetry or pip (plan 9b, R-P42). */
   pm: PythonPackageManager;
+  /** The versions of the command-line tools of the TMS and report options (plan 9e, `tools.ts`). */
+  tools: PyTools;
 }
 
 /** The Docker helper of the tests (`docker-tests/`, R-P120). */
@@ -123,7 +127,7 @@ export interface PyCiFacts {
 export interface PyConftestImports {
   /** `import os`: Pact's PACT_DO_NOT_TRACK is set before a test module imports pact (plan 9c). */
   os: boolean;
-  /** `from collections.abc import Iterator`: the demo app, the API request context or the loguru fixture yields. */
+  /** `from collections.abc import Iterator`: the demo app, the API request context or the logging fixture yields. */
   iterator: boolean;
   /** `from pathlib import Path`: the "no tests yet" hook of a single project without examples looks under tests/. */
   path: boolean;
@@ -140,7 +144,7 @@ export interface PyFlagFacts {
 /** The standard-library imports of conftest.py, from the template flags (see `PyConftestImports`). */
 export function conftestImportsOf(has: Record<string, boolean>, includeExamples: boolean, multi: boolean): PyConftestImports {
   const os = has.pact === true;
-  const iterator = includeExamples || has.playwrightRequest === true || has.loguru === true;
+  const iterator = includeExamples || has.playwrightRequest === true || has.logging === true;
   const path = !includeExamples && !multi;
   const any = has.web === true;
   return { os, iterator, path, any, stdlib: os || iterator || path || any };
@@ -315,6 +319,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     projectVersion: pep440VersionOf(resolved.project.version),
     browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
+    tools: pythonToolsOf(resolved),
   };
 }
 
