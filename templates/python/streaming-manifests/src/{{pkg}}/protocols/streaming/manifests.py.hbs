@@ -4,6 +4,7 @@ representation (mpegdash reads the MPD but does not expand its SegmentTemplate).
 import math
 import re
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import urljoin
 
 import m3u8
@@ -17,6 +18,9 @@ _log = component_logger("streaming")
 {{/if}}
 
 _ISO_DURATION = re.compile(r"PT(?:(?P<hours>\d+)H)?(?:(?P<minutes>\d+)M)?(?:(?P<seconds>\d+(?:\.\d+)?)S)?")
+# An identifier of a SegmentTemplate URL (`$Number$`, `$Number%05d$`), or `$$`, an escaped dollar sign.
+_TEMPLATE_IDENTIFIER = re.compile(r"\$(?:(?P<name>[A-Za-z]+)(?:%0(?P<width>\d+)d)?)?\$")
+_TEMPLATE_ATTRIBUTES = ("media", "initialization", "duration", "timescale", "start_number", "segment_timelines")
 
 
 def parse_hls(playlist: str, uri: str | None = None, *, strict: bool = True) -> m3u8.M3U8:
@@ -50,33 +54,88 @@ def iso_duration_seconds(duration: str) -> float:
 
 @dataclass(frozen=True)
 class DashSegments:
-    """The resolved initialization URL and media segment URLs of a representation, and the segment duration."""
+    """The resolved initialization URL (None without one) and media segment URLs of a representation, and the
+    segment duration."""
 
-    initialization: str
+    initialization: str | None
     media: list[str]
     segment_seconds: float
 
 
 def dash_segments(manifest: MPEGDASH, representation_id: str, manifest_uri: str) -> DashSegments:
-    """Expands the number-based SegmentTemplate (`$RepresentationID$`, `$Number$`) of the representation
-    `representation_id` of the first period, resolving the URLs against `manifest_uri` (the URL of the MPD).
-    A SegmentTimeline, SegmentList or SegmentBase raises ValueError."""
-    for adaptation_set in manifest.periods[0].adaptation_sets:
+    """Expands the number-based SegmentTemplate of the representation `representation_id` of the first period.
+
+    The template attributes are merged from the Period, AdaptationSet and Representation levels (the lower level
+    wins); `$RepresentationID$`, `$Number$` and `$Bandwidth$` are substituted, with a width as in `$Number%05d$`, and
+    `$$` is a dollar sign; the URLs are resolved against `manifest_uri` (the URL of the MPD) through the BaseURLs of
+    the MPD, the period, the adaptation set and the representation. A dynamic (live) MPD, an MPD without a duration,
+    a SegmentTimeline, SegmentList or SegmentBase, and any other identifier (`$Time$`) raise ValueError.
+    """
+    if manifest.type == "dynamic":
+        raise ValueError("a dynamic (live) MPD has no fixed list of segments: read the segments of a static MPD")
+    period = manifest.periods[0]
+    for adaptation_set in period.adaptation_sets:
         for representation in adaptation_set.representations:
-            if representation.id != representation_id:
-                continue
-            templates = representation.segment_templates or adaptation_set.segment_templates
-            if not templates or not templates[0].duration or templates[0].segment_timelines:
-                raise ValueError(f"representation {representation_id} has no number-based SegmentTemplate")
-            template = templates[0]
-            segment_seconds = int(template.duration) / int(template.timescale or 1)
-            total = iso_duration_seconds(str(manifest.media_presentation_duration))
-            first = int(template.start_number or 1)
-
-            def url(pattern: str, number: int) -> str:
-                path = pattern.replace("$RepresentationID$", representation_id).replace("$Number$", str(number))
-                return urljoin(manifest_uri, path)
-
-            media = [url(str(template.media), first + n) for n in range(math.ceil(total / segment_seconds))]
-            return DashSegments(url(str(template.initialization), first), media, segment_seconds)
+            if representation.id == representation_id:
+                return _template_segments(manifest, period, adaptation_set, representation, manifest_uri)
     raise ValueError(f"no representation {representation_id} in the first period")
+
+
+def _template_segments(
+    manifest: MPEGDASH, period: Any, adaptation_set: Any, representation: Any, manifest_uri: str
+) -> DashSegments:
+    template = _segment_template(period, adaptation_set, representation)
+    if not template.get("duration") or template.get("segment_timelines") or not template.get("media"):
+        raise ValueError(f"representation {representation.id} has no number-based SegmentTemplate")
+    duration = period.duration or manifest.media_presentation_duration
+    if duration is None:
+        raise ValueError("the MPD has no mediaPresentationDuration and its first period no duration")
+    segment_seconds = int(template["duration"]) / int(template.get("timescale", 1))
+    first = int(template.get("start_number", 1))
+    base = _base_url(manifest_uri, manifest, period, adaptation_set, representation)
+    values: dict[str, str | int] = {"RepresentationID": representation.id, "Bandwidth": int(representation.bandwidth)}
+
+    def url(pattern: str, number: int | None = None) -> str:
+        return urljoin(base, _expand(pattern, values if number is None else {**values, "Number": number}))
+
+    count = math.ceil(iso_duration_seconds(str(duration)) / segment_seconds)
+    media = [url(str(template["media"]), first + n) for n in range(count)]
+    initialization = template.get("initialization")
+    return DashSegments(None if initialization is None else url(str(initialization)), media, segment_seconds)
+
+
+def _segment_template(*levels: Any) -> dict[str, Any]:
+    """The SegmentTemplate attributes of the levels, from the highest (Period) to the lowest (Representation)."""
+    merged: dict[str, Any] = {}
+    for level in levels:
+        if level.segment_templates:
+            template = level.segment_templates[0]
+            attributes = {name: getattr(template, name) for name in _TEMPLATE_ATTRIBUTES}
+            merged |= {name: value for name, value in attributes.items() if value is not None}
+    return merged
+
+
+def _base_url(manifest_uri: str, *levels: Any) -> str:
+    """`manifest_uri` resolved through the first BaseURL of each level, each relative to the one above."""
+    url = manifest_uri
+    for level in levels:
+        if level.base_urls and level.base_urls[0].base_url_value:
+            url = urljoin(url, level.base_urls[0].base_url_value.strip())
+    return url
+
+
+def _expand(pattern: str, values: dict[str, str | int]) -> str:
+    """Substitutes the identifiers of a SegmentTemplate URL; an unknown identifier or a stray `$` raises ValueError."""
+    if "$" in _TEMPLATE_IDENTIFIER.sub("", pattern):
+        raise ValueError(f"a $ without its pair in the SegmentTemplate URL {pattern!r}")
+
+    def substitute(match: re.Match[str]) -> str:
+        name, width = match.group("name"), match.group("width")
+        if name is None:
+            return "$"
+        value = values.get(name)
+        if value is None or (width is not None and not isinstance(value, int)):
+            raise ValueError(f"unsupported identifier {match.group(0)} in the SegmentTemplate URL {pattern!r}")
+        return str(value) if width is None else f"{value:0{width}d}"
+
+    return _TEMPLATE_IDENTIFIER.sub(substitute, pattern)

@@ -463,7 +463,9 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.streamingManifests}}
 - **Streaming manifests** (`{{py.packages.protocols}}.protocols.streaming.manifests`): `parse_hls` (m3u8) and
-  `parse_dash` (mpegdash) read HLS playlists and DASH MPDs; `dash_segments` lists the segments of a SegmentTemplate.
+  `parse_dash` (mpegdash) read HLS playlists and DASH MPDs; `dash_segments` lists the segment URLs of a number-based
+  SegmentTemplate of a static MPD (`$Number$`, `$Number%05d$`, `$RepresentationID$`, `$Bandwidth$`, BaseURLs) and
+  raises ValueError for anything else (`$Time$`, a SegmentTimeline, a live MPD).
 {{/if}}
 
 {{/if}}

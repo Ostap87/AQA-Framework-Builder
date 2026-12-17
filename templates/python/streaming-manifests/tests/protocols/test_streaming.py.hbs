@@ -20,6 +20,25 @@ def fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
 
+def mpd(
+    media: str = "$RepresentationID$/seg-$Number%03d$.m4s",
+    attributes: str = 'type="static" mediaPresentationDuration="PT12S"',
+) -> str:
+    """An MPD with BaseURLs and a SegmentTemplate split between its adaptation set and its representation."""
+    return f"""<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" {attributes}>
+  <BaseURL>https://media.example.com/vod/</BaseURL>
+  <Period>
+    <AdaptationSet>
+      <BaseURL>video/</BaseURL>
+      <SegmentTemplate timescale="1000" duration="4000" startNumber="0" initialization="$RepresentationID$/init.mp4"/>
+      <Representation id="hd" bandwidth="3000000">
+        <SegmentTemplate media="{media}"/>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>"""
+
+
 @pytest.mark.smoke
 def test_hls_master_playlist_lists_the_variants_and_audio_renditions() -> None:
     manifest = parse_hls(fixture("master.m3u8"), "https://cdn.example.com/vod/master.m3u8")
@@ -63,6 +82,29 @@ def test_dash_manifest_lists_the_representations_with_resolved_segment_urls() ->
     assert len(segments.media) == 5
     assert segments.media[0] == "https://cdn.example.com/vod/video/360p/seg-1.m4s"
     assert segments.segment_seconds == 6
+
+
+def test_dash_segments_merge_the_template_levels_and_follow_the_base_urls() -> None:
+    segments = dash_segments(parse_dash(mpd()), "hd", "https://cdn.example.com/manifest.mpd")
+
+    assert segments.initialization == "https://media.example.com/vod/video/hd/init.mp4"
+    assert segments.media == [f"https://media.example.com/vod/video/hd/seg-{n:03d}.m4s" for n in range(3)]
+    assert segments.segment_seconds == 4
+
+
+@pytest.mark.parametrize(
+    ("document", "error"),
+    [
+        (mpd(media="seg-$Time$.m4s"), r"unsupported identifier \$Time\$"),
+        (mpd(media="seg-$Number.m4s"), "without its pair"),
+        (mpd(attributes='type="dynamic" availabilityStartTime="2026-01-01T00:00:00Z"'), "dynamic"),
+        (mpd(attributes='type="static"'), "no mediaPresentationDuration"),
+    ],
+    ids=["time-identifier", "stray-dollar", "dynamic", "no-duration"],
+)
+def test_dash_segments_reject_what_they_cannot_expand(document: str, error: str) -> None:
+    with pytest.raises(ValueError, match=error):
+        dash_segments(parse_dash(document), "hd", "https://cdn.example.com/manifest.mpd")
 
 
 def test_dash_parser_rejects_malformed_xml() -> None:
