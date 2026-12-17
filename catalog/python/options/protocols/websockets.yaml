@@ -31,14 +31,14 @@ depth: full
 module: protocols
 versions:
   - label: current
-    version: 17.4.0
+    version: "17.4"
     artifacts: []
     packages:
       - name: websockets
-        version: 17.4.0
+        version: "17.4"
         dev: true
 templates: [protocols-package, websockets]
-verifiedAt: "2026-12-16"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/websockets/
   - https://websockets.readthedocs.io/en/stable/reference/sync/client.html
