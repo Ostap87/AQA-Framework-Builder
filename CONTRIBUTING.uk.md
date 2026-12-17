@@ -180,17 +180,16 @@ Harness знаходить модулі багатомодульного про�
 (`modules: N in place`); комбінації multi — `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` і
 `py-pip-jenkins-teamcity-multi`.
 
-hon plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
-are httpx (the Requests demo tests on httpx), Pact (consumer contract plus provider verification), DeepDiff (whole-response
-comparison), Schemathesis (property-based tests from the OpenAPI description) and openapi (a committed
-openapi-python-client client of the same description). The protocols step has GraphQL (gql), gRPC (grpcio), Protocol
-Buffers and Avro payloads, Kafka (confluent-kafka), RabbitMQ (pika), WebSocket (websockets, and Playwright's
-`route_web_socket` in the browser), SOAP (zeep), FHIR (fhir.resources) and HLS/DASH manifests (m3u8, mpegdash). Each
-protocol brings a client and an example test against a stub server in the test process. Kafka and RabbitMQ tests run
-in Docker containers and carry the `docker` tag; Schemathesis tests carry the `property` tag, which the CI runs with the
-full suite. The CI checks that the committed OpenAPI client matches its description (`regenerate.py --check`). The SOAP
-client refuses DTDs, external entities and local imports. The FHIR helpers validate resource ids, and the DASH helper
-expands number-based segment templates up to a `max_segments` limit.
+**Python, план 9c.** Каталог Python отримує п'ять опцій API і крок Інші протоколи (order 7). Опції API: httpx (демо-тести
+Requests на httpx), Pact (контракт споживача плюс перевірка провайдера), DeepDiff (порівняння всієї відповіді),
+Schemathesis (property-based тести з опису OpenAPI) і openapi (закомічений клієнт openapi-python-client того самого
+опису). Крок протоколів має GraphQL (gql), gRPC (grpcio), payload-и Protocol Buffers і Avro, Kafka (confluent-kafka),
+RabbitMQ (pika), WebSocket (websockets, а в браузері — `route_web_socket` Playwright), SOAP (zeep), FHIR (fhir.resources)
+і маніфести HLS/DASH (m3u8, mpegdash). Кожен протокол приносить клієнт і приклад тесту проти stub-сервера в процесі тестів.
+Тести Kafka і RabbitMQ запускаються в контейнерах Docker і мають тег `docker`; тести Schemathesis мають тег `property`,
+який CI запускає разом із повним набором. CI перевіряє, що закомічений клієнт OpenAPI відповідає своєму опису
+(`regenerate.py --check`). Клієнт SOAP відхиляє DTD, зовнішні сутності й локальні імпорти. Хелпери FHIR перевіряють id
+ресурсів, а хелпер DASH розгортає шаблони сегментів за номером до межі `max_segments`.
 
 ### 5. Ліцензія і ціна
 

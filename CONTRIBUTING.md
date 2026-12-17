@@ -180,7 +180,7 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
-Python plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
+**Python plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
 are httpx (the Requests demo tests on httpx), Pact (consumer contract plus provider verification), DeepDiff (whole-response
 comparison), Schemathesis (property-based tests from the OpenAPI description) and openapi (a committed
 openapi-python-client client of the same description). The protocols step has GraphQL (gql), gRPC (grpcio), Protocol
