@@ -38,6 +38,17 @@ class Pair(NamedTuple):
     note: str
 
 
+@dataclass
+class Nest:
+    inner: object
+
+
+def nested(value: object, levels: int = 6) -> object:
+    for _ in range(levels):
+        value = Nest(value)
+    return value
+
+
 @pytest.fixture
 def base_url() -> str:
     return "http://127.0.0.1:1/"
@@ -75,6 +86,10 @@ def test_compares_a_dataclass_with_the_token(auth_storage_state):
 
 def test_compares_a_named_tuple_with_the_token(auth_storage_state):
     assert Pair(token_of(auth_storage_state), "note") == Pair("fake-token-of-another-check", "note")
+
+
+def test_compares_a_token_six_levels_down(auth_storage_state):
+    assert nested(token_of(auth_storage_state)) == nested("fake-token-of-another-check")
 
 
 def test_compares_a_copy_of_the_token_with_it(auth_storage_state):
@@ -117,7 +132,8 @@ def test_the_storage_state_belongs_to_the_origin_of_the_url() -> None:
 @pytest.mark.parametrize("options", [[], ["--tb=long", "--showlocals", "-vv"]], ids=["default", "long-showlocals"])
 def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Path, options: list[str]) -> None:
     # pytest prints the fixtures a failed test takes, both sides of a failed == and, with --showlocals, the locals; its
-    # diff of values that hold the token (str, dataclass, named tuple) is replaced by the hook of the token fixtures.
+    # diff of values that hold the token (str, dataclass, named tuple, at any depth) is replaced by the hook of the
+    # token fixtures.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_leak_check.py").write_text(LEAK_CHECK_TESTS, encoding="utf-8")
     report = tmp_path / "junit.xml"
@@ -134,9 +150,9 @@ def test_a_failed_test_never_shows_the_token_of_auth_storage_state(tmp_path: Pat
     )
     output = run.stdout + run.stderr + report.read_text(encoding="utf-8")
 
-    assert "9 failed" in run.stdout, run.stdout[-2000:]
+    assert "10 failed" in run.stdout, run.stdout[-2000:]
     assert "'***'" in output, "The failures do not show the masked storage state."
-    assert "A token (SecretText) is compared" in output, "The comparisons with the token keep pytest's text diff."
+    assert "Not shown: the values hold a token" in output, "The comparisons with the token keep pytest's text diff."
     plain_diff = "- plain-text-right" in output and "+ plain-text-left" in output
     assert plain_diff, "A comparison without a token lost pytest's text diff."
     leaked = LEAK_CHECK_TOKEN in output

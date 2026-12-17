@@ -144,6 +144,8 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(runtime).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:');
     // localhost tries ::1 first, which the 127.0.0.1 binding misses (R-P343).
     expect(runtime).toContain('return "127.0.0.1" if _local_engine() else container.get_container_host_ip()');
+    // Cached: publish_port and container_host always agree (R-P343).
+    expect(runtime).toContain('@cache\ndef _local_engine() -> bool:');
     expect(runtime).toContain('if ":" in host and not host.startswith("["):\n        host = f"[{host}]"');
     expect(runtime).toContain('from testcontainers.core.docker_client import DockerClient, get_docker_host\n');
   });
@@ -155,16 +157,24 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(fixtures).toContain(
       '@pytest.hookimpl(tryfirst=True)\ndef pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:',
     );
-    // pytest drills into the fields of dataclasses and named tuples: a token nested there is found too (R-P330).
-    expect(fixtures).toContain('if not (_holds_secret(left) or _holds_secret(right)):');
-    expect(fixtures).toContain('return f"<str of {len(value)} characters>"');
+    // pytest drills into the fields of dataclasses and named tuples at any depth: a token or a URL with user info nested
+    // there is found too; each object once (a cycle ends), the first 1000 items of a container (R-P330, R-P332).
+    expect(fixtures).toContain('        if not (_holds_secret(left) or _holds_secret(right)):');
+    expect(fixtures).toContain('def _holds_secret(value: object, seen: set[int] | None = None) -> bool:');
+    expect(fixtures).toContain('return isinstance(value, SecretText) or _without_user_info(value) != value');
+    expect(fixtures).toContain('    if id(value) in seen:\n        return False\n    seen.add(id(value))\n');
+    expect(fixtures).toContain('MAX_CHECKED_ITEMS: Final = 1000\n');
+    expect(fixtures).toContain('list(itertools.islice(value, MAX_CHECKED_ITEMS))');
+    expect(fixtures).toContain('    except Exception as error:\n        # A value whose fields cannot be read');
+    expect(fixtures).toContain("return f\"<{kind} of {size} {'characters' if isinstance(value, str) else 'items'}>\"");
     expect(fixtures).not.toContain('reprlib');
     const leakCheck = text(tree, 'tests/auth/test_auth_storage_state.py');
     expect(leakCheck).toContain('def test_a_failed_test_never_shows_the_token_of_auth_storage_state(');
     expect(leakCheck).toContain('def test_compares_the_token(auth_storage_state):');
     expect(leakCheck).toContain('assert Box(token_of(auth_storage_state)) == Box("fake-token-of-another-check")');
     expect(leakCheck).toContain('def test_compares_two_plain_texts():');
-    expect(leakCheck).toContain('assert "9 failed" in run.stdout');
+    expect(leakCheck).toContain('assert nested(token_of(auth_storage_state)) == nested("fake-token-of-another-check")');
+    expect(leakCheck).toContain('assert "10 failed" in run.stdout');
   });
 
   it('masks the user info of URLs in the settings and leaves no frame that shows it (R-P332)', () => {
@@ -177,6 +187,12 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(text(tree, `src/${PKG}/auth/oidc_stub.py`)).toContain('STUB_DEEP_JSON_CLIENT_ID = "stub-deep-json"');
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
+    expect(tests).toContain('    assert settings_at("") == settings_at("/x")\n');
+    expect(tests).toContain('assert "4 failed" in run.stdout');
+    expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
+    // Only the authority holds user info: an @ in the path, the query or the fragment stays.
+    expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
+    expect(tests).toContain('def test_the_repr_of_the_settings_masks_only_the_user_info_of_a_url(url: str, shown: str) -> None:');
     expect(tests).toContain('(STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\\.$"),');
   });
 
@@ -262,7 +278,7 @@ describe('the secret stores', () => {
   it('Vault and AWS Secrets Manager: hvac and boto3 with their stubs, a container each, a cloud check for AWS', () => {
     const tree = gen({ infrastructure: SECRETS });
     expect(under(tree, `src/${PKG}/secrets`)).toEqual(
-      ['__init__', 'aws_secret_store', 'moto_server', 'secret_store', 'vault_secret_store', 'vault_server'].map(
+      ['__init__', 'assertions', 'aws_secret_store', 'moto_server', 'secret_store', 'vault_secret_store', 'vault_server'].map(
         (name) => `src/${PKG}/secrets/${name}.py`,
       ),
     );
@@ -292,8 +308,16 @@ describe('the secret stores', () => {
       expect(example, key).toMatch(new RegExp(`^# ${key}=`, 'm'));
     }
     expect(example).not.toContain('AUTH_CLIENT_SECRET');
-    expect(text(tree, 'tests/conftest.py')).not.toContain('pytest_plugins');
-    expect(text(tree, `src/${PKG}/secrets/secret_store.py`)).toContain('`VaultSecretStore` (HashiCorp Vault) and `AwsSecretStore`');
+    // Without the token fixtures, a hook of its own masks the comparisons of values with a URL with user info (R-P332).
+    expect(text(tree, 'tests/conftest.py')).toMatch(/\n\n\npytest_plugins = \["py_defaults\.secrets\.assertions"\]\n$/);
+    expect(text(tree, `src/${PKG}/secrets/assertions.py`)).toContain('return _without_user_info(value) != value');
+    const store = text(tree, `src/${PKG}/secrets/secret_store.py`);
+    expect(store).toContain('`VaultSecretStore` (HashiCorp Vault) and `AwsSecretStore`');
+    // json raises RecursionError for a secret nested too deep; its frames hold the secret (R-P331).
+    expect(store).toContain('_NOT_JSON = (ValueError, RecursionError)');
+    expect(text(tree, `src/${PKG}/secrets/vault_secret_store.py`)).toContain('_NOT_JSON = (requests.JSONDecodeError, RecursionError)');
+    expect(text(tree, 'tests/secrets/test_aws_secret_store.py')).toContain('def test_a_secret_nested_too_deep_for_json_is_an_error_without_it(');
+    expect(text(tree, 'tests/secrets/test_vault_secret_store.py')).toContain('plugin = "py_defaults.secrets.assertions"');
   });
 
   it('one store alone names only itself and brings only its packages', () => {
@@ -304,6 +328,8 @@ describe('the secret stores', () => {
     const aws = gen({ infrastructure: ['aws-secrets-manager'] });
     expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
     expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);
+    expect(text(aws, 'tests/conftest.py')).not.toContain('pytest_plugins');
+    expect([...aws.keys()].some((p) => p.endsWith('/secrets/assertions.py'))).toBe(false);
   });
 });
 
@@ -328,6 +354,10 @@ describe('the build tools and the multi-module layout', () => {
     expect(paths).toContain(`${core}/tests/secrets/test_aws_secret_store.py`);
     expect(paths).toContain('infra/keycloak/aqa-realm.json');
     expect(text(tree, 'conftest.py')).toContain('pytest_plugins = ["py_defaults_core.auth.fixtures"]');
+    // The token fixtures mask URLs with user info too: no second hook.
+    expect(text(tree, 'conftest.py')).not.toContain('secrets.assertions');
+    expect(paths.some((p) => p.endsWith('/secrets/assertions.py'))).toBe(false);
+    expect(text(tree, `${core}/tests/secrets/test_vault_secret_store.py`)).toContain('plugin = "py_defaults_core.auth.fixtures"');
     // keycloak_server.py: framework/<module>/src/<package>/auth/ is 5 folders below the root.
     const server = text(tree, `${core}/src/py_defaults_core/auth/keycloak_server.py`);
     expect(server).toContain(`Path(__file__).resolve().parents[${client.split('/').length - 1}] / "infra"`);

@@ -91,12 +91,14 @@ def require_docker(*, cli: bool = False) -> None:
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1"})
 
 
+@cache
 def _local_engine() -> bool:
     """Whether the tests run on the machine of the Docker engine and reach its ports on localhost: not in a container,
     Testcontainers' default connection mode (TESTCONTAINERS_CONNECTION_MODE unset or docker_host), TC_HOST /
     TESTCONTAINERS_HOST_OVERRIDE unset or localhost, and the engine (Testcontainers' get_docker_host(): tc.host of
     ~/.testcontainers.properties, DOCKER_HOST, or the host of the current docker context other than `default`) unset,
-    on a socket, a named pipe or a TCP port of localhost; an `ssh:` engine is another machine."""
+    on a socket, a named pipe or a TCP port of localhost; an `ssh:` engine is another machine. Asked once per run, so
+    publish_port and container_host always agree."""
     if inside_container():
         return False
     if testcontainers_config.connection_mode_override not in (None, ConnectionMode.docker_host):

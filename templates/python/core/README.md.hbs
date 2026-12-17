@@ -414,9 +414,10 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   and of the Authorization header hold no secret, and the example tests compare tokens and secrets as booleans.
   `access_token()` returns a `SecretText`, a `str` whose `repr()` is `'***'`: pytest shows `'***'` for the token in
   the arguments and local variables it prints{{#if has.web}}, also inside `auth_storage_state`{{/if}}, and the token
-  fixtures replace pytest's explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token (a
-  `str`, or a field or an item of a dataclass, an attrs class, a named tuple, a list, a tuple, a set or a dict, four
-  levels down) with the masked token and the type and size of the other operand. Only `repr()` is masked: a string made
+  fixtures replace pytest's explanation of a failed `==`, `!=`, `in` or `not in` whose operands hold the token or a URL
+  with user info (a `str`, or a field or an item of a dataclass, an attrs class, a named tuple, a list, a tuple, a set
+  or a dict, at any depth; of a list, a tuple, a set or a dict only the first 1000 items are checked) with the masked
+  token and the type and size of the other operand. Only `repr()` is masked: a string made
   from the token (`str(token)`, a slice, `+`, an f-string, `.upper()`) is a plain `str` that shows the value, so assert
   on the length or the claims of a token, never on its text.
   pytest prints the arguments of the failing
@@ -446,7 +447,10 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
   `VAULT_NAMESPACE`); the docker run tests it against a Vault dev server. The token goes only to an https Vault, or to
   http on `localhost` (`VAULT_ALLOW_HTTP=1` allows another host: a test server only), and a redirect is an error. An
   address with user info, a backslash, whitespace or a control character is refused, and an answer that is not a KV
-  secret (the page of a proxy) is a `SecretError`.
+  secret (the page of a proxy) is a `SecretError`.{{#unless has.authClient}} The `repr()` of `VaultSettings` masks the user
+  info of the address (`https://***@`), and a pytest hook (`src/{{py.package}}/secrets/assertions.py`) replaces the diff of
+  a failed comparison of values that hold a URL with user info (also in the fields of a dataclass, a named tuple or a
+  container, at any depth; only the first 1000 items of a container) with their types and sizes.{{/unless}}
   Licence: hvac is Apache-2.0, but the Vault server (also the `hashicorp/vault` image of the docker run) is under the
   Business Source License 1.1 (BUSL-1.1): using it to test your own systems is allowed, offering Vault as a competing
   service is not.

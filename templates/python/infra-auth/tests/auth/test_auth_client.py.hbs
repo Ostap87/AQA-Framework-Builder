@@ -34,6 +34,7 @@ from {{py.packages.core}}.auth.oidc_stub import (
     OidcStub,
 )
 
+FIXTURES = "{{py.packages.core}}.auth.fixtures"
 USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a fixture of the inner run
 # Failing tests with a URL whose user info holds a password; it comes from the environment, so no source line shows it.
 USER_INFO_LEAK_TESTS = """
@@ -50,9 +51,17 @@ def test_a_token_url_with_user_info():
     AuthClient(AuthSettings(token_url=os.environ["LEAK_CHECK_URL"], client_id="stub-client")).access_token()
 
 
-def test_compares_the_settings_with_user_info():
+def test_asserts_on_the_settings_with_user_info():
     settings = AuthSettings(issuer=os.environ["LEAK_CHECK_URL"], token_url=os.environ["LEAK_CHECK_URL"])
-    assert settings is None
+    assert not settings
+
+
+def settings_at(path):
+    return AuthSettings(issuer=os.environ["LEAK_CHECK_URL"] + path)
+
+
+def test_compares_two_settings_with_user_info():
+    assert settings_at("") == settings_at("/x")
 """
 
 
@@ -188,11 +197,28 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
 
 @pytest.mark.smoke
 @pytest.mark.parametrize(
+    ("url", "shown"),
+    [
+        ("https://tester:stub-password@idp.example.com/x", "https://***@idp.example.com/x"),
+        ("https://u@idp.example.com?email=me@corp.example#me@corp.example", "https://***@idp.example.com?email="),
+        ("https://idp.example.com/x?email=me@corp.example", "https://idp.example.com/x?email=me@corp.example"),
+        ("https://idp.example.com/me@corp.example#a@b", "https://idp.example.com/me@corp.example#a@b"),
+    ],
+)
+def test_the_repr_of_the_settings_masks_only_the_user_info_of_a_url(url: str, shown: str) -> None:
+    # An @ after the host (in the path, the query or the fragment) is no user info: it stays.
+    assert f"issuer='{shown}" in repr(AuthSettings(issuer=url))
+    assert "stub-password" not in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
     "options", [[], ["--tb=long", "-l"], ["--full-trace", "-l"]], ids=["default", "long-showlocals", "full-trace"]
 )
 def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options: list[str]) -> None:
     # pytest prints the arguments of every frame of a traceback (--tb=long), the locals (-l) and both sides of a failed
-    # assert: the settings mask the user info of their URLs, and the URL check leaves no frame that holds it.
+    # assert and its diff of their fields: the settings mask the user info of their URLs, the hook of the token
+    # fixtures masks the diff, and the URL check leaves no frame that holds it.
     (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
     (tmp_path / "test_user_info_leak_check.py").write_text(USER_INFO_LEAK_TESTS, encoding="utf-8")
     environment = {
@@ -202,7 +228,7 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
         "LEAK_CHECK_URL": f"https://tester:{USER_INFO_PASSWORD}@idp.example.com",
     }
     run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
-        [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *options, str(tmp_path)],
+        [sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)],
         cwd=tmp_path,
         env=environment,
         capture_output=True,
@@ -212,9 +238,10 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
     )
     output = run.stdout + run.stderr
 
-    assert "3 failed" in run.stdout, run.stdout[-2000:]
+    assert "4 failed" in run.stdout, run.stdout[-2000:]
     assert "must be a plain URL" in output, "The URL check did not stop the client."
     assert "https://***@idp.example.com" in output, "The failures do not show the masked settings."
+    assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
     leaked = USER_INFO_PASSWORD in output
     assert not leaked, "A failed test shows the password in the user info of a URL."
 

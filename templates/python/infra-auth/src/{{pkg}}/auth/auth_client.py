@@ -17,6 +17,7 @@ Credential).
 
 import base64
 import math
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -122,14 +123,15 @@ _NOT_SECONDS = (ValueError, TypeError, OverflowError)
 _NOT_JSON = (ValueError, RecursionError)
 
 
+# The authority of a URL (after //, before the first /, ? or #) up to its last @: the user info, which can hold a
+# password.
+_USER_INFO = re.compile(r"//[^/?#]*@")
+
+
 def _without_user_info(url: str) -> str:
-    """`url` for repr(): its user info (a password), up to the last @, masked."""
-    if "@" not in url:
-        return url
-    at = url.rindex("@")
-    scheme_end = url.find("://")
-    start = scheme_end + 3 if 0 <= scheme_end < at else 0
-    return f"{url[:start]}***{url[at:]}"
+    """`url` (or a text with URLs) for repr(): the user info of each URL masked; an @ after the authority (in the path,
+    the query or the fragment: `?email=me@corp.com`) is no user info and stays."""
+    return _USER_INFO.sub("//***@", url)
 
 
 def _host_of(url: str) -> str | None:

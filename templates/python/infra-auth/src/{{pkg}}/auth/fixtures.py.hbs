@@ -4,26 +4,37 @@
 {{#if has.web}}
 `auth_storage_state`: a browser storage state with its token in localStorage of the base URL (see storage_state.py).
 {{/if}}
-The client asks the provider for a token only when a test uses it. A failed comparison of values that hold a token
-(also in the fields of a dataclass or a named tuple) shows masked operands, not a diff (`pytest_assertrepr_compare`).
+The client asks the provider for a token only when a test uses it. A failed comparison of values that hold a token or a
+URL with user info (also in their fields and items, at any depth) shows masked operands, not a diff
+(`pytest_assertrepr_compare`).
 """
 
 import dataclasses
+import itertools
 {{#if has.web}}
 import os
 {{/if}}
 from collections.abc import Sized
+from typing import Final
 
 import pytest
 {{#if has.web}}
 from playwright.sync_api import StorageState
 {{/if}}
 
-from {{py.packages.core}}.auth.auth_client import AuthClient, SecretText
+from {{py.packages.core}}.auth.auth_client import AuthClient, SecretText, _without_user_info
 from {{py.packages.core}}.auth.providers import auth_settings
 {{#if has.web}}
 from {{py.packages.core}}.auth.storage_state import DEFAULT_STORAGE_KEY, token_storage_state
 {{/if}}
+
+# The hook checks the fields of the values of a failed comparison at any depth, but only the first 1000 items of a list,
+# a tuple, a set or a dict (pytest diffs them all).
+MAX_CHECKED_ITEMS: Final = 1000
+NOT_SHOWN: Final = (
+    "Not shown: the values hold a token (SecretText) or a URL with user info. Assert on the length or the claims of a "
+    "token instead."
+)
 
 
 @pytest.fixture(scope="session")
@@ -36,50 +47,61 @@ def auth_client() -> AuthClient:
     return AuthClient(settings)
 
 
-def _holds_secret(value: object, depth: int = 4) -> bool:
-    """Whether `value` is a token or holds one in its fields or items, `depth` levels down: dataclasses, attrs classes,
-    named tuples and the other tuples, lists, sets and dicts, whose differing fields or items pytest drills into."""
-    if isinstance(value, SecretText):
-        return True
-    if depth == 0 or isinstance(value, (str, bytes)):
-        return False
+def _parts(value: object) -> list[object] | None:
+    """The fields of a dataclass, an attrs class or a named tuple, or the first MAX_CHECKED_ITEMS items (and keys) of
+    another tuple, a list, a set or a dict: what pytest drills into in its diff; None for another value."""
     attributes = getattr(type(value), "__attrs_attrs__", None)
-    children: list[object]
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
-        children = [getattr(value, item.name, None) for item in dataclasses.fields(value)]
-    elif attributes is not None:
-        children = [getattr(value, getattr(item, "name", ""), None) for item in attributes]
-    elif isinstance(value, dict):
-        children = [*value.keys(), *value.values()]
-    elif isinstance(value, (list, tuple, set, frozenset)):
-        children = list(value)
-    else:
+        return [getattr(value, item.name, None) for item in dataclasses.fields(value)]
+    if attributes is not None:
+        return [getattr(value, getattr(item, "name", ""), None) for item in attributes]
+    if isinstance(value, dict):
+        return [part for pair in itertools.islice(value.items(), MAX_CHECKED_ITEMS) for part in pair]
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return list(itertools.islice(value, MAX_CHECKED_ITEMS))
+    return None
+
+
+def _holds_secret(value: object, seen: set[int] | None = None) -> bool:
+    """Whether `value` is a token or a text with a URL whose user info can hold a password, or holds one in its fields
+    or items at any depth (see _parts); `seen` keeps each object to one visit, so a cycle ends."""
+    if isinstance(value, str):
+        return isinstance(value, SecretText) or _without_user_info(value) != value
+    seen = set() if seen is None else seen
+    if id(value) in seen:
         return False
-    return any(_holds_secret(child, depth - 1) for child in children)
+    seen.add(id(value))
+    parts = _parts(value)
+    return parts is not None and any(_holds_secret(part, seen) for part in parts)
 
 
 def _shown(value: object) -> str:
-    """A token as its masked repr; anything else only as its type and size, since it may hold (a part of) a token."""
+    """A token as its masked repr; anything else only as its type and size, since it may hold (a part of) a secret."""
     if isinstance(value, SecretText):
         return repr(value)
-    if isinstance(value, str):
-        return f"<str of {len(value)} characters>"
-    if isinstance(value, Sized):
-        return f"<{type(value).__name__} of {len(value)} items>"
-    return f"<{type(value).__name__}>"
+    kind = type(value).__name__
+    try:
+        size = len(value) if isinstance(value, Sized) else None
+    except Exception:
+        size = None
+    if size is None:
+        return f"<{kind}>"
+    return f"<{kind} of {size} {'characters' if isinstance(value, str) else 'items'}>"
 
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:
-    """The explanation of a failed comparison (==, !=, in, not in, ...) of values that hold a token: pytest's own one
-    diffs the characters of two str, also of the fields of dataclasses and named tuples, the value of the token
-    included."""
-    if not (_holds_secret(left) or _holds_secret(right)):
-        return None
-    return [
-        f"{_shown(left)} {op} {_shown(right)}",
-        "A token (SecretText) is compared: its text is not shown. Assert on its length or its claims instead.",
-    ]
+    """The explanation of a failed comparison (==, !=, in, not in, ...) of values that hold a token or a URL with user
+    info: pytest's own one diffs the characters of two str, also of the fields of dataclasses and named tuples at any
+    depth, the secret included."""
+    try:
+        if not (_holds_secret(left) or _holds_secret(right)):
+            return None
+        return [f"{_shown(left)} {op} {_shown(right)}", NOT_SHOWN]
+    except Exception as error:
+        # A value whose fields cannot be read, or nested too deep (RecursionError): not shown either.
+        kinds = f"<{type(left).__name__}> {op} <{type(right).__name__}>"
+        return [kinds, f"Not shown: the values could not be checked for a token ({type(error).__name__})."]
 {{#if has.web}}
 
 

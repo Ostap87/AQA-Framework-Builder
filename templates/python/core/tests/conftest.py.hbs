@@ -230,3 +230,10 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitC
 
 pytest_plugins = ["{{py.packages.core}}.auth.fixtures"]
 {{/if}}
+{{#if has.hashicorpVault}}
+{{#unless has.authClient}}
+
+
+pytest_plugins = ["{{py.packages.core}}.secrets.assertions"]
+{{/unless}}
+{{/if}}
