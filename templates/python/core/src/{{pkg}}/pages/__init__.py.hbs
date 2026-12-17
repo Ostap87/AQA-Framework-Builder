@@ -1,3 +1,8 @@
 {{#if has.web}}
 """Page objects of the web application under test."""
 {{/if}}
+{{#unless has.web}}
+{{#if (or has.stagehand has.browserUse)}}
+"""Page objects and helpers of the AI browser engines (Stagehand, browser-use)."""
+{{/if}}
+{{/unless}}

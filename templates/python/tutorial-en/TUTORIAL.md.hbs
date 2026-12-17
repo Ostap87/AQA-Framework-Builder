@@ -333,6 +333,31 @@ formats them the way the rest of the code is formatted.{{/if}}{{#if has.mypy}} m
 This project was generated without example tests and without the demo application, so there are no exercises: write
 your first `test_*.py` file under `tests/` against your own system (see README.md, "Project structure").
 {{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+
+### AI browser tests: costs and keys
+
+{{#if has.stagehand}}
+Stagehand drives a local Chrome. Its page objects find elements with ordinary locators, like any page object; on top of
+that, `stagehand.act("...")` performs a step described in plain language and `stagehand.extract(...)` reads the page
+into a Pydantic model. Both ask an LLM what to do.
+{{/if}}
+{{#if has.browserUse}}
+browser-use gives a whole task in plain language to an AI agent; the agent decides each click and keystroke in a local
+browser and reports whether it succeeded.
+{{/if}}
+Every LLM call costs tokens, billed to the API key you set, and two runs of the same test may take different paths. That
+is why only `{{py.pm.run}}pytest -m ai` runs the tests marked `ai`: `{{py.pm.run}}pytest`, `{{py.pm.run}}pytest -m smoke` and the CI leave
+them out. Get an API key from your LLM provider, then:
+
+```bash
+{{#if has.stagehand}}STAGEHAND_API_KEY='<your key>' {{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY='<your key>' {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+Without the key those tests fail at once and name the variable to set. The model is in
+{{#if has.stagehand}}`STAGEHAND_MODEL`{{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL`{{/if}} (`provider/model`); a smaller model costs less.
+Keep the key in the shell{{#if has.pythonDotenv}} or in the git-ignored `.env.<env>`{{/if}}, never in a committed file.
+{{/if}}
 
 ## 6. Reports
 

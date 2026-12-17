@@ -1,0 +1,171 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { resolve, validateSelection } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import { PYTHON_DEFAULTS } from './fixtures/python-catalog.ts';
+
+// Plan 9g (L2): the AI browser engines of the web step, Stagehand and browser-use, against the real catalog/python.
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
+const META = { generatorVersion: '0.1.0' };
+
+let catalog: Catalog;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+});
+
+const selection = (choices: Record<string, string[]>, extra: Partial<Selection> = {}): Selection => ({
+  ...PYTHON_DEFAULTS,
+  ...extra,
+  choices: { ...PYTHON_DEFAULTS.choices, ...choices },
+});
+const gen = (choices: Record<string, string[]>, extra: Partial<Selection> = {}): FileTree =>
+  generate(resolve(catalog, selection(choices, extra)), TEMPLATES, META);
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const find = (tree: FileTree, suffix: string): string | undefined => [...tree.keys()].find((path) => path.endsWith(suffix));
+const at = (tree: FileTree, suffix: string): string => text(tree, find(tree, suffix) ?? suffix);
+const issueCodes = (choices: Record<string, string[]>): string[] =>
+  validateSelection(catalog, selection(choices)).map((i) => i.code);
+const addopts = (tree: FileTree): string => /^addopts = \[\n([\s\S]*?)^\]/m.exec(text(tree, 'pyproject.toml'))![1]!;
+const BASE = { api: ['requests'], quality: ['ruff', 'mypy'], learning: ['tutorial-en'] };
+const STAGEHAND = { ...BASE, web: ['stagehand'] };
+const BROWSER_USE = { ...BASE, web: ['browser-use'] };
+const taggedRunsOf = (id: string): string[] | undefined =>
+  catalog.options.find((o) => o.id === id)!.versions.flatMap((v) => v.taggedRuns ?? []);
+
+describe('Stagehand (R-P260)', () => {
+  it('pins the Python SDK as a dev dependency and tags its LLM tests as the ai run', () => {
+    expect(catalog.options.find((o) => o.id === 'stagehand')!.step).toBe('web');
+    expect(taggedRunsOf('stagehand')).toEqual(['ai']);
+    const pyproject = text(gen(STAGEHAND), 'pyproject.toml');
+    expect(pyproject).toMatch(/"stagehand==\d+\.\d+\.\d+"/);
+    expect(addopts(gen(STAGEHAND))).toMatch(/"-m",\n\s+"not ai",/);
+    expect(pyproject).toMatch(/"ai: /);
+  });
+
+  it('generates the session, the page object and the tests, without Playwright', () => {
+    const tree = gen(STAGEHAND);
+    for (const suffix of [
+      '/pages/stagehand/session.py',
+      '/pages/stagehand/login_page.py',
+      'tests/web/stagehand/conftest.py',
+      'tests/web/stagehand/test_login_stagehand.py',
+    ]) {
+      expect(find(tree, suffix), suffix).toBeDefined();
+    }
+    expect(find(tree, '/pages/login_page.py')).toBeUndefined();
+    expect(find(tree, 'tests/web/test_login.py')).toBeUndefined();
+    expect(text(tree, 'pyproject.toml')).not.toMatch(/"playwright==|pytest-playwright/);
+    expect(addopts(tree)).not.toContain('--tracing');
+    expect(text(tree, '.github/workflows/tests.yml')).not.toContain('playwright install');
+  });
+
+  it('the default run never calls the LLM: only the ai tests ask for the model', () => {
+    const test = at(gen(STAGEHAND), 'tests/web/stagehand/test_login_stagehand.py');
+    const aiTests = test.split('@pytest.mark.ai').slice(1);
+    expect(aiTests.length).toBe(2);
+    expect(aiTests.every((t) => t.includes('stagehand_ai_session'))).toBe(true);
+    const beforeAi = test.split('@pytest.mark.ai')[0]!;
+    expect(beforeAi).not.toContain('stagehand_ai_session');
+    expect(beforeAi).toContain('@pytest.mark.smoke');
+    expect(at(gen(STAGEHAND), '/pages/stagehand/session.py')).toContain('raise RuntimeError(AI_RUN_HINT)');
+  });
+
+  it('the settings, .env.example and the README name the keys, the costs and the ai run', () => {
+    const tree = gen(STAGEHAND);
+    for (const key of ['STAGEHAND_BROWSER_PATH', 'STAGEHAND_MODEL', 'STAGEHAND_API_KEY']) {
+      expect(at(tree, '/config/env.py')).toContain(key);
+      expect(text(tree, '.env.example')).toContain(`${key}=`);
+    }
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('## AI browser tests');
+    expect(readme).toContain('uv run pytest -m ai');
+    expect(readme).toContain('costs tokens');
+    expect(readme).toContain('not the Java library');
+    expect(readme).toContain('The CI never runs the `ai` tests');
+    expect(text(tree, 'TUTORIAL.md')).toContain('### AI browser tests: costs and keys');
+  });
+
+  it('page objects without examples: the session only, no tests', () => {
+    const tree = gen(STAGEHAND, { project: { ...PYTHON_DEFAULTS.project, includeExamples: false } });
+    expect(find(tree, '/pages/stagehand/session.py')).toBeDefined();
+    expect(find(tree, '/pages/stagehand/login_page.py')).toBeUndefined();
+    expect(find(tree, 'tests/web/stagehand/test_login_stagehand.py')).toBeUndefined();
+  });
+
+  it('can be combined with Playwright web tests', () => {
+    expect(issueCodes({ ...BASE, web: ['playwright-web', 'stagehand'] })).toEqual([]);
+    const tree = gen({ ...BASE, web: ['playwright-web', 'stagehand'] });
+    expect(find(tree, '/pages/login_page.py')).toBeDefined();
+    expect(find(tree, '/pages/stagehand/session.py')).toBeDefined();
+    expect(addopts(tree)).toContain('--tracing');
+  });
+});
+
+describe('browser-use (R-P261)', () => {
+  it('pins browser-use as a dev dependency and tags the agent tests as the ai run', () => {
+    expect(catalog.options.find((o) => o.id === 'browser-use')!.step).toBe('web');
+    expect(taggedRunsOf('browser-use')).toEqual(['ai']);
+    const tree = gen(BROWSER_USE);
+    expect(text(tree, 'pyproject.toml')).toMatch(/"browser-use==\d+\.\d+\.\d+"/);
+    expect(addopts(tree)).toMatch(/"-m",\n\s+"not ai",/);
+  });
+
+  it('generates the agent helper and its tests; only the ai test runs the agent', () => {
+    const tree = gen(BROWSER_USE);
+    const agent = at(tree, '/pages/browser_use/agent.py');
+    expect(agent).toContain('allowed_domains=');
+    expect(agent).toContain('sensitive_data=');
+    expect(agent).toContain('ANONYMIZED_TELEMETRY');
+    const test = at(tree, 'tests/web/browser_use/test_login_agent.py');
+    const [beforeAi, ...aiTests] = test.split('@pytest.mark.ai');
+    expect(aiTests.length).toBe(1);
+    expect(aiTests[0]).toContain('run_task(');
+    expect(beforeAi).not.toContain('run_task(');
+    expect(beforeAi).toContain('@pytest.mark.smoke');
+    expect(find(tree, '/pages/login_page.py')).toBeUndefined();
+    expect(text(tree, 'pyproject.toml')).not.toMatch(/pytest-playwright/);
+  });
+
+  it('the settings and .env.example name the LLM keys', () => {
+    const tree = gen(BROWSER_USE);
+    for (const key of ['BROWSER_AGENT_BROWSER_PATH', 'BROWSER_AGENT_MODEL', 'BROWSER_AGENT_API_KEY']) {
+      expect(at(tree, '/config/env.py')).toContain(key);
+      expect(text(tree, '.env.example')).toContain(`${key}=`);
+    }
+    expect(text(tree, 'README.md')).toContain('BROWSER_AGENT_API_KEY');
+  });
+
+  it('conflicts with Pydantic of the assertions step and with Stagehand', () => {
+    expect(issueCodes({ web: ['browser-use'], assertions: ['pydantic'] })).toContain('SELECTED_DISABLED');
+    expect(issueCodes({ web: ['browser-use', 'stagehand'] })).toContain('SELECTED_DISABLED');
+  });
+
+  it('multi: places the helper in the ui module and its tests in the ui test module (Poetry)', () => {
+    const tree = gen({ ...BROWSER_USE, buildtool: ['poetry'] }, { structure: 'multi' });
+    const helper = find(tree, '/pages/browser_use/agent.py')!;
+    const test = find(tree, '/browser_use/test_login_agent.py')!;
+    expect(helper).toMatch(/ui\/src\/[a-z_]+\/pages\/browser_use\/agent\.py$/);
+    expect(test).toMatch(/ui-tests\//);
+    expect(text(tree, 'pyproject.toml')).toContain('[tool.poetry');
+  });
+});
+
+describe('the AI engine options (R-P262)', () => {
+  it('their texts name no tool version', () => {
+    for (const id of ['stagehand', 'browser-use']) {
+      const option = catalog.options.find((o) => o.id === id)!;
+      const prose = JSON.stringify([option.summary, option.details, option.pricing]);
+      expect(prose, id).not.toMatch(/\b\d+\.\d+\.\d+\b/);
+    }
+  });
+});

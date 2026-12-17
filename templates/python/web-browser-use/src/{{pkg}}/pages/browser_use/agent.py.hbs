@@ -1,0 +1,86 @@
+"""The browser-use agent: an LLM that performs a task described in plain language in a local Chrome or Edge.
+
+Every step of the agent is a call to the LLM of BROWSER_AGENT_MODEL, billed to BROWSER_AGENT_API_KEY: only the ai
+tests start it (`pytest -m ai`). The browser stays on the hosts of `allowed_domains` (the application under test).
+"""
+
+import os
+from urllib.parse import urlsplit
+
+from browser_use import Agent, AgentHistoryList, Browser, ChatAnthropic, ChatGoogle, ChatOpenAI
+
+from {{py.packages.core}}.config.env import Settings, settings
+
+AI_RUN_HINT = (
+    "The ai tests call an LLM: set BROWSER_AGENT_API_KEY (the API key of the provider of BROWSER_AGENT_MODEL) "
+    "to run `pytest -m ai`; the other tests never need it."
+)
+PROVIDERS: dict[str, type[ChatOpenAI] | type[ChatAnthropic] | type[ChatGoogle]] = {
+    "openai": ChatOpenAI,
+    "anthropic": ChatAnthropic,
+    "google": ChatGoogle,
+}
+"""The providers BROWSER_AGENT_MODEL may name (`openai/<model>`) and the browser-use chat model of each."""
+
+
+def model_of(config: Settings = settings) -> tuple[str, str]:
+    """The provider and the model of BROWSER_AGENT_MODEL (`openai/gpt-...`); fails on an unknown provider."""
+    provider, _, model = config.browser_agent_model.partition("/")
+    if provider not in PROVIDERS or not model:
+        raise ValueError(
+            f'BROWSER_AGENT_MODEL must be "<provider>/<model>" with a provider of {", ".join(PROVIDERS)}; '
+            f'got "{config.browser_agent_model}".'
+        )
+    return provider, model
+
+
+def require_llm(config: Settings = settings) -> ChatOpenAI | ChatAnthropic | ChatGoogle:
+    """The chat model of the agent; fails with how to set it when BROWSER_AGENT_API_KEY is not set."""
+    provider, model = model_of(config)
+    if not config.browser_agent_api_key:
+        raise RuntimeError(AI_RUN_HINT)
+    return PROVIDERS[provider](model, api_key=config.browser_agent_api_key)
+
+
+def allowed_domains_of(url: str) -> list[str]:
+    """The host of `url`: the agent may open its pages only (any port)."""
+    host = urlsplit(url).hostname
+    if not host:
+        raise ValueError(f'"{url}" has no host.')
+    return [host]
+
+
+def run_task(
+    task: str,
+    start_url: str,
+    *,
+    secrets: dict[str, str] | None = None,
+    max_steps: int = 10,
+    config: Settings = settings,
+) -> AgentHistoryList:
+    """Lets the agent perform `task`, starting at `start_url`, in a headless local browser; returns its history.
+
+    `secrets` reach the browser, never the LLM: the task names them (`the secret app_password`) and the model types
+    them by name.
+    """
+    llm = require_llm(config)
+    sensitive: dict[str, str | dict[str, str]] | None = None if secrets is None else {**secrets}
+    # No anonymous usage data to browser-use, no sign-in prompt to its cloud, no update check: a test run stays local.
+    os.environ.setdefault("ANONYMIZED_TELEMETRY", "false")
+    os.environ.setdefault("BROWSER_USE_AUTO_LOGIN", "false")
+    os.environ.setdefault("BROWSER_USE_NO_UPDATE_CHECK", "1")
+    browser = Browser(
+        "chromium",
+        headless=True,
+        executable_path=config.browser_agent_browser_path,
+        allowed_domains=allowed_domains_of(start_url),
+    )
+    agent = Agent(
+        f"Open {start_url}. {task}",
+        llm,
+        browser=browser,
+        sensitive_data=sensitive,
+        # The judge is a second LLM call per run that grades the result; the test asserts the result itself.
+        judge=False,
+    )
+    return agent.run_sync(max_steps=max_steps)

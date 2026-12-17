@@ -38,6 +38,16 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   - an installed Microsoft Edge or Google Chrome: set `PW_CHANNEL=msedge` or `PW_CHANNEL=chrome`, nothing is downloaded.
 {{/if}}
 {{/if}}
+{{#if has.stagehand}}
+- **Google Chrome for Stagehand**, or another Chromium in `STAGEHAND_BROWSER_PATH` (the full run starts it; the smoke
+  tests do not). Stagehand loads an unpacked extension, which a managed (group policy) Edge or Chrome may forbid; then
+  point `STAGEHAND_BROWSER_PATH` at a Chromium without that policy. The `ai` tests also need an LLM API key
+  (`STAGEHAND_API_KEY`).
+{{/if}}
+{{#if has.browserUse}}
+- **Google Chrome, Chromium or Microsoft Edge for the browser-use agent** of the `ai` tests (`BROWSER_AGENT_BROWSER_PATH`
+  picks one), and an LLM API key (`BROWSER_AGENT_API_KEY`); the other tests start no browser.
+{{/if}}
 {{#if dockerHelper}}
 - **Docker** (optional), for the tests that start containers: a running Docker engine (Docker Desktop, or Docker
   Engine on Linux). Without one these tests skip themselves; on CI (`CI` set) or with `REQUIRE_DOCKER=1` they fail.
@@ -274,6 +284,11 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 {{#if has.web}}
 │   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
 {{/if}}
+{{#unless has.web}}
+{{#if (or has.stagehand has.browserUse)}}
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             {{#if has.stagehand}}Stagehand session and page objects{{else}}the browser-use agent helper{{/if}}
+{{/if}}
+{{/unless}}
 {{#if (or has.pydantic has.jsonschema)}}
 │   └── schemas/           response schemas
 {{/if}}
@@ -314,6 +329,12 @@ read settings from there, never from `os.environ`. A value is looked up in this 
 
 `.env.example` lists every key. Main keys: `BASE_URL` (web application), `API_BASE_URL` (API under test),
 `APP_USERNAME`, `APP_PASSWORD`{{#if py.browsers.channelEnv}}, `PW_CHANNEL`{{/if}}{{#if has.loguru}}, `LOG_LEVEL`{{/if}}{{#if has.faker}}, `RUN_ID`{{/if}}.
+{{#if has.stagehand}}
+Stagehand: `STAGEHAND_BROWSER_PATH`, `STAGEHAND_MODEL`, `STAGEHAND_API_KEY` (see "AI browser tests").
+{{/if}}
+{{#if has.browserUse}}
+browser-use: `BROWSER_AGENT_BROWSER_PATH`, `BROWSER_AGENT_MODEL`, `BROWSER_AGENT_API_KEY` (see "AI browser tests").
+{{/if}}
 {{#if project.includeExamples}}
 While `API_BASE_URL` is not set, the API base URL is the `/api` of the base URL. While `BASE_URL` is not set, the
 examples run against the demo application; set `BASE_URL` and `API_BASE_URL` once the page objects and clients point at
@@ -379,6 +400,46 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 
 {{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+## AI browser tests
+
+{{#if has.stagehand}}
+- **Stagehand** (`src/{{py.package}}/pages/stagehand/`): `StagehandSession().start()` launches a headless local Chrome
+  (`STAGEHAND_BROWSER_PATH` picks another Chromium, else `CHROME_PATH` or the installed Google Chrome) and Stagehand on
+  it, over CDP: no Browserbase account is needed. The SDK is asynchronous; `session.run(...)` runs one of its calls from a
+  synchronous test. The page objects use plain locators, so `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` never call an LLM;
+  `log_in_with_ai()` performs the same steps from a plain-language instruction (`stagehand.act`), and
+  `stagehand.extract` reads the page into a Pydantic model. The password goes to `act` as a variable (`%password%`):
+  the LLM never sees it.{{#if project.includeExamples}} Example: `tests/web/stagehand/test_login_stagehand.py`.{{/if}}
+  This is not the Java library of the same name (deprecated page objects): it is Browserbase's AI browser framework.
+{{/if}}
+{{#if has.browserUse}}
+- **browser-use** (`src/{{py.package}}/pages/browser_use/agent.py`): `run_task(task, start_url, secrets=...)` lets an AI
+  agent perform a task described in plain language in a headless local Chrome, Chromium or Edge
+  (`BROWSER_AGENT_BROWSER_PATH` picks one) and returns its history (`final_result()`, `is_successful()`). The agent opens
+  the pages of the host of `start_url` only (`allowed_domains`); `secrets` reach the browser, not the LLM (the task names
+  them, the agent types them). The helper turns off browser-use's anonymous telemetry, its cloud sign-in prompt and its
+  update check. `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` start no agent and no browser: they check the configuration.{{#if project.includeExamples}}
+  Example: `tests/web/browser_use/test_login_agent.py`.{{/if}}
+{{/if}}
+
+The tests marked `ai` call the LLM of {{#if has.stagehand}}`STAGEHAND_MODEL` (`provider/model`, default `openai/gpt-5.4-mini`){{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL` (`provider/model` with a provider of `openai`,
+`anthropic` or `google`; default `openai/gpt-6-luna`){{/if}} with the API key of its provider. Every run costs tokens,
+billed by the provider to that key, and the result can vary between runs, so `{{py.pm.run}}pytest`, `{{py.pm.run}}pytest -m smoke` and
+the CI never run them. Without the key they fail at once with a message that names the variable. To run them, set the
+key in the shell{{#if has.pythonDotenv}} or in the git-ignored `.env.<env>`{{/if}} first:
+
+```bash
+{{#if has.stagehand}}STAGEHAND_API_KEY='<your key>' {{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY='<your key>' {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+```powershell
+{{#if has.stagehand}}$env:STAGEHAND_API_KEY = '<your key>'; {{/if}}{{#if has.browserUse}}$env:BROWSER_AGENT_API_KEY = '<your key>'; {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+Never commit a key; in PowerShell `Remove-Item Env:{{#if has.stagehand}}STAGEHAND_API_KEY{{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY{{/if}}` drops it again.
+
+{{/if}}
 {{#if (or has.ruff has.mypy)}}
 ## Code quality
 
@@ -415,6 +476,14 @@ CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/
 each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
 {{#if py.ciPythonPinText}}
 Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
+{{/if}}
+{{#if has.stagehand}}
+The nightly full run starts the Stagehand tests in Google Chrome: a hosted Ubuntu runner (GitHub Actions, Azure
+Pipelines) has it; a container image or an agent without Chrome needs it installed, or `STAGEHAND_BROWSER_PATH` set to
+another Chromium. The smoke run needs no browser.
+{{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI browser tests").
 {{/if}}
 
 {{/if}}

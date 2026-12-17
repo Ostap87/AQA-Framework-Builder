@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+"""The Stagehand sessions of the tests: one browser per test, closed after it."""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.ui}}.pages.stagehand.session import StagehandSession
+
+
+@pytest.fixture
+def stagehand_session() -> Iterator[StagehandSession]:
+    """A local Chrome with Stagehand and no LLM: the locators work, `act` and `extract` do not."""
+    session = StagehandSession()
+    try:
+        yield session.start()
+    finally:
+        session.close()
+
+
+@pytest.fixture
+def stagehand_ai_session() -> Iterator[StagehandSession]:
+    """Stagehand with the LLM of STAGEHAND_MODEL (ai tests); fails at once without STAGEHAND_API_KEY."""
+    session = StagehandSession(with_model=True)
+    try:
+        yield session.start()
+    finally:
+        session.close()
+{{/if}}

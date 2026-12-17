@@ -333,6 +333,31 @@ def test_the_demo_user_is_active(api_base_url: str) -> None:
 Проєкт згенеровано без прикладів тестів і без демозастосунку, тож вправ тут немає: напишіть перший файл `test_*.py` у
 `tests/` для власної системи (див. README.md, розділ "Project structure").
 {{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+
+### AI-тести браузера: вартість і ключі
+
+{{#if has.stagehand}}
+Stagehand керує локальним Chrome. Його page objects знаходять елементи звичайними локаторами, як будь-який page object;
+крім того, `stagehand.act("...")` виконує крок, описаний звичайною мовою, а `stagehand.extract(...)` зчитує сторінку в
+модель Pydantic. Обидва питають LLM, що робити.
+{{/if}}
+{{#if has.browserUse}}
+browser-use віддає AI-агентові цілу задачу, описану звичайною мовою; агент сам вирішує кожен клік і натискання клавіш у
+локальному браузері й повідомляє, чи вдалося.
+{{/if}}
+Кожен виклик LLM коштує токенів, які провайдер списує з указаного API-ключа, а два прогони того самого тесту можуть піти
+різними шляхами. Тому тести з маркером `ai` запускає лише `{{py.pm.run}}pytest -m ai`: `{{py.pm.run}}pytest`, `{{py.pm.run}}pytest -m smoke` і CI їх
+пропускають. Отримайте API-ключ у свого провайдера LLM, а тоді:
+
+```bash
+{{#if has.stagehand}}STAGEHAND_API_KEY='<ваш ключ>' {{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY='<ваш ключ>' {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+Без ключа ці тести одразу падають і називають змінну, яку треба задати. Модель задає
+{{#if has.stagehand}}`STAGEHAND_MODEL`{{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL`{{/if}} (`provider/model`); менша модель коштує менше.
+Тримайте ключ у змінній оболонки{{#if has.pythonDotenv}} або в ігнорованому git файлі `.env.<env>`{{/if}}, ніколи — у файлі, що потрапляє в коміт.
+{{/if}}
 
 ## 6. Звіти
 

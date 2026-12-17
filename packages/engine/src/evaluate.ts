@@ -226,6 +226,13 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
   'charset-normalizer', 'idna', 'urllib3', 'execnet',
+  // Plan 9g (L2): Stagehand and browser-use.
+  'anthropic', 'anyio', 'browser-harness', 'browserbase', 'cdp-use', 'cffi', 'click', 'cryptography', 'distro',
+  'docstring-parser', 'fetch-use', 'genai-prices', 'google-auth', 'google-genai', 'griffelib', 'h11', 'httpcore',
+  'httpcore2', 'httpx', 'httpx2', 'jiter', 'logfire-api', 'mcp', 'mcp-types', 'openai', 'opentelemetry-api', 'pillow',
+  'pyasn1', 'pyasn1-modules', 'pycparser', 'pydantic', 'pydantic-ai-slim', 'pydantic-graph', 'pyjwt', 'python-multipart',
+  'pywin32', 'regex', 'sniffio', 'sse-starlette', 'starlette', 'tenacity', 'tiktoken', 'truststore', 'uuid7', 'uvicorn',
+  'websockets',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

@@ -1,0 +1,69 @@
+id: stagehand
+step: web
+name: Stagehand (AI browser automation)
+summary:
+  en: >-
+    Browser tests with Stagehand by Browserbase (the stagehand package) on a local Chrome: page objects for the demo
+    pages with plain locators, and ai tests whose steps an LLM performs (act, extract), run only by pytest -m ai with
+    your API key.
+  uk: >-
+    Браузерні тести зі Stagehand від Browserbase (пакет stagehand) на локальному Chrome: page object для демосторінок
+    зі звичайними локаторами і тести ai, кроки яких виконує LLM (act, extract); їх запускає лише pytest -m ai з вашим
+    API-ключем.
+details:
+  en: >-
+    Not the Java option stagehand (the deprecated page object library by uchagani): this is Browserbase's AI browser
+    framework, here its Python SDK. Why chosen: a step can be written in plain language (act, extract, observe) next to
+    ordinary locators, so a test survives layout changes. The SDK runs on the local machine: it launches Chrome and
+    drives it over CDP, no Browserbase account is needed. It loads an unpacked extension, so the browser must allow
+    that; STAGEHAND_BROWSER_PATH picks another Chromium. pytest, pytest -m smoke, the CI and the harness never call an
+    LLM: the smoke test checks the configuration, the full run uses locators only. The SDK is asynchronous; the
+    generated session runs it from the synchronous tests. MIT. When not: the tests must be deterministic and free to
+    run; the ai steps cost tokens and can vary between runs. Cannot be combined with browser-use (they need different
+    versions of websockets).
+  uk: >-
+    Це не Java-опція stagehand (застаріла бібліотека page object від uchagani), а фреймворк AI-автоматизації браузера
+    від Browserbase, тут його Python SDK. Чому обирають: крок можна написати звичайною мовою (act, extract, observe)
+    поруч зі звичайними локаторами, тож тест переживає зміни верстки. SDK працює на локальній машині: запускає Chrome і
+    керує ним через CDP, обліковий запис Browserbase не потрібен. Він завантажує розпаковане розширення, тож браузер має
+    це дозволяти; STAGEHAND_BROWSER_PATH обирає інший Chromium. pytest, pytest -m smoke, CI і harness ніколи не
+    викликають LLM: smoke-тест перевіряє конфігурацію, повний прогін використовує лише локатори. SDK асинхронний;
+    згенерована сесія запускає його із синхронних тестів. MIT. Коли не підходить: тести мають бути детермінованими й
+    безкоштовними; кроки ai коштують токенів і можуть відрізнятися між запусками. Не поєднується з browser-use (їм
+    потрібні різні версії websockets).
+status: active
+pricing:
+  model: free
+  note:
+    en: The library is free; the ai tests call the LLM provider of STAGEHAND_MODEL, which bills its API key.
+    uk: >-
+      Бібліотека безкоштовна; тести ai викликають LLM-провайдера зі STAGEHAND_MODEL, який виставляє рахунок за ключ
+      API.
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [browser-use]
+    reason:
+      en: Stagehand and browser-use require different versions of websockets, so one project cannot install both; keep one of them.
+      uk: Stagehand і browser-use потребують різних версій websockets, тож один проєкт не може встановити обидва; залиште один із них.
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.5.0
+    artifacts: []
+    packages:
+      - name: stagehand
+        version: 4.5.0
+        dev: true
+    taggedRuns: [ai]
+templates: [web-stagehand]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/stagehand/
+  - https://github.com/browserbase/stagehand/tree/main/packages/sdk-python
+  - https://docs.stagehand.dev/v4/first-steps/quickstart
+docsUrl: https://docs.stagehand.dev/
+githubRepo: browserbase/stagehand

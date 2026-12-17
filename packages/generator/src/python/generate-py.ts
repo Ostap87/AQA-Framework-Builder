@@ -376,6 +376,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
   };
+  // Plan 9g (L2): `has.web` is the Playwright web UI (pytest-playwright, its page objects, `playwright install`); the AI
+  // engines of the Web UI step (Stagehand, browser-use) bring their own templates and leave it unset without Playwright.
+  if (!resolved.options.some(({ option, variant }) => option.step === 'web' && (variant.packages ?? []).some((p) => p.name === 'playwright'))) {
+    delete base.has['web'];
+  }
 
   const files: FileTree = new Map();
   const emit = (path: string, content: string, source: string): void => {

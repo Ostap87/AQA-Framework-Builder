@@ -1,0 +1,47 @@
+{{#if project.includeExamples}}
+"""The login page of the demo app with the browser-use agent: the configuration in the default run, the agent in ai.
+
+The ai test lets the LLM of BROWSER_AGENT_MODEL drive the browser with BROWSER_AGENT_API_KEY and costs tokens:
+`pytest -m ai` runs it, the default run (`-m "not ai"` in pyproject.toml) leaves it out and starts no browser.
+"""
+
+import dataclasses
+from urllib.parse import urlsplit
+
+import pytest
+
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.ui}}.pages.browser_use import agent
+
+
+@pytest.mark.smoke
+def test_browser_agent_model_names_a_known_provider() -> None:
+    provider, model = agent.model_of()
+    assert provider in agent.PROVIDERS
+    assert model, f'BROWSER_AGENT_MODEL must be "provider/model", got "{settings.browser_agent_model}"'
+
+
+@pytest.mark.smoke
+def test_the_agent_stays_on_the_application_under_test(base_url: str) -> None:
+    assert agent.allowed_domains_of(f"{base_url}/login.html") == [urlsplit(base_url).hostname]
+
+
+def test_the_agent_without_an_api_key_fails_with_a_hint() -> None:
+    with pytest.raises(RuntimeError) as error:
+        agent.require_llm(dataclasses.replace(settings, browser_agent_api_key=""))
+    assert str(error.value) == agent.AI_RUN_HINT
+
+
+@pytest.mark.ai
+def test_the_agent_logs_in(base_url: str) -> None:
+    history = agent.run_task(
+        "Log in with the user name demo-user and the secret app_password as the password, "
+        "then answer with the text of the status message under the form.",
+        f"{base_url}/login.html",
+        # The LLM sees the name app_password only; browser-use types the value.
+        secrets={"app_password": "demo-password"},
+    )
+
+    assert history.is_successful(), history.final_result()
+    assert "Welcome, demo-user!" in (history.final_result() or "")
+{{/if}}
