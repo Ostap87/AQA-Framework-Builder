@@ -420,6 +420,12 @@ export function pythonProjectNameOf(artifactId: string, distributions: Iterable<
   return new Set(distributions).has(normalizeDistribution(name)) ? `${name}-tests` : name;
 }
 
+/** A PyPI pin, `name==version`, or `name[a,b]==version` with the extras sorted (plan 9d). */
+export function pinnedRequirement(name: string, version: string, extras: Iterable<string> = []): string {
+  const sorted = [...extras].sort();
+  return `${name}${sorted.length === 0 ? '' : `[${sorted.join(',')}]`}==${version}`;
+}
+
 /**
  * The pinned PyPI packages of the resolved options, `name==version`, sorted and deduplicated (R-P2); `name[a,b]==version`
  * with the sorted union of the extras the options ask for (plan 9d).
@@ -450,8 +456,7 @@ export function pythonDependencies(resolved: ResolvedProject): { main: string[];
   const dev: string[] = [];
   for (const name of [...found.keys()].sort()) {
     const pkg = found.get(name)!;
-    const extras = pkg.extras.size === 0 ? '' : `[${[...pkg.extras].sort().join(',')}]`;
-    (pkg.dev ? dev : main).push(`${pkg.name}${extras}==${pkg.version}`);
+    (pkg.dev ? dev : main).push(pinnedRequirement(pkg.name, pkg.version, pkg.extras));
   }
   return { main, dev };
 }

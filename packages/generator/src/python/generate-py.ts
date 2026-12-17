@@ -34,6 +34,7 @@ import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
   pep440VersionOf,
+  pinnedRequirement,
   pythonDependencies,
   pythonDistributionsOf,
   pythonPackageOf,
@@ -347,7 +348,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       name: option.name,
       version: variant.version,
       auto,
-      packages: (variant.packages ?? []).map((p) => `${p.name}${p.extras === undefined ? '' : `[${p.extras.join(',')}]`}==${p.version}`).join(' '),
+      packages: (variant.packages ?? []).map((p) => pinnedRequirement(p.name, p.version, p.extras)).join(' '),
     })),
     stepOptions: stepOptionNames(resolved),
     stack: resolved.options.map(({ option, variant }) => ({

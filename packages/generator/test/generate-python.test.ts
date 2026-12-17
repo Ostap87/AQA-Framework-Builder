@@ -9,6 +9,7 @@ import { generatePython, learnEntry } from '../src/python/generate-py.ts';
 import {
   importNamesOf,
   pep440VersionOf,
+  pinnedRequirement,
   pythonDependencies,
   pythonDistributionsOf,
   pythonPackageOf,
@@ -358,6 +359,8 @@ describe('pyproject helpers (plan 9a)', () => {
     };
     expect(pythonDependencies(both).dev).toContain('testcontainers[mongodb,redis]==4.15.0');
     expect(pythonDependencies(base).dev).toContain('testcontainers[redis]==4.15.0');
+    expect(pinnedRequirement('testcontainers', '4.15.0', ['redis', 'mongodb'])).toBe('testcontainers[mongodb,redis]==4.15.0');
+    expect(pinnedRequirement('pytest', '9.0.2')).toBe('pytest==9.0.2');
     expect(pythonDistributionsOf(both)).toEqual(expect.arrayContaining(['testcontainers', 'docker', 'pymongo', 'dnspython', 'redis']));
     expect(pythonDistributionsOf(base)).not.toContain('pymongo');
     const binary = withPackages('faker', [{ name: 'psycopg', version: '3.3.10', dev: true, extras: ['binary'] }]);
