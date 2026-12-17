@@ -180,6 +180,16 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
+**Python plan 9b fixes.** Python templates: conditions that decide which imports a generated file has are computed once
+in packages/generator/src/python/generate-py.ts (for example py.conftestImports for the root conftest.py), and the
+template only reads the flags. Cover such a flag with a test over every combination of the options it depends on that
+checks both the layout (I001) and that each imported name is used and each used name is imported (F401/F821). Python
+harness combos: a new example test changes the expected counts (smokeTestsMin/Max, fullTestsMin/Max) of every Python
+combo with examples; update them, and the smoke summary quoted in the tutorials, in the same commit. Third-party GitHub
+Actions without a major-version tag (astral-sh/setup-uv) are pinned by commit SHA with a `# vX.Y.Z` comment, in the
+generated workflow as in this repository's CI. Update the SHA by hand when the version changes; resolve it with `gh api
+repos/<owner>/<repo>/git/ref/tags/<tag>` and dereference an annotated tag.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

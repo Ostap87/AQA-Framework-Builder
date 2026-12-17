@@ -12,6 +12,12 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.3 - 2026-12-17
+
+Python: a multi project without examples now passes ruff format (no extra blank line in the root conftest.py); PW_CHANNEL appears only in projects with Playwright web; Settings no longer shows APP_PASSWORD in repr() or in pytest's comparison of Settings objects; the GitHub Actions workflow keeps reports 7 days, does not persist the checkout token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days. _(plan 9b-fix)_
+
+- dataclasses.asdict(), astuple(), vars() and __dict__ of Settings still contain the password: do not assert on them. Python projects with example tests get one more test (tests/test_config.py::test_settings_never_show_the_password, not in the smoke suite), so the full run reports one test more and the default project's smoke run prints 4 passed, 5 deselected. GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens.
+
 ## 2026.12.2 - 2026-12-16
 
 Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or pip install --no-deps -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout. _(plan 9b)_

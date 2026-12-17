@@ -263,7 +263,8 @@ function uv(version: string, python: string, playwright: string, modules: Python
       executor: 'uv',
       githubSetup: [
         `      # uv installs Python ${python} of .python-version by itself; the uv cache is kept between runs.`,
-        '      - uses: astral-sh/setup-uv@v10.4.2',
+        // setup-uv publishes no major-version tag; pinned by the commit of the tag, as in this repository's CI.
+        '      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2',
         '        with:',
         `          version: '${version}'`,
       ].join('\n'),

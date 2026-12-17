@@ -267,6 +267,44 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(text(tree, 'pyproject.toml')).not.toContain('known-first-party');
   });
 
+  // Ruff format and I001: one blank line after the docstring, then the standard-library imports (if any) and one blank
+  // line after them, before `import pytest`.
+  it('the root conftest separates the docstring, the standard-library imports and pytest by one blank line each', () => {
+    const flags = [false, true];
+    let checked = 0;
+    for (const structure of ['single', 'multi'] as const)
+      for (const includeExamples of flags)
+        for (const web of flags)
+          for (const playwrightRequest of flags)
+            for (const loguru of flags) {
+              const choices = {
+                web: web ? ['playwright-web'] : [],
+                api: [...(playwrightRequest ? ['playwright-request'] : []), 'requests'],
+                logging: loguru ? ['loguru'] : [],
+              };
+              const tree = generatePy({ ...multi(choices, undefined, { includeExamples }), structure });
+              const lines = text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py').split('\n');
+              expect(lines).toContain('import pytest');
+              const header = lines.slice(0, lines.indexOf('import pytest'));
+              const stdlib = header.slice(2).filter((line) => line !== '');
+              const label = JSON.stringify({ structure, includeExamples, web, playwrightRequest, loguru });
+              expect(header[0], label).toMatch(/^""".+"""$/);
+              expect(stdlib.every((line) => /^(from|import) /.test(line)), label).toBe(true);
+              expect(header, label).toEqual([header[0], '', ...stdlib, ...(stdlib.length > 0 ? [''] : [])]);
+              // Ruff F401/F821: each standard-library name is imported exactly when the code below the imports uses it.
+              const code = lines.filter((line) => !/^(from|import) /.test(line) && !/^\s*#/.test(line) && !/^\s*"""/.test(line)).join('\n');
+              for (const name of ['Iterator', 'Path', 'Any']) {
+                const imported = stdlib.some((line) => new RegExp(`^from \\S+ import .*\\b${name}\\b`).test(line));
+                expect(imported, `${label}: ${name}`).toBe(new RegExp(`\\b${name}\\b`).test(code));
+              }
+              checked++;
+            }
+    expect(checked).toBe(32);
+    expect(text(generatePy(multi({ web: [], api: ['requests'] }, undefined, { includeExamples: false })), 'conftest.py')).toMatch(
+      /^""".+"""\n\nimport pytest\n\nfrom py_defaults_single_core\.config\.env import settings\n/,
+    );
+  });
+
   it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
     for (const includeExamples of [true, false]) {
