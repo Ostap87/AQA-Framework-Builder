@@ -26,9 +26,7 @@ def driver(request: pytest.FixtureRequest) -> Iterator[WebDriver]:
 
 
 @pytest.hookimpl(wrapper=True)
-def pytest_runtest_makereport(
-    item: pytest.Item, call: pytest.CallInfo[None]
-) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+def pytest_runtest_makereport(item: pytest.Item) -> Generator[None, pytest.TestReport, pytest.TestReport]:
     """Saves the page of a test that failed with the driver fixture to test-results/selenium/<test id>.png.
 
     A session that is gone (the test quit the driver, the browser crashed) only warns: the failure stays the report.
