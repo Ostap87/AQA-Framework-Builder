@@ -23,7 +23,8 @@ def test_configuration_of_the_selected_environment_is_valid(base_url: str, api_b
 
 def test_settings_never_show_the_password() -> None:
     """A failing assertion on settings prints their repr and the differing fields: the password is in neither."""
-    with_password = replace(settings, password="not-a-real-password")
-    assert "not-a-real-password" not in repr(with_password)
-    assert with_password == replace(settings, password="another-password")
+    fake, other = "not-a-real-password", "another-password"
+    with_password = replace(settings, password=fake)
+    assert fake not in repr(with_password)
+    assert with_password == replace(settings, password=other)
 {{/if}}
