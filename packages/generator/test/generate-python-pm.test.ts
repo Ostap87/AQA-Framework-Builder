@@ -171,6 +171,12 @@ describe('Python package manager (plan 9b, Task E)', () => {
     expect(steps('pip').find((s) => s.uses === 'actions/setup-python@v7.1.0')!.with.cache).toBe('pip');
   });
 
+  it('GitHub Actions: setup-uv is pinned by the commit of its tag', () => {
+    const workflow = text(gen({}), '.github/workflows/tests.yml');
+    expect(workflow).toContain('      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2\n');
+    expect(workflow).not.toMatch(/uses: [^\s@]+@v10/);
+  });
+
   it('a two-part PEP 440 version (pip 27.0) is a pin', () => {
     const pip = resolved({ buildtool: ['pip'] });
     const options = pip.options.map((o) => (o.option.step === 'buildtool' ? { ...o, variant: { ...o.variant, packageManager: 'pip@27.0' } } : o));

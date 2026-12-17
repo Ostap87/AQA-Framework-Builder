@@ -15,6 +15,7 @@
 import type { ResolvedProject } from '@fb/engine';
 
 export const BROWSERS_STEP = 'browsers';
+const WEB_STEP = 'web';
 
 /** An entry of the `BROWSERS` table of tests/conftest.py. */
 export interface PyBrowserTarget {
@@ -52,7 +53,7 @@ export interface PyBrowsers {
   downloadTitle: string;
   /** The browser names, for prose in another language (`Chromium`, `Firefox`). */
   titles: string[];
-  /** A target honours PW_CHANNEL (`msedge`, `chrome`): Chromium is chosen. */
+  /** A target honours PW_CHANNEL (`msedge`, `chrome`): Chromium is chosen, or no browser is and a web tool is. */
   channelEnv: boolean;
   /** The name of that target (an explicit `--browser-channel` wins over PW_CHANNEL for it); empty without one. */
   channelEnvName: string;
@@ -85,6 +86,8 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     chosen.push(browser);
   }
   if (chosen.length === 0) {
+    // PW_CHANNEL swaps the browser of the web tests: without a web tool (an API-only project) nothing reads it.
+    const web = resolved.options.some(({ option }) => option.step === WEB_STEP);
     return {
       chosen: false,
       single: true,
@@ -95,8 +98,8 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
       title: 'Chromium',
       downloadTitle: 'Chromium',
       titles: ['Chromium'],
-      channelEnv: true,
-      channelEnvName: 'chromium',
+      channelEnv: web,
+      channelEnvName: web ? 'chromium' : '',
     };
   }
   const downloaded = chosen.filter((b) => b.install !== 'msedge');
