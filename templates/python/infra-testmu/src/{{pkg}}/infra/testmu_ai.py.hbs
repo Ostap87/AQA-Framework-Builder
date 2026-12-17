@@ -1,0 +1,42 @@
+"""TestMu AI (formerly LambdaTest): a Playwright browser in the TestMu AI cloud (CLOUD_BROWSER=testmu-ai).
+
+The capabilities go JSON- and URL-encoded into the CDP endpoint, as TestMu AI documents it; the brand changed, the host
+did not. TESTMU_TUNNEL=true lets the cloud browser open the addresses of this machine through the TestMu AI tunnel,
+which must run already; without it the cloud browser opens public addresses only.
+"""
+
+import json
+from collections.abc import Mapping
+from typing import Final
+from urllib.parse import quote
+
+from . import PLAYWRIGHT_VERSION, ConnectOptions, cloud_build, required
+
+TESTMU_ENDPOINT: Final = "wss://cdp.lambdatest.com/playwright"
+
+# A Playwright engine -> the TestMu AI browser; Chromium takes TESTMU_BROWSER (Chrome, MicrosoftEdge, pw-chromium).
+_BROWSERS: Final = {"firefox": "pw-firefox", "webkit": "pw-webkit"}
+
+
+def testmu_ai_connect_options(environ: Mapping[str, str], engine: str) -> ConnectOptions:
+    """The connect options of a TestMu AI session for the engine, with LT_USERNAME and LT_ACCESS_KEY."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
+    username, access_key = required(
+        environ, ("LT_USERNAME", "LT_ACCESS_KEY"), "TestMu AI needs LT_USERNAME and LT_ACCESS_KEY."
+    )
+    capabilities = {
+        "browserName": _BROWSERS.get(engine) or environ.get("TESTMU_BROWSER", "").strip() or "Chrome",
+        "browserVersion": "latest",
+        "LT:Options": {
+            "platform": environ.get("TESTMU_PLATFORM", "").strip() or "Windows 11",
+            "build": cloud_build(environ),
+            "user": username,
+            "accessKey": access_key,
+            "tunnel": environ.get("TESTMU_TUNNEL", "").strip().lower() == "true",
+            "network": False,
+            "video": True,
+            "console": True,
+            "playwrightClientVersion": PLAYWRIGHT_VERSION,
+        },
+    }
+    return ConnectOptions(endpoint=f"{TESTMU_ENDPOINT}?capabilities={quote(json.dumps(capabilities))}")

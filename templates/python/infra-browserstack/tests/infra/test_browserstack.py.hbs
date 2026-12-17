@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+"""The BrowserStack session settings, built with fake credentials and no network."""
+
+import inspect
+import json
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from playwright.sync_api import BrowserType
+
+from {{py.packages.core}}.infra import PLAYWRIGHT_VERSION
+{{pyImport py.packages.core ".infra.browserstack" "BROWSERSTACK_ENDPOINT, browserstack_connect_options"}}
+
+FAKE = {"BROWSERSTACK_USERNAME": "fake-user", "BROWSERSTACK_ACCESS_KEY": "fake-key", "CLOUD_BUILD": "smoke"}
+
+
+@pytest.mark.smoke
+def test_the_capabilities_go_url_encoded_into_the_cdp_endpoint() -> None:
+    options = browserstack_connect_options(FAKE, "chromium")
+    # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
+    inspect.signature(BrowserType.connect).bind(None, **options)
+    endpoint = options["endpoint"]
+    # pytest prints the repr of a fixture value or a local: the endpoint without its query, the keys without values.
+    assert repr(options) == str(options) == f"ConnectOptions(endpoint='{BROWSERSTACK_ENDPOINT}', keys=['endpoint'])"
+    assert "fake-key" in endpoint
+
+    url = urlsplit(endpoint)
+    assert f"{url.scheme}://{url.netloc}{url.path}" == BROWSERSTACK_ENDPOINT
+    assert json.loads(parse_qs(url.query)["caps"][0]) == {
+        "browser": "chrome",
+        "browser_version": "latest",
+        "os": "Windows",
+        "os_version": "11",
+        "build": "smoke",
+        "browserstack.username": "fake-user",
+        "browserstack.accessKey": "fake-key",
+        "browserstack.local": "false",
+        "client.playwrightVersion": PLAYWRIGHT_VERSION,
+    }
+
+
+@pytest.mark.smoke
+def test_firefox_and_webkit_get_the_playwright_builds_and_missing_keys_are_a_clear_error() -> None:
+    caps = parse_qs(urlsplit(browserstack_connect_options(FAKE, "webkit")["endpoint"]).query)["caps"][0]
+    assert json.loads(caps)["browser"] == "playwright-webkit"
+    with pytest.raises(ValueError, match="BrowserStack needs BROWSERSTACK_USERNAME and BROWSERSTACK_ACCESS_KEY"):
+        browserstack_connect_options({"BROWSERSTACK_USERNAME": "fake-user"}, "chromium")
+{{/if}}

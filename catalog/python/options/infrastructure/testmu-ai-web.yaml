@@ -1,0 +1,62 @@
+id: testmu-ai-web
+step: infrastructure
+group: cloud-browsers
+name: TestMu AI (formerly LambdaTest)
+summary:
+  en: >-
+    With CLOUD_BROWSER=testmu-ai the browser tests run on TestMu AI: the connect_options fixture opens its Playwright
+    CDP endpoint with the capabilities and the credentials of LT_USERNAME and LT_ACCESS_KEY. Smoke tests build the
+    endpoint with fake values; a cloud check (pytest -m cloud) opens a page.
+  uk: >-
+    З CLOUD_BROWSER=testmu-ai браузерні тести йдуть на TestMu AI: фікстура connect_options відкриває його CDP endpoint
+    для Playwright з capabilities та обліковими даними з LT_USERNAME і LT_ACCESS_KEY. Smoke-тести будують endpoint з
+    фіктивними значеннями; хмарна перевірка (pytest -m cloud) відкриває сторінку.
+details:
+  en: >-
+    Why chosen: a cloud of desktop browsers that Playwright reaches through its documented CDP endpoint, so the project
+    needs no SDK: wss://cdp.lambdatest.com/playwright?capabilities=<URL-encoded JSON> (the company was renamed from
+    LambdaTest in January 2026; the endpoint and the LT_* variables stayed). What is generated:
+    src/<package>/infra/testmu_ai.py (browserName, browserVersion latest and the LT:Options block),
+    src/<package>/infra/cloud_browser.py (CLOUD_BROWSER selects the cloud), the connect_options fixture of
+    tests/conftest.py, the TESTMU_* and LT_* keys in .env.example and tests/infra/test_testmu_ai.py (smoke: the
+    endpoint, no network). For a local application start the TestMu AI tunnel and set TESTMU_TUNNEL=true. Commercial
+    service with a free plan. Not checked against the real service by this builder. When not: you run the browsers
+    yourself, or your company uses another cloud.
+  uk: >-
+    Чому обирають: хмара десктопних браузерів, до якої Playwright під'єднується через задокументований CDP endpoint,
+    тож проєкту не потрібен SDK: wss://cdp.lambdatest.com/playwright?capabilities=<URL-кодований JSON> (компанію
+    перейменовано з LambdaTest у січні 2026 року; endpoint і змінні LT_* лишилися). Що генерується:
+    src/<пакет>/infra/testmu_ai.py (browserName, browserVersion latest і блок LT:Options),
+    src/<пакет>/infra/cloud_browser.py (CLOUD_BROWSER обирає хмару), фікстура connect_options у tests/conftest.py, ключі
+    TESTMU_* і LT_* у .env.example і tests/infra/test_testmu_ai.py (smoke: endpoint, без мережі). Для локального
+    застосунку запустіть тунель TestMu AI і задайте TESTMU_TUNNEL=true. Комерційний сервіс із безкоштовним тарифом.
+    Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: ви запускаєте браузери самі або
+    компанія користується іншою хмарою.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: A free plan with limited minutes; paid plans for parallel sessions.
+    uk: Безкоштовний тариф з обмеженими хвилинами; платні тарифи для паралельних сесій.
+license:
+  spdx: LicenseRef-Proprietary-Service
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The cloud runs the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Хмара запускає браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-testmu]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://www.testmuai.com/support/docs/python-with-playwright/
+  - https://www.testmuai.com/pricing
+docsUrl: https://www.testmuai.com/support/docs/python-with-playwright/

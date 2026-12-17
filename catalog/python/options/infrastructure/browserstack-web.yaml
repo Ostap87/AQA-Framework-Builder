@@ -1,0 +1,71 @@
+id: browserstack-web
+step: infrastructure
+group: cloud-browsers
+name: BrowserStack Automate
+summary:
+  en: >-
+    With CLOUD_BROWSER=browserstack the browser tests run on BrowserStack Automate: the connect_options fixture opens
+    BrowserStack's Playwright endpoint with the capabilities and the credentials of BROWSERSTACK_USERNAME and
+    BROWSERSTACK_ACCESS_KEY. Smoke tests build the endpoint with fake values; a cloud check (pytest -m cloud) opens a
+    page.
+  uk: >-
+    З CLOUD_BROWSER=browserstack браузерні тести йдуть на BrowserStack Automate: фікстура connect_options відкриває
+    Playwright endpoint BrowserStack з capabilities та обліковими даними з BROWSERSTACK_USERNAME і
+    BROWSERSTACK_ACCESS_KEY. Smoke-тести будують endpoint з фіктивними значеннями; хмарна перевірка (pytest -m cloud)
+    відкриває сторінку.
+details:
+  en: >-
+    Why chosen: thousands of real desktop browser and OS versions without a browser lab. The project connects through
+    BrowserStack's documented Playwright endpoint (wss://cdp.browserstack.com/playwright?caps=<URL-encoded JSON>) instead
+    of the proprietary browserstack-sdk, which wraps the pytest command. What is generated:
+    src/<package>/infra/browserstack.py (Chrome on Windows 11 by default, BROWSERSTACK_BROWSER for another browser,
+    BROWSERSTACK_LOCAL for the BrowserStack Local tunnel that you start yourself, client.playwrightVersion of the
+    project), src/<package>/infra/cloud_browser.py (CLOUD_BROWSER selects the cloud), the connect_options fixture of
+    tests/conftest.py, the BROWSERSTACK_* keys in .env.example and tests/infra/test_browserstack.py (smoke: the
+    endpoint, no network). Commercial service with a free trial. Not checked against the real service by this builder.
+    When not: you run the browsers yourself (a Playwright server), you want BrowserStack's SDK features (Test
+    Observability, its own parallel runs), or your company uses another cloud.
+  uk: >-
+    Чому обирають: тисячі реальних версій десктопних браузерів і ОС без власної лабораторії. Проєкт під'єднується через
+    задокументований Playwright endpoint BrowserStack (wss://cdp.browserstack.com/playwright?caps=<URL-кодований JSON>)
+    замість пропрієтарного browserstack-sdk, який обгортає команду pytest. Що генерується:
+    src/<пакет>/infra/browserstack.py (за замовчуванням Chrome на Windows 11, BROWSERSTACK_BROWSER — для іншого
+    браузера, BROWSERSTACK_LOCAL — для тунелю BrowserStack Local, який ви запускаєте самі, client.playwrightVersion
+    проєкту), src/<пакет>/infra/cloud_browser.py (CLOUD_BROWSER обирає хмару), фікстура connect_options у
+    tests/conftest.py, ключі BROWSERSTACK_* у .env.example і tests/infra/test_browserstack.py (smoke: endpoint, без
+    мережі). Комерційний сервіс із пробним періодом. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не
+    підходить: ви запускаєте браузери самі (Playwright-сервер), вам потрібні можливості SDK BrowserStack (Test
+    Observability, власні паралельні запуски), або компанія користується іншою хмарою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available, and open-source projects can apply for a free plan.
+    uk: Платні тарифи; є пробний період, а проєкти з відкритим кодом можуть подати заявку на безкоштовний тариф.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Playwright (Apache-2.0) only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Playwright (Apache-2.0); хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The cloud runs the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Хмара запускає браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-browserstack]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://www.browserstack.com/docs/automate/playwright/getting-started/python
+  - https://www.browserstack.com/docs/automate/playwright/browsers-and-os
+  - https://pypi.org/project/browserstack-sdk/
+  - https://www.browserstack.com/pricing
+docsUrl: https://www.browserstack.com/docs/automate/playwright

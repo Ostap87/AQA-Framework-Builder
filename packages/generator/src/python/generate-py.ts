@@ -45,6 +45,7 @@ import {
 } from './pyproject.ts';
 import { browserPhrases, browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
+import { pyImportHelper } from './imports.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
@@ -82,6 +83,8 @@ export interface PyFacts {
   nameToml: string;
   /** The pinned Playwright version (`1.66.0`), `''` without Playwright. */
   playwright: string;
+  /** The image tag of `docker build -t` in the Dockerfile: the artifactId without trailing dashes (a valid image name; QM1-4). */
+  imageName: string;
   /** The project description as a TOML basic string. */
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
@@ -144,6 +147,8 @@ export interface PyTemplateContext {
   taggedRunsDeselect: string;
   /** The Docker helper, when the tag `docker` or an option's `templates` bring `docker-tests`; `null` otherwise. */
   dockerHelper: PyDockerHelper | null;
+  /** `{{pyImport <module parts…> "a, b"}}`: a `from … import …` within Ruff's line length (`imports.ts`, QM1-1). */
+  pyImport: typeof pyImportHelper;
 }
 
 /**
@@ -290,6 +295,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     projectName,
     nameToml: tomlString(projectName),
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
+    imageName: resolved.project.artifactId.replace(/^-+|-+$/g, ''),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
     browsers: browsersOf(resolved),
@@ -403,6 +409,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRuns,
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
+    pyImport: pyImportHelper,
   };
 
   const files: FileTree = new Map();
