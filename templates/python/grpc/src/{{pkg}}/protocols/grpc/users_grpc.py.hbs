@@ -7,6 +7,7 @@ from {{py.packages.protocols}}.protocols.grpc.grpc_client import (
     insecure_channel,
     load_proto,
     message_to_dict,
+    secure_channel,
 )
 
 USERS_PROTOS, USERS_SERVICES = load_proto(
@@ -25,14 +26,19 @@ class User(TypedDict):
 
 
 class UserServiceClient:
-    """A client of users.v1.UserService at `address` (host:port), without TLS; use it in a `with` block.
+    """A client of users.v1.UserService at `address` (host:port); use it in a `with` block.
+
+    The channel uses TLS (`secure_channel`, with `root_certificates` as PEM bytes or grpcio's own root certificates)
+    unless `tls=False`, which only suits a server on the local machine such as users_grpc_stub.py.
 
     A failed call raises grpc.RpcError, which is also a grpc.Call: its `code()` is a grpc.StatusCode (e.g.
     NOT_FOUND). A call fails with DEADLINE_EXCEEDED after `timeout` seconds.
     """
 
-    def __init__(self, address: str, timeout: float = 10.0) -> None:
-        self._channel = insecure_channel(address)
+    def __init__(
+        self, address: str, timeout: float = 10.0, *, tls: bool = True, root_certificates: bytes | None = None
+    ) -> None:
+        self._channel = secure_channel(address, root_certificates) if tls else insecure_channel(address)
         self._stub = USERS_SERVICES.UserServiceStub(self._channel)
         self.timeout = timeout
 

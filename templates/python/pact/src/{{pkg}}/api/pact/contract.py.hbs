@@ -13,8 +13,8 @@ from {{py.packages.core}}.log.logger import component_logger
 _log = component_logger("pact")
 {{/if}}
 
-# Pact reports anonymous usage statistics unless PACT_DO_NOT_TRACK is true. Tests should not send data; remove this line
-# to allow it.
+# Pact reports anonymous usage statistics unless PACT_DO_NOT_TRACK is true. conftest.py sets it before pact is imported;
+# this covers a use of the module outside pytest. Remove both lines to allow the statistics.
 os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
 
 CONSUMER = "{{project.artifactId}}"

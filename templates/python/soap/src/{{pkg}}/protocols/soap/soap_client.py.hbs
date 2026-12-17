@@ -2,12 +2,13 @@
 
 from typing import Any
 
-from zeep import Client
+from zeep import Client, Settings
 from zeep.helpers import serialize_object
 {{#if has.loguru}}
 from zeep.plugins import Plugin
 {{/if}}
 from zeep.proxy import ServiceProxy
+from zeep.transports import Transport
 {{#if has.loguru}}
 
 from {{py.packages.core}}.log.logger import component_logger
@@ -28,15 +29,23 @@ class LogCalls(Plugin):
 {{/if}}
 
 
-def create_soap_service(wsdl: str, binding: str, endpoint: str) -> ServiceProxy:
+def create_soap_service(wsdl: str, binding: str, endpoint: str, *, forbid_external: bool = True) -> ServiceProxy:
     """The service of the binding `binding` (a qualified name, `{namespace}Name`) of the WSDL `wsdl` (a URL such as
     `f"{env.api_base_url}/users?wsdl"`, or a local .wsdl file), sending to `endpoint` instead of the address in the
-    WSDL{{#if has.loguru}} and logging every call{{/if}}. Call the operations with `soap_call`."""
+    WSDL{{#if has.loguru}} and logging every call{{/if}}. Call the operations with `soap_call`.
+
+    Loading the WSDL and every call time out after 10 seconds. A document with a DTD is rejected, and so is one that
+    reads an external entity unless `forbid_external=False` (only for a WSDL you trust that needs one).
+    """
+    client = Client(
+        wsdl,
+        transport=Transport(timeout=10, operation_timeout=10),
+        settings=Settings(forbid_dtd=True, forbid_external=forbid_external),
 {{#if has.loguru}}
-    return Client(wsdl, plugins=[LogCalls()]).create_service(binding, endpoint)
-{{else}}
-    return Client(wsdl).create_service(binding, endpoint)
+        plugins=[LogCalls()],
 {{/if}}
+    )
+    return client.create_service(binding, endpoint)
 
 
 def soap_call(service: ServiceProxy, operation: str, **arguments: Any) -> dict[str, Any]:

@@ -16,7 +16,7 @@ from {{py.packages.protocols}}.protocols.grpc.users_grpc_stub import (
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[UserServiceClient]:
-    with running_users_grpc_stub() as address, UserServiceClient(address) as client:
+    with running_users_grpc_stub() as address, UserServiceClient(address, tls=False) as client:
         yield client
 
 
@@ -39,4 +39,14 @@ def test_get_user_of_an_unknown_id_fails_with_not_found(client: UserServiceClien
     assert isinstance(error, grpc.Call)
     assert error.code() == grpc.StatusCode.NOT_FOUND
     assert error.details() == "user 99 not found"
+
+
+def test_a_tls_client_does_not_talk_to_a_server_without_tls() -> None:
+    with running_users_grpc_stub() as address, UserServiceClient(address, timeout=5) as client:
+        with pytest.raises(grpc.RpcError) as failed:
+            client.get_user(1)
+
+    error = failed.value
+    assert isinstance(error, grpc.Call)
+    assert error.code() == grpc.StatusCode.UNAVAILABLE
 {{/if}}

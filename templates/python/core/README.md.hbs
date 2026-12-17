@@ -398,7 +398,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **Pact** (`{{py.packages.api}}.api.pact.contract`): `consumer_pact(provider)` holds the interactions this framework
   expects of a provider and writes them to `pacts/` (ignored by git); `verify_provider(provider, base_url, pact_dir)`
   replays them against the provider.
-  `PACT_DO_NOT_TRACK` is set, so no usage statistics are sent.
+  `{{py.conftest}}` sets `PACT_DO_NOT_TRACK` before pact is imported (and the module itself when used outside pytest), so
+  no usage statistics are sent.
 {{/if}}
 {{#if has.schemathesis}}
 - **Schemathesis** (`{{py.packages.api}}.api.openapi.schemathesis_schema`): `users_schema()` loads the OpenAPI
@@ -424,7 +425,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.grpc}}
 - **gRPC** (`{{py.packages.protocols}}.protocols.grpc`): `load_proto` compiles `users.proto` at run time;
-  `UserServiceClient(address)` calls the users service without TLS.
+  `UserServiceClient(address)` calls the users service over TLS (`root_certificates` takes the CA of your environment).
+  `tls=False` (an insecure channel) is only for a server on the local machine, such as the stub of the example tests.
 {{/if}}
 {{#if has.protobuf}}
 - **Protocol Buffers** (`{{py.packages.protocols}}.protocols.protobuf.protobuf_codec`): `encode_message` and
@@ -452,7 +454,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.soap}}
 - **SOAP** (`{{py.packages.protocols}}.protocols.soap.soap_client`): `create_soap_service` reads `users.wsdl` with zeep;
-  `soap_call` calls an operation.
+  `soap_call` calls an operation. Loading the WSDL and every call time out after 10 seconds; a document with a DTD is
+  rejected, and so is one that reads an external entity unless `forbid_external=False` (only for a WSDL you trust).
 {{/if}}
 {{#if has.fhir}}
 - **FHIR** (`{{py.packages.protocols}}.protocols.fhir.fhir_client`): `read_resource` and `search_resources` return

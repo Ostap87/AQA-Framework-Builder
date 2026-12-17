@@ -38,13 +38,18 @@ class _UserService:
 
 @contextmanager
 def running_users_grpc_stub() -> Iterator[str]:
-    """Serves users.v1.UserService on a free port of 127.0.0.1 without TLS and yields its address (host:port)."""
-    server = grpc.server(ThreadPoolExecutor(max_workers=4))
-    USERS_SERVICES.add_UserServiceServicer_to_server(_UserService(), server)
-    port = server.add_insecure_port(f"{HOST}:0")
-    server.start()
+    """Serves users.v1.UserService on a free port of 127.0.0.1 without TLS and yields its address (host:port); on exit
+    waits until the server has stopped and its threads have ended."""
+    executor = ThreadPoolExecutor(max_workers=4)
     try:
-        yield f"{HOST}:{port}"
+        server = grpc.server(executor)
+        USERS_SERVICES.add_UserServiceServicer_to_server(_UserService(), server)
+        port = server.add_insecure_port(f"{HOST}:0")
+        server.start()
+        try:
+            yield f"{HOST}:{port}"
+        finally:
+            server.stop(None).wait()
     finally:
-        server.stop(grace=None)
+        executor.shutdown(wait=True)
 {{/if}}

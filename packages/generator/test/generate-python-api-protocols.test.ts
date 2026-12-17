@@ -116,6 +116,15 @@ describe('Python API options (plan 9c, stream H)', () => {
     expect(paths(none).filter((p) => p.startsWith(`src/${PKG}/api/`) || p.startsWith('tests/api/'))).toEqual([]);
   });
 
+  it('pact: the root conftest sets PACT_DO_NOT_TRACK before a test module imports pact', () => {
+    const line = 'os.environ.setdefault("PACT_DO_NOT_TRACK", "true")';
+    const single = text(generatePy(select({ api: ['pact'] })), 'tests/conftest.py');
+    expect(single).toContain('\nimport os\n');
+    expect(single).toContain(line);
+    expect(text(generatePy(select({ api: ['pact'] }, { structure: 'multi' })), 'conftest.py')).toContain(line);
+    expect(text(generatePy(select({ api: ['httpx'] })), 'tests/conftest.py')).not.toMatch(/PACT_DO_NOT_TRACK|import os/);
+  });
+
   it('pact and schemathesis ignore what they write: pacts/ and .hypothesis/', () => {
     const gitignore = (api: string[]): string => text(generatePy(select({ api })), '.gitignore');
     expect(gitignore(['pact'])).toContain('\npacts/\n');

@@ -43,9 +43,27 @@ class LogCalls(grpc.UnaryUnaryClientInterceptor):
 
 
 def insecure_channel(address: str) -> grpc.Channel:
-    """A channel to `address` (host:port) without TLS{{#if has.loguru}}, logging every unary call{{/if}}; close it when done."""
+    """A channel to `address` (host:port) without TLS{{#if has.loguru}}, logging every unary call{{/if}}; close it when done.
+
+    Only for a server in the test process or on the local machine, such as users_grpc_stub.py: use `secure_channel`
+    for any other server.
+    """
 {{#if has.loguru}}
     return grpc.intercept_channel(grpc.insecure_channel(address), LogCalls())
 {{else}}
     return grpc.insecure_channel(address)
+{{/if}}
+
+
+def secure_channel(address: str, root_certificates: bytes | None = None) -> grpc.Channel:
+    """A TLS channel to `address` (host:port){{#if has.loguru}}, logging every unary call{{/if}}; close it when done.
+
+    The server certificate is checked against `root_certificates` (PEM bytes, e.g. the CA of a test environment), or
+    against the root certificates that grpcio ships with when it is None.
+    """
+    credentials = grpc.ssl_channel_credentials(root_certificates=root_certificates)
+{{#if has.loguru}}
+    return grpc.intercept_channel(grpc.secure_channel(address, credentials), LogCalls())
+{{else}}
+    return grpc.secure_channel(address, credentials)
 {{/if}}
