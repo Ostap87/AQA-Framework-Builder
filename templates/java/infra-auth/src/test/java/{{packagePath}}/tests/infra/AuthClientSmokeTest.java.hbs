@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -276,6 +277,63 @@ class AuthClientSmokeTest extends BaseTest {
 {{else}}
         assertEquals("stub-token-1", token);
 {{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "an issuer with a query or a fragment is refused unshown; a token URL may have a query")
+    public void issuerWithQueryIsRefused() {
+{{else}}
+    @Test
+    @DisplayName("an issuer with a query or a fragment is refused unshown; a token URL may have a query")
+    void issuerWithQueryIsRefused() {
+{{/if}}
+        String fake = "fake-password";
+        // A password that looks like a port, then a ?, reads as a query: https://svc:12?<password>@idp.
+        for (String url : List.of(
+            issuer + "?" + fake,
+            issuer + "#" + fake,
+            "https://svc:12?" + fake + "@idp.example.test/realms/x",
+            "https://svc:12#" + fake + "-idp.example.test/realms/x",
+            "http://user:12/realms?" + fake + "@127.0.0.1")) {
+            AuthClient.Settings settings = new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", "");
+
+            String message = failure(new AuthClient(settings));
+
+            assertTrue(message.contains("without a query (?) or fragment (#)") && !message.contains(fake), message);
+            assertFalse(settings.toString().contains(fake), settings.toString());
+        }
+        AuthClient.Settings withQuery =
+            new AuthClient.Settings("", issuer + "/token?tenant=a", "aqa-tests", "fake-secret", "", "", "", "");
+        AuthClient client = new AuthClient(withQuery);
+
+{{#if has.testng}}
+        assertEquals(client.accessToken(), "stub-token-1");
+        assertEquals(client.tokenEndpoint(), issuer + "/token?tenant=a");
+{{else}}
+        assertEquals("stub-token-1", client.accessToken());
+        assertEquals(issuer + "/token?tenant=a", client.tokenEndpoint());
+{{/if}}
+        assertTrue(withQuery.toString().contains("tokenUrl=" + issuer + "/token?tenant=a"), withQuery.toString());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a provider that is not reachable fails with the cause, not with null")
+    public void unreachableProviderNamesTheCause() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("a provider that is not reachable fails with the cause, not with null")
+    void unreachableProviderNamesTheCause() throws IOException {
+{{/if}}
+        int port;
+        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            port = socket.getLocalPort();
+        }
+
+        String message = failure(new AuthClient(new AuthClient.Settings(
+            "", "http://127.0.0.1:" + port + "/token", "aqa-tests", "fake-secret", "", "", "", "")));
+
+        assertTrue(message.contains("not reachable: ") && message.contains("Exception") && !message.contains("null"),
+            message);
     }
 
 {{#if has.testng}}
