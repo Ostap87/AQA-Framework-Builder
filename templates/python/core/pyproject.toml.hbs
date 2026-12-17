@@ -2,16 +2,7 @@
 name = {{py.nameToml}}
 version = "{{py.projectVersion}}"
 description = {{py.descriptionToml}}
-{{#if has.pipAudit}}
-{{#if (eq py.pm.name "poetry")}}
-# Poetry resolves for every Python version this range allows: the cyclonedx-python-lib of pip-audit needs Python < 4.
-requires-python = ">={{py.version}},<4"
-{{else}}
-requires-python = ">={{py.version}}"
-{{/if}}
-{{else}}
-requires-python = ">={{py.version}}"
-{{/if}}
+requires-python = ">={{py.version}}{{py.pm.requiresPythonUpper}}"
 {{#if py.dependencies.length}}
 dependencies = [
 {{#each py.dependencies}}
@@ -53,15 +44,15 @@ testpaths = ["tests"]
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
 {{#each taggedRuns}}
-    "{{this}}: runs only with `{{@root.py.pm.run}}pytest -m {{this}}` (out of the default run)",
+    "{{this}}: left out of the default run ({{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}})",
 {{/each}}
 ]
 addopts = [
     "--strict-markers",
 {{#if taggedRuns.length}}
-    # The tagged runs stay out of the default run; `-m <tag>` on the command line replaces this filter (the last -m wins).
+    # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m {{taggedRuns.[0]}}`).
     "-m",
-    "not ({{#each taggedRuns}}{{#unless @first}} or {{/unless}}{{this}}{{/each}})",
+    "{{taggedRunsDeselect}}",
 {{/if}}
 {{#if (or has.web has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.

@@ -1,4 +1,4 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} (.python-version).
+# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
 # - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest)
