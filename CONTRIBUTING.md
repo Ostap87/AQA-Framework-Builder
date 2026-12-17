@@ -180,6 +180,27 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
+**Python plan 9g (L1).** In Python templates `has.web` means any web engine (Playwright, Selenium, SeleniumBase) and
+`has.playwrightWeb` means Playwright only: Playwright pages, fixtures, traces and `playwright install` steps go under
+`has.playwrightWeb`. The generator derives `py.browsers.webDriver` from the `selenium` package and
+`py.browsers.playwrightWeb` from a web option that brings `playwright`; text that depends on them (the CI browser phrase,
+the version of an option with variants) is rewritten by tables in `browsers.ts` and `generate-py.ts`, never by
+option ids. The combos `py-selenium-single`, `py-seleniumbase-poetry-multi` (with pytest-xdist) and
+`py-selenium-playwright-pip-multi` run locally with `BROWSER=edge` and `PW_CHANNEL=msedge`;
+`generate-python-web-engines.test.ts` covers both engines.
+
+**Python plan 9g (L2).** The AI engines follow the L1 convention: `has.web` is true for them, Playwright-only parts
+stay on `has.playwrightWeb`, and their own parts go on `has.stagehand` / `has.browserUse` (templates `web-stagehand`,
+`web-browser-use`; tests in `tests/web/stagehand/` and `tests/web/browser_use/`). Their LLM tests carry the `ai`
+marker of `taggedRuns: [ai]`: the harness only collects them (`pytest -m ai --collect-only`), never runs them, and
+CI templates do not run them. The Stagehand session is a synchronous facade over the async SDK on its own event-loop
+thread (it works next to pytest-playwright); keep its `close()` idempotent and every `run()` under a timeout. The
+combos `py-stagehand-single`, `py-browser-use-poetry-multi` and `py-stagehand-playwright-pip-single` run locally with
+`PW_CHANNEL=msedge`, `BROWSER=edge` and, on machines with a managed Chrome/Edge, `STAGEHAND_BROWSER_PATH=<Chromium>`;
+`generate-python-ai-engines.test.ts` covers both engines. New secret fields of `Settings` take
+`field(repr=False, compare=False)`; `ai` tests get `flaky(reruns=0)` and `timeout(AI_TEST_TIMEOUT)` when those plugins are
+chosen; the python-dotenv option must keep the version browser-use pins (a vitest checks it).
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

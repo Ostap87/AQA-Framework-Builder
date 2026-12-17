@@ -1,0 +1,26 @@
+{{#if project.includeExamples}}
+"""The start page of the demo app."""
+
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.ui}}.pages.selenium.base_page import BasePage
+
+
+class HomePage(BasePage):
+    """The start page of the demo app."""
+
+    TITLE = (By.ID, "title")
+    LOGIN_LINK = (By.LINK_TEXT, "Log in")
+
+    def __init__(self, driver: WebDriver, base_url: str) -> None:
+        super().__init__(driver, base_url, "/")
+
+    def title(self) -> str:
+        return self.driver.find_element(*self.TITLE).text
+
+    def go_to_login(self) -> None:
+        """Follows the "Log in" link and waits for the login page."""
+        self.driver.find_element(*self.LOGIN_LINK).click()
+        self.wait.until(lambda driver: driver.current_url.endswith("/login.html"))
+{{/if}}
