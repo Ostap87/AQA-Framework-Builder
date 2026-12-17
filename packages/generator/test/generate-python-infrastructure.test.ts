@@ -429,33 +429,52 @@ describe('Selenium Grid (R-P400..)', () => {
     const module = text(tree, `src/${PKG}/config/selenium_grid.py`);
     expect(module).toContain(`GRID_IMAGE: Final = "${IMAGE}"\n`);
     expect(module).toContain('os.environ.get("BROWSER_REMOTE_URL")');
+    // Review round 2: no local of a frame with the URL under pytest -l, one host for urllib and urllib3, http with a
+    // password only to this machine, and a log filter for the URL SeleniumBase sends.
+    expect(module).toContain('    __tracebackhide__ = True');
+    expect(module).toContain('parse_url(raw).host');
+    expect(module).toContain('BROWSER_REMOTE_ALLOW_HTTP');
+    expect(module).toContain('password: str | None = field(default=None, repr=False, compare=False)\n');
+    expect(module).toContain('def hide_credentials_in_logs() -> None:\n');
     const driver = text(tree, `src/${PKG}/pages/selenium/driver.py`);
     expect(driver).toContain('def start_driver(browser: str | None = None, remote_url: str | None = None) -> WebDriver:\n');
     expect(driver).toContain(`from ${PKG}.config.selenium_grid import Grid, remote_grid\n`);
     expect(driver).toContain('client_config=ClientConfig(');
+    expect(driver).toContain('raise error.with_traceback(None) from None\n');
+    expect(driver).toContain('_chromium(chrome, local=grid is None)\n');
+    expect(driver).not.toContain('{grid.url}');
     const test = text(tree, 'tests/web/test_selenium_grid.py');
     expect(test).toContain('@pytest.mark.docker\n');
-    expect(test).toContain(`from ${PKG}.docker.docker_runtime import publish_port, require_docker\n`);
-    expect(test).toContain('with publish_port(container, GRID_PORT):\n');
-    expect(test).toContain('yield f"http://{container.get_container_host_ip()}:{container.get_exposed_port(GRID_PORT)}", app\n');
+    expect(test).toContain(`from ${PKG}.docker.docker_runtime import container_host, publish_port, require_docker\n`);
+    expect(test).toContain('with publish_port(container, GRID_PORT), pytest.MonkeyPatch.context() as patch:\n');
+    expect(test).toContain('host = container_host(container)\n');
     expect(test).not.toContain('container.ports');
+    expect(test).not.toContain('get_container_host_ip');
+    // The docker Grid takes sessions with a random user and password only (RG-4).
+    expect(test).toContain('.with_env("SE_ROUTER_PASSWORD", password)');
+    expect(test).toContain('.with_basic_credentials(user, password)');
+    expect(test).toContain('pytest_plugins = ("pytester",)\n');
+    expect(test).toContain('"-l"');
     expect(test).toContain('start_driver("chrome", grid_url)');
     expect(test).not.toContain('from seleniumbase');
     // The port helper of plan 9h M2: 127.0.0.1 only with a Docker engine on this machine.
     const runtime = text(tree, `src/${PKG}/docker/docker_runtime.py`);
     expect(runtime).toContain('def publish_port(container: DockerContainer, port: int) -> DockerContainer:\n');
     expect(runtime).toContain('    binding = ("127.0.0.1", None) if _local_engine() else None\n');
+    expect(runtime).toContain('def container_host(container: DockerContainer) -> str:\n');
     // No infra package: its __init__ imports Playwright, which a Selenium project does not install.
     expect([...tree.keys()].filter((path) => path.includes('/infra/'))).toEqual([]);
     const pyproject = text(tree, 'pyproject.toml');
     expect(pyproject).toContain('"testcontainers==4.15.0",');
     expect(pyproject).toContain('    "not docker",\n');
     expect(text(tree, '.env.example')).toContain('\nBROWSER_REMOTE_URL=\n');
+    expect(text(tree, '.env.example')).toContain('\nBROWSER_REMOTE_ALLOW_HTTP=\n');
     expect(text(tree, `src/${PKG}/config/env.py`)).toContain('BROWSER_REMOTE_URL');
     const readme = text(tree, 'README.md');
     expect(readme).toContain('## Selenium Grid\n');
     expect(readme).toContain(`--shm-size=2g ${IMAGE}\n`);
     expect(readme).toContain('`uv run pytest -m docker`');
+    expect(readme).toContain('`@ : / ? # % [ ]`');
   });
 
   it('SeleniumBase: tests/conftest.py hands the Grid to --server, --port and --protocol; the docker test uses SB()', () => {
@@ -463,6 +482,9 @@ describe('Selenium Grid (R-P400..)', () => {
     const conftest = text(tree, 'tests/conftest.py');
     expect(conftest).toContain(`from ${PKG}.config.selenium_grid import remote_grid, seleniumbase_options\n`);
     expect(conftest).toContain('setattr(config.option, name, value)');
+    // Only --server drops the Grid; --port or --protocol alone replace their part (QG-4); a bad URL is a usage error.
+    expect(conftest).toContain('    if _given(args, "--server"):\n        return\n');
+    expect(conftest).toContain('raise pytest.UsageError(str(error)) from None\n');
     expect(conftest).toContain('if config.option.servername != "localhost":\n');
     const test = text(tree, 'tests/web/test_selenium_grid.py');
     expect(test).toContain('with SB(browser="chrome", headless=True, **seleniumbase_options(grid)) as sb:\n');
@@ -477,7 +499,7 @@ describe('Selenium Grid (R-P400..)', () => {
     expect(text(plain, 'tests/conftest.py')).not.toContain('selenium_grid');
     expect(text(plain, '.env.example')).not.toContain('BROWSER_REMOTE_URL');
     expect(plain.has(`src/${PKG}/config/selenium_grid.py`)).toBe(false);
-    expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/docker/docker_runtime.py`)).not.toContain('publish_port');
+    expect(text(gen({ infrastructure: ['playwright-server'] }), `src/${PKG}/docker/docker_runtime.py`)).not.toMatch(/publish_port|container_host/);
   });
 
   it('next to a Playwright server the README says the Selenium tests use the Grid', () => {
@@ -490,7 +512,7 @@ describe('Selenium Grid (R-P400..)', () => {
     const multi = grid(['selenium', 'seleniumbase'], { structure: 'multi' });
     expect(multi.has(`framework/framework-core/src/${PKG}_core/config/selenium_grid.py`)).toBe(true);
     const test = text(multi, `tests/ui-tests/${PKG}_ui_tests/test_selenium_grid.py`);
-    expect(test).toContain(`from ${PKG}_core.config.selenium_grid import GRID_IMAGE, Grid, remote_grid, seleniumbase_options\n`);
+    expect(test).toContain(`from ${PKG}_core.config.selenium_grid import (\n    GRID_IMAGE,\n`);
     expect(test).toContain(`from ${PKG}_ui.pages.selenium.driver import start_driver\n`);
     expect(test).toContain('start_driver("chrome", grid_url)');
     expect(test).toContain('with SB(');
@@ -500,5 +522,10 @@ describe('Selenium Grid (R-P400..)', () => {
     const bare = grid(['selenium'], { project: { ...PYTHON_DEFAULTS.project, includeExamples: false } });
     expect(bare.has(`src/${PKG}/config/selenium_grid.py`)).toBe(true);
     expect(bare.has('tests/web/test_selenium_grid.py')).toBe(false);
+    const readme = text(bare, 'README.md');
+    expect(readme).toContain('## Selenium Grid\n');
+    expect(readme).toContain('Keep the Grid version of its tag');
+    expect(readme).not.toContain('behind a random user and password');
+    expect(readme).not.toContain('A smoke test compares');
   });
 });
