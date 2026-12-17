@@ -12,6 +12,36 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.3 - 2026-12-17
+
+Assertions (assertpy, PyHamcrest, dirty-equals); test data (factory_boy or polyfactory, Hypothesis, CSV / JSON / YAML / Excel files per environment); pydantic-settings configuration checks; structlog as the alternative to loguru; ReportPortal and Allure Report 3; a tms step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) whose uploads run only on nightly and manual runs. _(plan 9e)_
+
+- TMS uploads are not checked against live accounts; ReportPortal and Qase stay off until enabled. GitHub Actions workflows now check out with persist-credentials: false.
+
+### Added
+
+- Wizard step `tms`.
+- **Allure TestOps** (`allure-testops`), step `tms`: 2.24.4.
+- **Allure Report 3** (`allure3`), step `reports`: 3.34.1.
+- **assertpy** (`assertpy`), step `assertions`: 2.36.1.
+- **Azure Test Plans** (`azure-test-plans`), step `tms`: n/a.
+- **CSV test data (csv module)** (`data-csv`), step `data`: n/a.
+- **Excel test data (openpyxl)** (`data-excel`), step `data`: 3.1.5.
+- **JSON test data (json module)** (`data-json`), step `data`: n/a.
+- **YAML test data (PyYAML)** (`data-yaml`), step `data`: 6.0.4.
+- **dirty-equals** (`dirty-equals`), step `assertions`: 0.11.0.
+- **factory_boy (test data factories)** (`factory-boy`), step `data`: 3.3.3.
+- **Hypothesis (property-based tests)** (`hypothesis`), step `data`: 6.173.3.
+- **polyfactory (typed test data factories)** (`polyfactory`), step `data`: 3.5.0.
+- **pydantic-settings (validated environment variables)** (`pydantic-settings`), step `config`: 2.16.4.
+- **PyHamcrest** (`pyhamcrest`), step `assertions`: 2.1.0.
+- **Qase** (`qase`), step `tms`: 9.0.5.
+- **ReportPortal** (`reportportal`), step `reports`: 5.6.13.
+- **structlog** (`structlog`), step `logging`: 26.1.0.
+- **TestRail** (`testrail`), step `tms`: 1.16.1.
+- **Xray** (`xray`), step `tms`: n/a.
+- **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
 ## 2026.12.2 - 2026-12-16
 
 Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or pip install --no-deps -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout. _(plan 9b)_

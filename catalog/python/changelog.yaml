@@ -4,6 +4,120 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-17
+    source: plan 9e
+    summary:
+      en: Assertions (assertpy, PyHamcrest, dirty-equals); test data (factory_boy or polyfactory, Hypothesis, CSV / JSON / YAML / Excel files per environment); pydantic-settings configuration checks; structlog as the alternative to loguru; ReportPortal and Allure Report 3; a tms step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) whose uploads run only on nightly and manual runs.
+      uk: Assertions (assertpy, PyHamcrest, dirty-equals); тестові дані (factory_boy або polyfactory, Hypothesis, файли CSV / JSON / YAML / Excel для кожного середовища); перевірка конфігурації через pydantic-settings; structlog як альтернатива loguru; ReportPortal і Allure Report 3; крок tms (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans), вивантаження якого йдуть лише в нічних і ручних запусках.
+    notes:
+      - en: "TMS uploads are not checked against live accounts; ReportPortal and Qase stay off until enabled. GitHub Actions workflows now check out with persist-credentials: false."
+        uk: "Вивантаження в TMS не перевірені на справжніх облікових записах; ReportPortal і Qase вимкнені, доки їх не ввімкнуть. Workflow GitHub Actions тепер роблять checkout з persist-credentials: false."
+    changes:
+      steps:
+        added: [ tms ]
+      options:
+        added:
+          - id: allure-testops
+            name: Allure TestOps
+            step: tms
+            status: active
+            versions: [ 2.24.4 ]
+          - id: allure3
+            name: Allure Report 3
+            step: reports
+            status: active
+            versions: [ 3.34.1 ]
+          - id: assertpy
+            name: assertpy
+            step: assertions
+            status: active
+            versions: [ 2.36.1 ]
+          - id: azure-test-plans
+            name: Azure Test Plans
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: data-csv
+            name: CSV test data (csv module)
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-excel
+            name: Excel test data (openpyxl)
+            step: data
+            status: active
+            versions: [ 3.1.5 ]
+          - id: data-json
+            name: JSON test data (json module)
+            step: data
+            status: active
+            versions: [ n/a ]
+          - id: data-yaml
+            name: YAML test data (PyYAML)
+            step: data
+            status: active
+            versions: [ 6.0.4 ]
+          - id: dirty-equals
+            name: dirty-equals
+            step: assertions
+            status: active
+            versions: [ 0.11.0 ]
+          - id: factory-boy
+            name: factory_boy (test data factories)
+            step: data
+            status: active
+            versions: [ 3.3.3 ]
+          - id: hypothesis
+            name: Hypothesis (property-based tests)
+            step: data
+            status: active
+            versions: [ 6.173.3 ]
+          - id: polyfactory
+            name: polyfactory (typed test data factories)
+            step: data
+            status: active
+            versions: [ 3.5.0 ]
+          - id: pydantic-settings
+            name: pydantic-settings (validated environment variables)
+            step: config
+            status: active
+            versions: [ 2.16.4 ]
+          - id: pyhamcrest
+            name: PyHamcrest
+            step: assertions
+            status: active
+            versions: [ 2.1.0 ]
+          - id: qase
+            name: Qase
+            step: tms
+            status: active
+            versions: [ 9.0.5 ]
+          - id: reportportal
+            name: ReportPortal
+            step: reports
+            status: active
+            versions: [ 5.6.13 ]
+          - id: structlog
+            name: structlog
+            step: logging
+            status: active
+            versions: [ 26.1.0 ]
+          - id: testrail
+            name: TestRail
+            step: tms
+            status: active
+            versions: [ 1.16.1 ]
+          - id: xray
+            name: Xray
+            step: tms
+            status: active
+            versions: [ n/a ]
+          - id: zephyr-scale
+            name: Zephyr Scale
+            step: tms
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.2
     date: 2026-12-16
     source: plan 9b
