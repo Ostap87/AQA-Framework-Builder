@@ -1,0 +1,36 @@
+"""Fixtures of the Selenium web tests: a browser session per test and a screenshot of every failed test."""
+
+import re
+from collections.abc import Generator, Iterator
+
+import pytest
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.ui}}.pages.selenium.driver import start_driver
+
+DRIVER_KEY = pytest.StashKey[WebDriver]()
+
+
+@pytest.fixture
+def driver(request: pytest.FixtureRequest) -> Iterator[WebDriver]:
+    """A new browser session (BROWSER: chrome, edge or firefox) for one test; it is closed after the test."""
+    session = start_driver()
+    request.node.stash[DRIVER_KEY] = session
+    try:
+        yield session
+    finally:
+        session.quit()
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(
+    item: pytest.Item, call: pytest.CallInfo[None]
+) -> Generator[None, pytest.TestReport, pytest.TestReport]:
+    """Saves the page of a test that failed with the driver fixture to test-results/selenium/<test id>.png."""
+    report = yield
+    session = item.stash.get(DRIVER_KEY, None)
+    if report.when == "call" and report.failed and session is not None:
+        folder = item.config.rootpath / "test-results" / "selenium"
+        folder.mkdir(parents=True, exist_ok=True)
+        session.save_screenshot(str(folder / f"{re.sub(r'[^\w.-]+', '_', item.nodeid)}.png"))
+    return report

@@ -1,0 +1,48 @@
+"""Starts the browser of the Selenium tests.
+
+BROWSER picks it: chrome (default), edge or firefox. The browser must be installed on the machine;
+Selenium Manager, part of the selenium package, finds it and downloads the matching driver on the
+first run. The browser runs without a window (headless); to watch a test, remove the headless
+argument of its options below.
+"""
+
+from selenium import webdriver
+from selenium.webdriver.chromium.options import ChromiumOptions
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.core}}.config.env import settings
+{{#if has.loguru}}
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("selenium")
+{{/if}}
+
+
+def _chromium(options: ChromiumOptions) -> None:
+    options.add_argument("--headless=new")
+    if settings.ci:
+        # CI containers run as root, where Chrome starts only without its sandbox, and have a small /dev/shm.
+        options.add_argument("--no-sandbox")
+        options.add_argument("--disable-dev-shm-usage")
+
+
+def start_driver() -> WebDriver:
+    """A new headless session of the browser BROWSER names, with a 1280x800 window."""
+{{#if has.loguru}}
+    _log.info("start {} (headless)", settings.browser)
+{{/if}}
+    driver: WebDriver
+    if settings.browser == "firefox":
+        firefox = webdriver.FirefoxOptions()
+        firefox.add_argument("-headless")
+        driver = webdriver.Firefox(options=firefox)
+    elif settings.browser == "edge":
+        edge = webdriver.EdgeOptions()
+        _chromium(edge)
+        driver = webdriver.Edge(options=edge)
+    else:
+        chrome = webdriver.ChromeOptions()
+        _chromium(chrome)
+        driver = webdriver.Chrome(options=chrome)
+    driver.set_window_size(1280, 800)
+    return driver

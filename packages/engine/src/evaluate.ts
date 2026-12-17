@@ -226,6 +226,13 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
   'charset-normalizer', 'idna', 'urllib3', 'execnet',
+  // Plan 9g (L1): what selenium and seleniumbase require.
+  'beautifulsoup4', 'behave', 'cffi', 'cssselect', 'exceptiongroup', 'fasteners', 'filelock', 'h11', 'markdown-it-py',
+  'mdurl', 'mouseinfo', 'mycdp', 'outcome', 'parameterized', 'parse', 'parse-type', 'pdbp', 'pip', 'psutil', 'pyautogui',
+  'pycparser', 'pygetwindow', 'pymsgbox', 'pynose', 'pyperclip', 'pyreadline3', 'pyrect', 'pyscreeze', 'pysocks',
+  'pytest-ordering', 'python-xlib', 'python3-xlib', 'pytweening', 'pyyaml', 'rich', 'sbvirtualdisplay', 'setuptools',
+  'six', 'sniffio', 'sortedcontainers', 'soupsieve', 'tabcompleter', 'trio', 'trio-websocket', 'websocket-client',
+  'websockets', 'wheel', 'wsproto',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

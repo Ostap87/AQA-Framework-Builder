@@ -56,7 +56,16 @@ export interface PyBrowsers {
   channelEnv: boolean;
   /** The name of that target (an explicit `--browser-channel` wins over PW_CHANNEL for it); empty without one. */
   channelEnvName: string;
+  /**
+   * Plan 9g (L1): a WebDriver engine (the `selenium` PyPI package) drives the installed browser BROWSER names (chrome,
+   * edge, firefox): env.py reads BROWSER and the CI images without a browser install Google Chrome.
+   */
+  webDriver: boolean;
 }
+
+/** The PyPI packages that make a project a Playwright one (PW_CHANNEL) or a WebDriver one (BROWSER). */
+const PLAYWRIGHT_PACKAGE = 'playwright';
+const WEBDRIVER_PACKAGE = 'selenium';
 
 interface Browser extends PyBrowserTarget {
   install: string;
@@ -84,7 +93,11 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     if (browser === undefined) throw new Error(`The browsers step has an option "${option.id}" the Python generator does not know.`);
     chosen.push(browser);
   }
+  const packages = new Set(resolved.options.flatMap(({ variant }) => (variant.packages ?? []).map((p) => p.name)));
+  const webDriver = packages.has(WEBDRIVER_PACKAGE);
   if (chosen.length === 0) {
+    // Without Playwright (a WebDriver-only project) nothing reads PW_CHANNEL.
+    const playwright = packages.has(PLAYWRIGHT_PACKAGE);
     return {
       chosen: false,
       single: true,
@@ -95,8 +108,9 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
       title: 'Chromium',
       downloadTitle: 'Chromium',
       titles: ['Chromium'],
-      channelEnv: true,
-      channelEnvName: 'chromium',
+      channelEnv: playwright,
+      channelEnvName: playwright ? 'chromium' : '',
+      webDriver,
     };
   }
   const downloaded = chosen.filter((b) => b.install !== 'msedge');
@@ -115,5 +129,6 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     titles: chosen.map((b) => b.title),
     channelEnv: chosen.some((b) => b.channel === CHANNEL_ENV),
     channelEnvName: chosen.find((b) => b.channel === CHANNEL_ENV)?.name ?? '',
+    webDriver,
   };
 }

@@ -1,4 +1,4 @@
-"""Fixtures of every test: the base URLs of the selected environment{{#if has.web}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
+"""Fixtures of every test: the base URLs of the selected environment{{#if (or has.playwrightWeb has.seleniumbase)}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
 {{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
 from collections.abc import Iterator
@@ -6,7 +6,7 @@ from collections.abc import Iterator
 {{#unless (or project.includeExamples py.multi)}}
 from pathlib import Path
 {{/unless}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 from typing import Any
 {{/if}}
 
@@ -60,7 +60,7 @@ def api_base_url() -> str:
     """Base URL of the API under test of the selected environment (API_BASE_URL)."""
     return settings.api_base_url
 {{/if}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 
 
@@ -156,6 +156,17 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": settings.browser_channel}
 {{/if}}
+{{/if}}
+{{#if has.seleniumbase}}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    """Hands BROWSER to SeleniumBase's --browser unless the command line sets it; headless unless --headed is given."""
+    if not any(arg == "--browser" or arg.startswith("--browser=") for arg in config.invocation_params.args):
+        config.option.browser = settings.browser
+    if not config.option.headed:
+        config.option.headless = True
 {{/if}}
 {{#if has.playwrightRequest}}
 

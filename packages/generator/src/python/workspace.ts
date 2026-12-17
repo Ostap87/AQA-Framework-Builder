@@ -74,9 +74,10 @@ export interface PyLayoutFacts {
   pathMap: { from: string; to: string }[];
   /**
    * The output paths of the example web and API tests (README.md, "Run one file"): `requestsTest` is the API example
-   * when the Playwright request client (`apiTest`) is not chosen.
+   * when the Playwright request client (`apiTest`) is not chosen; `seleniumTest` and `seleniumbaseTest` are the web examples of the
+   * WebDriver engines and `seleniumDriver` the module that starts the Selenium browser (plan 9g, L1).
    */
-  paths: { webTest: string; apiTest: string; requestsTest: string };
+  paths: { webTest: string; apiTest: string; requestsTest: string; seleniumTest: string; seleniumbaseTest: string; seleniumDriver: string };
 }
 
 const textList = (items: string[]): string =>
@@ -168,6 +169,9 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       webTest: layout.place('tests/web/test_login.py'),
       apiTest: layout.place('tests/api/test_users.py'),
       requestsTest: layout.place('tests/api/test_users_requests.py'),
+      seleniumTest: layout.place('tests/web/test_login_selenium.py'),
+      seleniumbaseTest: layout.place('tests/web/test_login_seleniumbase.py'),
+      seleniumDriver: layout.place(`src/${pkg}/pages/selenium/driver.py`),
     },
   };
 }

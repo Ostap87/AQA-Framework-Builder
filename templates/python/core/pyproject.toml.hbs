@@ -54,11 +54,11 @@ addopts = [
     "-m",
     "{{taggedRunsDeselect}}",
 {{/if}}
-{{#if (or has.web has.playwrightRequest)}}
+{{#if (or has.playwrightWeb has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",
 {{/if}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
     "--tracing=retain-on-failure",
     "--screenshot=only-on-failure",
 {{/if}}
@@ -129,5 +129,12 @@ files = [
 {{else}}
 mypy_path = "src"
 files = ["src", "tests"{{#if project.includeExamples}}, "demo_sut"{{/if}}]
+{{/if}}
+{{#if has.seleniumbase}}
+
+[[tool.mypy.overrides]]
+# SeleniumBase ships no type information (no py.typed): its imports are typed as Any.
+module = ["seleniumbase", "seleniumbase.*"]
+ignore_missing_imports = true
 {{/if}}
 {{/if}}
