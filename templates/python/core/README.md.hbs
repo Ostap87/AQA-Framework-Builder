@@ -473,6 +473,18 @@ check the helpers without the external tool and run with the other smoke tests. 
   which fail the test.{{#if project.includeExamples}} Example: `tests/web/test_accessibility.py`.{{/if}} Automatic rules
   find about half of the WCAG issues; keyboard use and screen readers still need a manual check.
 {{/if}}
+{{#if has.axeSelenium}}
+- **Accessibility, axe-core in the WebDriver browser** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m a11y`{{else}}mark the tests `@pytest.mark.a11y`{{/if}}): `AccessibilityChecker(driver).scan(name)` in
+  `src/{{py.package}}/pages/webdriver_a11y.py` takes a Selenium WebDriver{{#if has.seleniumbase}} (SeleniumBase: `sb.driver`){{/if}}, injects axe-core
+  4.14.1 into the open page, runs the WCAG 2.0, 2.1 and 2.2 A and AA rules and writes the violations to
+  `nonfunctional-reports/a11y/<name>.json`; `blocking(violations)` keeps the critical and serious ones, which fail the
+  test.{{#if project.includeExamples}} Example: {{#if has.selenium}}`tests/web/test_accessibility_selenium.py`{{/if}}{{#if has.seleniumbase}}{{#if has.selenium}}, {{/if}}`tests/web/test_accessibility_seleniumbase.py`{{/if}}.{{/if}} The
+  project carries axe-core: `vendor/axe-core/axe.min.js` of the axe-core npm package, with its licence (MPL-2.0) next to
+  it; the checker stops when the SHA-256 of the script is not `AXE_SHA256`. To update axe-core, replace the script with
+  the `axe.min.js` of the new npm package and `AXE_VERSION` and `AXE_SHA256` in the checker. The content of iframes is
+  not scanned. Automatic rules find about half of the WCAG issues; keyboard use and screen readers still need a manual
+  check.
+{{/if}}
 {{#if has.visualComparator}}
 - **Screenshot comparison, pixelmatch** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m visual`{{else}}mark the tests `@pytest.mark.visual`{{/if}}): `VisualComparator(baseline_dir, browser).check(page, name)`
   in `src/{{py.package}}/pages/visual.py` compares a full-page screenshot with the baseline `<name>-<browser>-<platform>.png`

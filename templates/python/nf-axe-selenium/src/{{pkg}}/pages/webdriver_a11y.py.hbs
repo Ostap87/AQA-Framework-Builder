@@ -1,0 +1,92 @@
+"""Accessibility scans with axe-core (https://github.com/dequelabs/axe-core) in the browser a WebDriver drives.
+
+The project carries axe-core itself: vendor/axe-core/axe.min.js of the axe-core npm package (licence MPL-2.0, next to
+it). The checker verifies its SHA-256, runs it in the page with execute_script and axe.run with execute_async_script.
+To update axe-core, replace the script with the axe.min.js of the new npm package and AXE_VERSION and AXE_SHA256 here.
+Automatic rules find about half of the WCAG issues: keyboard use and screen readers still need a manual check.
+"""
+
+import hashlib
+import json
+from functools import cache
+from typing import Any, Protocol, TypedDict, cast
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT
+
+AXE_VERSION = "4.14.1"
+AXE_SCRIPT = PROJECT_ROOT / "vendor" / "axe-core" / "axe.min.js"
+AXE_SHA256 = "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c"
+"""The SHA-256 of axe.min.js of https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz."""
+WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa"]
+"""The WCAG 2.0, 2.1 and 2.2 rules of levels A and AA."""
+REPORTS_DIR = PROJECT_ROOT / "nonfunctional-reports" / "a11y"
+
+_RUN_AXE = """
+const done = arguments[arguments.length - 1];
+axe.run(document, arguments[0]).then(
+  (results) => done({ violations: results.violations }),
+  (error) => done({ error: String(error) }),
+);
+"""
+
+
+class ScriptDriver(Protocol):
+    """What the checker needs of a WebDriver: a Selenium WebDriver and the driver of SeleniumBase's `sb` both fit."""
+
+    def execute_script(self, _script: str, /, *_args: Any) -> Any: ...
+
+    def execute_async_script(self, _script: str, /, *_args: Any) -> Any: ...
+
+
+class Violation(TypedDict):
+    """One axe violation, shortened for the report."""
+
+    id: str
+    impact: str
+    help: str
+    help_url: str
+    targets: list[str]
+
+
+@cache
+def _axe_source() -> str:
+    """The vendored axe-core script, once its SHA-256 matches AXE_SHA256."""
+    content = AXE_SCRIPT.read_bytes()
+    found = hashlib.sha256(content).hexdigest()
+    if found != AXE_SHA256:
+        raise RuntimeError(f"{AXE_SCRIPT} is not axe-core {AXE_VERSION}: SHA-256 {found}, expected {AXE_SHA256}")
+    return content.decode("utf-8")
+
+
+class AccessibilityChecker:
+    """Scans the page that is open and writes the violations to nonfunctional-reports/a11y/<name>.json."""
+
+    def __init__(self, driver: ScriptDriver) -> None:
+        self.driver = driver
+
+    def scan(self, name: str) -> list[Violation]:
+        """The WCAG A and AA violations of the page that is open; `name` names the JSON report."""
+        if self.driver.execute_script("return typeof window.axe") != "object":
+            self.driver.execute_script(_axe_source())
+        options = {"runOnly": {"type": "tag", "values": WCAG_TAGS}, "resultTypes": ["violations"]}
+        result = cast("dict[str, Any]", self.driver.execute_async_script(_RUN_AXE, options))
+        if "error" in result:
+            raise RuntimeError(f"axe-core failed on the page: {result['error']}")
+        violations = [
+            Violation(
+                id=found["id"],
+                impact=found.get("impact") or "unknown",
+                help=found["help"],
+                help_url=found["helpUrl"],
+                targets=[" ".join(str(part) for part in node["target"]) for node in found["nodes"]],
+            )
+            for found in result["violations"]
+        ]
+        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        (REPORTS_DIR / f"{name}.json").write_text(json.dumps(violations, indent=2), encoding="utf-8")
+        return violations
+
+
+def blocking(violations: list[Violation]) -> list[Violation]:
+    """The violations that block users: impact critical or serious."""
+    return [violation for violation in violations if violation["impact"] in ("critical", "serious")]

@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+{{#if has.seleniumbase}}
+"""Accessibility with axe-core in the browser of SeleniumBase's `sb` fixture: the smoke check stops on blocking
+violations of the login page; the a11y-marked scans fail on any violation of every page and run only with
+`{{py.pm.run}}pytest -m a11y`.
+"""
+
+import pytest
+from seleniumbase import BaseCase
+
+from {{py.packages.ui}}.pages.seleniumbase.home_page import HomePage
+from {{py.packages.ui}}.pages.seleniumbase.login_page import LoginPage
+from {{py.packages.ui}}.pages.webdriver_a11y import AccessibilityChecker, blocking
+
+
+@pytest.mark.smoke
+def test_the_login_page_has_no_critical_or_serious_violation(sb: BaseCase, base_url: str) -> None:
+    LoginPage(sb, base_url).open()
+
+    assert blocking(AccessibilityChecker(sb.driver).scan(f"seleniumbase-login-smoke-{sb.browser}")) == []
+
+
+@pytest.mark.a11y
+def test_the_home_page_has_no_violation(sb: BaseCase, base_url: str) -> None:
+    HomePage(sb, base_url).open()
+
+    assert AccessibilityChecker(sb.driver).scan(f"seleniumbase-home-{sb.browser}") == []
+
+
+@pytest.mark.a11y
+def test_the_login_page_has_no_violation(sb: BaseCase, base_url: str) -> None:
+    LoginPage(sb, base_url).open()
+
+    assert AccessibilityChecker(sb.driver).scan(f"seleniumbase-login-{sb.browser}") == []
+{{/if}}
+{{/if}}

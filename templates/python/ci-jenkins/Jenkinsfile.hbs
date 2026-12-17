@@ -178,6 +178,9 @@ pipeline {
 {{#if has.visualComparator}}
       // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
 {{/if}}
+{{#if ciWebDriverA11y}}
+      // The axe-core checks of the WebDriver tests (a11y marker) need Google Chrome on the agent.
+{{/if}}
 {{#if ciDockerOnlyRuns.length}}
       environment {
         REQUIRE_DOCKER = '1'

@@ -8,6 +8,6 @@ sonar.projectName={{project.name}}
 sonar.sources=.
 sonar.tests=.
 sonar.test.inclusions=**/test_*.py,**/*_test.py,**/conftest.py
-sonar.exclusions=.venv/**,.uv/**,.poetry/**,.uv-cache/**,.poetry-cache/**,.pip-cache/**,**/__pycache__/**,test-results/**,reports/**,allure-results/**,allure-report/**,nonfunctional-reports/**,.scannerwork/**,**/test_*.py,**/*_test.py,**/conftest.py
+sonar.exclusions=.venv/**,.uv/**,.poetry/**,.uv-cache/**,.poetry-cache/**,.pip-cache/**,**/__pycache__/**,test-results/**,reports/**,allure-results/**,allure-report/**,nonfunctional-reports/**,.scannerwork/**,**/test_*.py,**/*_test.py,**/conftest.py{{#if has.axeSelenium}},vendor/**{{/if}}
 sonar.python.version={{py.version}}
 sonar.sourceEncoding=UTF-8
