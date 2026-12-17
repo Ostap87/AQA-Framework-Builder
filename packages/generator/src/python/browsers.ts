@@ -54,8 +54,7 @@ export interface PyBrowsers {
   /** The browser names, for prose in another language (`Chromium`, `Firefox`). */
   titles: string[];
   /**
-   * A target honours PW_CHANNEL (`msedge`, `chrome`): Chromium is chosen, or no browser is and a web tool and Playwright
-   * are.
+   * A target honours PW_CHANNEL (`msedge`, `chrome`): Chromium is chosen, or no browser is and the web tool is Playwright.
    */
   channelEnv: boolean;
   /** The name of that target (an explicit `--browser-channel` wins over PW_CHANNEL for it); empty without one. */
@@ -105,10 +104,8 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
     ({ option, variant }) => option.step === WEB_STEP && (variant.packages ?? []).some((p) => p.name === PLAYWRIGHT_PACKAGE),
   );
   if (chosen.length === 0) {
-    // PW_CHANNEL swaps the browser of the web tests: without a web tool (an API-only project) or without Playwright (a
-    // WebDriver-only project) nothing reads it.
-    const web = resolved.options.some(({ option }) => option.step === WEB_STEP);
-    const playwright = web && packages.has(PLAYWRIGHT_PACKAGE);
+    // PW_CHANNEL swaps the browser of the Playwright web tests: an API-only project, a WebDriver-only one and a WebDriver
+    // one whose Playwright is only the API client (playwright-request) read it nowhere.
     return {
       chosen: false,
       single: true,
@@ -119,8 +116,8 @@ export function browsersOf(resolved: ResolvedProject): PyBrowsers {
       title: 'Chromium',
       downloadTitle: 'Chromium',
       titles: ['Chromium'],
-      channelEnv: playwright,
-      channelEnvName: playwright ? 'chromium' : '',
+      channelEnv: playwrightWeb,
+      channelEnvName: playwrightWeb ? 'chromium' : '',
       webDriver,
       playwrightWeb,
     };

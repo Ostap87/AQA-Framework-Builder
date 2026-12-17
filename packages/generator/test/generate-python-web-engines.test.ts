@@ -279,6 +279,10 @@ describe('the browsers of a WebDriver-only project (plan 9g, L1)', () => {
   it('PW_CHANNEL only with Playwright web: neither the WebDriver-only nor the API-only project has it', () => {
     expect(browsersOf(resolve(catalog, selection(SELENIUM))).channelEnv).toBe(false);
     expect(browsersOf(resolve(catalog, selection({ web: [] }))).channelEnv).toBe(false);
+    // Playwright only through the API client (playwright-request) with a WebDriver web tool: nothing reads PW_CHANNEL.
+    const mixed = gen({ web: ['selenium'], api: ['playwright-request'] });
+    expect(browsersOf(resolve(catalog, selection({ web: ['selenium'], api: ['playwright-request'] }))).channelEnv).toBe(false);
+    expect(text(mixed, '.env.example')).not.toContain('PW_CHANNEL');
   });
 
   it('no playwright install in any CI; the container CIs install Google Chrome', () => {
