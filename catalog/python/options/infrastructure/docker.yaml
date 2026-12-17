@@ -1,0 +1,71 @@
+id: docker
+step: infrastructure
+group: containers
+name: Docker (Dockerfile + Compose)
+summary:
+  en: >-
+    A Dockerfile whose image runs the smoke tests on the official Playwright Python image of the project's Playwright
+    version (the browsers preinstalled), with the project's Python installed into it, and a compose.yaml with the tests
+    service that reads the variables of .env.<ENV>.
+  uk: >-
+    Dockerfile, образ якого запускає smoke-тести на офіційному образі Playwright для Python тієї ж версії Playwright, що
+    й у проєкті (з попередньо встановленими браузерами), з установленим у нього Python проєкту, і compose.yaml із
+    сервісом tests, що читає змінні з .env.<ENV>.
+details:
+  en: >-
+    Why chosen: the same image runs the tests on a laptop and in any CI. What is generated: Dockerfile (FROM
+    mcr.microsoft.com/playwright/python:v<the Playwright version>-noble, uv copied in from ghcr.io/astral-sh/uv, the
+    Python version of the build step installed by uv for every package manager because the image has Python 3.12 only,
+    the dependencies installed by the project's package manager while the image is built, the smoke run by default),
+    .dockerignore (no .venv, caches, reports or .env files in the image), compose.yaml (docker compose run --rm tests;
+    with the Playwright server option also the server behind the playwright profile) and a README section. The @docker
+    tests (Testcontainers) run on the host: the tests container has no container runtime of its own. Docker Engine is
+    Apache-2.0; Docker Desktop needs a paid subscription in larger companies. When not: the tests run only on build
+    agents that already have Python and the browsers, or containers are not allowed.
+  uk: >-
+    Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI. Що генерується: Dockerfile (FROM
+    mcr.microsoft.com/playwright/python:v<версія Playwright>-noble, uv, скопійований з ghcr.io/astral-sh/uv, версія
+    Python кроку збирання, яку uv встановлює для кожного менеджера пакетів, бо в образі є лише Python 3.12, залежності
+    встановлює менеджер пакетів проєкту під час збирання образу, за замовчуванням — smoke-запуск), .dockerignore (без
+    .venv, кешів, звітів і файлів .env в образі), compose.yaml (docker compose run --rm tests; з опцією
+    Playwright-сервера ще й сервер за профілем playwright) і розділ README. Тести @docker (Testcontainers) запускаються
+    на хості: контейнер тестів не має власного середовища контейнерів. Docker Engine — Apache-2.0; Docker Desktop у
+    великих компаніях потребує платної підписки. Коли не підходить: тести запускаються лише на агентах збирання, де
+    вже є Python і браузери, або контейнери заборонені.
+status: active
+pricing:
+  model: free
+  note:
+    en: Docker Engine is free; Docker Desktop is paid for companies with more than 250 employees or $10M revenue.
+    uk: Docker Engine безкоштовний; Docker Desktop платний для компаній з понад 250 працівниками або $10 млн доходу.
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: conflictsWith
+    options: [podman]
+    reason:
+      en: The container files are the same for Docker and Podman; choose the tool the README describes.
+      uk: Файли контейнерів однакові для Docker і Podman; оберіть інструмент, який описуватиме README.
+    fixStep: infrastructure
+  - type: requiresAnyOf
+    options: [playwright-web, playwright-request]
+    reason:
+      en: The image is the Playwright Python image of the project's Playwright version; choose Playwright in the Web or the API step.
+      uk: Образ — це образ Playwright для Python версії Playwright проєкту; оберіть Playwright на кроці Web або API.
+    fixStep: web
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [infra-containers]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://mcr.microsoft.com/en-us/artifact/mar/playwright/python/tags
+  - https://playwright.dev/python/docs/docker
+  - https://docs.astral.sh/uv/guides/integration/docker/
+  - https://docs.docker.com/reference/compose-file/
+  - https://www.docker.com/pricing/
+docsUrl: https://playwright.dev/python/docs/docker
+githubRepo: moby/moby

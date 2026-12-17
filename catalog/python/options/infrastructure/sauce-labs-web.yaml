@@ -1,0 +1,70 @@
+id: sauce-labs-web
+step: infrastructure
+group: cloud-browsers
+name: Sauce Labs
+summary:
+  en: >-
+    With CLOUD_BROWSER=sauce-labs the browser tests run in the Sauce Labs cloud: the connect_options fixture asks Sauce
+    Labs for a Playwright session (SAUCE_USERNAME, SAUCE_ACCESS_KEY, SAUCE_REGION) and connects to its endpoint. Smoke
+    tests build the request with fake values; a cloud check (pytest -m cloud) opens a page.
+  uk: >-
+    З CLOUD_BROWSER=sauce-labs браузерні тести йдуть у хмарі Sauce Labs: фікстура connect_options просить у Sauce Labs
+    сесію Playwright (SAUCE_USERNAME, SAUCE_ACCESS_KEY, SAUCE_REGION) і під'єднується до її endpoint. Smoke-тести
+    будують запит із фіктивними значеннями; хмарна перевірка (pytest -m cloud) відкриває сторінку.
+details:
+  en: >-
+    Why chosen: Sauce Labs runs Playwright browsers on its Linux machines, with its test analytics. saucectl runs
+    Playwright Test (Node.js) projects only, and Sauce Labs' pytest plugin (saucelabs-playwright) is a beta, so the
+    project uses the session API of that plugin with the standard library: POST
+    https://ondemand.<region>.saucelabs.com/playwright/session, then browser_type.connect to the returned endpoint.
+    What is generated: src/<package>/infra/sauce_labs.py (the session request: browserName, platformName Linux,
+    playwrightVersion of the project, sauce:options name, build and SAUCE_TUNNEL_NAME), src/<package>/infra/cloud_browser.py
+    (CLOUD_BROWSER selects the cloud), the connect_options fixture of tests/conftest.py, the SAUCE_* keys in
+    .env.example and tests/infra/test_sauce_labs.py (smoke: the request with a fake opener, no network). A Playwright
+    version that Sauce Labs does not list yet fails there until it does. Commercial service with a free trial. Not
+    checked against the real service by this builder. When not: you run the browsers yourself, or your company uses
+    another cloud.
+  uk: >-
+    Чому обирають: Sauce Labs запускає браузери Playwright на своїх Linux-машинах з аналітикою тестів. saucectl
+    запускає лише проєкти Playwright Test (Node.js), а pytest-плагін Sauce Labs (saucelabs-playwright) — бета-версія,
+    тож проєкт використовує API сесій цього плагіна через стандартну бібліотеку: POST
+    https://ondemand.<регіон>.saucelabs.com/playwright/session, потім browser_type.connect до отриманого endpoint. Що
+    генерується: src/<пакет>/infra/sauce_labs.py (запит сесії: browserName, platformName Linux, playwrightVersion
+    проєкту, sauce:options name, build і SAUCE_TUNNEL_NAME), src/<пакет>/infra/cloud_browser.py (CLOUD_BROWSER обирає
+    хмару), фікстура connect_options у tests/conftest.py, ключі SAUCE_* у .env.example і tests/infra/test_sauce_labs.py
+    (smoke: запит із фіктивним opener, без мережі). Версія Playwright, якої Sauce Labs ще не перелічує, там не
+    запуститься, доки Sauce Labs її не підтримає. Комерційний сервіс із пробним періодом. Цей конструктор не перевіряв
+    роботу зі справжнім сервісом. Коли не підходить: ви запускаєте браузери самі або компанія користується іншою
+    хмарою.
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid plans; a free trial is available.
+    uk: Платні тарифи; є пробний період.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Playwright (Apache-2.0) and the standard library only; the cloud is a commercial service.
+    uk: Згенерований код використовує лише Playwright (Apache-2.0) і стандартну бібліотеку; хмара — комерційний сервіс.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The cloud runs the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Хмара запускає браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-sauce]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://docs.saucelabs.com/web-apps/automated-testing/playwright/
+  - https://pypi.org/project/saucelabs-playwright/
+  - https://saucelabs.com/pricing
+docsUrl: https://docs.saucelabs.com/web-apps/automated-testing/playwright/

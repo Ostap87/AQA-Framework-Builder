@@ -1,0 +1,70 @@
+id: azure-playwright
+step: infrastructure
+group: cloud-browsers
+name: Azure Playwright Workspaces
+summary:
+  en: >-
+    With CLOUD_BROWSER=azure-playwright the browser tests run on the cloud browsers of an Azure Playwright workspace:
+    the connect_options fixture opens the workspace's browser endpoint (PLAYWRIGHT_SERVICE_URL) with an access token
+    (PLAYWRIGHT_SERVICE_ACCESS_TOKEN). Smoke tests build the connection with fake values; a cloud check (pytest -m
+    cloud) opens a page.
+  uk: >-
+    З CLOUD_BROWSER=azure-playwright браузерні тести йдуть на хмарних браузерах робочої області Azure Playwright:
+    фікстура connect_options відкриває browser endpoint робочої області (PLAYWRIGHT_SERVICE_URL) з токеном доступу
+    (PLAYWRIGHT_SERVICE_ACCESS_TOKEN). Smoke-тести будують з'єднання з фіктивними значеннями; хмарна перевірка (pytest
+    -m cloud) відкриває сторінку.
+details:
+  en: >-
+    Why chosen: Microsoft's own cloud browsers for Playwright (formerly Microsoft Playwright Testing): many parallel
+    browsers without a browser lab and the same test code. Microsoft publishes service packages for Playwright Test
+    (npm) and .NET only, none for Python on PyPI, so the project connects with Playwright's own browser_type.connect:
+    what is generated: src/<package>/infra/azure_playwright.py (the endpoint with os, runId and api-version, the
+    Authorization header, expose_network <loopback> so the cloud browsers reach the demo app), src/<package>/infra/cloud_browser.py
+    (CLOUD_BROWSER selects the cloud), the connect_options fixture of tests/conftest.py, the PLAYWRIGHT_SERVICE_* keys in
+    .env.example and tests/infra/test_azure_playwright.py (smoke: the connection, no network). Create the access token
+    in the workspace (Microsoft Entra ID sign-in is not generated). Paid Azure service. Not checked against the real
+    service by this builder. When not: your company has no Azure subscription, its policy forbids access tokens, or
+    your browsers run elsewhere.
+  uk: >-
+    Чому обирають: власні хмарні браузери Microsoft для Playwright (колишній Microsoft Playwright Testing): багато
+    паралельних браузерів без власної лабораторії і той самий код тестів. Microsoft публікує пакети сервісу лише для
+    Playwright Test (npm) і .NET, для Python на PyPI — жодного, тож проєкт під'єднується власним browser_type.connect
+    Playwright: що генерується: src/<пакет>/infra/azure_playwright.py (endpoint з os, runId і api-version, заголовок
+    Authorization, expose_network <loopback>, щоб хмарні браузери бачили демо-застосунок), src/<пакет>/infra/cloud_browser.py
+    (CLOUD_BROWSER обирає хмару), фікстура connect_options у tests/conftest.py, ключі PLAYWRIGHT_SERVICE_* у .env.example
+    і tests/infra/test_azure_playwright.py (smoke: з'єднання, без мережі). Створіть токен доступу в робочій області
+    (вхід через Microsoft Entra ID не генерується). Платний сервіс Azure. Цей конструктор не перевіряв роботу зі
+    справжнім сервісом. Коли не підходить: у компанії немає підписки Azure, її політика забороняє токени доступу, або
+    браузери запускаються деінде.
+status: active
+pricing:
+  model: paid
+  note:
+    en: A paid Azure service (see the Azure pricing page); the project adds no package.
+    uk: Платний сервіс Azure (див. сторінку цін Azure); проєкт не додає пакетів.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: The generated code uses Playwright (Apache-2.0) only; the cloud service is a paid Microsoft Azure service.
+    uk: Згенерований код використовує лише Playwright (Apache-2.0); хмарний сервіс — платний сервіс Microsoft Azure.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: The workspace runs the browsers of Playwright web tests; choose Playwright in the Web step.
+      uk: Робоча область запускає браузери вебтестів Playwright; оберіть Playwright на кроці Web.
+    fixStep: web
+depth: wired
+module: core
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+    taggedRuns: [cloud]
+templates: [infra-base, infra-cloud, infra-azure-playwright]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/quickstart-run-end-to-end-tests
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-manage-access-tokens
+  - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-test-local-applications
+docsUrl: https://learn.microsoft.com/azure/app-testing/playwright-workspaces/quickstart-run-end-to-end-tests
