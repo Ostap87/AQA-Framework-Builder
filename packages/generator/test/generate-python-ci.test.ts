@@ -113,6 +113,18 @@ describe('Python CI templates (plan 9a)', () => {
     expect(Object.keys(bitbucket['pipelines'].custom)).toEqual(['run-tests', 'nightly-full']);
   });
 
+  it('GitHub Actions: the checkout keeps no git token and the uploaded reports expire after 7 days', () => {
+    const extras: Record<string, string[]>[] = [{}, { quality: ['ruff', 'mypy'], reports: ['pytest-html', 'allure-pytest'] }, { web: [] }];
+    for (const extra of extras) {
+      const steps = (parse(text(ciProject('github-actions', extra), '.github/workflows/tests.yml')) as Record<string, any>).jobs.tests.steps as Record<string, any>[];
+      const uses = (action: string): Record<string, any>[] => steps.filter((s) => typeof s.uses === 'string' && s.uses.startsWith(`${action}@`));
+      expect(uses('actions/checkout').map((s) => s.with)).toEqual([{ 'persist-credentials': false }]);
+      const uploads = uses('actions/upload-artifact');
+      expect(uploads.length).toBeGreaterThan(0);
+      for (const upload of uploads) expect(upload.with['retention-days']).toBe(7);
+    }
+  });
+
   it('Jenkinsfile and TeamCity settings (snapshot)', () => {
     const extra = { quality: ['ruff', 'mypy'], reports: ['allure-pytest'] };
     expect(text(ciProject('jenkins', extra), 'Jenkinsfile')).toMatchSnapshot();

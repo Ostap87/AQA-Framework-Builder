@@ -37,6 +37,9 @@ jobs:
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The later steps need no git token: do not leave it in .git/config for the tests and their dependencies.
+          persist-credentials: false
 
 {{py.pm.ci.githubSetup}}
 
@@ -82,3 +85,5 @@ jobs:
             allure-results/
 {{/if}}
           if-no-files-found: ignore
+          # Traces can hold the headers of the requests (bearer tokens included): keep them a week, not 90 days.
+          retention-days: 7
