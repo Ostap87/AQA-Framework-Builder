@@ -253,6 +253,20 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'cachecontrol', 'cyclonedx-python-lib', 'pip-api', 'pip-requirements-parser', 'tomli-w', 'pyparsing', 'cfgv',
   'identify', 'nodeenv', 'virtualenv', 'defusedxml', 'jproperties', 'simple-websocket', 'bidict', 'wsproto',
   'distlib', 'python-discovery',
+  // Plan 9g (L1): what selenium and seleniumbase require; (L2): Stagehand and browser-use. cffi, exceptiongroup,
+  // filelock, h11, markdown-it-py, mdurl, pip, psutil, pycparser, pyyaml, rich, six, sortedcontainers, soupsieve, wsproto,
+  // anyio, click, cryptography, google-auth, httpcore, httpcore2, httpx, opentelemetry-api, pyasn1, pyasn1-modules,
+  // pydantic, pywin32, tenacity and truststore are listed above for plans 9c to 9f.
+  // Plan 9g (L1).
+  'beautifulsoup4', 'behave', 'cssselect', 'fasteners', 'mouseinfo', 'mycdp', 'outcome', 'parameterized', 'parse',
+  'parse-type', 'pdbp', 'pyautogui', 'pygetwindow', 'pymsgbox', 'pynose', 'pyperclip', 'pyreadline3', 'pyrect',
+  'pyscreeze', 'pysocks', 'pytest-ordering', 'python-xlib', 'python3-xlib', 'pytweening', 'sbvirtualdisplay',
+  'setuptools', 'sniffio', 'tabcompleter', 'trio', 'trio-websocket', 'websocket-client', 'websockets', 'wheel',
+  // Plan 9g (L2).
+  'anthropic', 'browser-harness', 'browserbase', 'cdp-use', 'distro', 'docstring-parser', 'fetch-use', 'genai-prices',
+  'google-genai', 'griffelib', 'httpx2', 'jiter', 'logfire-api', 'mcp', 'mcp-types', 'openai', 'pillow',
+  'pydantic-ai-slim', 'pydantic-graph', 'pyjwt', 'python-multipart', 'regex', 'sniffio', 'sse-starlette', 'starlette',
+  'tiktoken', 'uuid7', 'uvicorn', 'websockets',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

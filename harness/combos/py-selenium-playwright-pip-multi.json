@@ -1,0 +1,60 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Selenium Playwright Pip Multi",
+    "artifactId": "py-selenium-playwright-pip-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyseleniumplaywrightpipmulti",
+    "version": "0.1.0",
+    "description": "pip project of modules with Playwright and Selenium WebDriver side by side and the Playwright API client, ruff and mypy, on GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web",
+      "selenium"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true
+  }
+}

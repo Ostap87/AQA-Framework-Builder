@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+"""The login page of the demo app, for Stagehand: ordinary locators, and a login that an LLM performs."""
+
+from stagehand import ActResult, Locator
+
+from {{py.packages.ui}}.pages.stagehand.session import StagehandSession
+
+
+class StagehandLoginPage:
+    """The login page of the demo app. Page objects expose locators and actions only; the tests make the assertions."""
+
+    PATH = "/login.html"
+
+    def __init__(self, session: StagehandSession, base_url: str) -> None:
+        self._session = session
+        self._url = f"{base_url.rstrip('/')}{self.PATH}"
+        page = session.page
+        self.username: Locator = page.locator("#username")
+        self.password: Locator = page.locator("#password")
+        self.submit: Locator = page.locator("#login-button")
+        self.message: Locator = page.get_by_role("status")
+        """The result of the last login attempt (welcome text or error)."""
+
+    def open(self) -> None:
+        self._session.run(self._session.page.goto(self._url))
+
+    def log_in(self, username: str, password: str) -> None:
+        """Fills in the form with the locators: no LLM call."""
+        self._session.run(self.username.fill(username))
+        self._session.run(self.password.fill(password))
+        self._session.run(self.submit.click())
+
+    def log_in_with_ai(self, username: str, password: str) -> ActResult:
+        """Lets the LLM fill in the form (ai tests only).
+
+        The password goes as a variable: the LLM sees only the placeholder `%password%` and Stagehand types the value.
+        This is not a sandbox (a screenshot or a script of the page can still reveal it): use test-only credentials.
+        """
+        return self._session.run(
+            self._session.stagehand.act(
+                f"Log in with the user name {username} and the password %password%",
+                variables={"password": password},
+            )
+        )
+
+    def message_text(self) -> str:
+        return self._session.run(self.message.inner_text())
+{{/if}}

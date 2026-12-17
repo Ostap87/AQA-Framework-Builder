@@ -97,7 +97,9 @@ export interface PyLayoutFacts {
   /**
    * The output paths of the example web and API tests (README.md, "Run one file"): `requestsTest` is the API example
    * when the Playwright request client (`apiTest`) is not chosen. The `*Test` assertion paths are the example
-   * assertion tests.
+   * assertion tests. `seleniumTest` and `seleniumbaseTest` are the web examples of the WebDriver engines and
+   * `seleniumDriver` the module that starts the Selenium browser (plan 9g, L1). `aiEngineTest` is the example of
+   * Stagehand or browser-use, set only with the examples (plan 9g, L2).
    */
   paths: {
     webTest: string;
@@ -106,6 +108,15 @@ export interface PyLayoutFacts {
     assertpyTest: string;
     hamcrestTest: string;
     dirtyEqualsTest: string;
+    seleniumTest: string;
+    seleniumbaseTest: string;
+    seleniumDriver: string;
+    aiEngineTest?: string;
+    /** Stagehand's session and page objects (a folder, ending in `/`) and its example; the browser-use helper and its example (plan 9g, L2). */
+    stagehandPages: string;
+    stagehandTest: string;
+    browserUseAgent: string;
+    browserUseTest: string;
   };
 }
 
@@ -218,6 +229,13 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       assertpyTest: layout.place('tests/test_assertpy.py'),
       hamcrestTest: layout.place('tests/test_hamcrest.py'),
       dirtyEqualsTest: layout.place('tests/test_dirty_equals.py'),
+      seleniumTest: layout.place('tests/web/test_login_selenium.py'),
+      seleniumbaseTest: layout.place('tests/web/test_login_seleniumbase.py'),
+      seleniumDriver: layout.place(`src/${pkg}/pages/selenium/driver.py`),
+      stagehandPages: layout.place(`src/${pkg}/pages/stagehand/session.py`).replace(/session\.py$/, ''),
+      stagehandTest: layout.place('tests/web/stagehand/test_login_stagehand.py'),
+      browserUseAgent: layout.place(`src/${pkg}/pages/browser_use/agent.py`),
+      browserUseTest: layout.place('tests/web/browser_use/test_login_agent.py'),
     },
   };
 }
@@ -305,12 +323,17 @@ const UTILITY_EXAMPLE_TESTS: [option: string, file: string][] = [
 ];
 
 /**
- * The example test file README.md names under "Run one file": the web test, else an API test, else the hardware example,
- * else the first utility example of the default run; '' when the project has none of them (no examples).
+ * The example test file README.md names under "Run one file": the web test (Playwright, else Selenium, else SeleniumBase,
+ * else the Stagehand or browser-use test; plan 9g), else an API test, else the hardware example, else the first utility
+ * example of the default run; '' when the project has none of them (no examples).
  */
 export function oneTestOf(layout: PyLayout, has: Record<string, boolean>, includeExamples: boolean): string {
   if (!includeExamples) return '';
-  if (has.web) return layout.place('tests/web/test_login.py');
+  if (has.playwrightWeb) return layout.place('tests/web/test_login.py');
+  if (has.selenium) return layout.place('tests/web/test_login_selenium.py');
+  if (has.seleniumbase) return layout.place('tests/web/test_login_seleniumbase.py');
+  if (has.stagehand) return layout.place('tests/web/stagehand/test_login_stagehand.py');
+  if (has.browserUse) return layout.place('tests/web/browser_use/test_login_agent.py');
   if (has.playwrightRequest) return layout.place('tests/api/test_users.py');
   if (has.requests) return layout.place('tests/api/test_users_requests.py');
   if (has.hardware) return layout.place('tests/hardware/test_qat_core.py');

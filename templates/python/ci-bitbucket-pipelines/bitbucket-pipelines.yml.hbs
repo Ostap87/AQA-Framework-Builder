@@ -42,9 +42,16 @@ definitions:
         script:
           # {{py.pm.installNote}}
           - {{py.pm.containerInstall}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
           # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
           - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+          # Google Chrome for the WebDriver tests (BROWSER=chrome; {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}; the image runs as root){{#if has.stagehand}} and the Stagehand tests of the full run{{/if}}.
+          - curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb
+{{else if has.stagehand}}
+          # Google Chrome for the Stagehand tests of the full suite only (Stagehand finds it on the PATH and adds --no-sandbox as root); the smoke suite needs no browser.
+          - if [ "${SUITE:-smoke}" = full ]; then curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb; fi
 {{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
@@ -65,6 +72,9 @@ definitions:
 {{/if}}
 {{#if has.allurePytest}}
           - allure-results/**
+{{/if}}
+{{#if has.seleniumbase}}
+          - latest_logs/**
 {{/if}}
 {{#if has.sonar}}
     # Sonar runs when the SONAR_TOKEN secured variable exists (Repository settings > Repository variables).
@@ -184,8 +194,11 @@ pipelines:
           name: Nightly full run
           script:
             - {{py.pm.containerInstall}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
             - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
+{{#if (or py.browsers.webDriver has.stagehand)}}
+            - curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb
 {{/if}}
             - export ENV={{defaultEnv}}
 {{#if py.openapiCheck}}

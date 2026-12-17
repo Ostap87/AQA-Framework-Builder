@@ -22,7 +22,7 @@ mypy{{/if}}.
 ├── demo_sut/              офлайн-демозастосунок, який перевіряють приклади
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{uk}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; без прикладу: він створює користувача клієнтом запитів Playwright{{/unless}}{{/if}}{{/if}}
+{{prefix}}{{uk}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; без прикладу: він створює користувача клієнтом запитів Playwright{{else}}{{#unless @root.has.playwrightWeb}}; без прикладу: він входить через браузер Playwright{{/unless}}{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
@@ -48,7 +48,7 @@ mypy{{/if}}.
 
 {{py.pm.tutorialUk.install}}
 
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 Вебтести запускаються в кожному браузері, обраному для проєкту: {{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}. Кожен вебтест виконується один раз
 для кожного браузера, і кінець його ідентифікатора називає браузер (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); їх перелічує таблиця `BROWSERS` у
@@ -84,6 +84,20 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
 
 {{/if}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+Тести {{#if has.selenium}}Selenium{{#if has.seleniumbase}} і SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} керують браузером, установленим на комп'ютері: типово Google Chrome.
+{{#if has.selenium}}Відповідний драйвер Selenium Manager завантажує сам{{#if has.seleniumbase}}, SeleniumBase завантажує власний{{/if}}{{else}}Відповідний драйвер SeleniumBase завантажує сам{{/if}} під час першого запуску. Для Microsoft Edge чи Firefox задайте
+`BROWSER` для сеансу термінала:
+
+```bash
+export BROWSER=edge             # macOS, Linux, Git Bash
+```
+
+```powershell
+$env:BROWSER = 'edge'           # Windows PowerShell
+```
+
 {{/if}}
 Тепер запустіть smoke-тести — швидкі перевірки, які показують, що фреймворк працює:
 
@@ -170,7 +184,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 Спершу спробуйте виконати кожну вправу самостійно; розв'язок — у згорнутому блоці під нею. Перший рядок кожного
 розв'язку — коментар із назвою файлу, який треба створити. Вправи лише додають файли, тож потім їх можна видалити.
 {{#if project.includeExamples}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 
 ### Вправа: прочитайте тест
 
@@ -241,6 +255,84 @@ def test_the_start_page_introduces_the_demo_application(page: Page) -> None:
 
     expect(start.heading).to_have_text("Demo SUT")
     expect(start.intro).to_contain_text("local application")
+```
+
+</details>
+{{/if}}
+{{#if has.selenium}}
+
+### Вправа: тест Selenium
+
+Відкрийте `tests/web/test_login_selenium.py` і знайдіть тест `test_user_logs_in_with_a_name_and_a_password`.
+
+1. Звідки береться аргумент `driver` і хто закриває браузер?
+2. Чому `LoginPage.message()` чекає, а не читає текст одразу?
+
+Потім напишіть `tests/web/test_my_first_selenium.py` зі smoke-тестом, який відкриває головну сторінку й перевіряє, що
+її заголовок — `Demo SUT`.
+
+<details>
+<summary>Відповіді й розв'язок</summary>
+
+1. Фікстура `driver` у `tests/web/conftest.py` перед тестом запускає браузер, названий у `BROWSER` (`start_driver()` у
+   `src/{{py.package}}/pages/selenium/driver.py`), а після тесту закриває його — і тоді, коли тест впав; тест, що впав,
+   залишає знімок екрана в `test-results/selenium/`.
+2. Selenium сам не чекає: сторінка показує повідомлення після кліку, тож page object чекає з `WebDriverWait` (до 5
+   секунд), поки текст з'явиться.
+
+```python
+# File: tests/web/test_my_first_selenium.py
+"""My first Selenium test."""
+
+import pytest
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.ui}}.pages.selenium.home_page import HomePage
+
+
+@pytest.mark.smoke
+def test_home_page_has_the_title(driver: WebDriver, base_url: str) -> None:
+    home = HomePage(driver, base_url)
+    home.open()
+    assert home.title() == "Demo SUT"
+```
+
+</details>
+{{/if}}
+{{#if has.seleniumbase}}
+
+### Вправа: тест SeleniumBase
+
+Відкрийте `tests/web/test_login_seleniumbase.py` і знайдіть тест `test_user_logs_in_with_a_name_and_a_password`.
+
+1. Звідки береться аргумент `sb`?
+2. Чому page objects викликають `sb.type` і `sb.click`, нічого не чекаючи перед цим?
+
+Потім напишіть `tests/web/test_my_first_seleniumbase.py` зі smoke-тестом, який відкриває головну сторінку й
+перевіряє, що її заголовок — `Demo SUT`.
+
+<details>
+<summary>Відповіді й розв'язок</summary>
+
+1. З pytest-плагіна SeleniumBase: фікстура `sb` перед тестом відкриває браузер (`BROWSER` або `--browser` у командному
+   рядку), а після тесту закриває його; тест, що впав, залишає свій лог і знімок екрана в `latest_logs/`.
+2. Методи SeleniumBase самі чекають на елемент, перш ніж діяти, тож page objects не потребують явних очікувань.
+
+```python
+# File: tests/web/test_my_first_seleniumbase.py
+"""My first SeleniumBase test."""
+
+import pytest
+from seleniumbase import BaseCase
+
+from {{py.packages.ui}}.pages.seleniumbase.home_page import HomePage
+
+
+@pytest.mark.smoke
+def test_home_page_has_the_title(sb: BaseCase, base_url: str) -> None:
+    home = HomePage(sb, base_url)
+    home.open()
+    assert home.title() == "Demo SUT"
 ```
 
 </details>
@@ -334,13 +426,56 @@ def test_the_demo_user_is_active(api_base_url: str) -> None:
 Проєкт згенеровано без прикладів тестів і без демозастосунку, тож вправ тут немає: напишіть перший файл `test_*.py` у
 `tests/` для власної системи (див. README.md, розділ "Project structure").
 {{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+
+### AI-тести браузера: вартість і ключі
+
+{{#if has.stagehand}}
+Stagehand керує локальним Chrome. Його page objects знаходять елементи звичайними локаторами, як будь-який page object;
+крім того, `stagehand.act("...")` виконує крок, описаний звичайною мовою, а `stagehand.extract(...)` зчитує сторінку в
+модель Pydantic. Обидва питають LLM, що робити. Ці запити надсилає розширення Stagehand зсередини Chrome, а не
+Python, тож `OPENAI_BASE_URL` чи проксі, задані для процесу Python, на них не діють.
+{{/if}}
+{{#if has.browserUse}}
+browser-use віддає AI-агентові цілу задачу, описану звичайною мовою; агент сам вирішує кожен клік і натискання клавіш у
+локальному браузері й повідомляє, чи вдалося.
+{{/if}}
+Кожен виклик LLM коштує токенів, які провайдер списує з указаного API-ключа, а два прогони того самого тесту можуть піти
+різними шляхами. Тому тести з маркером `ai` запускає лише `{{py.pm.run}}pytest -m ai`: `{{py.pm.run}}pytest`, `{{py.pm.run}}pytest -m smoke` і CI їх
+пропускають. Отримайте API-ключ у свого провайдера LLM, а тоді:
+
+```bash
+{{#if has.stagehand}}STAGEHAND_API_KEY='<ваш ключ>' {{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY='<ваш ключ>' {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+Без ключа ці тести одразу падають і називають змінну, яку треба задати. Модель задає
+{{#if has.stagehand}}`STAGEHAND_MODEL`{{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL`{{/if}} (`provider/model`); менша модель коштує менше.
+Тримайте ключ у змінній оболонки{{#if has.pythonDotenv}} або в ігнорованому git файлі `.env.<env>`{{/if}}, ніколи — у файлі, що потрапляє в коміт.
+Пароль доходить до LLM лише як назва-заповнювач, але це не пісочниця: знімок екрана чи скрипт сторінки все одно можуть
+його розкрити. У тестах `ai` використовуйте лише тестові облікові дані.
+{{#if has.browserUse}}
+
+browser-use ще й виконує Python, який пише модель, на вашій машині від імені вашого користувача: цей код може читати ваші
+файли, змінні середовища й файли `.env` і звертатися до мережі. `allowed_domains` лише обмежує, куди переходить
+браузер, але не ізолює агента. Запускайте `{{py.pm.run}}pytest -m ai` лише в одноразовому контейнері чи віртуальній машині без
+інших секретів, лише на сторінках, яким довіряєте, і з ключем LLM, який можна відкликати.
+{{/if}}
+Тести `ai` ніколи не перезапускаються після падіння, а кожен крок агента чи AI має власний ліміт часу, тож завислий
+крок падає, а не списує токени, доки його хтось не зупинить.
+{{/if}}
 
 ## 6. Звіти
 
 pytest друкує результат кожного тесту в терміналі, а для тесту, що впав, — повну помилку з рядком, на якому він упав.
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 Для вебтесту, що впав, у `test-results/playwright/` лежать знімок екрана й трейс: `{{py.pm.run}}playwright show-trace <шлях до
 trace.zip>` відтворює тест крок за кроком — зі сторінкою, мережевими викликами й консоллю на кожному кроці.
+{{/if}}
+{{#if has.selenium}}
+Для тесту Selenium, що впав, у `test-results/selenium/` лежить знімок екрана сторінки в момент падіння.
+{{/if}}
+{{#if has.seleniumbase}}
+Для тесту SeleniumBase, що впав, у `latest_logs/` лежать його лог, знімок екрана й код сторінки.
 {{/if}}
 {{#if has.ci}}
 
@@ -370,7 +505,7 @@ Allure: запуск також записує сирі результати в 
 
 ## 7. Безперервна інтеграція
 
-CI-конфігурація цього проєкту запускає ті самі команди на сервері: {{py.pm.tutorialUk.ciInstalls}}{{#if has.web}}, встановлює {{#if py.browsers.chosen}}браузери ({{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}){{else}}Chromium{{/if}}{{/if}}, виконує {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke`
+CI-конфігурація цього проєкту запускає ті самі команди на сервері: {{py.pm.tutorialUk.ciInstalls}}{{#if has.playwrightWeb}}, встановлює {{#if py.browsers.chosen}}браузери ({{#each py.browsers.titles}}{{#unless @first}}{{#if @last}} і {{else}}, {{/if}}{{/unless}}{{this}}{{/each}}){{else}}Chromium{{/if}}{{/if}}{{#if py.browsers.webDriver}}, використовує Google Chrome для тестів {{#if has.selenium}}Selenium{{#if has.seleniumbase}} і SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}}{{/if}}, виконує {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke`
 на кожну зміну, а повний набір (`{{py.pm.ciRun}}pytest`) — щоночі. Звіти зберігаються як артефакти збірки, тож звіти
 невдалого запуску можна завантажити. Надішліть проєкт на свій Git-сервер і відкрийте сторінку пайплайнів вашого CI,
 щоб побачити перший запуск. Обраний CI: {{stepOptions.ci}}.
@@ -383,5 +518,5 @@ CI-конфігурація цього проєкту запускає ті са
   кожне налаштування.
 - Спрямуйте фреймворк на власну систему: задайте `BASE_URL` і `API_BASE_URL`, а потім напишіть для неї
   {{#if has.web}}page objects{{#if has.api}} та {{/if}}{{/if}}{{#if has.api}}API-клієнти{{/if}}{{#unless (or has.web has.api)}}тести{{/unless}} так само, як у вправах.
-- Документація pytest (https://docs.pytest.org/) пояснює фікстури й маркери{{#if has.web}}, а документація Playwright для Python
-  (https://playwright.dev/python/docs/intro) докладно описує локатори, перевірки й переглядач трейсів{{/if}}.
+- Документація pytest (https://docs.pytest.org/) пояснює фікстури й маркери{{#if has.playwrightWeb}}, а документація Playwright для Python
+  (https://playwright.dev/python/docs/intro) докладно описує локатори, перевірки й переглядач трейсів{{/if}}{{#if has.selenium}}; документація Selenium (https://www.selenium.dev/documentation/webdriver/) описує локатори, очікування й параметри браузера{{/if}}{{#if has.seleniumbase}}; документація SeleniumBase (https://seleniumbase.io/) перелічує методи `sb` і параметри командного рядка{{/if}}.

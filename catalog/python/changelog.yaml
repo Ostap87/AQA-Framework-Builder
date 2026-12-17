@@ -4,6 +4,45 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.8
+    date: 2026-12-17
+    source: plan 9g
+    summary:
+      en: "Python gains four web engines: Selenium and SeleniumBase, and the AI engines Stagehand and browser-use with LLM tests only in the ai run (plan 9g)."
+      uk: "Python отримує чотири веб-рушії: Selenium і SeleniumBase та AI-рушії Stagehand і browser-use з LLM-тестами лише в прогоні ai (план 9g)."
+    notes:
+      - en: "New Python web options `selenium` (selenium 4.55.0) and `seleniumbase` (seleniumbase 4.60.2 on selenium 4.55.0; conflicts with playwright-web and playwright-request); new variants pytest 9.1.1 and pytest-html 4.0.2, used only with SeleniumBase; New Python web options `stagehand` (stagehand 4.5.0, local mode, declares pydantic 2.14.4; conflicts with browser-use) and `browser-use` (browser-use 1.0.12; conflicts with stagehand, pydantic and seleniumbase); both have `taggedRuns: [ai]`, the ai run is not in CI; `seleniumbase` and `pydantic` gain a conflict with browser-use; the Assertions step texts no longer promise Playwright's expect() without Playwright."
+        uk: "Нові Python-опції кроку web `selenium` (selenium 4.55.0) і `seleniumbase` (seleniumbase 4.60.2 на selenium 4.55.0; конфліктує з playwright-web і playwright-request); нові варіанти pytest 9.1.1 і pytest-html 4.0.2, лише із SeleniumBase; Нові Python-опції кроку web `stagehand` (stagehand 4.5.0, локальний режим, оголошує pydantic 2.14.4; конфліктує з browser-use) і `browser-use` (browser-use 1.0.12; конфліктує зі stagehand, pydantic і seleniumbase); обидві мають `taggedRuns: [ai]`, прогону ai немає в CI; `seleniumbase` і `pydantic` отримують конфлікт із browser-use; тексти кроку Assertions більше не обіцяють expect() Playwright без Playwright."
+    changes:
+      options:
+        added:
+          - id: browser-use
+            name: browser-use (AI browser agent)
+            step: web
+            status: active
+            versions: [ 1.0.12 ]
+          - id: selenium
+            name: Selenium WebDriver tests
+            step: web
+            status: active
+            versions: [ 4.55.0 ]
+          - id: seleniumbase
+            name: SeleniumBase browser tests
+            step: web
+            status: active
+            versions: [ 4.60.2 ]
+          - id: stagehand
+            name: Stagehand (AI browser automation)
+            step: web
+            status: active
+            versions: [ 4.5.0 ]
+        changed:
+          - id: pytest
+            name: pytest
+            versions: { from: [ 9.2.0 ], to: [ 9.2.0, 9.1.1 ] }
+          - id: pytest-html
+            name: pytest-html
+            versions: { from: [ 4.2.0 ], to: [ 4.2.0, 4.0.2 ] }
   - catalogVersion: 2026.12.7
     date: 2026-12-17
     source: plan 9f

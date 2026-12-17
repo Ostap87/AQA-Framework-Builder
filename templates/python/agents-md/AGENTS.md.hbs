@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on Python {{py.version}} and
-pytest{{#if has.web}} with Playwright (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}, managed with {{py.pm.title}}. People read `README.md`; it explains every part in detail.
+pytest{{#if has.playwrightWeb}} with Playwright (web{{#if has.api}} and API{{/if}} tests){{else if has.web}} (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}, managed with {{py.pm.title}}. People read `README.md`; it explains every part in detail.
 
 ## Commands
 
@@ -32,7 +32,7 @@ One {{#if (eq py.pm.name "uv")}}uv workspace member{{else}}package{{/if}} per mo
 {{/each}}
 {{else}}
 - `src/{{py.package}}/config/env.py`: the typed configuration of the selected environment (`settings`).
-- `tests/conftest.py`: the fixtures of every test (the base URLs{{#if has.web}}, the browsers{{/if}}{{#if has.playwrightRequest}}, `api_request`{{/if}}).
+- `tests/conftest.py`: the fixtures of every test (the base URLs{{#if (or has.playwrightWeb has.seleniumbase)}}, the browsers{{/if}}{{#if has.playwrightRequest}}, `api_request`{{/if}}).
 {{#if has.web}}
 - `src/{{py.package}}/pages/`: page objects (locators and actions){{#if has.pageObject}}, opened through the `pages` fixture{{/if}}.
 {{/if}}
@@ -58,7 +58,7 @@ One {{#if (eq py.pm.name "uv")}}uv workspace member{{else}}package{{/if}} per mo
   Assertions stay in tests; services return values and assert nothing.
 {{/if}}
 - Fixtures: share setup through pytest fixtures in `conftest.py`, not through module globals or base test classes.
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 - Locators: prefer `get_by_role`, `get_by_label` and `get_by_test_id` over CSS or XPath.
 - Waits: no `time.sleep` and no `wait_for_timeout`. Use `expect(locator).to_be_visible()` and the other web-first
   assertions, which retry until they pass.
