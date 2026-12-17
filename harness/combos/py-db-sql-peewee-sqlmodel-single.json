@@ -1,0 +1,65 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Sql Peewee Sqlmodel Single",
+    "artifactId": "py-db-sql-peewee-sqlmodel-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbsqlpeeweesqlmodelsingle",
+    "version": "0.1.0",
+    "description": "MySQL, MariaDB, SQL Server, Oracle and SQLite with peewee and SQLModel, the servers in Testcontainers, with ruff and mypy, on Python 3.12 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "mysql",
+      "mariadb",
+      "mssql",
+      "oracle",
+      "sqlite",
+      "peewee",
+      "sqlmodel",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 19,
+    "smokeTestsMax": 19,
+    "fullTestsMin": 88,
+    "fullTestsMax": 88,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

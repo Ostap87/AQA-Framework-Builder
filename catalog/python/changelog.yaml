@@ -4,6 +4,120 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-17
+    source: plan 9d
+    summary:
+      en: "Python gains the Database step: SQL drivers, SQLAlchemy, SQLModel, peewee, Alembic, MongoDB, Redis and Testcontainers (plan 9d)."
+      uk: "Python отримує крок «База даних»: SQL-драйвери, SQLAlchemy, SQLModel, peewee, Alembic, MongoDB, Redis і Testcontainers (план 9d)."
+    notes:
+      - en: New Python step `db` (order 8) with 13 options and 7 hidden `testcontainers-<db>` companions; Testcontainers tests carry the `docker` tag and run only with `pytest -m docker`.
+        uk: Новий Python-крок `db` (order 8) з 13 опціями і 7 прихованими супутниками `testcontainers-<db>`; тести Testcontainers мають тег `docker` і запускаються лише через `pytest -m docker`.
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: alembic
+            name: Alembic
+            step: db
+            status: active
+            versions: [ 1.20.1 ]
+          - id: mariadb
+            name: MariaDB (PyMySQL)
+            step: db
+            status: active
+            versions: [ 1.2.4 ]
+          - id: mongodb
+            name: MongoDB (PyMongo)
+            step: db
+            status: active
+            versions: [ 4.20.3 ]
+          - id: mssql
+            name: SQL Server (pymssql)
+            step: db
+            status: active
+            versions: [ 2.4.7 ]
+          - id: mysql
+            name: MySQL (PyMySQL)
+            step: db
+            status: active
+            versions: [ 1.2.4 ]
+          - id: oracle
+            name: Oracle Database (python-oracledb)
+            step: db
+            status: active
+            versions: [ 26.2.0 ]
+          - id: peewee
+            name: peewee
+            step: db
+            status: active
+            versions: [ 4.5.3 ]
+          - id: postgresql
+            name: PostgreSQL (psycopg 3)
+            step: db
+            status: active
+            versions: [ 3.3.10 ]
+          - id: redis
+            name: Redis (redis-py)
+            step: db
+            status: active
+            versions: [ 8.2.0 ]
+          - id: sqlalchemy
+            name: SQLAlchemy
+            step: db
+            status: active
+            versions: [ 2.1.10 ]
+          - id: sqlite
+            name: SQLite (sqlite3)
+            step: db
+            status: active
+            versions: [ n/a ]
+          - id: sqlmodel
+            name: SQLModel
+            step: db
+            status: active
+            versions: [ 0.0.50 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 4.15.0 ]
   - catalogVersion: 2026.12.2
     date: 2026-12-16
     source: plan 9b

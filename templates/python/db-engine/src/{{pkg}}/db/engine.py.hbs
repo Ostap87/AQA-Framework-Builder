@@ -1,0 +1,66 @@
+"""SQLAlchemy for DB_URL: `sqlalchemy_url(url)` names the dialect and the driver, `open_engine(url)` connects."""
+
+{{#if has.oracle}}
+from urllib.parse import urlsplit
+
+{{/if}}
+from sqlalchemy import Engine, create_engine
+
+from {{py.packages.db}}.db.database import database_schemes, mask_url
+from {{py.packages.db}}.db.url import reject_url_keys
+
+{{#if (or has.postgresql has.mysql has.mariadb has.mssql)}}
+DIALECTS: dict[str, str] = {
+{{#if has.postgresql}}
+    "postgresql": "postgresql+psycopg",
+    "postgres": "postgresql+psycopg",
+{{/if}}
+{{#if has.mysql}}
+    "mysql": "mysql+pymysql",
+{{/if}}
+{{#if has.mariadb}}
+    "mariadb": "mariadb+pymysql",
+{{/if}}
+{{#if has.mssql}}
+    "mssql": "mssql+pymssql",
+{{/if}}
+}
+{{else}}
+DIALECTS: dict[str, str] = {}
+{{/if}}
+"""The SQLAlchemy dialect and driver of each server URL scheme that keeps the form scheme://user:password@host/db."""
+
+
+def sqlalchemy_url(url: str) -> str:
+    """The SQLAlchemy URL of `url` (`settings.db_url`, DB_URL), for example postgresql+psycopg://user:password@host/db.
+
+    The query parameters of `url` stay in the SQLAlchemy URL; the dialect hands them to the driver's connect. A
+    PostgreSQL query is libpq's, as for `open_postgresql`. Raises ValueError for a query parameter of another server
+    URL that the URL itself gives (?password=..., db/url.py) and for a scheme of no selected driver (the message masks
+    the password).
+    """
+    scheme, _, rest = url.partition(":")
+    scheme = scheme.lower()
+    if rest.startswith("//") and scheme not in ("postgresql", "postgres"):
+        reject_url_keys(url)
+{{#if has.sqlite}}
+    if scheme == "sqlite":
+        return "sqlite://" if rest == ":memory:" else f"sqlite:///{rest}"
+{{/if}}
+{{#if has.oracle}}
+    if scheme == "oracle":
+        # python-oracledb takes the service name as a query parameter; the path would be a SID.
+        parts = urlsplit(url)
+        query = f"&{parts.query}" if parts.query else ""
+        return f"oracle+oracledb://{parts.netloc}/?service_name={parts.path.lstrip('/')}{query}"
+{{/if}}
+    dialect = DIALECTS.get(scheme)
+    if dialect is None or not rest.startswith("//"):
+        schemes = ", ".join(database_schemes())
+        raise ValueError(f'No SQLAlchemy dialect for the URL "{mask_url(url)}"; it starts with one of: {schemes}')
+    return f"{dialect}:{rest}"
+
+
+def open_engine(url: str) -> Engine:
+    """A SQLAlchemy engine for `url`; call `engine.dispose()` when the tests are done."""
+    return create_engine(sqlalchemy_url(url))

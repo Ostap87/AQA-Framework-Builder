@@ -694,6 +694,29 @@ describe('validateCatalog', () => {
       expect(messages(catalog({ options: [empty] }))).toMatch(/blockedScripts must NOT have fewer than 1 items/);
     });
 
+    it('accepts the extras of a PyPI package (plan 9d) and rejects an empty or malformed list', () => {
+      const withExtras = (extras: unknown) =>
+        option({ id: 'java-21', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'psycopg', version: '3.3.10', dev: true, extras: extras as string[] }] }] });
+      expect(validateCatalog(catalog({ language: 'python', options: [withExtras(['binary'])] }), schemas)).toEqual([]);
+      expect(messages(catalog({ options: [withExtras([])] }))).toMatch(/extras must NOT have fewer than 1 items/);
+      expect(messages(catalog({ options: [withExtras(['Binary extra'])] }))).toMatch(/extras\/0 must match pattern/);
+    });
+
+    it('rejects the extras of a package outside a Python catalog: npm and Maven have none (RI-9d-11)', () => {
+      const o = option({ id: 'java-21', default: true, versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: 'pg', version: '8.16.3', dev: true, extras: ['native'] }] }] });
+      for (const language of ['java', 'typescript'] as const) {
+        expect(validateCatalog(catalog({ language, options: [o] }), schemas)).toEqual([
+          {
+            optionId: 'java-21',
+            message: `${language === 'typescript' ? 'npm package' : 'package'} pg has extras; only a PyPI package (a Python catalog) has extras`,
+            entity: 'option',
+            entityId: 'java-21',
+            pointer: '/versions/0/packages/0/extras',
+          },
+        ]);
+      }
+    });
+
     it('accepts allowedScripts and taggedRuns (plan 7c3), and reports a package both allowed and blocked', () => {
       const withVariant = (id: string, variant: Record<string, unknown>) =>
         option({ id, default: id === 'java-21', versions: [{ label: 'current', version: '1', artifacts: [], packages: [{ name: id, version: '1.0.0' }], ...variant }] });

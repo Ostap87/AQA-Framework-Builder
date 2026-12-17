@@ -113,6 +113,24 @@ export function taggedLeakProblem(nodeIds, xml, run) {
   return `the ${run} run ran ${leaked.length} tagged test${leaked.length === 1 ? '' : 's'}, which only its -m run may run: ${shown}`;
 }
 
+/**
+ * Why `count` collected tagged tests are wrong for a project of `tags`, or undefined (R-P123): with the examples at
+ * least one test carries a tag; without them (includeExamples: false) none needs to, the tags stay for the user's tests.
+ */
+export function taggedCollectionProblem(count, tags, examples) {
+  return examples && count === 0 ? `no test is marked ${tags.join(' or ')}, though pyproject.toml leaves those tags out` : undefined;
+}
+
+/**
+ * Why a `pytest -m <tag>` run that executed `executed` tests is wrong, or undefined (R-P123): with the examples it
+ * executes at least one (skipped tests do not count), without them none.
+ */
+export function taggedRunCountProblem(tag, executed, examples) {
+  if (examples && executed < 1) return `the ${tag} run executed no test (all skipped or none found); is the Docker daemon running?`;
+  if (!examples && executed > 0) return `the ${tag} run of a project without examples ran ${executed} tests`;
+  return undefined;
+}
+
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
 export function pythonVersionOf(buildOption) {
   const match = /^python-3(\d+)$/.exec(buildOption ?? '');

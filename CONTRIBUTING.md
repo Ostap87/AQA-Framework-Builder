@@ -180,6 +180,16 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
+**Python plan 9d.** The `db` step (order 8) puts its code in `src/<pkg>/db` and `tests/db`, which multi splits into the
+`<project>-db` and `<project>-db-tests` modules. Every PyPI package of a db option has `dev: true`; the hidden
+`testcontainers-<db>` companions add the matching extra (`testcontainers[postgres]` and so on), and `extras` is allowed
+only in the Python catalog. The Testcontainers option declares `taggedRuns: [docker]`, its tests call `require_docker()`
+of the shared helper, and a combo that selects it sets `"expect": { "docker": true }`. With `HARNESS_DOCKER=1` the
+harness also runs `pytest -m docker` (at least one test when examples are on) and checks that no docker test leaks into
+the smoke or full run; the Oracle and SQL Server images are about 1 GB each. The seven `py-db-*` combos cover uv, pip
+and Poetry, single and multi, with and without Testcontainers, and pytest-xdist; `generate-python-db.test.ts` renders
+every database with Testcontainers on and off.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

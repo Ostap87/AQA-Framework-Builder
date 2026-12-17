@@ -281,25 +281,39 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
 /**
  * The import names and requirements of the PyPI distributions the Python catalog pins, by normalized name (PEP 503),
  * read from the `RECORD` files and `uv tree` of a project with every option. A distribution not listed here imports
- * as its normalized name with `-` → `_` and requires nothing known.
+ * as its normalized name with `-` → `_` and requires nothing known. `extras` (plan 9d): what an extra of the
+ * distribution requires on top.
  */
-const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requires?: readonly string[] }>> = {
+const DISTRIBUTIONS: Readonly<
+  Record<string, { imports?: readonly string[]; requires?: readonly string[]; extras?: Readonly<Record<string, readonly string[]>> }>
+> = {
+  alembic: { requires: ['mako', 'sqlalchemy', 'typing-extensions'] },
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
   attrs: { imports: ['attr', 'attrs'] },
+  cffi: { imports: ['_cffi_backend', 'cffi'], requires: ['pycparser'] },
+  cryptography: { requires: ['cffi'] },
+  dnspython: { imports: ['dns'] },
+  docker: { requires: ['pywin32', 'requests', 'urllib3'] },
   faker: { requires: ['tzdata'] },
   jinja2: { requires: ['markupsafe'] },
   jsonschema: { requires: ['attrs', 'jsonschema-specifications', 'referencing', 'rpds-py'] },
   'jsonschema-specifications': { requires: ['referencing'] },
   librt: { requires: ['mypy-extensions'] },
   loguru: { requires: ['colorama', 'win32-setctime'] },
+  mako: { requires: ['markupsafe'] },
   mypy: {
     imports: ['mypy', 'mypyc'],
     requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'typing-extensions'],
   },
+  oracledb: { requires: ['cryptography', 'typing-extensions'] },
+  peewee: { imports: ['peewee', 'playhouse', 'pwiz'] },
   playwright: { requires: ['greenlet'] },
+  psycopg: { requires: ['typing-extensions', 'tzdata'], extras: { binary: ['psycopg-binary'] } },
   pydantic: { requires: ['annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection'] },
   'pydantic-core': { requires: ['typing-extensions'] },
+  pymongo: { imports: ['bson', 'gridfs', 'pymongo'], requires: ['dnspython'] },
+  pymysql: { extras: { rsa: ['cryptography'] } },
   pytest: { imports: ['_pytest', 'py', 'pytest'], requires: ['colorama', 'iniconfig', 'packaging', 'pluggy', 'pygments'] },
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
@@ -309,10 +323,26 @@ const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requ
   'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
+  pywin32: { imports: ['adodbapi', 'isapi', 'pythoncom', 'pythonwin', 'pywintypes', 'win32', 'win32api', 'win32com', 'win32comext', 'win32con'] },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },
   requests: { requires: ['certifi', 'charset-normalizer', 'idna', 'urllib3'] },
   'rpds-py': { imports: ['rpds'] },
+  sqlalchemy: { requires: ['typing-extensions'] },
+  sqlmodel: { requires: ['pydantic', 'sqlalchemy', 'typing-extensions'] },
+  testcontainers: {
+    requires: ['docker', 'python-dotenv', 'typing-extensions', 'urllib3', 'wrapt'],
+    extras: {
+      mongodb: ['pymongo'],
+      mssql: ['pymssql', 'sqlalchemy'],
+      mysql: ['cryptography', 'pymysql', 'sqlalchemy'],
+      oracle: ['oracledb', 'sqlalchemy'],
+      postgres: [],
+      redis: ['redis'],
+    },
+  },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
+  'types-peewee': { imports: [] },
+  'types-pymysql': { imports: [] },
   'typing-inspection': { requires: ['typing-extensions'] },
 };
 
@@ -350,7 +380,15 @@ export function pythonDistributionsOf(resolved: ResolvedProject): string[] {
     for (const required of DISTRIBUTIONS[name]?.requires ?? []) visit(required);
   };
   for (const { variant } of resolved.options) {
-    for (const pkg of variant.packages ?? []) visit(normalizeDistribution(pkg.name));
+    for (const pkg of variant.packages ?? []) {
+      const name = normalizeDistribution(pkg.name);
+      visit(name);
+      for (const extra of pkg.extras ?? []) {
+        const required = DISTRIBUTIONS[name]?.extras?.[extra];
+        if (required === undefined) throw new Error(`PyPI package "${pkg.name}" has the extra "${extra}", which the generator does not know.`);
+        for (const r of required) visit(r);
+      }
+    }
   }
   return [...found].sort();
 }
@@ -382,18 +420,30 @@ export function pythonProjectNameOf(artifactId: string, distributions: Iterable<
   return new Set(distributions).has(normalizeDistribution(name)) ? `${name}-tests` : name;
 }
 
-/** The pinned PyPI packages of the resolved options, `name==version`, sorted and deduplicated (R-P2). */
+/** A PyPI pin, `name==version`, or `name[a,b]==version` with the extras sorted (plan 9d). */
+export function pinnedRequirement(name: string, version: string, extras: Iterable<string> = []): string {
+  const sorted = [...extras].sort();
+  return `${name}${sorted.length === 0 ? '' : `[${sorted.join(',')}]`}==${version}`;
+}
+
+/**
+ * The pinned PyPI packages of the resolved options, `name==version`, sorted and deduplicated (R-P2); `name[a,b]==version`
+ * with the sorted union of the extras the options ask for (plan 9d).
+ */
 export function pythonDependencies(resolved: ResolvedProject): { main: string[]; dev: string[] } {
   // Keyed by the normalized name (PEP 503): `Faker` and `faker` are one package.
-  const found = new Map<string, { name: string; version: string; dev: boolean; option: string }>();
+  const found = new Map<string, { name: string; version: string; dev: boolean; option: string; extras: Set<string> }>();
   for (const { option, variant } of resolved.options) {
     for (const pkg of variant.packages ?? []) {
       const key = normalizeDistribution(pkg.name);
       const dev = pkg.dev === true;
       const known = found.get(key);
       if (known === undefined) {
-        found.set(key, { name: pkg.name, version: pkg.version, dev, option: option.id });
-      } else if (known.version !== pkg.version) {
+        found.set(key, { name: pkg.name, version: pkg.version, dev, option: option.id, extras: new Set(pkg.extras ?? []) });
+        continue;
+      }
+      for (const extra of pkg.extras ?? []) known.extras.add(extra);
+      if (known.version !== pkg.version) {
         throw new Error(
           `PyPI package "${pkg.name}" has two versions: ${known.version} (option "${known.option}") and ${pkg.version} (option "${option.id}").`,
         );
@@ -406,7 +456,7 @@ export function pythonDependencies(resolved: ResolvedProject): { main: string[];
   const dev: string[] = [];
   for (const name of [...found.keys()].sort()) {
     const pkg = found.get(name)!;
-    (pkg.dev ? dev : main).push(`${pkg.name}==${pkg.version}`);
+    (pkg.dev ? dev : main).push(pinnedRequirement(pkg.name, pkg.version, pkg.extras));
   }
   return { main, dev };
 }

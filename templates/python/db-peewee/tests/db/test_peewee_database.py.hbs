@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+{{#if (or has.postgresql has.mysql has.mariadb)}}
+"""peewee for DB_URL (db/peewee_database.py): the connect options of a server URL; no server is needed."""
+
+import pytest
+
+from {{py.packages.db}}.db.peewee_database import open_peewee
+{{#if (or has.mysql has.mariadb)}}
+
+
+@pytest.mark.smoke
+def test_the_url_gives_the_connect_options_of_pymysql() -> None:
+    database = open_peewee("{{#if has.mysql}}mysql{{else}}mariadb{{/if}}://app:123456@db:3306/2024?connect_timeout=5&program_name=007")
+
+    expected = {
+        "host": "db",
+        "port": 3306,
+        "user": "app",
+        "password": "123456",
+        "connect_timeout": 5,
+        "program_name": "007",
+    }
+    assert database.database == "2024"
+    assert {name: database.connect_params.get(name) for name in expected} == expected
+    assert database.is_closed()
+{{/if}}
+{{#if has.postgresql}}
+
+
+def test_the_url_gives_the_connect_options_of_psycopg() -> None:
+    database = open_peewee("postgresql://app:s%40cret@db/tests?application_name=007&connect_timeout=5")
+
+    expected = {
+        "host": "db",
+        "port": 5432,
+        "user": "app",
+        "password": "s@cret",
+        "application_name": "007",
+        "connect_timeout": "5",
+    }
+    assert database.database == "tests"
+    assert {name: database.connect_params.get(name) for name in expected} == expected
+    assert database.is_closed()
+{{/if}}
+
+
+@pytest.mark.parametrize("query", ["password=123456", "user=root", "port=3307"])
+def test_a_query_never_sets_what_the_url_itself_gives(query: str) -> None:
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_peewee("{{#if has.postgresql}}postgresql{{else if has.mysql}}mysql{{else}}mariadb{{/if}}://app:secret@db/tests?" + query)
+{{/if}}
+{{/if}}

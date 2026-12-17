@@ -1,0 +1,39 @@
+id: testcontainers-mongodb
+step: db
+name: Testcontainers MongoDB module
+summary:
+  en: >-
+    The mongodb extra of Testcontainers for MongoDB, added automatically when Testcontainers and MongoDB are both
+    selected. Its MongoDbContainer starts a throwaway mongo:8.0 container for the docker tests.
+  uk: >-
+    Extra mongodb пакета Testcontainers для MongoDB — додається автоматично, коли обрано Testcontainers і MongoDB.
+    Його MongoDbContainer запускає одноразовий контейнер mongo:8.0 для тестів docker.
+details:
+  en: >-
+    Added automatically, not selectable. It asks for testcontainers[mongodb] at the version of Testcontainers
+    (4.15.0). Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Додає testcontainers[mongodb] у версії Testcontainers (4.15.0).
+    Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: db
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+        extras: [mongodb]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/community/mongodb.html
+docsUrl: https://testcontainers-python.readthedocs.io/en/latest/community/mongodb.html
+githubRepo: testcontainers/testcontainers-python

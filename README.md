@@ -90,6 +90,14 @@ ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Pytho
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
+**Python plan 9d.** The Python catalog gains the Database step (order 8): drivers for PostgreSQL (psycopg), MySQL and
+MariaDB (PyMySQL), SQL Server (pymssql), Oracle (python-oracledb) and SQLite, the SQLAlchemy, SQLModel and peewee
+libraries, Alembic migrations configured in code, MongoDB (pymongo), Redis and Testcontainers. One `sql()` layer runs
+the same `?` statements on every driver (`??` writes a literal `?`), the DB_URL query reaches the driver's connect, and
+messages mask passwords and secrets. Testcontainers tests carry the `docker` tag: default runs exclude them,
+`pytest -m docker` runs them (`-n 0` with pytest-xdist), and with `REQUIRE_DOCKER=1` or on CI they fail instead of
+skipping when Docker does not answer.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and

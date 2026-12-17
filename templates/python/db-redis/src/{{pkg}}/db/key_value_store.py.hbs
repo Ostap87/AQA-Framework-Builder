@@ -1,0 +1,51 @@
+"""Redis through redis-py: a key-value store with JSON values and an optional time to live.
+
+The tests use KeyValueStore, not the client, so the client can change in this file alone.
+"""
+
+import json
+from typing import Any
+
+from redis import Redis
+
+
+def encode_value(value: Any) -> str:
+    """`value` as the JSON text Redis stores."""
+    return json.dumps(value)
+
+
+def decode_value(text: str | bytes) -> Any:
+    """The value of the JSON text Redis returns."""
+    return json.loads(text)
+
+
+class KeyValueStore:
+    """Keys with JSON values; a value written is read back with the same type."""
+
+    def __init__(self, client: Redis) -> None:
+        self._client = client
+
+    def set(self, key: str, value: Any, ttl_seconds: int | None = None) -> None:
+        """Stores `value` under `key`; with `ttl_seconds`, Redis removes the key after that many seconds."""
+        self._client.set(key, encode_value(value), ex=ttl_seconds)
+
+    def get(self, key: str) -> Any:
+        """The value of `key`, or None when the key does not exist."""
+        text = self._client.get(key)
+        return None if text is None else decode_value(text)
+
+    def ttl(self, key: str) -> int:
+        """The seconds `key` has left: -1 when it has no time to live, -2 when it does not exist."""
+        return self._client.ttl(key)
+
+    def delete(self, key: str) -> bool:
+        """Removes `key`; False when it did not exist."""
+        return self._client.delete(key) == 1
+
+    def close(self) -> None:
+        self._client.close()
+
+
+def open_redis(url: str) -> KeyValueStore:
+    """A store on `url` (`settings.redis_url`, REDIS_URL): redis://user:password@host:6379/0. Close it when done."""
+    return KeyValueStore(Redis.from_url(url, decode_responses=True))

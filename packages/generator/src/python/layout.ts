@@ -6,9 +6,11 @@
  * maps such a path to the output path. In `multi`:
  *
  * - `src/<package>/pages/**` → the UI framework module (`framework/framework-ui/src/<package>_ui/pages/**`),
- *   `src/<package>/api/**` → the API framework module, any other `src/<package>/**` (configuration, data, logging,
- *   schemas) → the core module (`framework/framework-core/src/<package>_core/**`);
- * - `tests/web/**`, `tests/api/**`, `tests/e2e/**` → the import package of the UI, API and end-to-end test modules
+ *   `src/<package>/api/**` → the API framework module, `src/<package>/db/**` → the database framework module (plan 9d),
+ *   any other `src/<package>/**` (configuration, data, logging, schemas) → the core module
+ *   (`framework/framework-core/src/<package>_core/**`);
+ * - `tests/web/**`, `tests/api/**`, `tests/db/**`, `tests/e2e/**` → the import package of the UI, API, database and
+ *   end-to-end test modules
  *   (`tests/ui-tests/<package>_ui_tests/test_login.py`); `tests/conftest.py` → `conftest.py` at the root (pytest's
  *   rootdir conftest applies to every test module); any other `tests/**` (the configuration test) → the core module's
  *   `tests/`;
@@ -50,28 +52,32 @@ export interface PyLayout {
   modules: PyModule[];
   /** The output path of a single-layout path. */
   place(path: string): string;
-  /** The import package of the core, UI and API framework code; each is the framework package in `single`. */
-  packages: { core: string; ui: string; api: string };
+  /** The import package of the core, UI, API and database framework code; each is the framework package in `single`. */
+  packages: { core: string; ui: string; api: string; db: string };
 }
 
 const SUFFIXES: Record<string, string> = {
   core: 'core',
   ui: 'ui',
   api: 'api',
+  db: 'db',
   'tests-ui': 'ui-tests',
   'tests-api': 'api-tests',
+  'tests-db': 'db-tests',
   'tests-e2e': 'e2e-tests',
 };
-const LIBRARY_KINDS = new Set(['core', 'ui', 'api']);
+const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'db']);
 /** Single-layout folder under `src/<package>/` → the framework module kind it goes to. */
 const SOURCE_KINDS: [folder: string, kind: string][] = [
   ['pages', 'ui'],
   ['api', 'api'],
+  ['db', 'db'],
 ];
 /** Single-layout folder under `tests/` → the test module kind it goes to (the folder becomes the module's package). */
 const TEST_KINDS: [folder: string, kind: string][] = [
   ['web', 'tests-ui'],
   ['api', 'tests-api'],
+  ['db', 'tests-db'],
   ['e2e', 'tests-e2e'],
 ];
 /**
@@ -159,7 +165,7 @@ function modulesOf(resolved: ResolvedProject): PyModule[] {
 export function pyLayoutOf(resolved: ResolvedProject): PyLayout {
   const pkg = pythonPackageOf(resolved.project.artifactId, pythonDistributionsOf(resolved));
   if (resolved.selection.structure !== 'multi') {
-    return { multi: false, modules: [], place: (path) => path, packages: { core: pkg, ui: pkg, api: pkg } };
+    return { multi: false, modules: [], place: (path) => path, packages: { core: pkg, ui: pkg, api: pkg, db: pkg } };
   }
   const modules = modulesOf(resolved);
   const ofKind = (kind: string): PyModule | undefined => modules.find((m) => m.kind === kind);
@@ -188,6 +194,6 @@ export function pyLayoutOf(resolved: ResolvedProject): PyLayout {
     multi: true,
     modules,
     place,
-    packages: { core: core.package, ui: framework('ui').package, api: framework('api').package },
+    packages: { core: core.package, ui: framework('ui').package, api: framework('api').package, db: framework('db').package },
   };
 }

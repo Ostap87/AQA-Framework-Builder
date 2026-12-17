@@ -1,0 +1,18 @@
+{{#if project.includeExamples}}
+"""PostgreSQL through psycopg (db/postgresql.py): the statement needs no server.{{#if has.testcontainers}}
+
+The users tests run on PostgreSQL in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
+
+import pytest
+
+from {{py.packages.db}}.db.postgresql import to_postgresql_statement
+from {{py.packages.db}}.db.sql import Statement, sql
+
+
+@pytest.mark.smoke
+def test_the_markers_are_percent_s_and_a_percent_is_doubled() -> None:
+    statement = to_postgresql_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    assert statement == Statement("SELECT %s AS id, '100%%' AS share WHERE %s = %s", (7, "a", "b"))
+{{/if}}
