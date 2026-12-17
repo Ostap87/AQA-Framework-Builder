@@ -401,13 +401,13 @@ check the helpers without the external tool and run with the other smoke tests. 
   the demo application{{/if}}, writes `zap-report.json` and `zap-report.html` to `nonfunctional-reports/zap/`, prints the
   alerts and fails on a High alert (no rules file is generated, so every ZAP rule only warns and the test decides by
   the risk; a rules file added with `-c` can set rules to FAIL). It needs Docker (`require_docker(cli=True)`): it
-  skips without it, and fails instead on CI or with `REQUIRE_DOCKER=1`. The container reaches a local application as `host.docker.internal`. Run the active ZAP full scan only against a disposable environment.
+  skips without it, and fails instead on CI (where `CI` or `REQUIRE_DOCKER=1` is set; the generated pipelines set it). The container reaches a local application as `host.docker.internal`. Run the active ZAP full scan only against a disposable environment.
 {{/if}}
 {{#if has.toxiproxy}}
 - **Network faults, Toxiproxy** (`{{py.pm.run}}pytest -m docker`): `tests/nonfunctional/test_toxiproxy.py` starts the
   `ghcr.io/shopify/toxiproxy` container with Testcontainers, sends requests through a proxy and checks how the client
   behaves with added latency and with the connection cut. It needs Docker (`require_docker()`): it skips without it, and
-  fails instead on CI or with `REQUIRE_DOCKER=1`. Testcontainers removes the container after the run.
+  fails instead on CI (where `CI` or `REQUIRE_DOCKER=1` is set). Testcontainers removes the container after the run.
 {{/if}}
 {{#if has.pipAudit}}
 - **Dependency audit, pip-audit**: `{{py.pm.run}}pip-audit --skip-editable` checks the installed packages against the
@@ -517,15 +517,17 @@ check the helpers without the external tool and run with the other smoke tests. 
 {{/if}}
 {{#if has.dependabot}}
 - **Dependabot** (`.github/dependabot.yml`): every week GitHub opens one pull request with the minor and patch updates
-  of the Python packages (the `test-stack` group) and a separate pull request for each major update{{#if has.githubActions}}; the GitHub
-  Actions come in one more grouped pull request{{/if}}{{#if has.preCommit}}{{#if has.gitleaks}}, the pre-commit hooks (gitleaks) in another{{/if}}{{/if}}. A new version is proposed only 3 days after its
+  of the Python packages (the `test-stack` group) and a separate pull request for each major update.{{#if has.githubActions}} The
+  GitHub Actions of the workflow get one more grouped pull request.{{/if}}{{#if has.preCommit}}{{#if has.gitleaks}} The gitleaks
+  hook of `.pre-commit-config.yaml` gets its own pull request.{{/if}}{{/if}} A new version is proposed only 3 days after its
   release (`cooldown`). Turn on "Dependabot version updates" in the repository settings.
 {{/if}}
 {{#if has.renovate}}
 - **Renovate** (`renovate.json`): the Renovate app (https://github.com/apps/renovate, or a self-hosted Renovate) opens
   pull requests for new versions of the dependencies: one weekly pull request with the minor and patch updates, a
   separate one for each major update, and only for versions released at least 3 days ago (`minimumReleaseAge`); it
-  reads `pyproject.toml`{{#if py.pm.lockFile}} and `{{py.pm.lockFile}}`{{/if}}.
+  reads `pyproject.toml`{{#if py.pm.lockFile}} and `{{py.pm.lockFile}}`{{/if}}{{#if has.preCommit}}, and the hook versions of
+  `.pre-commit-config.yaml` (its pre-commit manager is turned on){{/if}}.
 {{/if}}
 
 {{/if}}
@@ -544,6 +546,13 @@ Without gitleaks on the PATH the hook warns and lets the commit through.
 {{/if}}
 `gitleaks git --redact --verbose .` scans the whole history{{#if has.ci}}, as the CI does{{/if}}. A finding that is no secret: add
 `# gitleaks:allow` to its line or its fingerprint to `.gitleaksignore`.
+{{#if has.preCommit}}
+{{#if has.ci}}
+The CI downloads the gitleaks release of the hook's `rev`, pinned in the download URL with its SHA-256 checksum: when
+the hook `rev` is bumped{{#if (or has.dependabot has.renovate)}} (by {{#if has.dependabot}}Dependabot{{else}}Renovate{{/if}} or `pre-commit autoupdate`){{/if}}, bump the version and the checksum
+(from `gitleaks_<version>_checksums.txt` of the release) in the CI file too.
+{{/if}}
+{{/if}}
 
 {{/if}}
 {{#if has.ci}}

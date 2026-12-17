@@ -140,6 +140,8 @@ export interface PyTemplateContext {
   ciTaggedRunsNoDocker: string[];
   /** The tags of `ciTaggedRuns` that `ciTaggedRunsNoDocker` leaves out (`security`). */
   ciDockerOnlyRuns: string[];
+  /** The non-functional job installs the browsers: the `a11y` tests run there (the `visual` ones stay local). */
+  ciInstallsBrowsers: boolean;
   /** The names of the chosen CIs whose job has no Docker engine ("GitLab CI, CircleCI"), `''` without one. */
   ciWithoutDocker: string;
   /** The checks of the quality step after Ruff and mypy (`checks.ts`): a CI step title, the README text, the command without `run`. */
@@ -416,6 +418,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     ciTaggedRuns: ciTaggedRunsOf(collectedTaggedRuns, true),
     ciTaggedRunsNoDocker: ciTaggedRunsOf(collectedTaggedRuns, false),
     ciDockerOnlyRuns: ciTaggedRunsOf(collectedTaggedRuns, true).filter((tag) => DOCKER_CLI_TAGS.has(tag)),
+    ciInstallsBrowsers: collectedTaggedRuns.includes('a11y'),
     ciWithoutDocker: resolved.options
       .filter(({ option }) => option.step === 'ci' && CI_WITHOUT_DOCKER.has(option.id))
       .map(({ option }) => option.name)

@@ -20,8 +20,8 @@ details:
     the reading of the report, and the test marked security that runs the pinned image (no Python package: ZAP is a
     Java application), writes zap-report.json and zap-report.html to nonfunctional-reports/zap, prints the alerts and
     fails on a High alert (no rules file is generated: every ZAP rule only warns, and the test decides by the risk of
-    the alerts). It needs Docker: it skips without it, and fails instead on CI or
-    with REQUIRE_DOCKER=1, and the CI runs it only where the job has Docker (GitHub Actions, Azure Pipelines,
+    the alerts). It needs Docker: it skips without it, and fails instead on CI (where CI or REQUIRE_DOCKER=1 is set;
+    the generated pipelines set it), and the CI runs it only where the job has Docker (GitHub Actions, Azure Pipelines,
     Jenkins, TeamCity). The container reaches the host as host.docker.internal (Docker Desktop) or through the host network (Linux). The default run
     leaves it out; it runs only with uv run pytest -m security. Licence: Apache-2.0. When not: you need an active
     attack scan (run the ZAP full scan against a disposable environment only), or a commercial DAST service already
@@ -33,7 +33,7 @@ details:
     TypeScript. Що генерується: tests/nonfunctional/test_zap.py: smoke-тест команди docker, яку він будує, і читання
     звіту, і тест з маркером security, що запускає закріплений образ (без пакета Python: ZAP — застосунок на Java),
     пише zap-report.json і zap-report.html у nonfunctional-reports/zap, друкує тривоги й падає на тривозі High (файл
-    правил не генерується: кожне правило ZAP лише попереджає, а тест вирішує за ризиком тривог). Потрібен Docker: без нього тест пропускається, а на CI або з REQUIRE_DOCKER=1 падає, і CI
+    правил не генерується: кожне правило ZAP лише попереджає, а тест вирішує за ризиком тривог). Потрібен Docker: без нього тест пропускається, а на CI (де задано CI або REQUIRE_DOCKER=1; згенеровані пайплайни це задають) падає, і CI
     запускає його лише там, де завдання має Docker (GitHub Actions, Azure Pipelines, Jenkins, TeamCity). Контейнер
     звертається до хоста як host.docker.internal (Docker Desktop) або через мережу хоста (Linux). Звичайний запуск його пропускає;
     він запускається лише через uv run pytest -m security. Ліцензія: Apache-2.0. Коли не підходить: потрібне активне

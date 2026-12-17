@@ -17,7 +17,8 @@ details:
     of the git-ignored output folders), the hook and a CI job (pull requests and manual runs) that downloads the
     pinned release, checks its SHA-256 checksum and scans the history. With pre-commit chosen, its gitleaks hook runs
     on every commit; without it, .githooks/pre-commit does (init-git sets core.hooksPath) and needs gitleaks on the
-    PATH, else it warns and lets the commit through. Mark a false positive with a `gitleaks:allow` comment. MIT. When
+    PATH, else it warns and lets the commit through. The CI pins the release of the hook's rev in its download URL
+    with the checksum: when the hook rev is bumped, bump both in the CI file too (the README says so). Mark a false positive with a `gitleaks:allow` comment. MIT. When
     not: the git host already blocks pushed secrets (GitHub push protection) and the team accepts the CI-only check.
   uk: >-
     Чому обирають: тестовий фреймворк тримає найспокусливіші секрети (паролі тестових користувачів, API-токени
@@ -26,7 +27,8 @@ details:
     вихідних папок, які ігнорує git), хук і завдання CI (pull request і ручні запуски), що завантажує закріплений
     випуск, перевіряє його контрольну суму SHA-256 і сканує історію. Якщо обрано pre-commit, на кожному коміті
     запускається його хук gitleaks; без нього — .githooks/pre-commit (init-git задає core.hooksPath), якому потрібен
-    gitleaks у PATH, інакше він попереджає й пропускає коміт. Хибне спрацювання позначайте коментарем
+    gitleaks у PATH, інакше він попереджає й пропускає коміт. CI закріплює випуск із rev хука в URL завантаження разом
+    з контрольною сумою: коли rev хука оновлюється, оновіть обидва й у файлі CI (про це каже README). Хибне спрацювання позначайте коментарем
     `gitleaks:allow`. MIT. Коли не підходить: git-хостинг уже блокує надіслані секрети (GitHub push protection), і
     команда погоджується лише на перевірку в CI.
 status: active

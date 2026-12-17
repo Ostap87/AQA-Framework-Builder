@@ -4,24 +4,28 @@ group: updates
 name: Dependabot
 summary:
   en: >-
-    Dependabot opens one pull request a week with the minor and patch updates of the Python packages (the ecosystem
-    of the chosen package manager) and of the GitHub Actions, from .github/dependabot.yml.
+    Dependabot opens one grouped pull request a week with the minor and patch updates of the Python packages (the
+    ecosystem of the chosen package manager), with a 3-day cooldown, and also updates the CI actions and pre-commit
+    hooks where used, from .github/dependabot.yml.
   uk: >-
-    Dependabot щотижня відкриває один pull request з мінорними й патч-оновленнями пакетів Python (екосистема обраного
-    менеджера пакетів) і GitHub Actions, з файлу .github/dependabot.yml.
+    Dependabot щотижня відкриває один згрупований pull request з мінорними й патч-оновленнями пакетів Python
+    (екосистема обраного менеджера пакетів), з паузою 3 дні після випуску, а також оновлює дії CI і хуки pre-commit,
+    де вони є, з файлу .github/dependabot.yml.
 details:
   en: >-
     Why chosen: Dependabot is built into GitHub, so the updates need no app and no token; it is the Dependabot option
     of the TypeScript catalog. What is generated: .github/dependabot.yml with the uv ecosystem for uv (pyproject.toml
     and uv.lock) or the pip ecosystem for Poetry and pip (pyproject.toml and poetry.lock), one grouped pull request a
-    week for the minor and patch updates, major updates apart, and, with GitHub Actions, the updates of the actions of
-    the workflow. When not: the repository is not on GitHub, or the team wants the finer rules and the dashboard of
+    week for the minor and patch updates, major updates apart, a version only 3 days after its release (cooldown),
+    with GitHub Actions the updates of the actions of the workflow, and with pre-commit and gitleaks the gitleaks hook.
+    When not: the repository is not on GitHub, or the team wants the finer rules and the dashboard of
     Renovate. Free, no paid plan.
   uk: >-
     Чому обирають: Dependabot вбудований у GitHub, тож оновленням не потрібні ні застосунок, ні токен; це опція
     Dependabot з каталогу TypeScript. Що генерується: .github/dependabot.yml з екосистемою uv для uv (pyproject.toml і
     uv.lock) або екосистемою pip для Poetry і pip (pyproject.toml і poetry.lock), один згрупований pull request на
-    тиждень з мінорними й патч-оновленнями, мажорні окремо, а з GitHub Actions — оновлення дій workflow. Коли не
+    тиждень з мінорними й патч-оновленнями, мажорні окремо, версія — лише через 3 дні після випуску (cooldown), з
+    GitHub Actions — оновлення дій workflow, а з pre-commit і gitleaks — хук gitleaks. Коли не
     підходить: репозиторій не на GitHub, або команді потрібні тонші правила й панель Renovate. Безкоштовно, платного
     плану немає.
 status: active

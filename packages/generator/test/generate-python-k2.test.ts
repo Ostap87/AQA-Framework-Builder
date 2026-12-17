@@ -78,6 +78,12 @@ describe('Python non-functional tests, patterns and quality (plan 9f, K2)', () =
       expect(own, path).not.toContain('-m a11y');
       expect(own, path).toContain('-m perf');
     }
+    // Without a11y tests the non-functional job installs no browser.
+    const nonfunctional = (workflow: string): { run?: string }[] =>
+      (parse(workflow) as { jobs: Record<string, { steps: { run?: string }[] }> }).jobs['nonfunctional']!.steps;
+    expect(nonfunctional(text(tree, '.github/workflows/tests.yml')).some((step) => step.run?.includes('playwright install'))).toBe(false);
+    const examples = generatePy(single({ nonfunctional: ['axe-playwright', 'locust'] }));
+    expect(nonfunctional(text(examples, '.github/workflows/tests.yml')).some((step) => step.run?.includes('playwright install'))).toBe(true);
     expect(tree.has('tests/nonfunctional/test_accessibility.py')).toBe(false);
   });
 
@@ -158,6 +164,12 @@ describe('Python non-functional tests, patterns and quality (plan 9f, K2)', () =
     expect(poetry.updates[0]!['package-ecosystem']).toBe('pip');
   });
 
+  it('renovate: the pre-commit manager only with pre-commit', () => {
+    const plain = JSON.parse(text(generatePy(single({ quality: ['renovate'] })), 'renovate.json')) as Record<string, unknown>;
+    expect(plain).not.toHaveProperty('pre-commit');
+    expect(plain['minimumReleaseAge']).toBe('3 days');
+  });
+
   it('the tool settings are in pyproject.toml', () => {
     const pyproject = text(generatePy(single({ quality: ['pyright', 'bandit', 'vulture', 'deptry'] })), 'pyproject.toml');
     for (const section of ['[tool.pyright]', '[tool.bandit]', '[tool.vulture]', '[tool.deptry]']) {
@@ -203,14 +215,31 @@ describe('Python non-functional tests, patterns and quality (plan 9f, K2)', () =
     ];
     // The ZAP scan needs the docker CLI: it runs only on the CIs whose job has Docker.
     const withoutDocker = ['gitlab-ci', 'circleci', 'bitbucket-pipelines'];
+    // These CIs do not set CI, so their non-functional job sets REQUIRE_DOCKER for require_docker().
+    const requireDocker: Record<string, RegExp> = {
+      jenkins: /environment \{\n {8}REQUIRE_DOCKER = '1'\n/,
+      teamcity: /param\("env\.REQUIRE_DOCKER", "1"\)/,
+      'azure-pipelines': /env:\n {10}REQUIRE_DOCKER: '1'\n/,
+    };
     for (const [ci, path, vcs] of files) {
       // Dependabot needs GitHub; the other hosts get Renovate.
       const quality = vcs === 'github' ? QUALITY : [...QUALITY.filter((id) => id !== 'dependabot'), 'renovate'];
-      const content = text(generatePy(single({ ...EVERYTHING, quality, vcs: [vcs], ci: [ci] })), path);
+      const tree = generatePy(single({ ...EVERYTHING, quality, vcs: [vcs], ci: [ci] }));
+      const content = text(tree, path);
       for (const command of commands) expect(content, `${ci}: ${command}`).toContain(command);
       const security = 'uv run pytest -m security --junitxml=test-results/junit-security.xml';
       if (withoutDocker.includes(ci)) expect(content, ci).not.toContain('pytest -m security');
       else expect(content, ci).toContain(security);
+      if (requireDocker[ci]) expect(content, ci).toMatch(requireDocker[ci]);
+      else expect(content, ci).not.toContain('REQUIRE_DOCKER');
+      // The CI downloads the gitleaks release of the pre-commit hook's rev.
+      const hooks = parse(text(tree, '.pre-commit-config.yaml')) as { repos: { repo: string; rev?: string }[] };
+      const rev = hooks.repos.find((r) => r.repo === 'https://github.com/gitleaks/gitleaks')!.rev!;
+      expect(content, ci).toContain(`releases/download/${rev}/gitleaks_${rev.replace(/^v/, '')}_linux_x64.tar.gz`);
+      if (vcs !== 'github') {
+        const renovate = JSON.parse(text(tree, 'renovate.json')) as Record<string, unknown>;
+        expect(renovate['pre-commit'], ci).toEqual({ enabled: true });
+      }
       expect(content, ci).not.toMatch(/pytest -m (docker|visual)/);
       if (path.endsWith('.yml')) expect(() => parse(content), ci).not.toThrow();
       const plain = text(generatePy(single({ vcs: [vcs], ci: [ci] })), path);

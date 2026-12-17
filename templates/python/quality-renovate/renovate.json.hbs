@@ -2,6 +2,11 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "minimumReleaseAge": "3 days",
+{{#if has.preCommit}}
+  "pre-commit": {
+    "enabled": true
+  },
+{{/if}}
   "packageRules": [
     {
       "description": "One pull request per week for all patch and minor updates of the test stack.",

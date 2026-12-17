@@ -14,14 +14,16 @@ details:
     Why chosen: Renovate works on every git host of this catalog and reads pyproject.toml of uv, Poetry and pip
     projects with their lock files (uv.lock, poetry.lock), the CI files and the Docker images; it is the Renovate
     option of the TypeScript catalog. What is generated: renovate.json with the recommended preset and one grouped
-    pull request on Monday mornings for the minor and patch updates; major updates come apart. Install the Mend
+    pull request on Monday mornings for the minor and patch updates; major updates come apart; a version only 3 days
+    after its release (minimumReleaseAge); with pre-commit its manager is turned on for the hook versions. Install the Mend
     Renovate app (GitHub, Bitbucket Cloud) or run the bot on your own CI. When not: the repository is on GitHub and
     the simpler built-in Dependabot is enough.
   uk: >-
     Чому обирають: Renovate працює на кожному git-хостингу цього каталогу й читає pyproject.toml проєктів uv, Poetry і
     pip з їхніми lock-файлами (uv.lock, poetry.lock), файли CI та образи Docker; це опція Renovate з каталогу
     TypeScript. Що генерується: renovate.json з рекомендованим набором налаштувань і одним згрупованим pull request у
-    понеділок зранку з мінорними й патч-оновленнями; мажорні оновлення йдуть окремо. Встановіть застосунок Mend
+    понеділок зранку з мінорними й патч-оновленнями; мажорні оновлення йдуть окремо; версія — лише через 3 дні після
+    випуску (minimumReleaseAge); з pre-commit увімкнено його менеджер для версій хуків. Встановіть застосунок Mend
     Renovate (GitHub, Bitbucket Cloud) або запускайте бота у власному CI. Коли не підходить: репозиторій на GitHub, і
     простішого вбудованого Dependabot досить.
 status: active

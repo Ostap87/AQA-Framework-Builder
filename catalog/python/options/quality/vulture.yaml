@@ -36,7 +36,8 @@ versions:
     artifacts: []
     packages:
       - name: vulture
-        # PyPI publishes 2.16; the catalog pins three parts, and PEP 440 reads ==2.16.0 as 2.16.
+        # PyPI publishes a two-part version; the catalog pins three parts, and PEP 440 reads a trailing .0 as the same
+        # release.
         version: "2.16.0"
         dev: true
 # No template folder of its own (R-P6): [tool.vulture] is part of pyproject.toml in templates/python/core.

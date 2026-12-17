@@ -119,7 +119,7 @@ definitions:
           - {{py.pm.ci.bitbucketCacheName}}
         script:
           - {{py.pm.containerInstall}}
-{{#if has.axePlaywright}}
+{{#if ciInstallsBrowsers}}
           - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
           - export ENV={{defaultEnv}}
