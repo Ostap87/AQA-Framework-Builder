@@ -159,12 +159,14 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     );
     // pytest drills into the fields of dataclasses and named tuples at any depth: a token or a URL with user info nested
     // there is found too; each object once (a cycle ends), the first 1000 items of any sequence, set or mapping and
-    // 10 000 values in total; a value left unchecked masks the comparison (R-P330, R-P332).
-    expect(fixtures).toContain('        if not (_holds_secret(left) or _holds_secret(right)):');
-    expect(fixtures).toContain('def _holds_secret(value: object) -> bool:');
+    // 10 000 values in total; a value left unchecked masks the comparison with its own message (R-P330, R-P332).
+    expect(fixtures).toContain('        checks = (_holds_secret(left), _holds_secret(right))\n');
+    expect(fixtures).toContain('        if checks == (False, False):\n            return None\n');
+    expect(fixtures).toContain('NOT_SHOWN if True in checks else TOO_LARGE');
+    expect(fixtures).toContain('def _holds_secret(value: object) -> bool | None:');
     expect(fixtures).toContain('            if isinstance(item, SecretText) or _may_hold_user_info(item):\n                return True\n');
     expect(fixtures).toContain('    for _ in range(MAX_CHECKED_VALUES):\n');
-    expect(fixtures).toContain('    return bool(pending)\n');
+    expect(fixtures).toContain('    return None if pending else False\n');
     expect(fixtures).toContain('            seen[id(item)] = item\n');
     expect(fixtures).toContain('MAX_CHECKED_ITEMS: Final = 1000\nMAX_CHECKED_VALUES: Final = 10_000\n');
     expect(fixtures).toContain('    if isinstance(value, Mapping):\n');
@@ -200,7 +202,10 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     // value (a password with a / ? or #, no scheme) shows only its scheme. The hooks mask any @ after // and
     // user:password@ at the start: better too much masked than a password shown.
     expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
-    expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@]+:[^\\s@]*@")');
+    // No colon in the user name (RFC 3986): the check is linear on a text with many colons (R-P330).
+    expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@:]+:[^\\s@]*@")');
+    // An @ in the path or the fragment means a password with a / or #: the URL is refused (R-P332).
+    expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:');
     expect(client).toContain('    if not url or _host_of(url):\n        return _USER_INFO.sub("//***@", url)\n');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');

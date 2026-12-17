@@ -128,15 +128,16 @@ _NOT_JSON = (ValueError, RecursionError)
 _USER_INFO = re.compile(r"//[^/?#]*@")
 
 
-# A scheme (RFC 3986, section 3.1), and user info without one (`user:password@host`).
+# A scheme (RFC 3986, section 3.1), and user info without one (`user:password@host`): the user name holds no colon
+# (section 3.2.1), so the match takes linear time also for a long text with many colons (minified JSON).
 _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
-_SCHEMELESS_USER_INFO = re.compile(r"[^\s/@]+:[^\s@]*@")
+_SCHEMELESS_USER_INFO = re.compile(r"[^\s/@:]+:[^\s@]*@")
 
 
 def _without_user_info(url: str) -> str:
-    """`url` for repr(): of a plain URL (one host, see _host_of) the user info masked, an @ after the authority (in the
-    path, the query or the fragment: `?email=me@corp.com`) kept; of any other value all but the scheme masked, since a
-    password with a / ? or # ends the authority early (`https://svc:ab/c@idp`) or the scheme is missing
+    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of) the user info
+    masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all but the scheme masked, since a
+    password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the scheme is missing
     (`user:password@host`): better too much masked than a password shown."""
     if not url or _host_of(url):
         return _USER_INFO.sub("//***@", url)
@@ -153,7 +154,9 @@ def _may_hold_user_info(text: str) -> bool:
 
 def _host_of(url: str) -> str | None:
     """The lowercase host of `url`, or None when urllib.parse and urllib3 (which requests sends through) could read
-    another host: a backslash, user info, whitespace or a control character (`http://evil.example\\@localhost/`)."""
+    another host: a backslash, user info, whitespace or a control character (`http://evil.example\\@localhost/`); or
+    when an @ in the path or the fragment may end the user info of a password with a / or # in it
+    (`https://svc:12/pw@idp` reads as host svc, port 12)."""
     if "\\" in url or any(ord(char) <= 0x20 or ord(char) == 0x7F for char in url):
         return None
     try:
@@ -161,7 +164,7 @@ def _host_of(url: str) -> str | None:
         sent_to = parse_url(url).host
     except _URL_ERRORS:
         return None
-    if "@" in parts.netloc:
+    if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:
         return None
     host = (parts.hostname or "").lower()
     return host if host == (sent_to or "").lower().strip("[]") else None
@@ -174,7 +177,8 @@ def _url_problem(url: str, what: str, settings: AuthSettings) -> str:
     if host is None:
         # The URL is not shown: user info can hold a password.
         return (
-            f"AuthClient: {what} must be a plain URL, without user info, a backslash, whitespace or control characters."
+            f"AuthClient: {what} must be a plain URL, without user info, an @ in its path, a backslash, whitespace or "
+            "control characters."
         )
     if _has_placeholder(url):
         return f"AuthClient: replace the placeholder in {what} ({url})."

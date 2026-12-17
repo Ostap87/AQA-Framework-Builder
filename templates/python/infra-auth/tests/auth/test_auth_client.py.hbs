@@ -4,6 +4,7 @@
 import os
 import subprocess  # nosec B404  # runs pytest itself on a generated test file, no shell
 import sys
+import time
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ from {{py.packages.core}}.auth.auth_client import (
 from {{py.packages.core}}.auth.fixtures import (
     MAX_CHECKED_ITEMS,
     MAX_CHECKED_VALUES,
-    NOT_SHOWN,
+    TOO_LARGE,
     pytest_assertrepr_compare,
 )
 from {{py.packages.core}}.auth.oidc_stub import (
@@ -214,12 +215,15 @@ def test_a_placeholder_in_the_client_id_scope_or_audience_is_never_sent(oidc_stu
     [
         "http://evil.example\\@127.0.0.1",
         "http://user:stub-password@127.0.0.1",
+        "http://user:12/stub-password@127.0.0.1",
+        "http://user:12#stub-password@127.0.0.1",
         "http://local host",
         "http://127.0.0.1/\t",
     ],
 )
 def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub: OidcStub, issuer: str) -> None:
-    # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example.
+    # urllib.parse reads 127.0.0.1 in the first one, urllib3 (which sends the request) evil.example; a password with a
+    # / or # ends the authority early (host user, port 12), so an @ in the path or the fragment is refused too.
     with pytest.raises(AuthError, match=r"the issuer \(AUTH_ISSUER\) must be a plain URL") as error:
         AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
     shown = "stub-password" in str(error.value)
@@ -236,14 +240,15 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
         ("https://tester:stub/password@idp.example.com", "https://***"),
         ("https://tester:stub?password@idp.example.com", "https://***"),
         ("https://tester:stub#password@idp.example.com", "https://***"),
+        ("https://tester:12/stub-password@idp.example.com", "https://***"),
         ("tester:stub-password@idp.example.com:8443", "***"),
+        ("https://idp.example.com/me@corp.example#a@b", "https://***"),
         ("https://idp.example.com/x?email=me@corp.example", "https://idp.example.com/x?email=me@corp.example"),
-        ("https://idp.example.com/me@corp.example#a@b", "https://idp.example.com/me@corp.example#a@b"),
     ],
 )
 def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
-    # A URL that is not plain (user info, also with a / ? or # in the password, or no scheme) shows only its scheme; an
-    # @ after the host of a plain URL (in the path, the query or the fragment) is no user info: it stays.
+    # A URL that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, or no
+    # scheme) shows only its scheme; an @ in the query of a plain URL is no user info: it stays.
     assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
     assert "password" not in repr(AuthSettings(token_url=url))
 
@@ -255,7 +260,18 @@ def test_the_hook_masks_a_comparison_of_more_values_than_it_checks() -> None:
     rows = [[f"value-{item}" for item in range(MAX_CHECKED_ITEMS)] for _ in range(row_count)]
     assert pytest_assertrepr_compare("==", rows[:2], []) is None
     explanation = pytest_assertrepr_compare("==", rows, [])
-    assert explanation == [f"<list of {len(rows)} items> == <list of 0 items>", NOT_SHOWN]
+    assert explanation == [f"<list of {len(rows)} items> == <list of 0 items>", TOO_LARGE]
+
+
+@pytest.mark.smoke
+def test_the_hook_checks_a_long_text_with_many_colons_quickly() -> None:
+    # Minified JSON in a failed assert: the check for user info without a scheme takes linear time, not quadratic.
+    text = '{"a":1,' * 50_000
+    started = time.perf_counter()
+    explanation = pytest_assertrepr_compare("==", text, "x")
+    elapsed = time.perf_counter() - started
+    assert explanation is None
+    assert elapsed < 2, f"the hook took {elapsed:.1f} s"
 
 
 @pytest.mark.smoke

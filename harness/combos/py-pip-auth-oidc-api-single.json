@@ -54,10 +54,10 @@
     ]
   },
   "expect": {
-    "smokeTestsMin": 42,
-    "smokeTestsMax": 42,
-    "fullTestsMin": 43,
-    "fullTestsMax": 43,
+    "smokeTestsMin": 46,
+    "smokeTestsMax": 46,
+    "fullTestsMin": 47,
+    "fullTestsMax": 47,
     "fullRunExceedsSmoke": true
   }
 }
