@@ -38,6 +38,13 @@ pricing:
   model: free
 license:
   spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The QAT core attaches the JSON test record to the Playwright Test report (test.info().attach); choose Playwright Test in the Test runner step.
+      uk: Ядро QAT прикріплює JSON-запис випробування до звіту Playwright Test (test.info().attach); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: full
 module: hardware
 versions:

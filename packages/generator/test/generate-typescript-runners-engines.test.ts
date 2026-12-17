@@ -121,6 +121,36 @@ describe('TypeScript runners (plan 7g)', () => {
     }
   });
 
+  it('the plan 7d4–7i1b options: examples from src/fixtures.ts, Playwright-only ones disabled with Vitest and Jest', () => {
+    const PLAYWRIGHT_ONLY = [
+      ...['data-csv', 'data-excel', 'data-json', 'data-yaml', 'msw', 'sinon', 'reportportal', 'qase'],
+      ...['azure-test-plans', 'testrail', 'xray', 'zephyr-scale', 'modbus-serial', 'mqtt', 'net-snmp', 'node-opcua'],
+      ...['scpi-socket', 'serialport'],
+    ];
+    for (const runner of ['vitest', 'jest']) {
+      const states = evaluate(catalog, runnerProject(runner));
+      for (const option of PLAYWRIGHT_ONLY) {
+        const state = states[option]!;
+        const reason = state.state === 'disabled' ? state.reasons.find((r) => r.fixStep === 'runner') : undefined;
+        expect(reason?.reason.en, `${runner} ${option}`).toMatch(/Playwright Test/);
+        expect(reason?.reason.uk, `${runner} ${option}`).toMatch(/Playwright Test/);
+      }
+      const tree = gen(
+        runnerProject(runner, {
+          db: ['sqlite', 'prisma'],
+          data: ['faker', 'fishery'],
+          patterns: ['object-mother'],
+          utilities: ['dayjs', 'lodash', 'jose'],
+        }),
+      );
+      const specs = ['db/prisma', 'data/factories', 'data/userMother', 'utilities/dayjs', 'utilities/lodash', 'utilities/jose'];
+      for (const spec of specs.map((s) => `tests/${s}.spec.ts`)) {
+        expect(text(tree, spec), spec).not.toContain('@playwright/test');
+        expect(text(tree, spec), spec).toContain("from '../../src/fixtures.ts'");
+      }
+    }
+  });
+
   it('ESLint has no Playwright rules and the CI installs no Playwright browser without Playwright Test', () => {
     for (const [ci, { file, vcs }] of Object.entries(CI_FILES)) {
       const tree = gen(runnerProject('vitest', { vcs: [vcs], ci: [ci] }));

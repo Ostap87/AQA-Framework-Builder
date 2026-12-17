@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 {{/if}}
 {{/if}}
-{{#if has.logging}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

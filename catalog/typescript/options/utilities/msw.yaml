@@ -41,6 +41,12 @@ constraints:
       uk: >-
         MSW 3 потребує Node.js 22.12 або новішого (.nvmrc і CI беруть найновіший 22.x); на ранішому 22.x npm
         попереджає про рушій, і моки можуть не перехоплювати запити.
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The example resets its mocks in test.afterEach of Playwright Test, which src/fixtures.ts of Vitest and Jest does not have; choose Playwright Test in the Test runner step.
+      uk: Приклад скидає моки в test.afterEach Playwright Test, якого src/fixtures.ts для Vitest і Jest не має; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: full
 module: core
 versions:

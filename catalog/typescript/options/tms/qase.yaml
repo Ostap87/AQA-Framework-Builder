@@ -46,6 +46,13 @@ license:
   note:
     en: Licence of the reporter library; the Qase service itself is proprietary.
     uk: Ліцензія бібліотеки-репортера; сам сервіс Qase пропрієтарний.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: playwright-qase-reporter is a reporter of Playwright Test, and the example links the test by a Playwright Test annotation; choose Playwright Test in the Test runner step.
+      uk: playwright-qase-reporter — репортер Playwright Test, а приклад пов'язує тест анотацією Playwright Test; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 versions:

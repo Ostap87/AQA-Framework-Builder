@@ -28,6 +28,13 @@ pricing:
   model: free
 license:
   spdx: BSD-3-Clause
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The example resets its mocks in test.afterEach of Playwright Test, which src/fixtures.ts of Vitest and Jest does not have; choose Playwright Test in the Test runner step.
+      uk: Приклад скидає моки в test.afterEach Playwright Test, якого src/fixtures.ts для Vitest і Jest не має; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: full
 module: core
 versions:

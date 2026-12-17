@@ -46,6 +46,13 @@ license:
   note:
     en: Licence of the reporter library; Azure Test Plans itself is a hosted Microsoft service.
     uk: Ліцензія бібліотеки-репортера; сам Azure Test Plans — хмарний сервіс Microsoft.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The results reach Azure Test Plans through @alex_neo/playwright-azure-reporter, a reporter of Playwright Test; choose Playwright Test in the Test runner step.
+      uk: Результати потрапляють в Azure Test Plans через @alex_neo/playwright-azure-reporter — репортер Playwright Test; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 versions:

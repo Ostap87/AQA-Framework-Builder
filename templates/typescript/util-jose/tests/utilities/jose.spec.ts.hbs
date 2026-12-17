@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 import { decodeJwt, errors, jwtVerify, SignJWT } from 'jose';
-{{#if has.logging}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

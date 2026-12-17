@@ -1,6 +1,6 @@
 {{#if project.includeExamples}}
 import lodash from 'lodash';
-{{#if has.logging}}
+{{#if (or has.logging has.testAdapter)}}
 {{fitImport "expect, test" "src/fixtures.ts"}}
 {{else}}
 import { expect, test } from '@playwright/test';

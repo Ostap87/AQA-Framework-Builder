@@ -25,6 +25,13 @@ pricing:
   model: free
 license:
   spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The data file example writes its files to the output folder of the Playwright Test test (test.info().outputPath); choose Playwright Test in the Test runner step.
+      uk: Приклад файлів даних пише файли в теку результатів тесту Playwright Test (test.info().outputPath); оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 versions:

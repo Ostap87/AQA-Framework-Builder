@@ -40,6 +40,13 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-test]
+    reason:
+      en: The ReportPortal agent @reportportal/agent-js-playwright is a reporter of Playwright Test; choose Playwright Test in the Test runner step.
+      uk: Агент ReportPortal @reportportal/agent-js-playwright — репортер Playwright Test; оберіть Playwright Test на кроці Test runner.
+    fixStep: runner
 depth: wired
 module: core
 versions:
