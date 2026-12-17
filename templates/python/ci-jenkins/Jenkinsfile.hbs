@@ -1,6 +1,6 @@
 // Jenkins declarative pipeline for {{project.name}} (Linux agents).
-// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest)
+// - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}the chosen suite, smoke by default
+// - nightly around 02:00 (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{py.pm.ci.jenkinsNote}}
 {{#if has.web}}
@@ -79,14 +79,22 @@ pipeline {
 
     stage('Tests') {
       steps {
+{{#if py.openapiCheck}}
+        // The committed client of users.yaml must match a fresh generation (regenerate.py).
+        sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
+{{/if}}
         sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if py.propertyRun}}
+        // The property-based tests (marked property) are a tagged run of their own, with the full suite.
+        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+{{/if}}
       }
     }
   }
 
   post {
     always {
-      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      junit testResults: 'test-results/junit{{#if py.propertyRun}}*{{/if}}.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }

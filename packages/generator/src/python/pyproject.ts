@@ -279,28 +279,65 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
 ];
 
 /**
- * The import names and requirements of the PyPI distributions the Python catalog pins, by normalized name (PEP 503),
- * read from the `RECORD` files and `uv tree` of a project with every option. A distribution not listed here imports
- * as its normalized name with `-` → `_` and requires nothing known.
+ * The import names and requirements of the PyPI distributions the Python catalog pins, by normalized name (PEP 503):
+ * the imports from the `RECORD` files of the wheels, the requirements from the `uv.lock` of a project with every option
+ * (Python 3.12) and the PyPI metadata of every locked version, with every environment marker (plan 9c, QH-3: `tomli`
+ * below Python 3.11, `httpx2-jsfetch` on Emscripten), so no one venv decides what is known. A distribution not listed
+ * here imports as its normalized name with `-` → `_` and requires nothing known.
  */
 const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requires?: readonly string[] }>> = {
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
+  'aiocontextvars': { requires: ['contextvars'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
+  anyio: { requires: ['exceptiongroup', 'idna', 'typing-extensions'] },
   attrs: { imports: ['attr', 'attrs'] },
+  'backports-datetime-fromisoformat': { imports: ['backports'] },
+  cffi: { imports: ['_cffi_backend', 'cffi'], requires: ['pycparser'] },
+  'confluent-kafka': { requires: ['typing-extensions'] },
+  contextvars: { requires: ['immutables'] },
+  deepdiff: { requires: ['orderly-set'] },
+  docker: { requires: ['pywin32', 'requests', 'urllib3'] },
+  exceptiongroup: { requires: ['typing-extensions'] },
   faker: { requires: ['tzdata'] },
+  'fhir-core': { requires: ['pydantic'] },
+  'fhir-resources': { imports: ['fhir'], requires: ['fhir-core'] },
+  gql: { requires: ['anyio', 'graphql-core', 'tenacity', 'typing-extensions', 'yarl'] },
+  'graphql-core': { imports: ['graphql'] },
+  grpcio: { imports: ['grpc'], requires: ['typing-extensions'] },
+  'grpcio-tools': { imports: ['grpc_tools'], requires: ['grpcio', 'protobuf'] },
+  httpcore: { requires: ['certifi', 'h11'] },
+  httpcore2: { requires: ['h11', 'truststore'] },
+  httpx: { requires: ['anyio', 'certifi', 'httpcore', 'idna'] },
+  httpx2: { requires: ['anyio', 'httpcore2', 'httpx2-jsfetch', 'idna', 'truststore', 'typing-extensions'] },
+  hypothesis: {
+    imports: ['_hypothesis_ftz_detector', '_hypothesis_globals', '_hypothesis_pytestplugin', 'hypothesis'],
+    requires: ['sortedcontainers'],
+  },
+  'hypothesis-graphql': { requires: ['graphql-core', 'hypothesis'] },
   jinja2: { requires: ['markupsafe'] },
   jsonschema: { requires: ['attrs', 'jsonschema-specifications', 'referencing', 'rpds-py'] },
   'jsonschema-specifications': { requires: ['referencing'] },
   librt: { requires: ['mypy-extensions'] },
-  loguru: { requires: ['colorama', 'win32-setctime'] },
+  loguru: { requires: ['aiocontextvars', 'colorama', 'win32-setctime'] },
+  m3u8: { requires: ['backports-datetime-fromisoformat'] },
+  'markdown-it-py': { imports: ['markdown_it'], requires: ['mdurl'] },
   mypy: {
     imports: ['mypy', 'mypyc'],
-    requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'typing-extensions'],
+    requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'tomli', 'typing-extensions'],
   },
+  'openapi-python-client': {
+    requires: ['attrs', 'colorama', 'httpx2', 'jinja2', 'pydantic', 'ruamel-yaml', 'ruff', 'shellingham', 'typer'],
+  },
+  'pact-python': { imports: ['pact'], requires: ['pact-python-ffi', 'typing-extensions'] },
+  'pact-python-ffi': { imports: ['pact_ffi'], requires: ['cffi'] },
   playwright: { requires: ['greenlet'] },
+  protobuf: { imports: ['google'] },
   pydantic: { requires: ['annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection'] },
   'pydantic-core': { requires: ['typing-extensions'] },
-  pytest: { imports: ['_pytest', 'py', 'pytest'], requires: ['colorama', 'iniconfig', 'packaging', 'pluggy', 'pygments'] },
+  pytest: {
+    imports: ['_pytest', 'py', 'pytest'],
+    requires: ['colorama', 'exceptiongroup', 'iniconfig', 'packaging', 'pluggy', 'pygments', 'tomli'],
+  },
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
   'pytest-playwright': { requires: ['playwright', 'pytest', 'python-slugify'] },
@@ -309,11 +346,33 @@ const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requ
   'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
+  pywin32: {
+    imports: ['adodbapi', 'isapi', 'pythoncom', 'pythonwin', 'pywin32_system32', 'win32', 'win32com', 'win32comext'],
+  },
+  pyyaml: { imports: ['_yaml', 'yaml'] },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },
   requests: { requires: ['certifi', 'charset-normalizer', 'idna', 'urllib3'] },
+  'requests-file': { requires: ['requests'] },
+  'requests-toolbelt': { requires: ['requests'] },
+  rich: { requires: ['markdown-it-py', 'pygments'] },
   'rpds-py': { imports: ['rpds'] },
+  'ruamel-yaml': { imports: ['ruamel'] },
+  schemathesis: {
+    requires: [
+      'anyio', 'click', 'harfile', 'hypothesis', 'hypothesis-graphql', 'jsonschema-rs', 'pyrate-limiter', 'pytest',
+      'pyyaml', 'requests', 'rich', 'tomli', 'typing-extensions', 'werkzeug',
+    ],
+  },
+  testcontainers: { requires: ['docker', 'python-dotenv', 'typing-extensions', 'urllib3', 'wrapt'] },
+  typer: { requires: ['annotated-doc', 'colorama', 'rich', 'shellingham'] },
+  'types-grpcio': { imports: [] },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
+  'types-m3u8': { imports: [] },
+  'types-protobuf': { imports: [] },
   'typing-inspection': { requires: ['typing-extensions'] },
+  werkzeug: { requires: ['markupsafe'] },
+  yarl: { requires: ['idna', 'multidict', 'propcache'] },
+  zeep: { requires: ['attrs', 'isodate', 'lxml', 'platformdirs', 'requests', 'requests-file', 'requests-toolbelt'] },
 };
 
 const RESERVED = new Set([...PYTHON_KEYWORDS, ...PROJECT_TOP_LEVEL_NAMES, ...PYTHON_STDLIB_MODULES]);

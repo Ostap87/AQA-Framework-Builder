@@ -10,7 +10,7 @@ import type { FileTree } from '../src/generate.ts';
 import { generatePython } from '../src/python/generate-py.ts';
 import { pyLayoutOf } from '../src/python/layout.ts';
 import { normalizeDistribution, pythonDistributionsOf } from '../src/python/pyproject.ts';
-import { HATCHLING } from '../src/python/workspace.ts';
+import { HATCHLING, pyLayoutFacts } from '../src/python/workspace.ts';
 import { PYTHON_REQUIRED_DISTRIBUTIONS } from '../../engine/src/evaluate.ts';
 
 // Plan 9b, stream F: the multi-module layout of a Python project (a uv workspace, one distribution per module).
@@ -71,7 +71,7 @@ describe('Python layout (plan 9b, stream F)', () => {
     for (const path of [`src/${PKG}/pages/login_page.py`, 'tests/conftest.py', 'tests/web/test_login.py', 'README.md']) {
       expect(layout.place(path)).toBe(path);
     }
-    expect(layout.packages).toEqual({ core: PKG, ui: PKG, api: PKG });
+    expect(layout.packages).toEqual({ core: PKG, ui: PKG, api: PKG, protocols: PKG });
   });
 
   it('multi with a web and an API tool: framework and test modules, distributions, import packages, dependencies', () => {
@@ -94,7 +94,7 @@ describe('Python layout (plan 9b, stream F)', () => {
         [`${DIST}-framework-core`, `${DIST}-framework-ui`, `${DIST}-framework-api`],
       ],
     ]);
-    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api` });
+    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api`, protocols: `${PKG}_core` });
   });
 
   it('multi: places the framework code, the tests and the root files', () => {
@@ -118,11 +118,39 @@ describe('Python layout (plan 9b, stream F)', () => {
     const web = layoutOf(multi(WEB_ONLY));
     expect(web.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-ui', 'ui-tests']);
     expect(web.place(`src/${PKG}/api/paths.py`)).toBe(`framework/framework-core/src/${PKG}_core/api/paths.py`);
-    expect(web.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_core` });
+    expect(web.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_core`, protocols: `${PKG}_core` });
     const api = layoutOf(multi(API_ONLY));
     expect(api.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-api', 'api-tests']);
     expect(api.place('tests/api/test_users.py')).toBe(`api-tests/${PKG}_api_tests/test_users.py`);
     expect(api.place('tests/web/test_login.py')).toBe('framework/framework-core/tests/web/test_login.py');
+  });
+
+  it('multi with a protocols tool: a protocols framework module and a protocols test module (plan 9c, stream H)', () => {
+    const layout = layoutOf(multi({ protocols: ['websockets'] }));
+    expect(layout.modules.map((m) => [m.name, m.package, m.library, m.dependencies])).toEqual([
+      ['framework-core', `${PKG}_core`, true, []],
+      ['framework-ui', `${PKG}_ui`, true, [`${DIST}-framework-core`]],
+      ['framework-api', `${PKG}_api`, true, [`${DIST}-framework-core`]],
+      ['framework-protocols', `${PKG}_protocols`, true, [`${DIST}-framework-core`]],
+      ['ui-tests', `${PKG}_ui_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-ui`]],
+      ['api-tests', `${PKG}_api_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-api`]],
+      ['protocols-tests', `${PKG}_protocols_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-protocols`]],
+      ['e2e-tests', `${PKG}_e2e_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-ui`, `${DIST}-framework-api`]],
+    ]);
+    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api`, protocols: `${PKG}_protocols` });
+    expect(layout.place(`src/${PKG}/protocols/websocket/client.py`)).toBe(
+      `framework/framework-protocols/src/${PKG}_protocols/protocols/websocket/client.py`,
+    );
+    expect(layout.place('tests/protocols/test_websocket.py')).toBe(`tests/protocols-tests/${PKG}_protocols_tests/test_websocket.py`);
+    // Without a protocols tool the protocols code would go to the core module.
+    expect(layoutOf(multi()).place(`src/${PKG}/protocols/x.py`)).toBe(`framework/framework-core/src/${PKG}_core/protocols/x.py`);
+    expect(layoutOf(defaults).packages.protocols).toBe(PKG);
+
+    const facts = pyLayoutFacts(layout, PKG, true);
+    expect(facts.pathMap).toContainEqual({ from: `src/${PKG}/protocols/`, to: `framework/framework-protocols/src/${PKG}_protocols/protocols/` });
+    expect(facts.pathMap).toContainEqual({ from: 'tests/protocols/', to: `tests/protocols-tests/${PKG}_protocols_tests/` });
+    expect(facts.tree.map((l) => l.en)).toContain('clients and stub servers of other protocols and message formats');
+    expect(facts.tree.map((l) => l.en)).toContain('tests of other protocols and message formats');
   });
 
   it('multi with renamed modules: folders and distributions follow the names, import packages do not', () => {
@@ -140,7 +168,7 @@ describe('Python layout (plan 9b, stream F)', () => {
   it('multi: an import package that is a reserved name gets the _pkg suffix (R-P21)', () => {
     // pydantic requires pydantic-core, whose import name is `pydantic_core`.
     const layout = layoutOf(multi({ assertions: ['pydantic'] }, undefined, { artifactId: 'pydantic' }));
-    expect(layout.packages).toEqual({ core: 'pydantic_core_pkg', ui: 'pydantic_ui', api: 'pydantic_api' });
+    expect(layout.packages).toEqual({ core: 'pydantic_core_pkg', ui: 'pydantic_ui', api: 'pydantic_api', protocols: 'pydantic_core_pkg' });
     expect(layoutOf(multi({}, undefined, { artifactId: 'pydantic' })).packages.core).toBe('pydantic_core');
   });
 
@@ -267,17 +295,26 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(text(tree, 'pyproject.toml')).not.toContain('known-first-party');
   });
 
-  it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
+  it('long valid names keep every generated Python line within the line length of Ruff (QF3, plan 9c QH-2)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
+    // Every API option and protocol of plan 9c, each module renamed to a 64-character name.
+    const all = {
+      ...ALL_CORE,
+      api: ['playwright-request', 'httpx', 'pact', 'deepdiff', 'schemathesis', 'openapi'],
+      protocols: [
+        'gql', 'grpc', 'protobuf', 'avro', 'kafka', 'rabbitmq', 'websockets', 'playwright-websocket', 'soap', 'fhir',
+        'streaming-manifests',
+      ],
+    };
+    const renames = Object.fromEntries(
+      ['framework-core', 'framework-ui', 'framework-api', 'framework-protocols', 'tests', 'ui-tests', 'api-tests',
+        'protocols-tests', 'e2e-tests'].map((id) => [id, long(`${id}-`)]),
+    );
     for (const includeExamples of [true, false]) {
-      const tree = generatePy(
-        multi(ALL_CORE, { 'framework-core': long('core-'), tests: long('tests-'), 'e2e-tests': long('e2e-') }, {
-          artifactId: long('a'),
-          includeExamples,
-        }),
-      );
+      const tree = generatePy(multi(all, renames, { artifactId: long('a'), includeExamples }));
       const tooLong = [...tree.keys()]
-        .filter((path) => path.endsWith('.py'))
+        // users_client/ is the committed output of openapi-python-client, which Ruff excludes.
+        .filter((path) => path.endsWith('.py') && !path.includes('/users_client/'))
         .flatMap((path) => text(tree, path).split('\n').filter((line) => line.length > 120).map((line) => `${path}: ${line}`));
       expect(tooLong).toEqual([]);
     }
@@ -317,6 +354,8 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     );
     const unknown = pythonDistributionsOf(everything).filter((d) => !direct.has(d) && !PYTHON_REQUIRED_DISTRIBUTIONS.includes(d));
     expect(unknown).toEqual([]);
+    // Requirements behind environment markers count as well (plan 9c, QH-3).
+    expect(pythonDistributionsOf(everything)).toEqual(expect.arrayContaining(['tomli', 'httpx2-jsfetch', 'exceptiongroup']));
   });
 
   it('single output is unchanged by the layout', () => {

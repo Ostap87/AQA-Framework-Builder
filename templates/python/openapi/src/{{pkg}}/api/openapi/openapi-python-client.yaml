@@ -1,0 +1,6 @@
+# Settings of openapi-python-client for users_client/ (see regenerate.py). The post hooks format the generated code
+# with the ruff of this environment and their own settings (--isolated), so users_client/ depends only on users.yaml
+# and the pinned openapi-python-client and ruff, not on the ruff settings of the project.
+post_hooks:
+  - ruff check --isolated --no-cache --fix-only --extend-select I --line-length 120 .
+  - ruff format --isolated --no-cache --line-length 120 .

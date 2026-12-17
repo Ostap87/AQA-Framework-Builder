@@ -81,7 +81,8 @@ $env:PW_CHANNEL = 'msedge'          # or: {{py.pm.run}}playwright install chromi
 {{#if project.includeExamples}}
 The smoke tests need no external system: while `BASE_URL` is not set, `{{py.conftest}}` starts the offline demo
 application (`demo_sut/server.py`, standard library only) on a free port of 127.0.0.1 for the test session, and the
-{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `{{py.pm.run}}pytest` runs every test, not only the `smoke` ones.
+{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it.
+`{{py.pm.run}}pytest` runs every test{{#if taggedRuns.length}} except the tagged ones ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, see "Commands"){{/if}}, not only the `smoke` ones.
 {{else}}
 The project was generated without example tests: `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` pass with no tests (a
 hook in `{{py.conftest}}` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
@@ -112,6 +113,9 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 {{#each taggedRuns}}
 | `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}` | runs only the tests marked `@pytest.mark.{{this}}`{{#if @root.has.pytestXdist}}, in one process{{/if}} |
 {{/each}}
+{{#if py.openapiCheck}}
+| `{{py.pm.run}}{{py.openapiCheck}}` | checks that the committed OpenAPI client (`users_client/`) matches `users.yaml` |
+{{/if}}
 {{#if has.ruff}}
 | `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
 | `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
@@ -261,31 +265,38 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
-{{#if (or has.playwrightRequest has.requests)}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} api/               API clients
+│   {{#if (or has.api has.faker dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+{{#if has.api}}
+│   {{#if (or has.faker dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} api/               API clients{{#if has.pact}}, Pact contracts (pact/){{/if}}{{#if (or has.openapi has.schemathesis)}}, the OpenAPI description (openapi/){{/if}}
 {{/if}}
 {{#if has.faker}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} data/              test data factory
+│   {{#if (or dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} data/              test data factory
+{{/if}}
+{{#if dockerHelper}}
+│   {{#if (or has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} docker/            whether Docker is available to the `docker` tests
 {{/if}}
 {{#if has.loguru}}
-│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+│   {{#if (or has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+{{/if}}
+{{#if protocolsPackage}}
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} protocols/         clients of other protocols and message formats, their test servers
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
 │   └── schemas/           response schemas
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if protocolsPackage}}protocols/, {{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
 (`from {{py.package}}.config.env import settings`){{#if has.mypy}}, and mypy finds it through `mypy_path = "src"`{{/if}}.
 
-Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
-and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
-those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+Put framework code in `src/{{py.package}}`{{#if (or has.web has.api protocolsPackage)}} ({{#if has.web}}page objects in `pages/`{{#if (or has.api protocolsPackage)}}, {{/if}}{{/if}}{{#if has.api}}API clients in `api/`{{#if protocolsPackage}}, {{/if}}{{/if}}{{#if protocolsPackage}}protocol clients in `protocols/`{{/if}}){{/if}},
+fixtures in `tests/conftest.py` and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`;
+`{{py.pm.run}}pytest -m smoke` runs only those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a
+typo).
 {{/if}}
 
 ## Environments and configuration
@@ -376,6 +387,98 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 - **loguru** (`src/{{py.package}}/log/logger.py`): `logger` and `component_logger(name)` write to the console (pytest
   shows it for failed tests) and to `test-results/logs/<process id>.log`; every line of a test carries its id.
   `LOG_LEVEL` sets the level (default `INFO`).
+{{/if}}
+
+{{/if}}
+{{#if (or has.httpx has.deepdiff has.pact has.schemathesis has.openapi)}}
+## API modules
+
+{{#if has.httpx}}
+- **httpx** (`{{py.packages.api}}.api.httpx_client`): `HttpxClient(base_url)` is a synchronous httpx client for the API
+  base URL with a 10-second timeout; it returns every status, so tests check the status themselves.
+{{/if}}
+{{#if has.deepdiff}}
+- **DeepDiff** (`{{py.packages.api}}.api.json_diff`): `assert_json_equals(actual, expected)` compares two JSON bodies
+  and fails with every difference by its path (`ignore_order`, `ignore_paths`, `ignore_extra_fields` relax it);
+  `json_diff` returns the differences without failing.
+{{/if}}
+{{#if has.pact}}
+- **Pact** (`{{py.packages.api}}.api.pact.contract`): `consumer_pact(provider)` holds the interactions this framework
+  expects of a provider and writes them to `pacts/` (ignored by git); `verify_provider(provider, base_url, pact_dir)`
+  replays them against the provider.
+  `{{py.conftest}}` sets `PACT_DO_NOT_TRACK` before pact is imported (and the module itself when used outside pytest), so
+  no usage statistics are sent.
+{{/if}}
+{{#if has.schemathesis}}
+- **Schemathesis** (`{{py.packages.api}}.api.openapi.schemathesis_schema`): `users_schema()` loads the OpenAPI
+  description `users.yaml` for property-based tests that check every response against it. Hypothesis keeps the failing
+  examples in `.hypothesis/` (ignored by git) and replays them first. Property tests are marked `property`, a run of
+  their own (`{{py.pm.run}}pytest -m property{{#if has.pytestXdist}} -n 0{{/if}}`){{#if py.propertyRun}}, which the CI runs with the full suite{{/if}}: they send many requests, so
+  point them at the demo app or an environment of your own, never at a shared one.
+{{/if}}
+{{#if has.openapi}}
+- **openapi-python-client** (`{{py.packages.api}}.api.openapi`): `users_client/` is the client generated from
+  `users.yaml` and committed; `users_api(base_url)` returns it for the API base URL. After a change of `users.yaml` run
+  {{#if py.multi}}`{{py.pm.run}}python -m {{py.packages.api}}.api.openapi.regenerate`{{else}}`{{py.pm.run}}python src/{{py.package}}/api/openapi/regenerate.py`{{/if}}; `--check` only reports whether the
+  committed client is out of date{{#if has.ci}} (the CI runs that check before the tests){{/if}}.
+{{/if}}
+
+{{/if}}
+{{#if has.protocols}}
+## Protocol modules
+
+{{#if has.gql}}
+- **GraphQL** (`{{py.packages.protocols}}.protocols.graphql`): `create_graphql_client(url)` is a gql client;
+  `graphql_errors` reads the errors of a response.
+{{/if}}
+{{#if has.grpc}}
+- **gRPC** (`{{py.packages.protocols}}.protocols.grpc`): `load_proto` compiles `users.proto` at run time;
+  `UserServiceClient(address)` calls the users service over TLS (`root_certificates` takes the CA of your environment).
+  `tls=False` (an insecure channel) is only for a server on the local machine, such as the stub of the example tests.
+{{/if}}
+{{#if has.protobuf}}
+- **Protocol Buffers** (`{{py.packages.protocols}}.protocols.protobuf.protobuf_codec`): `encode_message` and
+  `decode_message` for the message types of `events.proto`.
+{{/if}}
+{{#if has.avro}}
+- **Avro** (`{{py.packages.protocols}}.protocols.avro.avro_codec`): `encode_avro` and `decode_avro` with the schema
+  `user-event.avsc`; `avro_errors` lists why a record does not match it.
+{{/if}}
+{{#if has.kafka}}
+- **Kafka** (`{{py.packages.protocols}}.protocols.kafka.kafka_client`): `produce` and `consume_events` send and read
+  JSON events with keys and headers through confluent-kafka.
+{{/if}}
+{{#if has.rabbitmq}}
+- **RabbitMQ** (`{{py.packages.protocols}}.protocols.rabbitmq.rabbit_client`): `RabbitConnection.open(url)` publishes JSON
+  events to a queue and reads them back (`next_events`) through pika.
+{{/if}}
+{{#if has.websockets}}
+- **WebSockets** (`{{py.packages.protocols}}.protocols.websocket`): `with open_websocket(url) as client` opens a connection;
+  `client.send` sends a message and `client.next_message` reads the next one with a timeout.
+{{/if}}
+{{#if has.playwrightWebsocket}}
+- **Playwright WebSocket mock** (`{{py.packages.ui}}.pages.websocket.route_websocket`): `mock_websocket(page, url, on_connect=..., reply=...)`
+  answers the WebSockets a page opens to `url` in a browser test, without a server.
+{{/if}}
+{{#if has.soap}}
+- **SOAP** (`{{py.packages.protocols}}.protocols.soap.soap_client`): `create_soap_service` reads `users.wsdl` with zeep;
+  `soap_call` calls an operation. Loading the WSDL and every call time out after 10 seconds; a document with a DTD is
+  rejected, and so is one that reads an external entity unless `forbid_external=False` (only for a WSDL you trust).
+  The documents a WSDL imports are loaded only from http(s) URLs: a `file://` URL or a local path raises ValueError
+  unless `forbid_local_imports=False` (only for a local WSDL you trust that imports its local schemas).
+{{/if}}
+{{#if has.fhir}}
+- **FHIR** (`{{py.packages.protocols}}.protocols.fhir.fhir_client`): `read_resource` and `search_resources` return
+  typed FHIR R4B resources (fhir.resources); `FhirError` carries the status of a failed request and its OperationOutcome
+  (None when the body is not a valid one). `read_resource` raises ValueError for an id that is not a FHIR id (1 to 64
+  letters, digits, `-` and `.`).
+{{/if}}
+{{#if has.streamingManifests}}
+- **Streaming manifests** (`{{py.packages.protocols}}.protocols.streaming.manifests`): `parse_hls` (m3u8) and
+  `parse_dash` (mpegdash) read HLS playlists and DASH MPDs; `dash_segments` lists the segment URLs of a number-based
+  SegmentTemplate of a static MPD (`$Number$`, `$Number%05d$`, `$RepresentationID$`, `$Bandwidth$`, BaseURLs) and
+  raises ValueError for anything else (`$Time$`, a SegmentTimeline, a live MPD, a timescale that is not positive) and
+  above `max_segments` segments (100000 by default).
 {{/if}}
 
 {{/if}}

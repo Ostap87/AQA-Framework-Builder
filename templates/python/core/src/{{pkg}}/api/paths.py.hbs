@@ -1,4 +1,4 @@
-{{#if (or has.playwrightRequest has.requests)}}
+{{#if (or has.playwrightRequest has.requests has.httpx)}}
 """The paths the API clients accept: relative to the API base URL, so no request leaves the API's host."""
 
 from urllib.parse import urlsplit

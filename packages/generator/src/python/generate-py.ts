@@ -106,6 +106,16 @@ export interface PyDockerHelper {
 export interface PyCiFacts {
   /** The generated CI files that write the Python version themselves, as Markdown code spans ("`a`, `b` and `c`"); `''` without one. */
   ciPythonPinText: string;
+  /**
+   * The check that the committed OpenAPI client matches users.yaml (`python … regenerate … --check`, without the package
+   * manager's run prefix), run by the CI before the suite; `''` without openapi (plan 9c, QH-1).
+   */
+  openapiCheck: string;
+  /**
+   * The CI's tagged run of the property-based tests of the full suite (`pytest -m property …` with reports of its own, so
+   * the suite's are kept), `''` without such tests (Schemathesis with examples; plan 9c, RH-11).
+   */
+  propertyRun: string;
 }
 
 export interface PyTemplateContext {
@@ -144,6 +154,8 @@ export interface PyTemplateContext {
   taggedRunsDeselect: string;
   /** The Docker helper, when the tag `docker` or an option's `templates` bring `docker-tests`; `null` otherwise. */
   dockerHelper: PyDockerHelper | null;
+  /** Whether an option brings the `protocols` package (`src/<package>/protocols/`, `tests/protocols/`; plan 9c, QH-4). */
+  protocolsPackage: boolean;
 }
 
 /**
@@ -307,9 +319,23 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       }),
   );
   const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
+  const has = tsTemplateFlags(resolved);
+  const propertyReports = [
+    '--junitxml=test-results/junit-property.xml',
+    ...(has.pytestHtml ? ['--html=reports/report-property.html'] : []),
+  ];
   const py: PyFacts & PyLayoutFacts & PyCiFacts = {
     ...facts,
     ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
+    openapiCheck: has.openapi
+      ? layout.multi
+        ? `python -m ${layout.packages.api}.api.openapi.regenerate --check`
+        : `python src/${facts.package}/api/openapi/regenerate.py --check`
+      : '',
+    propertyRun:
+      has.schemathesis && project.includeExamples
+        ? ['pytest -m property', ...(has.pytestXdist ? ['-n 0'] : []), ...propertyReports].join(' ')
+        : '',
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
       ? {
@@ -338,7 +364,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     language: resolved.language,
     lang: 'en',
     py,
-    has: tsTemplateFlags(resolved),
+    has,
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({
@@ -375,6 +401,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRuns,
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
+    protocolsPackage: resolved.options.some(({ option }) => (option.templates ?? []).includes('protocols-package')),
   };
 
   const files: FileTree = new Map();

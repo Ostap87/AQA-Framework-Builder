@@ -1,0 +1,47 @@
+id: websockets
+step: protocols
+group: websocket
+name: WebSocket (websockets)
+summary:
+  en: >-
+    websockets 17.4 as a WebSocket client and test server: a connection whose received messages are read in order
+    with a timeout per message, and example tests against an echo server in the test process.
+  uk: >-
+    websockets 17.4 як WebSocket-клієнт і тестовий сервер: з'єднання, отримані повідомлення якого читаються по черзі
+    з тайм-аутом на кожне, та приклади тестів проти ехо-сервера в процесі тестів.
+details:
+  en: >-
+    Why chosen: the most used WebSocket library of Python, client and server in one package with no dependencies and
+    its own type hints; its threading API (websockets.sync) needs no asyncio in the tests, and the connection buffers
+    the messages that arrive before the test reads them, so none is lost. When not: the socket is opened by a web page
+    (choose WebSocket in the browser, which works through Playwright), or the service speaks Socket.IO or STOMP on top
+    of WebSocket (add their clients). BSD-3-Clause.
+  uk: >-
+    Чому обирають: найпоширеніша WebSocket-бібліотека Python, клієнт і сервер в одному пакеті без залежностей і з
+    власними підказками типів; її потоковий API (websockets.sync) не потребує asyncio у тестах, а з'єднання буферизує
+    повідомлення, що надійшли до того, як тест їх читає, тож жодне не губиться. Коли не підходить: сокет відкриває
+    вебсторінка (оберіть WebSocket у браузері, що працює через Playwright), або сервіс говорить Socket.IO чи STOMP
+    поверх WebSocket (додайте їхні клієнти). BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: "17.4"
+    artifacts: []
+    packages:
+      - name: websockets
+        version: "17.4"
+        dev: true
+templates: [protocols-package, websockets]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/websockets/
+  - https://websockets.readthedocs.io/en/stable/reference/sync/client.html
+  - https://websockets.readthedocs.io/en/stable/reference/sync/server.html
+docsUrl: https://websockets.readthedocs.io/en/stable/
+githubRepo: python-websockets/websockets

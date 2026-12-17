@@ -180,6 +180,18 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
+**Python plan 9c.** The Python catalog gains five API options and the Other protocols step (order 7). The API options
+are httpx (the Requests demo tests on httpx), Pact (consumer contract plus provider verification), DeepDiff (whole-response
+comparison), Schemathesis (property-based tests from the OpenAPI description) and openapi (a committed
+openapi-python-client client of the same description). The protocols step has GraphQL (gql), gRPC (grpcio), Protocol
+Buffers and Avro payloads, Kafka (confluent-kafka), RabbitMQ (pika), WebSocket (websockets, and Playwright's
+`route_web_socket` in the browser), SOAP (zeep), FHIR (fhir.resources) and HLS/DASH manifests (m3u8, mpegdash). Each
+protocol brings a client and an example test against a stub server in the test process. Kafka and RabbitMQ tests run
+in Docker containers and carry the `docker` tag; Schemathesis tests carry the `property` tag, which the CI runs with the
+full suite. The CI checks that the committed OpenAPI client matches its description (`regenerate.py --check`). The SOAP
+client refuses DTDs, external entities and local imports. The FHIR helpers validate resource ids, and the DASH helper
+expands number-based segment templates up to a `max_segments` limit.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

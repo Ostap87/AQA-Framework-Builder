@@ -1,0 +1,78 @@
+"""A FHIR R4 client: httpx for the REST calls, the R4B models of fhir.resources (pydantic) for the resources.
+
+R4B is the R4 release with fixes; its Patient, Bundle and OperationOutcome read R4 servers as they are.
+"""
+
+import re
+from typing import Any
+
+import httpx
+from fhir.resources.R4B.bundle import Bundle
+from fhir.resources.R4B.operationoutcome import OperationOutcome
+from fhir.resources.R4B.resource import Resource
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("fhir")
+{{/if}}
+
+FHIR_JSON = "application/fhir+json"
+# The FHIR id datatype: 1 to 64 letters, digits, `-` and `.`.
+_FHIR_ID = re.compile(r"[A-Za-z0-9\-.]{1,64}")
+
+
+class FhirError(Exception):
+    """A 4xx/5xx answer of the FHIR server: its status, and the OperationOutcome of the body (None if the body is not a
+    valid OperationOutcome: empty, HTML of a proxy, another resource)."""
+
+    def __init__(self, status: int, outcome: OperationOutcome | None) -> None:
+        super().__init__(f"FHIR server answered {status}")
+        self.status = status
+        self.outcome = outcome
+
+
+def create_fhir_client(base_url: str) -> httpx.Client:
+    """An httpx client of the FHIR server `base_url` (e.g. `f"{env.api_base_url}/fhir"`) that asks for FHIR JSON.
+    Close it when done (`with create_fhir_client(url) as client:`)."""
+    return httpx.Client(base_url=base_url, headers={"Accept": FHIR_JSON})
+
+
+def _body(response: httpx.Response) -> Any:
+{{#if has.loguru}}
+    _log.debug("FHIR {} {} {}", response.request.method, response.request.url, response.status_code)
+{{/if}}
+    if response.is_error:
+        raise FhirError(response.status_code, _outcome(response))
+    return response.json()
+
+
+def _outcome(response: httpx.Response) -> OperationOutcome | None:
+    try:
+        body = response.json()
+        if isinstance(body, dict) and body.get("resourceType") == "OperationOutcome":
+            return OperationOutcome.model_validate(body)
+    except ValueError:  # not JSON, or not a valid OperationOutcome (pydantic's ValidationError is a ValueError)
+        pass
+    return None
+
+
+def read_resource[R: Resource](client: httpx.Client, model: type[R], resource_id: str) -> R:
+    """Reads `<resource type of model>/<resource_id>` (e.g. `read_resource(client, Patient, "p1")`) as `model`.
+    `resource_id` must be a FHIR id (1 to 64 letters, digits, `-` and `.`; not `.` or `..`), else ValueError is raised
+    before any request. A 4xx/5xx status raises FhirError."""
+    if not _FHIR_ID.fullmatch(resource_id) or resource_id in (".", ".."):
+        raise ValueError(f"{resource_id!r} is not a FHIR id (1 to 64 of A-Z, a-z, 0-9, '-', '.'; not '.' or '..')")
+    path = f"{model.get_resource_type()}/{resource_id}"
+    return model.model_validate(_body(client.get(path)))
+
+
+def search_resources(client: httpx.Client, model: type[Resource], params: dict[str, str]) -> Bundle:
+    """Searches the resource type of `model` with `params` (e.g. `{"family": "Doe"}`); returns the searchset Bundle.
+    `bundle_resources` lists its resources."""
+    return Bundle.model_validate(_body(client.get(model.get_resource_type(), params=params)))
+
+
+def bundle_resources[R: Resource](bundle: Bundle, model: type[R]) -> list[R]:
+    """The resources of the entries of `bundle` that are `model` resources, in order."""
+    return [entry.resource for entry in bundle.entry or [] if isinstance(entry.resource, model)]

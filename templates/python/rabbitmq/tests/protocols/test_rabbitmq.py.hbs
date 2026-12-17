@@ -1,0 +1,128 @@
+{{#if project.includeExamples}}
+"""RabbitMQ with pika (rabbit_client.py): the message mapping and a missing broker need no broker; the `docker`
+tests start one in a container (`{{py.pm.run}}pytest -m docker`)."""
+
+import socket
+from collections.abc import Iterator
+
+import pika
+import pytest
+from pika.exceptions import AMQPChannelError, AMQPConnectionError, ChannelClosedByBroker
+from testcontainers.community.rabbitmq import RabbitMqContainer
+
+from {{dockerHelper.module}} import (
+    require_docker,
+)
+from {{py.packages.protocols}}.protocols.rabbitmq import (
+    rabbit_client,
+)
+
+RABBITMQ_IMAGE = "rabbitmq:4.4.1-management-alpine"
+
+
+def closed_port() -> int:
+    """A local port nothing listens on."""
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+    return port
+
+
+@pytest.mark.smoke
+def test_a_body_becomes_json_content() -> None:
+    assert rabbit_client.encode_body({"id": 1, "items": ["book"]}) == b'{"id": 1, "items": ["book"]}'
+
+
+@pytest.mark.smoke
+def test_a_delivered_message_becomes_an_event_with_text_headers() -> None:
+    properties = pika.BasicProperties(headers={"source": "tests", "attempt": 2})
+
+    assert rabbit_client.from_rabbit_message(b'{"id": 1}', properties) == rabbit_client.RabbitEvent(
+        {"id": 1}, {"source": "tests", "attempt": "2"}
+    )
+
+
+def test_connecting_without_a_broker_fails() -> None:
+    with pytest.raises(AMQPConnectionError):
+        rabbit_client.RabbitConnection.open(f"amqp://guest:guest@127.0.0.1:{closed_port()}/")
+
+
+class BrokenConnection:
+    """A connection whose channel does not open."""
+
+    is_open = True
+
+    def channel(self) -> None:
+        raise AMQPChannelError("no channel")
+
+    def close(self) -> None:
+        self.is_open = False
+
+
+def test_a_channel_that_does_not_open_closes_the_connection(monkeypatch: pytest.MonkeyPatch) -> None:
+    connection = BrokenConnection()
+    monkeypatch.setattr(pika, "BlockingConnection", lambda parameters: connection)
+
+    with pytest.raises(AMQPChannelError, match="no channel"):
+        rabbit_client.RabbitConnection(pika.ConnectionParameters())
+
+    assert not connection.is_open
+
+
+@pytest.fixture(scope="module")
+def broker() -> Iterator[RabbitMqContainer]:
+    require_docker()
+    # The first run pulls the image.
+    with RabbitMqContainer(RABBITMQ_IMAGE) as container:
+        yield container
+
+
+@pytest.fixture(scope="module")
+def rabbit(broker: RabbitMqContainer) -> Iterator[rabbit_client.RabbitConnection]:
+    with rabbit_client.RabbitConnection(broker.get_connection_params()) as connection:
+        yield connection
+
+
+@pytest.mark.docker
+def test_published_messages_are_consumed_in_order_with_their_headers(rabbit: rabbit_client.RabbitConnection) -> None:
+    rabbit.declare_queue("orders")
+    events = [
+        rabbit_client.RabbitEvent({"id": 1, "status": "created"}, {"source": "tests"}),
+        rabbit_client.RabbitEvent({"id": 1, "status": "paid"}, {"source": "tests"}),
+    ]
+
+    for event in events:
+        rabbit.publish("orders", event)
+
+    assert rabbit.next_events("orders", 2) == events
+
+
+@pytest.mark.docker
+def test_waiting_for_messages_that_never_come_times_out(rabbit: rabbit_client.RabbitConnection) -> None:
+    rabbit.declare_queue("empty")
+
+    with pytest.raises(TimeoutError, match='0 of 1 RabbitMQ messages on "empty" within 0.5 s'):
+        rabbit.next_events("empty", 1, timeout=0.5)
+
+
+@pytest.mark.docker
+def test_a_message_that_is_not_json_fails_the_read_and_stays_in_the_queue(
+    rabbit: rabbit_client.RabbitConnection,
+) -> None:
+    rabbit.declare_queue("raw")
+    rabbit.channel.basic_publish(exchange="", routing_key="raw", body=b"not json")
+
+    with pytest.raises(ValueError, match='A RabbitMQ message on "raw" is not JSON: not json'):
+        rabbit.next_events("raw", 1)
+    assert rabbit.channel.basic_get("raw", auto_ack=True)[2] == b"not json"
+
+
+@pytest.mark.docker
+def test_reading_a_queue_that_does_not_exist_raises_the_error_of_the_broker(broker: RabbitMqContainer) -> None:
+    # The broker closes the channel, so the test uses a connection of its own.
+    with (
+        rabbit_client.RabbitConnection(broker.get_connection_params()) as other,
+        pytest.raises(ChannelClosedByBroker, match="404"),
+    ):
+        other.next_events("missing", 1)
+{{/if}}

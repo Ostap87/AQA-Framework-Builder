@@ -1,0 +1,54 @@
+id: pact
+step: api
+name: Pact (pact-python)
+summary:
+  en: >-
+    Pact Python 4.2.0 (V4 specification): consumer-driven contract tests. The generator creates a consumer test that
+    defines the expected GET /users/1 interaction, runs it against the Pact mock server and writes the pact file to
+    pacts/, and a provider test that verifies the same contract against the demo service.
+  uk: >-
+    Pact Python 4.2.0 (специфікація V4): контрактні тести, керовані споживачем. Генератор створює consumer-тест, що
+    описує очікувану взаємодію GET /users/1, запускає його проти mock-сервера Pact і пише pact-файл у pacts/, та
+    provider-тест, що перевіряє той самий контракт на демосервісі.
+details:
+  en: >-
+    Why chosen: the consumer states what it needs from the API, and the pact file lets the provider team verify that the
+    API still delivers it, so a breaking change is found before integration; Pact Python has both sides, so the example
+    also shows the provider verification. Pact Python runs the Rust core of Pact from the prebuilt native wheels of
+    pact-python-ffi, pinned as well (a native binary, not left to the resolver), and ships its own type hints.
+    conftest.py sets PACT_DO_NOT_TRACK before pact is imported, so the tests send no usage statistics. When not: you do
+    not control or cannot reach the provider (a contract that nobody verifies gives no protection). MIT.
+  uk: >-
+    Чому обирають: споживач описує, що йому потрібно від API, а pact-файл дає змогу команді провайдера перевірити, що
+    API це досі віддає, тож несумісну зміну помічають до інтеграції; Pact Python має обидві сторони, тож приклад показує
+    й перевірку провайдера. Pact Python запускає ядро Pact на Rust з готових нативних wheel-пакетів pact-python-ffi,
+    версію якого теж зафіксовано (це нативний бінарний пакет, його не лишають на вибір резолвера), і містить власні
+    підказки типів. conftest.py встановлює PACT_DO_NOT_TRACK до імпорту pact, тож тести не надсилають статистики
+    використання. Коли не підходить: ви не керуєте провайдером або не маєте до нього доступу (контракт, який ніхто не
+    перевіряє, нічого не захищає). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: api
+versions:
+  - label: current
+    version: 4.2.0
+    artifacts: []
+    packages:
+      - name: pact-python
+        version: 4.2.0
+        dev: true
+      - name: pact-python-ffi
+        version: 0.5.13.0
+        dev: true
+templates: [pact]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pact-python/
+  - https://docs.pact.io/implementation_guides/python
+  - https://pact-foundation.github.io/pact-python/
+docsUrl: https://pact-foundation.github.io/pact-python/
+githubRepo: pact-foundation/pact-python

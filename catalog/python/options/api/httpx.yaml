@@ -1,0 +1,43 @@
+id: httpx
+step: api
+name: HTTPX
+summary:
+  en: >-
+    HTTPX 0.29.0 as an API client: its synchronous client with the base URL from the configuration and API tests
+    against the demo service. HTTPX ships its own type hints.
+  uk: >-
+    HTTPX 0.29.0 як API-клієнт: його синхронний клієнт із базовою URL-адресою з конфігурації та API-тести для
+    демосервісу. HTTPX містить власні підказки типів.
+details:
+  en: >-
+    Why chosen: an HTTP client with the API of Requests plus what Requests lacks: timeouts on by default, HTTP/2 (with
+    the h2 package), the same API in sync and async code, and transports that answer requests in the test process
+    (httpx.MockTransport) instead of a server. When not: the project already uses Requests or Playwright's
+    APIRequestContext and needs none of these. BSD-3-Clause.
+  uk: >-
+    Чому обирають: HTTP-клієнт з API, як у Requests, і з тим, чого в Requests немає: тайм-аути, увімкнені за
+    замовчуванням, HTTP/2 (з пакетом h2), однаковий API у синхронному й асинхронному коді та транспорти, що
+    відповідають на запити в процесі тестів (httpx.MockTransport), а не на сервері. Коли не підходить: проєкт уже
+    використовує Requests або APIRequestContext від Playwright, і нічого з цього не потрібно. BSD-3-Clause.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: api
+versions:
+  - label: current
+    version: 0.29.0
+    artifacts: []
+    packages:
+      - name: httpx
+        version: 0.29.0
+        dev: true
+templates: [httpx]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/httpx/
+  - https://www.python-httpx.org/
+docsUrl: https://www.python-httpx.org/
+githubRepo: encode/httpx

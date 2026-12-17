@@ -1,0 +1,37 @@
+"""A GraphQL client on gql, over HTTP with its httpx transport."""
+
+from gql import Client
+from gql.transport.exceptions import TransportQueryError
+from gql.transport.httpx import HTTPXTransport
+{{#if has.loguru}}
+from httpx import Response
+
+from {{py.packages.core}}.log.logger import component_logger
+
+_log = component_logger("graphql")
+
+
+def _log_response(response: Response) -> None:
+    _log.debug("GraphQL call {} {}", response.request.url, response.status_code)
+{{/if}}
+
+
+def create_graphql_client(endpoint: str) -> Client:
+    """A gql client of the GraphQL endpoint `endpoint` (e.g. `f"{env.api_base_url}/graphql"`).
+
+    `client.execute(GraphQLRequest(query, variable_values=...))` returns `data`; a response with `errors` raises
+    TransportQueryError (see `graphql_errors`). Every `execute` opens and closes its own HTTP connection.
+{{#if has.loguru}}
+    Every call is logged (debug level).
+{{/if}}
+    """
+{{#if has.loguru}}
+    return Client(transport=HTTPXTransport(url=endpoint, event_hooks={"response": [_log_response]}))
+{{else}}
+    return Client(transport=HTTPXTransport(url=endpoint))
+{{/if}}
+
+
+def graphql_errors(error: TransportQueryError) -> list[str]:
+    """The messages of the GraphQL errors of a rejected request."""
+    return [str(graphql_error.get("message")) for graphql_error in error.errors or []]
