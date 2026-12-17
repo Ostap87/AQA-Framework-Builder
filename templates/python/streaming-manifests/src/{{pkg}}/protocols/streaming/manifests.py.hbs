@@ -62,14 +62,18 @@ class DashSegments:
     segment_seconds: float
 
 
-def dash_segments(manifest: MPEGDASH, representation_id: str, manifest_uri: str) -> DashSegments:
+def dash_segments(
+    manifest: MPEGDASH, representation_id: str, manifest_uri: str, *, max_segments: int = 100_000
+) -> DashSegments:
     """Expands the number-based SegmentTemplate of the representation `representation_id` of the first period.
 
     The template attributes are merged from the Period, AdaptationSet and Representation levels (the lower level
-    wins); `$RepresentationID$`, `$Number$` and `$Bandwidth$` are substituted, with a width as in `$Number%05d$`, and
-    `$$` is a dollar sign; the URLs are resolved against `manifest_uri` (the URL of the MPD) through the BaseURLs of
-    the MPD, the period, the adaptation set and the representation. A dynamic (live) MPD, an MPD without a duration,
-    a SegmentTimeline, SegmentList or SegmentBase, and any other identifier (`$Time$`) raise ValueError.
+    wins); `$RepresentationID$`, `$Number$` and `$Bandwidth$` (only when the representation has a bandwidth) are
+    substituted, with a width as in `$Number%05d$`, and `$$` is a dollar sign; the URLs are resolved against
+    `manifest_uri` (the URL of the MPD) through the BaseURLs of the MPD, the period, the adaptation set and the
+    representation. A dynamic (live) MPD, an MPD without a duration, a timescale or duration that is not positive, more
+    than `max_segments` segments, a SegmentTimeline, SegmentList or SegmentBase, and any other identifier (`$Time$`)
+    raise ValueError.
     """
     if manifest.type == "dynamic":
         raise ValueError("a dynamic (live) MPD has no fixed list of segments: read the segments of a static MPD")
@@ -77,12 +81,12 @@ def dash_segments(manifest: MPEGDASH, representation_id: str, manifest_uri: str)
     for adaptation_set in period.adaptation_sets:
         for representation in adaptation_set.representations:
             if representation.id == representation_id:
-                return _template_segments(manifest, period, adaptation_set, representation, manifest_uri)
+                return _template_segments(manifest, period, adaptation_set, representation, manifest_uri, max_segments)
     raise ValueError(f"no representation {representation_id} in the first period")
 
 
 def _template_segments(
-    manifest: MPEGDASH, period: Any, adaptation_set: Any, representation: Any, manifest_uri: str
+    manifest: MPEGDASH, period: Any, adaptation_set: Any, representation: Any, manifest_uri: str, max_segments: int
 ) -> DashSegments:
     template = _segment_template(period, adaptation_set, representation)
     if not template.get("duration") or template.get("segment_timelines") or not template.get("media"):
@@ -90,15 +94,22 @@ def _template_segments(
     duration = period.duration or manifest.media_presentation_duration
     if duration is None:
         raise ValueError("the MPD has no mediaPresentationDuration and its first period no duration")
-    segment_seconds = int(template["duration"]) / int(template.get("timescale", 1))
+    timescale, segment_duration = int(template.get("timescale", 1)), int(template["duration"])
+    if timescale <= 0 or segment_duration <= 0:
+        raise ValueError(f"the SegmentTemplate timescale {timescale} and duration {segment_duration} must be positive")
+    segment_seconds = segment_duration / timescale
     first = int(template.get("start_number", 1))
     base = _base_url(manifest_uri, manifest, period, adaptation_set, representation)
-    values: dict[str, str | int] = {"RepresentationID": representation.id, "Bandwidth": int(representation.bandwidth)}
+    values: dict[str, str | int] = {"RepresentationID": representation.id}
+    if representation.bandwidth is not None:
+        values["Bandwidth"] = int(representation.bandwidth)
 
     def url(pattern: str, number: int | None = None) -> str:
         return urljoin(base, _expand(pattern, values if number is None else {**values, "Number": number}))
 
     count = math.ceil(iso_duration_seconds(str(duration)) / segment_seconds)
+    if count > max_segments:
+        raise ValueError(f"the representation has {count} segments, more than max_segments={max_segments}")
     media = [url(str(template["media"]), first + n) for n in range(count)]
     initialization = template.get("initialization")
     return DashSegments(None if initialization is None else url(str(initialization)), media, segment_seconds)

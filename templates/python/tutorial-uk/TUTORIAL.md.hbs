@@ -140,7 +140,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{/if}}
 {{#if project.includeExamples}}
 | Демозастосунок | `demo_sut/` |
-| Тести | `tests/`{{#if has.web}}, вебтести — у `tests/web/`{{/if}}{{#if has.api}}, API-тести — у `tests/api/`{{/if}} |
+| Тести | `tests/`{{#if has.web}}, вебтести — у `tests/web/`{{/if}}{{#if has.api}}, API-тести — у `tests/api/`{{/if}}{{#if protocolsPackage}}, тести протоколів — у `tests/protocols/`{{/if}} |
 {{else}}
 | Тести | `tests/` (додайте туди перший файл `test_*.py`) |
 {{/if}}

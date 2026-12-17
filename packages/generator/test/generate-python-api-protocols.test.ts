@@ -130,6 +130,21 @@ describe('Python API options (plan 9c, stream H)', () => {
     expect(api).not.toContain('protocols/');
   });
 
+  it('the TUTORIAL tests row names tests/protocols/ only with the protocols package, in both languages', () => {
+    const row = (choices: Record<string, string[]>, learning: string, structure?: 'multi'): string => {
+      const tutorial = text(generatePy(select({ ...choices, learning: [learning] }, structure ? { structure } : {})), 'TUTORIAL.md');
+      return tutorial.split('\n').find((l) => /^\| (The tests|Тести) \|/.test(l)) ?? '';
+    };
+    expect(row({ protocols: ['soap'] }, 'tutorial-en')).toContain(', protocol tests in `tests/protocols/`');
+    expect(row({ protocols: ['soap'] }, 'tutorial-uk')).toContain(', тести протоколів — у `tests/protocols/`');
+    expect(row({ protocols: ['soap'] }, 'tutorial-en', 'multi')).toContain('`tests/protocols/`');
+    expect(text(generatePy(select({ protocols: ['soap'], learning: ['tutorial-en'] }, { structure: 'multi' })), 'TUTORIAL.md')).toContain(
+      '- `tests/protocols/` → ',
+    );
+    expect(row({ protocols: ['playwright-websocket'] }, 'tutorial-en')).not.toContain('tests/protocols/');
+    expect(row({ protocols: [] }, 'tutorial-uk')).not.toContain('tests/protocols/');
+  });
+
   it('pact: the root conftest sets PACT_DO_NOT_TRACK before a test module imports pact', () => {
     const line = 'os.environ.setdefault("PACT_DO_NOT_TRACK", "true")';
     const single = text(generatePy(select({ api: ['pact'] })), 'tests/conftest.py');

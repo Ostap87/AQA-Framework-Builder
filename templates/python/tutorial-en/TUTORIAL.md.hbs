@@ -140,7 +140,7 @@ in `tests/conftest.py` allows it). Add your first test in step 5.
 {{/if}}
 {{#if project.includeExamples}}
 | The demo application | `demo_sut/` |
-| The tests | `tests/`{{#if has.web}}, web tests in `tests/web/`{{/if}}{{#if has.api}}, API tests in `tests/api/`{{/if}} |
+| The tests | `tests/`{{#if has.web}}, web tests in `tests/web/`{{/if}}{{#if has.api}}, API tests in `tests/api/`{{/if}}{{#if protocolsPackage}}, protocol tests in `tests/protocols/`{{/if}} |
 {{else}}
 | The tests | `tests/` (add your first `test_*.py` file there) |
 {{/if}}

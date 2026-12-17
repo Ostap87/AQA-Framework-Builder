@@ -5,12 +5,13 @@ summary:
   en: >-
     openapi-python-client 0.30.0: a typed Python client generated from the OpenAPI description of the API (attrs
     models on httpx2). The generator adds the description of the users API of the demo service (users.yaml), the
-    generated client, a script that regenerates it and a test that fails while the client is out of date, and API tests
-    that use the client.
+    generated client, a script that regenerates it (`regenerate.py --check`, run in CI, reports a stale client), and API
+    tests that use the client.
   uk: >-
     openapi-python-client 0.30.0: типізований Python-клієнт, згенерований з OpenAPI-опису API (моделі attrs на
     httpx2). Генератор додає опис users API демосервісу (users.yaml), згенерований клієнт, скрипт, що його
-    перегенеровує, тест, що падає, поки клієнт застарілий, і API-тести, що користуються клієнтом.
+    перегенеровує (`regenerate.py --check`, що запускається в CI, повідомляє про застарілий клієнт), і API-тести, що
+    користуються клієнтом.
 details:
   en: >-
     Why chosen: the functions and models of the client follow the paths, parameters, request bodies and responses of

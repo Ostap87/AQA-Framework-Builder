@@ -1,6 +1,7 @@
 """A SOAP client on zeep: a service of a WSDL, and its operations called with keyword arguments."""
 
 from typing import Any
+from urllib.parse import urlparse
 
 from zeep import Client, Settings
 from zeep.helpers import serialize_object
@@ -29,17 +30,40 @@ class LogCalls(Plugin):
 {{/if}}
 
 
-def create_soap_service(wsdl: str, binding: str, endpoint: str, *, forbid_external: bool = True) -> ServiceProxy:
+class RemoteOnlyTransport(Transport):
+    """A zeep Transport that loads the WSDL `wsdl` itself from wherever it is (a URL or a local file), and every other
+    document (wsdl:import, xsd:import, xsd:include) only from an http(s) URL: a file:// URL or a local path raises
+    ValueError instead of reading a file of the machine."""
+
+    def __init__(self, wsdl: str, **options: Any) -> None:
+        super().__init__(**options)
+        self._wsdl = wsdl
+
+    def load(self, url: str) -> bytes:
+        if url != self._wsdl and urlparse(url).scheme not in ("http", "https"):
+            raise ValueError(f"the WSDL imports {url!r}: only http(s) documents are loaded besides the WSDL itself")
+        content: bytes = super().load(url)
+        return content
+
+
+def create_soap_service(
+    wsdl: str, binding: str, endpoint: str, *, forbid_external: bool = True, forbid_local_imports: bool = True
+) -> ServiceProxy:
     """The service of the binding `binding` (a qualified name, `{namespace}Name`) of the WSDL `wsdl` (a URL such as
     `f"{env.api_base_url}/users?wsdl"`, or a local .wsdl file), sending to `endpoint` instead of the address in the
     WSDL{{#if has.loguru}} and logging every call{{/if}}. Call the operations with `soap_call`.
 
-    Loading the WSDL and every call time out after 10 seconds. A document with a DTD is rejected, and so is one that
-    reads an external entity unless `forbid_external=False` (only for a WSDL you trust that needs one).
+    Loading the WSDL and every call time out after 10 seconds. What is refused:
+    - a document with a DTD (zeep's forbid_dtd);
+    - an external entity, unless `forbid_external=False` (zeep's forbid_external; it does not cover imports);
+    - an import or include of a file:// URL or a local path (RemoteOnlyTransport), unless `forbid_local_imports=False`
+      (only for a local WSDL you trust that imports its local schemas).
+    Imports from http(s) URLs are loaded from any host.
     """
+    options: dict[str, Any] = {"timeout": 10, "operation_timeout": 10}
     client = Client(
         wsdl,
-        transport=Transport(timeout=10, operation_timeout=10),
+        transport=RemoteOnlyTransport(wsdl, **options) if forbid_local_imports else Transport(**options),
         settings=Settings(forbid_dtd=True, forbid_external=forbid_external),
 {{#if has.loguru}}
         plugins=[LogCalls()],
