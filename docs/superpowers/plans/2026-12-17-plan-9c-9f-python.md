@@ -43,6 +43,9 @@ the libraries of rows 8–23 of the list; current releases, pinned, checked on P
 - Tests that need a service (database, broker, Mailpit, ZAP, Toxiproxy, a device simulator) follow the Java /
   TypeScript rule of the same option: Testcontainers or a CI service where Java / TypeScript use one, a pytest skip
   with a clear reason when the service is not configured. Docker is available locally (Docker 29, Linux engine).
+- Tests that need Docker use the shared mechanism of 9b (R-P119–R-P124): `taggedRuns: [docker]` on the option's variant,
+  `require_docker()` from `{{dockerHelper.module}}`, combos with `"expect": {"docker": true}`; no stream adds its own
+  marker, `addopts -m` or Docker helper.
 - TDD: a failing test first for every generator, engine, app and harness change.
 - Do not run `playwright install`; local web runs use `PW_CHANNEL=msedge`.
 - No push, no PR, no CI run, no full harness: only the combos a stream adds, once. Never touch the user's other
