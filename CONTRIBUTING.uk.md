@@ -185,7 +185,8 @@ notes» його звіту: оновіть їх у pull request бота. Ло�
 інакше — `[project] dependencies`); згенерований `pyproject.toml` закріплює їх через `==`, за абеткою. `sourceUrls`
 містить щонайменше сторінку `https://pypi.org/project/<name>/` кожного пакета. Версія Python — це `version` варіанта
 опції кроку `build` (`"3.12"`, …), і кожен варіант `build` має `packageManager: "uv@x.y.z"`. `acceptPeers`,
-`blockedScripts`, `allowedScripts`, `scripts` і `taggedRuns` не використовуються. Інструмент без власних файлів (ruff,
+`blockedScripts`, `allowedScripts` і `scripts` не використовуються; `taggedRuns` називає маркери pytest (`docker`, `ai`,
+`a11y`, …), тести яких звичайні запуски пропускають (плани 9c–9g). Інструмент без власних файлів (ruff,
 mypy, pytest-html, allure-pytest) має `templates: []` і діє лише через блоки `{{#if has.<id>}}` у
 `templates/python/core/pyproject.toml.hbs`. Код фреймворку лежить у `src/{{pkg}}/`. Новий або оновлений пакет може
 потребувати запису в мапі `DISTRIBUTIONS` у `packages/generator/src/python/pyproject.ts` (його імена імпорту й

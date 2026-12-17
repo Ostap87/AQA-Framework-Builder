@@ -185,8 +185,9 @@ followed by `node harness/build-times.mjs --language typescript --timings <harne
 dependency group, else `[project] dependencies`); the generated `pyproject.toml` pins them with `==`, sorted by name.
 `sourceUrls` names the `https://pypi.org/project/<name>/` page of every package at least. The Python version is the
 `build` option's variant `version` (`"3.12"`, …) and every `build` variant has `packageManager: "uv@x.y.z"`.
-`acceptPeers`, `blockedScripts`, `allowedScripts`, `scripts` and `taggedRuns` are not used. A tool with no files of its
-own (ruff, mypy, pytest-html, allure-pytest) has `templates: []` and acts only through `{{#if has.<id>}}` blocks in
+`acceptPeers`, `blockedScripts`, `allowedScripts` and `scripts` are not used; `taggedRuns` names the pytest markers
+(`docker`, `ai`, `a11y`, …) whose tests the default runs leave out (plans 9c–9g). A tool with no files of its own (ruff,
+mypy, pytest-html, allure-pytest) has `templates: []` and acts only through `{{#if has.<id>}}` blocks in
 `templates/python/core/pyproject.toml.hbs`. Framework code goes into `src/{{pkg}}/`. A new or bumped package may need
 an entry in the `DISTRIBUTIONS` map of `packages/generator/src/python/pyproject.ts` (its import names and the
 distributions it requires, read from its `RECORD` file and `uv tree`), which keeps the framework package and the
@@ -420,8 +421,7 @@ docsUrl: https://example.org/my-tool/docs
 ## Adding a language
 
 Java, TypeScript (plan 7a) and Python (plan 9a) are the three languages today; the next one follows the same steps.
-Nothing in
-the engine knows an option id, so a language is mostly data plus one generator module.
+Nothing in the engine knows an option id, so a language is mostly data plus one generator module.
 
 ### Catalog metadata
 
