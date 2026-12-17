@@ -4,6 +4,72 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.2
+    date: 2026-12-16
+    source: plan 9b
+    summary:
+      en: Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or pip install --no-deps -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout.
+      uk: Python 3.15; Poetry 2.5.3 і pip 26.3.1 поряд з uv (крок buildtool); структура multi, у якій модулі фреймворку й тестів установлено на місці (workspace uv, path-залежності Poetry з develop = true або pip install --no-deps -e для всіх модулів); крок браузерів (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) і плагіни pytest-xdist, pytest-rerunfailures та pytest-timeout.
+    notes:
+      - en: pip writes no lockfile, so transitive versions are resolved at every install; with Poetry in multi, run poetry lock after editing a module's pyproject.toml (poetry check --lock does not see it).
+        uk: pip не пише lock-файла, тож транзитивні версії визначаються під час кожного встановлення; у Poetry multi після зміни pyproject.toml модуля треба виконати poetry lock (poetry check --lock цієї зміни не бачить).
+      - en: "Python 3.15 is not the default: libraries added by the user may not have wheels for it yet."
+        uk: "Python 3.15 не за замовчуванням: бібліотеки, додані користувачем, можуть ще не мати для нього wheel."
+    changes:
+      steps:
+        added: [ browsers, buildtool ]
+      options:
+        added:
+          - id: chrome
+            name: Chromium / Chrome
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: edge
+            name: Microsoft Edge
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: firefox
+            name: Firefox (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
+          - id: pip
+            name: pip
+            step: buildtool
+            status: active
+            versions: [ 26.3.1 ]
+          - id: poetry
+            name: Poetry
+            step: buildtool
+            status: active
+            versions: [ 2.5.3 ]
+          - id: pytest-rerunfailures
+            name: pytest-rerunfailures (retries)
+            step: runner
+            status: active
+            versions: [ "16.7" ]
+          - id: pytest-timeout
+            name: pytest-timeout (per-test timeout)
+            step: runner
+            status: active
+            versions: [ 2.4.0 ]
+          - id: pytest-xdist
+            name: pytest-xdist (parallel tests)
+            step: runner
+            status: active
+            versions: [ 3.9.0 ]
+          - id: python-315
+            name: Python 3.15
+            step: build
+            status: active
+            versions: [ "3.15" ]
+          - id: webkit
+            name: WebKit (Playwright)
+            step: browsers
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.1
     date: 2026-12-15
     source: plan 9a
