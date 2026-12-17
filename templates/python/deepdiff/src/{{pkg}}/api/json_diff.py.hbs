@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from deepdiff import DeepDiff
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -83,7 +83,7 @@ def assert_json_equals(
         ignore_extra_fields=ignore_extra_fields,
     )
     if diff:
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("JSON differences {}", diff.to_dict())
 {{/if}}
         raise AssertionError("The JSON document differs from the expected one:\n" + diff.pretty())

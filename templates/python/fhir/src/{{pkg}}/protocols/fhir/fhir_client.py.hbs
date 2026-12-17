@@ -10,7 +10,7 @@ import httpx
 from fhir.resources.R4B.bundle import Bundle
 from fhir.resources.R4B.operationoutcome import OperationOutcome
 from fhir.resources.R4B.resource import Resource
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -39,7 +39,7 @@ def create_fhir_client(base_url: str) -> httpx.Client:
 
 
 def _body(response: httpx.Response) -> Any:
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("FHIR {} {} {}", response.request.method, response.request.url, response.status_code)
 {{/if}}
     if response.is_error:

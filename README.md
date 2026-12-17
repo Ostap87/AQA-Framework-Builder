@@ -115,6 +115,16 @@ messages mask passwords and secrets. Testcontainers tests carry the `docker` tag
 `pytest -m docker` runs them (`-n 0` with pytest-xdist), and with `REQUIRE_DOCKER=1` or on CI they fail instead of
 skipping when Docker does not answer.
 
+**Python plan 9e.** New steps and options mirror Java and TypeScript. Assertions: assertpy, PyHamcrest, dirty-equals.
+Data: factory_boy or polyfactory, Hypothesis, and test data files from `testdata/<env>/` (CSV, JSON, YAML, and Excel
+through openpyxl with defusedxml). Config: pydantic-settings checks the environment when the settings load. Logging:
+structlog as the alternative to loguru. Reports: ReportPortal (off until `RP_ENABLE=true`) and Allure Report 3
+(`npx allure@<version> … --host 127.0.0.1`). The new test management step: Xray, Zephyr Scale and TestRail import the
+JUnit XML in a separate GitHub Actions job; Qase (`QASE_MODE` off by default) and Allure TestOps (`allurectl watch`,
+the binary checked by SHA-256) report while the tests run; Azure Test Plans publishes runs in Azure Pipelines. Uploads
+and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
+with uv, Poetry and pip, single and multi-module.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and

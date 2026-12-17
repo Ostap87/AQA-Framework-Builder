@@ -14,7 +14,7 @@ from typing import Any, Self
 import pika
 from pika.adapters.blocking_connection import BlockingChannel
 from pika.connection import Parameters
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -67,7 +67,7 @@ class RabbitConnection:
 
     def publish(self, queue: str, event: RabbitEvent) -> None:
         """Publishes the event to `queue` through the default exchange, as persistent JSON."""
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("RabbitMQ publish {} {}", queue, event)
 {{/if}}
         properties = pika.BasicProperties(
@@ -98,7 +98,7 @@ class RabbitConnection:
                 text = content.decode(errors="replace")
                 raise ValueError(f'A RabbitMQ message on "{queue}" is not JSON: {text}') from error
             self.channel.basic_ack(tag)
-{{#if has.loguru}}
+{{#if has.logging}}
             _log.debug("RabbitMQ consume {} {}", queue, event)
 {{/if}}
             events.append(event)

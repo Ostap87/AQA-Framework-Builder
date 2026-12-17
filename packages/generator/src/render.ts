@@ -189,6 +189,10 @@ hbs.registerHelper('json', (value: unknown, ...rest: unknown[]) => {
 // `{{js value}}` (plan 7a, TypeScript): a JavaScript string literal with the quotes Prettier would choose (single quotes
 // unless the text has more single than double quotes), so generated code passes `prettier --check`.
 hbs.registerHelper('js', (value: unknown) => jsString(String(value)));
+// `{{ghaString value}}` (plan 9e): a YAML scalar of a GitHub Actions workflow whose value is exactly `value`. The text is
+// a quoted expression literal (`${{ '...' }}`, single quotes doubled), so a `${{` in it is never evaluated; JSON quotes
+// make it a YAML double-quoted string.
+hbs.registerHelper('ghaString', (value: unknown) => JSON.stringify(`\${{ '${String(value).replace(/'/g, "''")}' }}`));
 // `{{#cmd}}./mvnw test -Psmoke{{/cmd}}` (plan 6a): the Maven Wrapper commands inside, translated to Gradle in a Gradle build.
 hbs.registerHelper('cmd', function (this: unknown, options: Handlebars.HelperOptions) {
   const text = options.fn(this);

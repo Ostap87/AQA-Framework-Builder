@@ -135,7 +135,7 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{#if has.faker}}
 | Фабрика тестових даних | `src/{{py.package}}/data/users.py` |
 {{/if}}
-{{#if has.loguru}}
+{{#if has.logging}}
 | Логер | `src/{{py.package}}/log/logger.py` (логи — у `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
@@ -352,10 +352,16 @@ pytest-html: кожен запуск записує звіт в одному ф�
 {{/if}}
 {{#if has.allurePytest}}
 
+{{#if has.allure3}}
+Allure: запуск також записує сирі результати в `allure-results/`. Allure Report 3 — це npm-пакет `allure` (потрібен
+Node.js {{py.tools.allure3Node}} або новіший): `npx allure@{{py.tools.allure3}} generate allure-results --open --host 127.0.0.1` будує звіт в
+`allure-report/` і відкриває його в браузері (`--host 127.0.0.1`: сервер звіту доступний лише з цього комп'ютера).
+{{else}}
 Allure: запуск також записує сирі результати в `allure-results/`. Побудуйте й відкрийте звіт за допомогою Allure CLI
 (https://allurereport.org/docs/install/): `allure serve allure-results`.
 {{/if}}
-{{#if has.loguru}}
+{{/if}}
+{{#if has.logging}}
 
 Логи: кожен рядок логера друкується разом із виводом тесту, що впав, і зберігається в `test-results/logs/`. Задайте
 `LOG_LEVEL=DEBUG`, щоб бачити кожен виклик API.

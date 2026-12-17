@@ -41,8 +41,19 @@ testpaths = [
 pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}
+{{#if has.zephyrScale}}
+# Zephyr Scale: next to pytest's default "test", a test named after its case key (PROJ_T1_...) is collected too;
+# reporting/zephyr.py keeps the case of these patterns on Windows as well.
+python_functions = ["test", "[A-Z]*_T[0-9]*"]
+{{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",
+{{#if has.xray}}
+    "xray(key, requirements): links the test to an Xray test and the stories it covers (reporting/tms.py)",
+{{/if}}
+{{#if has.testrail}}
+    "testrail(case_id): links the test to a TestRail case (reporting/tms.py)",
+{{/if}}
 {{#each taggedRuns}}
     "{{this}}: left out of the default run ({{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}})",
 {{/each}}
@@ -64,6 +75,11 @@ addopts = [
 {{/if}}
 {{#if has.ci}}
     "--junitxml=test-results/junit.xml",
+{{else}}
+{{#if (or has.xray has.testrail has.zephyrScale)}}
+    # The JUnit report the test management system imports.
+    "--junitxml=test-results/junit.xml",
+{{/if}}
 {{/if}}
 {{#if has.pytestHtml}}
     "--html=reports/report.html",
@@ -82,9 +98,20 @@ addopts = [
     "--reruns-delay=1",
 {{/if}}
 ]
+{{#if has.qase}}
+# qase-pytest ships qase/pytest/ without qase/__init__.py (another qase package has it), so pytest takes its files for
+# the module `pytest`, imported long before, and warns that it cannot rewrite its asserts: only that warning is ignored.
+filterwarnings = [
+    "ignore:Module already imported so cannot be rewritten; pytest$:pytest.PytestAssertRewriteWarning",
+]
+{{/if}}
 {{#if has.pytestTimeout}}
 # pytest-timeout: a test (with its fixtures) fails after 120 seconds; `{{py.pm.run}}pytest --timeout 0` turns this off.
 timeout = 120
+{{/if}}
+{{#if has.reportportal}}
+# ReportPortal: the name of the launch (RP_LAUNCH overrides it); the agent is on only with RP_ENABLE=true.
+rp_launch = "{{project.artifactId}}"
 {{/if}}
 {{#if has.ruff}}
 
@@ -119,6 +146,10 @@ known-first-party = [{{#each py.ruffFirstParty}}{{#unless @first}}, {{/unless}}{
 [tool.mypy]
 python_version = "{{py.version}}"
 strict = true
+{{#if has.factoryBoy}}
+# factory_boy's declarations (LazyAttribute, Sequence, SubFactory, ...) have no type hints.
+untyped_calls_exclude = ["factory"]
+{{/if}}
 {{#if py.multi}}
 mypy_path = [
 {{#each py.mypyPath}}
@@ -155,5 +186,19 @@ ignore_missing_imports = true
 # The client generated from users.yaml has a few strict-mode errors of openapi-python-client; its use is checked.
 module = ["{{py.packages.api}}.api.openapi.users_client", "{{py.packages.api}}.api.openapi.users_client.*"]
 ignore_errors = true
+{{/if}}
+{{#if has.qase}}
+
+# qase-pytest has no type hints.
+[[tool.mypy.overrides]]
+module = ["qase", "qase.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.factoryBoy}}
+
+# factory_boy's package namespace (factory.Factory, factory.Sequence, ...) re-exports its modules without __all__.
+[[tool.mypy.overrides]]
+module = ["factory"]
+implicit_reexport = true
 {{/if}}
 {{/if}}

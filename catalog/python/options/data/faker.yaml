@@ -30,7 +30,7 @@ versions:
       - name: faker
         version: 40.69.0
         dev: true
-templates: [faker]
+templates: [data-package, faker]
 verifiedAt: "2026-12-15"
 sourceUrls:
   - https://pypi.org/project/faker/

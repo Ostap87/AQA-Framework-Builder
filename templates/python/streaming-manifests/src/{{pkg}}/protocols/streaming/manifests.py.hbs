@@ -10,7 +10,7 @@ from urllib.parse import urljoin
 import m3u8
 from mpegdash.nodes import MPEGDASH
 from mpegdash.parser import MPEGDASHParser
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -28,7 +28,7 @@ def parse_hls(playlist: str, uri: str | None = None, *, strict: bool = True) -> 
     `absolute_uri` of variants and segments. Strict parsing raises m3u8.ParseError on an unknown tag; a malformed
     value (`#EXTINF:abc,`) raises ValueError either way."""
     manifest = m3u8.M3U8(playlist, base_uri=urljoin(uri, ".") if uri else None, strict=strict)
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("HLS playlist parsed: {} variants, {} segments", len(manifest.playlists), len(manifest.segments))
 {{/if}}
     return manifest
@@ -37,7 +37,7 @@ def parse_hls(playlist: str, uri: str | None = None, *, strict: bool = True) -> 
 def parse_dash(mpd: str) -> MPEGDASH:
     """Parses an MPEG-DASH MPD (its XML text). Malformed XML raises xml.parsers.expat.ExpatError."""
     manifest = MPEGDASHParser.parse(mpd)
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("DASH manifest parsed: {} periods", len(manifest.periods))
 {{/if}}
     return manifest

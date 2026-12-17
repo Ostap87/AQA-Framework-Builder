@@ -1,0 +1,23 @@
+{{#if project.includeExamples}}
+"""Examples of declarative comparisons (dirty-equals) on an inline user record."""
+
+import pytest
+from dirty_equals import IsList, IsPartialDict, IsPositiveInt, IsStr
+
+USER = {"id": 7, "username": "ada", "email": "ada@example.test", "roles": ["admin", "tester"]}
+
+
+@pytest.mark.smoke
+def test_a_record_equals_its_shape() -> None:
+    assert USER == {
+        "id": IsPositiveInt,
+        "username": IsStr(min_length=1),
+        "email": IsStr(regex=r"[a-z]+@example\.test"),
+        "roles": IsList("tester", "admin", check_order=False),
+    }
+
+
+def test_a_partial_shape_checks_only_the_given_keys() -> None:
+    assert USER == IsPartialDict(username="ada")
+    assert USER != IsPartialDict(username="grace")
+{{/if}}

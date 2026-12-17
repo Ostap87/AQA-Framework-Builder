@@ -289,11 +289,18 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
 const DISTRIBUTIONS: Readonly<
   Record<string, { imports?: readonly string[]; requires?: readonly string[]; extras?: Readonly<Record<string, readonly string[]>> }>
 > = {
+  aiohttp: {
+    requires: [
+      'aiohappyeyeballs', 'aiosignal', 'attrs', 'frozenlist', 'multidict', 'propcache', 'typing-extensions', 'yarl',
+    ],
+  },
+  aiosignal: { requires: ['frozenlist', 'typing-extensions'] },
   alembic: { requires: ['mako', 'sqlalchemy', 'typing-extensions'] },
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
   'aiocontextvars': { requires: ['contextvars'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
   anyio: { requires: ['exceptiongroup', 'idna', 'typing-extensions'] },
+  assertpy: { requires: ['typing-extensions'] },
   attrs: { imports: ['attr', 'attrs'] },
   'backports-datetime-fromisoformat': { imports: ['backports'] },
   cffi: { imports: ['_cffi_backend', 'cffi'], requires: ['pycparser'] },
@@ -304,6 +311,7 @@ const DISTRIBUTIONS: Readonly<
   dnspython: { imports: ['dns'] },
   docker: { requires: ['pywin32', 'requests', 'urllib3'] },
   exceptiongroup: { requires: ['typing-extensions'] },
+  'factory-boy': { imports: ['factory'], requires: ['faker'] },
   faker: { requires: ['tzdata'] },
   'fhir-core': { requires: ['pydantic'] },
   'fhir-resources': { imports: ['fhir'], requires: ['fhir-core'] },
@@ -335,15 +343,19 @@ const DISTRIBUTIONS: Readonly<
   'openapi-python-client': {
     requires: ['attrs', 'colorama', 'httpx2', 'jinja2', 'pydantic', 'ruamel-yaml', 'ruff', 'shellingham', 'typer'],
   },
+  openpyxl: { requires: ['et-xmlfile'] },
   oracledb: { requires: ['cryptography', 'typing-extensions'] },
   'pact-python': { imports: ['pact'], requires: ['pact-python-ffi', 'typing-extensions'] },
   'pact-python-ffi': { imports: ['pact_ffi'], requires: ['cffi'] },
   peewee: { imports: ['peewee', 'playhouse', 'pwiz'] },
   playwright: { requires: ['greenlet'] },
+  polyfactory: { requires: ['faker', 'typing-extensions'] },
   protobuf: { imports: ['google'] },
   psycopg: { requires: ['typing-extensions', 'tzdata'], extras: { binary: ['psycopg-binary'] } },
   pydantic: { requires: ['annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection'] },
   'pydantic-core': { requires: ['typing-extensions'] },
+  'pydantic-settings': { requires: ['pydantic', 'python-dotenv', 'typing-extensions', 'typing-inspection'] },
+  pyhamcrest: { imports: ['hamcrest'] },
   pymongo: { imports: ['bson', 'gridfs', 'pymongo'], requires: ['dnspython'] },
   pymysql: { extras: { rsa: ['cryptography'] } },
   pytest: {
@@ -353,9 +365,11 @@ const DISTRIBUTIONS: Readonly<
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
   'pytest-playwright': { requires: ['playwright', 'pytest', 'python-slugify'] },
+  'pytest-reportportal': { requires: ['reportportal-client'] },
   'pytest-rerunfailures': { requires: ['packaging', 'pytest'] },
   'pytest-timeout': { requires: ['pytest'] },
   'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
+  'python-dateutil': { imports: ['dateutil'], requires: ['tzdata'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
   // Plan 9c read the top-level folders of the RECORD (pywin32_system32); plan 9d also the modules pywin32.pth puts on
@@ -367,7 +381,21 @@ const DISTRIBUTIONS: Readonly<
     ],
   },
   pyyaml: { imports: ['_yaml', 'yaml'] },
+  'qase-api-client': {
+    imports: ['qase'],
+    requires: ['lazy-imports', 'pydantic', 'python-dateutil', 'typing-extensions', 'urllib3'],
+  },
+  'qase-api-v2-client': {
+    imports: ['qase'],
+    requires: ['lazy-imports', 'pydantic', 'python-dateutil', 'typing-extensions', 'urllib3'],
+  },
+  'qase-pytest': { imports: ['qase'], requires: ['filelock', 'more-itertools', 'pytest', 'qase-python-commons'] },
+  'qase-python-commons': {
+    imports: ['qase'],
+    requires: ['attrs', 'certifi', 'more-itertools', 'qase-api-client', 'qase-api-v2-client'],
+  },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },
+  'reportportal-client': { requires: ['aiohttp', 'certifi', 'requests', 'typing-extensions'] },
   requests: { requires: ['certifi', 'charset-normalizer', 'idna', 'urllib3'] },
   'requests-file': { requires: ['requests'] },
   'requests-toolbelt': { requires: ['requests'] },
@@ -382,6 +410,7 @@ const DISTRIBUTIONS: Readonly<
   },
   sqlalchemy: { requires: ['typing-extensions'] },
   sqlmodel: { requires: ['pydantic', 'sqlalchemy', 'typing-extensions'] },
+  structlog: { requires: ['typing-extensions'] },
   testcontainers: {
     requires: ['docker', 'python-dotenv', 'typing-extensions', 'urllib3', 'wrapt'],
     extras: {
@@ -397,9 +426,11 @@ const DISTRIBUTIONS: Readonly<
   'types-grpcio': { imports: [] },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
   'types-m3u8': { imports: [] },
+  'types-openpyxl': { imports: [] },
   'types-peewee': { imports: [] },
   'types-protobuf': { imports: [] },
   'types-pymysql': { imports: [] },
+  'types-pyyaml': { imports: [] },
   'typing-inspection': { requires: ['typing-extensions'] },
   werkzeug: { requires: ['markupsafe'] },
   yarl: { requires: ['idna', 'multidict', 'propcache'] },

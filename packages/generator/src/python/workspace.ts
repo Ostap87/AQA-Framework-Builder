@@ -84,9 +84,17 @@ export interface PyLayoutFacts {
   pathMap: { from: string; to: string }[];
   /**
    * The output paths of the example web and API tests (README.md, "Run one file"): `requestsTest` is the API example
-   * when the Playwright request client (`apiTest`) is not chosen.
+   * when the Playwright request client (`apiTest`) is not chosen. The `*Test` assertion paths are the example
+   * assertion tests.
    */
-  paths: { webTest: string; apiTest: string; requestsTest: string };
+  paths: {
+    webTest: string;
+    apiTest: string;
+    requestsTest: string;
+    assertpyTest: string;
+    hamcrestTest: string;
+    dirtyEqualsTest: string;
+  };
 }
 
 const textList = (items: string[]): string =>
@@ -188,6 +196,9 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
       webTest: layout.place('tests/web/test_login.py'),
       apiTest: layout.place('tests/api/test_users.py'),
       requestsTest: layout.place('tests/api/test_users_requests.py'),
+      assertpyTest: layout.place('tests/test_assertpy.py'),
+      hamcrestTest: layout.place('tests/test_hamcrest.py'),
+      dirtyEqualsTest: layout.place('tests/test_dirty_equals.py'),
     },
   };
 }

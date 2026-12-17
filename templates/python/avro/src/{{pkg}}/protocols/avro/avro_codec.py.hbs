@@ -8,7 +8,7 @@ from typing import Any
 from fastavro import parse_schema, schemaless_reader, schemaless_writer
 from fastavro.types import Schema
 from fastavro.validation import ValidationError, validate
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -36,7 +36,7 @@ def encode_avro(schema: Schema, value: Any) -> bytes:
     buffer = io.BytesIO()
     schemaless_writer(buffer, schema, value)
     data = buffer.getvalue()
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("Avro encode ({} bytes)", len(data))
 {{/if}}
     return data
@@ -45,7 +45,7 @@ def encode_avro(schema: Schema, value: Any) -> bytes:
 def decode_avro(schema: Schema, data: bytes) -> Any:
     """Decodes Avro binary written with the same schema."""
     value = schemaless_reader(io.BytesIO(data), schema, None)
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("Avro decode ({} bytes)", len(data))
 {{/if}}
     return value

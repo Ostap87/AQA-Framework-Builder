@@ -5,12 +5,12 @@ from urllib.parse import urlparse
 
 from zeep import Client, Settings
 from zeep.helpers import serialize_object
-{{#if has.loguru}}
+{{#if has.logging}}
 from zeep.plugins import Plugin
 {{/if}}
 from zeep.proxy import ServiceProxy
 from zeep.transports import Transport
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -51,7 +51,7 @@ def create_soap_service(
 ) -> ServiceProxy:
     """The service of the binding `binding` (a qualified name, `{namespace}Name`) of the WSDL `wsdl` (a URL such as
     `f"{env.api_base_url}/users?wsdl"`, or a local .wsdl file), sending to `endpoint` instead of the address in the
-    WSDL{{#if has.loguru}} and logging every call{{/if}}. Call the operations with `soap_call`.
+    WSDL{{#if has.logging}} and logging every call{{/if}}. Call the operations with `soap_call`.
 
     Loading the WSDL and every call time out after 10 seconds. What is refused:
     - a document with a DTD (zeep's forbid_dtd);
@@ -65,7 +65,7 @@ def create_soap_service(
         wsdl,
         transport=RemoteOnlyTransport(wsdl, **options) if forbid_local_imports else Transport(**options),
         settings=Settings(forbid_dtd=True, forbid_external=forbid_external),
-{{#if has.loguru}}
+{{#if has.logging}}
         plugins=[LogCalls()],
 {{/if}}
     )

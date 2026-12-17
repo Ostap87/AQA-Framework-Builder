@@ -3,7 +3,7 @@
 from gql import Client
 from gql.transport.exceptions import TransportQueryError
 from gql.transport.httpx import HTTPXTransport
-{{#if has.loguru}}
+{{#if has.logging}}
 from httpx import Response
 
 from {{py.packages.core}}.log.logger import component_logger
@@ -21,11 +21,11 @@ def create_graphql_client(endpoint: str) -> Client:
 
     `client.execute(GraphQLRequest(query, variable_values=...))` returns `data`; a response with `errors` raises
     TransportQueryError (see `graphql_errors`). Every `execute` opens and closes its own HTTP connection.
-{{#if has.loguru}}
+{{#if has.logging}}
     Every call is logged (debug level).
 {{/if}}
     """
-{{#if has.loguru}}
+{{#if has.logging}}
     return Client(transport=HTTPXTransport(url=endpoint, event_hooks={"response": [_log_response]}))
 {{else}}
     return Client(transport=HTTPXTransport(url=endpoint))

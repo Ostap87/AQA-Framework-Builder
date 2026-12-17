@@ -1,13 +1,13 @@
 """The users API through the client generated from users.yaml (users_client/, see regenerate.py)."""
 
 import httpx2
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 {{/if}}
 
 from .users_client import Client
-{{#if has.loguru}}
+{{#if has.logging}}
 
 _log = component_logger("openapi")
 
@@ -27,7 +27,7 @@ def users_api(base_url: str, *, timeout: float = 10.0) -> Client:
         base_url=base_url,
         timeout=httpx2.Timeout(timeout),
         raise_on_unexpected_status=True,
-{{#if has.loguru}}
+{{#if has.logging}}
         httpx_args={"event_hooks": {"response": [_log_response]}},
 {{/if}}
     )

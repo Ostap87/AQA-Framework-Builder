@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+"""Examples of the factories of test objects (factory_boy, data/factories.py)."""
+
+import pytest
+
+from {{py.packages.core}}.data.factories import OrderFactory, OrderItem, UserFactory
+
+
+@pytest.mark.smoke
+def test_the_factory_builds_a_user_with_the_fields_the_test_fixes() -> None:
+    user = UserFactory.build(username="fixed-name")
+    assert user.username == "fixed-name"
+    assert user.email == f"{user.id}@example.test"
+
+
+def test_every_user_gets_its_own_id() -> None:
+    users = UserFactory.build_batch(5)
+    assert len({user.id for user in users}) == 5
+
+
+def test_an_order_belongs_to_the_given_user() -> None:
+    user = UserFactory.build()
+    assert OrderFactory.build(user=user).user is user
+
+
+def test_the_total_of_an_order_follows_its_items() -> None:
+    assert OrderFactory.build(item_count=3).total == 6000
+    assert OrderFactory.build(items=[OrderItem("SKU-1", 1, 500)]).total == 500
+{{/if}}

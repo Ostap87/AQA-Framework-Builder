@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from pact import Pact, Verifier
-{{#if has.loguru}}
+{{#if has.logging}}
 
 from {{py.packages.core}}.log.logger import component_logger
 
@@ -42,7 +42,7 @@ def verify_provider(
     up each provider state of the interactions ("user 1 exists") before they run. Fails with Pact's report when the
     provider does not honour an interaction.
     """
-{{#if has.loguru}}
+{{#if has.logging}}
     _log.debug("Pact verification of {} at {} with {}", provider, base_url, pact_dir)
 {{/if}}
     verifier = Verifier(provider, host=urlsplit(base_url).hostname).add_transport(url=base_url).add_source(pact_dir)

@@ -1,0 +1,49 @@
+id: data-yaml
+step: data
+name: YAML test data (PyYAML)
+summary:
+  en: >-
+    PyYAML reads test users from testdata/<env>/users.yaml. Adds users_from_yaml in the framework's
+    data/data_files.py and a data-driven example that runs one test per user.
+  uk: >-
+    PyYAML читає тестових користувачів із testdata/<env>/users.yaml. Додає users_from_yaml у data/data_files.py
+    фреймворку і data-driven приклад, що запускає окремий тест для кожного користувача.
+details:
+  en: >-
+    Why chosen: YAML is the easiest format to edit by hand: comments, no quotes or braces, nesting by indentation.
+    PyYAML (MIT) is the YAML library of Python; the reader uses yaml.safe_load, which builds only plain lists,
+    dictionaries and scalars, never Python objects. One folder per environment (ENV), three demo users in each.
+    types-pyyaml adds the type hints for mypy. When not: the data comes from another program (JSON
+    is stricter) or a spreadsheet (CSV, Excel). MIT (types-pyyaml: Apache-2.0).
+  uk: >-
+    Чому обирають: YAML найлегше редагувати вручну: коментарі, без лапок і дужок, вкладеність відступами. PyYAML
+    (MIT) — бібліотека YAML для Python; читач використовує yaml.safe_load, який будує лише прості списки, словники та
+    скаляри, ніколи не об'єкти Python. Окрема тека для кожного середовища (ENV), по три демо-користувачі в кожній.
+    types-pyyaml додає підказки типів для mypy. Коли не підходить: дані надходять з іншої програми
+    (JSON суворіший) або таблиці (CSV, Excel). MIT (types-pyyaml: Apache-2.0).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: core
+versions:
+  - label: current
+    version: 6.0.4
+    artifacts: []
+    packages:
+      - name: pyyaml
+        version: 6.0.4
+        dev: true
+      - name: types-pyyaml
+        version: 6.0.12.20261206
+        dev: true
+templates: [data-package, data-files]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/PyYAML/
+  - https://pypi.org/project/types-PyYAML/
+  - https://pyyaml.org/wiki/PyYAMLDocumentation
+docsUrl: https://pyyaml.org/wiki/PyYAMLDocumentation
+githubRepo: yaml/pyyaml
