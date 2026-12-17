@@ -209,15 +209,16 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:');
     expect(client).toContain('must be a plain URL, without user info, an @ in its path or fragment, a backslash, "');
     // The issuer has no query or fragment, so a password that looks like a port, then a ?, is refused too; the token
-    // URL may have a query (R-P332, R-P333).
-    expect(client).toContain('    if not query and _has_query_or_fragment(url):\n');
-    expect(client).toContain('return f"AuthClient: {what} must be a URL without a query (?) or fragment (#)."');
-    expect(client).toContain('    return "?" in url or "#" in url\n');
+    // URL may have a query, but no fragment either (R-P332, R-P333).
+    expect(client).toContain('    refused = _query_or_fragment(url, query)\n    if refused:\n');
+    expect(client).toContain('return f"AuthClient: {what} must be a URL without {refused}."');
+    expect(client).toContain('    if not query and ("?" in url or "#" in url):\n        return "a query (?) or fragment (#)"\n    return "a fragment (#)" if "#" in url else ""\n');
     expect(client).toContain('_check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings, query=False)');
-    expect(client).toContain('    if not url or (_host_of(url) and (query or not _has_query_or_fragment(url))):\n        return _USER_INFO.sub("//***@", url)\n');
+    expect(client).toContain('    if not url or (_host_of(url) and not _query_or_fragment(url, query)):\n        return _USER_INFO.sub("//***@", url)\n');
     expect(tests).toContain('def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:');
     expect(tests).toContain('"https://idp.example.com/realms/aqa#frag",');
     expect(tests).toContain('def test_the_token_url_may_have_a_query() -> None:');
+    expect(tests).toContain('def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
     expect(tests).toContain('("tester:stub-password@idp.example.com:8443", "***"),');
@@ -406,8 +407,8 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(text(tree, '.gitignore')).toMatch(/^\.auth\/$/m);
     const readme = text(tree, 'README.md');
     expect(readme).toContain('- **Token endpoint checks**');
-    expect(readme).toContain('never use it in\n  a run with real secrets');
-    expect(readme).toContain('a request of `AuthorizedSession` or `authorized_request` raises\n  without those frames');
+    expect(readme).toContain('never use it in a run with real secrets');
+    expect(readme).toContain('a request of `AuthorizedSession` or\n  `authorized_request` raises without those frames');
     expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
   });
 

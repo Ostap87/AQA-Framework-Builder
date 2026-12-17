@@ -264,6 +264,20 @@ def test_the_token_url_may_have_a_query() -> None:
 
 @pytest.mark.smoke
 @pytest.mark.parametrize(
+    "url", ["https://idp.example.com/token#frag", "https://idp.example.com/token?tenant=me#stub-password"]
+)
+def test_a_token_url_with_a_fragment_is_refused(url: str) -> None:
+    # RFC 6749, section 3.2: the token endpoint has no fragment, even with a query; neither the message nor the repr
+    # of the settings shows the URL.
+    refused = r"the token URL \(AUTH_TOKEN_URL\) must be a URL without a fragment \(#\)\.$"
+    with pytest.raises(AuthError, match=refused) as error:
+        AuthClient(AuthSettings(token_url=url)).token_endpoint()
+    assert url not in str(error.value), "the URL is in the message"
+    assert "token_url='https://***'" in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
     ("url", "shown"),
     [
         ("https://tester:stub-password@idp.example.com/x", "https://***"),
@@ -281,8 +295,8 @@ def test_the_token_url_may_have_a_query() -> None:
 )
 def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
     # An issuer that is not plain (user info, also with a / ? or # in the password, an @ in the path or the fragment, a
-    # query or fragment, or no scheme) shows only its scheme; the token URL may have a query
-    # (test_the_token_url_may_have_a_query).
+    # query or fragment, or no scheme) shows only its scheme; the token URL may have a query, but no fragment
+    # (test_the_token_url_may_have_a_query, test_a_token_url_with_a_fragment_is_refused).
     assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
     assert "password" not in repr(AuthSettings(token_url=url))
 

@@ -135,19 +135,22 @@ _SCHEMELESS_USER_INFO = re.compile(r"[^\s/@:]+:[^\s@]*@")
 
 
 def _without_user_info(url: str, query: bool = True) -> str:
-    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of; no ? or # at all
-    unless `query`) the user info masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all but
-    the scheme masked, since a password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the
+    """`url` for repr(): of a plain URL (one host, no @ in the path or the fragment, see _host_of; no #, and no ? at
+    all unless `query`) the user info masked, an @ in the query (`?email=me@corp.com`) kept; of any other value all
+    but the scheme masked, since a password with a / ? or # ends the authority early (`https://svc:12/pw@idp`) or the
     scheme is missing (`user:password@host`): better too much masked than a password shown."""
-    if not url or (_host_of(url) and (query or not _has_query_or_fragment(url))):
+    if not url or (_host_of(url) and not _query_or_fragment(url, query)):
         return _USER_INFO.sub("//***@", url)
     scheme, separator, _ = url.partition("://")
     return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
 
 
-def _has_query_or_fragment(url: str) -> bool:
-    """Whether `url` has a ? or a #, wherever it is: an issuer has neither (OpenID Connect Discovery, section 3)."""
-    return "?" in url or "#" in url
+def _query_or_fragment(url: str, query: bool) -> str:
+    """What `url` has that it may not, or "": a ? or #, wherever it is. No URL has a fragment (RFC 6749, section 3.2;
+    OpenID Connect Discovery 1.0, section 3), and a query only when `query`: a token endpoint may, an issuer not."""
+    if not query and ("?" in url or "#" in url):
+        return "a query (?) or fragment (#)"
+    return "a fragment (#)" if "#" in url else ""
 
 
 def _may_hold_user_info(text: str) -> bool:
@@ -176,7 +179,7 @@ def _host_of(url: str) -> str | None:
 
 
 def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> str:
-    """Why `url` cannot carry a secret, or "": one host for every parser, no ? or # unless `query`, no placeholder
+    """Why `url` cannot carry a secret, or "": one host for every parser, no #, no ? unless `query`, no placeholder
     left, https, or http to localhost (or with allow_http)."""
     host = _host_of(url)
     if host is None:
@@ -185,9 +188,10 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool) -> st
             f"AuthClient: {what} must be a plain URL, without user info, an @ in its path or fragment, a backslash, "
             "whitespace or control characters."
         )
-    if not query and _has_query_or_fragment(url):
+    refused = _query_or_fragment(url, query)
+    if refused:
         # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
-        return f"AuthClient: {what} must be a URL without a query (?) or fragment (#)."
+        return f"AuthClient: {what} must be a URL without {refused}."
     if _has_placeholder(url):
         return f"AuthClient: replace the placeholder in {what} ({url})."
     scheme = urlsplit(url).scheme
