@@ -267,6 +267,17 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(text(tree, 'pyproject.toml')).not.toContain('known-first-party');
   });
 
+  it('without examples: one blank line after the docstring of the root conftest, with or without standard-library imports (ruff format)', () => {
+    const variants: Record<string, string[]>[] = [{ web: [], api: ['requests'] }, { api: ['requests'] }, { web: [], logging: ['loguru'] }, {}];
+    for (const choices of variants) {
+      const conftest = text(generatePy(multi(choices, undefined, { includeExamples: false })), 'conftest.py');
+      expect(conftest, JSON.stringify(choices)).toMatch(/^""".+"""\n\n(import|from) /);
+    }
+    expect(text(generatePy(multi({ web: [], api: ['requests'] }, undefined, { includeExamples: false })), 'conftest.py')).toMatch(
+      /^""".+"""\n\nimport pytest\n\nfrom py_defaults_single_core\.config\.env import settings\n/,
+    );
+  });
+
   it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
     for (const includeExamples of [true, false]) {

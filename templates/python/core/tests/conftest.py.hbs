@@ -9,7 +9,13 @@ from pathlib import Path
 {{#if has.web}}
 from typing import Any
 {{/if}}
+{{!-- The blank line after the standard-library imports, only when there is one (a multi project without examples
+may have none: ruff format would remove the extra blank line). --}}
+{{#if (or project.includeExamples has.playwrightRequest has.loguru has.web)}}
 
+{{else unless py.multi}}
+
+{{/if}}
 import pytest
 {{#if py.browsers.chosen}}
 from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
