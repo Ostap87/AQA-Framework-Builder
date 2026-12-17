@@ -379,6 +379,45 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 
 {{/if}}
+{{#if (or has.authClient has.hashicorpVault has.awsSecretsManager)}}
+## Identity provider and secrets
+
+{{#if has.authClient}}
+- **Authlib** (`src/{{py.package}}/auth/auth_client.py`): `AuthClient(settings).access_token()` gets an OAuth 2.0 / OpenID
+  Connect access token (client credentials, or the password grant of a test user when `AUTH_USERNAME` is set), finds the
+  token endpoint through the issuer's discovery document and caches the token until 30 seconds before it expires.
+  `bearer_headers()` and `BearerAuth(client)` (requests) send it; an error names the endpoint, the HTTP status and the
+  provider's error code, never a secret.
+- **Providers** (`src/{{py.package}}/auth/providers.py`): the presets of {{#if has.keycloak}}Keycloak, {{/if}}{{#if has.entraId}}Microsoft Entra ID, {{/if}}{{#if has.okta}}Okta, {{/if}}{{#if has.auth0}}Auth0, {{/if}}{{#if has.genericOidc}}any OIDC provider, {{/if}}with placeholders;
+  `AUTH_PROVIDER` picks one and every `AUTH_*` variable of `.env.example` overrides a value. The `auth_client` fixture
+  gives the tests one client for the run.{{#if has.web}} `auth_storage_state` is a browser storage state with the token in
+  localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{/if}}{{#if has.playwrightRequest}}
+  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token.{{/if}}
+{{#if has.keycloak}}
+- **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
+  client `aqa-tests` and the user `tester`; their secret and password are local fixtures, never import the realm into a
+  shared Keycloak. The docker run (`{{py.pm.run}}pytest -m docker`) starts Keycloak with Testcontainers.
+{{/if}}
+{{#if (or has.auth0 has.okta has.entraId has.genericOidc)}}
+- **Cloud check** (`{{py.pm.run}}pytest -m cloud`): a real token from the provider of `AUTH_PROVIDER`; it needs the
+  provider's issuer, a client id and `AUTH_CLIENT_SECRET` (or a test user) and fails without them.
+{{/if}}
+{{/if}}
+{{#if has.hashicorpVault}}
+- **hvac** (`src/{{py.package}}/secrets/vault_secret_store.py`): `vault_secret_store().get("aqa/app", "password")` reads a
+  key of a secret of the KV version 2 engine of HashiCorp Vault (`VAULT_ADDR`, `VAULT_TOKEN`, `VAULT_MOUNT`,
+  `VAULT_NAMESPACE`); the docker run tests it against a Vault dev server.
+{{/if}}
+{{#if has.awsSecretsManager}}
+- **boto3** (`src/{{py.package}}/secrets/aws_secret_store.py`): `aws_secret_store().get("aqa/app", "password")` reads a key
+  of a JSON secret of AWS Secrets Manager with boto3's default credentials (`AWS_REGION`, `AWS_SECRETS_ENDPOINT`); the
+  docker run tests it against moto, the cloud run (`{{py.pm.run}}pytest -m cloud`) reads the secret of `AWS_SECRET_ID`.
+{{/if}}
+{{#if (or has.hashicorpVault has.awsSecretsManager)}}
+  A missing secret or key raises `SecretError` with the path and the key, never a value.
+{{/if}}
+
+{{/if}}
 {{#if (or has.ruff has.mypy)}}
 ## Code quality
 

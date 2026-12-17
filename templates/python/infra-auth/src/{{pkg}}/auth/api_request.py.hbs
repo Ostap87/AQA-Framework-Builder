@@ -1,0 +1,17 @@
+{{#if has.playwrightRequest}}
+"""A Playwright request context that sends the bearer token of an AuthClient, for API tests behind the provider."""
+
+from playwright.sync_api import APIRequestContext, Playwright
+
+from {{py.packages.core}}.auth.auth_client import AuthClient
+
+
+def authorized_request(playwright: Playwright, base_url: str, client: AuthClient) -> APIRequestContext:
+    """A request context for `base_url` with the client's current token in every request; dispose() it after use.
+
+    The token is read once: a context that lives longer than the token (5 minutes or more) needs a new one.
+    """
+    return playwright.request.new_context(
+        base_url=f"{base_url.rstrip('/')}/", extra_http_headers=client.bearer_headers()
+    )
+{{/if}}

@@ -226,6 +226,8 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'typing-extensions', 'greenlet', 'annotated-types', 'pydantic-core', 'typing-inspection', 'iniconfig', 'packaging',
   'pygments', 'jinja2', 'pytest-metadata', 'playwright', 'python-slugify', 'text-unidecode', 'certifi',
   'charset-normalizer', 'idna', 'urllib3', 'execnet',
+  'cryptography', 'python-dateutil', 'cffi', 'pycparser', 'botocore', 'jmespath', 's3transfer', 'botocore-stubs',
+  'types-s3transfer', 'docker', 'pywin32', 'wrapt', 'joserfc',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

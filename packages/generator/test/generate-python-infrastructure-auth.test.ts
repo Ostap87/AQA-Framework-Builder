@@ -1,0 +1,283 @@
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { resolve, validateSelection } from '@fb/engine';
+import type { Catalog, Selection } from '@fb/engine';
+import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
+import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
+import { generate } from '../src/generate.ts';
+import type { FileTree } from '../src/generate.ts';
+import { PYTHON_DEFAULTS } from './fixtures/python-catalog.ts';
+
+// Plan 9h, stream M2: the identity providers (an Authlib token client and a browser storage state) and the secret stores
+// (HashiCorp Vault through hvac, AWS Secrets Manager through boto3) of the Infrastructure step (R-P300..).
+
+const ROOT = join(import.meta.dirname, '..', '..', '..');
+const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'python'));
+const META = { generatorVersion: '0.1.0' };
+const PKG = 'py_defaults';
+const CLOUD_PROVIDERS = ['auth0', 'okta', 'entra-id', 'generic-oidc'];
+const PROVIDERS = ['keycloak', ...CLOUD_PROVIDERS];
+const SECRETS = ['hashicorp-vault', 'aws-secrets-manager'];
+const M2 = [...PROVIDERS, ...SECRETS, 'auth-client'];
+
+let catalog: Catalog;
+beforeAll(async () => {
+  catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'python'));
+});
+
+const selection = (choices: Record<string, string[]>, extra: Partial<Selection> = {}): Selection => ({
+  ...PYTHON_DEFAULTS,
+  ...extra,
+  choices: { ...PYTHON_DEFAULTS.choices, ...choices },
+});
+const gen = (choices: Record<string, string[]>, extra: Partial<Selection> = {}): FileTree =>
+  generate(resolve(catalog, selection(choices, extra)), TEMPLATES, META);
+const text = (tree: FileTree, path: string): string => {
+  const file = tree.get(path);
+  if (file === undefined) throw new Error(`missing ${path}`);
+  return typeof file.content === 'string' ? file.content : new TextDecoder().decode(file.content);
+};
+const under = (tree: FileTree, folder: string): string[] => [...tree.keys()].filter((p) => p.startsWith(`${folder}/`)).sort();
+const devGroup = (pyproject: string): string[] =>
+  [.../^dev = \[\n([\s\S]*?)^\]/m.exec(pyproject)![1]!.matchAll(/^ {4}"([^"]+)",$/gm)].map((m) => m[1]!);
+const variant = (id: string) => catalog.options.find((o) => o.id === id)!.versions[0]!;
+const optionOf = (id: string) => catalog.options.find((o) => o.id === id)!;
+
+describe('the authentication and secrets groups (R-P300)', () => {
+  it('come last in the Infrastructure step, with their options; the token client is hidden and auto-included', () => {
+    const step = catalog.steps.find((s) => s.id === 'infrastructure')!;
+    expect(step.groups?.slice(-2).map((g) => g.id)).toEqual(['auth', 'secrets']);
+    for (const id of PROVIDERS) {
+      expect(optionOf(id), id).toMatchObject({ step: 'infrastructure', group: 'auth', status: 'active', module: 'core' });
+      expect(optionOf(id).autoInclude, id).toEqual(['auth-client']);
+    }
+    for (const id of SECRETS) expect(optionOf(id), id).toMatchObject({ group: 'secrets', status: 'active' });
+    expect(optionOf('auth-client')).toMatchObject({ group: 'auth', status: 'hidden', depth: 'dependency' });
+    for (const id of M2) expect(optionOf(id).default, id).not.toBe(true);
+  });
+
+  it('the cloud services are tagged cloud, the containers docker; the pins are shared with the other options', () => {
+    for (const id of CLOUD_PROVIDERS) {
+      expect(variant(id).taggedRuns, id).toEqual(['cloud']);
+      expect(variant(id).packages ?? [], id).toEqual([]);
+    }
+    expect(variant('keycloak')).toMatchObject({ version: '26.8.2', taggedRuns: ['docker'] });
+    expect(variant('keycloak').packages).toEqual([{ name: 'testcontainers', version: '4.15.0', dev: true }]);
+    expect(variant('auth-client').packages).toEqual([
+      { name: 'authlib', version: '1.9.11', dev: true },
+      { name: 'types-authlib', version: '1.9.10.20261123', dev: true },
+      // The pin of the Requests option: one version when both are selected.
+      { name: 'requests', version: variant('requests').packages!.find((p) => p.name === 'requests')!.version, dev: true },
+    ]);
+    expect(variant('hashicorp-vault')).toMatchObject({ version: '2.4.0', taggedRuns: ['docker'] });
+    expect(variant('aws-secrets-manager')).toMatchObject({ version: '1.45.0', taggedRuns: ['cloud', 'docker'] });
+  });
+
+  it('every option of the groups is valid alone and together', () => {
+    const issues = (choices: Record<string, string[]>): string[] => validateSelection(catalog, selection(choices)).map((i) => i.code);
+    for (const id of [...PROVIDERS, ...SECRETS]) expect(issues({ infrastructure: [id] }), id).toEqual([]);
+    expect(issues({ infrastructure: [...PROVIDERS, ...SECRETS] })).toEqual([]);
+    expect(issues({ web: [], api: ['requests'], infrastructure: [...PROVIDERS, ...SECRETS] })).toEqual([]);
+  });
+});
+
+describe('Keycloak in a single project with the defaults (uv, web, Playwright requests)', () => {
+  let tree: FileTree;
+  beforeAll(() => {
+    tree = gen({ infrastructure: ['keycloak'] });
+  });
+
+  it('generates the token client, the provider presets, the browser storage state and the Keycloak test', () => {
+    expect(under(tree, `src/${PKG}/auth`)).toEqual(
+      ['__init__', 'api_request', 'auth_client', 'fixtures', 'keycloak_server', 'oidc_stub', 'providers', 'storage_state'].map(
+        (name) => `src/${PKG}/auth/${name}.py`,
+      ),
+    );
+    expect(under(tree, 'tests/auth')).toEqual(
+      ['__init__', 'conftest', 'test_auth_client', 'test_auth_providers', 'test_auth_storage_state', 'test_keycloak'].map(
+        (name) => `tests/auth/${name}.py`,
+      ),
+    );
+    expect(tree.has('infra/keycloak/aqa-realm.json')).toBe(true);
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(true);
+    expect(under(tree, `src/${PKG}/secrets`)).toEqual([]);
+  });
+
+  it('pins Authlib, its stubs, Requests and Testcontainers in the dev group; the docker tag is left out by default', () => {
+    const pyproject = text(tree, 'pyproject.toml');
+    expect(devGroup(pyproject)).toEqual(
+      expect.arrayContaining(['authlib==1.9.11', 'types-authlib==1.9.10.20261123', 'requests==2.34.2', 'testcontainers==4.15.0']),
+    );
+    expect(pyproject).toContain('    "not docker",\n');
+  });
+
+  it('the token client uses Authlib with the RFC 6749 client_secret_basic encoding and never shows a secret', () => {
+    const client = text(tree, `src/${PKG}/auth/auth_client.py`);
+    expect(client).toContain('from authlib.integrations.requests_client import OAuth2Session');
+    expect(client).toContain('register_client_auth_method(("client_secret_basic", _client_secret_basic))');
+    expect(client).toContain('client_secret: str = field(default="", repr=False)');
+    expect(client).toContain('REFRESH_MARGIN_SECONDS: Final = 30.0');
+  });
+
+  it('Keycloak is the default provider; the root conftest registers the fixtures of the token client', () => {
+    const providers = text(tree, `src/${PKG}/auth/providers.py`);
+    expect(providers).toContain('"keycloak": ProviderPreset(issuer="http://localhost:8180/realms/aqa", client_id="aqa-tests")');
+    expect(providers).toContain('DEFAULT_PROVIDER: Final = "keycloak"');
+    expect(providers).not.toContain('"auth0"');
+    expect(text(tree, 'tests/conftest.py')).toMatch(/\n\n\npytest_plugins = \["py_defaults\.auth\.fixtures"\]\n$/);
+    expect(text(tree, `src/${PKG}/auth/fixtures.py`)).toContain('def auth_storage_state(');
+  });
+
+  it('the Keycloak test is marked docker, imports the realm file and needs Docker through the shared helper', () => {
+    const test = text(tree, 'tests/auth/test_keycloak.py');
+    expect(test).toContain('pytestmark = pytest.mark.docker\n');
+    expect(test).toContain(`from ${PKG}.docker.docker_runtime import require_docker`);
+    const server = text(tree, `src/${PKG}/auth/keycloak_server.py`);
+    expect(server).toContain('KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"');
+    expect(server).toContain('Path(__file__).resolve().parents[3] / "infra" / "keycloak" / "aqa-realm.json"');
+    expect(JSON.parse(text(tree, 'infra/keycloak/aqa-realm.json'))).toMatchObject({ realm: 'aqa' });
+  });
+
+  it('documents the AUTH_* keys in .env.example and the README', () => {
+    const example = text(tree, '.env.example');
+    for (const key of ['AUTH_PROVIDER', 'AUTH_ISSUER', 'AUTH_TOKEN_URL', 'AUTH_CLIENT_ID', 'AUTH_CLIENT_SECRET', 'AUTH_SCOPE', 'AUTH_AUDIENCE', 'AUTH_USERNAME', 'AUTH_PASSWORD']) {
+      expect(example, key).toMatch(new RegExp(`^# ${key}=$`, 'm'));
+    }
+    expect(example).not.toContain('VAULT_ADDR');
+    expect(text(tree, 'README.md')).toContain('## Identity provider and secrets');
+  });
+});
+
+describe('the cloud identity providers', () => {
+  it('get presets, a cloud check and no container; the default provider follows the group order', () => {
+    const tree = gen({ infrastructure: CLOUD_PROVIDERS });
+    const providers = text(tree, `src/${PKG}/auth/providers.py`);
+    for (const name of CLOUD_PROVIDERS) expect(providers, name).toContain(`    "${name}": ProviderPreset(`);
+    expect(providers).toContain('DEFAULT_PROVIDER: Final = "entra-id"');
+    expect(providers).not.toContain('"keycloak"');
+    const cloud = text(tree, 'tests/auth/test_auth_cloud.py');
+    expect(cloud).toContain('pytestmark = pytest.mark.cloud\n');
+    expect(cloud).toContain('pytest.fail(');
+    expect(tree.has('tests/auth/test_keycloak.py')).toBe(false);
+    expect(tree.has('infra/keycloak/aqa-realm.json')).toBe(false);
+    expect(tree.has(`src/${PKG}/docker/docker_runtime.py`)).toBe(false);
+    expect(text(tree, 'pyproject.toml')).toContain('    "not cloud",\n');
+    expect(devGroup(text(tree, 'pyproject.toml'))).not.toContain('testcontainers==4.15.0');
+  });
+
+  it('only generic OIDC: its preset is the default and every value comes from AUTH_*', () => {
+    const providers = text(gen({ infrastructure: ['generic-oidc'] }), `src/${PKG}/auth/providers.py`);
+    expect(providers).toContain('DEFAULT_PROVIDER: Final = "generic-oidc"');
+    expect(providers).toContain('    "generic-oidc": ProviderPreset(),\n');
+  });
+
+  it('without web tests there is no storage state; without Playwright requests no request context', () => {
+    const tree = gen({ web: [], api: ['requests'], infrastructure: ['okta'] });
+    expect(under(tree, `src/${PKG}/auth`)).toEqual(
+      ['__init__', 'auth_client', 'fixtures', 'oidc_stub', 'providers'].map((name) => `src/${PKG}/auth/${name}.py`),
+    );
+    expect(tree.has('tests/auth/test_auth_storage_state.py')).toBe(false);
+    expect(text(tree, `src/${PKG}/auth/fixtures.py`)).not.toContain('storage_state');
+    // One Requests pin for the API option and the token client.
+    expect(devGroup(text(tree, 'pyproject.toml')).filter((d) => d.startsWith('requests=='))).toEqual(['requests==2.34.2']);
+  });
+
+  it('without the examples: the framework modules and the fixtures, no tests', () => {
+    const tree = gen(
+      { infrastructure: ['keycloak', 'auth0'] },
+      { project: { ...PYTHON_DEFAULTS.project, includeExamples: false } },
+    );
+    expect(under(tree, 'tests/auth')).toEqual([]);
+    expect(tree.has(`src/${PKG}/auth/auth_client.py`)).toBe(true);
+    expect(tree.has(`src/${PKG}/auth/keycloak_server.py`)).toBe(true);
+    expect(tree.has('infra/keycloak/aqa-realm.json')).toBe(true);
+    expect(text(tree, 'tests/conftest.py')).toContain('pytest_plugins = ["py_defaults.auth.fixtures"]');
+  });
+});
+
+describe('the secret stores', () => {
+  it('Vault and AWS Secrets Manager: hvac and boto3 with their stubs, a container each, a cloud check for AWS', () => {
+    const tree = gen({ infrastructure: SECRETS });
+    expect(under(tree, `src/${PKG}/secrets`)).toEqual(
+      ['__init__', 'aws_secret_store', 'moto_server', 'secret_store', 'vault_secret_store', 'vault_server'].map(
+        (name) => `src/${PKG}/secrets/${name}.py`,
+      ),
+    );
+    expect(under(tree, 'tests/secrets')).toEqual(
+      ['__init__', 'test_aws_secret_store', 'test_aws_secrets_cloud', 'test_vault_secret_store'].map(
+        (name) => `tests/secrets/${name}.py`,
+      ),
+    );
+    expect(under(tree, `src/${PKG}/auth`)).toEqual([]);
+    const pyproject = text(tree, 'pyproject.toml');
+    expect(devGroup(pyproject)).toEqual(
+      expect.arrayContaining([
+        'hvac==2.4.0',
+        'types-hvac==2.4.0.20261102',
+        'boto3==1.45.0',
+        'boto3-stubs==1.44.23',
+        'mypy-boto3-secretsmanager==1.45.0',
+        'testcontainers==4.15.0',
+      ]),
+    );
+    expect(pyproject).toContain('    "not (cloud or docker)",\n');
+    expect(text(tree, `src/${PKG}/secrets/vault_server.py`)).toContain('VAULT_IMAGE: Final = "hashicorp/vault:2.2.2"');
+    expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('MOTO_IMAGE: Final = "motoserver/moto:5.2.7"');
+    expect(text(tree, 'tests/secrets/test_aws_secrets_cloud.py')).toContain('pytestmark = pytest.mark.cloud\n');
+    const example = text(tree, '.env.example');
+    for (const key of ['VAULT_ADDR', 'VAULT_TOKEN', 'VAULT_MOUNT', 'VAULT_NAMESPACE', 'AWS_REGION', 'AWS_SECRETS_ENDPOINT', 'AWS_SECRET_ID']) {
+      expect(example, key).toMatch(new RegExp(`^# ${key}=`, 'm'));
+    }
+    expect(example).not.toContain('AUTH_CLIENT_SECRET');
+    expect(text(tree, 'tests/conftest.py')).not.toContain('pytest_plugins');
+    expect(text(tree, `src/${PKG}/secrets/secret_store.py`)).toContain('`VaultSecretStore` (HashiCorp Vault) and `AwsSecretStore`');
+  });
+
+  it('one store alone names only itself and brings only its packages', () => {
+    const vault = gen({ infrastructure: ['hashicorp-vault'] });
+    expect(text(vault, `src/${PKG}/secrets/secret_store.py`)).toContain('`VaultSecretStore` (HashiCorp Vault) implements it');
+    expect(devGroup(text(vault, 'pyproject.toml')).some((d) => d.startsWith('boto3'))).toBe(false);
+    expect(text(vault, 'pyproject.toml')).toContain('    "not docker",\n');
+    const aws = gen({ infrastructure: ['aws-secrets-manager'] });
+    expect(text(aws, `src/${PKG}/secrets/secret_store.py`)).toContain('`AwsSecretStore` (AWS Secrets Manager) implements it');
+    expect(devGroup(text(aws, 'pyproject.toml')).some((d) => d.startsWith('hvac'))).toBe(false);
+  });
+});
+
+describe('the build tools and the multi-module layout', () => {
+  it('Poetry and pip get the same pins', () => {
+    for (const buildtool of ['poetry', 'pip']) {
+      const deps = devGroup(text(gen({ buildtool: [buildtool], infrastructure: ['keycloak', ...SECRETS] }), 'pyproject.toml'));
+      expect(deps, buildtool).toEqual(
+        expect.arrayContaining(['authlib==1.9.11', 'hvac==2.4.0', 'boto3==1.45.0', 'mypy-boto3-secretsmanager==1.45.0']),
+      );
+    }
+  });
+
+  it('multi: the modules go to the core module, the tests to its tests, the realm stays at the root', () => {
+    const tree = gen({ buildtool: ['poetry'], infrastructure: ['keycloak', ...SECRETS] }, { structure: 'multi' });
+    const paths = [...tree.keys()];
+    const client = paths.find((p) => p.endsWith('/auth/auth_client.py'))!;
+    expect(client).toMatch(/^framework\/[^/]+\/src\/py_defaults_core\/auth\/auth_client\.py$/);
+    const core = client.split('/src/')[0]!;
+    expect(paths).toContain(`${core}/src/py_defaults_core/secrets/vault_secret_store.py`);
+    expect(paths).toContain(`${core}/tests/auth/test_keycloak.py`);
+    expect(paths).toContain(`${core}/tests/secrets/test_aws_secret_store.py`);
+    expect(paths).toContain('infra/keycloak/aqa-realm.json');
+    expect(text(tree, 'conftest.py')).toContain('pytest_plugins = ["py_defaults_core.auth.fixtures"]');
+    // keycloak_server.py: framework/<module>/src/<package>/auth/ is 5 folders below the root.
+    const server = text(tree, `${core}/src/py_defaults_core/auth/keycloak_server.py`);
+    expect(server).toContain(`Path(__file__).resolve().parents[${client.split('/').length - 1}] / "infra"`);
+    expect(devGroup(text(tree, 'pyproject.toml'))).toEqual(expect.arrayContaining(['authlib==1.9.11', 'hvac==2.4.0']));
+  });
+});
+
+describe('a project without these options', () => {
+  it('has no auth or secrets file, no AUTH_/VAULT_ keys and no pytest_plugins', () => {
+    const tree = gen({});
+    expect([...tree.keys()].filter((p) => /\/(auth|secrets)\/|infra\/keycloak/.test(p))).toEqual([]);
+    expect(text(tree, '.env.example')).not.toMatch(/AUTH_|VAULT_|AWS_SECRET/);
+    expect(text(tree, 'tests/conftest.py')).not.toContain('pytest_plugins');
+    expect(text(tree, 'README.md')).not.toContain('## Identity provider and secrets');
+  });
+});

@@ -1,0 +1,34 @@
+{{#if has.web}}
+"""A browser storage state with an access token, for web apps that keep their token in localStorage.
+
+Many single-page apps put the token of the signed-in user in localStorage after the OIDC login. A context created with
+this storage state starts signed in, without the login page: `browser.new_context(storage_state=...)`, or every test of
+a module with the `auth_storage_state` fixture:
+
+    @pytest.fixture
+    def browser_context_args(browser_context_args: dict[str, Any], auth_storage_state: StorageState) -> dict[str, Any]:
+        return {**browser_context_args, "storage_state": auth_storage_state}
+
+Set the localStorage key your app reads (AUTH_STORAGE_KEY, default access_token). An app that keeps its session in a
+cookie needs a real login instead: log in once in the browser and save `context.storage_state(path=...)`.
+"""
+
+from urllib.parse import urlsplit
+
+from playwright.sync_api import StorageState
+
+DEFAULT_STORAGE_KEY = "access_token"
+
+
+def origin_of(url: str) -> str:
+    """`scheme://host:port` of a URL: the origin the localStorage entries belong to."""
+    parts = urlsplit(url)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        raise ValueError(f'"{url}" is not an http(s) URL, so it has no origin for the storage state.')
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def token_storage_state(url: str, token: str, key: str = DEFAULT_STORAGE_KEY) -> StorageState:
+    """A storage state whose localStorage at the origin of `url` holds `token` under `key`; no cookies."""
+    return {"cookies": [], "origins": [{"origin": origin_of(url), "localStorage": [{"name": key, "value": token}]}]}
+{{/if}}

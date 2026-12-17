@@ -225,3 +225,8 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitC
         )
 {{/if}}
 {{/unless}}
+{{#if has.authClient}}
+
+
+pytest_plugins = ["{{py.packages.core}}.auth.fixtures"]
+{{/if}}

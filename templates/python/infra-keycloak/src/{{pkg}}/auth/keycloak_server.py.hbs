@@ -1,0 +1,45 @@
+"""A local Keycloak in Docker for the tests: development mode with the test realm of infra/keycloak/aqa-realm.json.
+
+The realm has the confidential client aqa-tests and the user tester. Their secret and password are fixtures of this
+local realm, not credentials: never import the realm into a shared Keycloak. Testcontainers pulls the pinned image on
+the first run and removes the container afterwards; Keycloak needs 20-60 seconds to start and import the realm.
+"""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Final
+
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+KEYCLOAK_IMAGE: Final = "quay.io/keycloak/keycloak:26.8.2"
+REALM_FILE: Final = Path(__file__).resolve().parents[{{rootDepth}}] / "infra" / "keycloak" / "aqa-realm.json"
+REALM: Final = "aqa"
+CLIENT_ID: Final = "aqa-tests"
+CLIENT_SECRET: Final = "aqa-tests-local-only-secret"  # nosec B105  # a fixture of the local test realm
+TEST_USERNAME: Final = "tester"
+TEST_PASSWORD: Final = "tester-local-only-password"  # nosec B105  # a fixture of the local test realm
+HTTP_PORT: Final = 8080
+STARTUP_TIMEOUT_SECONDS: Final = 240
+
+
+@contextmanager
+def running_keycloak() -> Iterator[str]:
+    """Starts Keycloak with the test realm and yields the issuer URL of the realm; removes the container afterwards."""
+    container = (
+        DockerContainer(KEYCLOAK_IMAGE)
+        .with_env("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+        .with_env("KC_BOOTSTRAP_ADMIN_PASSWORD", "admin-local-only")
+        .with_copy_into_container(REALM_FILE, f"/opt/keycloak/data/import/{REALM_FILE.name}")
+        .with_command(["start-dev", "--import-realm"])
+        .with_exposed_ports(HTTP_PORT)
+        .waiting_for(
+            HttpWaitStrategy(HTTP_PORT, f"/realms/{REALM}/.well-known/openid-configuration").with_startup_timeout(
+                STARTUP_TIMEOUT_SECONDS
+            )
+        )
+    )
+    with container:
+        host = container.get_container_host_ip()
+        yield f"http://{host}:{container.get_exposed_port(HTTP_PORT)}/realms/{REALM}"

@@ -1,0 +1,42 @@
+"""The fixtures of the token client; the root conftest.py registers them (`pytest_plugins`).
+
+`auth_client`: an AuthClient of the provider of AUTH_PROVIDER for the whole run (one token, renewed when it expires).
+{{#if has.web}}
+`auth_storage_state`: a browser storage state with its token in localStorage of the base URL (see storage_state.py).
+{{/if}}
+The client asks the provider for a token only when a test uses it.
+"""
+
+{{#if has.web}}
+import os
+
+{{/if}}
+import pytest
+{{#if has.web}}
+from playwright.sync_api import StorageState
+{{/if}}
+
+from {{py.packages.core}}.auth.auth_client import AuthClient
+from {{py.packages.core}}.auth.providers import auth_settings
+{{#if has.web}}
+from {{py.packages.core}}.auth.storage_state import DEFAULT_STORAGE_KEY, token_storage_state
+{{/if}}
+
+
+@pytest.fixture(scope="session")
+def auth_client() -> AuthClient:
+    """The token client of the selected identity provider (AUTH_PROVIDER and the other AUTH_* variables)."""
+    try:
+        settings = auth_settings()
+    except ValueError as error:
+        pytest.fail(str(error), pytrace=False)
+    return AuthClient(settings)
+{{#if has.web}}
+
+
+@pytest.fixture
+def auth_storage_state(base_url: str, auth_client: AuthClient) -> StorageState:
+    """A storage state that signs the browser in: the token in localStorage (AUTH_STORAGE_KEY) of the base URL."""
+    key = os.environ.get("AUTH_STORAGE_KEY", "").strip() or DEFAULT_STORAGE_KEY
+    return token_storage_state(base_url, auth_client.access_token(), key)
+{{/if}}
