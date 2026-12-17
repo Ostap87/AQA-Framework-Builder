@@ -50,7 +50,18 @@ def test_a_numeric_password_and_database_stay_text(monkeypatch: pytest.MonkeyPat
     assert (opened[0]["password"], opened[0]["database"]) == ("123456", "2024")
 
 
-@pytest.mark.parametrize("query", ["password=123456", "passwd=123456", "db=2024", "autocommit=false"])
+def test_the_flags_of_pymysql_become_booleans_and_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:secret@db:3306/tests?defer_connect=true&use_unicode=0&client_flag=2")
+
+    assert (opened[0]["defer_connect"], opened[0]["use_unicode"], opened[0]["client_flag"]) == (True, False, 2)
+
+
+@pytest.mark.parametrize(
+    "query", ["password=123456", "passwd=123456", "db=2024", "autocommit=false", "cursorclass=dict", "conv=x"]
+)
 def test_a_query_never_overrides_the_url(monkeypatch: pytest.MonkeyPatch, query: str) -> None:
     opened: list[dict[str, Any]] = []
     monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))

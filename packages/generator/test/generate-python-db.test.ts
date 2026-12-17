@@ -259,7 +259,8 @@ describe('Python db step (plan 9d)', () => {
     expect(readme).toContain('Write every `?` the SQL\n  needs as text as `??`: in string literals and in comments, and in the PostgreSQL jsonb operators');
     expect(readme).toContain('`*_OPTION_TYPES` become numbers or booleans, every other value stays text');
     expect(readme).toContain('which Oracle has since 23ai (the `gvenzl/oracle-free` image\n  of the containers is 23ai)');
-    expect(readme).toContain('write `pip freeze > constraints.txt` once\n  and install with `pip install --group dev -c constraints.txt`.');
+    expect(readme).toContain('`pip freeze --exclude-editable > constraints.txt` once (pip takes no editable install as a constraint)');
+    expect(readme).toContain('with `pip install --group dev -c constraints.txt`.');
     const uv = text(gen({ db: ['sqlite'] }), 'README.md');
     expect(uv).not.toMatch(/constraints\.txt|23ai|_OPTION_TYPES|jsonb/);
     expect(uv).toContain('needs as text as `??`: in string literals and in comments.');

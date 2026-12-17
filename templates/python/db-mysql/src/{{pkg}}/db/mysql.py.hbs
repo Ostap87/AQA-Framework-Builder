@@ -19,11 +19,14 @@ MYSQL_OPTION_TYPES: dict[str, type] = {
     "read_timeout": int,
     "write_timeout": int,
     "max_allowed_packet": int,
+    "client_flag": int,
     "ssl_disabled": bool,
     "ssl_verify_identity": bool,
     "local_infile": bool,
     "compress": bool,
     "binary_prefix": bool,
+    "defer_connect": bool,
+    "use_unicode": bool,
 }
 """The PyMySQL connect options a URL query gives as numbers or booleans; every other option stays text."""
 

@@ -456,8 +456,9 @@ that sets what the URL itself gives (`?password=?`, `?database=?`, the user, the
 {{/if}}
 {{#unless py.pm.lockFile}}
 - **pip**: pip writes no lock file, so the dependencies of the pinned packages (and the packages their extras add, such
-  as cryptography or SQLAlchemy) are resolved at every install. To pin them, write `pip freeze > constraints.txt` once
-  and install with `pip install --group dev -c constraints.txt`.
+  as cryptography or SQLAlchemy) are resolved at every install. To pin them, write
+  `pip freeze --exclude-editable > constraints.txt` once (pip takes no editable install as a constraint) and install
+  with `pip install --group dev -c constraints.txt`.
 {{/unless}}
 
 {{/if}}

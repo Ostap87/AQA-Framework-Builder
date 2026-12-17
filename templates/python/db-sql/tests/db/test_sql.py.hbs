@@ -65,10 +65,24 @@ def test_a_url_without_a_password_keeps_its_port_and_query() -> None:
     assert mask_url("mssql://db:1433/tests?owner=a@b") == "mssql://db:1433/tests?owner=a@b"
 
 
+@pytest.mark.parametrize(
+    "url",
+    ["mongodb://app:s3cret@h1:27017,h2:27018/tests", "postgresql://app:s3cret@h1,h2/tests?target_session_attrs=any"],
+)
+def test_the_password_of_a_url_with_several_hosts_is_masked(url: str) -> None:
+    assert mask_url(url) == url.replace("s3cret", "***")
+
+
 def test_a_password_parameter_is_masked_by_each_of_its_names() -> None:
     masked = mask_url("mysql://db/tests?passwd=s3cret&PWD=s3cret&password=s3cret&user=app")
 
     assert masked == "mysql://db/tests?passwd=***&PWD=***&password=***&user=app"
+
+
+def test_a_secret_or_token_parameter_is_masked() -> None:
+    masked = mask_url("mssql://db/tests?client_secret=s3cret&access_token=t0ken&tokens=2&encrypt=false")
+
+    assert masked == "mssql://db/tests?client_secret=***&access_token=***&tokens=2&encrypt=false"
 
 
 def test_the_query_of_the_url_becomes_keyword_arguments_of_the_driver() -> None:
@@ -92,7 +106,19 @@ def test_a_typed_option_of_another_form_is_rejected(value: str, kind: type) -> N
         connect_options(f"mysql://app:secret@db/tests?timeout={value}", {"timeout": kind})
 
 
-@pytest.mark.parametrize("query", ["password=123456", "passwd=123456", "database=2024", "Host=db2", "autocommit=false"])
+@pytest.mark.parametrize(
+    "query",
+    [
+        "password=123456",
+        "passwd=123456",
+        "database=2024",
+        "Host=db2",
+        "autocommit=false",
+        "as_dict=123456",
+        "cursorclass=123456",
+        "conv=123456",
+    ],
+)
 def test_a_query_never_sets_what_the_url_itself_gives(query: str) -> None:
     name = query.partition("=")[0]
 

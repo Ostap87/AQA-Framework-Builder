@@ -6,9 +6,12 @@ from urllib.parse import parse_qsl, urlsplit
 
 URL_KEYS = frozenset(
     {
+        "as_dict",
         "autocommit",
         "database",
         "db",
+        "conv",
+        "cursorclass",
         "dbname",
         "dsn",
         "host",

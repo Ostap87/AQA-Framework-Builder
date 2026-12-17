@@ -21,15 +21,16 @@ from {{py.packages.db}}.db.sqlite import open_sqlite
 {{/if}}
 
 _USER = re.compile(r"//[^:/@?#\s]*:")
-_HOST = re.compile(r"@[\w.%:\[\]-]*(?=[/?#]|$)")
-"""An @ that may end the password: an @host[:port] followed by the path, the query, the fragment or the end."""
+_HOST = re.compile(r"@[\w.%:\[\],-]*(?=[/?#]|$)")
+"""An @ that may end the password: @host[:port], or several hosts split by commas, before the path, query or end."""
 _IN_QUERY = re.compile(r"[?&][^?&#=/]*=[^?&#]*$")
 _PORT = re.compile(r"[0-9]*(?:[/?#]|$)")
-_PASSWORD_PARAMETER = re.compile(r"((?:password|passwd|pwd)=)[^&;\s]*", re.IGNORECASE)
+_PASSWORD_PARAMETER = re.compile(r"((?:password|passwd|pwd|secret|token)=)[^&;\s]*", re.IGNORECASE)
 
 
 def mask_url(url: str) -> str:
-    """The URL with *** for the password (user:password@host, password=, passwd= and pwd=), for messages and logs.
+    """The URL with *** for the secrets (user:password@host, and password=, passwd=, pwd= and the parameters that end
+    in secret= or token=, such as client_secret= and access_token=), for messages and logs.
 
     A password may hold a raw @, :, /, ? or # too: it ends at the last @host before the query, and an @ of a query value
     (?owner=a@b) stays. Where the URL is unclear, more is masked rather than less.
