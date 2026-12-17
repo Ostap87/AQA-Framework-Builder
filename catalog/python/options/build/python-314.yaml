@@ -11,15 +11,15 @@ summary:
     3.14.
 details:
   en: >-
-    Why chosen: the newest Python line offered here, with bug-fix releases until October 2027 and security fixes until
-    October 2030. uv installs this Python version when a machine lacks it and pins the packages in uv.lock. When not:
-    your machines or CI images are fixed to Python 3.12 or 3.13; pick that version. Python 3.15 comes in a later
-    catalog release. Free and open source (Python: PSF-2.0; uv: MIT OR Apache-2.0).
+    Why chosen: the default, with bug-fix releases until October 2027 and security fixes until October 2030, and the
+    libraries you may add have had a year to support it. uv installs this Python version when a machine lacks it and
+    pins the packages in uv.lock. When not: your machines or CI images are fixed to Python 3.12 or 3.13; pick that
+    version; you want the newest line, Python 3.15. Free and open source (Python: PSF-2.0; uv: MIT OR Apache-2.0).
   uk: >-
-    Чому обирають: найновіша лінія Python серед запропонованих, з виправленнями помилок до жовтня 2027 року й
-    безпековими виправленнями до жовтня 2030 року. uv встановлює цю версію Python, якщо її немає на машині, і
-    закріплює пакети в uv.lock. Коли не підходить: машини чи CI-образи закріплені на Python 3.12 або 3.13;
-    оберіть відповідну версію. Python 3.15 з'явиться в наступному випуску каталогу. Безкоштовні й відкриті
+    Чому обирають: варіант за замовчуванням, з виправленнями помилок до жовтня 2027 року й безпековими виправленнями
+    до жовтня 2030 року, а бібліотеки, які ви можете додати, мали рік, щоб її підтримати. uv встановлює цю версію
+    Python, якщо її немає на машині, і закріплює пакети в uv.lock. Коли не підходить: машини чи CI-образи закріплені на
+    Python 3.12 або 3.13 — оберіть відповідну версію; вам потрібна найновіша лінія, Python 3.15. Безкоштовні й відкриті
     (Python: PSF-2.0; uv: MIT OR Apache-2.0).
 status: active
 pricing:
@@ -38,7 +38,7 @@ versions:
     artifacts: []
     packageManager: uv@0.13.15
 templates: []
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-16"
 sourceUrls:
   - https://endoflife.date/python
   - https://devguide.python.org/versions/

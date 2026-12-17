@@ -3,7 +3,7 @@
 {{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
 from collections.abc import Iterator
 {{/if}}
-{{#unless project.includeExamples}}
+{{#unless (or project.includeExamples py.multi)}}
 from pathlib import Path
 {{/unless}}
 {{#if has.web}}
@@ -11,7 +11,9 @@ from typing import Any
 {{/if}}
 
 import pytest
-{{#if has.playwrightRequest}}
+{{#if py.browsers.chosen}}
+from playwright.sync_api import {{#if has.playwrightRequest}}APIRequestContext, {{/if}}BrowserType, Playwright
+{{else if has.playwrightRequest}}
 from playwright.sync_api import APIRequestContext, Playwright
 {{/if}}
 
@@ -20,9 +22,9 @@ from playwright.sync_api import APIRequestContext, Playwright
 from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
-from {{py.package}}.config.env import settings
+from {{py.packages.core}}.config.env import settings
 {{#if has.loguru}}
-from {{py.package}}.log.logger import logger
+from {{py.packages.core}}.log.logger import logger
 {{/if}}
 {{#if project.includeExamples}}
 {{#if py.packageBeforeDemoSut}}
@@ -59,6 +61,92 @@ def api_base_url() -> str:
     return settings.api_base_url
 {{/if}}
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+
+
+# The browsers of the web tests: the id suffix of a test (`[edge]`) -> the Playwright browser type and the channel of
+# an installed browser (None: Playwright's own build). Every web test runs once per entry; `-k edge` runs one browser.
+BROWSERS: dict[str, tuple[str, str | None]] = {
+{{#each py.browsers.targets}}
+    "{{name}}": ("{{engine}}", {{channel}}),
+{{/each}}
+}
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Runs the web tests in every browser of BROWSERS, unless --browser picks Playwright browsers for this run."""
+    if not config.option.browser:
+        config.option.browser = list(BROWSERS)
+
+
+def _engine(browser_name: str) -> str:
+    return BROWSERS[browser_name][0] if browser_name in BROWSERS else browser_name
+
+
+def _marks(value: object, name: str) -> bool:
+    """A browser marker value picks the entry of its id, or every entry of its engine when no entry has that id."""
+    return value == name or (value not in BROWSERS and value == _engine(name))
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Applies skip_browser and only_browser to the entries of BROWSERS by their ids, like `-k`.
+
+    pytest-playwright compares the markers with its engines only: it would run `[edge]` under only_browser("chromium")
+    and fails on only_browser("edge"). The tests skipped here never reach it; for a test that runs, it sees the engine.
+    """
+    for item in items:
+        callspec = getattr(item, "callspec", None)
+        name = callspec.params.get("browser_name") if callspec is not None else None
+        if name not in BROWSERS:
+            continue
+        only = item.get_closest_marker("only_browser")
+        skip = item.get_closest_marker("skip_browser")
+        excluded = only is not None and not _marks(only.args[0], name)
+        if excluded or (skip is not None and _marks(skip.args[0], name)):
+            item.add_marker(pytest.mark.skip(reason=f"skipped for this browser: {name}"))
+        elif only is not None and only.args[0] != _engine(name):
+            # pytest-playwright rejects only_browser("edge"): it gets the engine of the test.
+            item.add_marker(pytest.mark.only_browser(_engine(name)), append=False)
+
+
+@pytest.fixture(scope="session")
+def browser_type(playwright: Playwright, browser_name: str) -> BrowserType:
+    """The Playwright browser type of the browser of the test (Microsoft Edge and Chrome are Chromium)."""
+    found: BrowserType = getattr(playwright, _engine(browser_name))
+    return found
+
+
+@pytest.fixture(scope="session")
+def is_chromium(browser_name: str) -> bool:
+    """True for every Chromium entry of BROWSERS (Edge too), not only for `[chromium]`."""
+    return _engine(browser_name) == "chromium"
+
+
+@pytest.fixture(scope="session")
+def is_firefox(browser_name: str) -> bool:
+    return _engine(browser_name) == "firefox"
+
+
+@pytest.fixture(scope="session")
+def is_webkit(browser_name: str) -> bool:
+    return _engine(browser_name) == "webkit"
+
+
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any]:
+    """Launches the installed browser of the entry (its channel) instead of Playwright's build."""
+    if browser_name not in BROWSERS:
+        return browser_type_launch_args
+    channel = BROWSERS[browser_name][1]
+{{#if py.browsers.channelEnvName}}
+    if browser_name == "{{py.browsers.channelEnvName}}":
+        # An explicit --browser-channel (pytest-playwright put it in the arguments already) wins over PW_CHANNEL.
+        channel = browser_type_launch_args.get("channel", channel)
+{{/if}}
+    # pytest-playwright adds --browser-channel to the arguments of every browser; each entry keeps its own channel.
+    launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
+    return launch_args if channel is None else {**launch_args, "channel": channel}
+{{else}}
 
 
 @pytest.fixture(scope="session")
@@ -67,6 +155,7 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
     if settings.browser_channel is None:
         return browser_type_launch_args
     return {**browser_type_launch_args, "channel": settings.browser_channel}
+{{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}
 
@@ -92,6 +181,28 @@ def _log_test(request: pytest.FixtureRequest) -> Iterator[None]:
 {{#unless project.includeExamples}}
 
 
+{{#if py.multi}}
+def _has_test_files(config: pytest.Config) -> bool:
+    """Whether a test file exists in a test path of pyproject.toml (`testpaths`: the test modules)."""
+    folders = [config.rootpath / folder for folder in config.getini("testpaths")]
+    patterns = ("test_*.py", "*_test.py")
+    return any(path.is_file() for folder in folders for pattern in patterns for path in folder.rglob(pattern))
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitCode) -> None:
+    """No tests yet is not a failure: while the test modules have no test files, exit status 5 becomes 0.
+
+    Once a test file exists, collecting no tests (a typo in -m or -k, for example) fails with exit status 5 again.
+    """
+    if exitstatus != pytest.ExitCode.NO_TESTS_COLLECTED or _has_test_files(session.config):
+        return
+    session.exitstatus = pytest.ExitCode.OK
+    reporter = session.config.pluginmanager.get_plugin("terminalreporter")
+    if reporter is not None:
+        reporter.write_line(
+            "No test files in the test modules yet: exit status 5 (no tests collected) is reported as 0.", yellow=True
+        )
+{{else}}
 TESTS_DIR = Path(__file__).resolve().parent
 
 
@@ -112,4 +223,5 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int | pytest.ExitC
         reporter.write_line(
             "No test files under tests/ yet: exit status 5 (no tests collected) is reported as 0.", yellow=True
         )
+{{/if}}
 {{/unless}}

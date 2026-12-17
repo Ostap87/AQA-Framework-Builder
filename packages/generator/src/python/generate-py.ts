@@ -2,8 +2,9 @@
  * The Python + pytest generator (plan 9a): a `ResolvedProject` of the Python catalog plus the `templates/python` tree
  * → the files of the generated project.
  *
- * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without what only npm projects have (package.json,
- * workspaces, package managers, browsers, the multi-module layout): template folders are `core` followed by the
+ * The algorithm is the TypeScript one (`typescript/generate-ts.ts`) without package.json: the package manager (uv, Poetry,
+ * pip: `package-manager.ts`), the browsers (`browsers.ts`) and the multi-module layout (`layout.ts`, `workspace.ts`)
+ * are Python's own. Template folders are `core` followed by the
  * `templates` of every resolved option (resolution order, each folder once; the options of the Learning step last,
  * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
  * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
@@ -13,6 +14,11 @@
  *
  * Template flags are the TypeScript ones: `has.<option id>`, its camelCase alias (`allure-pytest` →
  * `has.allurePytest`) and `has.<step id>` for every step with a resolved option.
+ *
+ * Tagged runs (plan 9b, R-P119) are the catalog's `taggedRuns` (as in TypeScript, `../tagged-runs.ts`): every tag is a
+ * pytest marker that the addopts filter `-m "not (...)"` leaves out of the default run, with its own README command. An
+ * option whose variant has the tag `docker` also brings the `docker-tests` folder (`require_docker()`, R-P120), as does
+ * an option that lists that folder in its `templates`.
  */
 import { optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
@@ -21,7 +27,10 @@ import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
 import { LEARNING_STEP } from '../adr.ts';
+import { taggedRunsDeselect, taggedRunsOf } from '../tagged-runs.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
+import { pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
+import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
   pep440VersionOf,
@@ -34,12 +43,20 @@ import {
   tomlString,
   uvVersionOf,
 } from './pyproject.ts';
+import { browsersOf } from './browsers.ts';
+import type { PyBrowsers } from './browsers.ts';
+import { pyLayoutOf } from './layout.ts';
+import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import type { PyLayoutFacts } from './workspace.ts';
 
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
 const PATH_TOKENS = new Set(['env', 'pkg']);
 const TREE_COLUMN = 23;
+/** The tag of the tagged run that needs a Docker engine; it brings the folder of the Docker helper (R-P120). */
+const DOCKER_TAG = 'docker';
+const DOCKER_TESTS_FOLDER = 'docker-tests';
 
 /** What the templates know about Python, uv and `pyproject.toml`. */
 export interface PyFacts {
@@ -69,6 +86,26 @@ export interface PyFacts {
   descriptionToml: string;
   /** The project version as PEP 440 (`0.1.0-SNAPSHOT` → `0.1.0.dev0`). */
   projectVersion: string;
+  /** The browsers of the web tests (plan 9b, R-P37; `browsers.ts`). */
+  browsers: PyBrowsers;
+  /** The package manager: uv by default, Poetry or pip (plan 9b, R-P42). */
+  pm: PythonPackageManager;
+}
+
+/** The Docker helper of the tests (`docker-tests/`, R-P120). */
+export interface PyDockerHelper {
+  /** The output path of `docker_runtime.py`. */
+  path: string;
+  /** Its import module (`<core package>.docker.docker_runtime`). */
+  module: string;
+  /** Whether the project installs testcontainers: the helper then asks its Docker client, else the docker CLI. */
+  testcontainers: boolean;
+}
+
+/** What the generated CI files have in common (RI8). */
+export interface PyCiFacts {
+  /** The generated CI files that write the Python version themselves, as Markdown code spans ("`a`, `b` and `c`"); `''` without one. */
+  ciPythonPinText: string;
 }
 
 export interface PyTemplateContext {
@@ -76,9 +113,11 @@ export interface PyTemplateContext {
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts;
   /** The output path of the file being rendered. */
   file: string;
+  /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
+  rootDepth: number;
   /** `has.<option id>`, its camelCase alias, `has.<step id>`; an absent key is falsy in `{{#if has.x}}`. */
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
@@ -99,6 +138,12 @@ export interface PyTemplateContext {
   stamp: TsStamp;
   /** The project explained for TUTORIAL.md: set only while the options of the Learning step render; `null` otherwise. */
   learn: PyLearnContext | null;
+  /** The tags of the tagged runs (`taggedRuns` of the variants, sorted; R-P119): pytest markers out of the default run. */
+  taggedRuns: string[];
+  /** The `-m` expression of the default run that leaves them out (`not docker`), `''` without tags. */
+  taggedRunsDeselect: string;
+  /** The Docker helper, when the tag `docker` or an option's `templates` bring `docker-tests`; `null` otherwise. */
+  dockerHelper: PyDockerHelper | null;
 }
 
 /**
@@ -151,13 +196,15 @@ export function learnEntry(name: string, version: string, summary: string): [str
 
 function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[]>): PyLearnContext {
   const steps: PyLearnContext['steps'] = [];
+  const pm = pythonPackageManagerOf(resolved);
+  const catalogText = (text: string): string => pythonCatalogText(pm, flat(text));
   for (const step of [...resolved.catalog.steps].sort((a, b) => a.order - b.order)) {
     if (step.id === LEARNING_STEP) continue;
     const options = resolved.options
       .filter(({ option }) => option.step === step.id)
       .map(({ option, variant, auto }) => {
         const files = producedBy.get(option.id) ?? [];
-        const summary = { en: flat(option.summary.en), uk: flat(option.summary.uk) };
+        const summary = { en: catalogText(option.summary.en), uk: catalogText(option.summary.uk) };
         const entry = (text: string): [string, string] => learnEntry(option.name, variant.version, text);
         const [headingEn, textEn] = entry(summary.en);
         const [headingUk, textUk] = entry(summary.uk);
@@ -177,7 +224,7 @@ function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[
     steps.push({
       id: step.id,
       title: step.title,
-      learn: { en: flat(step.learn?.en ?? ''), uk: flat(step.learn?.uk ?? '') },
+      learn: { en: catalogText(step.learn?.en ?? ''), uk: catalogText(step.learn?.uk ?? '') },
       options,
     });
   }
@@ -202,6 +249,12 @@ const byPath = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 export function pythonFacts(resolved: ResolvedProject): PyFacts {
   const version = pythonVersionOf(resolved);
   const { main, dev } = pythonDependencies(resolved);
+  // Every install reads the dev group only (pip: `pip install --group dev`); `fb validate` reports such a package first.
+  if (main.length > 0) {
+    throw new Error(
+      `PyPI package ${main.join(', ')} has no dev: true; a Python project installs only its [dependency-groups] dev group.`,
+    );
+  }
   const distributions = pythonDistributionsOf(resolved);
   const projectName = pythonProjectNameOf(resolved.project.artifactId, distributions);
   const playwright = [...main, ...dev].find((spec) => spec.toLowerCase().startsWith('playwright=='));
@@ -220,6 +273,8 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     playwright: playwright === undefined ? '' : playwright.slice('playwright=='.length),
     descriptionToml: tomlString(oneLine(resolved.project.description)),
     projectVersion: pep440VersionOf(resolved.project.version),
+    browsers: browsersOf(resolved),
+    pm: pythonPackageManagerOf(resolved),
   };
 }
 
@@ -238,10 +293,47 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       `Environment name '${RESERVED_ENVIRONMENT}' is reserved for Python projects (.env.example): with ${envFiles.option.name} every environment has a .env.<env> file. Rename the environment.`,
     );
   }
-  const py = pythonFacts(resolved);
+  const facts = pythonFacts(resolved);
+  const layout = pyLayoutOf(resolved);
+  const outputs = new Set(
+    resolved.options
+      .flatMap(({ option }) => option.templates ?? [])
+      .flatMap((folder) => {
+        try {
+          return templates.list(folder).map((source) => source.slice(folder.length + 1).replace(/\.hbs$/, ''));
+        } catch {
+          return [];
+        }
+      }),
+  );
+  const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts = {
+    ...facts,
+    ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
+    ...pyLayoutFacts(layout, facts.package, project.includeExamples),
+    ...(layout.multi
+      ? {
+          // uv and Poetry: the root depends on every module (they install them in place, package-manager.ts); pip installs
+          // the modules itself (`--no-deps -e`, RI3). The modules depend on none of the PyPI packages: those stay in the
+          // root's dev group.
+          dependencies: [...(facts.pm.rootDependsOnModules ? layout.modules.map((m) => m.distribution) : []), ...facts.dependencies],
+          packageBeforeDemoSut: layout.packages.core < 'demo_sut',
+        }
+      : {}),
+  };
 
   let learn: PyLearnContext | null = null;
-  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file'> = {
+  const taggedRuns = taggedRunsOf(resolved);
+  const taggedDocker = ({ variant }: ResolvedProject['options'][number]): boolean => (variant.taggedRuns ?? []).includes(DOCKER_TAG);
+  const dockerHelper: PyDockerHelper | null =
+    resolved.options.some((o) => taggedDocker(o) || (o.option.templates ?? []).includes(DOCKER_TESTS_FOLDER))
+      ? {
+          path: layout.place(`src/${py.package}/docker/docker_runtime.py`),
+          module: `${layout.packages.core}.docker.docker_runtime`,
+          testcontainers: pythonDistributionsOf(resolved).includes('testcontainers'),
+        }
+      : null;
+  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file' | 'rootDepth'> = {
     project,
     language: resolved.language,
     lang: 'en',
@@ -261,7 +353,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     stack: resolved.options.map(({ option, variant }) => ({
       id: option.id,
       name: option.name,
-      summary: flat(option.summary.en).replace(/\|/g, '\\|'),
+      summary: pythonCatalogText(py.pm, flat(option.summary.en)).replace(/\|/g, '\\|'),
       version: variant.version,
     })),
     caveats: caveats(resolved),
@@ -280,6 +372,9 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
         ...(resolved.selection.preset === undefined ? {} : { preset: resolved.selection.preset }),
       },
     },
+    taggedRuns,
+    taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
+    dockerHelper,
   };
 
   const files: FileTree = new Map();
@@ -308,9 +403,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       const expand = expandPath(outRel, source, py.package);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
       for (const env of envs) {
-        const path = expand(env);
+        const path = layout.place(expand(env));
         const raw = templates.read(source);
-        const content = isTemplate ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path }) : raw;
+        const content = isTemplate
+          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path, rootDepth: path.split('/').length - 1 })
+          : raw;
         if (isTemplate && content.trim() === '') continue;
         emit(path, normalizeLineEndings(path, content), source);
         const produced = producedBy.get(ownerId) ?? [];
@@ -323,14 +420,25 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   const deferred = (option: Option): boolean => option.step === LEARNING_STEP;
   const coreOwner = resolved.options.find(({ option }) => option.step === 'build')?.option.id ?? '';
   renderFolder(PY_CORE_FOLDER, 'every Python project', coreOwner);
-  for (const { option } of resolved.options) {
+  for (const resolvedOption of resolved.options) {
+    const { option } = resolvedOption;
     if (deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+    if (taggedDocker(resolvedOption)) renderFolder(DOCKER_TESTS_FOLDER, `option "${option.id}" (taggedRuns: docker)`, option.id);
   }
   if (resolved.options.some(({ option }) => deferred(option))) learn = learnContext(resolved, producedBy);
   for (const { option } of resolved.options) {
     if (!deferred(option)) continue;
     for (const folder of option.templates ?? []) renderFolder(folder, `option "${option.id}"`, option.id);
+  }
+  const moduleProject = {
+    name: project.name,
+    version: py.projectVersion,
+    python: py.version,
+    pythonUpper: py.pm.requiresPythonUpper,
+  };
+  for (const { path, content, ifAbsent } of pyModuleFiles(layout, moduleProject)) {
+    if (!ifAbsent || !files.has(path)) emit(path, content, 'the module layout');
   }
   return files;
 }

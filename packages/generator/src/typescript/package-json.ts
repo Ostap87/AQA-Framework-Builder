@@ -23,6 +23,7 @@
 import type { ResolvedProject } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
+import { byName, taggedRunsOf } from '../tagged-runs.ts';
 
 /**
  * The scripts every TypeScript project has, in this order; `tags` (sorted) are the tagged runs (plan 7c3). Several tags
@@ -42,8 +43,6 @@ function baseScripts(includeExamples: boolean, tags: string[]): Record<string, s
   };
 }
 
-const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
 interface Collected {
   scripts: Record<string, string>;
   packages: Map<string, { version: string; dev: boolean; option: string }>;
@@ -53,11 +52,6 @@ interface Collected {
   blocked: string[];
   /** Packages whose install scripts must run (plan 7c3), sorted. */
   allowed: string[];
-}
-
-/** The tags of the tagged runs (`taggedRuns` of every resolved variant, each once, sorted; plan 7c3). */
-export function taggedRunsOf(resolved: ResolvedProject): string[] {
-  return [...new Set(resolved.options.flatMap(({ variant }) => variant.taggedRuns ?? []))].sort(byName);
 }
 
 function collect(resolved: ResolvedProject): Collected {

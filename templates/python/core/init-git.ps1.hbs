@@ -1,4 +1,4 @@
-# Puts this project under Git with an initial commit on branch "main", uv.lock included.
+# Puts this project under Git with an initial commit on branch "main"{{#if py.pm.lockFile}}, {{py.pm.lockFile}} included{{/if}}.
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot
 
@@ -11,20 +11,22 @@ if (-not (Test-Path -Path '.git')) {
     Invoke-Git init -q
     Invoke-Git symbolic-ref HEAD refs/heads/main
 }
+{{#if py.pm.lockFile}}
 # Commit the lock file with the project, so every machine and the CI install the same dependency tree.
-if (-not (Test-Path -Path 'uv.lock')) {
-    Write-Output 'Creating uv.lock (uv lock)...'
+if (-not (Test-Path -Path '{{py.pm.lockFile}}')) {
+    Write-Output 'Creating {{py.pm.lockFile}} ({{py.pm.lockOnly}})...'
     try {
-        uv lock
+        {{py.pm.lockOnly}}
         $locked = $LASTEXITCODE -eq 0
     } catch {
         $locked = $false
     }
     if (-not $locked) {
-        [Console]::Error.WriteLine('Could not create uv.lock (see the error above): nothing was committed. Fix it and run this script again.')
+        [Console]::Error.WriteLine('Could not create {{py.pm.lockFile}} (see the error above): nothing was committed. Fix it and run this script again.')
         exit 1
     }
 }
+{{/if}}
 Invoke-Git add -A
 # Windows file systems do not store the executable bit: record it for the Unix script.
 Invoke-Git update-index --chmod=+x init-git.sh

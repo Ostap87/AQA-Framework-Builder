@@ -1,42 +1,42 @@
-# Bitbucket Pipelines for {{project.name}}; the steps run in Astral's uv image ghcr.io/astral-sh/uv (uv {{py.uv}}, Python {{py.version}} of .python-version).
-# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
+# Bitbucket Pipelines for {{project.name}}; the steps run in {{py.pm.ci.imageText}}.
+# - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
-# - custom pipeline "nightly-full": the full suite (uv run pytest); schedule it in Pipelines > Schedules (for example daily)
-image: ghcr.io/astral-sh/uv:{{py.uv}}-python{{py.version}}-trixie
+# - custom pipeline "nightly-full": the full suite ({{py.pm.ciRun}}pytest); schedule it in Pipelines > Schedules (for example daily)
+image: {{py.pm.ci.image}}
 
 definitions:
   caches:
-    uv: ~/.cache/uv
+    {{py.pm.ci.bitbucketCacheName}}: {{py.pm.ci.bitbucketCachePath}}
   steps:
 {{#if (or has.ruff has.mypy)}}
     - step: &checks
         name: Checks
         caches:
-          - uv
+          - {{py.pm.ci.bitbucketCacheName}}
         script:
-          - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+          - {{py.pm.containerInstall}}
 {{#if has.ruff}}
-          - uv run ruff check .
-          - uv run ruff format --check .
+          - {{py.pm.ciRun}}ruff check .
+          - {{py.pm.ciRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
-          - uv run mypy
+          - {{py.pm.ciRun}}mypy
 {{/if}}
 {{/if}}
     - step: &tests
         name: Tests
         caches:
-          - uv
+          - {{py.pm.ci.bitbucketCacheName}}
         script:
-          # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
-          - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+          # {{py.pm.installNote}}
+          - {{py.pm.containerInstall}}
 {{#if has.web}}
-          # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
-          - uv run playwright install --with-deps chromium
+          # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
+          - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
-          - if [ "${SUITE:-smoke}" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+          - if [ "${SUITE:-smoke}" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
         # Bitbucket shows the JUnit results of test-results/junit.xml (it reads test-results/**/*.xml by itself).
         artifacts:
           - test-results/**
@@ -77,9 +77,9 @@ pipelines:
           <<: *tests
           name: Nightly full run
           script:
-            - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+            - {{py.pm.containerInstall}}
 {{#if has.web}}
-            - uv run playwright install --with-deps chromium
+            - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
             - export ENV={{defaultEnv}}
-            - uv run pytest
+            - {{py.pm.ciRun}}pytest

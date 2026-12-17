@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Browsers Firefox Webkit Single",
+    "artifactId": "py-browsers-firefox-webkit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pybrowsersfirefoxwebkitsingle",
+    "version": "0.1.0",
+    "description": "The web tests in Firefox and WebKit with GitLab CI and the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "playwright-web"
+    ],
+    "browsers": [
+      "firefox",
+      "webkit"
+    ],
+    "api": [
+      "playwright-request"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -7,11 +7,32 @@ project. `README.md` is the reference; this file is the guided tour.
 
 ## 1. What you have
 
-A Python {{py.version}} project, run by pytest. uv manages it: it installs Python and the packages into a virtual
-environment (`.venv/`), and `uv run <command>` runs a command inside it, so you never activate the environment by hand.
+{{py.pm.tutorialEn.about}}
 The packages and their exact versions are listed in `pyproject.toml`, which also holds the settings of pytest{{#if has.ruff}}, Ruff{{/if}}{{#if has.mypy}} and
 mypy{{/if}}.
 
+{{#if py.multi}}
+{{py.pm.multi.tutorialEn}}
+
+```text
+{{project.artifactId}}/
+├── pyproject.toml         {{py.pm.multi.tutorialEnPyproject}}
+├── .python-version        the Python version ({{py.version}})
+├── conftest.py            the fixtures of every test
+{{#if project.includeExamples}}
+├── demo_sut/              the offline demo application the examples test
+{{/if}}
+{{#each py.tree}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
+{{/each}}
+```
+
+This tutorial names the files by their place in a one-module project; in this project they are here:
+
+{{#each py.pathMap}}
+- `{{from}}` → `{{to}}`
+{{/each}}
+{{else}}
 ```text
 {{project.artifactId}}/
 ├── pyproject.toml         dependencies and tool settings
@@ -22,26 +43,34 @@ mypy{{/if}}.
 ├── {{py.srcTree}}framework code: configuration{{#if has.web}}, page objects{{/if}}{{#if (or has.playwrightRequest has.requests)}}, API clients{{/if}}
 └── tests/                 the tests (test_*.py) and their fixtures (conftest.py)
 ```
+{{/if}}
 
 ## 2. Install and run the smoke tests
 
-You need **uv**: `uv --version` shows yours. If the command is not found, install it once (see
-https://docs.astral.sh/uv/getting-started/installation/). You do not need to install Python yourself: uv downloads
-Python {{py.version}} when the machine does not have it. Open a terminal in the project folder and install the dependencies
-once:
-
-```bash
-uv sync
-```
-
-uv reads `pyproject.toml`, creates `.venv/`, installs the packages and writes `uv.lock`, the exact tree it installed.
-Commit `uv.lock`, so every machine and the CI install the same versions.
+{{py.pm.tutorialEn.install}}
 
 {{#if has.web}}
+{{#if py.browsers.chosen}}
+The web tests run in every browser chosen for the project: {{py.browsers.title}}. Each web test runs once per browser,
+and the end of its id names the browser (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); the table `BROWSERS` in `{{py.conftest}}` lists them.
+{{#if py.browsers.download}}
+Let Playwright download its own {{py.browsers.downloadTitle}} once:
+
+```bash
+{{py.pm.run}}playwright install {{py.browsers.download}}
+```
+
+{{/if}}
+{{#if py.browsers.edge}}
+The `edge` tests launch the Microsoft Edge installed on the computer; where it is missing, `{{py.pm.run}}playwright install
+msedge` installs it (with administrator rights).
+
+{{/if}}
+{{else}}
 The web tests need a browser. Either let Playwright download its own Chromium once (about 150 MB):
 
 ```bash
-uv run playwright install chromium
+{{py.pm.run}}playwright install chromium
 ```
 
 or use the Microsoft Edge or Google Chrome you already have, by setting `PW_CHANNEL` for the terminal session:
@@ -55,15 +84,16 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
 
 {{/if}}
+{{/if}}
 Now run the smoke tests, the fast checks that show the framework works:
 
 ```bash
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 ```
 
-- `-m smoke` runs only the tests marked `@pytest.mark.smoke`. `uv run pytest` runs every test.
+- `-m smoke` runs only the tests marked `@pytest.mark.smoke`. `{{py.pm.run}}pytest` runs every test.
 - `ENV` chooses the environment (the settings of the system under test): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; without it, `{{defaultEnv}}`.
-  For example `ENV={{defaultEnv}} uv run pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; uv run pytest -m smoke`).
+  For example `ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{py.pm.run}}pytest -m smoke`).
 
 {{#if project.includeExamples}}
 The tests need no external system: while `BASE_URL` is not set, the `base_url` fixture in `tests/conftest.py` starts the
@@ -80,7 +110,7 @@ in `tests/conftest.py` allows it). Add your first test in step 5.
 | --- | --- |
 | Dependencies, pytest settings and markers | `pyproject.toml` |
 | Fixtures every test can use{{#if project.includeExamples}}, demo application start{{/if}} | `tests/conftest.py` |
-| Settings of each environment, typed | `src/{{py.package}}/config/env.py` (read `settings` instead of `os.environ`) |
+| Settings of each environment, typed | `{{py.envPy}}` (read `settings` instead of `os.environ`) |
 {{#if has.pythonDotenv}}
 | Local values per environment (git-ignored) | `.env.<env>`, for example `.env.{{defaultEnv}}`; all keys: `.env.example` |
 {{else}}
@@ -154,7 +184,7 @@ questions in mind, then check your answers below.
 <details>
 <summary>Answers</summary>
 
-1. The decorator `@pytest.mark.smoke`: `uv run pytest -m smoke` runs only the tests with that marker.
+1. The decorator `@pytest.mark.smoke`: `{{py.pm.run}}pytest -m smoke` runs only the tests with that marker.
 2. `LoginPage` opens the path `/login.html`; Playwright adds it to the base URL, which the `base_url` fixture in
    `tests/conftest.py` provides (the demo application while `BASE_URL` is not set).
 3. The page object `src/{{py.package}}/pages/login_page.py` owns the locators and the actions (`log_in`); the test only says what a
@@ -181,7 +211,7 @@ the introduction mentions `local application`.
 
 from playwright.sync_api import Page
 
-from {{py.package}}.pages.base_page import BasePage
+from {{py.packages.ui}}.pages.base_page import BasePage
 
 
 class StartPage(BasePage):
@@ -200,7 +230,7 @@ class StartPage(BasePage):
 import pytest
 from playwright.sync_api import Page, expect
 
-from {{py.package}}.pages.start_page import StartPage
+from {{py.packages.ui}}.pages.start_page import StartPage
 
 
 @pytest.mark.smoke
@@ -233,7 +263,7 @@ fixture of `tests/conftest.py` provides the request context.
 import pytest
 from playwright.sync_api import APIRequestContext
 
-from {{py.package}}.api.users_api import UsersApi
+from {{py.packages.api}}.api.users_api import UsersApi
 
 
 @pytest.mark.smoke
@@ -264,7 +294,7 @@ name is `demo-user` and the user is active. The `api_base_url` fixture of `tests
 
 import pytest
 
-from {{py.package}}.api.requests_client import RequestsClient
+from {{py.packages.api}}.api.requests_client import RequestsClient
 
 
 @pytest.mark.smoke
@@ -287,16 +317,16 @@ def test_the_demo_user_is_active(api_base_url: str) -> None:
 ### Run everything you added
 
 ```bash
-uv run pytest -m smoke
+{{py.pm.run}}pytest -m smoke
 {{#if has.ruff}}
-uv run ruff check .
+{{py.pm.run}}ruff check .
 {{/if}}
 {{#if has.mypy}}
-uv run mypy
+{{py.pm.run}}mypy
 {{/if}}
 ```
 
-The summary now counts your tests as well.{{#if has.ruff}} Ruff checks your new files with the project's rules, and `uv run ruff format .`
+The summary now counts your tests as well.{{#if has.ruff}} Ruff checks your new files with the project's rules, and `{{py.pm.run}}ruff format .`
 formats them the way the rest of the code is formatted.{{/if}}{{#if has.mypy}} mypy checks their types.{{/if}}
 {{else}}
 
@@ -308,7 +338,7 @@ your first `test_*.py` file under `tests/` against your own system (see README.m
 
 pytest prints the result of every test in the terminal, and the full error with the failing line for each failed test.
 {{#if has.web}}
-For a failed browser test, `test-results/playwright/` holds a screenshot and a trace: `uv run playwright show-trace <path
+For a failed browser test, `test-results/playwright/` holds a screenshot and a trace: `{{py.pm.run}}playwright show-trace <path
 to trace.zip>` replays the test step by step, with the page, the network calls and the console at each step.
 {{/if}}
 {{#if has.ci}}
@@ -333,9 +363,8 @@ Logs: every line the logger writes is printed with the output of a failed test a
 
 ## 7. Continuous integration
 
-The CI configuration of this project runs the same commands on a server: it installs uv {{py.uv}} and the dependencies
-(`uv sync --locked` once `uv.lock` is committed){{#if has.web}}, installs Chromium{{/if}}, runs {{#if has.ruff}}`uv run ruff check .`, `uv run ruff format --check .`, {{/if}}{{#if has.mypy}}`uv run mypy`, {{/if}}`uv run pytest -m smoke` on every
-change, and the full suite (`uv run pytest`) every night. The reports are kept as build artifacts, so you can download
+The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.web}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
+change, and the full suite (`{{py.pm.ciRun}}pytest`) every night. The reports are kept as build artifacts, so you can download
 them for a failed run. Push the project to your Git server and open the pipeline view of your CI to watch the first run.
 Chosen CI: {{stepOptions.ci}}.
 {{/if}}
@@ -343,7 +372,7 @@ Chosen CI: {{stepOptions.ci}}.
 ## {{#if has.ci}}8{{else}}7{{/if}}. Next steps
 
 - Read `README.md` from the start: it explains the configuration, the commands and every chosen tool in detail.
-- Run the smoke tests against another environment (`ENV=<name>`) and read in `src/{{py.package}}/config/env.py` how each setting
+- Run the smoke tests against another environment (`ENV=<name>`) and read in `{{py.envPy}}` how each setting
   is resolved.
 - Point the framework at your own system: set `BASE_URL` and `API_BASE_URL`, then write
   {{#if has.web}}page objects{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API clients{{/if}}{{#unless (or has.web has.api)}}tests{{/unless}} for it, the same way as in the exercises.

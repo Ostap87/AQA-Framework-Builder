@@ -78,6 +78,13 @@ describe('validateCatalog', () => {
     });
   });
 
+  it('accepts a two-part PEP 440 version for Poetry and pip only (plan 9b)', () => {
+    const named = (packageManager: string) =>
+      catalog({ options: [option({ versions: [{ label: 'current', version: '1', artifacts: [], packageManager }] })] });
+    for (const spec of ['pip@27.0', 'poetry@2.6', 'pip@26.3.1', 'uv@0.13.15', 'pnpm@12.29.0']) expect(messages(named(spec)), spec).toBe('');
+    for (const spec of ['uv@0.13', 'pnpm@12.29', 'pip@27', 'pip@27.0.1.2']) expect(messages(named(spec)), spec).toMatch(/packageManager|pattern/);
+  });
+
   it('reports an option missing summary.uk', () => {
     const o = option();
     delete (o.summary as Partial<Record<string, string>>).uk;
@@ -609,7 +616,7 @@ describe('validateCatalog', () => {
     });
 
     it('names the package kind of the catalog language: PyPI for Python, neutral for Java', () => {
-      const pkg = (version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'pytest', version }] }];
+      const pkg = (version: string) => [{ label: 'current' as const, version, artifacts: [], packages: [{ name: 'pytest', version, dev: true }] }];
       const a = option({ id: 'python-314', default: true, versions: pkg('9.0.2') });
       const b = option({ id: 'ruff', step: 'quality', default: false, versions: pkg('9.0.1') });
       const steps = [step(), step({ id: 'quality', order: 2, select: 'multi', required: false })];
@@ -618,6 +625,22 @@ describe('validateCatalog', () => {
       const tail = "pytest is requested in version 9.0.2 by 'python-314' and 9.0.1 by 'ruff'; every option must use one version";
       expect(message('python')).toEqual([`PyPI package ${tail}`]);
       expect(message('java')).toEqual([`package ${tail}`]);
+    });
+
+    it('requires dev: true of every PyPI package of a Python catalog (plan 9b: only the dev group is installed)', () => {
+      const versions = [{ label: 'current' as const, version: '2.34.2', artifacts: [], packages: [{ name: 'requests', version: '2.34.2' }] }];
+      const o = option({ id: 'requests', default: true, versions });
+      expect(validateCatalog(catalog({ language: 'python', options: [o] }), schemas)).toEqual([
+        {
+          optionId: 'requests',
+          message:
+            'PyPI package requests has no dev: true; a Python project installs only its [dependency-groups] dev group, so every PyPI package must be dev: true',
+          entity: 'option',
+          entityId: 'requests',
+          pointer: '/versions/0/packages/0',
+        },
+      ]);
+      expect(validateCatalog(catalog({ language: 'typescript', options: [o] }), schemas)).toEqual([]);
     });
 
     it('does not compare the options of one single-select step, which are never selected together', () => {

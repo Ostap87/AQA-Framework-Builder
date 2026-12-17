@@ -1,7 +1,7 @@
-# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with uv {{py.uv}} and Python {{py.version}} (.python-version).
+# Azure Pipelines for {{project.name}} on a Microsoft-hosted Ubuntu agent with {{py.pm.titleVersion}} and Python {{py.version}} ({{py.pm.ci.azurePythonNote}}).
 # - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (GitHub and Bitbucket Cloud: the pr trigger
 #   below; Azure Repos: a build validation branch policy on the main branch)
-# - nightly at 02:00 UTC on main: the full suite (uv run pytest)
+# - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest)
 # - "Run pipeline": the chosen suite against the chosen environment
 trigger: none
 
@@ -28,7 +28,7 @@ parameters:
       - '{{this}}'
 {{/each}}
   - name: suite
-    displayName: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest); the nightly run always runs full'
+    displayName: 'Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest); the nightly run always runs full'
     type: string
     default: smoke
     values:
@@ -45,30 +45,27 @@ jobs:
   - job: tests
     displayName: Tests
     steps:
-      # The official installer of uv {{py.uv}}; uv installs Python {{py.version}} of .python-version by itself.
-      - bash: |
-          curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="$(Agent.ToolsDirectory)/uv-{{py.uv}}" sh
-          echo "##vso[task.prependpath]$(Agent.ToolsDirectory)/uv-{{py.uv}}"
-        displayName: Install uv {{py.uv}}
+{{py.pm.ci.azureSetup}}
 
-      # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
-      - bash: if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+      # {{py.pm.installNote}}
+      - bash: {{py.pm.ciInstall}}
         displayName: Install the dependencies
 {{#if has.web}}
 
-      - bash: uv run playwright install --with-deps chromium
-        displayName: Install Playwright's Chromium and its system libraries
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+        displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
 {{/if}}
 {{#if (or has.ruff has.mypy)}}
 
       # {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}} run on pull requests and manual runs, not on the nightly run.
       - bash: |
+          set -e
 {{#if has.ruff}}
-          uv run ruff check .
-          uv run ruff format --check .
+          {{py.pm.ciRun}}ruff check .
+          {{py.pm.ciRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
-          uv run mypy
+          {{py.pm.ciRun}}mypy
 {{/if}}
         displayName: Checks
         condition: ne(variables['Build.Reason'], 'Schedule')
@@ -78,7 +75,7 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
-          if [ "$SUITE" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+          if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
         displayName: Run the tests
 
       - task: PublishTestResults@2

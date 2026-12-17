@@ -4,13 +4,13 @@
 
 ## Checklist
 
-- [ ] The smoke suite passes locally: `uv run pytest -m smoke` (ENV={{defaultEnv}})
+- [ ] The smoke suite passes locally: `{{py.pm.run}}pytest -m smoke` (ENV={{defaultEnv}})
 {{#if has.ruff}}
-- [ ] The lint passes: `uv run ruff check .`
-- [ ] The code is formatted: `uv run ruff format --check .` (`uv run ruff format .` fixes it)
+- [ ] The lint passes: `{{py.pm.run}}ruff check .`
+- [ ] The code is formatted: `{{py.pm.run}}ruff format --check .` (`{{py.pm.run}}ruff format .` fixes it)
 {{/if}}
 {{#if has.mypy}}
-- [ ] The types check: `uv run mypy`
+- [ ] The types check: `{{py.pm.run}}mypy`
 {{/if}}
 - [ ] New tests are marked (`@pytest.mark.smoke` only for fast, critical checks) and create their own data
 - [ ] No secrets, tokens or real user data in code, config or logs

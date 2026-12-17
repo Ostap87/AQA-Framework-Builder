@@ -18,6 +18,9 @@ const RESERVED_NAMES = new Set([
   'test-results', 'playwright-report', 'blob-report', 'allure-results', 'allure-report', 'monocart-report', 'demo-sut',
   // The pact files of the Pact JS consumer tests (plan 7c), git-ignored.
   'pacts',
+  // Root files without an extension (CI, Docker, build wrappers): a module folder of the same name is the same path on
+  // the case-insensitive file systems of Windows and macOS (plan 9b review RF1).
+  'jenkinsfile', 'dockerfile', 'gradlew', 'mvnw',
   'con', 'prn', 'aux', 'nul',
   'com1', 'com2', 'com3', 'com4', 'com5', 'com6', 'com7', 'com8', 'com9',
   'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9',

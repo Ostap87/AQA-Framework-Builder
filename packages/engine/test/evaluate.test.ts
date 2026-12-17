@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import type { Catalog, Option, ProjectInfo, Selection, Step } from '../src/types.ts';
 import { applyRequiredDefaults, defaultSelection, evaluate, validateSelection } from '../src/evaluate.ts';
 import { ResolveError, resolve } from '../src/resolve.ts';
@@ -271,6 +271,68 @@ describe('validateSelection', () => {
 
     it('makes resolve throw ResolveError instead of a plain duplicate-name Error', () => {
       expect(() => resolve(catalog, multi('framework-core'))).toThrow(ResolveError);
+    });
+  });
+
+  describe('Python module names (multi, plan 9b QF4)', () => {
+    let python: Catalog;
+    const base = (): Selection => ({
+      ...defaultSelection(python, { ...project, artifactId: 'demo', environments: ['dev'] }),
+      language: 'python',
+      structure: 'multi',
+    });
+    const named = (renames: Record<string, string>, over: Partial<Selection> = {}, artifactId = 'demo'): Selection => {
+      const s = base();
+      return { ...s, ...over, project: { ...s.project, artifactId }, moduleRenames: renames };
+    };
+    const flagged = (s: Selection) =>
+      validateSelection(python, s).filter((i) => i.code === 'PROJECT_INVALID' && i.field === 'artifactId');
+
+    beforeAll(async () => {
+      const real = await loadCatalogFromDir(join(import.meta.dirname, '..', '..', '..', 'catalog', 'python'));
+      python = { ...real, structures: ['single', 'multi'] };
+    });
+
+    it('accepts the default module names', () => {
+      expect(validateSelection(python, base())).toEqual([]);
+    });
+
+    it('reserves the folder name "reports" for every module and group folder', () => {
+      for (const key of ['framework', 'tests', 'framework-core', 'ui-tests']) {
+        const issues = flagged(named({ [key]: 'reports' }));
+        expect(issues, key).toHaveLength(1);
+        expect(issues[0]).toMatchObject({ code: 'PROJECT_INVALID', stepId: 'project', field: 'artifactId' });
+        expect(issues[0]?.reasons?.[0]?.en).toContain('Module name "reports" is reserved for Python projects');
+        expect(issues[0]?.reasons?.[0]?.uk).toContain('Назва модуля "reports" зарезервована для Python-проєктів');
+      }
+      expect(flagged({ ...named({ framework: 'reports' }), structure: 'single' })).toEqual([]);
+    });
+
+    it('rejects a module distribution that is a PyPI distribution of the project, direct or required', () => {
+      const requests = { choices: { ...base().choices, api: ['requests'] } };
+      const issues = flagged(named({ 'api-tests': 'normalizer' }, requests, 'charset'));
+      expect(issues).toHaveLength(1);
+      expect(issues[0]?.reasons?.[0]?.en).toContain(
+        'Module "normalizer" would be the distribution "charset-normalizer", the name of a PyPI package of the project.',
+      );
+      expect(flagged(named({ 'ui-tests': 'dotenv' }, {}, 'python'))).toHaveLength(1);
+      expect(flagged(named({ 'api-tests': 'normalizer' }, {}, 'charset-x'))).toEqual([]);
+    });
+
+    it('rejects modules that normalize to the same distribution or to the project', () => {
+      expect(flagged(named({ 'ui-tests': 'x-', 'api-tests': 'x' }))[0]?.reasons?.[0]?.en).toContain(
+        'Modules "x-" and "x" would be the same distribution "demo-x".',
+      );
+      expect(flagged(named({ 'ui-tests': 'x--y', 'api-tests': 'x-y' }))).toHaveLength(1);
+      expect(flagged(named({ 'ui-tests': '-' }))[0]?.reasons?.[0]?.en).toContain(
+        'Module "-" would be the distribution "demo", the name of the project.',
+      );
+    });
+
+    it('applies to Python only, and resolve throws ResolveError', () => {
+      expect(() => resolve(python, named({ framework: 'reports' }))).toThrow(ResolveError);
+      const java = sel({ build: ['java-21'] });
+      expect(validateSelection(catalog, { ...java, structure: 'multi', moduleRenames: { 'framework-core': 'reports' } })).toEqual([]);
     });
   });
 

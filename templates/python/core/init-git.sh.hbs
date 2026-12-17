@@ -1,5 +1,5 @@
 #!/bin/sh
-# Puts this project under Git with an initial commit on branch "main", uv.lock included.
+# Puts this project under Git with an initial commit on branch "main"{{#if py.pm.lockFile}}, {{py.pm.lockFile}} included{{/if}}.
 set -eu
 cd "$(dirname "$0")"
 
@@ -7,14 +7,16 @@ if [ ! -d .git ]; then
   git init -q
   git symbolic-ref HEAD refs/heads/main
 fi
+{{#if py.pm.lockFile}}
 # Commit the lock file with the project, so every machine and the CI install the same dependency tree.
-if [ ! -f uv.lock ]; then
-  echo "Creating uv.lock (uv lock)..."
-  if ! uv lock; then
-    echo "Could not create uv.lock (see the error above): nothing was committed. Fix it and run this script again." >&2
+if [ ! -f {{py.pm.lockFile}} ]; then
+  echo "Creating {{py.pm.lockFile}} ({{py.pm.lockOnly}})..."
+  if ! {{py.pm.lockOnly}}; then
+    echo "Could not create {{py.pm.lockFile}} (see the error above): nothing was committed. Fix it and run this script again." >&2
     exit 1
   fi
 fi
+{{/if}}
 git add -A
 # Keep the executable bit for the script, also when the files came from a ZIP.
 git update-index --chmod=+x init-git.sh

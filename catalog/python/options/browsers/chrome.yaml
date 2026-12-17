@@ -1,0 +1,51 @@
+id: chrome
+step: browsers
+name: Chromium / Chrome
+summary:
+  en: >-
+    The web tests run in Chromium, the engine of Chrome and Edge: Playwright's own Chromium build, or the installed
+    Chrome or Edge when PW_CHANNEL is set. With another browser chosen too, the web tests run once per browser.
+  uk: >-
+    Вебтести працюють у Chromium, рушії Chrome і Edge: у власній збірці Chromium від Playwright або у встановленому
+    Chrome чи Edge, якщо задано PW_CHANNEL. Якщо обрано ще один браузер, вебтести запускаються окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: most users browse with a Chromium-based browser, and Playwright's Chromium needs no installation beyond
+    playwright install chromium. What is generated: the chromium entry of the BROWSERS table in tests/conftest.py (the
+    tests get the [chromium] id; PW_CHANNEL=chrome or msedge switches this entry to an installed browser) and chromium
+    in the playwright install line of the README, the tutorial and the CI files. When not: you only need Firefox or
+    WebKit; with no browser chosen the project uses Chromium anyway.
+  uk: >-
+    Чому обирають: більшість користувачів працює в браузерах на Chromium, а Chromium від Playwright не потребує нічого,
+    крім playwright install chromium. Що генерується: запис chromium у таблиці BROWSERS файлу tests/conftest.py (тести
+    отримують ідентифікатор [chromium]; PW_CHANNEL=chrome або msedge перемикає цей запис на встановлений браузер) і
+    chromium у рядку playwright install у README, туторіалі та файлах CI. Коли не підходить: вам потрібні лише Firefox
+    чи WebKit; якщо не обрано жодного браузера, проєкт однаково використовує Chromium.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: Playwright's Chromium is BSD-3-Clause; Google Chrome and Microsoft Edge (PW_CHANNEL) are proprietary freeware.
+    uk: Chromium від Playwright — BSD-3-Clause; Google Chrome і Microsoft Edge (PW_CHANNEL) — пропрієтарні безкоштовні.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: A browser runs the web tests; choose Playwright browser tests in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright browser tests на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://playwright.dev/python/docs/browsers
+  - https://playwright.dev/python/docs/test-runners
+docsUrl: https://playwright.dev/python/docs/browsers#chromium

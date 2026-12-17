@@ -141,6 +141,9 @@ describe('validateModuleName', () => {
       expect(r!.length, n).toBeGreaterThan(0);
     }
   });
+  it('rejects the names of root files without an extension, which clash on case-insensitive file systems', () => {
+    for (const n of ['jenkinsfile', 'dockerfile', 'gradlew', 'mvnw']) expect(validateModuleName(n), n).toContain('reserved');
+  });
 });
 
 describe('multiModuleNames', () => {
