@@ -295,17 +295,26 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     expect(text(tree, 'pyproject.toml')).not.toContain('known-first-party');
   });
 
-  it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
+  it('long valid names keep every generated Python line within the line length of Ruff (QF3, plan 9c QH-2)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
+    // Every API option and protocol of plan 9c, each module renamed to a 64-character name.
+    const all = {
+      ...ALL_CORE,
+      api: ['playwright-request', 'httpx', 'pact', 'deepdiff', 'schemathesis', 'openapi'],
+      protocols: [
+        'gql', 'grpc', 'protobuf', 'avro', 'kafka', 'rabbitmq', 'websockets', 'playwright-websocket', 'soap', 'fhir',
+        'streaming-manifests',
+      ],
+    };
+    const renames = Object.fromEntries(
+      ['framework-core', 'framework-ui', 'framework-api', 'framework-protocols', 'tests', 'ui-tests', 'api-tests',
+        'protocols-tests', 'e2e-tests'].map((id) => [id, long(`${id}-`)]),
+    );
     for (const includeExamples of [true, false]) {
-      const tree = generatePy(
-        multi(ALL_CORE, { 'framework-core': long('core-'), tests: long('tests-'), 'e2e-tests': long('e2e-') }, {
-          artifactId: long('a'),
-          includeExamples,
-        }),
-      );
+      const tree = generatePy(multi(all, renames, { artifactId: long('a'), includeExamples }));
       const tooLong = [...tree.keys()]
-        .filter((path) => path.endsWith('.py'))
+        // users_client/ is the committed output of openapi-python-client, which Ruff excludes.
+        .filter((path) => path.endsWith('.py') && !path.includes('/users_client/'))
         .flatMap((path) => text(tree, path).split('\n').filter((line) => line.length > 120).map((line) => `${path}: ${line}`));
       expect(tooLong).toEqual([]);
     }

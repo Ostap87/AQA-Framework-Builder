@@ -5,13 +5,11 @@ import pytest
 from google.protobuf.json_format import ParseError
 from google.protobuf.message import DecodeError
 
-from {{py.packages.protocols}}.protocols.protobuf.protobuf_codec import (
-    decode_message,
-    encode_message,
-    load_message_type,
+from {{py.packages.protocols}}.protocols.protobuf import (
+    protobuf_codec,
 )
 
-USER_EVENT = load_message_type(
+USER_EVENT = protobuf_codec.load_message_type(
     "{{py.packages.protocols}}/protocols/protobuf/events.proto",
     "events.v1.UserEvent",
 )
@@ -19,13 +17,13 @@ USER_EVENT = load_message_type(
 
 @pytest.mark.smoke
 def test_a_message_survives_an_encode_decode_round_trip() -> None:
-    data = encode_message(
+    data = protobuf_codec.encode_message(
         USER_EVENT,
         {"user_id": "user-1", "kind": "CREATED", "timestamp_ms": 1_767_225_600_000, "attributes": {"source": "test"}},
     )
 
     assert len(data) > 0
-    assert decode_message(USER_EVENT, data) == {
+    assert protobuf_codec.decode_message(USER_EVENT, data) == {
         "user_id": "user-1",
         "kind": "CREATED",
         "timestamp_ms": "1767225600000",
@@ -35,10 +33,10 @@ def test_a_message_survives_an_encode_decode_round_trip() -> None:
 
 def test_a_field_of_the_wrong_type_does_not_encode() -> None:
     with pytest.raises(ParseError, match="Failed to parse user_id field"):
-        encode_message(USER_EVENT, {"user_id": 42})
+        protobuf_codec.encode_message(USER_EVENT, {"user_id": 42})
 
 
 def test_bytes_that_are_not_the_message_fail_to_decode() -> None:
     with pytest.raises(DecodeError, match="Error parsing message"):
-        decode_message(USER_EVENT, bytes([0x0A, 0xFF]))
+        protobuf_codec.decode_message(USER_EVENT, bytes([0x0A, 0xFF]))
 {{/if}}

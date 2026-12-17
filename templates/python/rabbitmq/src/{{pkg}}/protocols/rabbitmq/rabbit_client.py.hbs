@@ -1,16 +1,18 @@
-"""RabbitMQ (AMQP 0-9-1) with pika's thread-safe connection (its I/O loop runs in a background thread, its calls
-block): JSON messages with text headers, a durable queue, publish through the default exchange, and a read of the next
-messages of a queue with a timeout."""
+"""RabbitMQ (AMQP 0-9-1) with pika's BlockingConnection (its calls block until the broker answers; use a connection from
+one thread only): JSON messages with text headers, a durable queue, publish through the default exchange, and a read of
+the next messages of a queue with a timeout.
+
+pika 1.5 deprecates BlockingConnection (a DeprecationWarning in the test output) for its thread-safe Connection, which
+pika 2.0 keeps; RabbitConnection is the one place to change then."""
 
 import json
 import time
 from dataclasses import dataclass, field
 from types import TracebackType
-from typing import Any, Self, cast
+from typing import Any, Self
 
 import pika
-from pika import spec
-from pika.adapters.thread_safe_connection import Channel
+from pika.adapters.blocking_connection import BlockingChannel
 from pika.connection import Parameters
 {{#if has.loguru}}
 
@@ -45,9 +47,14 @@ class RabbitConnection:
 
     def __init__(self, parameters: Parameters) -> None:
         """Connects with `parameters` (pika.URLParameters, pika.ConnectionParameters); raises
-        pika.exceptions.AMQPConnectionError when no broker answers."""
-        self.connection = pika.Connection(parameters)
-        self.channel: Channel = self.connection.channel()
+        pika.exceptions.AMQPConnectionError when no broker answers. A channel that does not open closes the connection
+        and raises."""
+        self.connection = pika.BlockingConnection(parameters)
+        try:
+            self.channel: BlockingChannel = self.connection.channel()
+        except BaseException:
+            self.close()
+            raise
 
     @classmethod
     def open(cls, url: str) -> Self:
@@ -77,11 +84,7 @@ class RabbitConnection:
         events: list[RabbitEvent] = []
         deadline = time.monotonic() + timeout
         while len(events) < count:
-            # pika 1.5 annotates basic_get as tuple[None, ...]: it returns (method, properties, body), or three Nones.
-            method, properties, content = cast(
-                tuple[spec.Basic.GetOk | None, spec.BasicProperties | None, bytes | None],
-                self.channel.basic_get(queue, auto_ack=False),
-            )
+            method, properties, content = self.channel.basic_get(queue, auto_ack=False)
             if method is None or method.delivery_tag is None or properties is None or content is None:
                 if time.monotonic() >= deadline:
                     raise TimeoutError(f'{len(events)} of {count} RabbitMQ messages on "{queue}" within {timeout} s')
