@@ -4,6 +4,230 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-17
+    source: plan 9f
+    summary:
+      en: Hardware (Modbus, MQTT, OPC UA, SCPI over a socket, serial, SNMP, each against an in-process simulator); utilities (cloud storage SDKs, SSH, HTML and PDF parsing, Mailpit, JWT, cryptography, HTTP mocking, retries, time control); non-functional checks (axe, visual comparison, Locust, ZAP baseline, Toxiproxy, pip-audit) as tagged runs; patterns (ADRs, AGENTS.md, object mothers, page objects); quality adds Pyright, Bandit, Vulture, deptry, pre-commit, Sonar, gitleaks, Dependabot and Renovate.
+      uk: Обладнання (Modbus, MQTT, OPC UA, SCPI через сокет, серійний порт, SNMP, кожне проти симулятора в процесі тестів); утиліти (SDK хмарних сховищ, SSH, розбір HTML і PDF, Mailpit, JWT, криптографія, підміна HTTP, повтори, керування часом); нефункційні перевірки (axe, візуальне порівняння, Locust, базове сканування ZAP, Toxiproxy, pip-audit) як теговані запуски; патерни (ADR, AGENTS.md, object mothers, page objects); quality додає Pyright, Bandit, Vulture, deptry, pre-commit, Sonar, gitleaks, Dependabot і Renovate.
+    notes:
+      - en: Tagged runs (docker, visual, security, a11y, perf) are not run by the harness; visual baselines depend on the OS, browser and fonts.
+        uk: Теговані запуски (docker, visual, security, a11y, perf) harness не виконує; візуальні baseline залежать від ОС, браузера і шрифтів.
+    changes:
+      steps:
+        added: [ hardware, nonfunctional, patterns, utilities ]
+      options:
+        added:
+          - id: adr
+            name: Architecture decision records (ADRs)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: aws-sdk
+            name: AWS SDK for Python (boto3, S3)
+            step: utilities
+            status: active
+            versions: [ 1.45.0 ]
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 0.1.10 ]
+          - id: azure-sdk
+            name: Azure Storage Blob (azure-storage-blob)
+            step: utilities
+            status: active
+            versions: [ 12.31.1 ]
+          - id: bandit
+            name: Bandit
+            step: quality
+            status: active
+            versions: [ 1.9.4 ]
+          - id: beautifulsoup
+            name: Beautiful Soup
+            step: utilities
+            status: active
+            versions: [ 4.15.0 ]
+          - id: cryptography
+            name: cryptography
+            step: utilities
+            status: active
+            versions: [ 51.0.1 ]
+          - id: dependabot
+            name: Dependabot
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: deptry
+            name: deptry
+            step: quality
+            status: active
+            versions: [ 0.25.1 ]
+          - id: freezegun
+            name: FreezeGun
+            step: utilities
+            status: active
+            versions: [ 1.5.5 ]
+          - id: gitleaks
+            name: gitleaks
+            step: quality
+            status: active
+            versions: [ 8.30.1 ]
+          - id: google-cloud
+            name: Google Cloud Storage (google-cloud-storage)
+            step: utilities
+            status: active
+            versions: [ 3.18.1 ]
+          - id: joserfc
+            name: joserfc (JOSE)
+            step: utilities
+            status: active
+            versions: [ 1.8.0 ]
+          - id: locust
+            name: Locust
+            step: nonfunctional
+            status: active
+            versions: [ 2.48.0 ]
+          - id: mailpit
+            name: Mailpit (SMTP and API)
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 7.2.20 ]
+          - id: modbus
+            name: Modbus TCP (pymodbus)
+            step: hardware
+            status: active
+            versions: [ 3.16.3 ]
+          - id: mqtt
+            name: MQTT (paho-mqtt)
+            step: hardware
+            status: active
+            versions: [ 2.2.0 ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: opcua
+            name: OPC UA (asyncua)
+            step: hardware
+            status: active
+            versions: [ 2.2.0 ]
+          - id: page-object
+            name: Page fixtures (Page Object)
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: paramiko
+            name: Paramiko (SSH)
+            step: utilities
+            status: active
+            versions: [ 5.1.0 ]
+          - id: pip-audit
+            name: pip-audit (dependency audit)
+            step: nonfunctional
+            status: active
+            versions: [ 2.10.1 ]
+          - id: pre-commit
+            name: pre-commit
+            step: quality
+            status: active
+            versions: [ 4.7.0 ]
+          - id: pyjwt
+            name: PyJWT
+            step: utilities
+            status: active
+            versions: [ 2.15.1 ]
+          - id: pypdf
+            name: pypdf
+            step: utilities
+            status: active
+            versions: [ 7.4.0 ]
+          - id: pyright
+            name: Pyright
+            step: quality
+            status: active
+            versions: [ 1.1.414 ]
+          - id: pytest-mock
+            name: pytest-mock
+            step: utilities
+            status: active
+            versions: [ 3.17.0 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: responses
+            name: responses (mocks for requests)
+            step: utilities
+            status: active
+            versions: [ 0.26.3 ]
+          - id: respx
+            name: RESPX (mocks for httpx)
+            step: utilities
+            status: active
+            versions: [ 0.23.1 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serial
+            name: Serial ports (pyserial)
+            step: hardware
+            status: active
+            versions: [ "3.5" ]
+          - id: snmp
+            name: SNMP (pysnmp)
+            step: hardware
+            status: active
+            versions: [ 7.1.36 ]
+          - id: sonar
+            name: SonarQube (Cloud or Server)
+            step: quality
+            status: active
+            versions: [ 1.11.0.6012 ]
+          - id: tenacity
+            name: tenacity
+            step: utilities
+            status: active
+            versions: [ 9.2.1 ]
+          - id: time-machine
+            name: time-machine
+            step: utilities
+            status: active
+            versions: [ 3.6.0 ]
+          - id: toxiproxy
+            name: Toxiproxy (Testcontainers)
+            step: nonfunctional
+            status: active
+            versions: [ 2.13.0 ]
+          - id: visual-comparator
+            name: Visual comparison (pixelmatch)
+            step: nonfunctional
+            status: active
+            versions: [ 0.4.0 ]
+          - id: vulture
+            name: Vulture
+            step: quality
+            status: active
+            versions: [ "2.16" ]
+          - id: zap
+            name: ZAP (dynamic security scan)
+            step: nonfunctional
+            status: active
+            versions: [ 2.17.1 ]
   - catalogVersion: 2026.12.2
     date: 2026-12-16
     source: plan 9b
