@@ -14,7 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import {{project.basePackage}}.core.DemoSut;
 import {{project.basePackage}}.core.config.Config;
 import {{project.basePackage}}.ui.remote.RemoteBrowser;
+import com.github.dockerjava.api.model.ExposedPort;
+import com.github.dockerjava.api.model.PortBinding;
+import com.github.dockerjava.api.model.Ports;
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 {{#if has.testng}}
 import org.testng.SkipException;
@@ -77,6 +82,11 @@ class SeleniumGridContainerTest {
             .waitingFor(Wait.forHttp("/status").forPort(GRID_PORT)
                 .forResponsePredicate(body -> body.matches("(?s).*\"ready\"\\s*:\\s*true.*"))
                 .withStartupTimeout(Duration.ofMinutes(3)));
+        if (localEngine()) {
+            // The grid runs any browser session it gets: publish its port to this machine only, not on every interface.
+            grid.withCreateContainerCmdModifier(cmd -> cmd.getHostConfig().withPortBindings(
+                new PortBinding(Ports.Binding.bindIp("127.0.0.1"), ExposedPort.tcp(GRID_PORT))));
+        }
         grid.start();
     }
 
@@ -112,6 +122,17 @@ class SeleniumGridContainerTest {
         } finally {
             driver.quit();
         }
+    }
+
+    /**
+     * Whether the Docker engine runs on this machine, so that 127.0.0.1 of the engine is this machine: Testcontainers
+     * reaches it on localhost, and these tests do not run in a container. A remote engine (DOCKER_HOST=tcp://...) keeps
+     * the port on every interface, since the tests reach it from another machine.
+     */
+    private static boolean localEngine() {
+        String host = DockerClientFactory.instance().dockerHostIpAddress();
+        return ("localhost".equals(host) || "127.0.0.1".equals(host))
+            && !Files.exists(Path.of("/.dockerenv")) && !Files.exists(Path.of("/run/.containerenv"));
     }
 
     /**

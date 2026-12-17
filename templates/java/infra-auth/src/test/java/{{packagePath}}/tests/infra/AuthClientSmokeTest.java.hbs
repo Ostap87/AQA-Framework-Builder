@@ -6,10 +6,12 @@ package {{project.basePackage}}.tests.infra;
 
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.expectThrows;
 import static org.testng.Assert.assertTrue;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
@@ -44,7 +46,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Checks {@link AuthClient} against an OpenID Connect stub in the same JVM (discovery document and token endpoint), so
- * that it runs without the identity provider: discovery, client authentication, the grant and the token cache. The
+ * that it runs without the identity provider: discovery, client authentication, the grant and the token cache, and the
+ * rules for the URLs, the issuer, redirects and expires_in. The
  * real provider is checked by {{#if has.keycloak}}{@code KeycloakContainerTest} (tag docker){{else}}{@code AuthProviderCloudTest} (tag cloud){{/if}}.
  */
 {{#if has.testng}}
@@ -60,7 +63,8 @@ class AuthClientSmokeTest extends BaseTest {
     private final AtomicInteger tokenCalls = new AtomicInteger();
     private final List<String> authorizations = new CopyOnWriteArrayList<>();
     private final List<String> forms = new CopyOnWriteArrayList<>();
-    private volatile int expiresIn = 300;
+    // The expires_in of the stub as a JSON value.
+    private volatile String expiresIn = "300";
 
 {{#if has.testng}}
     @BeforeMethod(alwaysRun = true)
@@ -73,7 +77,7 @@ class AuthClientSmokeTest extends BaseTest {
         tokenCalls.set(0);
         authorizations.clear();
         forms.clear();
-        expiresIn = 300;
+        expiresIn = "300";
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         issuer = "http://127.0.0.1:" + server.getAddress().getPort() + "/realms/stub";
         server.createContext("/realms/stub/.well-known/openid-configuration", exchange ->
@@ -137,7 +141,7 @@ class AuthClientSmokeTest extends BaseTest {
 {{/if}}
         MutableClock clock = new MutableClock();
         AuthClient client = new AuthClient(settings("", ""), clock);
-        expiresIn = 60;
+        expiresIn = "60";
 
         client.accessToken();
         clock.now = clock.now.plusSeconds(29);
@@ -192,8 +196,161 @@ class AuthClientSmokeTest extends BaseTest {
         assertTrue(error.getMessage().contains("401") && error.getMessage().contains("invalid_client"), error.getMessage());
     }
 
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a URL that can hide a password is refused without showing it")
+    public void urlWithUserInfoIsRefused() {
+{{else}}
+    @Test
+    @DisplayName("a URL that can hide a password is refused without showing it")
+    void urlWithUserInfoIsRefused() {
+{{/if}}
+        String fake = "fake-password";
+        for (String url : List.of(
+            "https://aqa:" + fake + "@idp.example.test/realms/x",
+            "https://idp.example.test/realms/x@fake-password",
+            "https://idp.example.test/realms/x#fake-password@x",
+            "https://idp.example.test\\@fake-password/realms/x",
+            "https://idp.example.test/realms/x fake-password")) {
+            AuthClient.Settings settings = new AuthClient.Settings(url, "", "aqa-tests", "fake-secret", "", "", "", "");
+
+            String message = failure(new AuthClient(settings));
+
+            assertTrue(message.contains("plain URL") && !message.contains("fake-password"), message);
+            assertFalse(settings.toString().contains("fake-password") || settings.toString().contains("fake-secret"),
+                settings.toString());
+        }
+{{#if has.testng}}
+        assertEquals(tokenCalls.get(), 0);
+{{else}}
+        assertEquals(0, tokenCalls.get());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set")
+    public void httpOnlyToLocalhost() {
+{{else}}
+    @Test
+    @DisplayName("http only to localhost, unless allowHttp (AUTH_ALLOW_HTTP) is set")
+    void httpOnlyToLocalhost() {
+{{/if}}
+        // The stub by an IPv4-mapped IPv6 address: not one of the loopback names the client trusts with http.
+        String tokenUrl = "http://[::ffff:127.0.0.1]:" + server.getAddress().getPort() + "/realms/stub/token";
+
+        String message = failure(new AuthClient(
+            new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", false)));
+        String token = new AuthClient(
+            new AuthClient.Settings("", tokenUrl, "aqa-tests", "fake-secret", "", "", "", "", true)).accessToken();
+
+        assertTrue(message.contains("must be an https URL"), message);
+{{#if has.testng}}
+        assertEquals(token, "stub-token-1");
+        assertEquals(tokenCalls.get(), 1);
+{{else}}
+        assertEquals("stub-token-1", token);
+        assertEquals(1, tokenCalls.get());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the discovery document must name the configured issuer")
+    public void issuerMustMatch() {
+{{else}}
+    @Test
+    @DisplayName("the discovery document must name the configured issuer")
+    void issuerMustMatch() {
+{{/if}}
+        server.createContext("/realms/other/.well-known/openid-configuration", exchange -> respond(exchange, 200,
+            "{\"issuer\":\"https://idp.example.test/realms/other\",\"token_endpoint\":\"" + issuer + "/token\"}"));
+        String other = issuer.replace("/realms/stub", "/realms/other");
+
+        String message = failure(new AuthClient(
+            new AuthClient.Settings(other, "", "aqa-tests", "fake-secret", "", "", "", "")));
+        // One trailing slash aside, as Auth0 writes its issuer.
+        String token = new AuthClient(
+            new AuthClient.Settings(issuer + "/", "", "aqa-tests", "fake-secret", "", "", "", "")).accessToken();
+
+        assertTrue(message.contains("https://idp.example.test/realms/other") && message.contains(other), message);
+{{#if has.testng}}
+        assertEquals(token, "stub-token-1");
+{{else}}
+        assertEquals("stub-token-1", token);
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a redirect of the discovery or the token endpoint is not followed")
+    public void redirectsAreNotFollowed() {
+{{else}}
+    @Test
+    @DisplayName("a redirect of the discovery or the token endpoint is not followed")
+    void redirectsAreNotFollowed() {
+{{/if}}
+        server.createContext("/realms/stub/moved", exchange -> redirect(exchange, issuer + "/token"));
+        server.createContext("/realms/hop/.well-known/openid-configuration",
+            exchange -> redirect(exchange, issuer + "/.well-known/openid-configuration"));
+
+        String token = failure(new AuthClient(
+            new AuthClient.Settings("", issuer + "/moved", "aqa-tests", "fake-secret", "", "", "", "")));
+        String discovery = failure(new AuthClient(new AuthClient.Settings(
+            issuer.replace("/realms/stub", "/realms/hop"), "", "aqa-tests", "fake-secret", "", "", "", "")));
+
+        assertTrue(token.contains("302") && token.contains("redirect"), token);
+        assertTrue(discovery.contains("302") && discovery.contains("redirect"), discovery);
+{{#if has.testng}}
+        assertEquals(tokenCalls.get(), 0);
+{{else}}
+        assertEquals(0, tokenCalls.get());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "expires_in: cached for a day at most, not cached when not positive, a number only")
+    public void lifetimeIsCapped() {
+{{else}}
+    @Test
+    @DisplayName("expires_in: cached for a day at most, not cached when not positive, a number only")
+    void lifetimeIsCapped() {
+{{/if}}
+        for (String huge : List.of("1e308", "123456789012345678901234567890", "\"999999999999\"")) {
+            expiresIn = huge;
+            MutableClock clock = new MutableClock();
+            AuthClient client = new AuthClient(settings("", ""), clock);
+            String first = client.accessToken();
+            clock.now = clock.now.plusSeconds(AuthClient.MAX_LIFETIME_SECONDS - AuthClient.SKEW_SECONDS - 1);
+            String beforeDay = client.accessToken();
+            clock.now = clock.now.plusSeconds(2);
+
+            assertTrue(first.equals(beforeDay) && !client.accessToken().equals(first), huge);
+        }
+        expiresIn = "-5";
+        AuthClient notCached = new AuthClient(settings("", ""));
+        assertFalse(notCached.accessToken().equals(notCached.accessToken()), "a token that expired is not cached");
+        for (String invalid : List.of("true", "1e400", "\"soon\"", "{}")) {
+            expiresIn = invalid;
+
+            String message = failure(new AuthClient(settings("", "")));
+
+            assertTrue(message.contains("expires_in"), invalid + ": " + message);
+        }
+    }
+
+    private static String failure(AuthClient client) {
+{{#if has.testng}}
+        return expectThrows(IllegalStateException.class, client::accessToken).getMessage();
+{{else}}
+        return assertThrows(IllegalStateException.class, client::accessToken).getMessage();
+{{/if}}
+    }
+
     private AuthClient.Settings settings(String username, String password) {
         return new AuthClient.Settings(issuer, "", "aqa-tests", "fake-secret", "openid api", "", username, password);
+    }
+
+    private static void redirect(HttpExchange exchange, String location) throws IOException {
+        exchange.getResponseHeaders().add("Location", location);
+        exchange.sendResponseHeaders(302, -1);
+        exchange.close();
     }
 
     private static void respond(HttpExchange exchange, int status, String json) throws IOException {

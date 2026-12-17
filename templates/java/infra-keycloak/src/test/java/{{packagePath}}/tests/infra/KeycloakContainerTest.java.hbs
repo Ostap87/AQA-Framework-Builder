@@ -76,6 +76,7 @@ class KeycloakContainerTest {
                 .forPort(8080)
                 .withStartupTimeout(Duration.ofMinutes(3)));
         keycloak.start();
+        // Plain http: Keycloak in development mode has no TLS, and a remote Docker engine is not localhost (allowHttp).
         issuer = "http://" + keycloak.getHost() + ":" + keycloak.getMappedPort(8080) + "/realms/aqa";
     }
 
@@ -100,7 +101,7 @@ class KeycloakContainerTest {
     @DisplayName("client credentials: Keycloak issues a JWT and the client caches it")
     void clientCredentialsToken() {
 {{/if}}
-        AuthClient client = new AuthClient(new AuthClient.Settings(issuer, "", CLIENT_ID, CLIENT_SECRET, "", "", "", ""));
+        AuthClient client = new AuthClient(new AuthClient.Settings(issuer, "", CLIENT_ID, CLIENT_SECRET, "", "", "", "", true));
 
         String token = client.accessToken();
 
@@ -124,7 +125,7 @@ class KeycloakContainerTest {
     void passwordToken() {
 {{/if}}
         AuthClient client = new AuthClient(new AuthClient.Settings(
-            issuer, "", CLIENT_ID, CLIENT_SECRET, "openid", "", "tester", "tester-local-only-password"));
+            issuer, "", CLIENT_ID, CLIENT_SECRET, "openid", "", "tester", "tester-local-only-password", true));
 
 {{#if has.testng}}
         assertEquals(client.accessToken().split("\\.").length, 3, "a JWT has three parts");

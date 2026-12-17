@@ -8,6 +8,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertThrows;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -73,6 +74,34 @@ class RemoteBrowserSmokeTest extends BaseTest {
         assertEquals("http://localhost:4444/wd/hub", settings.hubUrl());
         assertEquals(Map.of("browserName", "chrome"), settings.capabilities(options).asMap());
 {{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the user info of the hub is masked in messages and in the settings")
+    public void hubCredentialsAreMasked() {
+{{else}}
+    @Test
+    @DisplayName("the user info of the hub is masked in messages and in the settings")
+    void hubCredentialsAreMasked() {
+{{/if}}
+        String fake = "fake-password";
+        RemoteBrowser.Settings settings =
+            new RemoteBrowser.Settings("http://grid:" + fake + "@localhost:4444/wd/hub", "none", "", "fake-key");
+        // A space in the password: not a URL, and the message must not show it.
+        RemoteBrowser.Settings broken =
+            new RemoteBrowser.Settings("http://grid:fake pass@localhost:4444/wd/hub", "none", "", "");
+
+{{#if has.testng}}
+        String message =
+            expectThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities())).getMessage();
+        assertEquals(RemoteBrowser.masked(settings.hubUrl()), "http://***@localhost:4444/wd/hub");
+{{else}}
+        String message =
+            assertThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities())).getMessage();
+        assertEquals("http://***@localhost:4444/wd/hub", RemoteBrowser.masked(settings.hubUrl()));
+{{/if}}
+        assertFalse(message.contains("fake"), message);
+        assertFalse(settings.toString().contains("fake"), settings.toString());
     }
 {{#if has.browserCloud}}
 
