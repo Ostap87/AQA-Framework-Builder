@@ -2,7 +2,7 @@
 # - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 #   (it also runs the non-functional checks, the nonfunctional job)
 {{/if}}
 {{#if has.sonar}}
@@ -101,11 +101,12 @@ jobs:
           path: allure-results
           destination: allure-results
 {{/if}}
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 
   # The non-functional checks; each runs even when an earlier one failed.
 {{#if has.zap}}
-  # The ZAP scan needs a local Docker daemon, which the Docker executor does not have: it is skipped.
+  # The ZAP scan (the security marker) needs a local Docker daemon, which the Docker executor does not have: it stays
+  # out of this CI.
 {{/if}}
 {{#if has.toxiproxy}}
   # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
@@ -131,10 +132,14 @@ jobs:
 {{#if has.pipAudit}}
             {{py.pm.ciRun}}pip-audit --skip-editable || status=1
 {{/if}}
-{{#each ciTaggedRuns}}
-            {{@root.py.pm.ciRun}}pytest -m {{this}} || status=1
+{{#each ciTaggedRunsNoDocker}}
+            {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
 {{/each}}
             exit $status
+{{#if ciTaggedRunsNoDocker.length}}
+      - store_test_results:
+          path: test-results
+{{/if}}
       - store_artifacts:
           path: nonfunctional-reports
           destination: nonfunctional-reports
@@ -207,6 +212,6 @@ workflows:
       - tests:
           suite: full
           env: '{{defaultEnv}}'
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
       - nonfunctional
 {{/if}}

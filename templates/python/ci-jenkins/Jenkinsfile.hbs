@@ -6,7 +6,8 @@
 // - the nightly build and "Build with Parameters": the non-functional checks (stage Non-functional)
 {{/if}}
 {{#if has.sonar}}
-// - every build except the nightly one: the Sonar analysis, when SONAR_CREDENTIALS_ID is set (stage Sonar)
+// - every build except the nightly one and the pull request (change request) builds: the Sonar analysis, when
+//   SONAR_CREDENTIALS_ID is set (stage Sonar)
 {{/if}}
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -124,18 +125,26 @@ pipeline {
 
     stage('Sonar') {
       // Runs when the SONAR_CREDENTIALS_ID environment variable (Manage Jenkins > System > Global properties) names a
-      // "Secret text" credential with the Sonar token; skipped on the nightly run. SONAR_HOST_URL selects a SonarQube
-      // Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner
-      // downloads its Java runtime from the server and reads these variables from the environment.
+      // "Secret text" credential with the Sonar token; skipped on the nightly run and on pull request builds (the code of
+      // a pull request, possibly from a fork, never gets the token). SONAR_HOST_URL selects a SonarQube Server (none:
+      // SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY is optional. The scanner downloads its
+      // Java runtime from the server and reads these variables from the environment; empty ones are unset, so they do
+      // not override sonar-project.properties.
       when {
         allOf {
           not { triggeredBy 'TimerTrigger' }
+          not { changeRequest() }
           expression { env.SONAR_CREDENTIALS_ID }
         }
       }
       steps {
         withCredentials([string(credentialsId: env.SONAR_CREDENTIALS_ID, variable: 'SONAR_TOKEN')]) {
-          sh '{{py.pm.agentRun}}pysonar'
+          sh '''
+            [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
+            [ -n "$SONAR_ORGANIZATION" ] || unset SONAR_ORGANIZATION
+            [ -n "$SONAR_PROJECT_KEY" ] || unset SONAR_PROJECT_KEY
+            {{py.pm.agentRun}}pysonar
+          '''
         }
       }
     }
@@ -144,8 +153,11 @@ pipeline {
 
     stage('Non-functional') {
       // The non-functional checks run on the nightly build and on manual builds; each runs even when an earlier one failed.
+{{#if ciTaggedRuns.length}}
+      // Each tagged run writes its own JUnit file (test-results/junit-<tag>.xml), so the results of Tests stay.
+{{/if}}
 {{#if has.zap}}
-      // The ZAP scan needs Docker on the agent; without it the test is skipped.
+      // The ZAP scan needs the docker CLI on the agent; without it the test is skipped (REQUIRE_DOCKER=1 fails it instead).
 {{/if}}
 {{#if has.toxiproxy}}
       // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
@@ -167,7 +179,7 @@ pipeline {
 {{/if}}
 {{#each ciTaggedRuns}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{@root.py.pm.agentRun}}pytest -m {{this}}'
+          sh '{{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml'
         }
 {{/each}}
       }
@@ -177,7 +189,7 @@ pipeline {
 
   post {
     always {
-      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+      junit testResults: 'test-results/junit{{#if ciTaggedRuns.length}}*{{/if}}.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }

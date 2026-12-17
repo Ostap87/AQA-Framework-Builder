@@ -17,7 +17,8 @@ details:
     requests and a history of the issues; it is the Sonar option of the TypeScript catalog. What is generated:
     sonar-project.properties (the project key is the project name, the framework packages are the sources and the
     test folders the tests, the output folders are left out), the dev package pysonar (uv run pysonar) and a CI job
-    on pull requests and manual runs that skips with a notice while SONAR_TOKEN is not set. SONAR_HOST_URL selects a
+    on pull requests and manual runs (Jenkins: every build except the nightly and pull request ones, so the code of a
+    pull request never gets the token) that skips with a notice while SONAR_TOKEN is not set. SONAR_HOST_URL selects a
     SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION). The scanner downloads its Java
     runtime from the server. Licence: LGPL-3.0 (the scanner, a dev tool only). When not: the team has no Sonar
     instance and no wish for a hosted service; Ruff, mypy and Bandit cover the checks locally.
@@ -25,7 +26,8 @@ details:
     Чому обирають: SonarQube — платформа якості коду, яку вже використовує більшість компаній, з бар'єром якості на
     pull request та історією проблем; це опція Sonar з каталогу TypeScript. Що генерується: sonar-project.properties
     (ключ проєкту — назва проєкту, джерела — пакети фреймворку, тести — тестові папки, вихідні папки виключено),
-    dev-пакет pysonar (uv run pysonar) і завдання CI на pull request і ручних запусках, яке з повідомленням
+    dev-пакет pysonar (uv run pysonar) і завдання CI на pull request і ручних запусках (Jenkins: кожна збірка, крім
+    нічної та збірок pull request, тож код pull request ніколи не отримує токен), яке з повідомленням
     пропускається, поки не задано SONAR_TOKEN. SONAR_HOST_URL обирає SonarQube Server (без нього — SonarQube Cloud,
     якому потрібен ще й SONAR_ORGANIZATION). Сканер завантажує своє середовище Java із сервера. Ліцензія: LGPL-3.0
     (сканер, лише інструмент розробки). Коли не підходить: команда не має екземпляра Sonar і не хоче хмарного сервісу;

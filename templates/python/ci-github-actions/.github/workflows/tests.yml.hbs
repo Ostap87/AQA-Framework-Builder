@@ -114,6 +114,8 @@ jobs:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
 {{py.pm.ci.githubSetup}}
 
@@ -135,7 +137,7 @@ jobs:
 
       - name: Run the {{this}} tests
         if: '!cancelled()'
-        run: {{@root.py.pm.ciRun}}pytest -m {{this}}
+        run: {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml
 {{/each}}
 
       - name: Upload the reports
@@ -155,30 +157,34 @@ jobs:
   sonar:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
+    # HAS_SONAR tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
-      SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+      HAS_SONAR: $\{{ secrets.SONAR_TOKEN != '' }}
       SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
       SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
       SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
     steps:
       - name: Report a missing SONAR_TOKEN
-        if: env.SONAR_TOKEN == ''
+        if: env.HAS_SONAR != 'true'
         run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
 
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
 {{py.pm.ci.githubSetup}}
 
       - name: Install the dependencies
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR == 'true'
         run: {{py.pm.ciInstall}}
 
       # The scanner downloads its Java runtime from the server and reads SONAR_HOST_URL, SONAR_ORGANIZATION and
       # SONAR_PROJECT_KEY from the environment; empty ones are unset, so they do not override sonar-project.properties.
       - name: Run the Sonar analysis
-        if: env.SONAR_TOKEN != ''
+        if: env.HAS_SONAR == 'true'
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
         run: |
           [ -n "$SONAR_HOST_URL" ] || unset SONAR_HOST_URL
           [ -n "$SONAR_ORGANIZATION" ] || unset SONAR_ORGANIZATION
@@ -196,6 +202,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Scan the git history for secrets (gitleaks 8.30.1)
         run: |

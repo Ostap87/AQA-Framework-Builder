@@ -2,7 +2,7 @@
 # - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{py.pm.ciRun}}pytest)
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 # - pipeline schedules and "Run pipeline": the non-functional checks (the nonfunctional job)
 {{/if}}
 {{#if has.sonar}}
@@ -101,12 +101,12 @@ tests:
 {{#if has.allurePytest}}
       - allure-results/
 {{/if}}
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 
 # The non-functional checks run in scheduled and manual pipelines, not on merge requests; each one runs even when an
 # earlier one failed.
 {{#if has.zap}}
-# The ZAP scan needs Docker, which the image does not have: it is skipped unless the runner provides it.
+# The ZAP scan (the security marker) runs the docker CLI, which the job image does not have: it stays out of this CI.
 {{/if}}
 {{#if has.toxiproxy}}
 # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
@@ -127,13 +127,18 @@ nonfunctional:
 {{#if has.pipAudit}}
       {{py.pm.ciRun}}pip-audit --skip-editable || status=1
 {{/if}}
-{{#each ciTaggedRuns}}
-      {{@root.py.pm.ciRun}}pytest -m {{this}} || status=1
+{{#each ciTaggedRunsNoDocker}}
+      {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
 {{/each}}
       exit $status
   artifacts:
     when: always
     expire_in: 14 days
+{{#if ciTaggedRunsNoDocker.length}}
+    reports:
+      junit:
+        - test-results/junit-*.xml
+{{/if}}
     paths:
       - nonfunctional-reports/
       - test-results/

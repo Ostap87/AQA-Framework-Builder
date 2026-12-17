@@ -152,10 +152,21 @@ jobs:
           {{py.pm.ciRun}}pip-audit --skip-editable || status=1
 {{/if}}
 {{#each ciTaggedRuns}}
-          {{@root.py.pm.ciRun}}pytest -m {{this}} || status=1
+          {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
 {{/each}}
           exit $status
         displayName: Run the non-functional checks
+{{#if ciTaggedRuns.length}}
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: test-results/junit-*.xml
+          testRunTitle: Non-functional checks
+          failTaskOnFailedTests: false
+{{/if}}
 
       - task: CopyFiles@2
         displayName: Collect the reports

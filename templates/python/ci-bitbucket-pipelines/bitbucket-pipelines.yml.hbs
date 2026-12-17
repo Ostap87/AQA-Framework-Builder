@@ -2,7 +2,7 @@
 # - pull requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
 # - custom pipeline "nightly-full": the full suite ({{py.pm.ciRun}}pytest); schedule it in Pipelines > Schedules (for example daily)
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 # - custom pipeline "nonfunctional": the non-functional checks; schedule it in Pipelines > Schedules (for example nightly)
 {{/if}}
 {{#if has.sonar}}
@@ -101,10 +101,11 @@ definitions:
               "$dir/gitleaks" git --redact --verbose --no-banner .
             )
 {{/if}}
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
     # The non-functional checks; each runs even when an earlier one failed.
 {{#if has.zap}}
-    # The ZAP scan needs Docker with access to the host ports, which a Bitbucket step does not give: it is skipped.
+    # The ZAP scan (the security marker) needs Docker with access to the host ports, which a Bitbucket step does not
+    # give: it stays out of this CI.
 {{/if}}
 {{#if has.toxiproxy}}
     # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
@@ -127,8 +128,8 @@ definitions:
 {{#if has.pipAudit}}
             {{py.pm.ciRun}}pip-audit --skip-editable || status=1
 {{/if}}
-{{#each ciTaggedRuns}}
-            {{@root.py.pm.ciRun}}pytest -m {{this}} || status=1
+{{#each ciTaggedRunsNoDocker}}
+            {{@root.py.pm.ciRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml || status=1
 {{/each}}
             exit $status
         artifacts:
@@ -180,7 +181,7 @@ pipelines:
 {{/if}}
             - export ENV={{defaultEnv}}
             - {{py.pm.ciRun}}pytest
-{{#if (or ciTaggedRuns.length has.pipAudit)}}
+{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
     # Schedule it in Pipelines > Schedules (for example nightly or weekly).
     nonfunctional:
       - step: *nonfunctional
