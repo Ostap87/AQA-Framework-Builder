@@ -1,12 +1,16 @@
 // TeamCity settings for {{project.name}} (Kotlin DSL). Enable them in the TeamCity project: Versioned Settings > "Use
 // settings from VCS", format Kotlin (or create the project "From a repository URL" and import the settings).
-// Linux agents with curl: the build installs uv {{py.uv}} into the checkout directory (.uv/bin, with the official installer),
-// and uv installs Python {{py.version}} of .python-version when the agent does not have it.{{#if has.web}} The agents also need the Linux
-// libraries of Playwright's Chromium: install them once per agent (uv on its PATH) with
-// `sudo uvx --from playwright=={{py.playwright}} playwright install-deps chromium`.{{/if}}
+{{py.pm.ci.teamcityNote}}{{#if has.web}}{{#if py.browsers.download}} The agents also need the Linux
+// libraries of Playwright's {{py.browsers.downloadTitle}}: install them once per agent {{py.pm.ci.depsWhere}} with
+// `{{py.pm.ci.depsCommand}} install-deps {{py.browsers.download}}`.{{/if}}{{/if}}
+{{#if has.web}}
+{{#if py.browsers.edge}}
+// Microsoft Edge must be installed on the agents: run `{{py.pm.ci.depsCommand}} install msedge` once.
+{{/if}}
+{{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite by default; "Run..." chooses the
 //   suite and the environment
-// - Nightly full run: every night at 02:00 (server time), the full suite (uv run pytest)
+// - Nightly full run: every night at 02:00 (server time), the full suite ({{py.pm.ciRun}}pytest)
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -22,13 +26,18 @@ project {
 }
 
 // Shared by both build types (an object: build types may not read script values).
-object Uv {
-    // Installs uv {{py.uv}}, then the dependencies (uv sync --locked once uv.lock is committed){{#if has.web}} and Playwright's Chromium{{/if}}.
+object {{py.pm.ci.teamcityObject}} {
+    // Installs {{py.pm.titleVersion}}, then the dependencies ({{py.pm.installSummary}}){{#if has.web}}{{#if py.browsers.download}} and Playwright's {{py.browsers.downloadTitle}}{{/if}}{{/if}}.
     const val INSTALL = """
-        curl --proto '=https' --tlsv1.2 -LsSf https://astral.sh/uv/{{py.uv}}/install.sh | env UV_UNMANAGED_INSTALL="%teamcity.build.checkoutDir%/.uv/bin" sh
-        if [ -f uv.lock ]; then .uv/bin/uv sync --locked; else .uv/bin/uv sync; fi
+        set -e
+{{#if py.pm.ci.teamcitySetup}}
+        {{py.pm.ci.teamcitySetup}}
+{{/if}}
+        {{py.pm.agentInstall}}
 {{#if has.web}}
-        .uv/bin/uv run playwright install chromium
+{{#if py.browsers.download}}
+        {{py.pm.agentRun}}playwright install {{py.browsers.download}}
+{{/if}}
 {{/if}}
     """
 
@@ -46,10 +55,10 @@ object Uv {
 object Tests : BuildType({
     name = "Tests"
     description = "{{#if (or has.ruff has.mypy)}}{{#if has.ruff}}Ruff{{#if has.mypy}} and mypy{{/if}}{{else}}mypy{{/if}} checks, then the{{else}}The{{/if}} chosen suite against the chosen environment"
-    artifactRules = Uv.REPORTS.trimIndent()
+    artifactRules = {{py.pm.ci.teamcityObject}}.REPORTS.trimIndent()
 
     params {
-        select("env.SUITE", "smoke", label = "Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest)", options = listOf("smoke", "full"))
+        select("env.SUITE", "smoke", label = "Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest)", options = listOf("smoke", "full"))
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -63,18 +72,19 @@ object Tests : BuildType({
     steps {
         script {
             name = "Install"
-            scriptContent = Uv.INSTALL.trimIndent()
+            scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
         }
 {{#if (or has.ruff has.mypy)}}
         script {
             name = "Checks"
             scriptContent = """
+                set -e
 {{#if has.ruff}}
-                .uv/bin/uv run ruff check .
-                .uv/bin/uv run ruff format --check .
+                {{py.pm.agentRun}}ruff check .
+                {{py.pm.agentRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
-                .uv/bin/uv run mypy
+                {{py.pm.agentRun}}mypy
 {{/if}}
             """.trimIndent()
         }
@@ -82,7 +92,7 @@ object Tests : BuildType({
         script {
             name = "Run the tests"
             scriptContent = """
-                if [ "%env.SUITE%" = full ]; then .uv/bin/uv run pytest; else .uv/bin/uv run pytest -m smoke; fi
+                if [ "%env.SUITE%" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi
             """.trimIndent()
         }
     }
@@ -102,8 +112,8 @@ object Tests : BuildType({
 
 object NightlyFull : BuildType({
     name = "Nightly full run"
-    description = "The full suite (uv run pytest) against {{defaultEnv}}, every night"
-    artifactRules = Uv.REPORTS.trimIndent()
+    description = "The full suite ({{py.pm.ciRun}}pytest) against {{defaultEnv}}, every night"
+    artifactRules = {{py.pm.ci.teamcityObject}}.REPORTS.trimIndent()
 
     params {
         param("env.ENV", "{{defaultEnv}}")
@@ -116,11 +126,11 @@ object NightlyFull : BuildType({
     steps {
         script {
             name = "Install"
-            scriptContent = Uv.INSTALL.trimIndent()
+            scriptContent = {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent()
         }
         script {
             name = "Run the full suite"
-            scriptContent = ".uv/bin/uv run pytest"
+            scriptContent = "{{py.pm.agentRun}}pytest"
         }
     }
 

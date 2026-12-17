@@ -394,6 +394,23 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     });
   }
 
+  // 3b2. A Python project installs its `[dependency-groups] dev` group only (pip: `pip install --group dev`, plan 9b), so a
+  // PyPI package without `dev: true` would land in `[project] dependencies`, which no install reads.
+  if (catalog.language === 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (p.dev === true) return;
+          issues.push({
+            optionId: option.id,
+            message: `PyPI package ${p.name} has no dev: true; a Python project installs only its [dependency-groups] dev group, so every PyPI package must be dev: true`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi)),
+          });
+        });
+      });
+    }
+  }
+
   // 3c. An accepted peer (plan 7c) names a package of the catalog: the generator overrides it with the project's version.
   const packageNames = new Set(catalog.options.flatMap((o) => (o.versions ?? []).flatMap((v) => (v.packages ?? []).map((p) => p.name))));
   for (const option of catalog.options) {

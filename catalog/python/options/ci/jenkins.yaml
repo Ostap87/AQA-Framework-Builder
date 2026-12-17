@@ -4,14 +4,14 @@ name: Jenkins (declarative pipeline)
 summary:
   en: >-
     A declarative Jenkinsfile for a Linux agent: uv with the Python version of .python-version, uv sync --locked once
-    uv.lock is committed (uv sync before), Playwright's Chromium when browser tests are chosen (the agent needs its
-    system libraries, installed once), then Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in
-    test-results/junit.xml. Reports are archived.
+    uv.lock is committed (uv sync before), the chosen browsers (Playwright's Chromium by default) when browser tests are
+    chosen (the agent needs their system libraries, installed once), then Ruff and mypy when chosen and uv run pytest -m
+    smoke with JUnit XML in test-results/junit.xml. Reports are archived.
   uk: >-
     Декларативний Jenkinsfile для Linux-агента: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock
-    закомічено (до того — uv sync), Chromium від Playwright, якщо обрано браузерні тести (системні бібліотеки для нього
-    агенту встановлюють один раз), далі Ruff і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у
-    test-results/junit.xml. Звіти архівуються.
+    закомічено (до того — uv sync), обрані браузери (типово Chromium від Playwright), якщо обрано браузерні тести
+    (системні бібліотеки для них агенту встановлюють один раз), далі Ruff і mypy, якщо їх обрано, та uv run pytest -m
+    smoke з JUnit XML у test-results/junit.xml. Звіти архівуються.
 details:
   en: >-
     Why chosen: Jenkins is the self-hosted CI many companies already run, and it works with every code host. The agent

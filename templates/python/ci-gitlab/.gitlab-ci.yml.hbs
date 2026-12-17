@@ -1,6 +1,6 @@
-# GitLab CI/CD pipeline for {{project.name}}; the jobs run in Astral's uv image ghcr.io/astral-sh/uv (uv {{py.uv}}, Python {{py.version}} of .python-version).
-# - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite (uv run pytest -m smoke)
-# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (uv run pytest)
+# GitLab CI/CD pipeline for {{project.name}}; the jobs run in {{py.pm.ci.imageText}}.
+# - merge requests: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{py.pm.ciRun}}pytest)
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
 workflow:
   rules:
@@ -14,7 +14,7 @@ variables:
     options:
       - smoke
       - full
-    description: 'Test suite: smoke (uv run pytest -m smoke) or full (uv run pytest); scheduled pipelines always run full'
+    description: 'Test suite: smoke ({{py.pm.ciRun}}pytest -m smoke) or full ({{py.pm.ciRun}}pytest); scheduled pipelines always run full'
   ENV:
     value: '{{defaultEnv}}'
     options:
@@ -22,26 +22,28 @@ variables:
       - '{{this}}'
 {{/each}}
     description: Environment (ENV)
-  # The uv cache lives in the project directory, so GitLab can cache it; the build directory is a separate mount, so
-  # uv copies the packages instead of hard-linking them.
-  UV_CACHE_DIR: $CI_PROJECT_DIR/.uv-cache
-  UV_LINK_MODE: copy
+{{py.pm.ci.gitlabVariables}}
 
 default:
-  image: ghcr.io/astral-sh/uv:{{py.uv}}-python{{py.version}}-trixie
+  image: {{py.pm.ci.image}}
   cache:
-    # A new cache when uv.lock or pyproject.toml changes; GitLab ignores uv.lock in the key until it is committed.
+    # {{py.pm.ci.gitlabCacheNote}}
     key:
       files:
-        - uv.lock
-        - pyproject.toml
+{{#each py.pm.ci.gitlabCacheKeyFiles}}
+        - {{this}}
+{{/each}}
     paths:
-      - .uv-cache/
-  # The locked install once uv.lock is committed; a plain install (that resolves the versions) before.
+{{#each py.pm.ci.gitlabCachePaths}}
+      - {{this}}
+{{/each}}
+  # {{py.pm.installNote}}
   before_script:
-    - if [ -f uv.lock ]; then uv sync --locked; else uv sync; fi
+    - {{py.pm.containerInstall}}
+{{#if py.pm.cachePrune}}
   after_script:
-    - uv cache prune --ci
+    - {{py.pm.cachePrune}}
+{{/if}}
 {{#if (or has.ruff has.mypy)}}
 
 # {{#if has.ruff}}Lint and format check{{#if has.mypy}}, type check{{/if}}{{else}}Type check{{/if}} run on merge requests and manual pipelines, not on schedules.
@@ -51,11 +53,11 @@ checks:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   script:
 {{#if has.ruff}}
-    - uv run ruff check .
-    - uv run ruff format --check .
+    - {{py.pm.ciRun}}ruff check .
+    - {{py.pm.ciRun}}ruff format --check .
 {{/if}}
 {{#if has.mypy}}
-    - uv run mypy
+    - {{py.pm.ciRun}}mypy
 {{/if}}
 {{/if}}
 
@@ -64,10 +66,10 @@ tests:
   script:
     - if [ "$CI_PIPELINE_SOURCE" = "schedule" ]; then SUITE=full; fi
 {{#if has.web}}
-    # Playwright's Chromium and the Linux libraries it needs (the image runs as root).
-    - uv run playwright install --with-deps chromium
+    # {{#if @root.py.browsers.chosen}}The browsers ({{@root.py.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
+    - {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
 {{/if}}
-    - if [ "$SUITE" = full ]; then uv run pytest; else uv run pytest -m smoke; fi
+    - if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
   artifacts:
     when: always
     expire_in: 14 days

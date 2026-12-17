@@ -4,14 +4,14 @@ name: Azure Pipelines
 summary:
   en: >-
     An azure-pipelines.yml pipeline: uv with the Python version of .python-version, uv sync --locked once uv.lock is
-    committed (uv sync before), Playwright's Chromium with its system dependencies when browser tests are chosen, then
-    Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in test-results/junit.xml. Reports are
-    published as pipeline artifacts.
+    committed (uv sync before), the chosen browsers (Playwright's Chromium by default) with their system dependencies
+    when browser tests are chosen, then Ruff and mypy when chosen and uv run pytest -m smoke with JUnit XML in
+    test-results/junit.xml. Reports are published as pipeline artifacts.
   uk: >-
     Конвеєр azure-pipelines.yml: uv з версією Python з .python-version, uv sync --locked, щойно uv.lock закомічено (до
-    того — uv sync), Chromium від Playwright з його системними залежностями, якщо обрано браузерні тести, далі Ruff і
-    mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у test-results/junit.xml. Звіти публікуються як
-    артефакти конвеєра.
+    того — uv sync), обрані браузери (типово Chromium від Playwright) з їхніми системними залежностями, якщо обрано
+    браузерні тести, далі Ruff і mypy, якщо їх обрано, та uv run pytest -m smoke з JUnit XML у test-results/junit.xml.
+    Звіти публікуються як артефакти конвеєра.
 details:
   en: >-
     Why chosen: your company works in Azure DevOps; the pipeline runs on Microsoft-hosted Ubuntu agents. It triggers on

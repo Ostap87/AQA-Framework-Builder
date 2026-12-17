@@ -192,6 +192,16 @@ an entry in the `DISTRIBUTIONS` map of `packages/generator/src/python/pyproject.
 distributions it requires, read from its `RECORD` file and `uv tree`), which keeps the framework package and the
 project name clear of every installed distribution; it is maintained by hand.
 
+**Python plan 9b.** An option of the `buildtool` step has `packageManager: "poetry@x.y.z"` or `"pip@x.y[.z]"` (a
+two-part PEP 440 version is allowed for them) instead of uv. Its commands, CI lines and texts come from the table in
+`packages/generator/src/python/package-manager.ts`, multi-module texts from its `multi` entries, browsers from
+`browsers.ts` and the module layout from `layout.ts`; templates do not branch on a tool's name. A catalog text shown
+in README or TUTORIAL (a step's learn text, an option's summary) is written for uv; the `catalogPhrases` of that table
+rewrite its uv phrases for Poetry and pip, so a new uv phrase needs an entry there (a generator test fails otherwise).
+The harness checks a multi-module project's modules from their `pyproject.toml` files and that each one is installed in
+place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
+`py-pip-jenkins-teamcity-multi`.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

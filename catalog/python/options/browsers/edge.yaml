@@ -1,0 +1,63 @@
+id: edge
+step: browsers
+name: Microsoft Edge
+summary:
+  en: >-
+    The web tests run in the installed Microsoft Edge through Playwright's msedge channel. With another browser chosen
+    too, the web tests run once per browser.
+  uk: >-
+    Вебтести працюють у встановленому Microsoft Edge через канал msedge у Playwright. Якщо обрано ще один браузер,
+    вебтести запускаються окремо для кожного браузера.
+details:
+  en: >-
+    Why chosen: the default browser of Windows and of many corporate users. Playwright does not download Edge, it runs
+    the installed one: Windows has it, and playwright install msedge installs it on macOS and Linux (with administrator
+    rights). What is generated: the edge entry of the BROWSERS table in tests/conftest.py (the Chromium engine with the
+    msedge channel; the tests get the [edge] id, so uv run pytest -k edge runs only Edge, even next to Chromium;
+    conftest.py also makes the markers of pytest-playwright follow the ids: @pytest.mark.only_browser("edge"), which
+    pytest-playwright alone rejects, works, only_browser("chromium") no longer runs [edge] when Chrome is chosen too,
+    and is_chromium is true for Edge); the CI files install Edge in the build (GitLab CI, Bitbucket Pipelines and CircleCI in their root container images,
+    GitHub Actions and Azure Pipelines on the GitHub-hosted and Microsoft-hosted Ubuntu runners, where Playwright
+    installs it with sudo), and the Jenkins and TeamCity agents need it installed once. When not: Chromium already
+    covers the engine of Edge for you, or your CI agents cannot install Edge.
+  uk: >-
+    Чому обирають: браузер за замовчуванням у Windows і в багатьох корпоративних користувачів. Playwright не завантажує
+    Edge, а запускає встановлений: у Windows він є, а на macOS і Linux його встановлює playwright install msedge (з
+    правами адміністратора). Що генерується: запис edge у таблиці BROWSERS файлу tests/conftest.py (рушій Chromium з
+    каналом msedge; тести отримують ідентифікатор [edge], тож uv run pytest -k edge запускає лише Edge, навіть поруч із
+    Chromium; conftest.py також узгоджує маркери pytest-playwright з ідентифікаторами: @pytest.mark.only_browser("edge"),
+    який сам pytest-playwright відхиляє, працює, only_browser("chromium") більше не запускає [edge], коли обрано й Chrome,
+    а is_chromium для Edge істинний);
+    файли CI встановлюють Edge під час збірки (GitLab CI, Bitbucket Pipelines і CircleCI — у своїх
+    контейнерних образах із правами root, GitHub Actions і Azure Pipelines — на хмарних агентах Ubuntu від GitHub і
+    Microsoft, де Playwright встановлює його через sudo), а на агентах Jenkins і TeamCity його треба встановити один
+    раз. Коли не підходить: рушій Edge вам уже покриває Chromium або на агентах CI не можна встановити Edge.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Proprietary
+  note:
+    en: Microsoft Edge is proprietary freeware.
+    uk: Microsoft Edge — пропрієтарне безкоштовне ПЗ.
+constraints:
+  - type: requiresAnyOf
+    options: [playwright-web]
+    reason:
+      en: A browser runs the web tests; choose Playwright browser tests in the Web UI step.
+      uk: Браузер запускає вебтести; оберіть Playwright browser tests на кроці Web UI.
+    fixStep: web
+default: false
+depth: wired
+module: ui
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://playwright.dev/python/docs/browsers
+  - https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge
+  - https://github.com/microsoft/playwright-pytest/blob/v0.10.0/pytest-playwright/pytest_playwright/pytest_playwright.py
+docsUrl: https://playwright.dev/python/docs/browsers#google-chrome--microsoft-edge

@@ -124,7 +124,7 @@ jobs:
             templates/python/**
       - name: Install the Pythons of the Python combos
         continue-on-error: true
-        run: uv python install 3.12 3.13 3.14
+        run: uv python install 3.12 3.13 3.14 3.15
 
       - run: npm ci
 

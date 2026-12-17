@@ -25,6 +25,7 @@ import type { ResolvedProject, TestRunner } from '@fb/engine';
 import { packageManagerOf } from './package-manager.ts';
 import type { PackageManager } from './package-manager.ts';
 import { tsLayoutOf } from './layout.ts';
+import { byName, taggedRunsOf } from '../tagged-runs.ts';
 import { testRunnerOf } from './test-runner.ts';
 
 /** The commands of the package manager a catalog script may name as `{{pm:<command>}}` (plan 7f2). */
@@ -69,8 +70,6 @@ function baseScripts(runner: TestRunner, includeExamples: boolean, tags: string[
   };
 }
 
-const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
 interface Collected {
   scripts: Record<string, string>;
   packages: Map<string, { version: string; dev: boolean; option: string }>;
@@ -80,11 +79,6 @@ interface Collected {
   blocked: string[];
   /** Packages whose install scripts must run (plan 7c3), sorted. */
   allowed: string[];
-}
-
-/** The tags of the tagged runs (`taggedRuns` of every resolved variant, each once, sorted; plan 7c3). */
-export function taggedRunsOf(resolved: ResolvedProject): string[] {
-  return [...new Set(resolved.options.flatMap(({ variant }) => variant.taggedRuns ?? []))].sort(byName);
 }
 
 function collect(resolved: ResolvedProject): Collected {

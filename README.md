@@ -1,5 +1,5 @@
 # AQA-Framework-Builder
-Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript) or uv project (Python) with expert-curated, compatibility-checked libraries.
+Step-by-step wizard that builds a production-ready test automation framework: pick your goals, tools and patterns, then download a working Maven or Gradle project (Java), npm project (TypeScript) or uv, Poetry or pip project (Python) with expert-curated, compatibility-checked libraries.
 
 Want to add or update a tool in the catalog? See [CONTRIBUTING.md](CONTRIBUTING.md)
 (українською: [CONTRIBUTING.uk.md](CONTRIBUTING.uk.md)).
@@ -13,7 +13,7 @@ The builder generates frameworks in three programming languages. Each language h
 |---|---|---|---|---|
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
-| Python | `catalog/python` | uv; Python 3.12, 3.13 or 3.14 | pytest (pytest-playwright) | single |
+| Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -82,8 +82,24 @@ Allure reports, ruff and mypy (strict), code-host files and one of seven CI conf
 Ukrainian `TUTORIAL.md`. After `uv sync`, `uv run pytest -m smoke` passes offline and `uv run pytest` runs everything;
 `uv run ruff check .`, `uv run ruff format --check .` and `uv run mypy` check the code when chosen. The build step picks
 Python 3.12, 3.13 or 3.14 (default). Browsers: set `PW_CHANNEL` to `chrome` or `msedge` to use an installed browser,
-otherwise run `uv run playwright install chromium` once. Python 9a has the single-module structure only, no presets or
-starters, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+otherwise run `uv run playwright install chromium` once.
+
+**Python plan 9b.** The build step also offers Python 3.15 (3.14 stays the default). The buildtool step replaces uv
+with Poetry 2.5.3 (`[tool.poetry] package-mode = false`, `poetry.toml` keeps the environment in `.venv`, `poetry sync`;
+`requires-python = ">=X,<4"`; the generated `init-git` writes `poetry.lock`; install the pinned Poetry yourself, e.g. `pipx install poetry==2.5.3`)
+or pip 26.3.1 (`python -m venv .venv`, then `pip install --group dev`; every PyPI package is in the `dev` group; pip writes no lockfile, so transitive versions
+are resolved at every install); the README, TUTORIAL and CI use the chosen tool's commands. The runner step adds
+pytest-xdist (`--numprocesses=auto`), pytest-rerunfailures (`--reruns=2 --reruns-delay=1`) and pytest-timeout
+(`timeout = 120`), all set in `[tool.pytest.ini_options]`. The browsers step picks Chrome, Edge, Firefox and/or
+WebKit: every web test runs once per chosen browser (`test_login[chromium]`, `test_login[edge]`; `-k edge` runs one),
+and without a choice it stays the one Chromium of 9a. The multi-module structure puts the framework
+(`framework/framework-core`, `framework-ui`, `framework-api`) and the tests (`tests/ui-tests`, `api-tests`,
+`e2e-tests`) into modules with their own `pyproject.toml`, installed in place: a uv workspace, Poetry path dependencies
+with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lock`), or `pip install --group dev`
+then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
+names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
+into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
@@ -495,13 +511,21 @@ npm run harness -- (Get-ChildItem harness/combos/ts-*.json).BaseName
 
 Python combos (`harness/combos/py-*.json`, `"language": "python"`) need uv: the binary in `HARNESS_UV`, else `uv` on
 `PATH`, and it must be the catalog's uv version (a mismatch FAILs). The Python comes from uv only
-(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14`;
+(`UV_PYTHON_DOWNLOADS=never`, `UV_MANAGED_PYTHON=1`; install them once with `uv python install 3.12 3.13 3.14 3.15`;
 `UV_PYTHON_INSTALL_DIR` and `UV_CACHE_DIR` are kept), never from `PATH`; without uv or the combo's Python the combo
 SKIPs. The harness generates the project, checks `.python-version`, runs `uv sync`, then every tool in the project's
 `.venv` (`uv run --no-sync python -P -m …`): `ruff check .` and `ruff format --check .` with ruff, `mypy` with mypy,
 `pytest -m smoke` and `pytest`, counting the tests from their JUnit XML, and checks that `reports/report.html`
 (pytest-html) and `allure-results` (allure-pytest) were written. `expect` keys are the TypeScript ones. The browser is
-`PW_CHANNEL`, and `PLAYWRIGHT_BROWSERS_PATH` points to an empty directory, so no downloaded browser can stand in.
+`PW_CHANNEL`, and `PLAYWRIGHT_BROWSERS_PATH` points to an empty directory, so no downloaded browser can stand in;
+with Firefox or WebKit chosen the harness downloads those into it (`python -m playwright install firefox webkit`).
+With Poetry or pip chosen (plan 9b) the package manager is the catalog's pin: Poetry is never installed, uv runs it
+(`uv tool run --python <uv-managed Python> --from poetry==x.y.z poetry`: `poetry env use <uv-managed Python>`, `poetry sync`); pip gets
+`<uv-managed Python> -m venv .venv`, the pinned pip, then `pip install --group dev`. In a multi-module project every
+folder with a `pyproject.toml` is a module, pip installs them with the `--no-deps -e` list of the README's Quick start (which must
+name every module), and every module's package must import from its own folder (`modules: N in place`). `expect.docker` is required exactly
+when the project declares the `docker` marker: no tagged test may appear in the smoke or full report, and with
+`HARNESS_DOCKER=1` a third run, `pytest -m docker`, must run at least one test.
 For example, every Python combo on Windows:
 
 ```powershell

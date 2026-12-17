@@ -40,7 +40,7 @@ describe('ci workflow', () => {
     expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
   });
 
-  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.14 for the py-* combos (plan 9a)', (name) => {
+  it.each(['ci.yml', 'catalog-freshness.yml'])('%s gives the harness uv 0.13.15 and Pythons 3.12 to 3.15 for the py-* combos (plans 9a, 9b)', (name) => {
     const job = Object.values(workflow(name).jobs).find((j) => j.steps.some(runsHarness))!;
     const steps = job.steps as {
       id?: string;
@@ -55,7 +55,7 @@ describe('ci workflow', () => {
     // setup-uv publishes no major-version tag: it is pinned by commit (v10.4.2).
     expect(steps[uv]?.uses).toBe('astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951');
     expect(String(steps[uv]?.with?.['version'])).toBe('0.13.15');
-    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14');
+    const install = steps.findIndex((s) => s.run === 'uv python install 3.12 3.13 3.14 3.15');
     const harness = steps.findIndex(runsHarness);
     expect(uv).toBeGreaterThanOrEqual(0);
     expect(install).toBeGreaterThan(uv);

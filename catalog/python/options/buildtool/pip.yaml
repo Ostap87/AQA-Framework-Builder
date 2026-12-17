@@ -1,0 +1,50 @@
+id: pip
+step: buildtool
+name: pip
+summary:
+  en: >-
+    pip 26.3.1 instead of uv: python -m venv .venv creates the virtual environment and pip install --group dev installs
+    the exact versions of pyproject.toml into it. Only the tools of the Python standard installation, and no lockfile.
+  uk: >-
+    pip 26.3.1 замість uv: python -m venv .venv створює віртуальне середовище, а pip install --group dev встановлює в
+    нього точні версії з pyproject.toml. Лише інструменти стандартної інсталяції Python і без lock-файла.
+details:
+  en: >-
+    Why chosen: nothing beyond Python itself may be installed on the machines or the CI agents, or the team knows only
+    venv and pip. What is generated: the commands python -m venv .venv, python -m pip install pip==26.3.1 (pip reads the
+    dependency groups of PEP 735 since 25.1) and pip install --group dev in the README, the tutorial and the CI files;
+    after activating .venv the tools run by their own names (pytest, ruff), the CI files call them from .venv/bin.
+    pyproject.toml gets no section for the tool, and init-git commits no lockfile, as pip writes none. When not: every
+    machine has to install the same dependency tree: the packages are pinned with ==, but their own dependencies are
+    resolved at every install; uv (uv.lock) or Poetry (poetry.lock) pin them too. MIT, free.
+  uk: >-
+    Чому обирають: на машинах чи CI-агентах не можна встановлювати нічого, крім самого Python, або команда знає лише
+    venv і pip. Що генерується: команди python -m venv .venv, python -m pip install pip==26.3.1 (pip читає групи
+    залежностей PEP 735 починаючи з 25.1) і pip install --group dev в README, туторіалі та файлах CI; після активації
+    .venv інструменти запускаються за власними іменами (pytest, ruff), а файли CI викликають їх з .venv/bin.
+    pyproject.toml не отримує розділу для інструмента, а init-git не комітить lock-файла, бо pip його не записує. Коли
+    не підходить: кожна машина має встановлювати однакове дерево залежностей: пакети закріплено через ==, але їхні
+    власні залежності визначаються під час кожного встановлення; uv (uv.lock) чи Poetry (poetry.lock) фіксують і їх.
+    MIT, безкоштовно.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 26.3.1
+    artifacts: []
+    packageManager: pip@26.3.1
+templates: []
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/pip/
+  - https://pip.pypa.io/en/stable/cli/pip_install/#cmdoption-group
+  - https://pip.pypa.io/en/stable/news/#v25-1
+  - https://docs.python.org/3/library/venv.html
+docsUrl: https://pip.pypa.io/en/stable/
+githubRepo: pypa/pip
