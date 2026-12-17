@@ -18,27 +18,29 @@ details:
     Why chosen: Entra ID (formerly Azure Active Directory) signs in the users of most Microsoft-based companies and
     protects APIs hosted on Azure. What is generated: src/<package>/auth/auth_client.py (AuthClient on Authlib's
     OAuth2Session: OIDC discovery or AUTH_TOKEN_URL, HTTP Basic client authentication, scope and audience, client
-    credentials or the password grant, a token cache renewed 30 seconds before expiry, BearerAuth for Requests),
-    src/<package>/auth/providers.py (the presets of the selected providers; AUTH_PROVIDER picks one, every AUTH_*
-    variable overrides it), the auth_client fixture (with web tests also auth_storage_state), the AUTH_* keys in
-    .env.example, tests/auth/ (smoke: an in-process OIDC stub) and tests/auth/test_auth_cloud.py (pytest -m cloud: a
-    real token; fails until AUTH_CLIENT_SECRET is set). Microsoft discourages the password grant, so the example uses
-    client credentials. MSAL is not used: a standard token request needs only an OAuth 2.0 client, and MSAL's token
-    cache duplicates the generated one. Entra ID Free comes with an Azure subscription; P1 and P2 are paid per user. Not
-    checked against the real service by this builder. When not: the system under test uses another identity provider,
-    or you need managed identities (use azure-identity).
+    credentials or the password grant, a token cache renewed 30 seconds (at most half of its lifetime) before
+    expiry, BearerAuth/AuthorizedSession for Requests), src/<package>/auth/providers.py (the presets of the selected
+    providers; AUTH_PROVIDER picks one, every AUTH_* variable overrides it), the auth_client fixture (with web tests
+    also auth_storage_state), the AUTH_* keys in .env.example, tests/auth/ (smoke: an in-process OIDC stub) and
+    tests/auth/test_auth_cloud.py (pytest -m cloud: a real token; fails until AUTH_CLIENT_SECRET is set). Microsoft
+    discourages the password grant, so the example uses client credentials. MSAL is not used: a standard token
+    request needs only an OAuth 2.0 client, and MSAL's token cache duplicates the generated one. Entra ID Free comes
+    with an Azure subscription; P1 and P2 are paid per user. Not checked against the real service by this builder.
+    When not: the system under test uses another identity provider, or you need managed identities (use
+    azure-identity).
   uk: >-
-    Чому обирають: Entra ID (раніше Azure Active Directory) автентифікує користувачів більшості компаній на продуктах
-    Microsoft і захищає API в Azure. Що генерується: src/<пакет>/auth/auth_client.py (AuthClient на OAuth2Session з
-    Authlib: OIDC discovery або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і audience, client
-    credentials або password grant, кеш токена, що оновлюється за 30 секунд до закінчення строку, BearerAuth для
-    Requests), src/<пакет>/auth/providers.py (набори обраних постачальників; AUTH_PROVIDER обирає один, кожна змінна
-    AUTH_* перевизначає його значення), фікстура auth_client (з вебтестами також auth_storage_state), ключі AUTH_* у
-    .env.example, tests/auth/ (smoke: заглушка OIDC у тому ж процесі) і tests/auth/test_auth_cloud.py
-    (pytest -m cloud: справжній токен; падає, доки не задано AUTH_CLIENT_SECRET). Microsoft не радить password grant,
-    тому приклад використовує client credentials. MSAL не використовується: для стандартного запиту токена досить
-    клієнта OAuth 2.0, а кеш токенів MSAL дублює згенерований. Entra ID Free входить у підписку Azure; P1 і P2 платні
-    за користувача. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: система під тестом
+    Чому обирають: Entra ID (раніше Azure Active Directory) автентифікує користувачів більшості компаній на
+    продуктах Microsoft і захищає API в Azure. Що генерується: src/<пакет>/auth/auth_client.py (AuthClient на
+    OAuth2Session з Authlib: OIDC discovery або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і
+    audience, client credentials або password grant, кеш токена, що оновлюється за 30 секунд (щонайбільше за
+    половину строку дії) до його закінчення, BearerAuth/AuthorizedSession для Requests),
+    src/<пакет>/auth/providers.py (набори обраних постачальників; AUTH_PROVIDER обирає один, кожна змінна AUTH_*
+    перевизначає його значення), фікстура auth_client (з вебтестами також auth_storage_state), ключі AUTH_* у
+    .env.example, tests/auth/ (smoke: заглушка OIDC у тому ж процесі) і tests/auth/test_auth_cloud.py (pytest -m
+    cloud: справжній токен; падає, доки не задано AUTH_CLIENT_SECRET). Microsoft не радить password grant, тому
+    приклад використовує client credentials. MSAL не використовується: для стандартного запиту токена досить клієнта
+    OAuth 2.0, а кеш токенів MSAL дублює згенерований. Entra ID Free входить у підписку Azure; P1 і P2 платні за
+    користувача. Цей конструктор не перевіряв роботу зі справжнім сервісом. Коли не підходить: система під тестом
     використовує іншого постачальника ідентичності, або вам потрібні керовані ідентичності (використовуйте
     azure-identity).
 status: active

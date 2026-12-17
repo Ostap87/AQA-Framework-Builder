@@ -1,27 +1,38 @@
 {{#if project.includeExamples}}
 """The token client against the in-process OIDC stub (oidc_stub.py): no identity provider and no network."""
 
+from dataclasses import replace
+from typing import Any
+
 import pytest
 import requests
 {{#if has.playwrightRequest}}
-from playwright.sync_api import Playwright
+from playwright.sync_api import Error, Playwright
 {{/if}}
 
 {{#if has.playwrightRequest}}
 from {{py.packages.core}}.auth.api_request import authorized_request
 {{/if}}
-from {{py.packages.core}}.auth.auth_client import AuthClient, AuthError, AuthSettings, BearerAuth
+from {{py.packages.core}}.auth.auth_client import (
+    AuthClient,
+    AuthError,
+    AuthorizedSession,
+    AuthSettings,
+    BearerAuth,
+)
 from {{py.packages.core}}.auth.oidc_stub import (
     STUB_CLIENT_ID,
     STUB_CLIENT_SECRET,
     STUB_PUBLIC_CLIENT_ID,
+    STUB_SPECIAL_CLIENT_ID,
+    STUB_SPECIAL_CLIENT_SECRET,
     OidcStub,
 )
 
 
-def stub_settings(stub: OidcStub, **overrides: str) -> AuthSettings:
-    values = {"issuer": stub.issuer, "client_id": STUB_CLIENT_ID, "client_secret": STUB_CLIENT_SECRET, **overrides}
-    return AuthSettings(**values)
+def stub_settings(stub: OidcStub, **overrides: Any) -> AuthSettings:
+    settings = AuthSettings(issuer=stub.issuer, client_id=STUB_CLIENT_ID, client_secret=STUB_CLIENT_SECRET)
+    return replace(settings, **overrides)
 
 
 @pytest.mark.smoke
@@ -78,9 +89,96 @@ def test_a_rejected_client_gets_the_provider_error_never_the_secret(oidc_stub: O
 
 
 @pytest.mark.smoke
+def test_the_basic_credentials_are_form_encoded_so_any_secret_arrives_intact(oidc_stub: OidcStub) -> None:
+    client = AuthClient(
+        stub_settings(oidc_stub, client_id=STUB_SPECIAL_CLIENT_ID, client_secret=STUB_SPECIAL_CLIENT_SECRET)
+    )
+
+    assert client.access_token() == "token-1"
+    # The stub decodes the header with unquote_plus (RFC 6749 2.3.1), as a provider does.
+    assert oidc_stub.basic_credentials == [(STUB_SPECIAL_CLIENT_ID, STUB_SPECIAL_CLIENT_SECRET)]
+
+
+@pytest.mark.smoke
+def test_secrets_are_left_out_of_the_equality_of_the_settings() -> None:
+    # pytest prints both sides of a failed ==: a secret in the comparison would show in the report.
+    first = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="first-stub-secret", password="first-stub-password")
+    second = AuthSettings(client_id=STUB_CLIENT_ID, client_secret="other-stub-secret", password="other-stub-password")
+
+    same = first == second
+    assert same, "the secrets take part in =="
+
+
+@pytest.mark.smoke
+def test_a_secret_is_sent_only_over_https_or_to_localhost(oidc_stub: OidcStub) -> None:
+    for settings in (
+        AuthSettings(issuer="http://idp.example.com/realms/aqa", client_id=STUB_CLIENT_ID),
+        AuthSettings(token_url="http://idp.example.com/token", client_id=STUB_CLIENT_ID),
+    ):
+        with pytest.raises(AuthError, match=r"must be an https URL \(http only to localhost, or with AUTH_ALLOW_HTTP"):
+            AuthClient(settings).access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_an_unfilled_placeholder_is_named_before_any_request() -> None:
+    for issuer in ("https://<tenant>.auth0.com/", "https://%3Ctenant%3E.auth0.com/"):
+        with pytest.raises(AuthError, match=r"replace the placeholder in the issuer \(AUTH_ISSUER\)"):
+            AuthClient(AuthSettings(issuer=issuer, client_id=STUB_CLIENT_ID)).access_token()
+
+
+@pytest.mark.smoke
+def test_the_discovery_document_of_another_issuer_is_rejected(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, issuer=f"{oidc_stub.issuer}/other"))
+
+    with pytest.raises(AuthError, match=f"is the document of the issuer '{oidc_stub.issuer}'"):
+        client.access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_a_redirect_of_the_token_endpoint_is_not_followed(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, token_url=f"{oidc_stub.issuer}/redirect-token"))
+
+    with pytest.raises(AuthError, match=r"answered HTTP 302 \(a redirect: the client does not follow it\)"):
+        client.access_token()
+    assert oidc_stub.token_requests == []
+
+
+@pytest.mark.smoke
+def test_an_unusable_token_answer_is_an_auth_error_without_the_token(oidc_stub: OidcStub) -> None:
+    for client_id, message in (
+        ("stub-malformed-expiry", "with an expires_in that is not a number of seconds"),
+        ("stub-mac-token", "with the token type 'mac'; the client sends Bearer tokens only"),
+    ):
+        with pytest.raises(AuthError, match=message) as error:
+            AuthClient(stub_settings(oidc_stub, client_id=client_id, client_secret="")).access_token()
+        leaked = "token-" in str(error.value) or (error.value.__cause__ or error.value.__context__) is not None
+        assert not leaked, "the error carries the answer of the token endpoint"
+
+
+@pytest.mark.smoke
+def test_a_token_without_a_positive_lifetime_is_not_cached(oidc_stub: OidcStub) -> None:
+    client = AuthClient(stub_settings(oidc_stub, client_id="stub-expired-token", client_secret=""))
+
+    assert client.access_token() == "token-1"
+    assert client.access_token() == "token-2"
+
+
+@pytest.mark.smoke
 def test_without_an_issuer_or_a_token_url_the_client_says_what_to_set() -> None:
     with pytest.raises(AuthError, match="set the issuer"):
         AuthClient(AuthSettings(client_id=STUB_CLIENT_ID)).access_token()
+
+
+@pytest.mark.smoke
+def test_the_authorization_header_sends_the_token_and_masks_it_in_reprs(oidc_stub: OidcStub) -> None:
+    headers = AuthClient(stub_settings(oidc_stub)).bearer_headers()
+
+    # A boolean: pytest prints the values of a failed comparison.
+    sent = headers["Authorization"] == "Bearer token-1"
+    assert sent, "The Authorization header does not carry the token."
+    assert repr(headers) == "{'Authorization': 'Bearer ***'}"
 
 
 @pytest.mark.smoke
@@ -92,6 +190,19 @@ def test_the_bearer_token_reaches_a_protected_api_with_requests(oidc_stub: OidcS
     assert response.status_code == 200
     assert response.json() == {"subject": STUB_CLIENT_ID}
     assert requests.get(f"{oidc_stub.issuer}/api/me", timeout=10).status_code == 401
+
+
+@pytest.mark.smoke
+def test_an_authorized_session_sends_the_token_and_fails_without_the_frames_of_requests(oidc_stub: OidcStub) -> None:
+    with AuthorizedSession(AuthClient(stub_settings(oidc_stub))) as session:
+        assert session.get(f"{oidc_stub.issuer}/api/me", timeout=10).json() == {"subject": STUB_CLIENT_ID}
+        with pytest.raises(requests.ConnectionError) as failure:
+            session.get("http://127.0.0.1:1/users", timeout=10)
+
+    # The frames of http.client hold the request bytes, the token included: the error is raised in auth_client.py.
+    chained = (failure.value.__cause__ or failure.value.__context__) is not None
+    assert not chained, "The error keeps the error of requests as its cause."
+    assert str(failure.traceback[-1].path).endswith("auth_client.py")
 {{#if has.playwrightRequest}}
 
 
@@ -106,5 +217,20 @@ def test_the_bearer_token_reaches_a_protected_api_through_the_request_context(
         assert response.json() == {"subject": STUB_CLIENT_ID}
     finally:
         api.dispose()
+
+
+@pytest.mark.smoke
+def test_a_failed_request_of_the_context_never_shows_the_token(playwright: Playwright, oidc_stub: OidcStub) -> None:
+    api = authorized_request(playwright, "http://127.0.0.1:1", AuthClient(stub_settings(oidc_stub)))
+    try:
+        with pytest.raises(Error) as failure:
+            api.get("users")
+    finally:
+        api.dispose()
+
+    leaked = "token-1" in str(failure.value)
+    assert not leaked, "The error of the request context shows the token."
+    chained = (failure.value.__cause__ or failure.value.__context__) is not None
+    assert not chained, "The error keeps the Playwright error (and its call log) as its cause."
 {{/if}}
 {{/if}}

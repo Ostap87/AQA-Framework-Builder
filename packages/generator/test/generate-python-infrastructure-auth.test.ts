@@ -115,7 +115,7 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const client = text(tree, `src/${PKG}/auth/auth_client.py`);
     expect(client).toContain('from authlib.integrations.requests_client import OAuth2Session');
     expect(client).toContain('register_client_auth_method(("client_secret_basic", _client_secret_basic))');
-    expect(client).toContain('client_secret: str = field(default="", repr=False)');
+    expect(client).toContain('client_secret: str = field(default="", repr=False, compare=False)');
     expect(client).toContain('REFRESH_MARGIN_SECONDS: Final = 30.0');
   });
 
@@ -272,6 +272,50 @@ describe('the build tools and the multi-module layout', () => {
   });
 });
 
+describe('the hardening of the token client and the secret stores (R-P335..R-P344)', () => {
+  it('https or localhost, no redirect, bearer only, masked header, clean errors of requests and Playwright', () => {
+    const tree = gen({ infrastructure: ['keycloak'] });
+    const client = text(tree, `src/${PKG}/auth/auth_client.py`);
+    expect(client).toContain('password: str = field(default="", repr=False, compare=False)');
+    expect(client).toContain('allow_redirects=False');
+    expect(client).toContain('class Credential(str):');
+    expect(client).toContain('class AuthorizedSession(requests.Session):');
+    expect(text(tree, `src/${PKG}/auth/api_request.py`)).toContain('class AuthorizedRequest:');
+    expect(text(tree, '.env.example')).toMatch(/^# AUTH_ALLOW_HTTP=$/m);
+    expect(text(tree, '.gitignore')).toMatch(/^\.auth\/$/m);
+    const readme = text(tree, 'README.md');
+    expect(readme).toContain('- **Token endpoint checks**');
+    expect(readme).toContain('never use it in a run with real secrets');
+    expect(readme).toContain('a request of `AuthorizedSession` or\n  `authorized_request` raises without those frames');
+    expect(readme).toContain('The password grant is deprecated (RFC 9700, section 2.4)');
+  });
+
+  it('Vault: https or localhost, no redirect, the BUSL-1.1 licence in the README; AWS: no botocore debug log', () => {
+    const tree = gen({ infrastructure: SECRETS });
+    const vault = text(tree, `src/${PKG}/secrets/vault_secret_store.py`);
+    expect(vault).toContain('VAULT_ALLOW_HTTP');
+    expect(vault).toContain('allow_redirects=False');
+    expect(text(tree, `src/${PKG}/secrets/aws_secret_store.py`)).toContain('logging.getLogger("botocore").setLevel(logging.INFO)');
+    expect(text(tree, 'README.md')).toContain('Business Source License 1.1 (BUSL-1.1)');
+    expect(text(tree, '.gitignore')).not.toContain('.auth/');
+    expect(text(tree, '.env.example')).toContain('# The generated CI runs neither the cloud checks (pytest -m cloud) nor');
+  });
+
+  it('multi: the README maps auth/ and secrets/ to the core module and .env.example names the core paths', () => {
+    const tree = gen({ buildtool: ['poetry'], infrastructure: ['keycloak', ...SECRETS] }, { structure: 'multi' });
+    const client = [...tree.keys()].find((p) => p.endsWith('/auth/auth_client.py'))!;
+    const core = client.split('/src/')[0]!;
+    const readme = text(tree, 'README.md');
+    for (const folder of ['auth', 'secrets']) {
+      expect(readme, folder).toContain(`- \`src/${PKG}/${folder}/\` → \`${core}/src/py_defaults_core/${folder}/\``);
+      expect(readme, folder).toContain(`- \`tests/${folder}/\` → \`${core}/tests/${folder}/\``);
+    }
+    const example = text(tree, '.env.example');
+    expect(example).toContain(`# Identity provider (${core}/src/py_defaults_core/auth/providers.py reads`);
+    expect(example).toContain(`# HashiCorp Vault (${core}/src/py_defaults_core/secrets/vault_secret_store.py reads`);
+  });
+});
+
 describe('a project without these options', () => {
   it('has no auth or secrets file, no AUTH_/VAULT_ keys and no pytest_plugins', () => {
     const tree = gen({});
@@ -279,5 +323,6 @@ describe('a project without these options', () => {
     expect(text(tree, '.env.example')).not.toMatch(/AUTH_|VAULT_|AWS_SECRET/);
     expect(text(tree, 'tests/conftest.py')).not.toContain('pytest_plugins');
     expect(text(tree, 'README.md')).not.toContain('## Identity provider and secrets');
+    expect(text(tree, '.gitignore')).not.toContain('.auth/');
   });
 });

@@ -108,12 +108,18 @@ export interface PyCiFacts {
   ciPythonPinText: string;
 }
 
+/** Where the identity provider and secret store code is in this project (`.env.example`; plan 9h M2). */
+export interface PyInfraFacts {
+  /** The output folders of `src/<package>/auth/` and `src/<package>/secrets/` ("framework/…/src/<pkg>_core/auth/"). */
+  infraDirs: { auth: string; secrets: string };
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts & PyLayoutFacts & PyCiFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts & PyInfraFacts;
   /** The output path of the file being rendered. */
   file: string;
   /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
@@ -307,7 +313,8 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       }),
   );
   const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
-  const py: PyFacts & PyLayoutFacts & PyCiFacts = {
+  const placeFolder = (path: string): string => layout.place(`${path}/__init__.py`).slice(0, -'__init__.py'.length);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts & PyInfraFacts = {
     ...facts,
     ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
@@ -320,7 +327,22 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
           packageBeforeDemoSut: layout.packages.core < 'demo_sut',
         }
       : {}),
+    infraDirs: { auth: placeFolder(`src/${facts.package}/auth`), secrets: placeFolder(`src/${facts.package}/secrets`) },
   };
+  // README.md and TUTORIAL.md name the identity provider and secret store files by their single-layout paths (M2).
+  if (layout.multi) {
+    const flags = tsTemplateFlags(resolved);
+    // Python's flags are the option ids (tsTemplateFlags): a secret store is either store.
+    const infraFolders = [
+      ['auth', flags['authClient'] === true],
+      ['secrets', flags['hashicorpVault'] === true || flags['awsSecretsManager'] === true],
+    ] as const;
+    for (const [folder, selected] of infraFolders) {
+      if (!selected) continue;
+      py.pathMap.push({ from: `src/${facts.package}/${folder}/`, to: placeFolder(`src/${facts.package}/${folder}`) });
+      py.pathMap.push({ from: `tests/${folder}/`, to: placeFolder(`tests/${folder}`) });
+    }
+  }
 
   let learn: PyLearnContext | null = null;
   const taggedRuns = taggedRunsOf(resolved);

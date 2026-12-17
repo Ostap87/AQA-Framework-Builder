@@ -26,6 +26,8 @@ def test_the_token_in_the_storage_state_signs_the_app_in(browser: Browser, oidc_
 @pytest.mark.smoke
 def test_the_storage_state_belongs_to_the_origin_of_the_url() -> None:
     assert origin_of("https://app.example.com:8443/path?query=1") == "https://app.example.com:8443"
+    assert origin_of("HTTPS://user:pass@App.Example.com:443/") == "https://app.example.com"
+    assert origin_of("http://[::1]:8080/") == "http://[::1]:8080"
     with pytest.raises(ValueError, match="is not an http"):
         origin_of("about:blank")
 {{/if}}

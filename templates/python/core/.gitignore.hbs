@@ -17,6 +17,10 @@ allure-report/
 .env
 .env.*
 !.env.example
+{{#if has.authClient}}
+# Browser storage states of real logins (`context.storage_state(path=".auth/state.json")`): they hold a session
+.auth/
+{{/if}}
 
 # IDE / OS
 .idea/

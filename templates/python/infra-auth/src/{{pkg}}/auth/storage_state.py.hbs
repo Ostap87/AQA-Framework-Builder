@@ -10,7 +10,8 @@ a module with the `auth_storage_state` fixture:
         return {**browser_context_args, "storage_state": auth_storage_state}
 
 Set the localStorage key your app reads (AUTH_STORAGE_KEY, default access_token). An app that keeps its session in a
-cookie needs a real login instead: log in once in the browser and save `context.storage_state(path=...)`.
+cookie needs a real login instead: log in once in the browser and save `context.storage_state(path=".auth/state.json")`
+(`.auth/` is git-ignored: the file holds the session of the user).
 """
 
 from urllib.parse import urlsplit
@@ -20,15 +21,29 @@ from playwright.sync_api import StorageState
 DEFAULT_STORAGE_KEY = "access_token"
 
 
+DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
 def origin_of(url: str) -> str:
-    """`scheme://host:port` of a URL: the origin the localStorage entries belong to."""
+    """`scheme://host[:port]` of a URL, lowercase and without user info or a default port: the origin the localStorage
+    entries belong to."""
     parts = urlsplit(url)
-    if parts.scheme not in {"http", "https"} or not parts.netloc:
+    scheme = parts.scheme.lower()
+    if scheme not in DEFAULT_PORTS or not parts.hostname:
         raise ValueError(f'"{url}" is not an http(s) URL, so it has no origin for the storage state.')
-    return f"{parts.scheme}://{parts.netloc}"
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    port = parts.port
+    return f"{scheme}://{host}" if port is None or port == DEFAULT_PORTS[scheme] else f"{scheme}://{host}:{port}"
 
 
 def token_storage_state(url: str, token: str, key: str = DEFAULT_STORAGE_KEY) -> StorageState:
     """A storage state whose localStorage at the origin of `url` holds `token` under `key`; no cookies."""
-    return {"cookies": [], "origins": [{"origin": origin_of(url), "localStorage": [{"name": key, "value": token}]}]}
+    try:
+        origin = origin_of(url)
+    except ValueError as error:
+        failure = error
+    else:
+        return {"cookies": [], "origins": [{"origin": origin, "localStorage": [{"name": key, "value": token}]}]}
+    del token  # pytest prints the arguments of the frames of a traceback: the token must not be one of them
+    raise failure
 {{/if}}

@@ -18,5 +18,6 @@ def _oidc_server() -> Iterator[OidcStub]:
 def oidc_stub(_oidc_server: OidcStub) -> OidcStub:
     """The OIDC stub, with no token request yet in this test (its tokens are token-1, token-2, ...)."""
     _oidc_server.token_requests.clear()
+    _oidc_server.basic_credentials.clear()
     return _oidc_server
 {{/if}}

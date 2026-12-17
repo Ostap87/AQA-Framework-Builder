@@ -13,11 +13,21 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, unquote_plus
 
 STUB_CLIENT_ID = "stub-client"
 STUB_CLIENT_SECRET = "stub-only-secret"  # nosec B105  # a fixture of the stub, not a credential
 STUB_PUBLIC_CLIENT_ID = "stub-public-client"
+# A client whose secret has the characters that client_secret_basic form-encodes (RFC 6749 2.3.1).
+STUB_SPECIAL_CLIENT_ID = "stub-special:client"
+STUB_SPECIAL_CLIENT_SECRET = "a:b%c+d e/é"  # nosec B105  # a fixture of the stub, not a credential
+_STUB_SECRETS = {STUB_CLIENT_ID: STUB_CLIENT_SECRET, STUB_SPECIAL_CLIENT_ID: STUB_SPECIAL_CLIENT_SECRET}
+# Public clients whose token answer is unusual, for the error handling of the client.
+STUB_ODD_CLIENTS: dict[str, dict[str, object]] = {
+    "stub-malformed-expiry": {"expires_in": "soon"},
+    "stub-mac-token": {"token_type": "mac"},
+    "stub-expired-token": {"expires_in": 0},
+}
 {{#if has.web}}
 # A page of the stub app: it shows the token the app finds in localStorage, as a single-page app would use it.
 STUB_PAGE = (
@@ -30,10 +40,15 @@ STUB_PAGE = (
 
 @dataclass
 class OidcStub:
-    """The issuer URL of the stub and the forms of the token requests of the current test."""
+    """The issuer URL of the stub, the forms of the token requests and the decoded Basic credentials of the test.
+
+    The recorded requests stay out of the repr: pytest prints the fixtures of a failed test, and a test that sends
+    a real secret to the stub by mistake would show it.
+    """
 
     issuer: str
-    token_requests: list[dict[str, str]] = field(default_factory=list)
+    token_requests: list[dict[str, str]] = field(default_factory=list, repr=False)
+    basic_credentials: list[tuple[str, str]] = field(default_factory=list, repr=False)
 
 
 class _StubServer(ThreadingHTTPServer):
@@ -61,6 +76,9 @@ class _StubHandler(BaseHTTPRequestHandler):
         stub = self.server.stub
         if self.path == "/.well-known/openid-configuration":
             self._json(200, {"issuer": stub.issuer, "token_endpoint": f"{stub.issuer}/token"})
+        elif self.path == "/other/.well-known/openid-configuration":
+            # The document of another issuer: the client must reject it.
+            self._json(200, {"issuer": stub.issuer, "token_endpoint": f"{stub.issuer}/token"})
         elif self.path == "/api/me":
             if self.headers.get("Authorization", "").startswith("Bearer token-"):
                 self._json(200, {"subject": STUB_CLIENT_ID})
@@ -73,7 +91,21 @@ class _StubHandler(BaseHTTPRequestHandler):
         else:
             self._json(404, {})
 
+    def _basic_credentials(self) -> tuple[str, str] | None:
+        """The client id and secret of the Basic header: base64, then form-decoded (RFC 6749 2.3.1)."""
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Basic "):
+            return None
+        client_id, _, secret = base64.b64decode(header.removeprefix("Basic ")).decode().partition(":")
+        return unquote_plus(client_id), unquote_plus(secret)
+
     def do_POST(self) -> None:
+        if self.path == "/redirect-token":
+            self.send_response(302)
+            self.send_header("Location", "/token")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if self.path != "/token":
             self._json(404, {})
             return
@@ -81,14 +113,25 @@ class _StubHandler(BaseHTTPRequestHandler):
         form = dict(parse_qsl(self.rfile.read(length).decode()))
         stub = self.server.stub
         stub.token_requests.append(form)
-        pair = f"{STUB_CLIENT_ID}:{STUB_CLIENT_SECRET}".encode()
-        confidential = self.headers.get("Authorization") == f"Basic {base64.b64encode(pair).decode()}"
-        public = "Authorization" not in self.headers and form.get("client_id") == STUB_PUBLIC_CLIENT_ID
+        credentials = self._basic_credentials()
+        if credentials is not None:
+            stub.basic_credentials.append(credentials)
+        confidential = credentials is not None and _STUB_SECRETS.get(credentials[0]) == credentials[1]
+        client_id = form.get("client_id", "")
+        public = "Authorization" not in self.headers and (
+            client_id == STUB_PUBLIC_CLIENT_ID or client_id in STUB_ODD_CLIENTS
+        )
         if not (confidential or public):
             self._json(401, {"error": "invalid_client", "error_description": "Client authentication failed"})
             return
         token = f"token-{len(stub.token_requests)}"
-        self._json(200, {"access_token": token, "token_type": "Bearer", "expires_in": 300})
+        answer = {
+            "access_token": token,
+            "token_type": "Bearer",
+            "expires_in": 300,
+            **STUB_ODD_CLIENTS.get(client_id, {}),
+        }
+        self._json(200, answer)
 
 
 @contextmanager

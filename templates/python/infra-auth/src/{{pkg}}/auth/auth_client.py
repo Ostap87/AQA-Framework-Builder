@@ -1,10 +1,14 @@
 """Gets OAuth 2.0 / OpenID Connect access tokens for the tests, with Authlib's client for requests.
 
-The client credentials grant, or the password grant when a username is set (only for a test client of a test realm:
-providers such as Microsoft Entra ID discourage it). The token endpoint comes from `token_url` or from the provider's
-discovery document (`<issuer>/.well-known/openid-configuration`); the client authenticates with HTTP Basic
-(client_secret_basic), or sends only its id when it has no secret (a public client). A token is cached until 30 seconds
-before it expires. An error names the endpoint, the HTTP status and the provider's error code, never a secret.
+The client credentials grant, or the password grant when a username is set: only for a test client of a test realm.
+The password grant is deprecated by the OAuth 2.0 Security Best Current Practice (RFC 9700, section 2.4) and removed in
+OAuth 2.1, and it fails for users with MFA or a federated login: prefer client credentials. The token endpoint comes
+from `token_url` or from the provider's discovery document (`<issuer>/.well-known/openid-configuration`, whose issuer
+must be the configured one); both must use https, except on localhost (or with allow_http, AUTH_ALLOW_HTTP=1), and a
+redirect is an error, never followed. The client authenticates with HTTP Basic (client_secret_basic), or sends only its
+id when it has no secret (a public client). A Bearer token is cached until shortly before it expires (30 seconds, or
+half its lifetime when that is shorter); a refresh token is not used: the client gets a new token. An error names the
+endpoint, the HTTP status and the provider's error code, never a secret, and is raised without the frames of Authlib.
 """
 
 import base64
@@ -13,25 +17,41 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Final, NotRequired, TypedDict, cast
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urlsplit
 
 import requests
+from authlib.common.errors import AuthlibBaseError
 from authlib.integrations.requests_client import OAuth2Session
 
-# Refresh this long before the token expires, so a request never carries a token that expires on the way.
+# Refresh at most this long before the token expires (half the lifetime of a shorter token), so a request never
+# carries a token that expires on the way.
 REFRESH_MARGIN_SECONDS: Final = 30.0
-# Without a usable expires_in a token counts as valid for 5 minutes.
+# Without an expires_in a token counts as valid for 5 minutes.
 DEFAULT_LIFETIME_SECONDS: Final = 300.0
 TIMEOUT_SECONDS: Final = 30.0
+LOOPBACK_HOSTS: Final = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 class AuthError(RuntimeError):
-    """A discovery or token request failed."""
+    """A discovery or token request failed, or the settings cannot be used."""
+
+
+class Credential(str):
+    """An Authorization header value whose repr is masked; its text (str(), ==, the bytes on the wire) is the value.
+
+    pytest prints the arguments of the frames of a failure (all of them under `--tb=long`) and the locals under
+    `--showlocals`, the frames of requests, urllib3 and Playwright included, and their headers dicts by repr.
+    """
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "'Bearer ***'"
 
 
 @dataclass(frozen=True)
 class AuthSettings:
-    """Where and how to get a token; empty values are not sent. The secrets never show in repr()."""
+    """Where and how to get a token; empty values are not sent. The secrets never show in repr() or ==."""
 
     # Issuer URL of the provider (discovery); ignored when token_url is set.
     issuer: str = ""
@@ -39,14 +59,16 @@ class AuthSettings:
     token_url: str = ""
     client_id: str = ""
     # Never commit it: it comes from AUTH_CLIENT_SECRET. Empty for a public client.
-    client_secret: str = field(default="", repr=False)
+    client_secret: str = field(default="", repr=False, compare=False)
     # Space-separated scopes; empty: the provider's default.
     scope: str = ""
     # The API the token is for (Auth0, Okta custom servers); empty: not sent.
     audience: str = ""
     # A test user: the password grant instead of client credentials. Empty: client credentials.
     username: str = ""
-    password: str = field(default="", repr=False)
+    password: str = field(default="", repr=False, compare=False)
+    # http to another host than localhost (a test provider in a container, AUTH_ALLOW_HTTP=1); never for a real one.
+    allow_http: bool = False
 
 
 class Discovery(TypedDict):
@@ -55,6 +77,38 @@ class Discovery(TypedDict):
     issuer: str
     token_endpoint: str
     userinfo_endpoint: NotRequired[str]
+
+
+def _check_url(url: str, what: str, settings: AuthSettings) -> str:
+    """`url` when it can carry a secret: no placeholder left, https, or http to localhost (or with allow_http)."""
+    if "<" in url or ">" in url or "%3c" in url.lower():
+        raise AuthError(f"AuthClient: replace the placeholder in {what} ({url}).")
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme == "https" and host:
+        return url
+    if parts.scheme == "http" and host and (host in LOOPBACK_HOSTS or settings.allow_http):
+        return url
+    raise AuthError(
+        f"AuthClient: {what} ({url}) must be an https URL (http only to localhost, or with AUTH_ALLOW_HTTP=1)."
+    )
+
+
+def _same_issuer(configured: str, announced: object) -> bool:
+    """RFC 8414 3.3: the issuer of the document is the configured one (one trailing slash aside)."""
+    return isinstance(announced, str) and announced.removesuffix("/") == configured.removesuffix("/")
+
+
+def _grant(settings: AuthSettings) -> dict[str, str]:
+    """The form of the token request; built here so no frame of the request keeps the password in a local."""
+    grant = (
+        {"grant_type": "password", "username": settings.username, "password": settings.password}
+        if settings.username
+        else {"grant_type": "client_credentials"}
+    )
+    if settings.audience:
+        grant["audience"] = settings.audience
+    return grant
 
 
 def _client_secret_basic(
@@ -67,33 +121,50 @@ def _client_secret_basic(
 
 
 def _check_token_response(endpoint: str) -> Callable[[requests.Response], requests.Response]:
-    """A hook that runs before Authlib reads the response: a failed request becomes an AuthError with its status."""
+    """A hook that runs before Authlib reads the response: anything but a Bearer token becomes an AuthError."""
 
     def check(response: requests.Response) -> requests.Response:
+        prefix = f"AuthClient: the token endpoint {endpoint} answered HTTP {response.status_code}"
+        if 300 <= response.status_code < 400:
+            raise AuthError(f"{prefix} (a redirect: the client does not follow it).")
         try:
             body = response.json()
         except ValueError:
             body = None
-        if response.ok and isinstance(body, dict) and isinstance(body.get("access_token"), str):
-            return response
-        # The provider's error code and text only: never the secret or the request.
         details = body if isinstance(body, dict) else {}
-        reason = ": ".join(details[key] for key in ("error", "error_description") if isinstance(details.get(key), str))
-        suffix = f" ({reason})" if reason else ""
-        raise AuthError(f"AuthClient: the token endpoint {endpoint} answered HTTP {response.status_code}{suffix}.")
+        if not (response.ok and isinstance(details.get("access_token"), str)):
+            # The provider's error code and text only: never the secret or the request.
+            texts = [details[key] for key in ("error", "error_description") if isinstance(details.get(key), str)]
+            reason = ": ".join(texts)
+            raise AuthError(f"{prefix} ({reason})." if reason else f"{prefix}.")
+        token_type = details.get("token_type")
+        if not isinstance(token_type, str) or token_type.lower() != "bearer":
+            kind = token_type if isinstance(token_type, str) else "none"
+            raise AuthError(f"{prefix} with the token type {kind!r}; the client sends Bearer tokens only.")
+        expires_in = details.get("expires_in")
+        if expires_in is not None and not _is_seconds(expires_in):
+            raise AuthError(f"{prefix} with an expires_in that is not a number of seconds.")
+        return response
 
     return check
 
 
-def _lifetime(expires_in: object) -> float:
-    """Seconds of expires_in (some providers send a string), or the default when it is missing or not positive."""
-    if not isinstance(expires_in, (int, float, str)):
-        return DEFAULT_LIFETIME_SECONDS
+def _is_seconds(value: object) -> bool:
+    """Whether Authlib can read `value` as expires_in (it calls int() on it, with the token in its locals)."""
     try:
-        seconds = float(expires_in)
+        int(cast(str, value))
     except ValueError:
+        return False
+    except TypeError:
+        return False
+    return True
+
+
+def _lifetime(expires_in: object) -> float:
+    """Seconds of expires_in (some providers send a string); 0 when it is not positive (the token is not cached)."""
+    if expires_in is None:
         return DEFAULT_LIFETIME_SECONDS
-    return seconds if seconds > 0 else DEFAULT_LIFETIME_SECONDS
+    return max(float(cast(float | str, expires_in)), 0.0)
 
 
 class AuthClient:
@@ -104,6 +175,7 @@ class AuthClient:
         self._settings = settings
         self._now = now
         self._discovery: Discovery | None = None
+        # The token and the time to renew it.
         self._token: tuple[str, float] | None = None
         self._lock = threading.Lock()
 
@@ -119,32 +191,39 @@ class AuthClient:
 
     def token_endpoint(self) -> str:
         """The token endpoint: token_url, or the one of the discovery document."""
-        return self._settings.token_url or self.discovery()["token_endpoint"]
+        if self._settings.token_url:
+            return _check_url(self._settings.token_url, "the token URL (AUTH_TOKEN_URL)", self._settings)
+        endpoint = self.discovery()["token_endpoint"]
+        return _check_url(endpoint, "the token endpoint of the discovery document", self._settings)
 
     def access_token(self) -> str:
-        """A valid access token: the cached one, or a new one when it expires within 30 seconds."""
+        """A valid access token: the cached one, or a new one when it is about to expire."""
         with self._lock:
-            if self._token is None or self._token[1] - REFRESH_MARGIN_SECONDS <= self._now():
+            if self._token is None or self._token[1] <= self._now():
                 self._token = self._request_token()
             return self._token[0]
 
     def authorization(self) -> str:
-        """The Authorization header value of the current token."""
-        return f"Bearer {self.access_token()}"
+        """The Authorization header value of the current token (its repr is masked: see Credential)."""
+        return Credential(f"Bearer {self.access_token()}")
 
     def bearer_headers(self) -> dict[str, str]:
         """The headers of a request with the current token."""
         return {"Authorization": self.authorization()}
 
     def _fetch_discovery(self) -> Discovery:
-        if not self._settings.issuer:
+        issuer = self._settings.issuer
+        if not issuer:
             raise AuthError("AuthClient: set the issuer (AUTH_ISSUER) or the token URL (AUTH_TOKEN_URL).")
-        url = f"{self._settings.issuer.rstrip('/')}/.well-known/openid-configuration"
+        _check_url(issuer, "the issuer (AUTH_ISSUER)", self._settings)
+        url = f"{issuer.rstrip('/')}/.well-known/openid-configuration"
         try:
-            response = requests.get(url, headers={"Accept": "application/json"}, timeout=TIMEOUT_SECONDS)
+            response = requests.get(
+                url, headers={"Accept": "application/json"}, timeout=TIMEOUT_SECONDS, allow_redirects=False
+            )
         except requests.RequestException as error:
-            raise AuthError(f"AuthClient: the discovery document {url} is not reachable ({error}).") from error
-        if not response.ok:
+            raise AuthError(f"AuthClient: the discovery document {url} is not reachable ({error}).") from None
+        if response.status_code != 200:
             raise AuthError(f"AuthClient: the discovery document {url} answered HTTP {response.status_code}.")
         try:
             document = response.json()
@@ -152,6 +231,10 @@ class AuthClient:
             document = None
         if not isinstance(document, dict) or not isinstance(document.get("token_endpoint"), str):
             raise AuthError(f"AuthClient: {url} has no token_endpoint.")
+        if not _same_issuer(issuer, document.get("issuer")):
+            raise AuthError(
+                f"AuthClient: {url} is the document of the issuer {document.get('issuer')!r}, not of {issuer}."
+            )
         return cast(Discovery, document)
 
     def _request_token(self) -> tuple[str, float]:
@@ -166,27 +249,31 @@ class AuthClient:
         )
         session.register_client_auth_method(("client_secret_basic", _client_secret_basic))
         session.register_compliance_hook("access_token_response", _check_token_response(endpoint))
-        grant = (
-            {"grant_type": "password", "username": settings.username, "password": settings.password}
-            if settings.username
-            else {"grant_type": "client_credentials"}
-        )
-        if settings.audience:
-            grant["audience"] = settings.audience
         requested = self._now()
+        failure = ""
         with session:
             try:
-                token = session.fetch_token(endpoint, **grant)
+                token = session.fetch_token(endpoint, allow_redirects=False, **_grant(settings))
+            except AuthError as error:
+                failure = str(error)
             except requests.RequestException as error:
                 # The request carries the secret: only the kind of the failure is shown.
-                raise AuthError(
-                    f"AuthClient: the token endpoint {endpoint} is not reachable ({type(error).__name__})."
-                ) from None
-        return str(token["access_token"]), requested + _lifetime(token.get("expires_in"))
+                failure = f"AuthClient: the token endpoint {endpoint} is not reachable ({type(error).__name__})."
+            except (AuthlibBaseError, KeyError, TypeError, ValueError) as error:
+                failure = f"AuthClient: the token endpoint {endpoint} sent an unusable answer ({type(error).__name__})."
+        if failure:
+            # Raised here, with no cause: the frames of Authlib keep the request form (the password) and the answer.
+            raise AuthError(failure)
+        lifetime = _lifetime(token.get("expires_in"))
+        return str(token["access_token"]), requested + lifetime - min(REFRESH_MARGIN_SECONDS, lifetime / 2)
 
 
 class BearerAuth(requests.auth.AuthBase):
-    """Sends the current token of the client with every request of requests: `session.auth = BearerAuth(client)`."""
+    """Sends the current token of the client with every request of requests: `session.auth = BearerAuth(client)`.
+
+    A failed request raises from the frames of http.client, whose arguments hold the request bytes with the token:
+    pytest prints them under `--tb=long` and `--showlocals`. AuthorizedSession leaves those frames out.
+    """
 
     def __init__(self, client: AuthClient) -> None:
         self._client = client
@@ -194,3 +281,29 @@ class BearerAuth(requests.auth.AuthBase):
     def __call__(self, request: requests.PreparedRequest) -> requests.PreparedRequest:
         request.headers["Authorization"] = self._client.authorization()
         return request
+
+
+class AuthorizedSession(requests.Session):
+    """A requests session with the client's current token in every request (BearerAuth), whose failures are raised
+    again with the same type and message but without the frames of requests, urllib3 and http.client."""
+
+    def __init__(self, client: AuthClient) -> None:
+        super().__init__()
+        self.auth = BearerAuth(client)
+
+    def send(self, request: requests.PreparedRequest, **kwargs: Any) -> requests.Response:
+        result = _attempt(super().send, request, kwargs)
+        if isinstance(result, requests.RequestException):
+            # Raised here, outside the except block: no cause and no library frame in the report.
+            raise result
+        return result
+
+
+def _attempt(
+    send: Callable[..., requests.Response], request: requests.PreparedRequest, kwargs: dict[str, Any]
+) -> requests.Response | requests.RequestException:
+    try:
+        return send(request, **kwargs)
+    except requests.RequestException as error:
+        clean = type(error)(str(error), response=error.response)
+    return clean
