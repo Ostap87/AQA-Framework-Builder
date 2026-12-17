@@ -188,7 +188,7 @@ def pytest_configure(config: pytest.Config) -> None:
     if not config.option.headed:
         config.option.headless = True
 {{#if has.pytestXdist}}
-    if not hasattr(config, "workerinput") and config.getoption("numprocesses", None):
+    if not hasattr(config, "workerinput") and config.getoption("numprocesses", None) and not config.option.collectonly:
         _download_driver(config)
 
 
@@ -196,6 +196,7 @@ def _download_driver(config: pytest.Config) -> None:
     """Starts the browser once in the pytest-xdist controller, so the workers find SeleniumBase's driver downloaded.
 
     Workers that download the driver at the same time replace the file another worker runs (PermissionError on Windows).
+    Not for --collect-only (IDE test discovery), which starts no worker.
     """
     shortcuts = {"use_chrome": "chrome", "use_edge": "edge", "use_firefox": "firefox"}
     browser = next((name for dest, name in shortcuts.items() if config.getoption(dest, False)), config.option.browser)

@@ -203,7 +203,10 @@ describe('QA of plan 9g, L1', () => {
   it('QL1-2: with pytest-xdist the controller starts the browser once, so SeleniumBase downloads its driver once', () => {
     const xdist = text(gen({ ...SELENIUMBASE, runner: ['pytest', 'pytest-xdist'] }), 'tests/conftest.py');
     expect(xdist).toContain('from seleniumbase import Driver');
-    expect(xdist).toContain('if not hasattr(config, "workerinput") and config.getoption("numprocesses", None):');
+    // RL1-1: no browser for --collect-only (IDE test discovery).
+    expect(xdist).toContain(
+      'if not hasattr(config, "workerinput") and config.getoption("numprocesses", None) and not config.option.collectonly:',
+    );
     expect(xdist).toContain('Driver(browser=browser, headless=True).quit()');
     expect(text(gen(SELENIUMBASE), 'tests/conftest.py')).not.toContain('Driver(');
   });
