@@ -180,6 +180,26 @@ Harness знаходить модулі багатомодульного про�
 (`modules: N in place`); комбінації multi — `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` і
 `py-pip-jenkins-teamcity-multi`.
 
+**Python, план 9g (L1).** У Python-шаблонах `has.web` означає будь-який веб-рушій (Playwright, Selenium,
+SeleniumBase), а `has.playwrightWeb` — лише Playwright: сторінки, фікстури, трейси Playwright і кроки
+`playwright install` ідуть під `has.playwrightWeb`. Генератор виводить `py.browsers.webDriver` з пакета `selenium`, а
+`py.browsers.playwrightWeb` — з веб-опції, що приносить `playwright`; тексти, які від них залежать (фраза про браузер
+CI, версія опції з варіантами), переписують таблиці в `browsers.ts` і `generate-py.ts`, а не id опцій. Combos
+`py-selenium-single`, `py-seleniumbase-poetry-multi` (з pytest-xdist) і `py-selenium-playwright-pip-multi` локально
+запускаються з `BROWSER=edge` і `PW_CHANNEL=msedge`; `generate-python-web-engines.test.ts` покриває обидва рушії.
+
+**Python, план 9g (L2).** AI-рушії дотримуються конвенції L1: `has.web` для них істинний, частини лише для
+Playwright лишаються на `has.playwrightWeb`, а власні частини — на `has.stagehand` / `has.browserUse` (шаблони
+`web-stagehand`, `web-browser-use`; тести в `tests/web/stagehand/` і `tests/web/browser_use/`). Їхні LLM-тести мають
+маркер `ai` з `taggedRuns: [ai]`: harness лише збирає їх (`pytest -m ai --collect-only`), ніколи не запускає, і
+CI-шаблони їх не запускають. Сесія Stagehand — синхронний фасад над асинхронним SDK на окремому потоці з власним event
+loop (працює поруч із pytest-playwright); `close()` має лишатися ідемпотентним, а кожен `run()` — з тайм-аутом. Combos
+`py-stagehand-single`, `py-browser-use-poetry-multi` і `py-stagehand-playwright-pip-single` локально запускаються з
+`PW_CHANNEL=msedge`, `BROWSER=edge`, а на машинах із керованим Chrome/Edge — зі `STAGEHAND_BROWSER_PATH=<Chromium>`;
+`generate-python-ai-engines.test.ts` покриває обидва рушії. Нові секретні поля `Settings` оголошуються як
+`field(repr=False, compare=False)`; тести `ai` отримують `flaky(reruns=0)` і `timeout(AI_TEST_TIMEOUT)`, коли обрано ці плагіни;
+опція python-dotenv має тримати версію, яку фіксує browser-use (це перевіряє vitest).
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

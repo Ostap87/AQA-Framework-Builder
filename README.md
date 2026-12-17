@@ -90,6 +90,29 @@ ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Pytho
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
+**Python plan 9g (L1).** The Python web step gains two WebDriver engines: Selenium (selenium 4.55.0, Selenium Manager
+downloads the driver, a function-scoped `driver` fixture, page objects and a screenshot of a failed test in
+`test-results/selenium/`) and SeleniumBase (seleniumbase 4.60.2 on the same Selenium, its `sb` fixture, page objects and
+`latest_logs/` of failed tests; it pins pytest 9.1.1 and pytest-html 4.0.2 and cannot share a project with the
+Playwright options, which register the same `--browser` option). `BROWSER` picks the installed browser (chrome by
+default, edge, firefox); Selenium runs next to Playwright once, in that browser. WebDriver-only projects install no
+Playwright browsers: CI images get Google Chrome instead.
+
+**Python plan 9g (L2).** The Python web step gains two AI engines whose LLM tests run only in the tagged `ai` run
+(`pytest -m ai`, never in the default run, the harness or CI). Stagehand (stagehand 4.5.0, Browserbase's Python SDK in
+local mode, no Browserbase account): a session helper and page objects with plain locators run in the default run
+against the demo app; `act`/`extract` tests need `STAGEHAND_MODEL`/`STAGEHAND_API_KEY` and fail with a clear message without it. The SDK
+starts a local Chrome; `STAGEHAND_BROWSER_PATH` points it to another Chromium (Chrome/Edge under group policy block its
+extension). browser-use (browser-use 1.0.12): an AI agent logs in to the demo app in a local Chrome or Edge over CDP,
+with `BROWSER_AGENT_MODEL`/`BROWSER_AGENT_API_KEY`; its smoke tests check the configuration only. browser-use cannot
+share a project with Stagehand, the Pydantic option or SeleniumBase (its pins of websockets, pydantic and idna); both
+engines combine with Playwright and Selenium, Stagehand also with SeleniumBase. The generated README explains costs,
+keys and how to run `pytest -m ai`; secrets reach the LLM only as placeholder names, which is not a sandbox, so use
+test-only credentials. browser-use also runs Python the model writes on the host (no sandbox), so the docs advise
+the ai run only in a throwaway container or VM against trusted pages; `ai` tests never rerun and have their own
+timeouts, and the API keys stay out of the settings' repr. Stagehand's LLM requests leave from its browser extension,
+not from Python, so Python proxy or base-URL settings do not apply to them.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and
