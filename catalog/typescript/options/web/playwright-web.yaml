@@ -37,10 +37,10 @@ depth: full
 module: ui
 versions:
   - label: current
-    version: 1.65.2
+    version: 1.66.0
     artifacts: []
 # No template folder of its own: the page objects and web specs are part of templates/typescript/core (has.playwrightWeb).
-verifiedAt: "2026-12-12"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://www.npmjs.com/package/@playwright/test
   - https://playwright.dev/docs/pom

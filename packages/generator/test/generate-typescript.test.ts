@@ -52,7 +52,7 @@ describe('buildPackageJson (plan 7a)', () => {
           engines: { node: '>=24' },
           scripts: { test: 'playwright test', 'test:smoke': 'playwright test --grep @smoke', typecheck: 'tsc --noEmit' },
           dependencies: { dotenv: '18.0.10' },
-          devDependencies: { '@playwright/test': '1.65.2', '@types/node': '24.19.5', typescript: '6.0.3' },
+          devDependencies: { '@playwright/test': '1.66.0', '@types/node': '24.19.5', typescript: '6.0.3' },
         },
         null,
         2,

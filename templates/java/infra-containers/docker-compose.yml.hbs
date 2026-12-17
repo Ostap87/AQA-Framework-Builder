@@ -80,13 +80,13 @@ services:
   # Playwright server: docker compose --profile playwright up -d, then run the tests with
   # BROWSER_REMOTE_URL=ws://localhost:3000/ (from the host) or ws://playwright:3000/ (from the tests service).
   playwright:
-    image: mcr.microsoft.com/playwright:v1.65.2-noble
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
     profiles: [playwright]
     init: true
     ipc: host
     user: pwuser
     working_dir: /home/pwuser
-    command: ["/bin/sh", "-c", "npx -y playwright@1.65.2 run-server --port 3000 --host 0.0.0.0"]
+    command: ["/bin/sh", "-c", "npx -y playwright@1.66.0 run-server --port 3000 --host 0.0.0.0"]
     ports:
       - "3000:3000"
 {{/if}}

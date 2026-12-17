@@ -155,7 +155,7 @@ describe('Infrastructure step (plan 3k)', () => {
 
   it('the image has the browsers of the UI engine: the Playwright image or Chrome, with the JDK copied in', () => {
     const playwright = text(treeOf('single', { web: ['playwright'], infrastructure: ['docker'] }), 'Dockerfile');
-    expect(playwright).toMatch(/^FROM mcr\.microsoft\.com\/playwright:v1\.65\.2-noble$/m);
+    expect(playwright).toMatch(/^FROM mcr\.microsoft\.com\/playwright:v1\.66\.0-noble$/m);
     expect(playwright).toContain('COPY --from=eclipse-temurin:21.0.13.1_2-jdk-noble /opt/java/openjdk /opt/java/openjdk');
     expect(playwright).toContain('PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1');
     const selenium = text(treeOf('single', { web: ['selenium'], infrastructure: ['docker'] }), 'Dockerfile');
@@ -198,7 +198,7 @@ describe('Infrastructure step (plan 3k)', () => {
 
     const playwright = composeOf(treeOf('single', { web: ['playwright'], infrastructure: ['docker', 'playwright-server'] }));
     expect(Object.keys(playwright.services)).toEqual(['tests', 'playwright']);
-    expect(playwright.services['playwright']!.image).toBe('mcr.microsoft.com/playwright:v1.65.2-noble');
+    expect(playwright.services['playwright']!.image).toBe('mcr.microsoft.com/playwright:v1.66.0-noble');
   });
 
   it('Podman uses the same container files and documents the rootless socket', () => {
@@ -239,8 +239,8 @@ describe('Infrastructure step (plan 3k)', () => {
     const tree = treeOf('single', { web: ['playwright'], infrastructure: ['playwright-server'] });
     expect(text(tree, `${MAIN}/ui/playwright/PlaywrightFactory.java`)).toContain('.connect(');
     const check = text(tree, `${TEST}/tests/infra/PlaywrightServerContainerTest.java`);
-    expect(check).toContain('mcr.microsoft.com/playwright:v1.65.2-noble');
-    expect(check).toContain('playwright@1.65.2 run-server');
+    expect(check).toContain('mcr.microsoft.com/playwright:v1.66.0-noble');
+    expect(check).toContain('playwright@1.66.0 run-server');
   });
 
   it('a cloud tag: skipped by default and in smoke, run by the cloud profile; old selections unchanged', () => {
