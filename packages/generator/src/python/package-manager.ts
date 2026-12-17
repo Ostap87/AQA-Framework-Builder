@@ -47,9 +47,10 @@ export interface PythonPackageManager {
   agentInstall: string;
   /**
    * The Dockerfile of the Infrastructure step (plan 9h): the install on the Playwright Python image, after uv installed the
-   * project's Python (python3.X on the PATH), and the prefix of a command run in the image.
+   * project's Python (python3.X on the PATH), and the prefix of a command run in the image. The install runs as the
+   * unprivileged pwuser of the image (RM1-3): `owns` are the folders outside /tests it writes to, created for pwuser.
    */
-  docker: { install: string; run: string };
+  docker: { install: string; run: string; owns: string[] };
   /** One sentence above the CI install line. */
   installNote: string;
   /** The CI install in a few words (CircleCI's command description, TeamCity's comment). */
@@ -247,7 +248,7 @@ function uv(version: string, python: string, playwright: string, modules: Python
     ciInstall: UV_INSTALL,
     containerInstall: UV_INSTALL,
     agentInstall: UV_AGENT_INSTALL,
-    docker: { install: UV_INSTALL, run: 'uv run ' },
+    docker: { install: UV_INSTALL, run: 'uv run ', owns: [] },
     installNote: 'The locked install once uv.lock is committed; a plain install (that resolves the versions) before.',
     installSummary: 'uv sync --locked once uv.lock is committed',
     cachePrune: 'uv cache prune --ci',
@@ -461,6 +462,7 @@ function poetry(version: string, python: string, playwright: string, modules: Py
     docker: {
       install: `python${python} -m venv /opt/poetry && /opt/poetry/bin/pip install poetry==${version} && /opt/poetry/bin/poetry env use python${python} && /opt/poetry/bin/poetry sync`,
       run: '/opt/poetry/bin/poetry run ',
+      owns: ['/opt/poetry'],
     },
     installNote: 'Poetry syncs .venv with poetry.lock once it is committed (and fails when it is out of date); it resolves the versions before.',
     installSummary: 'poetry sync, from poetry.lock once it is committed',
@@ -674,7 +676,7 @@ function pip(version: string, python: string, playwright: string, modules: Pytho
     ciInstall: venv('python'),
     containerInstall: venv('python'),
     agentInstall: venv(`python${python}`),
-    docker: { install: venv(`python${python}`), run: '.venv/bin/' },
+    docker: { install: venv(`python${python}`), run: '.venv/bin/', owns: [] },
     installNote: multi
       ? `A virtual environment .venv with pip ${version}: the exact versions of pyproject.toml, every module in place, no lockfile.`
       : `A virtual environment .venv with pip ${version}, which installs the exact versions of pyproject.toml (pip writes no lockfile).`,
