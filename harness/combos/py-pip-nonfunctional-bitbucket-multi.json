@@ -63,6 +63,7 @@
     "smokeTestsMax": 6,
     "fullTestsMin": 10,
     "fullTestsMax": 10,
-    "fullRunExceedsSmoke": true
+    "fullRunExceedsSmoke": true,
+    "docker": true
   }
 }

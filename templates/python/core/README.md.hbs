@@ -103,13 +103,13 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 | Command | What it does |
 | --- | --- |
 {{py.pm.readme.installRow}}
-{{#if taggedRuns.length}}
-| `{{py.pm.run}}pytest` | runs every test except the tagged ones ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}) |
+{{#if collectedTaggedRuns.length}}
+| `{{py.pm.run}}pytest` | runs every test except the tagged ones ({{#each collectedTaggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}) |
 {{else}}
 | `{{py.pm.run}}pytest` | runs every test |
 {{/if}}
 | `{{py.pm.run}}pytest -m smoke` | runs the tests marked `@pytest.mark.smoke` |
-{{#each taggedRuns}}
+{{#each collectedTaggedRuns}}
 | `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}` | runs only the tests marked `@pytest.mark.{{this}}`{{#if @root.has.pytestXdist}}, in one process{{/if}} |
 {{/each}}
 {{#if has.ruff}}
@@ -119,29 +119,17 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 {{#if has.mypy}}
 | `{{py.pm.run}}mypy` | checks the types (strict) |
 {{/if}}
-{{#if has.pyright}}
-| `{{py.pm.run}}pyright` | checks the types with Pyright |
-{{/if}}
-{{#if has.bandit}}
-| `{{py.pm.run}}bandit -c pyproject.toml -r . -q` | scans the code for security issues |
-{{/if}}
-{{#if has.vulture}}
-| `{{py.pm.run}}vulture` | finds unused code |
-{{/if}}
-{{#if has.deptry}}
-| `{{py.pm.run}}deptry .` | checks that the imports and the declared dependencies match |
-{{/if}}
+{{#each extraChecks}}
+| `{{@root.py.pm.run}}{{command}}` | {{does}} |
+{{/each}}
 {{#if has.preCommit}}
 | `{{py.pm.run}}pre-commit run --all-files` | runs the git hooks on every file |
 {{/if}}
-{{#each taggedRuns}}
-| `{{@root.py.pm.run}}pytest -m {{this}}` | runs the `{{this}}` tests, which the default run leaves out (see "Non-functional tests") |
-{{/each}}
 {{#if has.pipAudit}}
 | `{{py.pm.run}}pip-audit --skip-editable` | checks the installed packages for known vulnerabilities |
 {{/if}}
 
-{{#if taggedRuns.length}}
+{{#if collectedTaggedRuns.length}}
 The tagged tests stay out of the other runs: `addopts` in `pyproject.toml` has `-m "{{taggedRunsDeselect}}"`, and an `-m` on
 the command line replaces it. Never mark a tagged test `smoke` as well: `{{py.pm.run}}pytest -m smoke` would run it.
 
@@ -375,26 +363,26 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{#if has.nonfunctional}}
 ## Non-functional tests
 
-{{#if taggedRuns.length}}
-The non-functional tests carry a pytest marker each ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}): `addopts` in `pyproject.toml` leaves
-them out of `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke`, and `{{py.pm.run}}pytest -m <marker>` runs only those (the `-m` of
-the command line replaces the filter of `pyproject.toml`). Their smoke tests check the helpers without the external tool
-and run with the other smoke tests. The reports go to `nonfunctional-reports/` (git-ignored{{#if has.ci}}, kept as a CI artifact{{/if}}).
+{{#if collectedTaggedRuns.length}}
+The non-functional tests are tagged runs ({{#each collectedTaggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}; see "Commands"). Their smoke tests
+check the helpers without the external tool and run with the other smoke tests. The reports go to `nonfunctional-reports/` (git-ignored{{#if has.ci}}, kept as a CI artifact{{/if}}).
 
 {{/if}}
 {{#if has.axePlaywright}}
-- **Accessibility, axe-core** (`{{py.pm.run}}pytest -m a11y`): `AccessibilityChecker(page).scan(name)` in
+- **Accessibility, axe-core** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m a11y`{{else}}mark the tests `@pytest.mark.a11y`{{/if}}): `AccessibilityChecker(page).scan(name)` in
   `src/{{py.package}}/pages/a11y.py` runs the WCAG 2.0, 2.1 and 2.2 A and AA rules on the open page and writes the
   violations to `nonfunctional-reports/a11y/<name>.json`; `blocking(violations)` keeps the critical and serious ones,
   which fail the test.{{#if project.includeExamples}} Example: `tests/web/test_accessibility.py`.{{/if}} Automatic rules
   find about half of the WCAG issues; keyboard use and screen readers still need a manual check.
 {{/if}}
 {{#if has.visualComparator}}
-- **Screenshot comparison, pixelmatch** (`{{py.pm.run}}pytest -m visual`): `VisualComparator(baseline_dir, browser_name).check(page, name)`
-  in `src/{{py.package}}/pages/visual.py` compares a full-page screenshot with the baseline `<name>-<browser>.png`;
-  more than 0.1% of different pixels fails the test, and the actual and the diff images go to
-  `nonfunctional-reports/visual/`. A missing baseline is recorded and fails the test once: check the image and
-  commit it. `UPDATE_BASELINES=1` records every screenshot as the new baseline (in PowerShell
+- **Screenshot comparison, pixelmatch** ({{#if project.includeExamples}}`{{py.pm.run}}pytest -m visual`{{else}}mark the tests `@pytest.mark.visual`{{/if}}): `VisualComparator(baseline_dir, browser).check(page, name)`
+  in `src/{{py.package}}/pages/visual.py` compares a full-page screenshot with the baseline `<name>-<browser>-<platform>.png`
+  (the browser is the channel of an installed one, `msedge` or `chrome`, else `chromium`, `firefox` or `webkit`; the
+  platform is `sys.platform`: `win32`, `linux`, `darwin`); more than 0.1% of different pixels fails the test, and the
+  actual and the diff images go to `nonfunctional-reports/visual/` (a screenshot of another size fails with both sizes
+  and no diff image). A missing baseline is recorded and fails the test once: check the image and
+  commit it. `UPDATE_BASELINES=1` (or `true`, `yes`, `on`) records every screenshot as the new baseline (in PowerShell
   `$env:UPDATE_BASELINES = '1'`, then `Remove-Item Env:UPDATE_BASELINES`). Baselines depend on the browser, the OS
   and the fonts: record them where the visual tests run{{#if has.ci}} (the CI leaves the `visual` tests out, since its machines
   render differently){{/if}}.{{#if project.includeExamples}} Example: `tests/web/test_visual.py`, baselines in
@@ -411,14 +399,15 @@ and run with the other smoke tests. The reports go to `nonfunctional-reports/` (
 - **Security scan, ZAP** (`{{py.pm.run}}pytest -m security`): `tests/nonfunctional/test_zap.py` runs the ZAP baseline scan
   (the `zaproxy/zap-stable` Docker image; it only spiders the site and reads the responses) against `BASE_URL`{{#if project.includeExamples}} or
   the demo application{{/if}}, writes `zap-report.json` and `zap-report.html` to `nonfunctional-reports/zap/`, prints the
-  alerts and fails on a High alert or a FAIL of the scan (its warnings do not fail it). It needs Docker and skips without it; the container reaches a
-  local application as `host.docker.internal`. Run the active ZAP full scan only against a disposable environment.
+  alerts and fails on a High alert (no rules file is generated, so every ZAP rule only warns and the test decides by
+  the risk; a rules file added with `-c` can set rules to FAIL). It needs Docker (`require_docker(cli=True)`): it
+  skips without it, and fails instead on CI or with `REQUIRE_DOCKER=1`. The container reaches a local application as `host.docker.internal`. Run the active ZAP full scan only against a disposable environment.
 {{/if}}
 {{#if has.toxiproxy}}
 - **Network faults, Toxiproxy** (`{{py.pm.run}}pytest -m docker`): `tests/nonfunctional/test_toxiproxy.py` starts the
   `ghcr.io/shopify/toxiproxy` container with Testcontainers, sends requests through a proxy and checks how the client
-  behaves with added latency and with the connection cut. It needs Docker and skips without it; Testcontainers
-  removes the container after the run.
+  behaves with added latency and with the connection cut. It needs Docker (`require_docker()`): it skips without it, and
+  fails instead on CI or with `REQUIRE_DOCKER=1`. Testcontainers removes the container after the run.
 {{/if}}
 {{#if has.pipAudit}}
 - **Dependency audit, pip-audit**: `{{py.pm.run}}pip-audit --skip-editable` checks the installed packages against the
@@ -492,12 +481,13 @@ and run with the other smoke tests. The reports go to `nonfunctional-reports/` (
 {{/if}}
 {{#if has.pyright}}
 - **Pyright** (`[tool.pyright]` in `pyproject.toml`): a second type checker (the one of the VS Code Python extension),
-  in standard mode; `{{py.pm.run}}pyright` checks the project{{#if has.ci}} (the CI runs it){{/if}}. The `pyright` package downloads a
-  Node.js runtime into its cache on the first run, so that run needs internet access.
+  in standard mode; `{{py.pm.run}}pyright` checks the project{{#if has.ci}} (the CI runs it){{/if}}. The `pyright` package bundles
+  pyright itself and runs it on the Node.js of `nodejs-wheel-binaries`, a pinned development dependency in the lock file,
+  so no run downloads Node.js.
 {{/if}}
 {{#if has.bandit}}
 - **Bandit** (`[tool.bandit]` in `pyproject.toml`): finds common security issues in the code (a shell command, an
-  unchecked URL, a weak hash); `{{py.pm.run}}bandit -c pyproject.toml -r . -q` scans the project{{#if has.ci}} (the CI runs it){{/if}}. `assert`
+  unchecked URL, a weak hash); `{{py.pm.run}}{{checkCommands.bandit}}` scans the framework and the tests{{#if has.ci}} (the CI runs it){{/if}}. `assert`
   (B101) is allowed, since pytest checks with it; mark a reviewed line with `# nosec B<id>  # <reason>` (Bandit reads the
   words after `nosec` up to the next `#` as test ids).
 {{/if}}
@@ -526,13 +516,16 @@ and run with the other smoke tests. The reports go to `nonfunctional-reports/` (
   its git-ignored working folder.
 {{/if}}
 {{#if has.dependabot}}
-- **Dependabot** (`.github/dependabot.yml`): GitHub opens a pull request every week for each new version of a
-  dependency{{#if has.githubActions}} and of a GitHub Action{{/if}}; turn on "Dependabot version updates" in the repository settings.
+- **Dependabot** (`.github/dependabot.yml`): every week GitHub opens one pull request with the minor and patch updates
+  of the Python packages (the `test-stack` group) and a separate pull request for each major update{{#if has.githubActions}}; the GitHub
+  Actions come in one more grouped pull request{{/if}}{{#if has.preCommit}}{{#if has.gitleaks}}, the pre-commit hooks (gitleaks) in another{{/if}}{{/if}}. A new version is proposed only 3 days after its
+  release (`cooldown`). Turn on "Dependabot version updates" in the repository settings.
 {{/if}}
 {{#if has.renovate}}
 - **Renovate** (`renovate.json`): the Renovate app (https://github.com/apps/renovate, or a self-hosted Renovate) opens
-  pull requests for new versions of the dependencies, grouped as configured; it reads `pyproject.toml`{{#if py.pm.lockFile}} and
-  `{{py.pm.lockFile}}`{{/if}}.
+  pull requests for new versions of the dependencies: one weekly pull request with the minor and patch updates, a
+  separate one for each major update, and only for versions released at least 3 days ago (`minimumReleaseAge`); it
+  reads `pyproject.toml`{{#if py.pm.lockFile}} and `{{py.pm.lockFile}}`{{/if}}.
 {{/if}}
 
 {{/if}}
@@ -582,14 +575,20 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 
 Nightly and on manual runs, never on {{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests, a separate non-functional job runs{{#each ciTaggedRuns}} `{{@root.py.pm.ciRun}}pytest -m {{this}}`{{#unless @last}},{{/unless}}{{/each}}{{#if has.pipAudit}}{{#if ciTaggedRuns.length}} and{{/if}} `{{py.pm.ciRun}}pip-audit --skip-editable`{{/if}},
-each after a failed one too, and keeps `nonfunctional-reports/`.{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
-locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}
+each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
+locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
+need the docker CLI, so they run only on the CIs whose job has Docker (GitHub Actions, Azure Pipelines, Jenkins,
+TeamCity), not on {{@root.ciWithoutDocker}}{{#unless @root.ciTaggedRunsNoDocker.length}}{{#unless @root.has.pipAudit}}, which
+therefore have no non-functional job{{/unless}}{{/unless}}.{{/each}}{{/if}}{{#if has.circleci}}{{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}} On CircleCI the
+non-functional job runs only in the nightly pipeline (`nightly = true`, which also runs the full suite): trigger the
+pipeline with that parameter to run it by hand.{{/if}}{{/if}}
 {{/if}}
 {{#if has.sonar}}
 
 The Sonar job runs `{{py.pm.ciRun}}pysonar` when the `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` selects a SonarQube
 Server, none means SonarQube Cloud with `SONAR_ORGANIZATION`; `SONAR_PROJECT_KEY` overrides the key of
-`sonar-project.properties`); without the secret it reports the skip and passes.
+`sonar-project.properties`); without the secret it reports the skip and passes.{{#if has.jenkins}} On Jenkins the Sonar stage
+runs when `SONAR_CREDENTIALS_ID` names the token credential, and never on pull request builds.{{/if}}
 {{/if}}
 {{#if has.gitleaks}}
 
