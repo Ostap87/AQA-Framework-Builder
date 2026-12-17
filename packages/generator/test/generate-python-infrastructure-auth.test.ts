@@ -158,14 +158,19 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
       '@pytest.hookimpl(tryfirst=True)\ndef pytest_assertrepr_compare(op: str, left: object, right: object) -> list[str] | None:',
     );
     // pytest drills into the fields of dataclasses and named tuples at any depth: a token or a URL with user info nested
-    // there is found too; each object once (a cycle ends), the first 1000 items of a container (R-P330, R-P332).
+    // there is found too; each object once (a cycle ends), the first 1000 items of any sequence, set or mapping and
+    // 10 000 values in total; a value left unchecked masks the comparison (R-P330, R-P332).
     expect(fixtures).toContain('        if not (_holds_secret(left) or _holds_secret(right)):');
-    expect(fixtures).toContain('def _holds_secret(value: object, seen: set[int] | None = None) -> bool:');
-    expect(fixtures).toContain('return isinstance(value, SecretText) or _without_user_info(value) != value');
-    expect(fixtures).toContain('    if id(value) in seen:\n        return False\n    seen.add(id(value))\n');
-    expect(fixtures).toContain('MAX_CHECKED_ITEMS: Final = 1000\n');
+    expect(fixtures).toContain('def _holds_secret(value: object) -> bool:');
+    expect(fixtures).toContain('            if isinstance(item, SecretText) or _may_hold_user_info(item):\n                return True\n');
+    expect(fixtures).toContain('    for _ in range(MAX_CHECKED_VALUES):\n');
+    expect(fixtures).toContain('    return bool(pending)\n');
+    expect(fixtures).toContain('            seen[id(item)] = item\n');
+    expect(fixtures).toContain('MAX_CHECKED_ITEMS: Final = 1000\nMAX_CHECKED_VALUES: Final = 10_000\n');
+    expect(fixtures).toContain('    if isinstance(value, Mapping):\n');
+    expect(fixtures).toContain('    if isinstance(value, (Sequence, Set)) and not isinstance(value, (str, bytes, bytearray)):\n');
     expect(fixtures).toContain('list(itertools.islice(value, MAX_CHECKED_ITEMS))');
-    expect(fixtures).toContain('    except Exception as error:\n        # A value whose fields cannot be read');
+    expect(fixtures).toContain('    except Exception as error:\n        # A value whose fields or items cannot be read');
     expect(fixtures).toContain("return f\"<{kind} of {size} {'characters' if isinstance(value, str) else 'items'}>\"");
     expect(fixtures).not.toContain('reprlib');
     const leakCheck = text(tree, 'tests/auth/test_auth_storage_state.py');
@@ -188,11 +193,18 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     const tests = text(tree, 'tests/auth/test_auth_client.py');
     expect(tests).toContain('def test_a_failed_test_never_shows_the_password_in_a_url(');
     expect(tests).toContain('    assert settings_at("") == settings_at("/x")\n');
-    expect(tests).toContain('assert "4 failed" in run.stdout');
+    expect(tests).toContain('assert "7 failed" in run.stdout');
+    expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
-    // Only the authority holds user info: an @ in the path, the query or the fragment stays.
+    // A plain URL: only the authority holds user info, an @ in the path, the query or the fragment stays; any other
+    // value (a password with a / ? or #, no scheme) shows only its scheme. The hooks mask any @ after // and
+    // user:password@ at the start: better too much masked than a password shown.
     expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
-    expect(tests).toContain('def test_the_repr_of_the_settings_masks_only_the_user_info_of_a_url(url: str, shown: str) -> None:');
+    expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@]+:[^\\s@]*@")');
+    expect(client).toContain('    if not url or _host_of(url):\n        return _USER_INFO.sub("//***@", url)\n');
+    expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
+    expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
+    expect(tests).toContain('("tester:stub-password@idp.example.com:8443", "***"),');
     expect(tests).toContain('(STUB_DEEP_JSON_CLIENT_ID, r"answered HTTP 200\\.$"),');
   });
 
@@ -310,7 +322,7 @@ describe('the secret stores', () => {
     expect(example).not.toContain('AUTH_CLIENT_SECRET');
     // Without the token fixtures, a hook of its own masks the comparisons of values with a URL with user info (R-P332).
     expect(text(tree, 'tests/conftest.py')).toMatch(/\n\n\npytest_plugins = \["py_defaults\.secrets\.assertions"\]\n$/);
-    expect(text(tree, `src/${PKG}/secrets/assertions.py`)).toContain('return _without_user_info(value) != value');
+    expect(text(tree, `src/${PKG}/secrets/assertions.py`)).toContain('            if _may_hold_user_info(item):\n');
     const store = text(tree, `src/${PKG}/secrets/secret_store.py`);
     expect(store).toContain('`VaultSecretStore` (HashiCorp Vault) and `AwsSecretStore`');
     // json raises RecursionError for a secret nested too deep; its frames hold the secret (R-P331).

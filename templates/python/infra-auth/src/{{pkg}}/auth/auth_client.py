@@ -128,10 +128,27 @@ _NOT_JSON = (ValueError, RecursionError)
 _USER_INFO = re.compile(r"//[^/?#]*@")
 
 
+# A scheme (RFC 3986, section 3.1), and user info without one (`user:password@host`).
+_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*")
+_SCHEMELESS_USER_INFO = re.compile(r"[^\s/@]+:[^\s@]*@")
+
+
 def _without_user_info(url: str) -> str:
-    """`url` (or a text with URLs) for repr(): the user info of each URL masked; an @ after the authority (in the path,
-    the query or the fragment: `?email=me@corp.com`) is no user info and stays."""
-    return _USER_INFO.sub("//***@", url)
+    """`url` for repr(): of a plain URL (one host, see _host_of) the user info masked, an @ after the authority (in the
+    path, the query or the fragment: `?email=me@corp.com`) kept; of any other value all but the scheme masked, since a
+    password with a / ? or # ends the authority early (`https://svc:ab/c@idp`) or the scheme is missing
+    (`user:password@host`): better too much masked than a password shown."""
+    if not url or _host_of(url):
+        return _USER_INFO.sub("//***@", url)
+    scheme, separator, _ = url.partition("://")
+    return f"{scheme}://***" if separator and _SCHEME.fullmatch(scheme) else "***"
+
+
+def _may_hold_user_info(text: str) -> bool:
+    """Whether `text` may hold the user info of a URL, a password: an @ anywhere after a // (also past a / ? or #), or
+    user info without a scheme. The assert hook masks such a text, an @ in the query of a valid URL too."""
+    start = text.find("//")
+    return (start >= 0 and "@" in text[start:]) or _SCHEMELESS_USER_INFO.match(text) is not None
 
 
 def _host_of(url: str) -> str | None:

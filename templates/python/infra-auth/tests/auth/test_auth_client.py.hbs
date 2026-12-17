@@ -24,6 +24,12 @@ from {{py.packages.core}}.auth.auth_client import (
     AuthSettings,
     BearerAuth,
 )
+from {{py.packages.core}}.auth.fixtures import (
+    MAX_CHECKED_ITEMS,
+    MAX_CHECKED_VALUES,
+    NOT_SHOWN,
+    pytest_assertrepr_compare,
+)
 from {{py.packages.core}}.auth.oidc_stub import (
     STUB_CLIENT_ID,
     STUB_CLIENT_SECRET,
@@ -39,6 +45,7 @@ USER_INFO_PASSWORD = "user-info-password-of-the-leak-check"  # nosec B105  # a f
 # Failing tests with a URL whose user info holds a password; it comes from the environment, so no source line shows it.
 USER_INFO_LEAK_TESTS = """
 import os
+from collections import deque
 
 from {{py.packages.core}}.auth.auth_client import AuthClient, AuthSettings
 
@@ -62,6 +69,31 @@ def settings_at(path):
 
 def test_compares_two_settings_with_user_info():
     assert settings_at("") == settings_at("/x")
+
+
+def address(form):
+    return form.format(os.environ["LEAK_CHECK_PASSWORD"])
+
+
+def addresses_with_a_broken_authority():
+    # A / ? or # in the password ends the authority before the @.
+    return [
+        address("https://u:a/{}@idp.example.com"),
+        address("https://u:a?{}@idp.example.com"),
+        address("https://u:a#{}@idp.example.com"),
+    ]
+
+
+def test_compares_urls_whose_password_ends_the_authority():
+    assert addresses_with_a_broken_authority() == ["x"]
+
+
+def test_compares_user_info_without_a_scheme():
+    assert address("u:{}@idp.example.com:8443") == "idp.example.com:8443"
+
+
+def test_compares_a_deque_with_a_url():
+    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])
 """
 
 
@@ -199,16 +231,31 @@ def test_an_issuer_that_url_parsers_could_read_differently_is_refused(oidc_stub:
 @pytest.mark.parametrize(
     ("url", "shown"),
     [
-        ("https://tester:stub-password@idp.example.com/x", "https://***@idp.example.com/x"),
-        ("https://u@idp.example.com?email=me@corp.example#me@corp.example", "https://***@idp.example.com?email="),
+        ("https://tester:stub-password@idp.example.com/x", "https://***"),
+        ("https://u@idp.example.com?email=me@corp.example#me@corp.example", "https://***"),
+        ("https://tester:stub/password@idp.example.com", "https://***"),
+        ("https://tester:stub?password@idp.example.com", "https://***"),
+        ("https://tester:stub#password@idp.example.com", "https://***"),
+        ("tester:stub-password@idp.example.com:8443", "***"),
         ("https://idp.example.com/x?email=me@corp.example", "https://idp.example.com/x?email=me@corp.example"),
         ("https://idp.example.com/me@corp.example#a@b", "https://idp.example.com/me@corp.example#a@b"),
     ],
 )
-def test_the_repr_of_the_settings_masks_only_the_user_info_of_a_url(url: str, shown: str) -> None:
-    # An @ after the host (in the path, the query or the fragment) is no user info: it stays.
-    assert f"issuer='{shown}" in repr(AuthSettings(issuer=url))
-    assert "stub-password" not in repr(AuthSettings(token_url=url))
+def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:
+    # A URL that is not plain (user info, also with a / ? or # in the password, or no scheme) shows only its scheme; an
+    # @ after the host of a plain URL (in the path, the query or the fragment) is no user info: it stays.
+    assert f"issuer='{shown}'" in repr(AuthSettings(issuer=url))
+    assert "password" not in repr(AuthSettings(token_url=url))
+
+
+@pytest.mark.smoke
+def test_the_hook_masks_a_comparison_of_more_values_than_it_checks() -> None:
+    # The hook checks MAX_CHECKED_VALUES values at most: the values beyond it may hold a secret, so nothing is shown.
+    row_count = MAX_CHECKED_VALUES // MAX_CHECKED_ITEMS
+    rows = [[f"value-{item}" for item in range(MAX_CHECKED_ITEMS)] for _ in range(row_count)]
+    assert pytest_assertrepr_compare("==", rows[:2], []) is None
+    explanation = pytest_assertrepr_compare("==", rows, [])
+    assert explanation == [f"<list of {len(rows)} items> == <list of 0 items>", NOT_SHOWN]
 
 
 @pytest.mark.smoke
@@ -226,6 +273,7 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
         "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
         "PYTHONPATH": os.pathsep.join(sys.path),
         "LEAK_CHECK_URL": f"https://tester:{USER_INFO_PASSWORD}@idp.example.com",
+        "LEAK_CHECK_PASSWORD": USER_INFO_PASSWORD,
     }
     run = subprocess.run(  # nosec B603  # the running Python with fixed arguments
         [sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)],
@@ -238,9 +286,9 @@ def test_a_failed_test_never_shows_the_password_in_a_url(tmp_path: Path, options
     )
     output = run.stdout + run.stderr
 
-    assert "4 failed" in run.stdout, run.stdout[-2000:]
+    assert "7 failed" in run.stdout, run.stdout[-2000:]
     assert "must be a plain URL" in output, "The URL check did not stop the client."
-    assert "https://***@idp.example.com" in output, "The failures do not show the masked settings."
+    assert "issuer='https://***'" in output, "The failures do not show the masked settings."
     assert "or a URL with user info" in output, "The comparison of the settings keeps pytest's diff of their fields."
     leaked = USER_INFO_PASSWORD in output
     assert not leaked, "A failed test shows the password in the user info of a URL."
