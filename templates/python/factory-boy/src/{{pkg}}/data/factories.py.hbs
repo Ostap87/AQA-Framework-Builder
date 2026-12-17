@@ -1,0 +1,97 @@
+"""Factories of test objects (factory_boy): users and orders with their users and items.
+
+A factory holds the valid default of an entity once; a test overrides only the fields it checks
+(`UserFactory.build(email=...)`), builds lists (`UserFactory.build_batch(3)`) and takes related objects from their own
+factories (`SubFactory`); `OrderFactory.build(item_count=3)` builds an order with three items. Every id carries
+{{#if has.faker}}
+the run id: a user id has a random part (Faker's unique_id()), an order id a prefix of this worker process, so
+parallel workers never build the same id.
+{{else}}
+a prefix of this worker process, so parallel workers never build the same id.
+{{/if}}
+"""
+
+import uuid
+from dataclasses import dataclass
+from typing import Final
+
+import factory
+
+{{#if has.faker}}
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.core}}.data.users import new_user
+
+PROCESS_PREFIX: Final = f"{settings.run_id}-{uuid.uuid4().hex[:8]}"
+{{else}}
+PROCESS_PREFIX: Final = f"run-{uuid.uuid4().hex[:8]}"
+{{/if}}
+
+
+@dataclass(frozen=True)
+class User:
+    id: str
+    username: str
+    display_name: str
+    email: str
+
+
+@dataclass(frozen=True)
+class OrderItem:
+    sku: str
+    quantity: int
+    unit_price: int
+    """In cents, so the total is exact."""
+
+
+@dataclass(frozen=True)
+class Order:
+    id: str
+    user: User
+    items: list[OrderItem]
+    total: int
+    """In cents: the sum of quantity x unit price of the items."""
+
+
+class UserFactory(factory.Factory[User]):
+{{#if has.faker}}
+    """Users with realistic random data: every build starts from new_user(), then applies the overrides."""
+
+    class Meta:
+        model = User
+
+    class Params:
+        data = factory.LazyFunction(new_user)
+
+    id = factory.LazyAttribute(lambda user: user.data["id"])
+    username = factory.LazyAttribute(lambda user: user.data["username"])
+    display_name = factory.LazyAttribute(lambda user: user.data["displayName"])
+    email = factory.LazyAttribute(lambda user: f"{user.id}@example.test")
+{{else}}
+    """Users with predictable data: user number n is user-n, so a failing test names the user it built."""
+
+    class Meta:
+        model = User
+
+    id = factory.Sequence(lambda n: f"{PROCESS_PREFIX}-user-{n}")
+    username = factory.Sequence(lambda n: f"user-{n}")
+    display_name = factory.Sequence(lambda n: f"Test User {n}")
+    email = factory.LazyAttribute(lambda user: f"{user.id}@example.test")
+{{/if}}
+
+
+class OrderFactory(factory.Factory[Order]):
+    """Orders: the user comes from UserFactory unless the test passes one, the transient `item_count` (default 1) sets
+    how many default items to create, and the total is computed from the items, also from items a test overrides."""
+
+    class Meta:
+        model = Order
+
+    class Params:
+        item_count = 1
+
+    id = factory.Sequence(lambda n: f"{PROCESS_PREFIX}-order-{n}")
+    user = factory.SubFactory(UserFactory)
+    items = factory.LazyAttribute(
+        lambda order: [OrderItem(f"SKU-{number}", number, 1_000) for number in range(1, order.item_count + 1)]
+    )
+    total = factory.LazyAttribute(lambda order: sum(item.quantity * item.unit_price for item in order.items))

@@ -48,6 +48,8 @@ import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
 import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
 import type { PyLayoutFacts } from './workspace.ts';
+import { pythonToolsOf } from './tools.ts';
+import type { PyTools } from './tools.ts';
 
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
@@ -90,6 +92,8 @@ export interface PyFacts {
   browsers: PyBrowsers;
   /** The package manager: uv by default, Poetry or pip (plan 9b, R-P42). */
   pm: PythonPackageManager;
+  /** The versions of the command-line tools of the TMS and report options (plan 9e, `tools.ts`). */
+  tools: PyTools;
 }
 
 /** The Docker helper of the tests (`docker-tests/`, R-P120). */
@@ -275,6 +279,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     projectVersion: pep440VersionOf(resolved.project.version),
     browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
+    tools: pythonToolsOf(resolved),
   };
 }
 

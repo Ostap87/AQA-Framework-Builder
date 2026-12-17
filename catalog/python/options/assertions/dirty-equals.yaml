@@ -1,0 +1,45 @@
+id: dirty-equals
+step: assertions
+name: dirty-equals
+summary:
+  en: >-
+    dirty-equals: values that equal what a check allows (IsPositiveInt, IsStr(regex=...), IsList(...)), so a
+    whole response body is compared with one plain assert ==.
+  uk: >-
+    dirty-equals: значення, що дорівнюють усьому, що дозволяє перевірка (IsPositiveInt, IsStr(regex=...),
+    IsList(...)), тож усе тіло відповіді порівнюється одним звичайним assert ==.
+details:
+  en: >-
+    Why chosen: it keeps pytest's own assert and its diff: the expected dictionary holds exact values where they are
+    known and dirty-equals types where they vary (ids, timestamps, generated names), which suits JSON responses. What
+    is generated: tests/test_dirty_equals.py, examples on an inline user record. When not: the values to check are
+    always exact, or the team prefers matchers (PyHamcrest) or chained assertions (assertpy). MIT.
+  uk: >-
+    Чому обирають: зберігає власний assert pytest і його diff: очікуваний словник містить точні значення там, де вони
+    відомі, і типи dirty-equals там, де вони змінюються (id, мітки часу, згенеровані імена), що зручно для
+    JSON-відповідей. Що генерується: tests/test_dirty_equals.py — приклади на вбудованому записі користувача. Коли
+    не підходить: значення для перевірки завжди точні або команда віддає перевагу матчерам (PyHamcrest) чи ланцюжкам
+    (assertpy). MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 0.11.0
+    artifacts: []
+    # PyPI publishes 0.11; PEP 440 compares 0.11.0 equal to it, and the catalog's version pattern needs three parts.
+    packages:
+      - name: dirty-equals
+        version: 0.11.0
+        dev: true
+templates: [dirty-equals]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/dirty-equals/
+  - https://github.com/samuelcolvin/dirty-equals
+docsUrl: https://dirty-equals.helpmanual.io/latest/
+githubRepo: samuelcolvin/dirty-equals

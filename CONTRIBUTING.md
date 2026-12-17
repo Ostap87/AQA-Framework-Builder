@@ -180,6 +180,14 @@ The harness checks a multi-module project's modules from their `pyproject.toml` 
 place (`modules: N in place`); the multi combos are `py-uv-web-api-multi`, `py-poetry-gitlab-renames-multi` and
 `py-pip-jenkins-teamcity-multi`.
 
+**Python plan 9e.** Every PyPI package of a Python option has `dev: true`, and a module's `pyproject.toml` lists only
+its sibling modules. Generated code must pass ruff and mypy strict: for an untyped package, add a `[[tool.mypy.overrides]]`
+(or `untyped_calls_exclude`) entry in `pyproject.toml.hbs`, gated on the option. Make a list whose length grows with the
+package name multi-line with a trailing comma, so ruff keeps that form. Catalog prose names no tool versions: a CI tool
+that is not a project dependency (trcli, allurectl, Allure 3) keeps its version in the option's `versions`, and its checksum
+or Node.js minimum in `packages/generator/src/python/tools.ts` (an unknown version fails generation). The 9e combos are
+`py-9e-*`, one TMS each (the tms step is single-select).
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

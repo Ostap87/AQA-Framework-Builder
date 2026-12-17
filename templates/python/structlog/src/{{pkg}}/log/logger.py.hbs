@@ -1,0 +1,85 @@
+"""The project's logger (structlog).
+
+Every line goes to the console (pytest shows it for failed tests) and to test-results/logs/<process id>.log, with the
+fields bound to it (the environment, the component, the test). LOG_LEVEL sets the level (default INFO). The methods are
+those of the Loguru logger: `info("open page {}", path)`, `bind(...)` and `contextualize(...)`.
+"""
+
+import os
+import sys
+from contextlib import AbstractContextManager
+from datetime import datetime
+from typing import Final
+
+import structlog
+from structlog.contextvars import bound_contextvars, merge_contextvars
+from structlog.typing import EventDict, WrappedLogger
+
+from {{py.packages.core}}.config.env import PROJECT_ROOT, settings
+
+LOG_DIR: Final = PROJECT_ROOT / "test-results" / "logs"
+_LEVELS: Final = {"DEBUG": 10, "INFO": 20, "WARNING": 30, "ERROR": 40, "CRITICAL": 50}
+
+if settings.log_level not in _LEVELS:
+    raise ValueError(f'Unknown log level "{settings.log_level}" in LOG_LEVEL; expected one of: {", ".join(_LEVELS)}.')
+_MIN_LEVEL: Final = _LEVELS[settings.log_level]
+
+
+class _Output:
+    """The end of the processor chain: writes a rendered line to the console and to the log file of this process."""
+
+    def __init__(self) -> None:
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        self._file = LOG_DIR / f"{os.getpid()}.log"
+
+    def msg(self, line: str) -> None:
+        # Looks sys.stderr up on every line: pytest replaces it while it captures the output of a test.
+        sys.stderr.write(f"{line}\n")
+        with self._file.open("a", encoding="utf-8") as file:
+            file.write(f"{line}\n")
+
+    debug = info = warning = error = critical = msg
+
+
+def _render(_logger: WrappedLogger, method_name: str, event_dict: EventDict) -> str:
+    """`<time> | <LEVEL> | <key>=<value> ... | <message>`."""
+    message = event_dict.pop("event")
+    fields = " ".join(f"{key}={value}" for key, value in event_dict.items())
+    time = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    return f"{time} | {method_name.upper(): <8} | {fields} | {message}"
+
+
+class Logger(structlog.BoundLoggerBase):
+    """A bound logger; `event` is a str.format() template of the arguments, as with Loguru."""
+
+    def _emit(self, method_name: str, event: str, args: tuple[object, ...]) -> None:
+        if _LEVELS[method_name.upper()] >= _MIN_LEVEL:
+            self._proxy_to_logger(method_name, event.format(*args) if args else event)
+
+    def debug(self, event: str, *args: object) -> None:
+        self._emit("debug", event, args)
+
+    def info(self, event: str, *args: object) -> None:
+        self._emit("info", event, args)
+
+    def warning(self, event: str, *args: object) -> None:
+        self._emit("warning", event, args)
+
+    def error(self, event: str, *args: object) -> None:
+        self._emit("error", event, args)
+
+    def critical(self, event: str, *args: object) -> None:
+        self._emit("critical", event, args)
+
+    def contextualize(self, **fields: object) -> AbstractContextManager[None]:
+        """Adds `fields` to every line logged in the `with` block, by any logger of the project."""
+        return bound_contextvars(**fields)
+
+
+logger: Final = Logger(_Output(), processors=[merge_contextvars, _render], context={"env": settings.name})
+"""The project's root logger; `logger.bind(...)` adds fields, `logger.contextualize(...)` adds them for a block."""
+
+
+def component_logger(component: str) -> Logger:
+    """A logger whose every line carries `component` (a page object or API client name)."""
+    return logger.bind(component=component)

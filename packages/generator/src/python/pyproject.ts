@@ -284,10 +284,22 @@ export const PYTHON_STDLIB_MODULES: readonly string[] = [
  * as its normalized name with `-` → `_` and requires nothing known.
  */
 const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requires?: readonly string[] }>> = {
+  aiohttp: {
+    requires: [
+      'aiohappyeyeballs', 'aiosignal', 'attrs', 'frozenlist', 'multidict', 'propcache', 'typing-extensions', 'yarl',
+    ],
+  },
+  aiosignal: { requires: ['frozenlist', 'typing-extensions'] },
   'allure-pytest': { requires: ['allure-python-commons', 'pytest'] },
   'allure-python-commons': { imports: ['allure', 'allure_commons'], requires: ['attrs', 'pluggy'] },
+  assertpy: { requires: ['typing-extensions'] },
   attrs: { imports: ['attr', 'attrs'] },
+  'factory-boy': { imports: ['factory'], requires: ['faker'] },
   faker: { requires: ['tzdata'] },
+  hypothesis: {
+    imports: ['_hypothesis_ftz_detector', '_hypothesis_globals', '_hypothesis_pytestplugin', 'hypothesis'],
+    requires: ['sortedcontainers'],
+  },
   jinja2: { requires: ['markupsafe'] },
   jsonschema: { requires: ['attrs', 'jsonschema-specifications', 'referencing', 'rpds-py'] },
   'jsonschema-specifications': { requires: ['referencing'] },
@@ -297,23 +309,48 @@ const DISTRIBUTIONS: Readonly<Record<string, { imports?: readonly string[]; requ
     imports: ['mypy', 'mypyc'],
     requires: ['ast-serialize', 'librt', 'mypy-extensions', 'pathspec', 'typing-extensions'],
   },
+  openpyxl: { requires: ['et-xmlfile'] },
   playwright: { requires: ['greenlet'] },
+  polyfactory: { requires: ['faker', 'typing-extensions'] },
   pydantic: { requires: ['annotated-types', 'pydantic-core', 'typing-extensions', 'typing-inspection'] },
   'pydantic-core': { requires: ['typing-extensions'] },
+  'pydantic-settings': { requires: ['pydantic', 'python-dotenv', 'typing-extensions', 'typing-inspection'] },
+  pyhamcrest: { imports: ['hamcrest'] },
   pytest: { imports: ['_pytest', 'py', 'pytest'], requires: ['colorama', 'iniconfig', 'packaging', 'pluggy', 'pygments'] },
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
   'pytest-playwright': { requires: ['playwright', 'pytest', 'python-slugify'] },
+  'pytest-reportportal': { requires: ['reportportal-client'] },
   'pytest-rerunfailures': { requires: ['packaging', 'pytest'] },
   'pytest-timeout': { requires: ['pytest'] },
   'pytest-xdist': { imports: ['xdist'], requires: ['execnet', 'pluggy', 'pytest'] },
+  'python-dateutil': { imports: ['dateutil'], requires: ['tzdata'] },
   'python-dotenv': { imports: ['dotenv'] },
   'python-slugify': { imports: ['slugify'], requires: ['text-unidecode'] },
+  pyyaml: { imports: ['_yaml', 'yaml'] },
+  'qase-api-client': {
+    imports: ['qase'],
+    requires: ['lazy-imports', 'pydantic', 'python-dateutil', 'typing-extensions', 'urllib3'],
+  },
+  'qase-api-v2-client': {
+    imports: ['qase'],
+    requires: ['lazy-imports', 'pydantic', 'python-dateutil', 'typing-extensions', 'urllib3'],
+  },
+  'qase-pytest': { imports: ['qase'], requires: ['filelock', 'more-itertools', 'pytest', 'qase-python-commons'] },
+  'qase-python-commons': {
+    imports: ['qase'],
+    requires: ['attrs', 'certifi', 'more-itertools', 'qase-api-client', 'qase-api-v2-client'],
+  },
   referencing: { requires: ['attrs', 'rpds-py', 'typing-extensions'] },
+  'reportportal-client': { requires: ['aiohttp', 'certifi', 'requests', 'typing-extensions'] },
   requests: { requires: ['certifi', 'charset-normalizer', 'idna', 'urllib3'] },
   'rpds-py': { imports: ['rpds'] },
+  structlog: { requires: ['typing-extensions'] },
   'types-jsonschema': { imports: [], requires: ['referencing'] },
+  'types-openpyxl': { imports: [] },
+  'types-pyyaml': { imports: [] },
   'typing-inspection': { requires: ['typing-extensions'] },
+  yarl: { requires: ['idna', 'multidict', 'propcache'] },
 };
 
 const RESERVED = new Set([...PYTHON_KEYWORDS, ...PROJECT_TOP_LEVEL_NAMES, ...PYTHON_STDLIB_MODULES]);

@@ -6,7 +6,7 @@ from urllib.parse import urljoin
 import requests
 
 from {{py.packages.api}}.api.paths import relative_path
-{{#if has.loguru}}
+{{#if has.logging}}
 from {{py.packages.core}}.log.logger import component_logger
 
 _log = component_logger("requests")
@@ -31,7 +31,7 @@ class RequestsClient:
     def request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
         kwargs.setdefault("timeout", self.timeout)
         response = self.session.request(method, urljoin(self.base_url, relative_path(path)), **kwargs)
-{{#if has.loguru}}
+{{#if has.logging}}
         _log.debug("API call {} {} -> {}", method, path, response.status_code)
 {{/if}}
         return response

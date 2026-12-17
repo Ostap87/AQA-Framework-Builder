@@ -1,6 +1,6 @@
 """Fixtures of every test: the base URLs of the selected environment{{#if has.web}}, the browser{{/if}}{{#if has.playwrightRequest}}, the API request context{{/if}}."""
 
-{{#if (or project.includeExamples has.playwrightRequest has.loguru)}}
+{{#if (or project.includeExamples has.playwrightRequest has.logging)}}
 from collections.abc import Iterator
 {{/if}}
 {{#unless (or project.includeExamples py.multi)}}
@@ -23,13 +23,27 @@ from demo_sut.server import running_demo_sut
 {{/unless}}
 {{/if}}
 from {{py.packages.core}}.config.env import settings
-{{#if has.loguru}}
+{{#if has.logging}}
 from {{py.packages.core}}.log.logger import logger
 {{/if}}
 {{#if project.includeExamples}}
 {{#if py.packageBeforeDemoSut}}
 from demo_sut.server import running_demo_sut
 {{/if}}
+{{/if}}
+{{#if (or has.reportportal has.xray has.testrail has.zephyrScale)}}
+
+pytest_plugins = [
+{{#if has.reportportal}}
+    "{{py.packages.core}}.reporting.report_portal",
+{{/if}}
+{{#if (or has.xray has.testrail)}}
+    "{{py.packages.core}}.reporting.tms",
+{{/if}}
+{{#if has.zephyrScale}}
+    "{{py.packages.core}}.reporting.zephyr",
+{{/if}}
+]
 {{/if}}
 
 
@@ -167,7 +181,7 @@ def api_request(playwright: Playwright, api_base_url: str) -> Iterator[APIReques
     yield request
     request.dispose()
 {{/if}}
-{{#if has.loguru}}
+{{#if has.logging}}
 
 
 @pytest.fixture(autouse=True)

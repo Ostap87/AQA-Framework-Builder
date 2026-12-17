@@ -134,7 +134,7 @@ in `tests/conftest.py` allows it). Add your first test in step 5.
 {{#if has.faker}}
 | The test data factory | `src/{{py.package}}/data/users.py` |
 {{/if}}
-{{#if has.loguru}}
+{{#if has.logging}}
 | The logger | `src/{{py.package}}/log/logger.py` (logs in `test-results/logs/`) |
 {{/if}}
 {{#if project.includeExamples}}
@@ -351,10 +351,16 @@ pytest-html: every run writes a single-file report to `reports/report.html`; ope
 {{/if}}
 {{#if has.allurePytest}}
 
+{{#if has.allure3}}
+Allure: the run also writes raw results to `allure-results/`. Allure Report 3 is the npm package `allure` (it needs
+Node.js {{py.tools.allure3Node}} or newer): `npx allure@{{py.tools.allure3}} generate allure-results --open --host 127.0.0.1` builds the report in
+`allure-report/` and opens it in the browser (`--host 127.0.0.1`: only this computer reaches the report server).
+{{else}}
 Allure: the run also writes raw results to `allure-results/`. Build and open the report with the Allure CLI
 (https://allurereport.org/docs/install/): `allure serve allure-results`.
 {{/if}}
-{{#if has.loguru}}
+{{/if}}
+{{#if has.logging}}
 
 Logs: every line the logger writes is printed with the output of a failed test and stored in `test-results/logs/`. Set
 `LOG_LEVEL=DEBUG` to see every API call.

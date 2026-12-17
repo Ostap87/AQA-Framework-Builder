@@ -32,11 +32,24 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+{{#if (or has.xray has.zephyrScale has.testrail)}}
+    outputs:
+      # success when the JUnit report was uploaded for the tms-upload job.
+      junit: $\{{ steps.junit.outcome }}
+{{/if}}
     env:
       ENV: $\{{ inputs.env || '{{defaultEnv}}' }}
       SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
+{{#if has.allureTestops}}
+      # Only whether the secret exists, and only on the nightly and manual runs: a pull request sends nothing to Allure
+      # TestOps. The token itself reaches the test step alone.
+      HAS_ALLURE_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.ALLURE_TOKEN != '' }}
+{{/if}}
     steps:
+      # The job only installs and runs the tests: the git credentials are not kept in .git/config for its steps.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
 {{py.pm.ci.githubSetup}}
 
@@ -64,9 +77,67 @@ jobs:
         if: github.event_name != 'schedule'
         run: {{py.pm.ciRun}}mypy
 {{/if}}
+{{#if has.allureTestops}}
 
+      - name: Install allurectl {{py.tools.allurectl}}
+        if: env.HAS_ALLURE_TOKEN == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/allurectl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/allurectl/allurectl" \
+            https://github.com/allure-framework/allurectl/releases/download/{{py.tools.allurectl}}/allurectl_linux_amd64
+          # The release publishes no checksum file: this is the SHA-256 digest GitHub records for the release asset,
+          # checked against a download of it. A changed binary stops the run here.
+          echo "{{py.tools.allurectlSha256}}  $RUNNER_TEMP/allurectl/allurectl" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/allurectl/allurectl"
+          echo "$RUNNER_TEMP/allurectl" >> "$GITHUB_PATH"
+{{/if}}
+{{#if (or has.reportportal has.qase has.allureTestops)}}
+
+      # The secrets of the reporting services reach only this step, not the install, lint or type check steps.
+{{else}}
+
+{{/if}}
       - name: Run the $\{{ env.SUITE }} suite
+{{#if (or has.reportportal has.qase has.allureTestops)}}
+        env:
+{{#if has.reportportal}}
+          # ReportPortal receives the results of the nightly and manual runs once the RP_API_KEY secret exists (Settings >
+          # Secrets and variables > Actions); a pull request sends nothing and gets no key. The server and project are the
+          # repository variables RP_ENDPOINT and RP_PROJECT.
+          RP_ENABLE: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY != '' && 'true' || 'false' }}
+          RP_API_KEY: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY || '' }}
+          RP_ENDPOINT: $\{{ vars.RP_ENDPOINT }}
+          RP_PROJECT: $\{{ vars.RP_PROJECT }}
+{{/if}}
+{{#if has.qase}}
+          # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions),
+          # and on pull requests: only the nightly and manual runs send their results. The project code is the
+          # repository variable QASE_TESTOPS_PROJECT.
+          QASE_MODE: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+          QASE_TESTOPS_API_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN || '' }}
+          QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
+{{/if}}
+{{#if has.allureTestops}}
+          # Allure TestOps receives the results of the nightly and manual runs once the ALLURE_TOKEN secret exists; the
+          # server and project are the repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
+          ALLURE_TOKEN: $\{{ env.HAS_ALLURE_TOKEN == 'true' && secrets.ALLURE_TOKEN || '' }}
+          ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
+          ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
+          ALLURE_RESULTS: allure-results
+{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+        # With the token, allurectl watch runs the tests and streams allure-results to Allure TestOps.
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$SUITE" = full ]; then set -- {{py.pm.ciRun}}pytest; else set -- {{py.pm.ciRun}}pytest -m smoke; fi
+          if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi
+{{else}}
         run: if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{/if}}
 
       - name: Upload the reports
         if: always()
@@ -82,3 +153,105 @@ jobs:
             allure-results/
 {{/if}}
           if-no-files-found: ignore
+{{#if (or has.xray has.zephyrScale has.testrail)}}
+
+      # The JUnit report alone, for the tms-upload job.
+      - name: Upload the JUnit report
+        id: junit
+        if: $\{{ !cancelled() && hashFiles('test-results/junit.xml') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-report
+          path: test-results/junit.xml
+
+  # Sends the JUnit report of the tests job to the test management tools, only from the nightly and manual runs: a pull
+  # request never uploads (its results are not the branch's, and its code must not reach these secrets). The job needs
+  # no repository access and checks nothing out; each secret reaches its own upload step alone.
+  tms-upload:
+    needs: tests
+    if: $\{{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.tests.outputs.junit == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      SUITE: $\{{ github.event_name == 'schedule' && 'full' || inputs.suite || 'smoke' }}
+      # Only whether the secrets exist.
+{{#if has.xray}}
+      HAS_XRAY: $\{{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}
+{{/if}}
+{{#if has.zephyrScale}}
+      HAS_ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN != '' }}
+{{/if}}
+{{#if has.testrail}}
+      HAS_TESTRAIL_API_KEY: $\{{ secrets.TESTRAIL_API_KEY != '' }}
+{{/if}}
+    steps:
+      - name: Download the JUnit report
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-report
+          path: test-results
+{{#if has.xray}}
+
+      # Imports test-results/junit.xml into Xray Cloud as a new test execution of the Jira project XRAY_PROJECT_KEY (a
+      # repository variable); the test_key and requirements properties link the results to Xray tests and stories. The
+      # client secret and the token go to curl on stdin, never on its command line.
+      - name: Import the results into Xray
+        if: env.HAS_XRAY == 'true'
+        shell: bash
+        env:
+          XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
+          XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
+          XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+            | jq -r 'strings')
+          if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi
+          echo "::add-mask::$token"
+          printf 'Authorization: Bearer %s\n' "$token" \
+            | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+              "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+          echo
+{{/if}}
+{{#if has.zephyrScale}}
+
+      # Zephyr Scale Cloud links a result to a test case by the case key at the start of the test name (PROJ_T12_...);
+      # autoCreateTestCases=true creates the test cases that do not exist yet. ZEPHYR_PROJECT_KEY is a repository
+      # variable; the token goes to curl on stdin.
+      - name: Send the results to Zephyr Scale
+        if: env.HAS_ZEPHYR_TOKEN == 'true'
+        shell: bash
+        env:
+          ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
+          ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
+        run: |
+          set -euo pipefail
+          zip -j -q "$RUNNER_TEMP/zephyr-results.zip" test-results/junit.xml
+          printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+            | curl --fail-with-body -sS -H @- -F "file=@$RUNNER_TEMP/zephyr-results.zip;type=application/zip" \
+              "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
+{{/if}}
+{{#if has.testrail}}
+
+      # trcli {{py.tools.trcli}} runs through pipx in its own environment. It adds a test run with test-results/junit.xml; a
+      # result is matched to a case by the test_id property (the testrail marker), and -y creates the sections and cases
+      # the report has but TestRail does not. trcli reads the server, user, project and API key from the TR_CLI_*
+      # variables, so the key is never on its command line; TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT are
+      # repository variables.
+      - name: Send the results to TestRail
+        if: env.HAS_TESTRAIL_API_KEY == 'true'
+        shell: bash
+        env:
+          TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
+          TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}
+          TR_CLI_PROJECT: $\{{ vars.TESTRAIL_PROJECT }}
+          TR_CLI_KEY: $\{{ secrets.TESTRAIL_API_KEY }}
+          TRCLI_NO_MIGRATION_NOTICE: '1'
+          PROJECT_NAME: {{ghaString project.name}}
+        run: |
+          set -euo pipefail
+          pipx run --spec trcli=={{py.tools.trcli}} trcli -y parse_junit -f test-results/junit.xml --case-matcher property \
+            --title "$PROJECT_NAME $SUITE run $GITHUB_RUN_NUMBER"
+{{/if}}
+{{/if}}

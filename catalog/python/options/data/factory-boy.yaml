@@ -1,0 +1,57 @@
+id: factory-boy
+step: data
+name: factory_boy (test data factories)
+summary:
+  en: >-
+    factory_boy builds test objects from factories: UserFactory and OrderFactory in the framework's
+    data/factories.py, with overrides, batches, associations, transient parameters and a total computed from the items. With
+    Faker the user factory starts from new_user().
+  uk: >-
+    factory_boy будує тестові об'єкти з фабрик: UserFactory та OrderFactory у data/factories.py фреймворку, з
+    перевизначеннями, пакетами, асоціаціями, тимчасовими параметрами й сумою, обчисленою з позицій. З Faker фабрика
+    користувачів починає з new_user().
+details:
+  en: >-
+    Why chosen: the most used factory library of Python, the counterpart of Fishery and Instancio: a factory holds the
+    valid default of an entity once, a test overrides only the fields it checks (UserFactory.build(email=...)), and
+    related objects come from their own factories (SubFactory). It builds plain dataclasses, no ORM is needed. Ids
+    carry a per-process prefix, so parallel pytest-xdist workers never build the same id. MIT, depends on Faker. When
+    not: the objects are flat enough for a function that returns a literal (Faker's new_user alone), or the models
+    are pydantic models or dataclasses that polyfactory fills from their type hints.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека фабрик Python, аналог Fishery та Instancio: фабрика один раз містить
+    коректне значення сутності за замовчуванням, тест перевизначає лише поля, які перевіряє
+    (UserFactory.build(email=...)), а пов'язані об'єкти беруться з власних фабрик (SubFactory). Будує звичайні
+    dataclass, ORM не потрібна. Ідентифікатори мають префікс процесу, тож паралельні воркери pytest-xdist ніколи не
+    будують однаковий id. MIT, залежить від Faker. Коли не підходить: об'єкти настільки прості, що вистачає функції,
+    яка повертає літерал (лише new_user з Faker), або моделі — pydantic-моделі чи dataclass, які polyfactory
+    заповнює за підказками типів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [polyfactory]
+    reason:
+      en: factory_boy and polyfactory both build the user and order factories of data/factories.py; choose one of them.
+      uk: factory_boy і polyfactory обидва будують фабрики користувачів і замовлень у data/factories.py; оберіть одну.
+    fixStep: data
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.3.3
+    artifacts: []
+    packages:
+      - name: factory-boy
+        version: 3.3.3
+        dev: true
+templates: [data-package, factory-boy]
+verifiedAt: "2026-12-16"
+sourceUrls:
+  - https://pypi.org/project/factory-boy/
+  - https://github.com/FactoryBoy/factory_boy
+docsUrl: https://factoryboy.readthedocs.io/en/stable/
+githubRepo: FactoryBoy/factory_boy

@@ -1,0 +1,100 @@
+"""Factories of test objects (polyfactory): users and orders with their users and items.
+
+A factory holds the valid default of an entity once and fills the fields it is not told about from their types; a test
+overrides only the fields it checks (`UserFactory.build(email=...)`), builds lists (`UserFactory.batch(3)`) and takes
+related objects from their own factories; `OrderFactory.with_items(3)` builds an order with three items. Every id
+{{#if has.faker}}
+carries the run id: a user id has a random part (Faker's unique_id()), an order id a prefix of this worker process, so
+parallel workers never build the same id.
+{{else}}
+carries a prefix of this worker process, so parallel workers never build the same id.
+{{/if}}
+"""
+
+import itertools
+import uuid
+from dataclasses import dataclass
+from typing import Any, Final
+
+from polyfactory import PostGenerated, Use
+from polyfactory.factories import DataclassFactory
+
+{{#if has.faker}}
+from {{py.packages.core}}.config.env import settings
+from {{py.packages.core}}.data.users import new_user
+
+PROCESS_PREFIX: Final = f"{settings.run_id}-{uuid.uuid4().hex[:8]}"
+{{else}}
+PROCESS_PREFIX: Final = f"run-{uuid.uuid4().hex[:8]}"
+{{/if}}
+_sequence = itertools.count(1)
+
+
+@dataclass(frozen=True)
+class User:
+    id: str
+    username: str
+    display_name: str
+    email: str
+
+
+@dataclass(frozen=True)
+class OrderItem:
+    sku: str
+    quantity: int
+    unit_price: int
+    """In cents, so the total is exact."""
+
+
+@dataclass(frozen=True)
+class Order:
+    id: str
+    user: User
+    items: list[OrderItem]
+    total: int
+    """In cents: the sum of quantity x unit price of the items."""
+
+
+def _items(count: int) -> list[OrderItem]:
+    return [OrderItem(f"SKU-{number}", number, 1_000) for number in range(1, count + 1)]
+
+
+def _total(_name: str, values: dict[str, Any]) -> int:
+    return sum(item.quantity * item.unit_price for item in values["items"])
+
+
+class UserFactory(DataclassFactory[User]):
+{{#if has.faker}}
+    """Users with realistic random data: every build starts from new_user(), then applies the overrides."""
+
+    @classmethod
+    def build(cls, *args: Any, **kwargs: Any) -> User:
+        data = new_user()
+        defaults = {"id": data["id"], "username": data["username"], "display_name": data["displayName"]}
+        fields = {**defaults, **kwargs}
+        return super().build(*args, **{"email": f"{fields['id']}@example.test", **fields})
+{{else}}
+    """Users with predictable data: user number n is user-n, so a failing test names the user it built."""
+
+    @classmethod
+    def build(cls, *args: Any, **kwargs: Any) -> User:
+        number = next(_sequence)
+        defaults = {"id": f"{PROCESS_PREFIX}-user-{number}", "username": f"user-{number}"}
+        fields = {**defaults, "display_name": f"Test User {number}", **kwargs}
+        return super().build(*args, **{"email": f"{fields['id']}@example.test", **fields})
+{{/if}}
+
+
+class OrderFactory(DataclassFactory[Order]):
+    """Orders: the user comes from UserFactory unless the test passes one, one default item, and the total is computed
+    from the items after every build, also from items a test overrides."""
+
+    id = Use(lambda: f"{PROCESS_PREFIX}-order-{next(_sequence)}")
+    user = Use(UserFactory.build)
+    items = Use(_items, 1)
+    total = PostGenerated(_total)
+
+    @classmethod
+    def with_items(cls, count: int, **kwargs: Any) -> Order:
+        """An order with `count` default items: item i has quantity i at 10.00 each."""
+        return cls.build(items=_items(count), **kwargs)

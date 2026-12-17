@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+"""Examples of the checks of the environment variables (config/validation.py)."""
+
+import pytest
+
+from {{py.packages.core}}.config.validation import validate_environment
+
+
+@pytest.mark.smoke
+def test_the_environment_of_this_run_is_valid() -> None:
+    validate_environment()
+
+
+def test_a_wrong_url_stops_the_run_with_the_variable_name_but_not_its_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("API_BASE_URL", "api.example.test without a scheme")
+    with pytest.raises(ValueError, match="API_BASE_URL") as failure:
+        validate_environment()
+    assert "without a scheme" not in str(failure.value)
+
+
+def test_a_blank_value_counts_as_not_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("BASE_URL", "  ")
+    validate_environment()
+{{#if has.logging}}
+
+
+@pytest.mark.parametrize("level", ["debug", "WARNING"])
+def test_the_log_level_is_read_in_any_case(monkeypatch: pytest.MonkeyPatch, level: str) -> None:
+    monkeypatch.setenv("LOG_LEVEL", level)
+    validate_environment()
+
+
+def test_an_unknown_log_level_stops_the_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LOG_LEVEL", "loud")
+    with pytest.raises(ValueError, match="LOG_LEVEL"):
+        validate_environment()
+{{/if}}
+{{/if}}

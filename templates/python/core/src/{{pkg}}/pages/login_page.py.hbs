@@ -19,7 +19,7 @@ class LoginPage(BasePage):
         """The result of the last login attempt (welcome text or error)."""
 
     def log_in(self, username: str, password: str) -> None:
-{{#if has.loguru}}
+{{#if has.logging}}
         self._log.info("log in as {}", username)
 {{/if}}
         self.username.fill(username)
