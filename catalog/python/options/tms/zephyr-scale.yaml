@@ -5,20 +5,22 @@ summary:
   en: >-
     Sends the JUnit XML report of every run to Zephyr Scale Cloud through its REST API. A test is linked to a Zephyr
     test case by the case key at the start of its function name (for example def PROJ_T12_user_can_log_in); the
-    project gets no extra dependency, and with GitHub Actions the workflow sends the report once the ZEPHYR_TOKEN
-    secret exists.
+    project gets no extra dependency, and with GitHub Actions the workflow sends the report of the nightly and manual
+    runs (never of a pull request) once the ZEPHYR_TOKEN secret exists.
   uk: >-
     Надсилає звіт JUnit XML кожного запуску в Zephyr Scale Cloud через його REST API. Тест пов'язується з тест-кейсом
     Zephyr ключем кейсу на початку назви функції (наприклад, def PROJ_T12_user_can_log_in); проєкт не отримує
-    додаткових залежностей, а з GitHub Actions workflow надсилає звіт, щойно з'явиться секрет ZEPHYR_TOKEN.
+    додаткових залежностей, а з GitHub Actions workflow надсилає звіт нічних і ручних запусків (ніколи — pull
+    request), щойно з'явиться секрет ZEPHYR_TOKEN.
 details:
   en: >-
     Why chosen: Zephyr Scale is a widely used test management app of Jira, and its automation API takes a zip of
     JUnit XML files (POST /v2/automations/executions/junit with a Bearer API access token), which pytest writes to
     test-results/junit.xml. As in the Java and TypeScript catalogs, a result is linked to a test case by the case key
-    at the start of the test name, and autoCreateTestCases=true turns the other tests into new cases. pytest collects
-    only test_* functions by default, so pyproject.toml adds the pattern [A-Z]*_T[0-9]* to python_functions, and a
-    small pytest plugin applies the patterns with their case on every OS (pytest ignores case on Windows). Pricing:
+    at the start of the test name, and autoCreateTestCases=true turns the other tests into new cases. By default pytest
+    collects only the functions whose names start with test, so pyproject.toml adds the pattern [A-Z]*_T[0-9]* to
+    python_functions, and a small pytest plugin applies the patterns with their case on every OS (pytest ignores case
+    on Windows); a function with __test__ = True is still collected whatever its name. Pricing:
     Zephyr is a paid Jira app, priced by the number of Jira users. When not: your team does not use Jira, or uses
     Zephyr Squad (another product and API).
   uk: >-
@@ -26,8 +28,9 @@ details:
     zip-архів файлів JUnit XML (POST /v2/automations/executions/junit з Bearer-токеном доступу до API), які pytest
     пише в test-results/junit.xml. Як і в каталогах Java і TypeScript, результат пов'язується з тест-кейсом ключем
     кейсу на початку назви тесту, а autoCreateTestCases=true робить інші тести новими кейсами. За замовчуванням pytest
-    збирає лише функції test_*, тож pyproject.toml додає шаблон [A-Z]*_T[0-9]* до python_functions, а невеликий
-    плагін pytest застосовує шаблони з урахуванням регістру на кожній ОС (у Windows pytest регістр ігнорує). Ціна: Zephyr —
+    збирає лише функції, назви яких починаються з test, тож pyproject.toml додає шаблон [A-Z]*_T[0-9]* до
+    python_functions, а невеликий плагін pytest застосовує шаблони з урахуванням регістру на кожній ОС (у Windows
+    pytest регістр ігнорує); функцію з __test__ = True pytest і далі збирає за будь-якої назви. Ціна: Zephyr —
     платний застосунок Jira, ціна залежить від кількості користувачів Jira. Коли не підходить: команда не працює з
     Jira або використовує Zephyr Squad (інший продукт і API).
 status: active

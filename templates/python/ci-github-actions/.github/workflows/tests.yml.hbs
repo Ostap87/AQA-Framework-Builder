@@ -46,7 +46,10 @@ jobs:
       HAS_ALLURE_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.ALLURE_TOKEN != '' }}
 {{/if}}
     steps:
+      # The job only installs and runs the tests: the git credentials are not kept in .git/config for its steps.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
 {{py.pm.ci.githubSetup}}
 
@@ -82,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/allurectl"
-          curl -fsSL -o "$RUNNER_TEMP/allurectl/allurectl" \
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/allurectl/allurectl" \
             https://github.com/allure-framework/allurectl/releases/download/{{py.tools.allurectl}}/allurectl_linux_amd64
           # The release publishes no checksum file: this is the SHA-256 digest GitHub records for the release asset,
           # checked against a download of it. A changed binary stops the run here.
@@ -100,10 +103,11 @@ jobs:
 {{#if (or has.reportportal has.qase has.allureTestops)}}
         env:
 {{#if has.reportportal}}
-          # ReportPortal stays off until the RP_API_KEY secret exists (Settings > Secrets and variables > Actions); the
-          # server and project are the repository variables RP_ENDPOINT and RP_PROJECT.
-          RP_ENABLE: $\{{ secrets.RP_API_KEY != '' && 'true' || 'false' }}
-          RP_API_KEY: $\{{ secrets.RP_API_KEY }}
+          # ReportPortal receives the results of the nightly and manual runs once the RP_API_KEY secret exists (Settings >
+          # Secrets and variables > Actions); a pull request sends nothing and gets no key. The server and project are the
+          # repository variables RP_ENDPOINT and RP_PROJECT.
+          RP_ENABLE: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY != '' && 'true' || 'false' }}
+          RP_API_KEY: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY || '' }}
           RP_ENDPOINT: $\{{ vars.RP_ENDPOINT }}
           RP_PROJECT: $\{{ vars.RP_PROJECT }}
 {{/if}}

@@ -3,26 +3,28 @@ step: reports
 name: Allure Report 3
 summary:
   en: >-
-    Builds the report with Allure Report 3 (3.34.1) instead of Allure Report 2: the README builds it with npx
-    allure@3.34.1 from the same allure-results/ that allure-pytest writes, so no test code changes.
+    Builds the report with Allure Report 3 instead of Allure Report 2: the README builds it with npx allure, pinned to
+    the release of this option, from the same allure-results/ that allure-pytest writes, so no test code changes.
   uk: >-
-    Будує звіт через Allure Report 3 (3.34.1) замість Allure Report 2: README будує його командою npx allure@3.34.1 з
-    тих самих allure-results/, які пише allure-pytest, тож код тестів не змінюється.
+    Будує звіт через Allure Report 3 замість Allure Report 2: README будує його командою npx allure, закріпленою на
+    релізі цієї опції, з тих самих allure-results/, які пише allure-pytest, тож код тестів не змінюється.
 details:
   en: >-
     Why chosen: Allure Report 3 is the current major version of the report generator, with a new report UI and
     configuration in allurerc files. The migration guide says the result files are the same as with Allure 2 and all
     official integrations stay compatible; only the report generator changes, so this option changes only the README
-    commands: npx allure@3.34.1 generate allure-results writes the report to allure-report/. It needs a Node.js
-    installation (22.18 or newer) and network access on the first run; nothing is added to the Python project.
+    commands: npx allure@<version> generate allure-results writes the report to allure-report/. It needs a Node.js
+    installation (the README names the lowest version that release supports) and network access on the first run;
+    nothing is added to the Python project.
     Apache-2.0. Requires allure-pytest: the plugin writes the results. When not: you do not want Node.js on the
     machines or in CI, or you rely on Allure 2 features (the Allure 2 command line needs only Java).
   uk: >-
     Чому обирають: Allure Report 3 — поточна основна версія генератора звітів, з новим інтерфейсом звіту та
     налаштуванням у файлах allurerc. Посібник з міграції каже, що файли результатів такі самі, як в Allure 2, а всі
     офіційні інтеграції лишаються сумісними; змінюється лише генератор звіту, тож ця опція змінює лише команди в
-    README: npx allure@3.34.1 generate allure-results записує звіт в allure-report/. Потрібен встановлений Node.js
-    (22.18 або новіший) і мережа під час першого запуску; до Python-проєкту нічого не додається. Ліцензія
+    README: npx allure@<версія> generate allure-results записує звіт в allure-report/. Потрібен встановлений Node.js
+    (README називає найнижчу версію, яку підтримує цей реліз) і мережа під час першого запуску; до Python-проєкту
+    нічого не додається. Ліцензія
     Apache-2.0. Потребує allure-pytest: плагін пише результати. Коли не підходить: ви не хочете Node.js на машинах чи
     в CI, або покладаєтеся на можливості Allure 2 (командному рядку Allure 2 потрібна лише Java).
 status: active

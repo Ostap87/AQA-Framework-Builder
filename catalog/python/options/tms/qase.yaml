@@ -3,30 +3,32 @@ step: tms
 name: Qase
 summary:
   en: >-
-    The Qase reporter for pytest (qase-pytest 9.0.5) and an example test linked to a Qase case with @qase.id. It sends
+    The Qase reporter for pytest (qase-pytest) and an example test linked to a Qase case with @qase.id. It sends
     nothing while QASE_MODE is off (the default); set QASE_MODE=testops, QASE_TESTOPS_PROJECT and
     QASE_TESTOPS_API_TOKEN to send results to your Qase project.
   uk: >-
-    Репортер Qase для pytest (qase-pytest 9.0.5) і приклад тесту, пов'язаного з кейсом Qase через @qase.id. Він нічого
+    Репортер Qase для pytest (qase-pytest) і приклад тесту, пов'язаного з кейсом Qase через @qase.id. Він нічого
     не надсилає, поки QASE_MODE дорівнює off (за замовчуванням); щоб надсилати результати у ваш проєкт Qase, задайте
     QASE_MODE=testops, QASE_TESTOPS_PROJECT і QASE_TESTOPS_API_TOKEN.
 details:
   en: >-
     Why chosen: Qase is a hosted test management system whose reporter sends every test result to a test run while
-    the tests execute, and creates missing cases from the test names. The project holds qase-pytest 9.0.5 as a dev
+    the tests execute, and creates missing cases from the test names. The project holds qase-pytest as a dev
     dependency (Apache-2.0); the plugin loads itself and reads the QASE_* environment variables, so no configuration
     file is generated and no secret is stored in the project. A test is linked to its case with the decorator
     @qase.id(<case id>) from qase.pytest; qase-pytest has no type hints, so with mypy pyproject.toml ignores its
-    missing stubs. With GitHub Actions the workflow sets QASE_MODE=testops once the QASE_TESTOPS_API_TOKEN secret
+    missing stubs. With GitHub Actions the workflow sets QASE_MODE=testops on the nightly and manual runs (never on a
+    pull request) once the QASE_TESTOPS_API_TOKEN secret
     exists. Pricing: the reporter is free; the Qase service has a free plan for small teams and paid plans per user.
     When not: your team uses another test management system.
   uk: >-
     Чому обирають: Qase — хмарна система керування тестами, чий репортер надсилає результат кожного тесту в тестовий
-    запуск під час виконання й створює відсутні кейси за назвами тестів. Проєкт містить qase-pytest 9.0.5 як
+    запуск під час виконання й створює відсутні кейси за назвами тестів. Проєкт містить qase-pytest як
     dev-залежність (Apache-2.0); плагін підключається сам і читає змінні середовища QASE_*, тож файл конфігурації не
     генерується й жоден секрет не зберігається в проєкті. Тест пов'язується з кейсом декоратором
     @qase.id(<id кейсу>) з qase.pytest; qase-pytest не має підказок типів, тож з mypy pyproject.toml ігнорує
-    відсутні stub-файли. З GitHub Actions workflow вмикає QASE_MODE=testops, щойно з'явиться секрет
+    відсутні stub-файли. З GitHub Actions workflow вмикає QASE_MODE=testops для нічних і ручних запусків (ніколи — для
+    pull request), щойно з'явиться секрет
     QASE_TESTOPS_API_TOKEN. Ціна: репортер безкоштовний; сервіс Qase має безкоштовний план для малих команд і платні
     плани за користувача. Коли не підходить: команда працює з іншою системою керування тестами.
 status: active

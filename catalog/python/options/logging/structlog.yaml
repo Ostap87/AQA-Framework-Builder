@@ -3,10 +3,10 @@ step: logging
 name: structlog
 summary:
   en: >-
-    structlog 26.1.0: one structured logger, configured once in the framework's logging module, that page objects, API
+    structlog: one structured logger, configured once in the framework's logging module, that page objects, API
     clients and tests import instead of print(); every record carries the environment and the running test.
   uk: >-
-    structlog 26.1.0: один структурований логер, налаштований один раз у модулі логування фреймворку, який page
+    structlog: один структурований логер, налаштований один раз у модулі логування фреймворку, який page
     object, API-клієнти й тести імпортують замість print(); кожен запис містить середовище й поточний тест.
 details:
   en: >-

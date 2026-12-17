@@ -4,16 +4,16 @@ name: Allure TestOps
 summary:
   en: >-
     Streams the Allure results of every run to Allure TestOps with allurectl. The project gets no extra dependency; with
-    GitHub Actions the workflow wraps the test run in allurectl watch once the ALLURE_TOKEN secret exists, and the README
-    shows the same command for any other CI.
+    GitHub Actions the workflow wraps the nightly and manual test runs (never a pull request) in allurectl watch once
+    the ALLURE_TOKEN secret exists, and the README shows the same command for any other CI.
   uk: >-
     Передає Allure-результати кожного запуску в Allure TestOps за допомогою allurectl. Проєкт не отримує додаткових
-    залежностей; з GitHub Actions workflow обгортає запуск тестів в allurectl watch, щойно з'явиться секрет
-    ALLURE_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
+    залежностей; з GitHub Actions workflow обгортає нічні й ручні запуски тестів (ніколи — pull request) в allurectl
+    watch, щойно з'явиться секрет ALLURE_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
 details:
   en: >-
     Why chosen: Allure TestOps is the test management system built on Allure results, so a project that already writes
-    them with allure-pytest needs no new library. allurectl 2.24.4 (a single binary from the allurectl GitHub
+    them with allure-pytest needs no new library. allurectl (a single binary from the allurectl GitHub
     releases) runs the test command after allurectl watch -- and uploads allure-results while they run;
     ALLURE_ENDPOINT, ALLURE_PROJECT_ID and ALLURE_TOKEN come from CI variables and secrets. A test is linked to its
     TestOps case by the decorator @allure.id("<case id>") of allure-pytest, or by its full name. Pricing: Allure
@@ -21,7 +21,7 @@ details:
     Allure Report, or your team uses another test management system.
   uk: >-
     Чому обирають: Allure TestOps — система керування тестами, побудована на результатах Allure, тож проєкту, який уже
-    пише їх через allure-pytest, не потрібна нова бібліотека. allurectl 2.24.4 (один бінарний файл із релізів
+    пише їх через allure-pytest, не потрібна нова бібліотека. allurectl (один бінарний файл із релізів
     allurectl на GitHub) запускає команду тестів після allurectl watch -- і завантажує allure-results під час
     виконання; ALLURE_ENDPOINT, ALLURE_PROJECT_ID і ALLURE_TOKEN беруться зі змінних і секретів CI. Тест пов'язується
     з кейсом TestOps декоратором @allure.id("<id кейсу>") з allure-pytest або повною назвою. Ціна: Allure TestOps

@@ -3,10 +3,10 @@ step: assertions
 name: assertpy
 summary:
   en: >-
-    assertpy 2.36.1: fluent assertions (assert_that(value).is_equal_to(...)) with readable failure messages and soft
+    assertpy: fluent assertions (assert_that(value).is_equal_to(...)) with readable failure messages and soft
     assertions that report every failed check of a block at once.
   uk: >-
-    assertpy 2.36.1: fluent-перевірки (assert_that(value).is_equal_to(...)) зі зрозумілими повідомленнями про помилки
+    assertpy: fluent-перевірки (assert_that(value).is_equal_to(...)) зі зрозумілими повідомленнями про помилки
     та м'які перевірки, що повідомляють про всі невдалі перевірки блоку одразу.
 details:
   en: >-

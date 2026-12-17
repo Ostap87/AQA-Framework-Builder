@@ -3,11 +3,11 @@ step: data
 name: polyfactory (typed test data factories)
 summary:
   en: >-
-    polyfactory 3.5.0 builds test objects from their type hints: UserFactory and OrderFactory for the dataclasses of
+    polyfactory builds test objects from their type hints: UserFactory and OrderFactory for the dataclasses of
     the framework's data/factories.py, with overrides, batches, associations and post-generated fields. With Faker the
     user factory starts from new_user().
   uk: >-
-    polyfactory 3.5.0 будує тестові об'єкти за їхніми підказками типів: UserFactory та OrderFactory для dataclass
+    polyfactory будує тестові об'єкти за їхніми підказками типів: UserFactory та OrderFactory для dataclass
     у data/factories.py фреймворку, з перевизначеннями, пакетами, асоціаціями й полями, обчисленими після побудови. З
     Faker фабрика користувачів починає з new_user().
 details:

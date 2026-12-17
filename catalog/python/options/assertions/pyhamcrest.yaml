@@ -3,10 +3,10 @@ step: assertions
 name: PyHamcrest
 summary:
   en: >-
-    PyHamcrest 2.1.0: composable matchers (assert_that(user, has_entries(...))) that describe what was expected and
+    PyHamcrest: composable matchers (assert_that(user, has_entries(...))) that describe what was expected and
     what was found when a check fails.
   uk: >-
-    PyHamcrest 2.1.0: комбіновані матчери (assert_that(user, has_entries(...))), які описують, що очікувалося і що
+    PyHamcrest: комбіновані матчери (assert_that(user, has_entries(...))), які описують, що очікувалося і що
     отримано, коли перевірка не проходить.
 details:
   en: >-

@@ -17,4 +17,13 @@ def PROJ_T1_is_collected_by_its_case_key(request: pytest.FixtureRequest) -> None
     assert request.node.name.startswith("PROJ_T1_")
     assert make_t1_note() == "not a test"
     assert not [item.name for item in request.session.items if item.name.startswith("make_t1")]
+
+
+@pytest.mark.smoke
+def check_collected_by_its_test_attribute(request: pytest.FixtureRequest) -> None:
+    """Its name matches no pattern of python_functions; pytest collects it because __test__ is True."""
+    assert request.node.name == "check_collected_by_its_test_attribute"
+
+
+check_collected_by_its_test_attribute.__test__ = True  # type: ignore[attr-defined]
 {{/if}}

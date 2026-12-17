@@ -3,10 +3,10 @@ step: data
 name: Hypothesis (property-based tests)
 summary:
   en: >-
-    Hypothesis 6.173.3 generates the inputs of a test: a users() strategy in the framework's data/strategies.py and a
+    Hypothesis generates the inputs of a test: a users() strategy in the framework's data/strategies.py and a
     property test that checks many generated values and shrinks a failure to its smallest example.
   uk: >-
-    Hypothesis 6.173.3 генерує вхідні дані тесту: стратегія users() у data/strategies.py фреймворку і property-тест,
+    Hypothesis генерує вхідні дані тесту: стратегія users() у data/strategies.py фреймворку і property-тест,
     що перевіряє багато згенерованих значень і зменшує помилку до найменшого прикладу.
 details:
   en: >-

@@ -3,11 +3,11 @@ step: config
 name: pydantic-settings (validated environment variables)
 summary:
   en: >-
-    pydantic-settings 2.16.4 checks the environment variables when the settings are loaded: config/validation.py
+    pydantic-settings checks the environment variables when the settings are loaded: config/validation.py
     declares their types (URLs, the browser channel, the log level), and a wrong value stops the run with the
     variable's name.
   uk: >-
-    pydantic-settings 2.16.4 перевіряє змінні середовища під час завантаження налаштувань: config/validation.py
+    pydantic-settings перевіряє змінні середовища під час завантаження налаштувань: config/validation.py
     оголошує їхні типи (URL, канал браузера, рівень логування), а хибне значення зупиняє запуск із назвою змінної.
 details:
   en: >-

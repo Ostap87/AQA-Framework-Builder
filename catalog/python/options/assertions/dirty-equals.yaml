@@ -3,10 +3,10 @@ step: assertions
 name: dirty-equals
 summary:
   en: >-
-    dirty-equals 0.11.0: values that equal what a check allows (IsPositiveInt, IsStr(regex=...), IsList(...)), so a
+    dirty-equals: values that equal what a check allows (IsPositiveInt, IsStr(regex=...), IsList(...)), so a
     whole response body is compared with one plain assert ==.
   uk: >-
-    dirty-equals 0.11.0: значення, що дорівнюють усьому, що дозволяє перевірка (IsPositiveInt, IsStr(regex=...),
+    dirty-equals: значення, що дорівнюють усьому, що дозволяє перевірка (IsPositiveInt, IsStr(regex=...),
     IsList(...)), тож усе тіло відповіді порівнюється одним звичайним assert ==.
 details:
   en: >-

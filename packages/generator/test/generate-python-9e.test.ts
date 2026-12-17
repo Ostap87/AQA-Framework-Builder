@@ -210,13 +210,23 @@ describe('Python catalog, plan 9e (stream J)', () => {
       expect(text(tree, 'pyproject.toml')).toContain('rp_launch = "py-defaults-single"');
       expect(text(tree, '.env.example')).toContain('RP_ENABLE=\n');
       const workflow = text(tree, '.github/workflows/tests.yml');
-      expect(workflow).toContain("RP_ENABLE: ${{ secrets.RP_API_KEY != '' && 'true' || 'false' }}");
-      expect(parseYaml(workflow)).toBeTruthy();
+      // On the nightly and manual runs only: a pull request run neither enables the agent nor gets the key.
+      const nonPr = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')";
+      const run = (parseYaml(workflow) as { jobs: { tests: { steps: { env?: Record<string, string> }[] } } }).jobs.tests.steps.find(
+        (step) => step.env?.RP_ENABLE !== undefined,
+      );
+      expect(run?.env?.RP_ENABLE).toBe(`\${{ ${nonPr} && secrets.RP_API_KEY != '' && 'true' || 'false' }}`);
+      expect(run?.env?.RP_API_KEY).toBe(`\${{ ${nonPr} && secrets.RP_API_KEY || '' }}`);
+      expect(text(generatePy(select({ reports: ['reportportal'], ci: ['github-actions'] })), 'README.md')).toContain(
+        'a pull request run sends nothing and gets no key.',
+      );
     });
 
     it('allure3 builds the report from allure-results with npx, the README and the tutorials name its version', () => {
       const readme = text(generatePy(select({ reports: ['allure-pytest', 'allure3'] })), 'README.md');
       expect(readme).toContain('npx allure@3.34.1 generate allure-results');
+      // The Node.js requirement of that release comes from tools.ts (engines.node of npm allure), not from the template.
+      expect(readme).toContain('it needs Node.js 22.18 or newer');
       for (const tutorial of ['tutorial-en', 'tutorial-uk']) {
         const withAllure3 = text(generatePy(select({ reports: ['allure-pytest', 'allure3'], learning: [tutorial] })), 'TUTORIAL.md');
         expect(withAllure3, tutorial).toContain('`npx allure@3.34.1 generate allure-results --open --host 127.0.0.1`');
@@ -247,11 +257,15 @@ describe('Python catalog, plan 9e (stream J)', () => {
 
     it('zephyr-scale: test functions named after the case key are collected, with their case on every OS', () => {
       const tree = generatePy(select({ tms: ['zephyr-scale'] }));
-      expect(text(tree, 'pyproject.toml')).toContain('python_functions = ["test_*", "[A-Z]*_T[0-9]*"]');
+      expect(text(tree, 'pyproject.toml')).toContain('python_functions = ["test", "[A-Z]*_T[0-9]*"]');
       expect(text(tree, 'tests/test_tms_zephyr.py')).toContain('def PROJ_T1_');
       // pytest matches python_functions with fnmatch, which ignores case on Windows; the plugin applies fnmatchcase.
       const plugin = text(tree, `src/${PKG}/reporting/zephyr.py`);
       expect(plugin).toContain('name.startswith(pattern) or fnmatchcase(name, pattern)');
+      // A function with __test__ = True is collected whatever its name, as pytest does.
+      expect(plugin).toContain('or is_marked_as_test(obj)\n');
+      expect(plugin).toContain('return getattr(obj, "__test__", False) is True');
+      expect(text(tree, 'tests/test_tms_zephyr.py')).toContain('check_collected_by_its_test_attribute.__test__ = True');
       expect(plugin).toContain('@pytest.hookimpl(wrapper=True)\ndef pytest_pycollect_makeitem(');
       expect(text(tree, 'tests/conftest.py')).toContain(`pytest_plugins = [\n    "${PKG}.reporting.zephyr",\n]`);
       expect(text(tree, 'tests/test_tms_zephyr.py')).toContain('def make_t1_note() -> str:');
@@ -331,6 +345,8 @@ describe('Python catalog, plan 9e (stream J)', () => {
       const { workflow, jobs } = workflowOf({ tms: ['allure-testops'], reports: ['allure-pytest'] });
       expect(workflow).toContain('if [ -n "$ALLURE_TOKEN" ]; then allurectl watch -- "$@"; else "$@"; fi');
       expect(workflow).toContain('allurectl/releases/download/2.24.4/allurectl_linux_amd64');
+      expect(workflow).toContain('curl -fsSL --retry 3 -o "$RUNNER_TEMP/allurectl/allurectl"');
+      expect(jobs.tests?.steps[0]).toEqual({ uses: 'actions/checkout@v7', with: { 'persist-credentials': false } });
       expect(workflow).toContain(
         'echo "c295d3b0a88ad9687abb3a16198eb8e9f145b92427c53c48176ade58411da848  $RUNNER_TEMP/allurectl/allurectl" | sha256sum -c -',
       );
@@ -356,12 +372,22 @@ describe('Python catalog, plan 9e (stream J)', () => {
       for (const buildtool of [[], ['poetry'], ['pip']]) {
         const tree = generatePy(select({ tms: ['azure-test-plans'], ci: ['azure-pipelines'], buildtool }));
         const pipeline = text(tree, 'azure-pipelines.yml');
-        expect(pipeline).toContain("    condition: eq('${{ parameters.testPlan }}', 'none')");
-        expect(pipeline).toContain(
-          "    condition: and(ne(variables['Build.Reason'], 'PullRequest'), ne('${{ parameters.testPlan }}', 'none'))",
-        );
+        // The test plan parameter is read when the pipeline is compiled, never pasted into a runtime expression.
+        expect(pipeline).not.toContain("'${{ parameters.testPlan }}'");
+        expect(pipeline).toContain("    displayName: Tests\n");
+        const parsed = parseYaml(pipeline) as {
+          parameters: { name: string }[];
+          jobs: ({ job: string } & Record<string, unknown>)[];
+        };
+        const [tests, testPlan] = parsed.jobs;
+        expect(tests?.["${{ if ne(parameters.testPlan, 'none') }}"]).toEqual({ condition: false });
+        expect(tests?.condition).toBeUndefined();
+        expect(testPlan?.job).toBe('testPlan');
+        expect(testPlan?.["${{ if eq(parameters.testPlan, 'none') }}"]).toEqual({ condition: false });
+        expect(testPlan?.["${{ if ne(parameters.testPlan, 'none') }}"]).toEqual({
+          condition: "ne(variables['Build.Reason'], 'PullRequest')",
+        });
         expect(pipeline).toContain('testLanguageInput: Python');
-        const parsed = parseYaml(pipeline) as { parameters: { name: string }[]; jobs: unknown[] };
         expect(parsed.parameters.map((parameter) => parameter.name)).toEqual(['env', 'suite', 'testPlan', 'testSuite', 'testConfiguration']);
         expect(JSON.stringify(parsed.jobs)).toContain('AzureTestPlan@0');
       }

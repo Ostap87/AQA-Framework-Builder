@@ -42,9 +42,9 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 {{/if}}
 {{#if has.zephyrScale}}
-# Zephyr Scale: a test named after its case key (PROJ_T1_...) is collected too; reporting/zephyr.py keeps the case of
-# these patterns on Windows as well.
-python_functions = ["test_*", "[A-Z]*_T[0-9]*"]
+# Zephyr Scale: next to pytest's default "test", a test named after its case key (PROJ_T1_...) is collected too;
+# reporting/zephyr.py keeps the case of these patterns on Windows as well.
+python_functions = ["test", "[A-Z]*_T[0-9]*"]
 {{/if}}
 markers = [
     "smoke: fast, essential checks ({{py.pm.run}}pytest -m smoke)",

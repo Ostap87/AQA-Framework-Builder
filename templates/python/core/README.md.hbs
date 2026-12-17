@@ -361,7 +361,7 @@ Allure: allure-pytest writes `allure-results/`; build the report with the [Allur
 (`allure serve allure-results`).
 {{/if}}
 {{#if has.allure3}}
-Allure Report 3 is the npm package `allure` (it needs Node.js 22.18 or newer): `npx allure@{{py.tools.allure3}} generate allure-results`
+Allure Report 3 is the npm package `allure` (it needs Node.js {{py.tools.allure3Node}} or newer): `npx allure@{{py.tools.allure3}} generate allure-results`
 writes the report to `allure-report/` (`--open --host 127.0.0.1` also opens it in the browser; without `--host` the report
 server listens on every network interface of the computer).
 {{/if}}
@@ -370,7 +370,9 @@ ReportPortal: with `RP_ENABLE=true` the agent (pytest-reportportal) sends every 
 `pyproject.toml` (`RP_LAUNCH` overrides it) on the server `RP_ENDPOINT`, project `RP_PROJECT`, with the API key
 `RP_API_KEY`; the launch carries the environment as the attribute `env:<ENV>`. `src/{{py.package}}/reporting/report_portal.py`
 stops the run at start when one of these variables is missing, and sets `AGENT_NO_ANALYTICS=1` (unless it is set) so the
-client sends no usage statistics. Without `RP_ENABLE=true` the agent stays off and the tests need no server.
+client sends no usage statistics. Without `RP_ENABLE=true` the agent stays off and the tests need no server.{{#if has.githubActions}}
+The GitHub Actions workflow sets `RP_ENABLE=true` on the nightly and manual runs once the RP_API_KEY secret exists
+(RP_ENDPOINT and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}
 {{/if}}
 {{#unless (or has.web has.ci has.pytestHtml has.allurePytest has.reportportal has.xray has.testrail has.zephyrScale)}}
 pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.

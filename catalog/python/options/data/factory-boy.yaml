@@ -3,11 +3,11 @@ step: data
 name: factory_boy (test data factories)
 summary:
   en: >-
-    factory_boy 3.3.3 builds test objects from factories: UserFactory and OrderFactory in the framework's
+    factory_boy builds test objects from factories: UserFactory and OrderFactory in the framework's
     data/factories.py, with overrides, batches, associations, transient parameters and a total computed from the items. With
     Faker the user factory starts from new_user().
   uk: >-
-    factory_boy 3.3.3 будує тестові об'єкти з фабрик: UserFactory та OrderFactory у data/factories.py фреймворку, з
+    factory_boy будує тестові об'єкти з фабрик: UserFactory та OrderFactory у data/factories.py фреймворку, з
     перевизначеннями, пакетами, асоціаціями, тимчасовими параметрами й сумою, обчисленою з позицій. З Faker фабрика
     користувачів починає з new_user().
 details:

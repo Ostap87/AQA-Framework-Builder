@@ -353,7 +353,7 @@ pytest-html: every run writes a single-file report to `reports/report.html`; ope
 
 {{#if has.allure3}}
 Allure: the run also writes raw results to `allure-results/`. Allure Report 3 is the npm package `allure` (it needs
-Node.js 22.18 or newer): `npx allure@{{py.tools.allure3}} generate allure-results --open --host 127.0.0.1` builds the report in
+Node.js {{py.tools.allure3Node}} or newer): `npx allure@{{py.tools.allure3}} generate allure-results --open --host 127.0.0.1` builds the report in
 `allure-report/` and opens it in the browser (`--host 127.0.0.1`: only this computer reaches the report server).
 {{else}}
 Allure: the run also writes raw results to `allure-results/`. Build and open the report with the Allure CLI

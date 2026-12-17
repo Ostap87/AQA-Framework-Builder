@@ -14,6 +14,8 @@ export interface PyTools {
   allurectlSha256: string;
   /** Allure Report 3 (npm `allure`) of the allure3 option. */
   allure3: string;
+  /** The lowest Node.js version that release supports (the `engines.node` of its npm package). */
+  allure3Node: string;
 }
 
 const TOOL_OPTIONS = { trcli: 'testrail', allurectl: 'allure-testops', allure3: 'allure3' } as const;
@@ -26,6 +28,11 @@ const VERSION = /^\d+\.\d+\.\d+$/;
  */
 const ALLURECTL_LINUX_AMD64_SHA256: Record<string, string> = {
   '2.24.4': 'c295d3b0a88ad9687abb3a16198eb8e9f145b92427c53c48176ade58411da848',
+};
+
+/** `engines.node` of the npm package `allure` per release (`npm view allure@<version> engines`), as the README names it. */
+const ALLURE3_NODE: Record<string, string> = {
+  '3.34.1': '22.18',
 };
 
 export function pythonToolsOf(resolved: ResolvedProject): PyTools {
@@ -42,10 +49,16 @@ export function pythonToolsOf(resolved: ResolvedProject): PyTools {
   if (allurectlSha256 === undefined) {
     throw new Error(`No SHA-256 of allurectl ${allurectl} (allurectl_linux_amd64) is known; add it to tools.ts.`);
   }
+  const allure3 = versionOf(TOOL_OPTIONS.allure3);
+  const allure3Node = allure3 === '' ? '' : ALLURE3_NODE[allure3];
+  if (allure3Node === undefined) {
+    throw new Error(`No Node.js requirement of Allure Report ${allure3} (engines.node of npm allure) is known; add it to tools.ts.`);
+  }
   return {
     trcli: versionOf(TOOL_OPTIONS.trcli),
     allurectl,
     allurectlSha256,
-    allure3: versionOf(TOOL_OPTIONS.allure3),
+    allure3,
+    allure3Node,
   };
 }

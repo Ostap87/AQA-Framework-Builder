@@ -61,7 +61,9 @@ jobs:
   - job: tests
     displayName: Tests
 {{#if has.azureTestPlans}}
-    condition: eq('$\{{ parameters.testPlan }}', 'none')
+    # Decided when the pipeline is compiled: with a test plan the testPlan job runs instead of this one.
+    $\{{ if ne(parameters.testPlan, 'none') }}:
+      condition: false
 {{/if}}
     steps:
 {{py.pm.ci.azureSetup}}
@@ -131,7 +133,11 @@ jobs:
   # pull request build. The task (a preview) calls pytest from the PATH, so the job puts the project's .venv/bin first.
   - job: testPlan
     displayName: Azure Test Plans
-    condition: and(ne(variables['Build.Reason'], 'PullRequest'), ne('$\{{ parameters.testPlan }}', 'none'))
+    # Without a test plan (decided when the pipeline is compiled) the job is skipped; a pull request build skips it too.
+    $\{{ if eq(parameters.testPlan, 'none') }}:
+      condition: false
+    $\{{ if ne(parameters.testPlan, 'none') }}:
+      condition: ne(variables['Build.Reason'], 'PullRequest')
     steps:
 {{py.pm.ci.azureSetup}}
 
