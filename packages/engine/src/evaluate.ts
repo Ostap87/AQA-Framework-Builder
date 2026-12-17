@@ -230,6 +230,9 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   'markdown-it-py', 'mdurl', 'multidict', 'orderly-set', 'pact-python-ffi', 'platformdirs', 'propcache', 'pycparser',
   'pyrate-limiter', 'pywin32', 'pyyaml', 'requests-file', 'requests-toolbelt', 'rich', 'ruamel-yaml', 'shellingham',
   'sortedcontainers', 'tenacity', 'truststore', 'typer', 'werkzeug', 'wrapt', 'yarl',
+  // Behind environment markers (plan 9c, QH-3): older Pythons, Emscripten.
+  'aiocontextvars', 'backports-datetime-fromisoformat', 'contextvars', 'exceptiongroup', 'httpx2-jsfetch', 'immutables',
+  'tomli',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

@@ -354,6 +354,8 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     );
     const unknown = pythonDistributionsOf(everything).filter((d) => !direct.has(d) && !PYTHON_REQUIRED_DISTRIBUTIONS.includes(d));
     expect(unknown).toEqual([]);
+    // Requirements behind environment markers count as well (plan 9c, QH-3).
+    expect(pythonDistributionsOf(everything)).toEqual(expect.arrayContaining(['tomli', 'httpx2-jsfetch', 'exceptiongroup']));
   });
 
   it('single output is unchanged by the layout', () => {
