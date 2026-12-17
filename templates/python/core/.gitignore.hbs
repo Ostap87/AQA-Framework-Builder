@@ -22,6 +22,12 @@ pacts/
 # Hypothesis (Schemathesis): the examples that failed, replayed first on the next run.
 .hypothesis/
 {{/if}}
+{{#if has.nonfunctional}}
+nonfunctional-reports/
+{{/if}}
+{{#if has.sonar}}
+.scannerwork/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

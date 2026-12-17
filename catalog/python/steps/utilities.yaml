@@ -1,0 +1,45 @@
+id: utilities
+order: 15
+title:
+  en: Utilities
+  uk: Утиліти
+learn:
+  en: >-
+    Utilities are helper libraries for everyday jobs in tests: waiting and retrying, reading HTML and PDF documents,
+    JSON Web Tokens and cryptography, commands on a server over SSH, mocks of HTTP services and of the clock, cloud
+    storage and e-mail. Add one when a test needs it, not in advance.
+  uk: >-
+    Утиліти — допоміжні бібліотеки для щоденних задач у тестах: очікування й повтори, читання HTML і PDF, JSON Web
+    Token і криптографія, команди на сервері через SSH, моки HTTP-сервісів і годинника, хмарні сховища й пошта.
+    Додавайте утиліту, коли вона потрібна тесту, а не наперед.
+select: multi
+required: false
+groups:
+  - id: waiting
+    title:
+      en: "Waiting and retries"
+      uk: "Очікування та повтори"
+  - id: documents
+    title:
+      en: "Documents and HTML"
+      uk: "Документи та HTML"
+  - id: cloud
+    title:
+      en: "Cloud storage SDKs"
+      uk: "SDK хмарних сховищ"
+  - id: security
+    title:
+      en: "Security and tokens"
+      uk: "Безпека та токени"
+  - id: mocks
+    title:
+      en: "Mocks and fakes"
+      uk: "Моки та підробки"
+  - id: mail
+    title:
+      en: "Mail"
+      uk: "Пошта"
+  - id: ssh
+    title:
+      en: "SSH and remote hosts"
+      uk: "SSH і віддалені хости"

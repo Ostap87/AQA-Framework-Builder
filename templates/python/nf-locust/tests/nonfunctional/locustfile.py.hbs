@@ -1,0 +1,27 @@
+"""The load scenario of Locust (https://docs.locust.io): test_load.py runs it headless; never imported by pytest.
+
+Run it by hand with the web UI from this folder (Locust reads locustfile.py by default):
+`{{py.pm.run}}locust --host <base URL>`.
+"""
+
+from locust import HttpUser, between, task
+
+
+class DemoVisitor(HttpUser):
+    """A visitor of the application under test, waiting 0.1-0.5 s between two requests."""
+
+    wait_time = between(0.1, 0.5)
+
+    @task(3)
+    def home_page(self) -> None:
+        self.client.get("/")
+{{#if project.includeExamples}}
+
+    @task(2)
+    def login_page(self) -> None:
+        self.client.get("/login.html")
+
+    @task(1)
+    def health(self) -> None:
+        self.client.get("/health")
+{{/if}}

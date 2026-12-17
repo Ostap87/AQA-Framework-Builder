@@ -1,0 +1,44 @@
+id: joserfc
+step: utilities
+group: security
+name: joserfc (JOSE)
+summary:
+  en: >-
+    joserfc 1.8.0 for the whole JOSE family in tests: signed (JWS, JWT) and encrypted (JWE) tokens and keys (JWK), with
+    the claims checked apart from the signature.
+  uk: >-
+    joserfc 1.8.0 для всієї родини JOSE у тестах: підписані (JWS, JWT) і зашифровані (JWE) токени та ключі (JWK), де
+    claims перевіряються окремо від підпису.
+details:
+  en: >-
+    Why chosen: the JOSE library of the Authlib project (BSD-3-Clause), typed, following the RFCs closely; it covers JWE
+    and JWK that PyJWT lacks. What is generated: with the examples, tests/utilities/test_joserfc.py (a verified token
+    and its claims, an expired token whose signature holds, an encrypted payload read only with its key). When not: only
+    signed tokens are needed (PyJWT is smaller).
+  uk: >-
+    Чому обирають: JOSE-бібліотека проєкту Authlib (BSD-3-Clause) з підказками типів, що точно слідує RFC; вона охоплює
+    JWE і JWK, яких немає в PyJWT. Що генерується: з прикладами, tests/utilities/test_joserfc.py (перевірений токен і
+    його claims, прострочений токен із дійсним підписом, зашифрований вміст, що читається лише своїм ключем). Коли не
+    підходить: потрібні лише підписані токени (PyJWT менший).
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+depth: full
+module: core
+versions:
+  - label: current
+    version: 1.8.0
+    artifacts: []
+    packages:
+      - name: joserfc
+        version: 1.8.0
+        dev: true
+templates: [util-core, util-joserfc]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/joserfc/
+  - https://github.com/authlib/joserfc
+docsUrl: https://jose.authlib.org/
+githubRepo: authlib/joserfc

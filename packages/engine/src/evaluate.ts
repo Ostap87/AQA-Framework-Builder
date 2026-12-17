@@ -240,6 +240,19 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   // Plan 9e (multidict, propcache, sortedcontainers and yarl are listed above for plan 9c).
   'aiohappyeyeballs', 'aiohttp', 'aiosignal', 'et-xmlfile', 'filelock', 'frozenlist', 'lazy-imports', 'more-itertools',
   'python-dateutil', 'qase-api-client', 'qase-api-v2-client', 'qase-python-commons', 'reportportal-client',
+  // Plan 9f (anyio, cryptography, python-dateutil, sortedcontainers, cffi, pycparser, isodate, docker, pywin32,
+  // wrapt, pyyaml, httpcore, h11, requests, python-dotenv, rich, click, werkzeug, mdurl, platformdirs, tomli, filelock
+  // and markdown-it-py are listed above for plans 9c, 9d and 9e).
+  'aiosqlite', 'pytz', 'pyasn1', 'argon2-cffi', 'argon2-cffi-bindings', 'azure-core', 'soupsieve', 'botocore',
+  'jmespath', 's3transfer', 'botocore-stubs', 'types-s3transfer', 'google-api-core', 'google-auth',
+  'google-cloud-core', 'google-crc32c', 'google-resumable-media', 'googleapis-common-protos', 'opentelemetry-api',
+  'proto-plus', 'protobuf', 'pyasn1-modules', 'pycryptodome', 'bcrypt', 'invoke', 'pynacl', 'httpx', 'stevedore',
+  'msgpack', 'license-expression', 'packageurl-python', 'py-serializable', 'requirements-parser', 'blinker',
+  'itsdangerous', 'flask', 'zope-event', 'zope-interface', 'brotli', 'gevent', 'six', 'boolean-py', 'configargparse',
+  'flask-cors', 'flask-login', 'geventhttpclient', 'psutil', 'python-engineio', 'python-socketio', 'pyzmq', 'pip',
+  'cachecontrol', 'cyclonedx-python-lib', 'pip-api', 'pip-requirements-parser', 'tomli-w', 'pyparsing', 'cfgv',
+  'identify', 'nodeenv', 'virtualenv', 'defusedxml', 'jproperties', 'simple-websocket', 'bidict', 'wsproto',
+  'distlib', 'python-discovery',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

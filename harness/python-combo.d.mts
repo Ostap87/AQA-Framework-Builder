@@ -33,7 +33,7 @@ export const UV_SYNC_VARS: string[];
 /** `env` with UV_PYTHON_DOWNLOADS=never and UV_MANAGED_PYTHON=1, without UV_INTERPRETER_VARS and UV_SYNC_VARS. */
 export function uvEnvironment(env: Record<string, string | undefined>): Record<string, string | undefined>;
 /** The `uv run` arguments of the static checks a combo's quality choices ask for. */
-export function pythonCheckCommands(choices: Record<string, string[]> | undefined): string[][];
+export function pythonCheckCommands(choices: Record<string, string[]> | undefined, moduleDirs?: readonly string[]): string[][];
 /** The `uv` arguments that run `module` with the project's `.venv` interpreter, without syncing again. */
 export function uvRunModule(module: string, args?: string[]): string[];
 /** The `uv` arguments of the virtual environment probe (interpreter prefix and missing `modules`, as JSON). */

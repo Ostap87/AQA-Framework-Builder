@@ -1,0 +1,85 @@
+"""An instrument controlled with SCPI text commands over a raw TCP socket."""
+
+import socket
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+
+class ScpiInstrument(Device):
+    """A power supply, multimeter, oscilloscope or load controlled with SCPI over TCP, port 5025 by convention.
+
+    One command per line; a query (ending in `?`) answers one line.
+    """
+
+    def __init__(self, host: str, port: int = 5025, timeout: float = 5.0) -> None:
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+        self._socket: socket.socket | None = None
+        self._buffer = b""
+
+    def open(self) -> None:
+        try:
+            self._socket = socket.create_connection((self.host, self.port), timeout=self.timeout)
+        except OSError as error:
+            raise DeviceError(f"The SCPI instrument {self.host}:{self.port} does not answer") from error
+        self._buffer = b""
+
+    def identify(self) -> str:
+        """The `*IDN?` answer: manufacturer, model, serial number, firmware."""
+        return self.query("*IDN?")
+
+    def _connected(self) -> socket.socket:
+        if self._socket is None:
+            raise DeviceError(f"Open the SCPI instrument {self.host} first")
+        return self._socket
+
+    def write(self, command: str) -> None:
+        """Sends a command that does not answer, for example `SOUR:VOLT 12`."""
+        try:
+            self._connected().sendall(f"{command}\n".encode("ascii"))
+        except OSError as error:
+            raise DeviceError(f"Sending {command} failed") from error
+
+    def _read_line(self, command: str) -> str:
+        connection = self._connected()
+        while b"\n" not in self._buffer:
+            try:
+                chunk = connection.recv(4096)
+            except TimeoutError as error:
+                raise DeviceError(f"No answer to {command} within {self.timeout} s") from error
+            except OSError as error:
+                raise DeviceError(f"Reading the answer to {command} failed") from error
+            if not chunk:
+                raise DeviceError(f"The SCPI instrument {self.host} closed the connection after {command}")
+            self._buffer += chunk
+        line, _, self._buffer = self._buffer.partition(b"\n")
+        return line.decode("ascii", errors="replace").strip()
+
+    def query(self, command: str) -> str:
+        """Sends a query and returns its answer line."""
+        self.write(command)
+        return self._read_line(command)
+
+    def query_number(self, command: str) -> float:
+        """Sends a query and parses its answer as a number."""
+        answer = self.query(command)
+        try:
+            return float(answer)
+        except ValueError:
+            raise DeviceError(f"{command} answered {answer!r}, not a number") from None
+
+    def errors(self) -> list[str]:
+        """Reads the error queue (`SYST:ERR?`) until it answers `0,...` and returns the errors in order."""
+        errors: list[str] = []
+        for _ in range(100):
+            answer = self.query("SYST:ERR?")
+            if answer.startswith(("0,", "+0,")):
+                return errors
+            errors.append(answer)
+        raise DeviceError("The error queue does not empty")
+
+    def close(self) -> None:
+        connection, self._socket = self._socket, None
+        if connection is not None:
+            connection.close()

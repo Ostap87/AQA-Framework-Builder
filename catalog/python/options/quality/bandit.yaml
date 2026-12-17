@@ -1,0 +1,50 @@
+id: bandit
+step: quality
+group: checks
+name: Bandit
+summary:
+  en: >-
+    Bandit 1.9.4 scans the Python code for common security issues (uv run bandit -c pyproject.toml -r .) with its
+    settings in [tool.bandit] of pyproject.toml.
+  uk: >-
+    Bandit 1.9.4 сканує код Python на типові проблеми безпеки (uv run bandit -c pyproject.toml -r .) з налаштуваннями
+    в [tool.bandit] файлу pyproject.toml.
+details:
+  en: >-
+    Why chosen: Bandit, by the Python Code Quality Authority, is the static security linter of Python: it finds shell
+    commands built from strings, disabled TLS checks, unsafe deserialisation, hard-coded passwords and weak hashes in
+    the framework and the tests, which matter because test code holds credentials and calls real services. The
+    settings skip B101 (assert_used: an assert is how a pytest test checks) and leave out .venv; a reviewed exception
+    carries a `# nosec Bxxx` comment with its reason, as the generated non-functional tests do. Apache-2.0. When not:
+    Ruff's flake8-bandit rules (S) or a SAST platform such as Sonar or CodeQL already cover the same checks.
+  uk: >-
+    Чому обирають: Bandit від Python Code Quality Authority — статичний лінтер безпеки Python: він знаходить
+    shell-команди, зібрані з рядків, вимкнені перевірки TLS, небезпечну десеріалізацію, вписані в код паролі й слабкі
+    хеші у фреймворку й тестах, а це важливо, бо тестовий код тримає облікові дані й викликає справжні сервіси.
+    Налаштування пропускають B101 (assert_used: assert — це те, чим перевіряє тест pytest) і не чіпають .venv;
+    перевірений виняток має коментар `# nosec Bxxx` з причиною, як у згенерованих нефункціональних тестах. Apache-2.0.
+    Коли не підходить: ті самі перевірки вже покривають правила flake8-bandit у Ruff (S) або платформа SAST, як-от
+    Sonar чи CodeQL.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 1.9.4
+    artifacts: []
+    packages:
+      - name: bandit
+        version: 1.9.4
+        dev: true
+# No template folder of its own (R-P6): [tool.bandit] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/bandit/
+  - https://bandit.readthedocs.io/en/latest/config.html
+docsUrl: https://bandit.readthedocs.io/en/latest/
+githubRepo: PyCQA/bandit

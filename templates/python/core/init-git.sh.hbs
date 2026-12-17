@@ -7,6 +7,19 @@ if [ ! -d .git ]; then
   git init -q
   git symbolic-ref HEAD refs/heads/main
 fi
+{{#if has.gitleaks}}
+{{#unless has.preCommit}}
+# The pre-commit hook in .githooks scans every commit for secrets (with gitleaks installed, see the README).
+hooks_path="$(git config --get core.hooksPath || true)"
+if [ -z "$hooks_path" ]; then
+  git config core.hooksPath .githooks
+  echo "Git hooks: core.hooksPath is .githooks (the gitleaks pre-commit hook)."
+elif [ "$hooks_path" != ".githooks" ]; then
+  echo "Git hooks: core.hooksPath is already $hooks_path, so .githooks/pre-commit is not used; add it to your hooks yourself." >&2
+fi
+chmod +x .githooks/pre-commit
+{{/unless}}
+{{/if}}
 {{#if py.pm.lockFile}}
 # Commit the lock file with the project, so every machine and the CI install the same dependency tree.
 if [ ! -f {{py.pm.lockFile}} ]; then
@@ -17,9 +30,22 @@ if [ ! -f {{py.pm.lockFile}} ]; then
   fi
 fi
 {{/if}}
+{{#if has.preCommit}}
+# pre-commit runs the checks of .pre-commit-config.yaml on the staged files before every commit.
+if {{py.pm.run}}pre-commit install; then
+  echo "Git hooks: the pre-commit hooks are installed (.git/hooks/pre-commit)."
+else
+  echo "Git hooks: could not install the pre-commit hooks; install the dependencies ({{py.pm.sync}}), then run '{{py.pm.run}}pre-commit install'." >&2
+fi
+{{/if}}
 git add -A
 # Keep the executable bit for the script, also when the files came from a ZIP.
 git update-index --chmod=+x init-git.sh
+{{#if has.gitleaks}}
+{{#unless has.preCommit}}
+git update-index --chmod=+x .githooks/pre-commit
+{{/unless}}
+{{/if}}
 
 if git diff --cached --quiet; then
   echo "Nothing to commit."

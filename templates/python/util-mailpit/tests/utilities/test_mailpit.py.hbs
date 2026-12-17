@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+"""Mailpit in a container keeps every message it receives, so the tests read back what was sent."""
+
+import smtplib
+from collections.abc import Iterator
+from email.message import EmailMessage
+
+import pytest
+
+from {{dockerHelper.module}} import require_docker
+from {{py.packages.core}}.utilities.mailpit import MailpitServer, start_mailpit
+
+
+@pytest.fixture(scope="module")
+def mailpit() -> Iterator[MailpitServer]:
+    require_docker()
+    with start_mailpit() as server:
+        yield server
+
+
+@pytest.mark.docker
+class TestMailDelivery:
+    def test_a_message_sent_over_smtp_arrives_with_its_text_and_attachment(self, mailpit: MailpitServer) -> None:
+        message = EmailMessage()
+        message["From"] = "Shop <shop@example.com>"
+        message["To"] = "anna@example.com"
+        message["Subject"] = "Order 2 confirmed"
+        message.set_content("Thank you for your order.")
+        message.add_attachment(b"Invoice 2", maintype="text", subtype="plain", filename="invoice.txt")
+        with smtplib.SMTP(mailpit.smtp_host, mailpit.smtp_port, timeout=10) as smtp:
+            smtp.send_message(message)
+
+        mail = mailpit.client.wait_for_message('subject:"Order 2 confirmed"')
+        assert mail.sender.address == "shop@example.com"
+        assert [to.address for to in mail.to] == ["anna@example.com"]
+        assert mail.text.strip() == "Thank you for your order."
+        assert [attachment.file_name for attachment in mail.attachments] == ["invoice.txt"]
+
+    def test_a_message_sent_through_the_http_api_is_found_by_recipient(self, mailpit: MailpitServer) -> None:
+        mailpit.client.send("noreply@example.com", ["ben@example.com"], "Welcome", "Hi")
+
+        mail = mailpit.client.wait_for_message("to:ben@example.com subject:Welcome")
+        assert mail.text.strip() == "Hi"
+
+    def test_waiting_for_a_message_that_never_comes_times_out(self, mailpit: MailpitServer) -> None:
+        with pytest.raises(TimeoutError, match='No message matches subject:"Never sent"'):
+            mailpit.client.wait_for_message('subject:"Never sent"', timeout=1)
+
+    def test_deleting_all_messages_empties_the_mailbox(self, mailpit: MailpitServer) -> None:
+        mailpit.client.delete_all()
+
+        assert mailpit.client.messages() == []
+{{/if}}

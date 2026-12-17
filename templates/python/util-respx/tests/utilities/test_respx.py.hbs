@@ -1,0 +1,40 @@
+{{#if project.includeExamples}}
+"""respx: mocks of the HTTP services that an `httpx` client calls; nothing leaves the test process."""
+
+import httpx
+import pytest
+import respx
+from respx.models import AllMockedAssertionError
+
+RATES_URL = "https://rates.example.test/v1/rates"
+
+
+def exchange_rate(client: httpx.Client, source: str, target: str) -> float:
+    """Code under test: a client that calls a third-party API with httpx."""
+    response = client.get(f"{RATES_URL}/{source}/{target}")
+    if response.is_error:
+        raise RuntimeError(f"rates service answered {response.status_code}")
+    return float(response.json()["rate"])
+
+
+@pytest.mark.smoke
+def test_answers_a_third_party_api_call_with_a_mock() -> None:
+    with respx.mock(assert_all_called=True) as router, httpx.Client(timeout=5) as client:
+        route = router.get(f"{RATES_URL}/EUR/USD").respond(json={"rate": 1.08})
+
+        assert exchange_rate(client, "EUR", "USD") == 1.08
+        assert route.call_count == 1
+
+
+def test_simulates_an_outage() -> None:
+    with respx.mock() as router, httpx.Client(timeout=5) as client:
+        router.get(f"{RATES_URL}/EUR/USD").respond(503)
+
+        with pytest.raises(RuntimeError, match="rates service answered 503"):
+            exchange_rate(client, "EUR", "USD")
+
+
+def test_a_call_without_a_mock_fails() -> None:
+    with respx.mock(), httpx.Client(timeout=5) as client, pytest.raises(AllMockedAssertionError):
+        exchange_rate(client, "GBP", "USD")
+{{/if}}

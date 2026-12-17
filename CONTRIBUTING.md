@@ -220,6 +220,15 @@ that is not a project dependency (trcli, allurectl, Allure 3) keeps its version 
 or Node.js minimum in `packages/generator/src/python/tools.ts` (an unknown version fails generation). The 9e combos are
 `py-9e-*`, one TMS each (the tms step is single-select).
 
+**Python plan 9f.** The harness runs pyright, bandit, vulture and deptry when they are selected, from the same command
+table the generator uses (`packages/generator/src/python/checks.ts`). It does not run the tagged runs (`a11y`, `visual`,
+`perf`, `security`, `docker`): run them by hand with `pytest -m <tag>` (`HARNESS_DOCKER=1` adds the `docker` run). A
+test that needs Docker takes `require_docker` from the shared `docker/docker_runtime.py` and declares the `docker` tag in
+`taggedRuns`. Write `except (A, B):` without `as` through a named tuple: Ruff formats it differently for Python 3.14 and
+later. The 9f combos are `py-hardware-single`, `py-utilities-single`, `py-poetry-hardware-utilities-multi`,
+`py-nonfunctional-quality-single`, `py-poetry-patterns-gitlab-multi`, `py-pip-nonfunctional-bitbucket-multi` and
+`py-poetry-deptry-visual-single`.
+
 ### 5. Licence and pricing
 
 - `license.spdx`: the SPDX expression of the artifacts the generated project uses (`Apache-2.0`, `MIT`, …;

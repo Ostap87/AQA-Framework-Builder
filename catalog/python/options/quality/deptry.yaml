@@ -1,0 +1,51 @@
+id: deptry
+step: quality
+group: checks
+name: deptry
+summary:
+  en: >-
+    deptry 0.25.1 checks that the imports of the code and the dependencies of pyproject.toml agree: no missing, unused
+    or transitive-only dependency (uv run deptry .), with its settings in [tool.deptry].
+  uk: >-
+    deptry 0.25.1 перевіряє, що імпорти коду й залежності pyproject.toml узгоджені: немає відсутніх, невикористаних чи
+    лише транзитивних залежностей (uv run deptry .), з налаштуваннями в [tool.deptry].
+details:
+  en: >-
+    Why chosen: a test framework gains and loses packages as tests come and go; deptry finds the package a test
+    imports but pyproject.toml does not declare (it works only because another package pulls it in) and the declared
+    package nothing imports any more, as the dependency checks of Knip do in the TypeScript catalog. It reads the
+    dependencies of uv, Poetry and pip projects alike. The settings ignore DEP004 (a development dependency imported),
+    because every package of a test framework is a development dependency. MIT. When not: the project declares
+    plugins or tools that are never imported (deptry would report them as unused; list them in
+    per_rule_ignores).
+  uk: >-
+    Чому обирають: тестовий фреймворк отримує й втрачає пакети разом із тестами; deptry знаходить пакет, який тест
+    імпортує, але pyproject.toml не оголошує (він працює лише тому, що його підтягує інший пакет), і оголошений пакет,
+    який уже ніхто не імпортує, як перевірки залежностей Knip у каталозі TypeScript. Він однаково читає залежності
+    проєктів uv, Poetry і pip. Налаштування ігнорують DEP004 (імпортовано залежність розробки), бо кожен пакет
+    тестового фреймворку — залежність розробки. MIT. Коли не підходить: проєкт оголошує плагіни чи інструменти, які
+    ніколи не імпортуються (deptry позначить їх як невикористані; перелічіть їх у per_rule_ignores).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 0.25.1
+    artifacts: []
+    packages:
+      - name: deptry
+        version: 0.25.1
+        dev: true
+# No template folder of its own (R-P6): [tool.deptry] is part of pyproject.toml in templates/python/core.
+templates: []
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/deptry/
+  - https://deptry.com/usage/
+  - https://deptry.com/rules-violations/
+docsUrl: https://deptry.com/
+githubRepo: osprey-oss/deptry

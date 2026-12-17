@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+"""Visual comparison of the demo pages with their baselines in visual-baselines/ (one file per page, browser and OS).
+
+The visual-marked tests run only with `{{py.pm.run}}pytest -m visual`; the first run records the missing baselines and
+fails, the next runs compare. Re-record them all with UPDATE_BASELINES=1. The smoke test checks the comparison itself.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+from playwright.sync_api import Page
+
+from {{py.packages.ui}}.pages.home_page import HomePage
+from {{py.packages.ui}}.pages.login_page import LoginPage
+from {{py.packages.ui}}.pages.visual import VisualComparator, compare, screenshot
+
+BASELINES = Path(__file__).with_name("visual-baselines")
+
+
+@pytest.fixture
+def visual(browser_name: str, browser_type_launch_args: dict[str, Any]) -> VisualComparator:
+    """The comparator of the test's browser: an installed browser by its channel (msedge, chrome), else the engine."""
+    return VisualComparator(BASELINES, browser_type_launch_args.get("channel") or browser_name)
+
+
+@pytest.mark.smoke
+def test_the_comparison_detects_a_changed_page(page: Page) -> None:
+    LoginPage(page).open()
+    before = screenshot(page)
+
+    assert compare(screenshot(page), before).matches
+    page.evaluate("document.body.style.background = 'black'")
+    assert not compare(screenshot(page), before).matches
+    page.set_viewport_size({"width": 400, "height": 300})
+    assert "differ in size" in compare(screenshot(page), before).message
+
+
+@pytest.mark.visual
+def test_the_home_page_looks_as_recorded(page: Page, visual: VisualComparator) -> None:
+    HomePage(page).open()
+
+    result = visual.check(page, "home")
+    assert result.matches, result.message
+
+
+@pytest.mark.visual
+def test_the_login_page_looks_as_recorded(page: Page, visual: VisualComparator) -> None:
+    LoginPage(page).open()
+
+    result = visual.check(page, "login")
+    assert result.matches, result.message
+{{/if}}

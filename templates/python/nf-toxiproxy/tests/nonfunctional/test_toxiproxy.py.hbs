@@ -1,0 +1,120 @@
+"""Resilience: Toxiproxy (https://github.com/Shopify/toxiproxy) injects network faults between a client and a service.
+
+Testcontainers starts the pinned Toxiproxy image for this module and removes it afterwards. The proxy "service" listens
+on port 8666 of the container and forwards to the Toxiproxy API itself (port 8474), which plays the service under test:
+point `upstream` at your own service (a container of the same network or a host port) to test how its client copes.
+"""
+
+import json
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from testcontainers.core.container import DockerContainer
+
+from {{dockerHelper.module}} import require_docker
+
+pytestmark = pytest.mark.docker
+
+TOXIPROXY_IMAGE = "ghcr.io/shopify/toxiproxy:2.13.0"
+API_PORT = 8474
+PROXY_PORT = 8666
+TIMEOUT_S = 0.5
+LATENCY_MS = 1500
+
+
+class Toxiproxy:
+    """A small client of the Toxiproxy HTTP API (https://github.com/Shopify/toxiproxy#http-api)."""
+
+    def __init__(self, api_url: str) -> None:
+        self.api_url = api_url
+
+    def request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(
+            f"{self.api_url}{path}",
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json", "User-Agent": "toxiproxy-pytest"},
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:  # nosec B310  # the Toxiproxy API of this test
+            text = response.read().decode()
+        return json.loads(text) if text.strip().startswith(("{", "[")) else text
+
+    def create_proxy(self, name: str, listen: str, upstream: str) -> None:
+        self.request("POST", "/proxies", {"name": name, "listen": listen, "upstream": upstream, "enabled": True})
+
+    def set_enabled(self, name: str, enabled: bool) -> None:
+        self.request("POST", f"/proxies/{name}", {"enabled": enabled})
+
+    def add_latency(self, proxy: str, toxic: str, latency_ms: int) -> None:
+        attributes = {"latency": latency_ms, "jitter": 0}
+        self.request(
+            "POST",
+            f"/proxies/{proxy}/toxics",
+            {"name": toxic, "type": "latency", "stream": "downstream", "toxicity": 1.0, "attributes": attributes},
+        )
+
+    def remove_toxic(self, proxy: str, toxic: str) -> None:
+        self.request("DELETE", f"/proxies/{proxy}/toxics/{toxic}")
+
+
+def call(url: str, timeout: float = 5.0) -> str:
+    """The body of GET `url`: the client whose resilience the tests check."""
+    with urllib.request.urlopen(url, timeout=timeout) as response:  # nosec B310  # the proxy of this test
+        body: bytes = response.read()
+    return body.decode()
+
+
+@pytest.fixture(scope="module")
+def toxiproxy() -> Iterator[tuple[Toxiproxy, str]]:
+    """The Toxiproxy client and the URL of the proxy "service", for the tests of this module."""
+    require_docker()
+    with DockerContainer(TOXIPROXY_IMAGE).with_exposed_ports(API_PORT, PROXY_PORT) as container:
+        host = container.get_container_host_ip()
+        api = Toxiproxy(f"http://{host}:{container.get_exposed_port(API_PORT)}")
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                api.request("GET", "/version")
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.2)
+        listen = f"0.0.0.0:{PROXY_PORT}"  # inside the container, reached through the mapped port
+        api.create_proxy("service", listen, f"localhost:{API_PORT}")
+        yield api, f"http://{host}:{container.get_exposed_port(PROXY_PORT)}"
+
+
+def test_a_call_through_the_proxy_reaches_the_service(toxiproxy: tuple[Toxiproxy, str]) -> None:
+    _, service_url = toxiproxy
+
+    assert "2.13.0" in call(f"{service_url}/version")
+
+
+def test_added_latency_turns_a_call_into_a_timeout(toxiproxy: tuple[Toxiproxy, str]) -> None:
+    api, service_url = toxiproxy
+    api.add_latency("service", "slow-service", LATENCY_MS)
+    try:
+        with pytest.raises(TimeoutError):
+            call(f"{service_url}/version", timeout=TIMEOUT_S)
+    finally:
+        api.remove_toxic("service", "slow-service")
+
+    assert "2.13.0" in call(f"{service_url}/version")
+
+
+def test_a_disabled_proxy_refuses_the_connection(toxiproxy: tuple[Toxiproxy, str]) -> None:
+    api, service_url = toxiproxy
+    api.set_enabled("service", False)
+    try:
+        # urllib wraps a refused connection in URLError; a connection that the port mapping accepts and the
+        # disabled proxy closes ends in a ConnectionError.
+        with pytest.raises((urllib.error.URLError, ConnectionError)):
+            call(f"{service_url}/version")
+    finally:
+        api.set_enabled("service", True)

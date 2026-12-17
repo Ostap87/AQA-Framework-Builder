@@ -1,0 +1,52 @@
+{{#if project.includeExamples}}
+"""A power-supply acceptance procedure over Modbus TCP, against the in-process simulator.
+
+On the bench, point ModbusDevice at the device (`ModbusDevice("192.168.0.10")`); the procedure stays the same.
+"""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.hardware}}.hardware.modbus.device import ModbusDevice
+from {{py.packages.hardware}}.hardware.modbus.simulator import ModbusSimulator
+from {{py.packages.hardware}}.hardware.qat.device import DeviceError
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+
+
+@pytest.fixture
+def simulator() -> Iterator[ModbusSimulator]:
+    with ModbusSimulator(registers=4) as simulator:
+        yield simulator
+
+
+@pytest.fixture
+def dut(simulator: ModbusSimulator) -> Iterator[ModbusDevice]:
+    with ModbusDevice("127.0.0.1", simulator.port, ModbusSimulator.UNIT_ID) as dut:
+        yield dut
+
+
+@pytest.mark.smoke
+def test_reads_and_commands_holding_registers(simulator: ModbusSimulator, dut: ModbusDevice) -> None:
+    simulator.set_register(0, 1201)  # output voltage in 10 mV steps
+    simulator.set_register(1, 415)  # temperature in 0.1 degC steps
+    record = TestRecord("modbus-psu-acceptance", dut.identify())
+
+    record.measure(
+        "output voltage", dut.read_holding_register(0) / 100, Limits.between(11.4, 12.6, "V").with_marginal(0.1)
+    )
+    record.measure("temperature", dut.read_holding_register(1) / 10, Limits.between(0, 70, "degC"))
+    dut.write_holding_register(2, 500)
+    record.check("set point written", dut.read_holding_register(2) == 500)
+
+    finish_and_assert(record)
+    assert len(record.measurements) == 3
+    assert simulator.register(2) == 500
+
+
+def test_an_address_the_device_does_not_have_is_a_device_error(dut: ModbusDevice) -> None:
+    with pytest.raises(DeviceError, match="Reading 1 holding register"):
+        dut.read_holding_register(10)
+{{/if}}

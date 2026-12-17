@@ -1,0 +1,62 @@
+id: patterns
+order: 18
+title:
+  en: Patterns & architecture
+  uk: Патерни та архітектура
+learn:
+  en: >-
+    Design patterns are proven ways to organise test code so it stays readable as it grows. Every project already
+    uses the patterns listed here (Page Object, pytest fixtures and others); the options add page fixtures, an Object
+    Mother for test users and documents such as decision records and instructions for coding agents.
+  uk: >-
+    Патерни проєктування — перевірені способи впорядкувати тестовий код, щоб він лишався зрозумілим, коли росте. Кожен
+    проєкт уже використовує перелічені тут патерни (Page Object, фікстури pytest та інші); опції додають фікстури
+    сторінок, Object Mother для тестових користувачів і документи, як-от записи рішень та інструкції для агентів ШІ.
+select: multi
+required: false
+# Plan 9f, K2: the patterns every generated Python project uses, as for TypeScript (R-T147). They are not options; the
+# wizard lists them read-only.
+defaults:
+  # Not `page-object`: that is the id of the page fixtures option (the ids of the defaults and the options differ).
+  - id: page-classes
+    title:
+      en: Page Object
+      uk: Page Object
+    summary:
+      en: With web tests, one class per page (the pages package) keeps its locators and actions; the tests make the assertions.
+      uk: З вебтестами один клас на сторінку (пакет pages) тримає її локатори й дії; перевірки роблять тести.
+  - id: fixtures
+    title:
+      en: Fixtures (dependency injection)
+      uk: Фікстури (впровадження залежностей)
+    summary:
+      en: A test names what it needs (page, base_url, api_request) and pytest sets it up before the test and tears it down after.
+      uk: Тест називає, що йому потрібно (page, base_url, api_request), а pytest готує це перед тестом і прибирає після нього.
+  - id: service-object
+    title:
+      en: Service Object
+      uk: Service Object
+    summary:
+      en: With API tests, UsersApi (the api package) wraps the endpoints, so tests call methods instead of building requests.
+      uk: З API-тестами UsersApi (пакет api) обгортає ендпойнти, тож тести викликають методи, а не будують запити.
+  - id: test-isolation
+    title:
+      en: Test isolation
+      uk: Ізоляція тестів
+    summary:
+      en: Every web test gets a fresh browser context from pytest-playwright and every API test its own request context; tests share no state.
+      uk: Кожен вебтест отримує новий контекст браузера від pytest-playwright, а кожен API-тест — власний контекст запитів; спільного стану немає.
+  - id: config-module
+    title:
+      en: One configuration module
+      uk: Один модуль конфігурації
+    summary:
+      en: config/env.py reads the settings once per process into one typed settings object; nothing else reads os.environ.
+      uk: config/env.py один раз на процес читає налаштування в один типізований об'єкт settings; ніщо інше не читає os.environ.
+  - id: reporters
+    title:
+      en: Plugins and hooks (Observer)
+      uk: Плагіни й хуки (Observer)
+    summary:
+      en: pytest plugins and conftest.py hooks receive every test event; JUnit XML, traces and screenshots of failed tests are kept.
+      uk: Плагіни pytest і хуки conftest.py отримують кожну подію тестів; зберігаються JUnit XML, трейси й знімки екрана невдалих тестів.

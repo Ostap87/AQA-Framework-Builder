@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+"""Telemetry and a command over MQTT, against the in-process broker.
+
+On the bench, point both clients at the broker of the test network; the procedure stays the same.
+"""
+
+from collections.abc import Iterator
+
+import pytest
+
+from {{py.packages.hardware}}.hardware.mqtt.device import MqttDevice
+from {{py.packages.hardware}}.hardware.mqtt.simulator import MqttSimulator, topic_matches
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+
+
+@pytest.fixture
+def broker() -> Iterator[MqttSimulator]:
+    with MqttSimulator() as broker:
+        yield broker
+
+
+@pytest.mark.smoke
+def test_receives_telemetry_and_sends_a_command(broker: MqttSimulator) -> None:
+    with (
+        MqttDevice("127.0.0.1", broker.port, "qat-station") as station,
+        MqttDevice("127.0.0.1", broker.port, "dut-1") as dut,
+    ):
+        station.subscribe("devices/+/telemetry")
+        dut.subscribe("devices/dut-1/command")
+        record = TestRecord("mqtt-telemetry-check", dut.identify())
+
+        dut.publish("devices/dut-1/telemetry", "12.01")
+        telemetry = station.receive()
+        record.check("telemetry received", telemetry is not None and telemetry.topic == "devices/dut-1/telemetry")
+        voltage = float(telemetry.payload) if telemetry is not None else float("nan")
+        record.measure("reported voltage", voltage, Limits.between(11.4, 12.6, "V"))
+
+        station.publish("devices/dut-1/command", "OUTPUT ON")
+        command = dut.receive()
+        record.check("command delivered", command is not None and command.payload == "OUTPUT ON")
+
+        finish_and_assert(record)
+        assert len(record.measurements) == 3
+
+
+def test_topic_filters_match_with_wildcards() -> None:
+    assert topic_matches("devices/+/telemetry", "devices/dut-1/telemetry")
+    assert topic_matches("devices/#", "devices/dut-1/command")
+    assert not topic_matches("devices/+/telemetry", "devices/dut-1/command")
+    assert not topic_matches("devices/dut-1", "devices/dut-1/telemetry")
+{{/if}}

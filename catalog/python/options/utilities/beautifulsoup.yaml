@@ -1,0 +1,44 @@
+id: beautifulsoup
+step: utilities
+group: documents
+name: Beautiful Soup
+summary:
+  en: >-
+    beautifulsoup4 4.15.0 for reading HTML without a browser (the role jsoup plays for Java): tables, links and text of
+    a page, an e-mail or an export, with CSS selectors.
+  uk: >-
+    beautifulsoup4 4.15.0, щоб читати HTML без браузера (роль jsoup у Java): таблиці, посилання й текст сторінки, листа
+    чи експорту за CSS-селекторами.
+details:
+  en: >-
+    Why chosen: the most used HTML parser of Python (MIT), typed, with CSS selectors through soupsieve; it uses
+    html.parser from the standard library, so nothing compiled is installed (lxml is faster but not needed for
+    test-sized markup). What is generated: with the examples, tests/utilities/test_beautifulsoup.py (the rows of a
+    table, the links and headers of a page). When not: the page needs JavaScript to render (test it in the browser).
+  uk: >-
+    Чому обирають: найпоширеніший HTML-парсер Python (MIT) з підказками типів і CSS-селекторами через soupsieve; він
+    використовує html.parser зі стандартної бібліотеки, тож нічого скомпільованого не встановлюється (lxml швидший, але
+    для розмітки тестового розміру не потрібен). Що генерується: з прикладами, tests/utilities/test_beautifulsoup.py
+    (рядки таблиці, посилання й заголовки сторінки). Коли не підходить: сторінка потребує JavaScript для відображення
+    (тестуйте її в браузері).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: beautifulsoup4
+        version: 4.15.0
+        dev: true
+templates: [util-core, util-beautifulsoup]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/beautifulsoup4/
+  - https://code.launchpad.net/beautifulsoup
+docsUrl: https://www.crummy.com/software/BeautifulSoup/bs4/doc/

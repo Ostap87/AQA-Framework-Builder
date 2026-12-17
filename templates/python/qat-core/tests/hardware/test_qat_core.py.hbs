@@ -1,0 +1,59 @@
+{{#if project.includeExamples}}
+"""The QAT core without a device: limits, soft collection of measurements and the JSON test record."""
+
+import json
+import math
+
+import pytest
+
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits, Outcome
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord, TestStation
+
+STATION = TestStation("bench-1", "qa-operator")
+
+
+@pytest.mark.smoke
+def test_limits_judge_values_as_pass_marginal_or_fail() -> None:
+    supply = Limits.between(11.4, 12.6, "V").with_marginal(0.1)
+
+    assert supply.evaluate(12.0) is Outcome.PASS
+    assert supply.evaluate(12.55) is Outcome.MARGINAL, "within 0.1 V of the high limit"
+    assert supply.evaluate(11.4) is Outcome.MARGINAL, "the limit itself is inside, but marginal"
+    assert supply.evaluate(12.7) is Outcome.FAIL
+    assert supply.evaluate(math.nan) is Outcome.FAIL, "NaN never passes"
+    assert Limits.around(5, 0.25, "V").evaluate(5.2) is Outcome.PASS
+
+
+@pytest.mark.smoke
+def test_a_record_collects_every_measurement_and_fails_once_with_all_failures() -> None:
+    record = TestRecord("soft-collection", "DUT-0001", STATION)
+    record.measure("output voltage", 13.1, Limits.between(11.4, 12.6, "V"))
+    record.measure("ripple", 0.02, Limits.between(0, 0.05, "V"))
+    record.check("firmware version", False)
+
+    assert record.outcome is Outcome.FAIL
+    assert len(record.measurements) == 3
+    with pytest.raises(AssertionError, match=r"(?s)output voltage.*firmware version") as failure:
+        record.assert_passed()
+    assert "ripple" not in str(failure.value)
+
+
+@pytest.mark.smoke
+def test_the_record_is_written_as_json_evidence(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("QAT_RECORDS_DIR", raising=False)
+    record = TestRecord("json-evidence", 'DUT "quoted"', STATION)
+    record.measure("temperature", 41.5, Limits.between(0, 70, "degC").with_marginal(5))
+
+    path = finish_and_assert(record)
+    data = json.loads(path.read_text(encoding="utf-8"))
+
+    assert path.as_posix().endswith(".json")
+    assert "test-results/qat-records/json-evidence" in path.as_posix()
+    assert data["procedure"] == "json-evidence"
+    assert data["dut"] == 'DUT "quoted"'
+    assert (data["station"], data["operator"], data["outcome"]) == ("bench-1", "qa-operator", "PASS")
+    measurement = data["measurements"][0]
+    assert (measurement["name"], measurement["value"], measurement["unit"]) == ("temperature", 41.5, "degC")
+    assert (measurement["low"], measurement["high"], measurement["outcome"]) == (0, 70, "PASS")
+{{/if}}

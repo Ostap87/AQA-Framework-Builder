@@ -1,0 +1,95 @@
+"""An MQTT device or gateway, reached through an MQTT broker with paho-mqtt."""
+
+import queue
+import threading
+from dataclasses import dataclass
+from typing import Any
+
+import paho.mqtt.client as mqtt
+from paho.mqtt.enums import CallbackAPIVersion
+from paho.mqtt.reasoncodes import ReasonCode
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+
+@dataclass(frozen=True)
+class MqttMessage:
+    topic: str
+    payload: str
+
+
+class MqttDevice(Device):
+    """An MQTT client (MQTT 3.1.1) of a device, a gateway or the test station, at QoS 1.
+
+    Received messages wait in a queue until the test takes them with `receive()`, so a message that arrives before the
+    test asks for it is not lost.
+    """
+
+    def __init__(self, host: str, port: int = 1883, client_id: str = "qat-station", timeout: float = 5.0) -> None:
+        self.host = host
+        self.port = port
+        self.client_id = client_id
+        self.timeout = timeout
+        self._messages: queue.Queue[MqttMessage] = queue.Queue()
+        self._connected = threading.Event()
+        self._subscribed = threading.Event()
+        self._client = mqtt.Client(CallbackAPIVersion.VERSION2, client_id=client_id, protocol=mqtt.MQTTv311)
+        self._client.on_connect = self._on_connect
+        self._client.on_subscribe = self._on_subscribe
+        self._client.on_message = self._on_message
+        self._running = False
+
+    def _on_connect(self, client: mqtt.Client, userdata: Any, flags: Any, reason: ReasonCode, props: Any) -> None:
+        if not reason.is_failure:
+            self._connected.set()
+
+    def _on_subscribe(self, client: mqtt.Client, userdata: Any, mid: int, reasons: Any, props: Any) -> None:
+        self._subscribed.set()
+
+    def _on_message(self, client: mqtt.Client, userdata: Any, message: mqtt.MQTTMessage) -> None:
+        self._messages.put(MqttMessage(message.topic, message.payload.decode("utf-8")))
+
+    def open(self) -> None:
+        try:
+            self._client.connect(self.host, self.port, keepalive=30)
+        except OSError as error:
+            raise DeviceError(f"The MQTT broker {self.host}:{self.port} does not answer") from error
+        self._client.loop_start()
+        self._running = True
+        if not self._connected.wait(self.timeout):
+            self.close()
+            raise DeviceError(f"The MQTT broker {self.host}:{self.port} did not accept {self.client_id}")
+
+    def identify(self) -> str:
+        return f"mqtt://{self.host}:{self.port}/{self.client_id}"
+
+    def subscribe(self, topic_filter: str) -> None:
+        """Subscribes at QoS 1 and waits until the broker confirms it."""
+        self._subscribed.clear()
+        result, _ = self._client.subscribe(topic_filter, qos=1)
+        if result != mqtt.MQTT_ERR_SUCCESS or not self._subscribed.wait(self.timeout):
+            raise DeviceError(f"Subscribing {self.client_id} to {topic_filter} failed")
+
+    def publish(self, topic: str, payload: str) -> None:
+        """Publishes at QoS 1 and waits until the broker acknowledges it."""
+        info = self._client.publish(topic, payload, qos=1)
+        try:
+            info.wait_for_publish(self.timeout)
+        except (RuntimeError, ValueError) as error:
+            raise DeviceError(f"Publishing to {topic} failed") from error
+        if not info.is_published():
+            raise DeviceError(f"The broker did not acknowledge the message to {topic}")
+
+    def receive(self, timeout: float | None = None) -> MqttMessage | None:
+        """The next received message, or None when none arrives within `timeout` seconds (the device timeout)."""
+        try:
+            return self._messages.get(timeout=self.timeout if timeout is None else timeout)
+        except queue.Empty:
+            return None
+
+    def close(self) -> None:
+        if not self._running:
+            return
+        self._running = False
+        self._client.disconnect()
+        self._client.loop_stop()

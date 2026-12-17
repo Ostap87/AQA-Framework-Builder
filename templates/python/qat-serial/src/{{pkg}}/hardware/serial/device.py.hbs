@@ -1,0 +1,90 @@
+"""A device with a line-based text console on a serial port (pyserial)."""
+
+from typing import Protocol, Self
+
+import serial
+
+from {{py.packages.hardware}}.hardware.qat.device import Device, DeviceError
+
+
+class SerialLink(Protocol):
+    """What a `SerialDevice` uses of a pyserial port (`serial.SerialBase` itself has no `open`)."""
+
+    is_open: bool
+
+    @property
+    def port(self) -> str | None: ...
+
+    @property
+    def timeout(self) -> float | None: ...
+
+    @timeout.setter
+    def timeout(self, timeout: float | None) -> None: ...
+
+    def open(self) -> None: ...
+
+    def close(self) -> None: ...
+
+    def write(self, b: bytes, /) -> int | None: ...
+
+    def reset_input_buffer(self) -> None: ...
+
+    def read_until(self, expected: bytes = ..., size: int | None = ...) -> bytes: ...
+
+
+class SerialDevice(Device):
+    """A device with a text console on a serial port: RS-232, RS-485 or a USB virtual COM port.
+
+    Firmware, a bootloader or a bench controller: one command per line, one answer line per command. `link` is any
+    pyserial port: a real one (`SerialDevice.at("COM3")`), a URL of `serial.serial_for_url` (`socket://host:port`,
+    `rfc2217://...`) or the in-memory port of `SerialSimulator`.
+    """
+
+    def __init__(self, link: SerialLink, timeout: float = 5.0) -> None:
+        self.link = link
+        self.timeout = timeout
+        link.timeout = timeout
+
+    @classmethod
+    def at(cls, port: str, baudrate: int = 115_200, timeout: float = 5.0) -> Self:
+        """The device on a real port, for example `SerialDevice.at("COM3")` or `SerialDevice.at("/dev/ttyUSB0")`."""
+        link = serial.Serial()
+        link.port = port
+        link.baudrate = baudrate
+        return cls(link, timeout)
+
+    def open(self) -> None:
+        if self.link.is_open:
+            return
+        try:
+            self.link.open()
+        except serial.SerialException as error:
+            raise DeviceError(f"Cannot open the serial port {self.link.port}") from error
+
+    def identify(self) -> str:
+        return f"serial:{self.link.port}"
+
+    def query(self, command: str) -> str:
+        """Sends one command line and returns the answer line."""
+        try:
+            # A late answer to an earlier command that timed out must not pass for the answer to this one.
+            self.link.reset_input_buffer()
+            self.link.write(f"{command}\n".encode())
+            answer = self.link.read_until(b"\n")
+        except serial.SerialException as error:
+            raise DeviceError(f"Talking to {self.link.port} failed at {command}") from error
+        if not answer.endswith(b"\n"):
+            raise DeviceError(f"No answer to {command} within {self.timeout} s")
+        return answer.decode(errors="replace").strip()
+
+    def query_number(self, command: str) -> float:
+        """Sends one command line and parses the answer as a number."""
+        answer = self.query(command)
+        try:
+            return float(answer)
+        except ValueError:
+            raise DeviceError(f"{command} answered {answer!r}, not a number") from None
+
+    def close(self) -> None:
+        if self.link.is_open:
+            self.link.close()

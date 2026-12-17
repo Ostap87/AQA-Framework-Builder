@@ -1,5 +1,6 @@
 id: mypy
 step: quality
+group: checks
 name: mypy
 summary:
   en: >-

@@ -1,0 +1,45 @@
+{{#if project.includeExamples}}
+"""A firmware console procedure over a serial link, against an in-memory serial device.
+
+On the bench, use `SerialDevice.at("COM3")` (or `"/dev/ttyUSB0"`); the procedure stays the same.
+"""
+
+import pytest
+from serial.tools import list_ports
+
+from {{py.packages.hardware}}.hardware.qat.evidence import finish_and_assert
+from {{py.packages.hardware}}.hardware.qat.limits import Limits
+from {{py.packages.hardware}}.hardware.qat.record import TestRecord
+from {{py.packages.hardware}}.hardware.serial.device import SerialDevice
+from {{py.packages.hardware}}.hardware.serial.simulator import SerialSimulator
+
+
+def firmware(command: str) -> str:
+    """The firmware console of the fake: version, board temperature and an LED."""
+    if command == "VER?":
+        return "1.2.3"
+    if command == "TEMP?":
+        return "41.5"
+    if command.startswith("LED "):
+        return "OK"
+    return "ERR unknown command"
+
+
+@pytest.mark.smoke
+def test_queries_a_firmware_console_over_a_serial_link() -> None:
+    simulator = SerialSimulator(firmware)
+    with SerialDevice(simulator.link) as dut:
+        record = TestRecord("serial-firmware-check", dut.identify())
+
+        record.check("firmware version", dut.query("VER?") == "1.2.3")
+        record.measure("board temperature", dut.query_number("TEMP?"), Limits.between(0, 85, "degC").with_marginal(10))
+        record.check("LED switched on", dut.query("LED ON") == "OK")
+
+        finish_and_assert(record)
+    assert simulator.written == ["VER?", "TEMP?", "LED ON"]
+
+
+def test_pyserial_lists_the_ports_of_this_machine() -> None:
+    # A machine without serial ports lists none.
+    assert isinstance(list_ports.comports(), list)
+{{/if}}

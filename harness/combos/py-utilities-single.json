@@ -1,0 +1,71 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Utilities Single",
+    "artifactId": "py-utilities-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pyutilitiessingle",
+    "version": "0.1.0",
+    "description": "Every utility library with its examples (the tests tagged docker in a run of their own), with ruff and mypy on Python 3.12",
+    "environments": [
+      "dev"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-312"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "utilities": [
+      "tenacity",
+      "aws-sdk",
+      "azure-sdk",
+      "google-cloud",
+      "minio",
+      "paramiko",
+      "beautifulsoup",
+      "pypdf",
+      "mailpit",
+      "pyjwt",
+      "joserfc",
+      "cryptography",
+      "pytest-mock",
+      "responses",
+      "respx",
+      "time-machine",
+      "freezegun"
+    ],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 17,
+    "smokeTestsMax": 17,
+    "fullTestsMin": 38,
+    "fullTestsMax": 38,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -9,8 +9,9 @@
  * because a tutorial describes the rest). Every file of a folder goes to its relative path. `*.hbs` files are rendered
  * with a `PyTemplateContext` and lose the suffix; a rendered file that is blank is skipped, so whole files can be made
  * conditional with `{{#if}}`. Other files are copied verbatim. Path tokens: `{{env}}` produces one file per environment
- * (rendered with that `env`), `{{pkg}}` is the import package of the framework code (R-P5). Line endings are LF (CRLF
- * for `*.cmd` / `*.bat`); `*.sh` files get mode 0755. `pyproject.toml` is the `core/pyproject.toml.hbs` template (R-P6).
+ * (rendered with that `env`), `{{pkg}}` is the import package of the framework code (R-P5), `{{adr}}` one file per
+ * architecture decision record (plan 9f, as for TypeScript). Line endings are LF (CRLF for `*.cmd` / `*.bat`); `*.sh`
+ * files and the git hooks (`.githooks/`) get mode 0755. `pyproject.toml` is the `core/pyproject.toml.hbs` template (R-P6).
  *
  * Template flags are the TypeScript ones: `has.<option id>`, its camelCase alias (`allure-pytest` →
  * `has.allurePytest`) and `has.<step id>` for every step with a resolved option.
@@ -20,16 +21,17 @@
  * option whose variant has the tag `docker` also brings the `docker-tests` folder (`require_docker()`, R-P120), as does
  * an option that lists that folder in its `templates`.
  */
-import { optionWarnings } from '@fb/engine';
+import { displayProject, optionWarnings } from '@fb/engine';
 import type { I18n, Language, Option, ProjectInfo, ResolvedProject } from '@fb/engine';
 import type { FileTree, GeneratorMeta } from '../generate.ts';
 import { renderTemplate } from '../render.ts';
 import type { Caveat, StackEntry } from '../render.ts';
 import type { TemplateSource } from '../template-source.ts';
-import { LEARNING_STEP } from '../adr.ts';
+import { adrRecords, LEARNING_STEP } from '../adr.ts';
+import type { AdrOption, AdrRecord } from '../adr.ts';
 import { taggedRunsDeselect, taggedRunsOf } from '../tagged-runs.ts';
 import { tsTemplateFlags } from '../typescript/generate-ts.ts';
-import { pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
+import { PACKAGE_MANAGER_STEP, pythonCatalogText, pythonPackageManagerOf } from './package-manager.ts';
 import type { PythonPackageManager } from './package-manager.ts';
 import type { TsLearnOption, TsLearnStep, TsOptionEntry, TsStamp } from '../typescript/generate-ts.ts';
 import {
@@ -47,7 +49,8 @@ import {
 import { browsersOf } from './browsers.ts';
 import type { PyBrowsers } from './browsers.ts';
 import { pyLayoutOf } from './layout.ts';
-import { pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import { oneTestOf, pyLayoutFacts, pyModuleFiles } from './workspace.ts';
+import { pythonExtraChecks } from './checks.ts';
 import type { PyLayoutFacts } from './workspace.ts';
 import { pythonToolsOf } from './tools.ts';
 import type { PyTools } from './tools.ts';
@@ -55,7 +58,7 @@ import type { PyTools } from './tools.ts';
 /** The template folder every Python project starts from. */
 export const PY_CORE_FOLDER = 'core';
 const EXECUTABLE = 0o755;
-const PATH_TOKENS = new Set(['env', 'pkg']);
+const PATH_TOKENS = new Set(['env', 'pkg', 'adr']);
 const TREE_COLUMN = 23;
 /** The tag of the tagged run that needs a Docker engine; it brings the folder of the Docker helper (R-P120). */
 const DOCKER_TAG = 'docker';
@@ -95,6 +98,8 @@ export interface PyFacts {
   pm: PythonPackageManager;
   /** The versions of the command-line tools of the TMS and report options (plan 9e, `tools.ts`). */
   tools: PyTools;
+  /** The example test file of README.md's "Run one file", `''` when none is generated (`oneTestOf`). */
+  oneTest: string;
 }
 
 /** The Docker helper of the tests (`docker-tests/`, R-P120). */
@@ -164,6 +169,31 @@ export interface PyTemplateContext {
   has: Record<string, boolean>;
   /** The environment a `{{env}}` file is rendered for; elsewhere the default environment. */
   env: string;
+  /** The decision records of the selection (`docs/adr/`; plan 9f), with the commands of the package manager. */
+  adrs: AdrRecord[];
+  /** The record a `{{adr}}` file is rendered for; elsewhere `null`. */
+  adr: AdrRecord | null;
+  /** The tagged runs that collect tests: `taggedRuns` without `a11y` and `visual` in a project without examples. */
+  collectedTaggedRuns: string[];
+  /** The collected tagged runs of the non-functional tests: without `property` (Schemathesis, plan 9c). */
+  nonfunctionalTaggedRuns: string[];
+  /**
+   * The tagged runs of the non-functional job of a CI with Docker (GitHub Actions, Azure Pipelines, Jenkins, TeamCity):
+   * the non-functional ones but `docker` and `visual` (they need Docker or fixed fonts).
+   */
+  ciTaggedRuns: string[];
+  /** The same on GitLab CI, CircleCI and Bitbucket Pipelines, whose job has no Docker engine: also without `security`. */
+  ciTaggedRunsNoDocker: string[];
+  /** The tags of `ciTaggedRuns` that `ciTaggedRunsNoDocker` leaves out (`security`). */
+  ciDockerOnlyRuns: string[];
+  /** The non-functional job installs the browsers: the `a11y` tests run there (the `visual` ones stay local). */
+  ciInstallsBrowsers: boolean;
+  /** The names of the chosen CIs whose job has no Docker engine ("GitLab CI, CircleCI"), `''` without one. */
+  ciWithoutDocker: string;
+  /** The checks of the quality step after Ruff and mypy (`checks.ts`): a CI step title, the README text, the command without `run`. */
+  extraChecks: { title: string; does: string; command: string }[];
+  /** The command of each check of `extraChecks` by option id (`checkCommands.bandit`). */
+  checkCommands: Record<string, string>;
   /** The first configured environment, used when `ENV` is not set. */
   defaultEnv: string;
   environments: string[];
@@ -275,11 +305,64 @@ function learnContext(resolved: ResolvedProject, producedBy: Map<string, string[
   return { steps };
 }
 
-function expandPath(path: string, sourcePath: string, pkg: string): (env: string) => string {
+/**
+ * The decision records of `resolved` with the run commands of its package manager (`uv run mypy` → `poetry run mypy`),
+ * except the record of the package manager step, whose options name their own tools.
+ */
+function pythonAdrRecords(resolved: ResolvedProject, pm: PythonPackageManager): AdrRecord[] {
+  const texts = <T extends AdrOption>(o: T): T => ({
+    ...o,
+    summary: pythonCatalogText(pm, o.summary),
+    why: pythonCatalogText(pm, o.why),
+    whenNot: pythonCatalogText(pm, o.whenNot),
+  });
+  return adrRecords(displayProject(resolved)).map((record) =>
+    record.file.endsWith(`-${PACKAGE_MANAGER_STEP}`)
+      ? record
+      : { ...record, chosen: record.chosen.map(texts), considered: record.considered.map(texts) },
+  );
+}
+
+/**
+ * The tags whose only tests are examples (they scan or photograph the demo pages): without examples no test collects
+ * them, so the README, AGENTS.md and the CI leave their runs out (the marker stays registered for your own tests).
+ */
+const EXAMPLE_ONLY_TAGS = new Set(['a11y', 'visual']);
+/**
+ * The tags the CI's non-functional job leaves out: `docker` (Toxiproxy) and `visual` (screenshots differ between
+ * machines) everywhere; `security` (ZAP runs `docker run`) also on GitLab CI, CircleCI and Bitbucket Pipelines, whose
+ * job images have no Docker engine.
+ */
+const CI_LOCAL_TAGS = new Set(['docker', 'visual']);
+/**
+ * The tags whose tests are no non-functional checks: `property` (Schemathesis, plan 9c), which the full CI run runs in a
+ * step of its own (`py.propertyRun`). The non-functional README section and the non-functional CI job leave them out.
+ */
+const FUNCTIONAL_TAGS = new Set(['property']);
+const CI_WITHOUT_DOCKER = new Set(['gitlab-ci', 'circleci', 'bitbucket-pipelines']);
+const DOCKER_CLI_TAGS = new Set(['security']);
+
+/** The tagged runs that collect tests in this project (`taggedRuns` without the example-only tags when there are no examples). */
+function collectedTaggedRunsOf(taggedRuns: string[], includeExamples: boolean): string[] {
+  return includeExamples ? taggedRuns : taggedRuns.filter((tag) => !EXAMPLE_ONLY_TAGS.has(tag));
+}
+
+/** The collected tagged runs of the non-functional tests (without `FUNCTIONAL_TAGS`). */
+function nonfunctionalTaggedRunsOf(collected: string[]): string[] {
+  return collected.filter((tag) => !FUNCTIONAL_TAGS.has(tag));
+}
+
+/** The tagged runs of the CI's non-functional job (R-P198, R-P226): on a CI with Docker, or (`docker: false`) without. */
+function ciTaggedRunsOf(collected: string[], docker: boolean): string[] {
+  return nonfunctionalTaggedRunsOf(collected).filter((tag) => !CI_LOCAL_TAGS.has(tag) && (docker || !DOCKER_CLI_TAGS.has(tag)));
+}
+
+function expandPath(path: string, sourcePath: string, pkg: string): (values: { env: string; adr: string }) => string {
   for (const [token, name] of path.matchAll(/\{\{([^}]*)\}\}/g)) {
     if (!PATH_TOKENS.has(name!)) throw new Error(`Unknown path token "${token}" in template "${sourcePath}".`);
   }
-  return (env) => path.replace(/\{\{env\}\}/g, env).replace(/\{\{pkg\}\}/g, pkg);
+  return (values) =>
+    path.replace(/\{\{(env|adr)\}\}/g, (_, name: 'env' | 'adr') => values[name]).replace(/\{\{pkg\}\}/g, pkg);
 }
 
 function normalizeLineEndings(path: string, content: string): string {
@@ -320,6 +403,7 @@ export function pythonFacts(resolved: ResolvedProject): PyFacts {
     browsers: browsersOf(resolved),
     pm: pythonPackageManagerOf(resolved),
     tools: pythonToolsOf(resolved),
+    oneTest: oneTestOf(pyLayoutOf(resolved), tsTemplateFlags(resolved), resolved.project.includeExamples),
   };
 }
 
@@ -384,6 +468,11 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
 
   let learn: PyLearnContext | null = null;
   const taggedRuns = taggedRunsOf(resolved);
+  const collectedTaggedRuns = collectedTaggedRunsOf(taggedRuns, project.includeExamples);
+  const checks = pythonExtraChecks(
+    resolved.options.map(({ option }) => option.id),
+    py.codePaths,
+  );
   const taggedDocker = ({ variant }: ResolvedProject['options'][number]): boolean => (variant.taggedRuns ?? []).includes(DOCKER_TAG);
   const dockerHelper: PyDockerHelper | null =
     resolved.options.some((o) => taggedDocker(o) || (o.option.templates ?? []).includes(DOCKER_TESTS_FOLDER))
@@ -393,12 +482,25 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
           testcontainers: pythonDistributionsOf(resolved).includes('testcontainers'),
         }
       : null;
-  const base: Omit<PyTemplateContext, 'env' | 'learn' | 'file' | 'rootDepth'> = {
+  const base: Omit<PyTemplateContext, 'env' | 'adr' | 'learn' | 'file' | 'rootDepth'> = {
     project,
     language: resolved.language,
     lang: 'en',
     py,
     has,
+    adrs: pythonAdrRecords(resolved, py.pm),
+    collectedTaggedRuns,
+    nonfunctionalTaggedRuns: nonfunctionalTaggedRunsOf(collectedTaggedRuns),
+    ciTaggedRuns: ciTaggedRunsOf(collectedTaggedRuns, true),
+    ciTaggedRunsNoDocker: ciTaggedRunsOf(collectedTaggedRuns, false),
+    ciDockerOnlyRuns: ciTaggedRunsOf(collectedTaggedRuns, true).filter((tag) => DOCKER_CLI_TAGS.has(tag)),
+    ciInstallsBrowsers: collectedTaggedRuns.includes('a11y'),
+    ciWithoutDocker: resolved.options
+      .filter(({ option }) => option.step === 'ci' && CI_WITHOUT_DOCKER.has(option.id))
+      .map(({ option }) => option.name)
+      .join(', '),
+    extraChecks: checks.map(({ title, does, args }) => ({ title, does, command: args.join(' ') })),
+    checkCommands: Object.fromEntries(checks.map(({ id, args }) => [id, args.join(' ')])),
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({
@@ -441,7 +543,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
   const files: FileTree = new Map();
   const emit = (path: string, content: string, source: string): void => {
     if (files.has(path)) throw new Error(`Two templates produce "${path}" (the second is "${source}").`);
-    files.set(path, path.endsWith('.sh') ? { content, mode: EXECUTABLE } : { content });
+    files.set(path, path.endsWith('.sh') || path.startsWith('.githooks/') ? { content, mode: EXECUTABLE } : { content });
   };
 
   const seen = new Set<string>();
@@ -463,11 +565,12 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       const outRel = isTemplate ? rel.slice(0, -'.hbs'.length) : rel;
       const expand = expandPath(outRel, source, py.package);
       const envs = outRel.includes('{{env}}') ? project.environments : [defaultEnv];
-      for (const env of envs) {
-        const path = layout.place(expand(env));
+      const records: (AdrRecord | null)[] = outRel.includes('{{adr}}') ? base.adrs : [null];
+      for (const [env, adr] of envs.flatMap((e) => records.map((r) => [e, r] as const))) {
+        const path = layout.place(expand({ env, adr: adr?.file ?? '' }));
         const raw = templates.read(source);
         const content = isTemplate
-          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, learn, file: path, rootDepth: path.split('/').length - 1 })
+          ? renderTemplate<PyTemplateContext>(raw, { ...base, env, adr, learn, file: path, rootDepth: path.split('/').length - 1 })
           : raw;
         if (isTemplate && content.trim() === '') continue;
         emit(path, normalizeLineEndings(path, content), source);
