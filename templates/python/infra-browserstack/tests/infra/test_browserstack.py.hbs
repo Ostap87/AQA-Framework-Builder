@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import BrowserType
 
 from {{py.packages.core}}.infra import PLAYWRIGHT_VERSION
-from {{py.packages.core}}.infra.browserstack import BROWSERSTACK_ENDPOINT, browserstack_connect_options
+{{pyImport py.packages.core ".infra.browserstack" "BROWSERSTACK_ENDPOINT, browserstack_connect_options"}}
 
 FAKE = {"BROWSERSTACK_USERNAME": "fake-user", "BROWSERSTACK_ACCESS_KEY": "fake-key", "CLOUD_BUILD": "smoke"}
 
@@ -20,6 +20,9 @@ def test_the_capabilities_go_url_encoded_into_the_cdp_endpoint() -> None:
     # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
     inspect.signature(BrowserType.connect).bind(None, **options)
     endpoint = options["endpoint"]
+    # pytest prints the repr of a fixture value or a local: the endpoint without its query, the keys without values.
+    assert repr(options) == str(options) == f"ConnectOptions(endpoint='{BROWSERSTACK_ENDPOINT}', keys=['endpoint'])"
+    assert "fake-key" in endpoint
 
     url = urlsplit(endpoint)
     assert f"{url.scheme}://{url.netloc}{url.path}" == BROWSERSTACK_ENDPOINT

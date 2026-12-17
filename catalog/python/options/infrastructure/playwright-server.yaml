@@ -15,10 +15,10 @@ details:
   en: >-
     Why chosen: the browsers run in the official Playwright Python image, so the test machine needs no browser install
     and every run uses the same browser builds. What is generated: src/<package>/infra/remote_browser.py
-    (remote_connect_options: ws_endpoint plus expose_network <loopback>, so the remote browser opens the demo app and
+    (remote_connect_options: endpoint plus expose_network <loopback>, so the remote browser opens the demo app and
     other localhost addresses through the connection), the connect_options fixture of tests/conftest.py,
     PW_TEST_CONNECT_WS_ENDPOINT in .env.example, with the Docker or Podman option the playwright profile of compose.yaml
-    (mcr.microsoft.com/playwright/python of the project's version running playwright run-server on port 3000),
+    (mcr.microsoft.com/playwright/python of the project's version running playwright run-server on 127.0.0.1:3000),
     tests/infra/test_playwright_server.py (smoke: the connect options; docker: a server started by Testcontainers opens
     the demo app). The client and the server must have the same Playwright version; the server installs the playwright
     package from PyPI on its start. PW_CHANNEL does not apply to remote browsers. Apache-2.0. When not: the browsers of
@@ -26,10 +26,10 @@ details:
   uk: >-
     Чому обирають: браузери працюють в офіційному образі Playwright для Python, тож тестовій машині не потрібно
     встановлювати браузери, а кожен запуск використовує ті самі збірки. Що генерується: src/<пакет>/infra/remote_browser.py
-    (remote_connect_options: ws_endpoint і expose_network <loopback>, тож віддалений браузер відкриває демо-застосунок та
+    (remote_connect_options: endpoint і expose_network <loopback>, тож віддалений браузер відкриває демо-застосунок та
     інші адреси localhost через з'єднання), фікстура connect_options у tests/conftest.py, PW_TEST_CONNECT_WS_ENDPOINT у
     .env.example, з опцією Docker або Podman — профіль playwright у compose.yaml (mcr.microsoft.com/playwright/python
-    версії проєкту, що запускає playwright run-server на порту 3000), tests/infra/test_playwright_server.py (smoke:
+    версії проєкту, що запускає playwright run-server на 127.0.0.1:3000), tests/infra/test_playwright_server.py (smoke:
     параметри з'єднання; docker: сервер, запущений через Testcontainers, відкриває демо-застосунок). Версії Playwright
     клієнта й сервера мають збігатися; під час запуску сервер встановлює пакет playwright з PyPI. PW_CHANNEL на віддалені
     браузери не впливає. Apache-2.0. Коли не підходить: достатньо браузерів тестової машини, або браузери запускає

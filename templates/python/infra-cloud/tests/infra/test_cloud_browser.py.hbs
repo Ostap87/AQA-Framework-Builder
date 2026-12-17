@@ -2,12 +2,12 @@
 """The cloud browsers: CLOUD_BROWSER picks the cloud (smoke); a page in the cloud (`{{py.pm.run}}pytest -m cloud`)."""
 
 import os
-from typing import Any
 
 import pytest
 from playwright.sync_api import BrowserType, expect
 
-from {{py.packages.core}}.infra.cloud_browser import CLOUDS, cloud_connect_options
+{{pyImport py.packages.core ".infra" "ConnectOptions"}}
+{{pyImport py.packages.core ".infra.cloud_browser" "CLOUDS, cloud_connect_options"}}
 
 
 @pytest.mark.smoke
@@ -25,7 +25,7 @@ def test_without_cloud_browser_the_browsers_run_locally_and_an_unknown_cloud_is_
 # Paid: never on pull requests, only by hand or a scheduled CI job with the keys of CLOUD_BROWSER in its secrets.
 # The test takes no `page`: the browser of the cloud is the only one it starts.
 @pytest.mark.cloud
-def test_a_cloud_browser_renders_a_page(browser_type: BrowserType, connect_options: dict[str, Any] | None) -> None:
+def test_a_cloud_browser_renders_a_page(browser_type: BrowserType, connect_options: ConnectOptions | None) -> None:
     if not os.environ.get("CLOUD_BROWSER", "").strip() or connect_options is None:
         pytest.fail(
             f"Set CLOUD_BROWSER to one of: {', '.join(CLOUDS)}, and the keys of that cloud (.env.example).",

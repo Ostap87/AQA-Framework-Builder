@@ -269,17 +269,21 @@ describe('generatePython multi (plan 9b, stream F)', () => {
 
   it('long valid names keep every generated Python line within the line length of Ruff (QF3)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
+    // With every option of the Infrastructure step that can go together (Podman excludes Docker; QM1-1).
+    const infrastructure = ['docker', 'playwright-server', 'azure-playwright', 'browserstack-web', 'sauce-labs-web', 'testmu-ai-web'];
     for (const includeExamples of [true, false]) {
-      const tree = generatePy(
-        multi(ALL_CORE, { 'framework-core': long('core-'), tests: long('tests-'), 'e2e-tests': long('e2e-') }, {
-          artifactId: long('a'),
-          includeExamples,
-        }),
-      );
-      const tooLong = [...tree.keys()]
-        .filter((path) => path.endsWith('.py'))
-        .flatMap((path) => text(tree, path).split('\n').filter((line) => line.length > 120).map((line) => `${path}: ${line}`));
-      expect(tooLong).toEqual([]);
+      const renames = { 'framework-core': long('core-'), tests: long('tests-'), 'e2e-tests': long('e2e-') };
+      const project = { artifactId: long('a'), includeExamples };
+      const choices = { ...ALL_CORE, infrastructure };
+      const single = multi(choices, undefined, project);
+      for (const selection of [multi(choices, renames, project), { ...single, structure: 'single' as const }]) {
+        const tree = generatePy(selection);
+        if (includeExamples) expect(tree.has(selection.structure === 'multi' ? 'conftest.py' : 'tests/conftest.py')).toBe(true);
+        const tooLong = [...tree.keys()]
+          .filter((path) => path.endsWith('.py'))
+          .flatMap((path) => text(tree, path).split('\n').filter((line) => line.length > 120).map((line) => `${path}: ${line}`));
+        expect(tooLong, `${selection.structure}, examples: ${includeExamples}`).toEqual([]);
+      }
     }
   });
 

@@ -9,10 +9,10 @@ lets the cloud browser open the demo app and the other addresses of this machine
 import re
 import uuid
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Final
 from urllib.parse import quote
 
-from . import required
+from . import ConnectOptions, required
 
 API_VERSION: Final = "2025-09-01"
 SERVICE_URL: Final = re.compile(
@@ -23,8 +23,9 @@ TIMEOUT_MS: Final = 180_000
 _RUN_ID: Final = str(uuid.uuid4())
 
 
-def azure_playwright_connect_options(environ: Mapping[str, str], engine: str) -> dict[str, Any]:
+def azure_playwright_connect_options(environ: Mapping[str, str], engine: str) -> ConnectOptions:
     """The connect options of a browser of the workspace; the engine is the Playwright browser type that connects."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
     url, token = required(
         environ,
         ("PLAYWRIGHT_SERVICE_URL", "PLAYWRIGHT_SERVICE_ACCESS_TOKEN"),
@@ -37,9 +38,9 @@ def azure_playwright_connect_options(environ: Mapping[str, str], engine: str) ->
         )
     os_name = environ.get("PLAYWRIGHT_SERVICE_OS", "").strip().lower() or "linux"
     run_id = environ.get("PLAYWRIGHT_SERVICE_RUN_ID", "").strip() or _RUN_ID
-    return {
-        "endpoint": f"{url}?os={quote(os_name)}&runId={quote(run_id)}&api-version={API_VERSION}",
-        "headers": {"Authorization": f"Bearer {token}"},
-        "expose_network": "<loopback>",
-        "timeout": TIMEOUT_MS,
-    }
+    return ConnectOptions(
+        endpoint=f"{url}?os={quote(os_name)}&runId={quote(run_id)}&api-version={API_VERSION}",
+        headers={"Authorization": f"Bearer {token}"},
+        expose_network="<loopback>",
+        timeout=TIMEOUT_MS,
+    )

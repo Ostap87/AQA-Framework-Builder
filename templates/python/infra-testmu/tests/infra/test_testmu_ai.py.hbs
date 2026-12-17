@@ -20,6 +20,9 @@ def test_the_capabilities_go_url_encoded_into_the_cdp_endpoint() -> None:
     # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
     inspect.signature(BrowserType.connect).bind(None, **options)
     endpoint = options["endpoint"]
+    # pytest prints the repr of a fixture value or a local: the endpoint without its query, the keys without values.
+    assert repr(options) == str(options) == f"ConnectOptions(endpoint='{testmu_ai.TESTMU_ENDPOINT}', keys=['endpoint'])"
+    assert "fake-key" in endpoint
 
     url = urlsplit(endpoint)
     assert f"{url.scheme}://{url.netloc}{url.path}" == testmu_ai.TESTMU_ENDPOINT

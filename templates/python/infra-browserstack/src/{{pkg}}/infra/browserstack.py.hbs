@@ -7,10 +7,10 @@ must run already (the BrowserStackLocal binary); without it the cloud browser op
 
 import json
 from collections.abc import Mapping
-from typing import Any, Final
+from typing import Final
 from urllib.parse import quote
 
-from . import PLAYWRIGHT_VERSION, cloud_build, required
+from . import PLAYWRIGHT_VERSION, ConnectOptions, cloud_build, required
 
 BROWSERSTACK_ENDPOINT: Final = "wss://cdp.browserstack.com/playwright"
 
@@ -19,8 +19,9 @@ BROWSERSTACK_ENDPOINT: Final = "wss://cdp.browserstack.com/playwright"
 _BROWSERS: Final = {"firefox": "playwright-firefox", "webkit": "playwright-webkit"}
 
 
-def browserstack_connect_options(environ: Mapping[str, str], engine: str) -> dict[str, Any]:
+def browserstack_connect_options(environ: Mapping[str, str], engine: str) -> ConnectOptions:
     """The connect options of a BrowserStack session for the engine, with BROWSERSTACK_USERNAME and _ACCESS_KEY."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
     username, access_key = required(
         environ,
         ("BROWSERSTACK_USERNAME", "BROWSERSTACK_ACCESS_KEY"),
@@ -38,4 +39,4 @@ def browserstack_connect_options(environ: Mapping[str, str], engine: str) -> dic
         "browserstack.local": str(environ.get("BROWSERSTACK_LOCAL", "").strip().lower() == "true").lower(),
         "client.playwrightVersion": PLAYWRIGHT_VERSION,
     }
-    return {"endpoint": f"{BROWSERSTACK_ENDPOINT}?caps={quote(json.dumps(capabilities))}"}
+    return ConnectOptions(endpoint=f"{BROWSERSTACK_ENDPOINT}?caps={quote(json.dumps(capabilities))}")

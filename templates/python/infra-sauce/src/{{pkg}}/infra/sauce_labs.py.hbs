@@ -8,6 +8,7 @@ Labs runs only the Playwright versions it lists: a newer one is refused until it
 
 import base64
 import json
+import time
 import urllib.request
 from collections.abc import Callable, Mapping
 from http.client import HTTPMessage
@@ -15,17 +16,18 @@ from typing import IO, Any, Final
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 
-from . import PLAYWRIGHT_VERSION, cloud_build, required
+from . import PLAYWRIGHT_VERSION, ConnectOptions, cloud_build, required
 
 REGIONS: Final = ("us-west-1", "us-east-4", "eu-central-1")
 # The spellings of SAUCE_REGION other Sauce Labs tools use (Sauce Connect: us-west).
 _SHORT_NAMES: Final = {"us-west": "us-west-1", "us-east": "us-east-4", "eu-central": "eu-central-1"}
 TIMEOUT_SECONDS: Final = 180
-"""The Session API holds each request while it looks for a browser; the connection waits as long."""
+"""The Session API holds each request while it looks for a browser; the connection and the whole search wait as long."""
 
 Response = tuple[int, str, bytes]
 """The status, the Location header ('' without one) and the body of an answer of the Session API."""
 Send = Callable[[urllib.request.Request], Response]
+Clock = Callable[[], float]
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -56,6 +58,7 @@ def sauce_region(value: str) -> str:
 
 def sauce_session_request(environ: Mapping[str, str], engine: str) -> dict[str, Any]:
     """The body of POST /playwright/session: the engine on Linux with the Playwright version of this project."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
     build = cloud_build(environ)
     options: dict[str, Any] = {"name": f"{build} {engine}", "build": build}
     tunnel = environ.get("SAUCE_TUNNEL_NAME", "").strip()
@@ -78,8 +81,14 @@ def _answer(url: str, status: int, body: bytes) -> dict[str, Any]:
     return fields
 
 
-def sauce_labs_connect_options(environ: Mapping[str, str], engine: str, send: Send = _send) -> dict[str, Any]:
-    """Asks the Session API of SAUCE_REGION for a browser of the engine; the connect options of that browser."""
+def sauce_labs_connect_options(
+    environ: Mapping[str, str], engine: str, send: Send = _send, clock: Clock = time.monotonic
+) -> ConnectOptions:
+    """Asks the Session API of SAUCE_REGION for a browser of the engine; the connect options of that browser.
+
+    The answers 303 end after TIMEOUT_SECONDS in all (checked after each answer): then it raises RuntimeError.
+    """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the keys, os.environ
     username, access_key = required(
         environ, ("SAUCE_USERNAME", "SAUCE_ACCESS_KEY"), "Sauce Labs needs SAUCE_USERNAME and SAUCE_ACCESS_KEY."
     )
@@ -88,12 +97,15 @@ def sauce_labs_connect_options(environ: Mapping[str, str], engine: str, send: Se
     body = json.dumps(sauce_session_request(environ, engine)).encode()
     url = f"{origin}/playwright/session"
     request = urllib.request.Request(url, data=body, method="POST", headers={"Content-Type": "application/json"})
+    deadline = clock() + TIMEOUT_SECONDS
     while True:
         # Unredirected: urllib keeps the credentials off any other request.
         request.add_unredirected_header("Authorization", f"Basic {token}")
         status, location, answer = send(request)
         if status != 303:
             break
+        if clock() >= deadline:
+            raise RuntimeError(f"Sauce Labs gave no browser within {TIMEOUT_SECONDS} s (it kept answering 303).")
         url = urljoin(url, location)
         if not location or not url.startswith(f"{origin}/"):
             raise RuntimeError(f"Sauce Labs answered 303 with a Location outside {origin}.")
@@ -101,4 +113,4 @@ def sauce_labs_connect_options(environ: Mapping[str, str], engine: str, send: Se
     ws_endpoint = _answer(url, status, answer).get("wsEndpoint")
     if not isinstance(ws_endpoint, str) or urlsplit(ws_endpoint).scheme != "wss":
         raise RuntimeError(f"Sauce Labs answered no wss:// wsEndpoint ({url}).")
-    return {"endpoint": ws_endpoint, "timeout": TIMEOUT_SECONDS * 1000}
+    return ConnectOptions(endpoint=ws_endpoint, timeout=TIMEOUT_SECONDS * 1000)

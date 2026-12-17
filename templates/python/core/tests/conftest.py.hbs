@@ -30,11 +30,14 @@ from demo_sut.server import running_demo_sut
 {{/if}}
 from {{py.packages.core}}.config.env import settings
 {{#if has.web}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
+{{pyImport py.packages.core ".infra" "ConnectOptions"}}
+{{/if}}
 {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}
-from {{py.packages.core}}.infra.cloud_browser import cloud_connect_options
+{{pyImport py.packages.core ".infra.cloud_browser" "cloud_connect_options"}}
 {{/if}}
 {{#if has.playwrightServer}}
-from {{py.packages.core}}.infra.remote_browser import remote_connect_options
+{{pyImport py.packages.core ".infra.remote_browser" "remote_connect_options"}}
 {{/if}}
 {{/if}}
 {{#if has.loguru}}
@@ -174,12 +177,13 @@ def browser_type_launch_args(browser_type_launch_args: dict[str, Any]) -> dict[s
 
 
 @pytest.fixture(scope="session")
-def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> dict[str, Any] | None:
+def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str) -> ConnectOptions | None:
     """Where the browsers connect instead of launching here, None: on this machine.
 
     The address: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}PW_TEST_CONNECT_WS_ENDPOINT{{/if}}. The remote browser gets the launch options
-    (headless, slow_mo, ...) but no channel: it has its own browsers.
+    (headless, slow_mo, ...) but no channel: it has its own browsers. Its repr shows no key: pytest prints it.
     """
+    __tracebackhide__ = True  # pytest prints no local of this frame: the endpoint or a header can hold a key
 {{#if has.playwrightServer}}
     endpoint = os.environ.get("PW_TEST_CONNECT_WS_ENDPOINT", "")
 {{/if}}
@@ -191,7 +195,7 @@ def connect_options(browser_type_launch_args: dict[str, Any], browser_name: str)
         return None
     launch_args = {key: value for key, value in browser_type_launch_args.items() if key != "channel"}
     headers = {"x-playwright-launch-options": json.dumps(launch_args), **options.get("headers", {})}
-    return {**options, "headers": headers}
+    return ConnectOptions({**options, "headers": headers})
 {{/if}}
 {{/if}}
 {{#if has.playwrightRequest}}

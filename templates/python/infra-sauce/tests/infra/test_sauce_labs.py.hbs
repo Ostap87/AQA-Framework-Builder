@@ -8,7 +8,7 @@ import urllib.request
 import pytest
 from playwright.sync_api import BrowserType
 
-from {{py.packages.core}}.infra.sauce_labs import Response, sauce_labs_connect_options, sauce_region
+{{pyImport py.packages.core ".infra.sauce_labs" "TIMEOUT_SECONDS, Response, sauce_labs_connect_options, sauce_region"}}
 
 FAKE = {
     "SAUCE_USERNAME": "fake-user",
@@ -27,11 +27,14 @@ def test_the_session_api_is_asked_until_a_browser_is_ready() -> None:
         requests.append(request)
         if len(requests) == 1:
             return 303, "/playwright/session/fake-job", b""
-        return 200, "", json.dumps({"value": {"sessionId": "fake-job", "wsEndpoint": "wss://fake.example/ws"}}).encode()
+        return 200, "", json.dumps({"value": {"wsEndpoint": "wss://fake.example/ws?token=fake-token"}}).encode()
 
     options = sauce_labs_connect_options(FAKE, "chromium", send=fake_api)
 
-    assert options == {"endpoint": "wss://fake.example/ws", "timeout": 180_000}
+    assert options == {"endpoint": "wss://fake.example/ws?token=fake-token", "timeout": 180_000}
+    # pytest prints the repr of a fixture value or a local: the endpoint without its query, the keys without values.
+    shown = "ConnectOptions(endpoint='wss://fake.example/ws', keys=['endpoint', 'timeout'])"
+    assert repr(options) == str(options) == shown
     # The keys are the parameters of BrowserType.connect (Playwright 1.66 renamed ws_endpoint to endpoint).
     inspect.signature(BrowserType.connect).bind(None, **options)
     first, second = requests
@@ -62,4 +65,19 @@ def test_a_refusal_a_foreign_redirect_missing_keys_and_an_unknown_region_are_cle
     assert sauce_region("") == "us-west-1"
     with pytest.raises(ValueError, match='Unknown SAUCE_REGION "mars"'):
         sauce_region("mars")
+
+
+@pytest.mark.smoke
+def test_a_session_api_that_answers_303_forever_ends_after_the_timeout() -> None:
+    now = [0.0]
+    asked: list[float] = []
+
+    def forever(request: urllib.request.Request) -> Response:
+        asked.append(now[0])
+        now[0] += 60
+        return 303, "/playwright/session/fake-job", b""
+
+    with pytest.raises(RuntimeError, match=rf"Sauce Labs gave no browser within {TIMEOUT_SECONDS} s"):
+        sauce_labs_connect_options(FAKE, "chromium", send=forever, clock=lambda: now[0])
+    assert asked == [0, 60, 120]
 {{/if}}
