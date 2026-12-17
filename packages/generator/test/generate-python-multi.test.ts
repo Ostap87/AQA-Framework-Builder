@@ -291,6 +291,12 @@ describe('generatePython multi (plan 9b, stream F)', () => {
               expect(header[0], label).toMatch(/^""".+"""$/);
               expect(stdlib.every((line) => /^(from|import) /.test(line)), label).toBe(true);
               expect(header, label).toEqual([header[0], '', ...stdlib, ...(stdlib.length > 0 ? [''] : [])]);
+              // Ruff F401/F821: each standard-library name is imported exactly when the code below the imports uses it.
+              const code = lines.filter((line) => !/^(from|import) /.test(line) && !/^\s*#/.test(line) && !/^\s*"""/.test(line)).join('\n');
+              for (const name of ['Iterator', 'Path', 'Any']) {
+                const imported = stdlib.some((line) => new RegExp(`^from \\S+ import .*\\b${name}\\b`).test(line));
+                expect(imported, `${label}: ${name}`).toBe(new RegExp(`\\b${name}\\b`).test(code));
+              }
               checked++;
             }
     expect(checked).toBe(32);
