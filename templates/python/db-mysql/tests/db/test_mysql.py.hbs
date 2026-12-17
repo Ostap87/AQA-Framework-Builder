@@ -1,0 +1,73 @@
+{{#if project.includeExamples}}
+"""MySQL and MariaDB through PyMySQL (db/mysql.py): the statement and the connect options need no server.{{#if has.testcontainers}}
+
+The users tests run on {{#if has.mysql}}MySQL{{/if}}{{#if (eq has.mysql has.mariadb)}} and {{/if}}{{#if has.mariadb}}MariaDB{{/if}} in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
+
+from typing import Any
+
+import pymysql
+import pytest
+
+from {{py.packages.db}}.db.mysql import open_mysql, to_mysql_statement
+from {{py.packages.db}}.db.sql import Statement, sql
+
+
+@pytest.mark.smoke
+def test_the_markers_are_percent_s_and_a_percent_is_doubled() -> None:
+    statement = to_mysql_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    assert statement == Statement("SELECT %s AS id, '100%%' AS share WHERE %s = %s", (7, "a", "b"))
+
+
+def test_the_url_gives_the_connect_options(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:s%40cret@db:3306/tests?connect_timeout=5&charset=utf8mb4&program_name=007")
+
+    assert opened == [
+        {
+            "host": "db",
+            "port": 3306,
+            "user": "app",
+            "password": "s@cret",
+            "database": "tests",
+            "autocommit": True,
+            "connect_timeout": 5,
+            "charset": "utf8mb4",
+            "program_name": "007",
+        }
+    ]
+
+
+def test_a_numeric_password_and_database_stay_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:123456@db:3306/2024")
+
+    assert (opened[0]["password"], opened[0]["database"]) == ("123456", "2024")
+
+
+def test_the_flags_of_pymysql_become_booleans_and_numbers(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    open_mysql("mysql://app:secret@db:3306/tests?defer_connect=true&use_unicode=0&client_flag=2")
+
+    assert (opened[0]["defer_connect"], opened[0]["use_unicode"], opened[0]["client_flag"]) == (True, False, 2)
+
+
+@pytest.mark.parametrize(
+    "query", ["password=123456", "passwd=123456", "db=2024", "autocommit=false", "cursorclass=dict", "conv=x"]
+)
+def test_a_query_never_overrides_the_url(monkeypatch: pytest.MonkeyPatch, query: str) -> None:
+    opened: list[dict[str, Any]] = []
+    monkeypatch.setattr(pymysql, "connect", lambda **options: opened.append(options))
+
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_mysql(f"mysql://app:secret@db:3306/tests?{query}")
+
+    assert opened == []
+{{/if}}

@@ -72,6 +72,11 @@ export interface NpmPackage {
    * `pnpm-workspace.yaml`; Yarn has no equivalent and only warns.
    */
   acceptPeers?: string[];
+  /**
+   * Extras of a PyPI package (plan 9d), e.g. `binary` for `psycopg[binary]`. `pyproject.toml` lists the union of the
+   * extras every option asks for; the distributions an extra requires count as dependencies of the project.
+   */
+  extras?: string[];
 }
 
 /**

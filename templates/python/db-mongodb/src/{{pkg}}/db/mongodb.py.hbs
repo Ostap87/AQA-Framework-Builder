@@ -1,0 +1,29 @@
+"""MongoDB through PyMongo: a client for MONGODB_URI and the mapping between an entity's `id` and a document's `_id`."""
+
+from collections.abc import Mapping
+from typing import Any
+
+from pymongo import MongoClient
+
+type Document = dict[str, Any]
+"""A MongoDB document as PyMongo reads and writes it."""
+
+
+def to_document(entity: Mapping[str, Any]) -> Document:
+    """The document of `entity`: `id` becomes `_id`, the primary key of a collection."""
+    fields = {key: value for key, value in entity.items() if key != "id"}
+    return {"_id": entity["id"], **fields}
+
+
+def from_document(document: Mapping[str, Any]) -> dict[str, Any]:
+    """The entity of a stored document: `_id` becomes `id`."""
+    fields = {key: value for key, value in document.items() if key != "_id"}
+    return {"id": document["_id"], **fields}
+
+
+def open_mongo(uri: str) -> MongoClient[Document]:
+    """A client for `uri` (`settings.mongodb_uri`, MONGODB_URI): mongodb://user:password@host:27017/database.
+
+    `client.get_default_database()` is the database of the URI. Close the client when the tests are done.
+    """
+    return MongoClient(uri)

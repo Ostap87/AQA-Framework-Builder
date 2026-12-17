@@ -1,0 +1,59 @@
+id: sqlmodel
+step: db
+name: SQLModel
+summary:
+  en: >-
+    SQLModel 0.0.50, models that are Pydantic and SQLAlchemy at once, on SQLAlchemy 2.1.10: open_engine(url) for
+    DB_URL, and with the examples a users repository on a SQLModel table, tested against every selected SQL database.
+  uk: >-
+    SQLModel 0.0.50 — моделі, які водночас є Pydantic і SQLAlchemy, на SQLAlchemy 2.1.10: open_engine(url) для DB_URL,
+    а з прикладами — репозиторій users на таблиці SQLModel, перевірений на кожній обраній SQL-БД.
+details:
+  en: >-
+    Why chosen: one class describes the table and validates the data, which suits tests that already use Pydantic
+    for API payloads; it runs on SQLAlchemy, so Alembic migrations work. SQLModel is still a 0.0.x release: its API
+    may change between versions, so the version is pinned. What is generated: db/engine.py (sqlalchemy_url and
+    open_engine, shared with SQLAlchemy) with a smoke test, and with the examples db/sqlmodel_users.py (a UserRow
+    table and SqlModelUsers) and tests/db/test_users_sqlmodel.py on the users contract. SQLAlchemy 2.1.10 is pinned
+    too, because the code imports it. When not: you do not use Pydantic (plain SQLAlchemy is enough); you need
+    features SQLModel does not wrap. MIT.
+  uk: >-
+    Чому обирають: один клас описує таблицю й перевіряє дані, що зручно для тестів, які вже використовують Pydantic
+    для даних API; працює на SQLAlchemy, тож міграції Alembic працюють. SQLModel досі має випуск 0.0.x: його API може
+    змінюватися між версіями, тому версію закріплено. Що генерується: db/engine.py (sqlalchemy_url і open_engine,
+    спільні з SQLAlchemy) з smoke-тестом, а з прикладами — db/sqlmodel_users.py (таблиця UserRow і SqlModelUsers) і
+    tests/db/test_users_sqlmodel.py на контракті users. SQLAlchemy 2.1.10 теж закріплено, бо код його імпортує. Коли
+    не підходить: ви не використовуєте Pydantic (досить звичайного SQLAlchemy); потрібні можливості, яких SQLModel не
+    обгортає. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, sqlite]
+    reason:
+      en: SQLModel connects through a SQL database driver, so it needs PostgreSQL, MySQL, MariaDB, SQL Server, Oracle or SQLite.
+      uk: SQLModel під'єднується через драйвер SQL-БД, тому йому потрібен PostgreSQL, MySQL, MariaDB, SQL Server, Oracle чи SQLite.
+    fixStep: db
+depth: full
+module: db
+versions:
+  - label: current
+    version: 0.0.50
+    artifacts: []
+    packages:
+      - name: sqlmodel
+        version: 0.0.50
+        dev: true
+      - name: sqlalchemy
+        version: 2.1.10
+        dev: true
+templates: [db-engine, db-sqlmodel]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/sqlmodel/
+  - https://sqlmodel.tiangolo.com/tutorial/
+docsUrl: https://sqlmodel.tiangolo.com/
+githubRepo: fastapi/sqlmodel

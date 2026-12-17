@@ -120,6 +120,14 @@ full suite. The CI checks that the committed OpenAPI client matches its descript
 client refuses DTDs, external entities and local imports. The FHIR helpers validate resource ids, and the DASH helper
 expands number-based segment templates up to a `max_segments` limit.
 
+**Python plan 9d.** The Python catalog gains the Database step (order 8): drivers for PostgreSQL (psycopg), MySQL and
+MariaDB (PyMySQL), SQL Server (pymssql), Oracle (python-oracledb) and SQLite, the SQLAlchemy, SQLModel and peewee
+libraries, Alembic migrations configured in code, MongoDB (pymongo), Redis and Testcontainers. One `sql()` layer runs
+the same `?` statements on every driver (`??` writes a literal `?`), the DB_URL query reaches the driver's connect, and
+messages mask passwords and secrets. Testcontainers tests carry the `docker` tag: default runs exclude them,
+`pytest -m docker` runs them (`-n 0` with pytest-xdist), and with `REQUIRE_DOCKER=1` or on CI they fail instead of
+skipping when Docker does not answer.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and

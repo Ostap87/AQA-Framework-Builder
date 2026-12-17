@@ -1,0 +1,61 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Xdist Mysql Peewee Testcontainers Single",
+    "artifactId": "py-db-xdist-mysql-peewee-testcontainers-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbxdistmysqlpeeweetestcontainerssingle",
+    "version": "0.1.0",
+    "description": "MySQL with peewee, MySQL in Testcontainers, the docker tests in one process next to pytest-xdist, with ruff and mypy, on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest",
+      "pytest-xdist"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "mysql",
+      "peewee",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 53,
+    "fullTestsMax": 53,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

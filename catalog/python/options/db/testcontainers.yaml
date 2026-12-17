@@ -1,0 +1,81 @@
+id: testcontainers
+step: db
+name: Testcontainers
+summary:
+  en: >-
+    Testcontainers 4.15.0, a throwaway Docker container of your database for tests. Every selected driver or client
+    gets container tests marked docker, which only pytest -m docker runs; the default run and smoke leave them out,
+    and without Docker they skip themselves.
+  uk: >-
+    Testcontainers 4.15.0 — одноразовий Docker-контейнер вашої БД для тестів. Кожен обраний драйвер чи клієнт отримує
+    контейнерні тести з маркером docker, які запускає лише pytest -m docker; звичайний запуск і smoke їх не
+    запускають, а без Docker вони пропускаються.
+details:
+  en: >-
+    Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle
+    Database Free, MongoDB or Redis), so SQL dialect differences show up before a shared environment. Every selected
+    database adds the extra of its Testcontainers module (testcontainers[postgres] and so on) automatically. The SQL
+    container tests share tests/db/users_contract.py: the sql_target fixture starts each container once per session,
+    and every test gets a fresh users table, finds a user, misses an unknown one and checks that the unique key
+    rejects a duplicate with that database's error; MongoDB and Redis have their own. Their fixtures call
+    require_docker() of docker/docker_runtime.py: it skips the tests when Docker does not answer, and fails them on
+    CI or with REQUIRE_DOCKER=1. pyproject.toml adds -m "not docker" to the default options; pytest -m docker runs
+    them. The first run pulls the images (Oracle and SQL Server about 1 GB each). The CI does not run the docker
+    tests. Apache-2.0. When not: your database is only ever SQLite, or Docker is not allowed on your machines and CI
+    agents.
+  uk: >-
+    Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
+    Free, MongoDB чи Redis), тож відмінності діалектів SQL видно ще до спільного середовища. Кожна обрана БД
+    автоматично додає extra свого модуля Testcontainers (testcontainers[postgres] тощо). Контейнерні SQL-тести
+    спільні — tests/db/users_contract.py: фікстура sql_target запускає кожен контейнер один раз за сесію, а кожен тест
+    отримує свіжу таблицю users, знаходить користувача, не знаходить невідомого й перевіряє, що унікальний ключ
+    відхиляє дублікат з помилкою саме цієї БД; MongoDB і Redis мають власні. Їхні фікстури викликають
+    require_docker() з docker/docker_runtime.py: він пропускає тести, коли Docker не відповідає, і провалює їх на CI
+    або з REQUIRE_DOCKER=1. pyproject.toml додає -m "not docker" до типових параметрів; pytest -m docker запускає їх.
+    Перший запуск завантажує образи (Oracle і SQL Server — близько 1 ГБ кожен). CI не запускає тести docker.
+    Apache-2.0. Коли не підходить: ваша БД — лише SQLite або Docker заборонений на ваших машинах і CI-агентах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, mongodb, redis]
+    reason:
+      en: Testcontainers needs a database driver or client (MongoDB, Redis) whose container it can start.
+      uk: Testcontainers потрібен драйвер БД або клієнт (MongoDB, Redis), контейнер якого він може запустити.
+    fixStep: db
+depth: full
+module: db
+autoInclude:
+  - option: testcontainers-postgresql
+    ifSelected: [postgresql]
+  - option: testcontainers-mysql
+    ifSelected: [mysql]
+  - option: testcontainers-mariadb
+    ifSelected: [mariadb]
+  - option: testcontainers-mssql
+    ifSelected: [mssql]
+  - option: testcontainers-oracle
+    ifSelected: [oracle]
+  - option: testcontainers-mongodb
+    ifSelected: [mongodb]
+  - option: testcontainers-redis
+    ifSelected: [redis]
+versions:
+  - label: current
+    version: 4.15.0
+    artifacts: []
+    packages:
+      - name: testcontainers
+        version: 4.15.0
+        dev: true
+    taggedRuns: [docker]
+templates: [db-testcontainers]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/testcontainers/
+  - https://testcontainers-python.readthedocs.io/en/latest/
+docsUrl: https://testcontainers-python.readthedocs.io/en/latest/
+githubRepo: testcontainers/testcontainers-python

@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Poetry Postgresql Mssql Oracle Multi",
+    "artifactId": "py-db-poetry-postgresql-mssql-oracle-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbpoetrypostgresqlmssqloraclemulti",
+    "version": "0.1.0",
+    "description": "Poetry multi-project: PostgreSQL, SQL Server and Oracle without Testcontainers (the server tests are not generated), with ruff and mypy, on Python 3.14",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "postgresql",
+      "mssql",
+      "oracle"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 54,
+    "fullTestsMax": 54,
+    "fullRunExceedsSmoke": true
+  }
+}

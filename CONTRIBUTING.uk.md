@@ -224,6 +224,16 @@ RabbitMQ (pika), WebSocket (websockets, а в браузері — `route_web_so
 (`regenerate.py --check`). Клієнт SOAP відхиляє DTD, зовнішні сутності й локальні імпорти. Хелпери FHIR перевіряють id
 ресурсів, а хелпер DASH розгортає шаблони сегментів за номером до межі `max_segments`.
 
+**Python, план 9d.** Крок `db` (order 8) кладе код у `src/<pkg>/db` і `tests/db`, які multi розділяє на модулі
+`<project>-db` і `<project>-db-tests`. Кожен PyPI-пакет опції db має `dev: true`; приховані супутники
+`testcontainers-<db>` додають потрібний extra (`testcontainers[postgres]` тощо), а `extras` дозволені лише в
+Python-каталозі. Опція Testcontainers декларує `taggedRuns: [docker]`, її тести викликають `require_docker()` спільного
+помічника, а combo, що її обирає, задає `"expect": { "docker": true }`. З `HARNESS_DOCKER=1` harness ще запускає
+`pytest -m docker` (щонайменше один тест, коли приклади ввімкнено) і перевіряє, що жоден docker-тест не потрапив у
+smoke чи full; образи Oracle і SQL Server — близько 1 ГБ кожен. Сім combos `py-db-*` покривають uv, pip і Poetry, single
+і multi, з Testcontainers і без, а також pytest-xdist; `generate-python-db.test.ts` рендерить кожну базу з
+Testcontainers і без.
+
 ### 5. Ліцензія і ціна
 
 - `license.spdx`: SPDX-вираз артефактів, які використовує згенерований проєкт (`Apache-2.0`, `MIT`, …;

@@ -1,0 +1,53 @@
+"""Alembic in code: `migrate(url)` brings the database of DB_URL to the newest revision, `migrate_down(url)` undoes it.
+
+There is no alembic.ini: the configuration is built here, and the revisions are in db/migrations/versions/.
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine
+
+from {{py.packages.db}}.db.engine import open_engine
+
+MIGRATIONS = Path(__file__).parent / "migrations"
+"""The Alembic script folder: env.py, script.py.mako and versions/."""
+
+
+def _run(engine: Engine, action: Callable[[Config], None]) -> None:
+    """Runs an Alembic command on one connection of `engine`, in one transaction (migrations/env.py takes it)."""
+    with engine.begin() as connection:
+        config = Config()
+        config.set_main_option("script_location", MIGRATIONS.as_posix())
+        config.attributes["connection"] = connection
+        action(config)
+
+
+def upgrade(engine: Engine, revision: str = "head") -> None:
+    """Brings the database of `engine` to `revision`, the newest by default; revisions already applied are skipped."""
+    _run(engine, lambda config: command.upgrade(config, revision))
+
+
+def downgrade(engine: Engine, revision: str = "base") -> None:
+    """Undoes the revisions of the database of `engine` down to `revision`, all of them by default."""
+    _run(engine, lambda config: command.downgrade(config, revision))
+
+
+def migrate(url: str, revision: str = "head") -> None:
+    """Brings the database of `url` (`settings.db_url`, DB_URL) to `revision`, the newest by default."""
+    engine = open_engine(url)
+    try:
+        upgrade(engine, revision)
+    finally:
+        engine.dispose()
+
+
+def migrate_down(url: str, revision: str = "base") -> None:
+    """Undoes the revisions of the database of `url` down to `revision`, all of them by default."""
+    engine = open_engine(url)
+    try:
+        downgrade(engine, revision)
+    finally:
+        engine.dispose()

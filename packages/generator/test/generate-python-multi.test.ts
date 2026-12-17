@@ -71,7 +71,7 @@ describe('Python layout (plan 9b, stream F)', () => {
     for (const path of [`src/${PKG}/pages/login_page.py`, 'tests/conftest.py', 'tests/web/test_login.py', 'README.md']) {
       expect(layout.place(path)).toBe(path);
     }
-    expect(layout.packages).toEqual({ core: PKG, ui: PKG, api: PKG, protocols: PKG });
+    expect(layout.packages).toEqual({ core: PKG, ui: PKG, api: PKG, protocols: PKG, db: PKG });
   });
 
   it('multi with a web and an API tool: framework and test modules, distributions, import packages, dependencies', () => {
@@ -94,7 +94,13 @@ describe('Python layout (plan 9b, stream F)', () => {
         [`${DIST}-framework-core`, `${DIST}-framework-ui`, `${DIST}-framework-api`],
       ],
     ]);
-    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api`, protocols: `${PKG}_core` });
+    expect(layout.packages).toEqual({
+      core: `${PKG}_core`,
+      ui: `${PKG}_ui`,
+      api: `${PKG}_api`,
+      protocols: `${PKG}_core`,
+      db: `${PKG}_core`,
+    });
   });
 
   it('multi: places the framework code, the tests and the root files', () => {
@@ -118,7 +124,13 @@ describe('Python layout (plan 9b, stream F)', () => {
     const web = layoutOf(multi(WEB_ONLY));
     expect(web.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-ui', 'ui-tests']);
     expect(web.place(`src/${PKG}/api/paths.py`)).toBe(`framework/framework-core/src/${PKG}_core/api/paths.py`);
-    expect(web.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_core`, protocols: `${PKG}_core` });
+    expect(web.packages).toEqual({
+      core: `${PKG}_core`,
+      ui: `${PKG}_ui`,
+      api: `${PKG}_core`,
+      protocols: `${PKG}_core`,
+      db: `${PKG}_core`,
+    });
     const api = layoutOf(multi(API_ONLY));
     expect(api.modules.map((m) => m.dir)).toEqual(['framework/framework-core', 'framework/framework-api', 'api-tests']);
     expect(api.place('tests/api/test_users.py')).toBe(`api-tests/${PKG}_api_tests/test_users.py`);
@@ -137,7 +149,13 @@ describe('Python layout (plan 9b, stream F)', () => {
       ['protocols-tests', `${PKG}_protocols_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-protocols`]],
       ['e2e-tests', `${PKG}_e2e_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-ui`, `${DIST}-framework-api`]],
     ]);
-    expect(layout.packages).toEqual({ core: `${PKG}_core`, ui: `${PKG}_ui`, api: `${PKG}_api`, protocols: `${PKG}_protocols` });
+    expect(layout.packages).toEqual({
+      core: `${PKG}_core`,
+      ui: `${PKG}_ui`,
+      api: `${PKG}_api`,
+      protocols: `${PKG}_protocols`,
+      db: `${PKG}_core`,
+    });
     expect(layout.place(`src/${PKG}/protocols/websocket/client.py`)).toBe(
       `framework/framework-protocols/src/${PKG}_protocols/protocols/websocket/client.py`,
     );
@@ -151,6 +169,27 @@ describe('Python layout (plan 9b, stream F)', () => {
     expect(facts.pathMap).toContainEqual({ from: 'tests/protocols/', to: `tests/protocols-tests/${PKG}_protocols_tests/` });
     expect(facts.tree.map((l) => l.en)).toContain('clients and stub servers of other protocols and message formats');
     expect(facts.tree.map((l) => l.en)).toContain('tests of other protocols and message formats');
+  });
+
+  it('multi with a database: a framework-db module and a db-tests module (plan 9d)', () => {
+    const layout = layoutOf(multi({ db: ['postgresql'] }));
+    expect(
+      layout.modules.filter((m) => m.kind === 'db' || m.kind === 'tests-db').map((m) => [m.name, m.dir, m.package, m.library, m.dependencies]),
+    ).toEqual([
+      ['framework-db', 'framework/framework-db', `${PKG}_db`, true, [`${DIST}-framework-core`]],
+      ['db-tests', 'tests/db-tests', `${PKG}_db_tests`, false, [`${DIST}-framework-core`, `${DIST}-framework-db`]],
+    ]);
+    expect(layout.packages.db).toBe(`${PKG}_db`);
+    expect(layout.place(`src/${PKG}/db/sql.py`)).toBe(`framework/framework-db/src/${PKG}_db/db/sql.py`);
+    expect(layout.place(`src/${PKG}/db/migrations/env.py`)).toBe(`framework/framework-db/src/${PKG}_db/db/migrations/env.py`);
+    expect(layout.place('tests/db/test_users.py')).toBe(`tests/db-tests/${PKG}_db_tests/test_users.py`);
+    expect(layout.place('tests/db/conftest.py')).toBe(`tests/db-tests/${PKG}_db_tests/conftest.py`);
+    expect(pyLayoutFacts(layout, PKG, true).pathMap).toEqual(
+      expect.arrayContaining([
+        { from: `src/${PKG}/db/`, to: `framework/framework-db/src/${PKG}_db/db/` },
+        { from: 'tests/db/', to: `tests/db-tests/${PKG}_db_tests/` },
+      ]),
+    );
   });
 
   it('multi with renamed modules: folders and distributions follow the names, import packages do not', () => {
@@ -168,7 +207,13 @@ describe('Python layout (plan 9b, stream F)', () => {
   it('multi: an import package that is a reserved name gets the _pkg suffix (R-P21)', () => {
     // pydantic requires pydantic-core, whose import name is `pydantic_core`.
     const layout = layoutOf(multi({ assertions: ['pydantic'] }, undefined, { artifactId: 'pydantic' }));
-    expect(layout.packages).toEqual({ core: 'pydantic_core_pkg', ui: 'pydantic_ui', api: 'pydantic_api', protocols: 'pydantic_core_pkg' });
+    expect(layout.packages).toEqual({
+      core: 'pydantic_core_pkg',
+      ui: 'pydantic_ui',
+      api: 'pydantic_api',
+      protocols: 'pydantic_core_pkg',
+      db: 'pydantic_core_pkg',
+    });
     expect(layoutOf(multi({}, undefined, { artifactId: 'pydantic' })).packages.core).toBe('pydantic_core');
   });
 

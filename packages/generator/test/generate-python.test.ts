@@ -9,6 +9,7 @@ import { generatePython, learnEntry } from '../src/python/generate-py.ts';
 import {
   importNamesOf,
   pep440VersionOf,
+  pinnedRequirement,
   pythonDependencies,
   pythonDistributionsOf,
   pythonPackageOf,
@@ -327,7 +328,7 @@ describe('generatePython (plan 9a)', () => {
 
 describe('pyproject helpers (plan 9a)', () => {
   const resolved = resolvePy(PYTHON_ALL);
-  const withPackages = (id: string, packages: { name: string; version: string; dev?: boolean }[]): ResolvedProject => ({
+  const withPackages = (id: string, packages: { name: string; version: string; dev?: boolean; extras?: string[] }[]): ResolvedProject => ({
     ...resolved,
     options: resolved.options.map((o) => (o.option.id === id ? { ...o, variant: { ...o.variant, packages } } : o)),
   });
@@ -357,6 +358,29 @@ describe('pyproject helpers (plan 9a)', () => {
     // Only the dev group is installed (plan 9b): the generator refuses a runtime package.
     expect(() => generatePython(withPackages('faker', [{ name: 'Faker', version: '40.69.0' }]), TEMPLATES, META)).toThrow(
       'PyPI package Faker==40.69.0 has no dev: true',
+    );
+  });
+
+  it('plan 9d: writes the extras of a package, the union over the options, and follows what the extras require', () => {
+    const base = withPackages('faker', [{ name: 'testcontainers', version: '4.15.0', dev: true, extras: ['redis'] }]);
+    const both: ResolvedProject = {
+      ...base,
+      options: base.options.map((o) =>
+        o.option.id === 'loguru'
+          ? { ...o, variant: { ...o.variant, packages: [...(o.variant.packages ?? []), { name: 'Testcontainers', version: '4.15.0', dev: true, extras: ['mongodb', 'redis'] }] } }
+          : o,
+      ),
+    };
+    expect(pythonDependencies(both).dev).toContain('testcontainers[mongodb,redis]==4.15.0');
+    expect(pythonDependencies(base).dev).toContain('testcontainers[redis]==4.15.0');
+    expect(pinnedRequirement('testcontainers', '4.15.0', ['redis', 'mongodb'])).toBe('testcontainers[mongodb,redis]==4.15.0');
+    expect(pinnedRequirement('pytest', '9.0.2')).toBe('pytest==9.0.2');
+    expect(pythonDistributionsOf(both)).toEqual(expect.arrayContaining(['testcontainers', 'docker', 'pymongo', 'dnspython', 'redis']));
+    expect(pythonDistributionsOf(base)).not.toContain('pymongo');
+    const binary = withPackages('faker', [{ name: 'psycopg', version: '3.3.10', dev: true, extras: ['binary'] }]);
+    expect(pythonDistributionsOf(binary)).toEqual(expect.arrayContaining(['psycopg', 'psycopg-binary']));
+    expect(() => pythonDistributionsOf(withPackages('faker', [{ name: 'psycopg', version: '3.3.10', extras: ['pool'] }]))).toThrow(
+      'PyPI package "psycopg" has the extra "pool", which the generator does not know.',
     );
   });
 
