@@ -4,6 +4,16 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.3
+    date: 2026-12-17
+    source: plan 9b-fix
+    summary:
+      en: "Python: a multi project without examples now passes ruff format (no extra blank line in the root conftest.py); PW_CHANNEL appears only in projects with Playwright web; Settings no longer shows APP_PASSWORD in repr() or in pytest's comparison of Settings objects; the GitHub Actions workflow keeps reports 7 days, does not persist the checkout token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days."
+      uk: "Python: multi-проєкт без прикладів тепер проходить ruff format (без зайвого порожнього рядка в кореневому conftest.py); PW_CHANNEL з'являється лише в проєктах із Playwright web; Settings більше не показує APP_PASSWORD у repr() і в порівнянні об'єктів Settings у pytest; workflow GitHub Actions зберігає звіти 7 днів, не залишає токен після checkout і закріплює astral-sh/setup-uv SHA коміту; Jenkinsfile видаляє заархівовані звіти через 7 днів."
+    notes:
+      - en: "dataclasses.asdict(), astuple(), vars() and __dict__ of Settings still contain the password: do not assert on them. Python projects with example tests get one more test (tests/test_config.py::test_settings_never_show_the_password, not in the smoke suite), so the full run reports one test more and the default project's smoke run prints 4 passed, 5 deselected. GitHub Actions artifacts of earlier runs keep their 90-day retention; delete them by hand if they may hold tokens."
+        uk: "dataclasses.asdict(), astuple(), vars() і __dict__ об'єкта Settings і далі містять пароль: не робіть assert на них. Python-проєкти з прикладами отримують ще один тест (tests/test_config.py::test_settings_never_show_the_password, не в smoke-наборі), тож повний прогін показує на один тест більше, а smoke-прогін типового проєкту друкує 4 passed, 5 deselected. Артефакти GitHub Actions попередніх запусків зберігають 90-денний термін; видаліть їх вручну, якщо вони можуть містити токени."
+    changes: {}
   - catalogVersion: 2026.12.2
     date: 2026-12-16
     source: plan 9b
