@@ -116,6 +116,20 @@ describe('Python API options (plan 9c, stream H)', () => {
     expect(paths(none).filter((p) => p.startsWith(`src/${PKG}/api/`) || p.startsWith('tests/api/'))).toEqual([]);
   });
 
+  it('the README tree of a single project lists api/ and protocols/ only when they exist', () => {
+    const tree = (choices: Record<string, string[]>): string => {
+      const readme = text(generatePy(select(choices)), 'README.md');
+      return readme.slice(readme.indexOf('```text'), readme.indexOf('```', readme.indexOf('```text') + 3));
+    };
+    const protocols = tree({ web: [], api: [], protocols: ['soap'] });
+    expect(protocols).toMatch(/│ {3}[├└]── protocols\/ /);
+    expect(protocols).toContain(': protocols/, test_config.py');
+    expect(protocols).not.toContain('api/');
+    const api = tree({ web: [], api: ['httpx'], protocols: [] });
+    expect(api).toMatch(/│ {3}[├└]── api\/ /);
+    expect(api).not.toContain('protocols/');
+  });
+
   it('pact: the root conftest sets PACT_DO_NOT_TRACK before a test module imports pact', () => {
     const line = 'os.environ.setdefault("PACT_DO_NOT_TRACK", "true")';
     const single = text(generatePy(select({ api: ['pact'] })), 'tests/conftest.py');

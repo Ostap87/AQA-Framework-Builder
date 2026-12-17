@@ -39,7 +39,7 @@ mypy{{/if}}.
 {{#if project.includeExamples}}
 ├── demo_sut/              офлайн-демозастосунок, який перевіряють приклади
 {{/if}}
-├── {{py.srcTree}}код фреймворку: конфігурація{{#if has.web}}, page objects{{/if}}{{#if (or has.playwrightRequest has.requests)}}, API-клієнти{{/if}}
+├── {{py.srcTree}}код фреймворку: конфігурація{{#if has.web}}, page objects{{/if}}{{#if has.api}}, API-клієнти{{/if}}{{#if protocolsPackage}}, клієнти протоколів{{/if}}
 └── tests/                 тести (test_*.py) та їхні фікстури (conftest.py)
 ```
 {{/if}}
@@ -91,7 +91,8 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 {{py.pm.run}}pytest -m smoke
 ```
 
-- `-m smoke` запускає лише тести з маркером `@pytest.mark.smoke`. `{{py.pm.run}}pytest` запускає всі тести.
+- `-m smoke` запускає лише тести з маркером `@pytest.mark.smoke`. `{{py.pm.run}}pytest` запускає всі тести{{#if taggedRuns.length}}, крім тестів
+  з тегами, які запускаються окремо: {{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}`{{/each}}{{#if dockerHelper}} (тестам `docker` потрібен запущений Docker; без нього їх пропущено, а в CI вони падають){{/if}}{{/if}}.
 - `ENV` обирає середовище (налаштування системи, яку тестують): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; без нього — `{{defaultEnv}}`.
   Наприклад, `ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{py.pm.run}}pytest -m smoke`).
 

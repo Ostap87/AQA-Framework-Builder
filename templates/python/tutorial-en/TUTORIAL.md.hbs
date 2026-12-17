@@ -40,7 +40,7 @@ This tutorial names the files by their place in a one-module project; in this pr
 {{#if project.includeExamples}}
 ├── demo_sut/              the offline demo application the examples test
 {{/if}}
-├── {{py.srcTree}}framework code: configuration{{#if has.web}}, page objects{{/if}}{{#if (or has.playwrightRequest has.requests)}}, API clients{{/if}}
+├── {{py.srcTree}}framework code: configuration{{#if has.web}}, page objects{{/if}}{{#if has.api}}, API clients{{/if}}{{#if protocolsPackage}}, protocol clients{{/if}}
 └── tests/                 the tests (test_*.py) and their fixtures (conftest.py)
 ```
 {{/if}}
@@ -91,7 +91,8 @@ Now run the smoke tests, the fast checks that show the framework works:
 {{py.pm.run}}pytest -m smoke
 ```
 
-- `-m smoke` runs only the tests marked `@pytest.mark.smoke`. `{{py.pm.run}}pytest` runs every test.
+- `-m smoke` runs only the tests marked `@pytest.mark.smoke`. `{{py.pm.run}}pytest` runs every test{{#if taggedRuns.length}} except the tagged ones,
+  which run on their own: {{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}`{{/each}}{{#if dockerHelper}} (the `docker` tests need a running Docker; without it they are skipped, on CI they fail){{/if}}{{/if}}.
 - `ENV` chooses the environment (the settings of the system under test): {{#each environments}}`{{this}}`{{#unless @last}}, {{/unless}}{{/each}}; without it, `{{defaultEnv}}`.
   For example `ENV={{defaultEnv}} {{py.pm.run}}pytest -m smoke` (PowerShell: `$env:ENV = '{{defaultEnv}}'; {{py.pm.run}}pytest -m smoke`).
 

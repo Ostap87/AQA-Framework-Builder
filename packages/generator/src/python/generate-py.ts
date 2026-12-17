@@ -154,6 +154,8 @@ export interface PyTemplateContext {
   taggedRunsDeselect: string;
   /** The Docker helper, when the tag `docker` or an option's `templates` bring `docker-tests`; `null` otherwise. */
   dockerHelper: PyDockerHelper | null;
+  /** Whether an option brings the `protocols` package (`src/<package>/protocols/`, `tests/protocols/`; plan 9c, QH-4). */
+  protocolsPackage: boolean;
 }
 
 /**
@@ -399,6 +401,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     taggedRuns,
     taggedRunsDeselect: taggedRunsDeselect(taggedRuns),
     dockerHelper,
+    protocolsPackage: resolved.options.some(({ option }) => (option.templates ?? []).includes('protocols-package')),
   };
 
   const files: FileTree = new Map();

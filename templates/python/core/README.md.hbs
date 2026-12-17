@@ -81,7 +81,8 @@ $env:PW_CHANNEL = 'msedge'          # or: {{py.pm.run}}playwright install chromi
 {{#if project.includeExamples}}
 The smoke tests need no external system: while `BASE_URL` is not set, `{{py.conftest}}` starts the offline demo
 application (`demo_sut/server.py`, standard library only) on a free port of 127.0.0.1 for the test session, and the
-{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it. `{{py.pm.run}}pytest` runs every test, not only the `smoke` ones.
+{{#if has.web}}web{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API{{/if}} examples run against it.
+`{{py.pm.run}}pytest` runs every test{{#if taggedRuns.length}} except the tagged ones ({{#each taggedRuns}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, see "Commands"){{/if}}, not only the `smoke` ones.
 {{else}}
 The project was generated without example tests: `{{py.pm.run}}pytest` and `{{py.pm.run}}pytest -m smoke` pass with no tests (a
 hook in `{{py.conftest}}` turns pytest's "no tests collected" exit status 5 into 0) until you add your own tests
@@ -264,31 +265,38 @@ those. Markers must be registered in `pyproject.toml` (`--strict-markers` reject
 ├── demo_sut/              offline demo application: HTML pages and JSON API stubs
 {{/if}}
 ├── src/{{py.package}}/
-│   {{#if (or has.playwrightRequest has.requests has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
-{{#if (or has.playwrightRequest has.requests)}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.faker has.loguru)}}├──{{else}}└──{{/if}} api/               API clients
+│   {{#if (or has.api has.faker dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} config/env.py      typed configuration of the selected environment (`settings`)
+{{#if has.api}}
+│   {{#if (or has.faker dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} api/               API clients{{#if has.pact}}, Pact contracts (pact/){{/if}}{{#if (or has.openapi has.schemathesis)}}, the OpenAPI description (openapi/){{/if}}
 {{/if}}
 {{#if has.faker}}
-│   {{#if (or has.web has.pydantic has.jsonschema has.loguru)}}├──{{else}}└──{{/if}} data/              test data factory
+│   {{#if (or dockerHelper has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} data/              test data factory
+{{/if}}
+{{#if dockerHelper}}
+│   {{#if (or has.loguru has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} docker/            whether Docker is available to the `docker` tests
 {{/if}}
 {{#if has.loguru}}
-│   {{#if (or has.web has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
+│   {{#if (or has.web protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} log/               the logger
 {{/if}}
 {{#if has.web}}
-│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+│   {{#if (or protocolsPackage has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} pages/             page objects (locators and actions, no assertions)
+{{/if}}
+{{#if protocolsPackage}}
+│   {{#if (or has.pydantic has.jsonschema)}}├──{{else}}└──{{/if}} protocols/         clients of other protocols and message formats, their test servers
 {{/if}}
 {{#if (or has.pydantic has.jsonschema)}}
 │   └── schemas/           response schemas
 {{/if}}
-└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}test_config.py{{/if}}
+└── tests/                 tests (test_*.py) and conftest.py (fixtures){{#if project.includeExamples}}: {{#if has.web}}web/, {{/if}}{{#if has.api}}api/, {{/if}}{{#if has.web}}{{#if has.playwrightRequest}}e2e/, {{/if}}{{/if}}{{#if protocolsPackage}}protocols/, {{/if}}test_config.py{{/if}}
 ```
 
 The code in `src/` is not installed as a package: pytest imports it through `pythonpath = ["src"]` in `pyproject.toml`
 (`from {{py.package}}.config.env import settings`){{#if has.mypy}}, and mypy finds it through `mypy_path = "src"`{{/if}}.
 
-Put page objects in `src/{{py.package}}/pages`, API clients in `src/{{py.package}}/api`, fixtures in `tests/conftest.py`
-and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`; `{{py.pm.run}}pytest -m smoke` runs only
-those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a typo).
+Put framework code in `src/{{py.package}}`{{#if (or has.web has.api protocolsPackage)}} ({{#if has.web}}page objects in `pages/`{{#if (or has.api protocolsPackage)}}, {{/if}}{{/if}}{{#if has.api}}API clients in `api/`{{#if protocolsPackage}}, {{/if}}{{/if}}{{#if protocolsPackage}}protocol clients in `protocols/`{{/if}}){{/if}},
+fixtures in `tests/conftest.py` and tests in `tests/`. Mark the fast, essential checks with `@pytest.mark.smoke`;
+`{{py.pm.run}}pytest -m smoke` runs only those. Markers must be registered in `pyproject.toml` (`--strict-markers` rejects a
+typo).
 {{/if}}
 
 ## Environments and configuration
