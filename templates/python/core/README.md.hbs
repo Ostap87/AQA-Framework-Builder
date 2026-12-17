@@ -459,7 +459,8 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{/if}}
 {{#if has.fhir}}
 - **FHIR** (`{{py.packages.protocols}}.protocols.fhir.fhir_client`): `read_resource` and `search_resources` return
-  typed FHIR R4B resources (fhir.resources); `FhirError` carries the OperationOutcome of a failed request.
+  typed FHIR R4B resources (fhir.resources); `FhirError` carries the status of a failed request and its OperationOutcome
+  (None when the body is not a valid one).
 {{/if}}
 {{#if has.streamingManifests}}
 - **Streaming manifests** (`{{py.packages.protocols}}.protocols.streaming.manifests`): `parse_hls` (m3u8) and

@@ -58,4 +58,31 @@ def test_read_of_an_unknown_id_raises_the_404_operation_outcome(client: httpx.Cl
     assert error.value.status == 404
     assert error.value.outcome is not None
     assert [issue.code for issue in error.value.outcome.issue] == ["not-found"]
+
+
+def test_read_sends_the_id_as_one_path_segment() -> None:
+    paths: list[str] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.raw_path.decode())
+        return httpx.Response(200, json={"resourceType": "Patient", "id": "p1"})
+
+    with httpx.Client(base_url="http://fhir.test/fhir", transport=httpx.MockTransport(answer)) as fhir_client:
+        read_resource(fhir_client, Patient, "p1/_history")
+
+    assert paths == ["/fhir/Patient/p1%2F_history"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b"<html>Bad gateway</html>", b"", b'{"resourceType": "OperationOutcome", "issue": "none"}'],
+    ids=["html", "empty", "invalid-outcome"],
+)
+def test_an_error_without_a_valid_operation_outcome_still_raises_fhir_error(body: bytes) -> None:
+    transport = httpx.MockTransport(lambda _: httpx.Response(502, content=body))
+    fhir_client = httpx.Client(base_url="http://fhir.test/fhir", transport=transport)
+    with fhir_client, pytest.raises(FhirError) as error:
+        read_resource(fhir_client, Patient, "p1")
+
+    assert (error.value.status, error.value.outcome) == (502, None)
 {{/if}}
