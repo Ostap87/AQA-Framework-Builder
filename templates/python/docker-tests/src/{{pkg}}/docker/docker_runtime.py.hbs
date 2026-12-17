@@ -1,0 +1,75 @@
+"""Whether the tests can use Docker: a test that needs it calls `require_docker()` in a fixture or in its body.
+
+Without a Docker engine such a test is skipped, so a machine without Docker still passes; on CI (`CI` set) or with
+`REQUIRE_DOCKER=1` it fails instead, so a CI job without Docker cannot pass unnoticed (`REQUIRE_DOCKER=0` turns that
+off). Never call it at import time: the default run imports every test module, also the ones it leaves out.
+"""
+
+import os
+import shutil
+import subprocess  # nosec B404  # runs the docker CLI with fixed arguments, no shell
+from functools import cache
+
+import pytest
+{{#if dockerHelper.testcontainers}}
+from testcontainers.core.docker_client import DockerClient
+{{/if}}
+
+_OFF = ("", "0", "false", "no")
+
+
+def _first_line(text: str) -> str:
+    return text.strip().splitlines()[0] if text.strip() else "no details"
+
+
+def _cli_problem() -> str | None:
+    docker = shutil.which("docker")
+    if docker is None:
+        return "the docker CLI is not on PATH"
+    try:
+        info = subprocess.run([docker, "info"], capture_output=True, text=True, timeout=60, check=False)  # nosec B603
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"`docker info` failed: {_first_line(str(error))}"
+    return None if info.returncode == 0 else f"`docker info` failed: {_first_line(info.stderr or info.stdout)}"
+
+
+def _engine_problem() -> str | None:
+{{#if dockerHelper.testcontainers}}
+    # Testcontainers' client reads DOCKER_HOST and ~/.testcontainers.properties, as the containers of the tests do.
+    try:
+        DockerClient().client.ping()
+    except Exception as error:
+        return f"no Docker engine answers ({type(error).__name__}: {_first_line(str(error))})"
+    return None
+{{else}}
+    # The project has no Docker client library: the docker CLI asks the engine.
+    return _cli_problem()
+{{/if}}
+
+
+@cache
+def docker_problem(*, cli: bool = False) -> str | None:
+    """Why the tests cannot use Docker, or None; `cli=True` also needs the docker CLI (asked once per run)."""
+    return _cli_problem() if cli else _engine_problem()
+
+
+def docker_available(*, cli: bool = False) -> bool:
+    """Whether a Docker engine answers (and, with `cli=True`, the docker CLI works)."""
+    return docker_problem(cli=cli) is None
+
+
+def _required() -> bool:
+    explicit = os.environ.get("REQUIRE_DOCKER")
+    if explicit is not None and explicit.strip():
+        return explicit.strip().lower() not in _OFF
+    return os.environ.get("CI", "").strip().lower() not in _OFF
+
+
+def require_docker(*, cli: bool = False) -> None:
+    """Skips the calling test when Docker is not usable; fails it instead on CI or with REQUIRE_DOCKER=1."""
+    problem = docker_problem(cli=cli)
+    if problem is None:
+        return
+    if _required():
+        pytest.fail(f"Docker is required here (CI or REQUIRE_DOCKER is set), but {problem}", pytrace=False)
+    pytest.skip(f"Docker is not available ({problem}); start Docker or set DOCKER_HOST")
