@@ -30,7 +30,9 @@ import {
   pythonVenvProbe,
   pythonVersionOf,
   reportOutputProblem,
+  taggedCollectionProblem,
   taggedLeakProblem,
+  taggedRunCountProblem,
   uvEnvironment,
   uvExecutable,
   uvRunModule,
@@ -188,6 +190,17 @@ describe('harness/python-combo.mjs', () => {
       expect(taggedLeakProblem(ids, xml, 'smoke')).toBe('the smoke run ran 1 tagged test, which only its -m run may run: tests/test_a.py::test_two');
       expect(taggedLeakProblem(['tests/test_b.py::test_docker'], xml, 'full')).toBeUndefined();
       expect(taggedLeakProblem([], xml, 'full')).toBeUndefined();
+    });
+
+    it('needs a tagged test and a tagged run of at least one test with the examples; none without them (R-P123)', () => {
+      expect(taggedCollectionProblem(0, ['docker'], true)).toBe('no test is marked docker, though pyproject.toml leaves those tags out');
+      expect(taggedCollectionProblem(2, ['docker'], true)).toBeUndefined();
+      // Without the examples (includeExamples: false) the Testcontainers fixtures stay, but no test uses them.
+      expect(taggedCollectionProblem(0, ['docker', 'perf'], false)).toBeUndefined();
+      expect(taggedRunCountProblem('docker', 0, true)).toBe('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
+      expect(taggedRunCountProblem('docker', 3, true)).toBeUndefined();
+      expect(taggedRunCountProblem('docker', 0, false)).toBeUndefined();
+      expect(taggedRunCountProblem('docker', 1, false)).toBe('the docker run of a project without examples ran 1 tests');
     });
   });
 
