@@ -112,6 +112,9 @@ the dependency tree; if `{{py.pm.lockOnly}}` fails, the script stops with an err
 {{#each taggedRuns}}
 | `{{@root.py.pm.run}}pytest -m {{this}}{{#if @root.has.pytestXdist}} -n 0{{/if}}` | runs only the tests marked `@pytest.mark.{{this}}`{{#if @root.has.pytestXdist}}, in one process{{/if}} |
 {{/each}}
+{{#if py.openapiCheck}}
+| `{{py.pm.run}}{{py.openapiCheck}}` | checks that the committed OpenAPI client (`users_client/`) matches `users.yaml` |
+{{/if}}
 {{#if has.ruff}}
 | `{{py.pm.run}}ruff check .` | lints the code (`{{py.pm.run}}ruff check --fix .` fixes what it can) |
 | `{{py.pm.run}}ruff format .` | formats the code (`--check` only reports) |
@@ -400,13 +403,15 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 {{#if has.schemathesis}}
 - **Schemathesis** (`{{py.packages.api}}.api.openapi.schemathesis_schema`): `users_schema()` loads the OpenAPI
   description `users.yaml` for property-based tests that check every response against it. Hypothesis keeps the failing
-  examples in `.hypothesis/` (ignored by git) and replays them first.
+  examples in `.hypothesis/` (ignored by git) and replays them first. Property tests are marked `property`, a run of
+  their own (`{{py.pm.run}}pytest -m property{{#if has.pytestXdist}} -n 0{{/if}}`){{#if py.propertyRun}}, which the CI runs with the full suite{{/if}}: they send many requests, so
+  point them at the demo app or an environment of your own, never at a shared one.
 {{/if}}
 {{#if has.openapi}}
 - **openapi-python-client** (`{{py.packages.api}}.api.openapi`): `users_client/` is the client generated from
   `users.yaml` and committed; `users_api(base_url)` returns it for the API base URL. After a change of `users.yaml` run
   {{#if py.multi}}`{{py.pm.run}}python -m {{py.packages.api}}.api.openapi.regenerate`{{else}}`{{py.pm.run}}python src/{{py.package}}/api/openapi/regenerate.py`{{/if}}; `--check` only reports whether the
-  committed client is out of date{{#if project.includeExamples}} (a test runs that check){{/if}}.
+  committed client is out of date{{#if has.ci}} (the CI runs that check before the tests){{/if}}.
 {{/if}}
 
 {{/if}}

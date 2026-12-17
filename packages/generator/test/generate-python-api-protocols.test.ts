@@ -156,6 +156,37 @@ describe('Python API options (plan 9c, stream H)', () => {
     }
   });
 
+  it('openapi: the post hooks run the ruff of the environment, pinned as the ruff option pins it', () => {
+    const ruffOf = (id: string): string | undefined =>
+      catalog.options.find((o) => o.id === id)?.versions[0]?.packages?.find((p) => p.name === 'ruff')?.version;
+    expect(ruffOf('openapi')).toBeDefined();
+    expect(ruffOf('openapi')).toBe(ruffOf('ruff'));
+  });
+
+  it('openapi: the client check is a CI step, not a test; without examples there is no test file', () => {
+    const single = generatePy(select({ api: ['openapi'] }));
+    expect(text(single, `tests/api/test_openapi_client.py`)).not.toContain('differences');
+    expect(text(single, '.github/workflows/tests.yml')).toContain(
+      `run: uv run python src/${PKG}/api/openapi/regenerate.py --check\n`,
+    );
+    const multi = generatePy(select({ api: ['openapi'], ci: ['jenkins'] }, { structure: 'multi' }));
+    expect(text(multi, 'Jenkinsfile')).toContain(`uv run python -m ${PKG}_api.api.openapi.regenerate --check`);
+    const bare = generatePy(select({ api: ['openapi'] }, { includeExamples: false }));
+    expect(bare.has('tests/api/test_openapi_client.py')).toBe(false);
+    expect(text(bare, '.github/workflows/tests.yml')).toContain('regenerate.py --check');
+    expect(text(generatePy(defaults), '.github/workflows/tests.yml')).not.toContain('--check');
+  });
+
+  it('schemathesis: the tests are tagged property, left out by default and run by the CI with the full suite', () => {
+    const tree = generatePy(select({ api: ['schemathesis'], ci: ['teamcity'] }));
+    expect(text(tree, 'tests/api/test_users_schemathesis.py')).toContain('\npytestmark = pytest.mark.property\n');
+    expect(text(tree, 'pyproject.toml')).toContain('"-m",\n    "not property",');
+    expect(text(tree, '.teamcity/settings.kts')).toContain('pytest -m property --junitxml=test-results/junit-property.xml');
+    expect(text(tree, '.teamcity/settings.kts')).toContain('test-results/junit*.xml');
+    const bare = generatePy(select({ api: ['schemathesis'] }, { includeExamples: false }));
+    expect(text(bare, '.github/workflows/tests.yml')).not.toContain('-m property');
+  });
+
   it('openapi with Poetry: requires-python caps below 4, as openapi-python-client requires', () => {
     for (const options of [{}, { structure: 'multi' as const }]) {
       const pyproject = text(generatePy(select({ buildtool: ['poetry'], api: ['openapi'] }, options)), 'pyproject.toml');

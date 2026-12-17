@@ -3,15 +3,20 @@
 
 Only valid requests: the demo API echoes any JSON object it gets, so `users_schema(negative=True)`, which expects
 invalid requests to be rejected, finds that it accepts them (and that it answers 404, not 405, to undocumented methods).
+The tests are marked `property`, a run of their own: `{{py.pm.run}}pytest -m property{{#if has.pytestXdist}} -n 0{{/if}}`. They send many
+requests, so point them at the demo app or an environment of your own, never at a shared one.
 """
 
 from typing import Any
 
+import pytest
 from schemathesis import Case
 
 from {{py.packages.api}}.api.openapi.schemathesis_schema import (
     users_schema,
 )
+
+pytestmark = pytest.mark.property
 
 schema = users_schema()
 

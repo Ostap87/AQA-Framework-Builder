@@ -4,8 +4,8 @@ After a change of users.yaml run:
 
     {{py.pm.run}}python {{#if py.multi}}-m {{py.packages.api}}.api.openapi.regenerate{{else}}src/{{py.package}}/api/openapi/regenerate.py{{/if}}
 
-With `--check` it only lists the files of users_client/ that differ from a fresh generation
-(tests/api/test_openapi_client.py runs this check). Do not edit users_client/ by hand: the next generation replaces it.
+With `--check` it only lists the files of users_client/ that differ from a fresh generation and exits with 1 when one
+does{{#if has.ci}} (the CI runs this check before the tests){{/if}}. Do not edit users_client/ by hand: the next generation replaces it.
 """
 
 import argparse

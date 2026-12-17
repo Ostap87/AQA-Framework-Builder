@@ -3,28 +3,33 @@ step: api
 name: Schemathesis (property-based API tests)
 summary:
   en: >-
-    Schemathesis 4.36.1: property-based tests generated from the OpenAPI description of the API. The generator adds
-    the description of the users API of the demo service (users.yaml), a helper that loads it as a Schemathesis schema
-    and a test per operation that sends generated requests and checks the responses against the description.
+    Schemathesis 4.36.1: property-based tests generated from the OpenAPI description of the API. The generator adds the
+    description of the users API of the demo service (users.yaml), a helper that loads it as a Schemathesis schema and a
+    test per operation that sends generated requests and checks the responses against the description, marked property
+    and run with pytest -m property.
   uk: >-
     Schemathesis 4.36.1: property-based тести, згенеровані з OpenAPI-опису API. Генератор додає опис users API
     демосервісу (users.yaml), помічник, що завантажує його як схему Schemathesis, і тест на кожну операцію, що надсилає
-    згенеровані запити та перевіряє відповіді за описом.
+    згенеровані запити та перевіряє відповіді за описом, позначений property, що запускається через pytest -m property.
 details:
   en: >-
-    Why chosen: instead of a few hand-written requests, Hypothesis generates many valid (and, on request, invalid)
-    ones from the description, and every response is checked for server errors, undocumented status codes, content
-    types and bodies that do not match the schema; a failure comes with a curl command that reproduces it. The example
-    sends valid requests only: the demo API accepts any JSON object, which the negative checks report. Schemathesis
-    runs on requests and ships its own type hints. When not: the API has no OpenAPI description, or the description is
-    too loose (no required fields, no formats) for generated requests to find anything. MIT.
+    Why chosen: instead of a few hand-written requests, Hypothesis generates many valid (and, on request, invalid) ones
+    from the description, and every response is checked for server errors, undocumented status codes, content types and
+    bodies that do not match the schema; a failure comes with a curl command that reproduces it. The example sends valid
+    requests only: the demo API accepts any JSON object, which the negative checks report. Schemathesis runs on requests
+    and ships its own type hints. The default pytest run and pytest -m smoke leave the property tests out (they send
+    many requests); pytest -m property runs them, and the CI runs them with the full suite. When not: the API has no
+    OpenAPI description, or the description is too loose (no required fields, no formats) for generated requests to find
+    anything. MIT.
   uk: >-
-    Чому обирають: замість кількох написаних вручну запитів Hypothesis генерує з опису багато коректних (і, за
-    бажанням, некоректних), а кожну відповідь перевіряють на помилки сервера, незадокументовані коди статусу, типи
-    вмісту й тіла, що не відповідають схемі; до збою додається команда curl, що його відтворює. Приклад надсилає лише
-    коректні запити: демо-API приймає будь-який JSON-об'єкт, про що повідомляють негативні перевірки. Schemathesis
-    працює на requests і містить власні підказки типів. Коли не підходить: в API немає OpenAPI-опису або опис
-    занадто загальний (без обов'язкових полів і форматів), щоб згенеровані запити щось знайшли. MIT.
+    Чому обирають: замість кількох написаних вручну запитів Hypothesis генерує з опису багато коректних (і, за бажанням,
+    некоректних), а кожну відповідь перевіряють на помилки сервера, незадокументовані коди статусу, типи вмісту й тіла,
+    що не відповідають схемі; до збою додається команда curl, що його відтворює. Приклад надсилає лише коректні запити:
+    демо-API приймає будь-який JSON-об'єкт, про що повідомляють негативні перевірки. Schemathesis працює на requests і
+    містить власні підказки типів. Звичайний запуск pytest і pytest -m smoke не запускають тести property (вони
+    надсилають багато запитів); їх запускає pytest -m property, а CI запускає їх разом із повним набором. Коли не
+    підходить: в API немає OpenAPI-опису або опис занадто загальний (без обов'язкових полів і форматів), щоб згенеровані
+    запити щось знайшли. MIT.
 status: active
 pricing:
   model: free
@@ -40,6 +45,7 @@ versions:
       - name: schemathesis
         version: 4.36.1
         dev: true
+    taggedRuns: [property]
 templates: [api-openapi-spec, schemathesis]
 verifiedAt: "2026-12-17"
 sourceUrls:

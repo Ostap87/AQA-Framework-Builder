@@ -1,15 +1,13 @@
-"""The users API client generated from users.yaml (users_client/)."""
 {{#if project.includeExamples}}
+"""The users API client generated from users.yaml (users_client/) against the demo app.
+
+Whether users_client/ still matches users.yaml is not a test: regenerate.py --check checks it{{#if has.ci}} (the CI runs it){{/if}}.
+"""
 
 from http import HTTPStatus
 
 import pytest
-{{/if}}
 
-from {{py.packages.api}}.api.openapi.regenerate import (
-    differences,
-)
-{{#if project.includeExamples}}
 from {{py.packages.api}}.api.openapi.users_api import users_api
 from {{py.packages.api}}.api.openapi.users_client.api.default import (
     create_user,
@@ -20,14 +18,6 @@ from {{py.packages.api}}.api.openapi.users_client.models import (
     NewUser,
     User,
 )
-{{/if}}
-
-
-def test_the_generated_client_matches_users_yaml() -> None:
-    changed = differences()
-
-    assert not changed, f"users_client/ is out of date ({', '.join(changed)}): run regenerate.py next to users.yaml"
-{{#if project.includeExamples}}
 
 
 @pytest.mark.smoke
