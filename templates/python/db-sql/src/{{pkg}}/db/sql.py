@@ -1,4 +1,4 @@
-"""The SQL layer every driver shares: `sql()` keeps the values apart from the statement; a value never becomes SQL."""
+"""The SQL layer every driver shares: `sql()` keeps the values apart from the text of the statement."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,9 +19,10 @@ class Sql:
 def sql(text: str, *values: Any) -> Sql:
     """A statement whose `?` markers stand for `values`: `sql("SELECT * FROM users WHERE id = ?", 7)`.
 
-    Every value becomes a bind parameter of the driver, never text in the SQL. Each `?` is a marker; write `??` for a
-    `?` the SQL needs as text: `sql("SELECT 'why??' AS q WHERE id = ?", 7)`. Raises ValueError when the markers and the
-    values differ in number.
+    The values are passed as driver parameters, apart from the text; the driver may quote them client-side (PyMySQL
+    and pymssql do). Each `?` is a marker: write `??` for every `?` the SQL needs as text, in string literals and
+    comments and in the PostgreSQL jsonb operators (`??`, `??|`, `??&`):
+    `sql("SELECT 'why??' AS q WHERE id = ?", 7)`. Raises ValueError when the markers and the values differ in number.
     """
     parts = [""]
     for n, chunk in enumerate(text.split("??")):

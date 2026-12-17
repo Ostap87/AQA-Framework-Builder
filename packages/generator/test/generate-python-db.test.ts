@@ -221,6 +221,50 @@ describe('Python db step (plan 9d)', () => {
     }
   });
 
+  // RI-9d-4: the `-n 0` of the README is a convention; the root conftest makes a docker run in more workers stop.
+  it('pytest-xdist with Testcontainers: the conftest stops docker tests given to more than one worker', () => {
+    const guard = '@pytest.hookimpl(trylast=True)\ndef pytest_collection_finish(session: pytest.Session) -> None:';
+    const tree = gen({ runner: ['pytest', 'pytest-xdist'], db: ['mysql', 'testcontainers'] });
+    const conftest = text(tree, 'tests/conftest.py');
+    expect(conftest).toContain(guard);
+    expect(conftest).toContain('if workerinput is None or workerinput["workercount"] < 2:');
+    expect(conftest).toContain('item.get_closest_marker("docker")');
+    expect(conftest).toContain('"run them with `uv run pytest -m docker -n 0`"');
+    expect(text(tree, 'README.md')).toContain('stops with a usage error before a container starts (`tests/conftest.py`)');
+    expect(text(tree, 'README.md')).toContain('| `uv run pytest -m docker -n 0` |');
+    const multi = gen({ runner: ['pytest', 'pytest-xdist'], db: ['mysql', 'testcontainers'] }, { structure: 'multi' });
+    expect(text(multi, 'conftest.py')).toContain(guard);
+    const others: Record<string, string[]>[] = [{ db: ['mysql', 'testcontainers'] }, { runner: ['pytest', 'pytest-xdist'], db: ['mysql'] }];
+    for (const choices of others) {
+      const other = gen(choices);
+      expect(text(other, 'tests/conftest.py')).not.toContain('pytest_collection_finish');
+      expect(text(other, 'README.md')).not.toContain('usage error');
+    }
+  });
+
+  it('peewee on a server database: its connect options are tested without a server; SQLite alone has no such test', () => {
+    const tree = gen({ db: ['postgresql', 'mariadb', 'peewee'] });
+    const test = text(tree, 'tests/db/test_peewee_database.py');
+    expect(test).toContain('open_peewee("mariadb://app:123456@db:3306/2024?connect_timeout=5&program_name=007")');
+    expect(test).toContain('def test_the_url_gives_the_connect_options_of_psycopg()');
+    expect(test).toContain('open_peewee("postgresql://app:secret@db/tests?" + query)');
+    expect(text(tree, `${SRC}/peewee_database.py`)).toContain(`from ${PKG}.db.mysql import MYSQL_OPTION_TYPES\n`);
+    const sqlite = gen({ db: ['sqlite', 'peewee'] });
+    expect(sqlite.has('tests/db/test_peewee_database.py')).toBe(false);
+    expect(text(sqlite, `${SRC}/peewee_database.py`)).not.toContain('MYSQL_OPTION_TYPES');
+  });
+
+  it('README: the ?? rule, the typed query options, Oracle 23ai, and the pip constraints file', () => {
+    const readme = text(gen({ buildtool: ['pip'], db: ['postgresql', 'oracle', 'testcontainers'] }), 'README.md');
+    expect(readme).toContain('Write every `?` the SQL\n  needs as text as `??`: in string literals and in comments, and in the PostgreSQL jsonb operators');
+    expect(readme).toContain('`*_OPTION_TYPES` become numbers or booleans, every other value stays text');
+    expect(readme).toContain('which Oracle has since 23ai (the `gvenzl/oracle-free` image\n  of the containers is 23ai)');
+    expect(readme).toContain('write `pip freeze > constraints.txt` once\n  and install with `pip install --group dev -c constraints.txt`.');
+    const uv = text(gen({ db: ['sqlite'] }), 'README.md');
+    expect(uv).not.toMatch(/constraints\.txt|23ai|_OPTION_TYPES|jsonb/);
+    expect(uv).toContain('needs as text as `??`: in string literals and in comments.');
+  });
+
   it('Poetry and pip: the docker marker names their run command', () => {
     for (const [buildtool, run] of [
       ['poetry', 'poetry run '],

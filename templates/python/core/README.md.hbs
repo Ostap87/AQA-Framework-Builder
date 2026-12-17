@@ -129,7 +129,8 @@ the command line replaces it. Never mark a tagged test `smoke` as well: `{{py.pm
 A test that needs Docker calls `require_docker()` of `{{dockerHelper.path}}` in a fixture or in the test
 (`from {{dockerHelper.module}} import require_docker`), never at import time: it skips the test when no Docker engine
 answers, and fails it instead on CI or with `REQUIRE_DOCKER=1` (`REQUIRE_DOCKER=0` turns that off), so a CI job
-without Docker cannot pass unnoticed.
+without Docker cannot pass unnoticed.{{#if has.pytestXdist}} The docker tests run in one process (`-n 0`): a run that gives them to
+more pytest-xdist workers stops with a usage error before a container starts (`{{py.conftest}}`).{{/if}}
 
 {{/if}}
 Run one file or one test: `{{py.pm.run}}pytest {{#if has.web}}{{py.paths.webTest}}{{else}}{{#if has.playwrightRequest}}{{py.paths.apiTest}}{{else}}{{py.paths.requestsTest}}{{/if}}{{/if}}`, `{{py.pm.run}}pytest -k "<part of a test name>"`.
@@ -388,18 +389,31 @@ pytest prints the results in the terminal; add pytest-html or allure-pytest (Rep
 
 The connections come from `settings`: {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}`DB_URL` (the SQL database{{#if has.sqlite}}; `sqlite::memory:` by default{{/if}}){{#if (or has.mongodb has.redis)}}, {{/if}}{{/if}}{{#if has.mongodb}}`MONGODB_URI` (default `mongodb://localhost:27017/tests`){{#if has.redis}}, {{/if}}{{/if}}{{#if has.redis}}`REDIS_URL` (default `redis://localhost:6379`){{/if}}.
 `.env.example` shows the URL of each selected database; messages mask the password of a URL.
+{{#if (or has.mysql has.mariadb has.mssql has.oracle)}}
+The query of a server URL goes to the driver's connect (`?connect_timeout=5`{{#if has.postgresql}}; libpq reads a PostgreSQL query itself{{/if}}): the
+options the driver module lists in its `*_OPTION_TYPES` become numbers or booleans, every other value stays text. A query
+that sets what the URL itself gives (`?password=?`, `?database=?`, the user, the host or the port) raises ValueError.
+{{/if}}
 
 {{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle has.sqlite)}}
 - **SQL** (`src/{{py.package}}/db/database.py`): `open_database(settings.db_url)` opens a connection whose driver the URL
   scheme selects ({{#if has.postgresql}}`postgresql://` psycopg, {{/if}}{{#if has.mysql}}`mysql://` PyMySQL, {{/if}}{{#if has.mariadb}}`mariadb://` PyMySQL, {{/if}}{{#if has.mssql}}`mssql://` pymssql, {{/if}}{{#if has.oracle}}`oracle://` python-oracledb in Thin mode, {{/if}}{{#if has.sqlite}}`sqlite:` the
   built-in `sqlite3`, {{/if}}one file each in `src/{{py.package}}/db/`), in autocommit mode; a URL of another scheme raises
-  ValueError. Write statements with `sql()` (`sql.py`): `sql("SELECT * FROM users WHERE id = ?", 7)` turns every `?`
-  into a bind parameter of the driver, never text in the SQL, so a `?` the SQL needs as text goes in a value.
+  ValueError. Write statements with `sql()` (`sql.py`): `sql("SELECT * FROM users WHERE id = ?", 7)` passes the value
+  of every `?` as a driver parameter, apart from the text (the driver may quote it client-side). Write every `?` the SQL
+  needs as text as `??`: in string literals and in comments{{#if has.postgresql}}, and in the PostgreSQL jsonb operators (`??`, `??|`,
+  `??&`){{/if}}.
   `query(statement)` returns the rows as dicts and `close()` ends the connection.{{#if project.includeExamples}} Example: `users.py`
   ({{#if has.alembic}}insert, find; the table comes from the migrations{{else}}create the table, insert, find{{/if}}) and the tests in `tests/db/`{{#if (or has.testcontainers has.sqlite)}};
   `users_contract.py` runs the same checks on every database of the `sql_target` fixture (`conftest.py`){{#if has.sqlite}}: SQLite in
   a file of pytest's temporary folder{{/if}}{{#if has.testcontainers}}{{#if (or has.postgresql has.mysql has.mariadb has.mssql has.oracle)}}{{#if has.sqlite}},{{else}}:{{/if}} the server databases in containers with
   `{{py.pm.run}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}`{{/if}}{{/if}}{{/if}}.{{/if}}
+{{#if has.oracle}}
+{{#if project.includeExamples}}
+  `users.py` drops its table with `DROP TABLE IF EXISTS`, which Oracle has since 23ai{{#if has.testcontainers}} (the `gvenzl/oracle-free` image
+  of the containers is 23ai){{/if}}; on an older Oracle, drop the table in a PL/SQL block that ignores ORA-00942.
+{{/if}}
+{{/if}}
 {{/if}}
 {{#if (or has.sqlalchemy has.sqlmodel)}}
 - **SQLAlchemy** (`src/{{py.package}}/db/engine.py`): `open_engine(settings.db_url)` returns an engine; `sqlalchemy_url`
@@ -440,6 +454,11 @@ The connections come from `settings`: {{#if (or has.postgresql has.mysql has.mar
   first run pulls the images{{#if (or has.mssql has.oracle)}} (SQL Server and Oracle about 1 GB each){{/if}}.{{#if has.pytestXdist}} The `-n 0` of the docker run keeps them in one
   process: every pytest-xdist worker would start its own containers.{{/if}}
 {{/if}}
+{{#unless py.pm.lockFile}}
+- **pip**: pip writes no lock file, so the dependencies of the pinned packages (and the packages their extras add, such
+  as cryptography or SQLAlchemy) are resolved at every install. To pin them, write `pip freeze > constraints.txt` once
+  and install with `pip install --group dev -c constraints.txt`.
+{{/unless}}
 
 {{/if}}
 {{#if (or has.ruff has.mypy)}}
