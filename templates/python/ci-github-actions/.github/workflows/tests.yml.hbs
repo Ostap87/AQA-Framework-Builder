@@ -43,10 +43,14 @@ jobs:
       # {{py.pm.installNote}}
       - name: Install the dependencies
         run: {{py.pm.ciInstall}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 
       - name: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
         run: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+
+      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if has.ruff}}
 
@@ -80,5 +84,8 @@ jobs:
 {{/if}}
 {{#if has.allurePytest}}
             allure-results/
+{{/if}}
+{{#if has.seleniumbase}}
+            latest_logs/
 {{/if}}
           if-no-files-found: ignore

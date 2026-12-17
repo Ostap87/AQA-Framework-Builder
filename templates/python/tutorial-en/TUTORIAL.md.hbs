@@ -23,7 +23,7 @@ mypy{{/if}}.
 ├── demo_sut/              the offline demo application the examples test
 {{/if}}
 {{#each py.tree}}
-{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{/unless}}{{/if}}{{/if}}
+{{prefix}}{{en}}{{#if e2e}}{{#if @root.project.includeExamples}}{{#unless @root.has.playwrightRequest}}; no example: it creates its user with Playwright's request client{{else}}{{#unless @root.has.playwrightWeb}}; no example: it logs in with Playwright's browser{{/unless}}{{/unless}}{{/if}}{{/if}}
 {{/each}}
 ```
 
@@ -49,7 +49,7 @@ This tutorial names the files by their place in a one-module project; in this pr
 
 {{py.pm.tutorialEn.install}}
 
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 The web tests run in every browser chosen for the project: {{py.browsers.title}}. Each web test runs once per browser,
 and the end of its id names the browser (`[{{#each py.browsers.targets}}{{#if @first}}{{name}}{{/if}}{{/each}}]`); the table `BROWSERS` in `{{py.conftest}}` lists them.
@@ -84,6 +84,20 @@ $env:PW_CHANNEL = 'msedge'      # Windows PowerShell
 ```
 
 {{/if}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+The {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests drive a browser installed on the computer: Google Chrome by default.
+{{#if has.selenium}}Selenium Manager downloads the matching driver{{#if has.seleniumbase}}, SeleniumBase downloads its own{{/if}}{{else}}SeleniumBase downloads the matching driver{{/if}} on the first run. For Microsoft Edge or Firefox, set `BROWSER` for the
+terminal session:
+
+```bash
+export BROWSER=edge             # macOS, Linux, Git Bash
+```
+
+```powershell
+$env:BROWSER = 'edge'           # Windows PowerShell
+```
+
 {{/if}}
 Now run the smoke tests, the fast checks that show the framework works:
 
@@ -169,7 +183,7 @@ it, each with the first files it added.
 Try each exercise yourself first; the solution is in the collapsed block below it. The first line of every solution is a
 comment with the file to create. The exercises only add files, so you can delete them afterwards.
 {{#if project.includeExamples}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 
 ### Exercise: read a test
 
@@ -240,6 +254,84 @@ def test_the_start_page_introduces_the_demo_application(page: Page) -> None:
 
     expect(start.heading).to_have_text("Demo SUT")
     expect(start.intro).to_contain_text("local application")
+```
+
+</details>
+{{/if}}
+{{#if has.selenium}}
+
+### Exercise: a Selenium test
+
+Open `tests/web/test_login_selenium.py` and find the test `test_user_logs_in_with_a_name_and_a_password`.
+
+1. Where does the `driver` argument come from, and who closes the browser?
+2. Why does `LoginPage.message()` wait instead of reading the text at once?
+
+Then write `tests/web/test_my_first_selenium.py` with a smoke test that opens the home page and checks that its title
+is `Demo SUT`.
+
+<details>
+<summary>Answers and solution</summary>
+
+1. The fixture `driver` in `tests/web/conftest.py` starts the browser `BROWSER` names (`start_driver()` in
+   `src/{{py.package}}/pages/selenium/driver.py`) before the test and quits it afterwards, also when the test fails; a failed
+   test leaves a screenshot in `test-results/selenium/`.
+2. Selenium does not wait by itself: the page shows the message after the click, so the page object waits with
+   `WebDriverWait` (up to 5 seconds) until the text is there.
+
+```python
+# File: tests/web/test_my_first_selenium.py
+"""My first Selenium test."""
+
+import pytest
+from selenium.webdriver.remote.webdriver import WebDriver
+
+from {{py.packages.ui}}.pages.selenium.home_page import HomePage
+
+
+@pytest.mark.smoke
+def test_home_page_has_the_title(driver: WebDriver, base_url: str) -> None:
+    home = HomePage(driver, base_url)
+    home.open()
+    assert home.title() == "Demo SUT"
+```
+
+</details>
+{{/if}}
+{{#if has.seleniumbase}}
+
+### Exercise: a SeleniumBase test
+
+Open `tests/web/test_login_seleniumbase.py` and find the test `test_user_logs_in_with_a_name_and_a_password`.
+
+1. Where does the `sb` argument come from?
+2. Why do the page objects call `sb.type` and `sb.click` without waiting first?
+
+Then write `tests/web/test_my_first_seleniumbase.py` with a smoke test that opens the home page and checks that its
+title is `Demo SUT`.
+
+<details>
+<summary>Answers and solution</summary>
+
+1. From the pytest plugin of SeleniumBase: the fixture `sb` opens the browser (`BROWSER`, or `--browser` on the command
+   line) before the test and closes it afterwards; a failed test leaves its log and a screenshot in `latest_logs/`.
+2. SeleniumBase methods wait for the element on their own before they act, so the page objects need no explicit waits.
+
+```python
+# File: tests/web/test_my_first_seleniumbase.py
+"""My first SeleniumBase test."""
+
+import pytest
+from seleniumbase import BaseCase
+
+from {{py.packages.ui}}.pages.seleniumbase.home_page import HomePage
+
+
+@pytest.mark.smoke
+def test_home_page_has_the_title(sb: BaseCase, base_url: str) -> None:
+    home = HomePage(sb, base_url)
+    home.open()
+    assert home.title() == "Demo SUT"
 ```
 
 </details>
@@ -333,13 +425,56 @@ formats them the way the rest of the code is formatted.{{/if}}{{#if has.mypy}} m
 This project was generated without example tests and without the demo application, so there are no exercises: write
 your first `test_*.py` file under `tests/` against your own system (see README.md, "Project structure").
 {{/if}}
+{{#if (or has.stagehand has.browserUse)}}
+
+### AI browser tests: costs and keys
+
+{{#if has.stagehand}}
+Stagehand drives a local Chrome. Its page objects find elements with ordinary locators, like any page object; on top of
+that, `stagehand.act("...")` performs a step described in plain language and `stagehand.extract(...)` reads the page
+into a Pydantic model. Both ask an LLM what to do. Stagehand's browser extension sends those requests from inside
+Chrome, not from Python, so `OPENAI_BASE_URL` or a proxy set for the Python process does not reach them.
+{{/if}}
+{{#if has.browserUse}}
+browser-use gives a whole task in plain language to an AI agent; the agent decides each click and keystroke in a local
+browser and reports whether it succeeded.
+{{/if}}
+Every LLM call costs tokens, billed to the API key you set, and two runs of the same test may take different paths. That
+is why only `{{py.pm.run}}pytest -m ai` runs the tests marked `ai`: `{{py.pm.run}}pytest`, `{{py.pm.run}}pytest -m smoke` and the CI leave
+them out. Get an API key from your LLM provider, then:
+
+```bash
+{{#if has.stagehand}}STAGEHAND_API_KEY='<your key>' {{/if}}{{#if has.browserUse}}BROWSER_AGENT_API_KEY='<your key>' {{/if}}{{py.pm.run}}pytest -m ai{{#if has.pytestXdist}} -n 0{{/if}}
+```
+
+Without the key those tests fail at once and name the variable to set. The model is in
+{{#if has.stagehand}}`STAGEHAND_MODEL`{{/if}}{{#if has.browserUse}}`BROWSER_AGENT_MODEL`{{/if}} (`provider/model`); a smaller model costs less.
+Keep the key in the shell{{#if has.pythonDotenv}} or in the git-ignored `.env.<env>`{{/if}}, never in a committed file.
+The password reaches the LLM only as a placeholder name, but that is not a sandbox: a screenshot or a script of the page
+can still reveal it. Use test-only credentials in the `ai` tests.
+{{#if has.browserUse}}
+
+browser-use also runs Python that the model writes, on your machine and as your user: that code can read your files,
+your environment variables and `.env` files, and reach the network. `allowed_domains` only limits where the browser
+navigates; it does not contain the agent. Run `{{py.pm.run}}pytest -m ai` only in a throwaway container or VM that holds no
+other secrets, only against pages you trust, and with an LLM key you can revoke.
+{{/if}}
+The `ai` tests never rerun after a failure, and every agent or AI step has its own time limit, so a stuck step fails
+instead of billing tokens until someone stops it.
+{{/if}}
 
 ## 6. Reports
 
 pytest prints the result of every test in the terminal, and the full error with the failing line for each failed test.
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 For a failed browser test, `test-results/playwright/` holds a screenshot and a trace: `{{py.pm.run}}playwright show-trace <path
 to trace.zip>` replays the test step by step, with the page, the network calls and the console at each step.
+{{/if}}
+{{#if has.selenium}}
+For a failed Selenium test, `test-results/selenium/` holds a screenshot of the page at the moment of the failure.
+{{/if}}
+{{#if has.seleniumbase}}
+For a failed SeleniumBase test, `latest_logs/` holds its log, a screenshot and the page source.
 {{/if}}
 {{#if has.ci}}
 
@@ -363,7 +498,7 @@ Logs: every line the logger writes is printed with the output of a failed test a
 
 ## 7. Continuous integration
 
-The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.web}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
+The CI configuration of this project runs the same commands on a server: it {{py.pm.tutorialEn.ciInstalls}}{{#if has.playwrightWeb}}, installs {{#if py.browsers.chosen}}the browsers ({{py.browsers.title}}){{else}}Chromium{{/if}}{{/if}}{{#if py.browsers.webDriver}}, uses Google Chrome for the {{#if has.selenium}}Selenium{{#if has.seleniumbase}} and SeleniumBase{{/if}}{{else}}SeleniumBase{{/if}} tests{{/if}}, runs {{#if has.ruff}}`{{py.pm.ciRun}}ruff check .`, `{{py.pm.ciRun}}ruff format --check .`, {{/if}}{{#if has.mypy}}`{{py.pm.ciRun}}mypy`, {{/if}}`{{py.pm.ciRun}}pytest -m smoke` on every
 change, and the full suite (`{{py.pm.ciRun}}pytest`) every night. The reports are kept as build artifacts, so you can download
 them for a failed run. Push the project to your Git server and open the pipeline view of your CI to watch the first run.
 Chosen CI: {{stepOptions.ci}}.
@@ -376,5 +511,5 @@ Chosen CI: {{stepOptions.ci}}.
   is resolved.
 - Point the framework at your own system: set `BASE_URL` and `API_BASE_URL`, then write
   {{#if has.web}}page objects{{#if has.api}} and {{/if}}{{/if}}{{#if has.api}}API clients{{/if}}{{#unless (or has.web has.api)}}tests{{/unless}} for it, the same way as in the exercises.
-- The pytest documentation (https://docs.pytest.org/) explains fixtures and markers{{#if has.web}}, and the Playwright for
-  Python documentation (https://playwright.dev/python/docs/intro) covers locators, assertions and the trace viewer{{/if}}.
+- The pytest documentation (https://docs.pytest.org/) explains fixtures and markers{{#if has.playwrightWeb}}, and the Playwright for
+  Python documentation (https://playwright.dev/python/docs/intro) covers locators, assertions and the trace viewer{{/if}}{{#if has.selenium}}; the Selenium documentation (https://www.selenium.dev/documentation/webdriver/) covers locators, waits and browser options{{/if}}{{#if has.seleniumbase}}; the SeleniumBase documentation (https://seleniumbase.io/) lists the `sb` methods and the command-line options{{/if}}.

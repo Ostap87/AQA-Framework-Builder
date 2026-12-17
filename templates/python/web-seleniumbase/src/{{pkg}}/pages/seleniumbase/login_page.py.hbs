@@ -1,0 +1,30 @@
+{{#if project.includeExamples}}
+"""The login page of the demo app."""
+
+from seleniumbase import BaseCase
+
+
+class LoginPage:
+    """The login page of the demo app. SeleniumBase waits for every element it clicks, types into or reads."""
+
+    USERNAME = "#username"
+    PASSWORD = "#password"
+    SUBMIT = '//button[normalize-space()="Log in"]'
+    MESSAGE = '[role="status"]'
+
+    def __init__(self, sb: BaseCase, base_url: str) -> None:
+        self.sb = sb
+        self._url = f"{base_url.rstrip('/')}/login.html"
+
+    def open(self) -> None:
+        self.sb.open(self._url)
+
+    def log_in(self, username: str, password: str) -> None:
+        self.sb.type(self.USERNAME, username)
+        self.sb.type(self.PASSWORD, password)
+        self.sb.click(self.SUBMIT)
+
+    def message(self) -> str:
+        """The result of the last login attempt (welcome text or error): the message is visible once it has text."""
+        return str(self.sb.get_text(self.MESSAGE))
+{{/if}}

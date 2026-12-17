@@ -11,11 +11,13 @@ summary:
 details:
   en: >-
     Why chosen: one HTML file with the result, duration and output of every test, which opens in any browser without
-    another tool and which a CI keeps as a single artifact. MPL-2.0. When not: you want history, trends and grouping by
+    another tool and which a CI keeps as a single artifact. With SeleniumBase the project gets pytest-html 4.0.2, the
+    version that SeleniumBase 4.60.2 pins. MPL-2.0. When not: you want history, trends and grouping by
     feature across runs; pick Allure (both may be selected).
   uk: >-
     Чому обирають: один HTML-файл з результатом, тривалістю й виводом кожного тесту, який відкривається в будь-якому
-    браузері без іншого інструмента і який CI зберігає як один артефакт. MPL-2.0. Коли не підходить: потрібні
+    браузері без іншого інструмента і який CI зберігає як один артефакт. Із SeleniumBase проєкт отримує pytest-html
+    4.0.2 — версію, яку фіксує SeleniumBase 4.60.2. MPL-2.0. Коли не підходить: потрібні
     історія, тренди й групування за функціональністю між запусками; оберіть Allure (можна обрати обидва).
 status: active
 pricing:
@@ -25,6 +27,15 @@ license:
 depth: wired
 module: core
 versions:
+  # SeleniumBase pins pytest-html==4.0.2 (plan 9g, L1); the first variant whose requiresAnyOf holds is chosen.
+  - label: current
+    version: 4.0.2
+    requiresAnyOf: [seleniumbase]
+    artifacts: []
+    packages:
+      - name: pytest-html
+        version: 4.0.2
+        dev: true
   - label: current
     version: 4.2.0
     artifacts: []
@@ -34,8 +45,9 @@ versions:
         dev: true
 # No template folder of its own (R-P6): the plugin is configured in pyproject.toml of templates/python/core.
 templates: []
-verifiedAt: "2026-12-15"
+verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/pytest-html/
   - https://pytest-html.readthedocs.io/en/latest/
+  - https://pypi.org/project/seleniumbase/4.60.2/
 docsUrl: https://pytest-html.readthedocs.io/en/latest/

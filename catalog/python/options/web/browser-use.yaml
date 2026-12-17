@@ -1,0 +1,93 @@
+id: browser-use
+step: web
+name: browser-use (AI browser agent)
+summary:
+  en: >-
+    An AI agent of browser-use that performs a task described in plain language in a local Chrome or Edge over CDP:
+    an ai test logs in to the demo app with it, run only by pytest -m ai with your LLM API key.
+  uk: >-
+    AI-агент browser-use, що виконує задачу, описану звичайною мовою, у локальному Chrome чи Edge через CDP: тест ai
+    входить із ним у демозастосунок; його запускає лише pytest -m ai з вашим API-ключем LLM.
+details:
+  en: >-
+    Why chosen: the agent reads the page and decides the clicks and the typing itself, so one sentence can cover a
+    whole user journey, for exploratory checks or flows whose layout changes often. The generated helper builds the
+    agent from BROWSER_AGENT_MODEL (an OpenAI, Anthropic or Google model) and BROWSER_AGENT_API_KEY, limits navigation
+    to the host of the application under test (allowed_domains, a navigation limit only), passes the password as a
+    secret scoped to the application's origin whose placeholder name alone reaches the model (not a sandbox:
+    screenshots, page scripts or code the model writes can reveal it, so use test-only credentials), and turns off the
+    anonymous telemetry. browser-use runs Python that the model writes on the host, as your user: that code can read
+    files and environment variables and reach the network, so run the ai tests only in a throwaway container or VM,
+    against trusted pages. It launches an installed Chrome, Chromium or Edge
+    (BROWSER_AGENT_BROWSER_PATH picks another one), nothing is downloaded. pytest, pytest -m smoke, the CI and the
+    harness never call an LLM or start the agent: the smoke test checks the configuration. MIT. When not: the tests
+    must be deterministic and free to run; every agent step is an LLM call that costs tokens and can vary between runs.
+    Cannot be combined with Pydantic (browser-use pins another Pydantic version), with Stagehand (they need different
+    versions of websockets) or with SeleniumBase (they need different versions of idna and websockets).
+  uk: >-
+    Чому обирають: агент сам читає сторінку й вирішує, куди клікнути і що ввести, тож одне речення може охопити цілий
+    сценарій користувача — для дослідницьких перевірок чи сценаріїв, верстка яких часто змінюється. Згенерований
+    помічник створює агента з BROWSER_AGENT_MODEL (модель OpenAI, Anthropic чи Google) і BROWSER_AGENT_API_KEY, обмежує
+    навігацію хостом застосунку, що тестується (allowed_domains — лише обмеження навігації), передає пароль як секрет,
+    прив'язаний до origin застосунку, до моделі доходить лише його назва-заповнювач (це не пісочниця: знімки екрана,
+    скрипти сторінки чи код, який пише модель, можуть його розкрити, тож використовуйте тестові облікові дані), і
+    вимикає анонімну телеметрію. browser-use виконує Python, який пише модель, на цій машині від імені вашого
+    користувача: цей код може читати файли й змінні середовища та звертатися до мережі, тож запускайте тести ai лише в
+    одноразовому контейнері чи віртуальній машині, на сторінках, яким довіряєте. Він запускає встановлений Chrome, Chromium
+    чи Edge (BROWSER_AGENT_BROWSER_PATH обирає інший), нічого не завантажується. pytest, pytest -m smoke, CI і harness
+    ніколи не викликають LLM і не запускають агента: smoke-тест перевіряє конфігурацію. MIT. Коли не підходить: тести
+    мають бути детермінованими й безкоштовними; кожен крок агента — це виклик LLM, що коштує токенів і може відрізнятися
+    між запусками. Не поєднується з Pydantic (browser-use фіксує іншу версію Pydantic), зі Stagehand (їм потрібні
+    різні версії websockets) і з SeleniumBase (їм потрібні різні версії idna і websockets).
+status: active
+pricing:
+  model: free
+  note:
+    en: The library is free; the ai tests call the LLM provider of BROWSER_AGENT_MODEL, which bills its API key.
+    uk: >-
+      Бібліотека безкоштовна; тести ai викликають LLM-провайдера з BROWSER_AGENT_MODEL, який виставляє рахунок за ключ
+      API.
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [pydantic]
+    reason:
+      en: browser-use pins its own Pydantic version, which differs from the one of the Pydantic option; clear Pydantic in the Assertions step.
+      uk: browser-use фіксує власну версію Pydantic, відмінну від версії опції Pydantic; зніміть Pydantic на кроці Assertions.
+    fixStep: assertions
+  - type: conflictsWith
+    options: [stagehand]
+    reason:
+      en: browser-use and Stagehand require different versions of websockets, so one project cannot install both; keep one of them.
+      uk: browser-use і Stagehand потребують різних версій websockets, тож один проєкт не може встановити обидва; залиште один із них.
+    fixStep: web
+  - type: conflictsWith
+    options: [seleniumbase]
+    reason:
+      en: >-
+        browser-use pins versions of idna and websockets that are older than the ones SeleniumBase requires, so one
+        project cannot install both; keep one of them, or pick plain Selenium.
+      uk: >-
+        browser-use фіксує версії idna і websockets, старіші за ті, яких вимагає SeleniumBase, тож один проєкт не може
+        встановити обидва; залиште один із них або оберіть звичайний Selenium.
+    fixStep: web
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 1.0.12
+    artifacts: []
+    packages:
+      - name: browser-use
+        version: 1.0.12
+        dev: true
+    taggedRuns: [ai]
+templates: [web-browser-use]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/browser-use/
+  - https://github.com/browser-use/browser-use
+  - https://docs.browser-use.com/
+docsUrl: https://docs.browser-use.com/
+githubRepo: browser-use/browser-use

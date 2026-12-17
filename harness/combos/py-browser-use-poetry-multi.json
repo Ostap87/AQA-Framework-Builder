@@ -1,0 +1,63 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Browser Use Poetry Multi",
+    "artifactId": "py-browser-use-poetry-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pybrowserusepoetrymulti",
+    "version": "0.1.0",
+    "description": "Poetry multi-module project with the browser-use agent and requests API tests, with ruff and mypy, on GitLab with GitLab CI and the English tutorial; the ai run is not executed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-313"
+    ],
+    "buildtool": [
+      "poetry"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "browser-use"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [
+      "jsonschema"
+    ],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "learning": [
+      "tutorial-en"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

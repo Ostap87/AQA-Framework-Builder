@@ -1,0 +1,33 @@
+{{#if project.includeExamples}}
+"""Base class of the Selenium page objects."""
+
+from selenium.webdriver.remote.webdriver import WebDriver
+from selenium.webdriver.support.wait import WebDriverWait
+{{#if has.loguru}}
+
+from {{py.packages.core}}.log.logger import component_logger
+{{/if}}
+
+
+class BasePage:
+    """Keeps the driver and opens the page's path (relative to the base URL).
+
+    Page objects expose actions and the texts the tests check; the tests make the assertions.
+    """
+
+    def __init__(self, driver: WebDriver, base_url: str, path: str) -> None:
+        self.driver = driver
+        self._url = f"{base_url.rstrip('/')}{path}"
+        self.wait = WebDriverWait(driver, timeout=5)
+        """Waits up to 5 seconds for a condition (Selenium does not wait for elements by itself)."""
+{{#if has.loguru}}
+        self._log = component_logger(type(self).__name__)
+{{/if}}
+
+    def open(self) -> None:
+        """Opens the page; Selenium returns once the page is loaded."""
+{{#if has.loguru}}
+        self._log.info("open page {}", self._url)
+{{/if}}
+        self.driver.get(self._url)
+{{/if}}

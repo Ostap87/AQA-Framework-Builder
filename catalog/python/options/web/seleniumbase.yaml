@@ -1,0 +1,94 @@
+id: seleniumbase
+step: web
+name: SeleniumBase browser tests
+summary:
+  en: >-
+    Browser tests with SeleniumBase 4.60.2 on Selenium 4.55.0: the sb fixture of its pytest plugin, page objects for
+    the demo pages, a login test marked smoke and the logs of every failed test.
+  uk: >-
+    Браузерні тести із SeleniumBase 4.60.2 на Selenium 4.55.0: фікстура sb його плагіна для pytest, page object для
+    демосторінок, тест входу з маркером smoke і логи кожного тесту, що впав.
+details:
+  en: >-
+    Why chosen: SeleniumBase is a framework on top of Selenium (the role Selenide plays for Java): its sb fixture opens
+    the browser, waits for elements before each action, and keeps a screenshot, the page source and the test details
+    of a failed test in latest_logs/; command-line options such as --browser=edge, --headed or --demo change a run
+    without code. What is generated: src/<package>/pages/seleniumbase/ with the page objects of the demo pages and
+    tests/web/test_login_seleniumbase.py, two of its tests marked smoke; tests/conftest.py hands BROWSER (chrome by
+    default, edge or firefox) to the plugin and runs headless unless --headed is given. SeleniumBase pins its
+    dependencies, so the project gets pytest 9.1.1 and pytest-html 4.0.2 (the versions it requires) and Selenium
+    4.55.0, the same pin as the Selenium option, which may be selected as well. MIT. When not: the project uses
+    Playwright for web or API tests: pytest-playwright and SeleniumBase both define the --browser option of pytest,
+    so they cannot run in one project; pick plain Selenium, or Requests for the API tests.
+  uk: >-
+    Чому обирають: SeleniumBase — фреймворк поверх Selenium (роль, яку для Java виконує Selenide): його фікстура sb
+    відкриває браузер, чекає на елементи перед кожною дією і зберігає знімок екрана, код сторінки й відомості про
+    тест, що впав, у latest_logs/; параметри командного рядка, як-от --browser=edge, --headed чи --demo, змінюють
+    запуск без зміни коду. Що генерується: src/<package>/pages/seleniumbase/ з page object демосторінок і
+    tests/web/test_login_seleniumbase.py, два тести якого мають маркер smoke; tests/conftest.py передає плагіну
+    BROWSER (за замовчуванням chrome, також edge чи firefox) і запускає браузер без вікна, якщо не задано --headed.
+    SeleniumBase фіксує версії своїх залежностей, тож проєкт отримує pytest 9.1.1 і pytest-html 4.0.2 (версії, яких
+    він вимагає) та Selenium 4.55.0 — ту саму версію, що й в опції Selenium, яку теж можна обрати. MIT. Коли не
+    підходить: проєкт використовує Playwright для веб- чи API-тестів: pytest-playwright і SeleniumBase обидва
+    визначають параметр pytest --browser, тож не працюють в одному проєкті; оберіть звичайний Selenium або Requests
+    для API-тестів.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: conflictsWith
+    options: [playwright-web]
+    reason:
+      en: >-
+        pytest-playwright and SeleniumBase both define the --browser option of pytest, so pytest stops before any test;
+        a project uses one of them.
+      uk: >-
+        pytest-playwright і SeleniumBase обидва визначають параметр pytest --browser, тож pytest зупиняється до
+        першого тесту; у проєкті використовується одна з них.
+    fixStep: web
+  - type: conflictsWith
+    options: [playwright-request]
+    reason:
+      en: >-
+        Playwright API tests install pytest-playwright, which defines the --browser option of pytest as SeleniumBase
+        does; with SeleniumBase pick Requests for the API tests.
+      uk: >-
+        API-тести Playwright встановлюють pytest-playwright, який визначає параметр pytest --browser, як і
+        SeleniumBase; із SeleniumBase оберіть Requests для API-тестів.
+    fixStep: api
+  - type: conflictsWith
+    options: [browser-use]
+    reason:
+      en: >-
+        SeleniumBase requires newer versions of idna and websockets than the ones browser-use pins, so one project
+        cannot install both; keep one of them.
+      uk: >-
+        SeleniumBase вимагає новіших версій idna і websockets, ніж ті, що фіксує browser-use, тож один проєкт не може
+        встановити обидва; залиште один із них.
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.60.2
+    artifacts: []
+    packages:
+      - name: seleniumbase
+        version: 4.60.2
+        dev: true
+      # SeleniumBase 4.60.2 pins selenium==4.55.0; listed so the pin is the one of the selenium option.
+      - name: selenium
+        version: 4.55.0
+        dev: true
+templates: [web-seleniumbase]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/seleniumbase/4.60.2/
+  - https://github.com/seleniumbase/SeleniumBase/blob/master/requirements.txt
+  - https://seleniumbase.io/help_docs/customizing_test_runs/
+  - https://seleniumbase.io/help_docs/method_summary/
+docsUrl: https://seleniumbase.io/
+githubRepo: seleniumbase/SeleniumBase

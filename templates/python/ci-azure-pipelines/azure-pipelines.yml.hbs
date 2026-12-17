@@ -50,10 +50,14 @@ jobs:
       # {{py.pm.installNote}}
       - bash: {{py.pm.ciInstall}}
         displayName: Install the dependencies
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 
       - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
         displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{#if py.browsers.webDriver}}
+
+      # The WebDriver tests use the Google Chrome of the ubuntu-latest image (BROWSER=chrome); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 {{#if (or has.ruff has.mypy)}}
 
@@ -97,6 +101,9 @@ jobs:
 {{/if}}
 {{#if has.allurePytest}}
             allure-results/**
+{{/if}}
+{{#if has.seleniumbase}}
+            latest_logs/**
 {{/if}}
           TargetFolder: $(Build.ArtifactStagingDirectory)/test-reports
 
