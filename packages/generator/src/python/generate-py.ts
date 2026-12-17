@@ -108,12 +108,36 @@ export interface PyCiFacts {
   ciPythonPinText: string;
 }
 
+/** The standard-library imports of the conftest.py of every test (`{{py.conftestImports.iterator}}`). */
+export interface PyConftestImports {
+  /** `from collections.abc import Iterator`: the demo app, the API request context or the loguru fixture yields. */
+  iterator: boolean;
+  /** `from pathlib import Path`: the "no tests yet" hook of a single project without examples looks under tests/. */
+  path: boolean;
+  /** `from typing import Any`: the launch arguments of the web tests. */
+  any: boolean;
+  /** At least one of them: the block ends with a blank line before `import pytest` (Ruff's I001 and format). */
+  stdlib: boolean;
+}
+
+export interface PyFlagFacts {
+  conftestImports: PyConftestImports;
+}
+
+/** The standard-library imports of conftest.py, from the template flags (see `PyConftestImports`). */
+export function conftestImportsOf(has: Record<string, boolean>, includeExamples: boolean, multi: boolean): PyConftestImports {
+  const iterator = includeExamples || has.playwrightRequest === true || has.loguru === true;
+  const path = !includeExamples && !multi;
+  const any = has.web === true;
+  return { iterator, path, any, stdlib: iterator || path || any };
+}
+
 export interface PyTemplateContext {
   project: ProjectInfo;
   language: Language;
   /** The language of README.md: always English (a tutorial option chooses the language of TUTORIAL.md). */
   lang: 'en';
-  py: PyFacts & PyLayoutFacts & PyCiFacts;
+  py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts;
   /** The output path of the file being rendered. */
   file: string;
   /** How many folders `file` is below the project root (`src/<package>/config/env.py`: 3). */
@@ -307,8 +331,10 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
       }),
   );
   const pins = facts.pm.ci.pythonPinFiles.filter((file) => outputs.has(file)).map((file) => `\`${file}\``);
-  const py: PyFacts & PyLayoutFacts & PyCiFacts = {
+  const has = tsTemplateFlags(resolved);
+  const py: PyFacts & PyLayoutFacts & PyCiFacts & PyFlagFacts = {
     ...facts,
+    conftestImports: conftestImportsOf(has, project.includeExamples, layout.multi),
     ciPythonPinText: pins.length < 2 ? (pins[0] ?? '') : `${pins.slice(0, -1).join(', ')} and ${pins[pins.length - 1]!}`,
     ...pyLayoutFacts(layout, facts.package, project.includeExamples),
     ...(layout.multi
@@ -338,7 +364,7 @@ export function generatePython(resolved: ResolvedProject, templates: TemplateSou
     language: resolved.language,
     lang: 'en',
     py,
-    has: tsTemplateFlags(resolved),
+    has,
     defaultEnv,
     environments: project.environments,
     options: resolved.options.map(({ option, variant, auto }) => ({

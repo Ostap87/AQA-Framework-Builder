@@ -1,6 +1,7 @@
 {{#if project.includeExamples}}
 """Checks the framework itself: the configuration of the selected environment (ENV) is complete."""
 
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 import pytest
@@ -18,4 +19,12 @@ def test_configuration_of_the_selected_environment_is_valid(base_url: str, api_b
     assert settings.name in ENVIRONMENTS
     assert _is_url(base_url), base_url
     assert _is_url(api_base_url), api_base_url
+
+
+def test_settings_never_show_the_password() -> None:
+    """A failing assertion on settings prints their repr and the differing fields: the password is in neither."""
+    fake, other = "not-a-real-password", "another-password"
+    with_password = replace(settings, password=fake)
+    assert fake not in repr(with_password)
+    assert with_password == replace(settings, password=other)
 {{/if}}

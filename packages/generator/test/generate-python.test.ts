@@ -221,6 +221,20 @@ describe('generatePython (plan 9a)', () => {
     expect(text(all, 'pyproject.toml')).toContain('files = ["src", "tests"]\n');
   });
 
+  it('Settings keeps the password out of repr() and ==, and the example tests check it', () => {
+    for (const selection of [PYTHON_DEFAULTS, PYTHON_ALL, withChoices({ web: [] }, { includeExamples: false })]) {
+      const tree = gen(selection);
+      const env = text(tree, [...tree.keys()].find((path) => path.endsWith('/config/env.py'))!);
+      expect(env).toContain('from dataclasses import dataclass, field\n');
+      expect(env).toContain('    password: str = field(repr=False, compare=False)\n');
+      expect(env.match(/^ {4}\w+: .*$/gm)!.filter((line) => /password|secret|token|key/i.test(line))).toEqual([
+        '    password: str = field(repr=False, compare=False)',
+      ]);
+    }
+    expect(text(gen(PYTHON_DEFAULTS), 'tests/test_config.py')).toContain('def test_settings_never_show_the_password() -> None:\n');
+    expect(text(gen(PYTHON_DEFAULTS), 'README.md')).toContain('`dataclasses.asdict()`, `astuple()`, `vars()` and `__dict__` still contain it');
+  });
+
   it('writes one .env file per environment only with python-dotenv', () => {
     const tree = gen(PYTHON_DEFAULTS);
     expect(text(tree, '.env.stage')).toContain('ENV=stage');

@@ -288,6 +288,17 @@ describe('browsers step (R-P37)', () => {
     expect(envPy(chrome)).toContain('browser_channel=_read("PW_CHANNEL") or None,');
   });
 
+  it('PW_CHANNEL is nowhere in a project without Playwright web (API only), single and multi', () => {
+    for (const structure of ['single', 'multi'] as const) {
+      const choices = { web: [], learning: ['tutorial-en'], quality: ['ruff', 'mypy'] };
+      const tree = generate(resolve(catalog, { ...selection(choices), structure }), TEMPLATES, META);
+      const mentions = [...tree.keys()].filter((path) => /PW_CHANNEL|browser_channel/.test(text(tree, path)));
+      expect(mentions, structure).toEqual([]);
+    }
+    expect(browsersOf(resolve(catalog, selection({ web: [] })))).toMatchObject({ channelEnv: false, channelEnvName: '' });
+    expect(browsersOf(resolve(catalog, selection({})))).toMatchObject({ channelEnv: true, channelEnvName: 'chromium' });
+  });
+
   it('an explicit --browser-channel wins over PW_CHANNEL for the chromium entry only', () => {
     const conftest = text(gen({ browsers: ['chrome', 'edge'] }), 'tests/conftest.py');
     expect(conftest).toContain('    if browser_name == "chromium":\n');

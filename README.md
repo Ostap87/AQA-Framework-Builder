@@ -103,6 +103,11 @@ ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Pytho
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
+**Python plan 9b fixes.** Settings leaves APP_PASSWORD out of repr() and out of pytest's comparison of Settings objects,
+so a failing assertion on settings never prints it (dataclasses.asdict(), astuple(), vars() and __dict__ still contain
+it: do not assert on them); the GitHub Actions workflow keeps the uploaded reports 7 days, checks out without persisting
+the git token and pins astral-sh/setup-uv by commit; the Jenkinsfile deletes archived reports after 7 days.
+
 ## Web app
 
 The wizard runs in the browser. You choose the options step by step, fill in the project details and
