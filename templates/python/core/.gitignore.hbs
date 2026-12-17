@@ -28,6 +28,12 @@ nonfunctional-reports/
 {{#if has.sonar}}
 .scannerwork/
 {{/if}}
+{{#if has.seleniumbase}}
+# SeleniumBase: logs of failed tests and downloads
+latest_logs/
+archived_logs/
+downloaded_files/
+{{/if}}
 
 # Local environment and secrets: never commit
 .env

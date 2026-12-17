@@ -1,0 +1,58 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Stagehand Single",
+    "artifactId": "py-stagehand-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pystagehandsingle",
+    "version": "0.1.0",
+    "description": "Stagehand (local Chrome) web tests with requests API tests on uv, with ruff and mypy, on GitHub with GitHub Actions and the Ukrainian tutorial; the ai run is not executed",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [
+      "stagehand"
+    ],
+    "api": [
+      "requests"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true
+  }
+}

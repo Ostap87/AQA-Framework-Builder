@@ -1,0 +1,56 @@
+id: selenium
+step: web
+name: Selenium WebDriver tests
+summary:
+  en: >-
+    Browser tests with Selenium 4.55.0: a pytest fixture driver for Chrome, Edge or Firefox (BROWSER), page objects
+    for the demo pages, a login test marked smoke and a screenshot of every failed test.
+  uk: >-
+    Браузерні тести із Selenium 4.55.0: фікстура pytest driver для Chrome, Edge чи Firefox (BROWSER), page object для
+    демосторінок, тест входу з маркером smoke і знімок екрана кожного тесту, що впав.
+details:
+  en: >-
+    Why chosen: Selenium WebDriver is the W3C standard for browser automation and drives the browsers installed on
+    the machine; Selenium Manager, part of the selenium package, finds or downloads the matching driver, so the
+    project needs no driver and no browser download of its own. What is generated: src/<package>/pages/selenium/ with
+    driver.py (start_driver: headless Chrome, Edge or Firefox chosen by BROWSER, chrome by default) and the page
+    objects of the demo pages; tests/web/conftest.py with the function-scoped driver fixture, which quits the browser
+    and saves a screenshot of a failed test to test-results/selenium/; tests/web/test_login_selenium.py, two of its
+    tests marked smoke. It can run next to Playwright: the Selenium tests run once, whichever browsers Playwright
+    uses. Apache-2.0. When not: you start a new UI suite and want automatic waiting and traces (Playwright), or a
+    batteries-included Selenium layer (SeleniumBase).
+  uk: >-
+    Чому обирають: Selenium WebDriver — стандарт W3C для автоматизації браузерів, він керує браузерами, встановленими
+    на машині; Selenium Manager, що входить у пакет selenium, знаходить або завантажує відповідний драйвер, тож
+    проєкту не потрібні власні драйвери чи завантаження браузерів. Що генерується: src/<package>/pages/selenium/ з
+    driver.py (start_driver: Chrome, Edge чи Firefox без вікна, обраний через BROWSER, за замовчуванням chrome) і
+    page object демосторінок; tests/web/conftest.py з фікстурою driver на кожен тест, яка закриває браузер і зберігає
+    знімок екрана тесту, що впав, у test-results/selenium/; tests/web/test_login_selenium.py, два тести якого мають
+    маркер smoke. Може працювати поруч із Playwright: тести Selenium запускаються один раз, хоч би які браузери
+    використовував Playwright. Apache-2.0. Коли не підходить: ви починаєте новий набір UI-тестів і хочете
+    автоматичного очікування й трас (Playwright) або Selenium з готовими зручностями (SeleniumBase).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.55.0
+    artifacts: []
+    packages:
+      - name: selenium
+        version: 4.55.0
+        dev: true
+templates: [web-selenium]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/selenium/4.55.0/
+  - https://www.selenium.dev/documentation/selenium_manager/
+  - https://www.selenium.dev/documentation/webdriver/browsers/
+  - https://docs.pytest.org/en/stable/example/simple.html#making-test-result-information-available-in-fixtures
+docsUrl: https://www.selenium.dev/documentation/webdriver/
+githubRepo: SeleniumHQ/selenium

@@ -65,11 +65,11 @@ addopts = [
     "-m",
     "{{taggedRunsDeselect}}",
 {{/if}}
-{{#if (or has.web has.playwrightRequest)}}
+{{#if (or has.playwrightWeb has.playwrightRequest)}}
     # pytest-playwright empties its output folder at the start of every run: keep it apart from the other results.
     "--output=test-results/playwright",
 {{/if}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
     "--tracing=retain-on-failure",
     "--screenshot=only-on-failure",
 {{/if}}
@@ -241,6 +241,13 @@ ignore_missing_imports = true
 # google-cloud-storage has no type hints: its import is not checked.
 [[tool.mypy.overrides]]
 module = ["google.cloud.storage.*"]
+ignore_missing_imports = true
+{{/if}}
+{{#if has.seleniumbase}}
+
+[[tool.mypy.overrides]]
+# SeleniumBase ships no type information (no py.typed): its imports are typed as Any.
+module = ["seleniumbase", "seleniumbase.*"]
 ignore_missing_imports = true
 {{/if}}
 {{/if}}

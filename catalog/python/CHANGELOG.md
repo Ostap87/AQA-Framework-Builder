@@ -12,6 +12,24 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.8 - 2026-12-17
+
+Python gains four web engines: Selenium and SeleniumBase, and the AI engines Stagehand and browser-use with LLM tests only in the ai run (plan 9g). _(plan 9g)_
+
+- New Python web options `selenium` (selenium 4.55.0) and `seleniumbase` (seleniumbase 4.60.2 on selenium 4.55.0; conflicts with playwright-web and playwright-request); new variants pytest 9.1.1 and pytest-html 4.0.2, used only with SeleniumBase; New Python web options `stagehand` (stagehand 4.5.0, local mode, declares pydantic 2.14.4; conflicts with browser-use) and `browser-use` (browser-use 1.0.12; conflicts with stagehand, pydantic and seleniumbase); both have `taggedRuns: [ai]`, the ai run is not in CI; `seleniumbase` and `pydantic` gain a conflict with browser-use; the Assertions step texts no longer promise Playwright's expect() without Playwright.
+
+### Added
+
+- **browser-use (AI browser agent)** (`browser-use`), step `web`: 1.0.12.
+- **Selenium WebDriver tests** (`selenium`), step `web`: 4.55.0.
+- **SeleniumBase browser tests** (`seleniumbase`), step `web`: 4.60.2.
+- **Stagehand (AI browser automation)** (`stagehand`), step `web`: 4.5.0.
+
+### Changed
+
+- **pytest** (`pytest`): 9.2.0 → 9.2.0, 9.1.1.
+- **pytest-html** (`pytest-html`): 4.2.0 → 4.2.0, 4.0.2.
+
 ## 2026.12.7 - 2026-12-17
 
 Hardware (Modbus, MQTT, OPC UA, SCPI over a socket, serial, SNMP, each against an in-process simulator); utilities (cloud storage SDKs, SSH, HTML and PDF parsing, Mailpit, JWT, cryptography, HTTP mocking, retries, time control); non-functional checks (axe, visual comparison, Locust, ZAP baseline, Toxiproxy, pip-audit) as tagged runs; patterns (ADRs, AGENTS.md, object mothers, page objects); quality adds Pyright, Bandit, Vulture, deptry, pre-commit, Sonar, gitleaks, Dependabot and Renovate. _(plan 9f)_

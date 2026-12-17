@@ -13,7 +13,7 @@
 // - every build except the nightly one first runs the secret scan (gitleaks)
 {{/if}}
 {{py.pm.ci.jenkinsNote}}
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 {{#if py.browsers.download}}
 // The agent needs the Linux libraries of Playwright's {{py.browsers.downloadTitle}}: install them once on the agent {{py.pm.ci.depsWhere}} with
@@ -26,6 +26,9 @@
 // The agent needs the Linux libraries of Playwright's Chromium: install them once on the agent {{py.pm.ci.depsWhere}} with
 // `{{py.pm.ci.depsCommand}} install-deps chromium`. The build downloads Chromium itself.
 {{/if}}
+{{/if}}
+{{#if py.browsers.webDriver}}
+// The WebDriver tests need Google Chrome on the agent (or the browser BROWSER names: edge, firefox); {{#if has.selenium}}Selenium Manager downloads {{#if has.seleniumbase}}the driver of the Selenium tests, SeleniumBase downloads its own{{else}}its driver{{/if}}{{else}}SeleniumBase downloads its driver{{/if}}.
 {{/if}}
 // Plugins used: Pipeline, JUnit, Timestamper{{#if has.sonar}}, Credentials Binding{{/if}}, Workspace Cleanup.
 pipeline {
@@ -84,7 +87,7 @@ pipeline {
 {{/if}}
         // {{py.pm.installNote}}
         sh '{{py.pm.agentInstall}}'
-{{#if has.web}}
+{{#if has.playwrightWeb}}
 {{#if py.browsers.download}}
         sh '{{py.pm.agentRun}}playwright install {{py.browsers.download}}'
 {{/if}}
@@ -205,7 +208,7 @@ pipeline {
   post {
     always {
       junit testResults: 'test-results/junit{{#if (or py.propertyRun ciTaggedRuns.length)}}*{{/if}}.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}', allowEmptyArchive: true
+      archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}{{#if has.seleniumbase}}, latest_logs/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }

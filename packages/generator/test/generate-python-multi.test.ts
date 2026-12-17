@@ -380,6 +380,32 @@ describe('generatePython multi (plan 9b, stream F)', () => {
     );
   }, 60_000);
 
+  // Plan 9g's SeleniumBase hooks share the root conftest with Pact (os) and the Playwright web tests (Any).
+  it('with SeleniumBase the root conftest imports os, shlex and (with pytest-xdist) warnings exactly when it uses them', () => {
+    const flags = [false, true];
+    for (const structure of ['single', 'multi'] as const)
+      for (const xdist of flags)
+        for (const pact of flags) {
+          const choices = {
+            web: ['seleniumbase'],
+            api: ['requests', ...(pact ? ['pact'] : [])],
+            runner: ['pytest', ...(xdist ? ['pytest-xdist'] : [])],
+          };
+          const tree = generatePy({ ...multi(choices), structure });
+          const lines = text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py').split('\n');
+          const header = lines.slice(0, lines.indexOf('import pytest'));
+          const stdlib = header.slice(2).filter((line) => line !== '');
+          const label = JSON.stringify({ structure, xdist, pact });
+          expect(header, label).toEqual([header[0], '', ...stdlib, '']);
+          const code = lines.filter((line) => !/^(from|import) /.test(line) && !/^\s*#/.test(line) && !/^\s*"""/.test(line)).join('\n');
+          for (const module of ['os', 'shlex', 'warnings'])
+            expect(stdlib.includes(`import ${module}`), `${label}: ${module}`).toBe(new RegExp(`\\b${module}\\.`).test(code));
+          expect(stdlib.includes('import shlex'), label).toBe(true);
+          expect(stdlib.includes('import warnings'), label).toBe(xdist);
+          expect(stdlib.some((line) => /\bAny\b/.test(line)), label).toBe(false);
+        }
+  }, 60_000);
+
   it('long valid names keep every generated Python line within the line length of Ruff (QF3, plan 9c QH-2)', () => {
     const long = (prefix: string): string => `${prefix}${'x'.repeat(64 - prefix.length)}`;
     // Every API option and protocol of plan 9c, each module renamed to a 64-character name.
