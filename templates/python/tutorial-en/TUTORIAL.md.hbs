@@ -98,7 +98,7 @@ Now run the smoke tests, the fast checks that show the framework works:
 {{#if project.includeExamples}}
 The tests need no external system: while `BASE_URL` is not set, the `base_url` fixture in `tests/conftest.py` starts the
 demo application (`demo_sut/server.py`) on a free port before the first test and stops it at the end. pytest prints a
-dot per passed test and a summary such as `4 passed, 4 deselected`.
+dot per passed test and a summary such as `4 passed, 5 deselected`.
 {{else}}
 The project was generated without example tests, so pytest reports that no tests ran and the run still passes (a hook
 in `tests/conftest.py` allows it). Add your first test in step 5.
