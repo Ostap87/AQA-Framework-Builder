@@ -15,7 +15,7 @@ const step = (id: string, order: number, select: Step['select'], required: boole
   required,
 });
 
-interface Spec {
+export interface Spec {
   id: string;
   step: string;
   name: string;
@@ -28,9 +28,10 @@ interface Spec {
   module?: ModuleKind;
   requires?: { options: string[]; fixStep: string };
   envFiles?: boolean;
+  taggedRuns?: string[];
 }
 
-const option = (spec: Spec): Option => {
+export const option = (spec: Spec): Option => {
   const packages: NpmPackage[] = (spec.packages ?? []).map(([name, version]) => ({ name, version, dev: true }));
   const constraints: Constraint[] | undefined =
     spec.requires === undefined
@@ -57,6 +58,7 @@ const option = (spec: Spec): Option => {
         artifacts: [],
         ...(packages.length > 0 ? { packages } : {}),
         ...(spec.packageManager === undefined ? {} : { packageManager: spec.packageManager }),
+        ...(spec.taggedRuns === undefined ? {} : { taggedRuns: spec.taggedRuns }),
       },
     ],
     templates: spec.templates ?? [],

@@ -8,8 +8,8 @@ entries:
     date: 2026-12-16
     source: plan 9b
     summary:
-      en: Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or one pip install -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout.
-      uk: Python 3.15; Poetry 2.5.3 і pip 26.3.1 поряд з uv (крок buildtool); структура multi, у якій модулі фреймворку й тестів установлено на місці (workspace uv, path-залежності Poetry з develop = true або одна команда pip install -e для всіх модулів); крок браузерів (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) і плагіни pytest-xdist, pytest-rerunfailures та pytest-timeout.
+      en: Python 3.15; Poetry 2.5.3 and pip 26.3.1 next to uv (a buildtool step); the multi structure, where the framework and test modules are installed in place (a uv workspace, Poetry path dependencies with develop = true, or pip install --no-deps -e for every module); a browsers step (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) and the pytest plugins pytest-xdist, pytest-rerunfailures and pytest-timeout.
+      uk: Python 3.15; Poetry 2.5.3 і pip 26.3.1 поряд з uv (крок buildtool); структура multi, у якій модулі фреймворку й тестів установлено на місці (workspace uv, path-залежності Poetry з develop = true або pip install --no-deps -e для всіх модулів); крок браузерів (Chromium / Chrome, Microsoft Edge, Firefox, WebKit) і плагіни pytest-xdist, pytest-rerunfailures та pytest-timeout.
     notes:
       - en: pip writes no lockfile, so transitive versions are resolved at every install; with Poetry in multi, run poetry lock after editing a module's pyproject.toml (poetry check --lock does not see it).
         uk: pip не пише lock-файла, тож транзитивні версії визначаються під час кожного встановлення; у Poetry multi після зміни pyproject.toml модуля треба виконати poetry lock (poetry check --lock цієї зміни не бачить).

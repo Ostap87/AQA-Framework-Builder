@@ -73,8 +73,8 @@ otherwise run `uv run playwright install chromium` once.
 
 **Python plan 9b.** The build step also offers Python 3.15 (3.14 stays the default). The buildtool step replaces uv
 with Poetry 2.5.3 (`[tool.poetry] package-mode = false`, `poetry.toml` keeps the environment in `.venv`, `poetry sync`;
-the generated `init-git` writes `poetry.lock`; install the pinned Poetry yourself, e.g. `pipx install poetry==2.5.3`)
-or pip 26.3.1 (`python -m venv .venv`, then `pip install --group dev`; pip writes no lockfile, so transitive versions
+`requires-python = ">=X,<4"`; the generated `init-git` writes `poetry.lock`; install the pinned Poetry yourself, e.g. `pipx install poetry==2.5.3`)
+or pip 26.3.1 (`python -m venv .venv`, then `pip install --group dev`; every PyPI package is in the `dev` group; pip writes no lockfile, so transitive versions
 are resolved at every install); the README, TUTORIAL and CI use the chosen tool's commands. The runner step adds
 pytest-xdist (`--numprocesses=auto`), pytest-rerunfailures (`--reruns=2 --reruns-delay=1`) and pytest-timeout
 (`timeout = 120`), all set in `[tool.pytest.ini_options]`. The browsers step picks Chrome, Edge, Firefox and/or
@@ -82,9 +82,11 @@ WebKit: every web test runs once per chosen browser (`test_login[chromium]`, `te
 and without a choice it stays the one Chromium of 9a. The multi-module structure puts the framework
 (`framework/framework-core`, `framework-ui`, `framework-api`) and the tests (`tests/ui-tests`, `api-tests`,
 `e2e-tests`) into modules with their own `pyproject.toml`, installed in place: a uv workspace, Poetry path dependencies
-with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lock`), or one
-`pip install --group dev -e <module> …` for every module (always install them all with that one command); the module
-names and renames are the same as Java and TypeScript. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
+with `develop = true` (after editing a module's `pyproject.toml`, run `poetry lock`), or `pip install --group dev`
+then `pip install --no-deps -e <module> …` for every module (always install them all with that one command); the module
+names and renames are the same as Java and TypeScript. An option's `taggedRuns` (as in TypeScript) turns its tests
+into a pytest marker left out of the default run (one `addopts -m "not …"`); `pytest -m docker` runs the Docker
+ones, which skip without Docker and fail on CI or with `REQUIRE_DOCKER=1`. Python has no presets or starters yet, and `fb metrics` / `status` / `upgrade` / `freshness` (the freshness bot) stay Java and TypeScript only: given a
 Python catalog or project they stop with an error (exit code 1). `fb validate`, the Catalog PR check and the wizard
 cover the Python catalog.
 
@@ -502,10 +504,12 @@ SKIPs. The harness generates the project, checks `.python-version`, runs `uv syn
 `PW_CHANNEL`, and `PLAYWRIGHT_BROWSERS_PATH` points to an empty directory, so no downloaded browser can stand in;
 with Firefox or WebKit chosen the harness downloads those into it (`python -m playwright install firefox webkit`).
 With Poetry or pip chosen (plan 9b) the package manager is the catalog's pin: Poetry is never installed, uv runs it
-(`uv tool run --from poetry==x.y.z poetry`: `poetry env use <uv-managed Python>`, `poetry sync`); pip gets
+(`uv tool run --python <uv-managed Python> --from poetry==x.y.z poetry`: `poetry env use <uv-managed Python>`, `poetry sync`); pip gets
 `<uv-managed Python> -m venv .venv`, the pinned pip, then `pip install --group dev`. In a multi-module project every
-folder with a `pyproject.toml` is a module, pip installs them with the `-e` list of the README's Quick start (which must
-name every module), and every module's package must import from its own folder (`modules: N in place`).
+folder with a `pyproject.toml` is a module, pip installs them with the `--no-deps -e` list of the README's Quick start (which must
+name every module), and every module's package must import from its own folder (`modules: N in place`). `expect.docker` is required exactly
+when the project declares the `docker` marker: no tagged test may appear in the smoke or full report, and with
+`HARNESS_DOCKER=1` a third run, `pytest -m docker`, must run at least one test.
 For example, every Python combo on Windows:
 
 ```powershell
