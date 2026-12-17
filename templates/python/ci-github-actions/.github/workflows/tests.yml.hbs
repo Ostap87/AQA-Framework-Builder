@@ -85,5 +85,6 @@ jobs:
             allure-results/
 {{/if}}
           if-no-files-found: ignore
-          # Traces can hold the headers of the requests (bearer tokens included): keep them a week, not 90 days.
+          # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
+          # not the default 90 days.
           retention-days: 7
