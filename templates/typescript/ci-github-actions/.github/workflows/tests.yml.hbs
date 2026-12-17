@@ -102,8 +102,13 @@ jobs:
             monocart-report/
 {{/if}}
           if-no-files-found: ignore
+{{#if has.playwrightTest}}
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
           retention-days: 7
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length)}}
 
@@ -178,8 +183,13 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
+{{#if has.playwrightTest}}
           # Traces can hold the values the tests typed (passwords) and the request headers (bearer tokens): keep them a week,
           # not the default 90 days.
+{{else}}
+          # Logs and test reports can hold the values the tests typed (passwords) and the request headers (bearer tokens):
+          # keep them a week, not the default 90 days.
+{{/if}}
           retention-days: 7
 {{/if}}
 {{#if has.playwrightVisual}}
