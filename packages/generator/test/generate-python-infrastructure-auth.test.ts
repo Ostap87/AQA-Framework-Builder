@@ -199,22 +199,24 @@ describe('Keycloak in a single project with the defaults (uv, web, Playwright re
     expect(tests).toContain('    assert deque([settings_at("").issuer]) == deque(["https://idp.example.com"])\n');
     expect(tests).toContain('[sys.executable, "-m", "pytest", "-p", FIXTURES, "-p", "no:cacheprovider", *options, str(tmp_path)]');
     // A plain URL: only the authority holds user info, an @ in the query of the token URL stays; any other value (a
-    // password with a / ? or #, an @ in the path or the fragment, a query in the issuer, no scheme) shows only its
-    // scheme. The hooks mask any @ after // and user:password@ at the start: better too much masked than a password
-    // shown.
+    // password with a / ? or #, an @ in the path or the fragment, a query or fragment in the issuer, no scheme) shows
+    // only its scheme. The hooks mask any @ after // and user:password@ at the start: better too much masked than a
+    // password shown.
     expect(client).toContain('_USER_INFO = re.compile(r"//[^/?#]*@")');
     // No colon in the user name (RFC 3986): the check is linear on a text with many colons (R-P330).
     expect(client).toContain('_SCHEMELESS_USER_INFO = re.compile(r"[^\\s/@:]+:[^\\s@]*@")');
     // An @ in the path or the fragment means a password with a / or #: the URL is refused (R-P332).
     expect(client).toContain('if "@" in parts.netloc or "@" in parts.path or "@" in parts.fragment:');
     expect(client).toContain('must be a plain URL, without user info, an @ in its path or fragment, a backslash, "');
-    // The issuer has no query, so a password that looks like a port, then a ?, is refused too; the token URL may
-    // have one (R-P332, R-P335).
-    expect(client).toContain('    if not query and "?" in url:\n');
-    expect(client).toContain('return f"AuthClient: {what} must be a URL without a query (?)."');
+    // The issuer has no query or fragment, so a password that looks like a port, then a ?, is refused too; the token
+    // URL may have a query (R-P332, R-P333).
+    expect(client).toContain('    if not query and _has_query_or_fragment(url):\n');
+    expect(client).toContain('return f"AuthClient: {what} must be a URL without a query (?) or fragment (#)."');
+    expect(client).toContain('    return "?" in url or "#" in url\n');
     expect(client).toContain('_check_url(self._settings.issuer, "the issuer (AUTH_ISSUER)", self._settings, query=False)');
-    expect(client).toContain('    if not url or (_host_of(url) and (query or "?" not in url)):\n        return _USER_INFO.sub("//***@", url)\n');
-    expect(tests).toContain('def test_an_issuer_with_a_query_is_refused(oidc_stub: OidcStub, issuer: str) -> None:');
+    expect(client).toContain('    if not url or (_host_of(url) and (query or not _has_query_or_fragment(url))):\n        return _USER_INFO.sub("//***@", url)\n');
+    expect(tests).toContain('def test_an_issuer_with_a_query_or_fragment_is_refused(issuer: str) -> None:');
+    expect(tests).toContain('"https://idp.example.com/realms/aqa#frag",');
     expect(tests).toContain('def test_the_token_url_may_have_a_query() -> None:');
     expect(tests).toContain('def test_the_repr_of_the_settings_masks_a_url_with_user_info(url: str, shown: str) -> None:');
     expect(tests).toContain('("https://tester:stub/password@idp.example.com", "https://***"),');
@@ -415,9 +417,9 @@ describe('the hardening of the token client and the secret stores (R-P335..R-P34
     expect(vault).toContain('VAULT_ALLOW_HTTP');
     expect(vault).toContain('allow_redirects=False');
     expect(vault).toContain('VAULT_ADDR must be a plain URL, without user info, an @ in its path or fragment, a "');
-    expect(vault).toContain('    if "?" in settings.addr:\n');
-    expect(vault).toContain('raise ValueError("VaultSecretStore: VAULT_ADDR must be a URL without a query (?).")');
-    expect(vault).toContain('    if not url or (_host_of(url) and "?" not in url):\n');
+    expect(vault).toContain('    if "?" in settings.addr or "#" in settings.addr:\n');
+    expect(vault).toContain('raise ValueError("VaultSecretStore: VAULT_ADDR must be a URL without a query (?) or fragment (#).")');
+    expect(vault).toContain('    if not url or (_host_of(url) and "?" not in url and "#" not in url):\n');
     expect(vault).toContain('shown["addr"] = _without_user_info(self.addr)');
     expect(vault).toContain('    __tracebackhide__ = True\n    host = _host_of(settings.addr)');
     expect(text(tree, `src/${PKG}/secrets/moto_server.py`)).toContain('with publish_port(container, HTTP_PORT):');
