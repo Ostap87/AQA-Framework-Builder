@@ -1,0 +1,50 @@
+id: oracle
+step: db
+name: Oracle Database (python-oracledb)
+summary:
+  en: >-
+    Oracle Database through python-oracledb 26.2.0 in Thin mode: pure Python, no Oracle Client to install. The shared
+    SQL layer and the users example, which runs on Oracle Database Free in a container with Testcontainers.
+  uk: >-
+    Oracle Database через python-oracledb 26.2.0 у режимі Thin: чистий Python, без встановлення Oracle Client.
+    Спільний SQL-шар і приклад users, який виконується на Oracle Database Free у контейнері з Testcontainers.
+details:
+  en: >-
+    Why chosen: the official Oracle driver for Python (the successor of cx_Oracle), with type hints; Thin mode
+    connects without Oracle Instant Client. What is generated: db/oracle.py (open_oracle for
+    oracle://user:password@host:1521/service, an autocommit connection, :1 bind markers), the shared db/sql.py and
+    db/database.py (Oracle's upper-case column names come back in lower case), and with the examples the users tests
+    in tests/db/ (on gvenzl/oracle-free:23-slim-faststart, about 1 GB, when Testcontainers is selected). When not:
+    you need a feature only Thick mode has (it needs Oracle Client libraries); the product uses another database.
+    UPL-1.0 or Apache-2.0.
+  uk: >-
+    Чому обирають: офіційний драйвер Oracle для Python (наступник cx_Oracle) з підказками типів; режим Thin
+    під'єднується без Oracle Instant Client. Що генерується: db/oracle.py (open_oracle для
+    oracle://user:password@host:1521/service, з'єднання в режимі autocommit, маркери :1), спільні db/sql.py і
+    db/database.py (назви стовпців Oracle великими літерами повертаються малими), а з прикладами — тести users у
+    tests/db/ (на gvenzl/oracle-free:23-slim-faststart, близько 1 ГБ, коли обрано Testcontainers). Коли не
+    підходить: потрібна можливість, яку має лише режим Thick (йому потрібні бібліотеки Oracle Client); продукт
+    використовує іншу БД. UPL-1.0 або Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: UPL-1.0 OR Apache-2.0
+depth: full
+module: db
+versions:
+  - label: current
+    version: 26.2.0
+    artifacts: []
+    packages:
+      - name: oracledb
+        version: 26.2.0
+        dev: true
+templates: [db-sql, db-oracle]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/oracledb/
+  - https://python-oracledb.readthedocs.io/en/latest/user_guide/introduction.html
+  - https://hub.docker.com/r/gvenzl/oracle-free
+docsUrl: https://python-oracledb.readthedocs.io/en/latest/
+githubRepo: oracle/python-oracledb

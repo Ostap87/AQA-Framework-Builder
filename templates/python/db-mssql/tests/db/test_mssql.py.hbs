@@ -1,0 +1,107 @@
+{{#if project.includeExamples}}
+"""SQL Server through pymssql (db/mssql.py): the statement and the connect options need no server.{{#if has.testcontainers}}
+
+The users tests run on SQL Server in a container: test_users.py, `{{py.pm.run}}pytest -m docker`.
+"""{{else}}"""{{/if}}
+
+from typing import Any
+
+import pymssql
+import pytest
+
+from {{py.packages.db}}.db.mssql import open_mssql, to_mssql_statement
+from {{py.packages.db}}.db.sql import Statement, sql
+
+
+class RecordingCursor:
+    """A pymssql cursor stand-in: it records the arguments of each execute and has no rows."""
+
+    description = None
+
+    def __init__(self, calls: list[tuple[Any, ...]]) -> None:
+        self._calls = calls
+
+    def execute(self, *arguments: Any) -> None:
+        self._calls.append(arguments)
+
+    def close(self) -> None:
+        pass
+
+
+class RecordingConnection:
+    """A pymssql connection stand-in: the options it was opened with and the execute calls of its cursors."""
+
+    def __init__(self, options: dict[str, Any]) -> None:
+        self.options = options
+        self.calls: list[tuple[Any, ...]] = []
+
+    def cursor(self) -> RecordingCursor:
+        return RecordingCursor(self.calls)
+
+    def close(self) -> None:
+        pass
+
+
+@pytest.fixture
+def connections(monkeypatch: pytest.MonkeyPatch) -> list[RecordingConnection]:
+    """The connections `open_mssql` opens, through a stand-in for `pymssql.connect`."""
+    opened: list[RecordingConnection] = []
+
+    def connect(**options: Any) -> RecordingConnection:
+        opened.append(RecordingConnection(options))
+        return opened[-1]
+
+    monkeypatch.setattr(pymssql, "connect", connect)
+    return opened
+
+
+@pytest.mark.smoke
+def test_the_markers_are_named_and_a_percent_stays() -> None:
+    statement = to_mssql_statement(sql("SELECT ? AS id, '100%' AS share WHERE ? = ?", 7, "a", "b"))
+
+    expected = Statement("SELECT %(p1)s AS id, '100%' AS share WHERE %(p2)s = %(p3)s", {"p1": 7, "p2": "a", "p3": "b"})
+    assert statement == expected
+
+
+def test_a_statement_without_values_runs_without_parameters(connections: list[RecordingConnection]) -> None:
+    text = "SELECT username FROM users WHERE username NOT LIKE '%smith%' AND username LIKE '%d%'"
+
+    open_mssql("mssql://sa:secret@db:1433/tests").query(sql(text))
+
+    assert connections[0].calls == [(text,)]
+
+
+def test_a_percent_s_of_the_text_stays_text_next_to_the_values(connections: list[RecordingConnection]) -> None:
+    open_mssql("mssql://sa:secret@db:1433/tests").query(sql("SELECT 1 WHERE 'a' NOT LIKE '%smith%' AND 7 = ?", 7))
+
+    assert connections[0].calls == [("SELECT 1 WHERE 'a' NOT LIKE '%smith%' AND 7 = %(p1)s", {"p1": 7})]
+
+
+def test_a_named_marker_in_the_text_is_rejected_with_values() -> None:
+    with pytest.raises(ValueError, match=r"pymssql would read the %\( of the text as a marker"):
+        to_mssql_statement(sql("SELECT '%(p1)s' AS q WHERE id = ?", 7))
+
+
+def test_the_url_gives_the_connect_options(connections: list[RecordingConnection]) -> None:
+    open_mssql("mssql://sa:s%40cret@db:1433/tests?login_timeout=5&tds_version=7.4&appname=007")
+
+    assert connections[0].options == {
+        "server": "db",
+        "port": "1433",
+        "user": "sa",
+        "password": "s@cret",
+        "database": "tests",
+        "autocommit": True,
+        "login_timeout": 5,
+        "tds_version": "7.4",
+        "appname": "007",
+    }
+
+
+@pytest.mark.parametrize("query", ["server=other", "port=1434", "password=123456", "database=2024"])
+def test_a_query_never_overrides_the_url(connections: list[RecordingConnection], query: str) -> None:
+    with pytest.raises(ValueError, match="which the URL itself gives"):
+        open_mssql(f"mssql://sa:secret@db:1433/tests?{query}")
+
+    assert connections == []
+{{/if}}

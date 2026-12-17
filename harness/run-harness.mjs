@@ -153,7 +153,7 @@ import {
 import {
   catalogPackageManager, catalogUvVersion, collectedNodeIds, junitCounts, junitExecutedTests, packageManagerEnvironment,
   packageManagerVersionCommand, packageManagerVersionProblem, pyprojectPackageManagerProblem, pythonCheckCommands, pythonDockerProblem,
-  pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedLeakProblem,
+  pythonExpectProblems, pythonTaggedRunArgs, pythonTaggedRunsOf, taggedCollectionProblem, taggedLeakProblem, taggedRunCountProblem,
   modulesInPlaceProblem, pipEditablesOf, pythonInstallCommands, pythonModuleCommand, pythonModulesOf, pythonPackagesProbe, pythonReportOutputs,
   pythonVenvProbe, pythonVersionOf, reportOutputProblem, uvEnvironment, uvExecutable, uvVersionProblem, venvPython, venvProbeProblem,
 } from './python-combo.mjs';
@@ -1131,7 +1131,8 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
       return fail(`collecting the tagged tests failed (${shown.error?.message ?? `exit code ${shown.status}`})`);
     }
     const tagged = collectedNodeIds(shown.stdout);
-    if (examples && tagged.length === 0) return fail(`no test is marked ${tags.join(' or ')}, though pyproject.toml leaves those tags out`);
+    const collectionProblem = taggedCollectionProblem(tagged.length, tags, examples);
+    if (collectionProblem) return fail(collectionProblem);
     for (const run of ['smoke', 'full']) {
       const problem = taggedLeakProblem(tagged, readFileSync(join(OUT_DIR, `${name}.${run}.xml`), 'utf8'), run);
       if (problem) return fail(problem);
@@ -1144,8 +1145,8 @@ async function runPythonProject({ name, expect, selection, needed, uvSetup, pm, 
       const docker = await countedRun(pythonTaggedRunArgs(['docker'], pyproject), 'docker');
       if (docker.failed) return docker.failed;
       counts.push(`docker: ${docker.executed} tests`);
-      if (examples && docker.executed < 1) return fail('the docker run executed no test (all skipped or none found); is the Docker daemon running?');
-      if (!examples && docker.executed > 0) return fail(`the docker run of a project without examples ran ${docker.executed} tests`);
+      const runProblem = taggedRunCountProblem('docker', docker.executed, examples);
+      if (runProblem) return fail(runProblem);
     } else {
       console.log('  docker run skipped (HARNESS_DOCKER not set)');
       counts.push('docker run skipped');

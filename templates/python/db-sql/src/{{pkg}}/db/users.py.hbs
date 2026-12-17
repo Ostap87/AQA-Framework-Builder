@@ -1,0 +1,77 @@
+{{#if project.includeExamples}}
+"""The example users table on the `sql()` layer; the same code runs on every selected SQL database."""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from {{py.packages.db}}.db.sql import SqlDatabase, sql
+
+
+@dataclass(frozen=True)
+class User:
+    """A row of the example users table."""
+
+    id: int
+    username: str
+    display_name: str
+
+
+DEMO_USER = User(1, "demo-user", "Demo User")
+"""The user the examples add first."""
+
+
+class Users(Protocol):
+    """The example users table as the tests use it: through the `sql()` layer or an ORM."""
+
+    def add(self, user: User) -> None:
+        """Inserts `user`; a username that exists already is rejected by the unique key."""
+        ...
+
+    def find_by_username(self, username: str) -> User | None:
+        """The user with `username`, or None."""
+        ...
+{{#unless has.alembic}}
+
+
+def create_users_table(database: SqlDatabase) -> None:
+    """Creates the users table (SQL that every supported database accepts)."""
+    database.query(
+        sql(
+            "CREATE TABLE users ("
+            " id INT PRIMARY KEY,"
+            " username VARCHAR(50) NOT NULL UNIQUE,"
+            " display_name VARCHAR(100) NOT NULL)"
+        )
+    )
+
+
+def drop_users_table(database: SqlDatabase) -> None:
+    """Removes the users table if it exists (DROP TABLE IF EXISTS: {{#if has.oracle}}Oracle 23ai and {{/if}}every other supported database)."""
+    database.query(sql("DROP TABLE IF EXISTS users"))
+{{/unless}}
+
+
+class SqlUsers:
+    """The users table through the `sql()` layer: every value is a bind parameter."""
+
+    def __init__(self, database: SqlDatabase) -> None:
+        self._database = database
+
+    def add(self, user: User) -> None:
+        self._database.query(
+            sql(
+                "INSERT INTO users (id, username, display_name) VALUES (?, ?, ?)",
+                user.id,
+                user.username,
+                user.display_name,
+            )
+        )
+
+    def find_by_username(self, username: str) -> User | None:
+        rows = self._database.query(sql("SELECT id, username, display_name FROM users WHERE username = ?", username))
+        if not rows:
+            return None
+        row = rows[0]
+        # A row's values are typed Any: int() and str() give them the types of User on every driver.
+        return User(int(row["id"]), str(row["username"]), str(row["display_name"]))
+{{/if}}

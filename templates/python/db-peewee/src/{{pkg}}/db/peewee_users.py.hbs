@@ -1,0 +1,43 @@
+{{#if project.includeExamples}}
+"""The example users table on a peewee model; it passes the same users checks as the `sql()` repository."""
+
+from peewee import CharField, Database, IntegerField, Model
+
+from {{py.packages.db}}.db.users import User
+
+
+class UserModel(Model):
+    """A row of the users table; PeeweeUsers binds it to its database."""
+
+    id = IntegerField(primary_key=True)
+    username = CharField(max_length=50, unique=True)
+    display_name = CharField(max_length=100)
+
+    class Meta:
+        table_name = "users"
+
+
+class PeeweeUsers:
+    """The users table through the peewee model, bound to `database` for each call."""
+
+    def __init__(self, database: Database) -> None:
+        self._database = database
+
+    def create_table(self) -> None:
+        with self._database.bind_ctx([UserModel]):
+            self._database.create_tables([UserModel])
+
+    def drop_table(self) -> None:
+        """Removes the users table if it exists (peewee's safe drop: DROP TABLE IF EXISTS)."""
+        with self._database.bind_ctx([UserModel]):
+            self._database.drop_tables([UserModel], safe=True)
+
+    def add(self, user: User) -> None:
+        with self._database.bind_ctx([UserModel]):
+            UserModel.create(id=user.id, username=user.username, display_name=user.display_name)
+
+    def find_by_username(self, username: str) -> User | None:
+        with self._database.bind_ctx([UserModel]):
+            model = UserModel.get_or_none(UserModel.username == username)
+            return None if model is None else User(model.id, model.username, model.display_name)
+{{/if}}

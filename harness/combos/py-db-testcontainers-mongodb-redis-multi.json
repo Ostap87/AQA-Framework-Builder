@@ -1,0 +1,60 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Testcontainers Mongodb Redis Multi",
+    "artifactId": "py-db-testcontainers-mongodb-redis-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbtestcontainersmongodbredismulti",
+    "version": "0.1.0",
+    "description": "uv workspace with MongoDB and Redis in Testcontainers, with ruff and mypy, on Python 3.15",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "python-315"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "mongodb",
+      "redis",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 8,
+    "fullTestsMax": 8,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

@@ -1,0 +1,38 @@
+{{#if project.includeExamples}}
+"""The example users table on SQLAlchemy models; it passes the same users checks as the `sql()` repository."""
+
+from sqlalchemy import Engine, String, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+from {{py.packages.db}}.db.users import User
+
+
+class Base(DeclarativeBase):
+    """The base of the example models: `Base.metadata.create_all(engine)` creates their tables."""
+
+
+class UserRecord(Base):
+    """A row of the users table."""
+
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    username: Mapped[str] = mapped_column(String(50), unique=True)
+    display_name: Mapped[str] = mapped_column(String(100))
+
+
+class SqlAlchemyUsers:
+    """The users table through a SQLAlchemy session; each call commits on its own."""
+
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def add(self, user: User) -> None:
+        with Session(self._engine) as session, session.begin():
+            session.add(UserRecord(id=user.id, username=user.username, display_name=user.display_name))
+
+    def find_by_username(self, username: str) -> User | None:
+        with Session(self._engine) as session:
+            record = session.scalars(select(UserRecord).where(UserRecord.username == username)).one_or_none()
+            return None if record is None else User(record.id, record.username, record.display_name)
+{{/if}}

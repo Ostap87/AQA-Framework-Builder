@@ -1,0 +1,73 @@
+{{#if project.includeExamples}}
+"""The SQLAlchemy URL of DB_URL (db/engine.py): no server is needed."""
+
+import pytest
+
+from {{py.packages.db}}.db.engine import sqlalchemy_url
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+{{#if has.postgresql}}
+        ("postgresql://user:secret@db:5432/tests", "postgresql+psycopg://user:secret@db:5432/tests"),
+        (
+            "postgresql://user:secret@db:5432/tests?sslmode=require",
+            "postgresql+psycopg://user:secret@db:5432/tests?sslmode=require",
+        ),
+{{/if}}
+{{#if has.mysql}}
+        ("mysql://user:secret@db:3306/tests", "mysql+pymysql://user:secret@db:3306/tests"),
+        (
+            "mysql://user:secret@db:3306/tests?charset=utf8mb4",
+            "mysql+pymysql://user:secret@db:3306/tests?charset=utf8mb4",
+        ),
+{{/if}}
+{{#if has.mariadb}}
+        ("mariadb://user:secret@db:3306/tests", "mariadb+pymysql://user:secret@db:3306/tests"),
+{{/if}}
+{{#if has.mssql}}
+        ("mssql://sa:secret@db:1433/tests", "mssql+pymssql://sa:secret@db:1433/tests"),
+        (
+            "mssql://sa:secret@db:1433/tests?login_timeout=5",
+            "mssql+pymssql://sa:secret@db:1433/tests?login_timeout=5",
+        ),
+{{/if}}
+{{#if has.oracle}}
+        ("oracle://user:secret@db:1521/FREEPDB1", "oracle+oracledb://user:secret@db:1521/?service_name=FREEPDB1"),
+        (
+            "oracle://user:secret@db:1521/FREEPDB1?tcp_connect_timeout=5",
+            "oracle+oracledb://user:secret@db:1521/?service_name=FREEPDB1&tcp_connect_timeout=5",
+        ),
+{{/if}}
+{{#if has.sqlite}}
+        ("sqlite::memory:", "sqlite://"),
+        ("sqlite:data/tests.db", "sqlite:///data/tests.db"),
+{{/if}}
+    ],
+)
+def test_the_scheme_selects_the_dialect_and_the_driver(url: str, expected: str) -> None:
+    assert sqlalchemy_url(url) == expected
+
+
+{{#if (or has.mysql has.mariadb has.mssql has.oracle)}}
+def test_a_query_never_overrides_the_url() -> None:
+    with pytest.raises(ValueError, match="sets password, which the URL itself gives"):
+        sqlalchemy_url("{{#if has.mysql}}mysql://user:secret@db:3306{{else if has.mariadb}}mariadb://user:secret@db:3306{{else if has.mssql}}mssql://sa:secret@db:1433{{else}}oracle://user:secret@db:1521{{/if}}/tests?password=other")
+
+
+{{/if}}
+{{#if has.postgresql}}
+def test_a_postgresql_query_stays_libpqs() -> None:
+    url = "postgresql://user:secret@/tests?host=/var/run/postgresql"
+
+    assert sqlalchemy_url(url) == "postgresql+psycopg://user:secret@/tests?host=/var/run/postgresql"
+
+
+{{/if}}
+@pytest.mark.smoke
+def test_an_unknown_scheme_is_rejected_with_the_password_masked() -> None:
+    with pytest.raises(ValueError, match=r'"db2://user:\*\*\*@db/tests"'):
+        sqlalchemy_url("db2://user:secret@db/tests")
+{{/if}}

@@ -1,0 +1,56 @@
+id: alembic
+step: db
+name: Alembic
+summary:
+  en: >-
+    Alembic 1.20.1, migrations for SQLAlchemy: migrate(url) brings the database to the newest revision and
+    migrate_down(url) undoes it. With the examples, the users table comes from a migration instead of CREATE TABLE.
+  uk: >-
+    Alembic 1.20.1 — міграції для SQLAlchemy: migrate(url) доводить БД до найновішої ревізії, а migrate_down(url)
+    скасовує її. З прикладами таблиця users створюється міграцією замість CREATE TABLE.
+details:
+  en: >-
+    Why chosen: the migration tool of SQLAlchemy, so the tests build the schema the same way the product does, on
+    every SQL database the engine supports. What is generated: db/migrate.py (migrate and migrate_down, which run
+    Alembic from code on a SQLAlchemy connection), db/migrations/ (env.py, script.py.mako, versions/), and with the
+    examples the revision v0001_create_users and tests/db/test_migrations.py (upgrading twice changes nothing,
+    downgrading removes the table). There is no alembic.ini: the tests configure Alembic in code. When not: the
+    product owns its migrations and the tests should run them (point migrate at them); a plain CREATE TABLE in the
+    fixture is enough. MIT.
+  uk: >-
+    Чому обирають: інструмент міграцій SQLAlchemy, тож тести будують схему так само, як продукт, на кожній SQL-БД, яку
+    підтримує engine. Що генерується: db/migrate.py (migrate і migrate_down, які запускають Alembic з коду на
+    з'єднанні SQLAlchemy), db/migrations/ (env.py, script.py.mako, versions/), а з прикладами — ревізія
+    v0001_create_users і tests/db/test_migrations.py (повторне оновлення нічого не змінює, відкат прибирає таблицю).
+    Файлу alembic.ini немає: тести налаштовують Alembic у коді. Коли не підходить: продукт має власні міграції, і
+    тести мають запускати їх (спрямуйте migrate на них); досить звичайного CREATE TABLE у фікстурі. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [sqlalchemy, sqlmodel]
+    reason:
+      en: Alembic runs its migrations on a SQLAlchemy engine, so it needs SQLAlchemy or SQLModel.
+      uk: Alembic виконує міграції на engine SQLAlchemy, тому йому потрібен SQLAlchemy або SQLModel.
+    fixStep: db
+depth: full
+module: db
+versions:
+  - label: current
+    version: 1.20.1
+    artifacts: []
+    packages:
+      - name: alembic
+        version: 1.20.1
+        dev: true
+templates: [db-alembic]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/alembic/
+  - https://alembic.sqlalchemy.org/en/latest/api/commands.html
+  - https://alembic.sqlalchemy.org/en/latest/cookbook.html#sharing-a-connection-across-one-or-more-programmatic-migration-commands
+docsUrl: https://alembic.sqlalchemy.org/en/latest/
+githubRepo: sqlalchemy/alembic

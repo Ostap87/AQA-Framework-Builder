@@ -233,6 +233,10 @@ export const PYTHON_REQUIRED_DISTRIBUTIONS: readonly string[] = [
   // Behind environment markers (plan 9c, QH-3): older Pythons, Emscripten.
   'aiocontextvars', 'backports-datetime-fromisoformat', 'contextvars', 'exceptiongroup', 'httpx2-jsfetch', 'immutables',
   'tomli',
+  // Plan 9d (db step), including what the extras of psycopg, pymysql and testcontainers require (cffi, pycparser,
+  // docker, pywin32 and wrapt are listed above for plan 9c).
+  'mako', 'sqlalchemy', 'cryptography', 'dnspython', 'requests', 'psycopg-binary', 'pydantic', 'python-dotenv',
+  'pymongo', 'pymssql', 'pymysql', 'oracledb', 'redis',
 ];
 
 /** PEP 503 normalization, without a leading or trailing separator. */

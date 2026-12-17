@@ -1,0 +1,47 @@
+id: mongodb
+step: db
+name: MongoDB (PyMongo)
+summary:
+  en: >-
+    MongoDB through PyMongo 4.20.3, the official driver: open_mongo(url) and the mapping between the tests' id and
+    MongoDB's _id. With Testcontainers, a test against mongo:8.0 in a container.
+  uk: >-
+    MongoDB через PyMongo 4.20.3, офіційний драйвер: open_mongo(url) і перетворення між id тестів і _id MongoDB. З
+    Testcontainers — тест на mongo:8.0 у контейнері.
+details:
+  en: >-
+    Why chosen: the driver MongoDB maintains, with type hints (MongoClient is generic over the document type). What
+    is generated: db/mongodb.py (open_mongo for MONGODB_URI, to_document and from_document) and with the examples
+    tests/db/test_mongodb.py: the mapping in smoke and, with Testcontainers, a unique index, a find and a rejected
+    duplicate (E11000) in the docker tests. MONGODB_URI defaults to mongodb://localhost:27017/tests. When not: the
+    product uses no MongoDB; you need asyncio (PyMongo has an async client, the generated code is synchronous).
+    Apache-2.0.
+  uk: >-
+    Чому обирають: драйвер, який підтримує MongoDB, з підказками типів (MongoClient узагальнений за типом документа).
+    Що генерується: db/mongodb.py (open_mongo для MONGODB_URI, to_document і from_document), а з прикладами —
+    tests/db/test_mongodb.py: перетворення в smoke і, з Testcontainers, унікальний індекс, пошук і відхилений дублікат
+    (E11000) у тестах docker. MONGODB_URI за замовчуванням — mongodb://localhost:27017/tests. Коли не підходить:
+    продукт не використовує MongoDB; потрібен asyncio (PyMongo має асинхронний клієнт, а згенерований код
+    синхронний). Apache-2.0.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: db
+versions:
+  - label: current
+    version: 4.20.3
+    artifacts: []
+    packages:
+      - name: pymongo
+        version: 4.20.3
+        dev: true
+templates: [db-mongodb]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/pymongo/
+  - https://www.mongodb.com/docs/languages/python/pymongo-driver/current/
+docsUrl: https://www.mongodb.com/docs/languages/python/pymongo-driver/current/
+githubRepo: mongodb/mongo-python-driver

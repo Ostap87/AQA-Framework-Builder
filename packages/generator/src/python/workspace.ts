@@ -28,9 +28,11 @@ const KIND_TEXT: Record<string, I18n> = {
     en: 'clients and stub servers of other protocols and message formats',
     uk: 'клієнти й сервери-заглушки інших протоколів і форматів повідомлень',
   },
+  db: { en: 'database clients and helpers', uk: 'клієнти бази даних і допоміжний код' },
   'tests-ui': { en: 'web tests', uk: 'вебтести' },
   'tests-api': { en: 'API tests', uk: 'API-тести' },
   'tests-protocols': { en: 'tests of other protocols and message formats', uk: 'тести інших протоколів і форматів повідомлень' },
+  'tests-db': { en: 'database tests', uk: 'тести бази даних' },
   'tests-e2e': { en: 'end-to-end tests (the API and the browser together)', uk: 'наскрізні тести (API і браузер разом)' },
 };
 
@@ -55,7 +57,10 @@ export interface PyTreeLine {
 export interface PyLayoutFacts {
   /** Whether the project is made of modules (plan 9b). */
   multi: boolean;
-  /** The import packages of the core, UI, API and protocols framework code (the framework package in `single`). */
+  /**
+   * The import packages of the core, UI, API, protocols and database framework code (the framework package in
+   * `single`).
+   */
   packages: PyLayout['packages'];
   /** The modules in tree order; empty in `single`. */
   modules: PyModuleView[];
@@ -149,12 +154,14 @@ export function pyLayoutFacts(layout: PyLayout, pkg: string, includeExamples: bo
     if (libraries.some((m) => m.kind === 'protocols')) {
       pathMap.push({ from: `src/${pkg}/protocols/`, to: folderOf(`src/${pkg}/protocols`) });
     }
+    if (libraries.some((m) => m.kind === 'db')) pathMap.push({ from: `src/${pkg}/db/`, to: folderOf(`src/${pkg}/db`) });
     pathMap.push({ from: 'tests/conftest.py', to: layout.place('tests/conftest.py') });
     pathMap.push({ from: 'tests/test_config.py', to: layout.place('tests/test_config.py') });
     for (const [folder, kind] of [
       ['web', 'tests-ui'],
       ['api', 'tests-api'],
       ['protocols', 'tests-protocols'],
+      ['db', 'tests-db'],
       ['e2e', 'tests-e2e'],
     ] as const) {
       if (tests.some((m) => m.kind === kind)) pathMap.push({ from: `tests/${folder}/`, to: folderOf(`tests/${folder}`) });

@@ -16,6 +16,8 @@ export function junitCaseOfNodeId(nodeId: string): { classname: string; name: st
 export function junitTestCases(xml: string): { classname: string; name: string }[];
 /** Why a run's JUnit report holds tagged tests (`nodeIds`) it must leave out, or undefined (RI-9d-5). */
 export function taggedLeakProblem(nodeIds: string[], xml: string, run: string): string | undefined;
+export function taggedCollectionProblem(count: number, tags: string[], examples: boolean): string | undefined;
+export function taggedRunCountProblem(tag: string, executed: number, examples: boolean): string | undefined;
 /** The Python version of a build option (`python-314` -> `3.14`; plan 9a R-P17), or undefined. */
 export function pythonVersionOf(buildOption: string | undefined): string | undefined;
 /** The tests/failures/errors/skipped attributes summed over the top-level suites of a JUnit XML report; throws on a malformed one. */

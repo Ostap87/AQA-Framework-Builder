@@ -1,0 +1,59 @@
+id: sqlalchemy
+step: db
+name: SQLAlchemy
+summary:
+  en: >-
+    SQLAlchemy 2.1.10, the SQL toolkit and ORM: open_engine(url) maps DB_URL to a SQLAlchemy engine on the selected
+    driver, and with the examples a users repository on a typed declarative model, tested against every selected SQL
+    database.
+  uk: >-
+    SQLAlchemy 2.1.10 — SQL-інструментарій і ORM: open_engine(url) перетворює DB_URL на engine SQLAlchemy з обраним
+    драйвером, а з прикладами — репозиторій users на типізованій декларативній моделі, перевірений на кожній обраній
+    SQL-БД.
+details:
+  en: >-
+    Why chosen: the most used database library of Python; one engine API over PostgreSQL, MySQL, MariaDB, SQL Server,
+    Oracle and SQLite, typed models (Mapped[...]) that mypy checks, and Alembic for migrations. What is generated:
+    db/engine.py (sqlalchemy_url turns DB_URL into a SQLAlchemy URL such as postgresql+psycopg://, open_engine) with
+    a smoke test, and with the examples db/sqlalchemy_users.py (a UserRecord model and SqlAlchemyUsers) and
+    tests/db/test_users_sqlalchemy.py, which runs the same users contract as the plain SQL repository. When not: the
+    tests only run a few hand-written queries (the sql() layer of the driver is enough); you prefer the smaller peewee.
+    MIT.
+  uk: >-
+    Чому обирають: найпоширеніша бібліотека баз даних у Python; один API engine для PostgreSQL, MySQL, MariaDB, SQL
+    Server, Oracle і SQLite, типізовані моделі (Mapped[...]), які перевіряє mypy, і Alembic для міграцій. Що
+    генерується: db/engine.py (sqlalchemy_url перетворює DB_URL на URL SQLAlchemy, наприклад postgresql+psycopg://,
+    open_engine) з smoke-тестом, а з прикладами — db/sqlalchemy_users.py (модель UserRecord і SqlAlchemyUsers) і
+    tests/db/test_users_sqlalchemy.py, який виконує той самий контракт users, що й звичайний SQL-репозиторій. Коли
+    не підходить: тести виконують лише кілька написаних вручну запитів (досить шару sql() драйвера); вам ближчий
+    менший peewee. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, sqlite]
+    reason:
+      en: SQLAlchemy connects through a SQL database driver, so it needs PostgreSQL, MySQL, MariaDB, SQL Server, Oracle or SQLite.
+      uk: SQLAlchemy під'єднується через драйвер SQL-БД, тому йому потрібен PostgreSQL, MySQL, MariaDB, SQL Server, Oracle чи SQLite.
+    fixStep: db
+depth: full
+module: db
+versions:
+  - label: current
+    version: 2.1.10
+    artifacts: []
+    packages:
+      - name: sqlalchemy
+        version: 2.1.10
+        dev: true
+templates: [db-engine, db-sqlalchemy]
+verifiedAt: "2026-12-17"
+sourceUrls:
+  - https://pypi.org/project/SQLAlchemy/
+  - https://docs.sqlalchemy.org/en/21/orm/quickstart.html
+  - https://docs.sqlalchemy.org/en/21/core/engines.html
+docsUrl: https://docs.sqlalchemy.org/en/21/
+githubRepo: sqlalchemy/sqlalchemy

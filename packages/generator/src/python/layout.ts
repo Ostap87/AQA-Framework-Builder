@@ -7,12 +7,12 @@
  *
  * - `src/<package>/pages/**` → the UI framework module (`framework/framework-ui/src/<package>_ui/pages/**`),
  *   `src/<package>/api/**` → the API framework module, `src/<package>/protocols/**` → the protocols framework module
- *   (plan 9c), any other `src/<package>/**` (configuration, data, logging, schemas) → the core module
- *   (`framework/framework-core/src/<package>_core/**`);
- * - `tests/web/**`, `tests/api/**`, `tests/protocols/**`, `tests/e2e/**` → the import package of the UI, API,
- *   protocols and end-to-end test modules (`tests/ui-tests/<package>_ui_tests/test_login.py`); `tests/conftest.py` →
- *   `conftest.py` at the root (pytest's rootdir conftest applies to every test module); any other `tests/**` (the
- *   configuration test) → the core module's `tests/`;
+ *   (plan 9c), `src/<package>/db/**` → the database framework module (plan 9d), any other `src/<package>/**`
+ *   (configuration, data, logging, schemas) → the core module (`framework/framework-core/src/<package>_core/**`);
+ * - `tests/web/**`, `tests/api/**`, `tests/protocols/**`, `tests/db/**`, `tests/e2e/**` → the import package of the UI,
+ *   API, protocols, database and end-to-end test modules (`tests/ui-tests/<package>_ui_tests/test_login.py`);
+ *   `tests/conftest.py` → `conftest.py` at the root (pytest's rootdir conftest applies to every test module); any other
+ *   `tests/**` (the configuration test) → the core module's `tests/`;
  * - a module that does not exist (no API tool, so no API module) falls back to the core module; everything else stays at
  *   the project root (pyproject.toml, demo_sut/, CI files, documentation).
  *
@@ -51,8 +51,11 @@ export interface PyLayout {
   modules: PyModule[];
   /** The output path of a single-layout path. */
   place(path: string): string;
-  /** The import package of the core, UI, API and protocols framework code; each is the framework package in `single`. */
-  packages: { core: string; ui: string; api: string; protocols: string };
+  /**
+   * The import package of the core, UI, API, protocols and database framework code; each is the framework package in
+   * `single`.
+   */
+  packages: { core: string; ui: string; api: string; protocols: string; db: string };
 }
 
 const SUFFIXES: Record<string, string> = {
@@ -60,23 +63,27 @@ const SUFFIXES: Record<string, string> = {
   ui: 'ui',
   api: 'api',
   protocols: 'protocols',
+  db: 'db',
   'tests-ui': 'ui-tests',
   'tests-api': 'api-tests',
   'tests-protocols': 'protocols-tests',
+  'tests-db': 'db-tests',
   'tests-e2e': 'e2e-tests',
 };
-const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'protocols']);
+const LIBRARY_KINDS = new Set(['core', 'ui', 'api', 'protocols', 'db']);
 /** Single-layout folder under `src/<package>/` → the framework module kind it goes to. */
 const SOURCE_KINDS: [folder: string, kind: string][] = [
   ['pages', 'ui'],
   ['api', 'api'],
   ['protocols', 'protocols'],
+  ['db', 'db'],
 ];
 /** Single-layout folder under `tests/` → the test module kind it goes to (the folder becomes the module's package). */
 const TEST_KINDS: [folder: string, kind: string][] = [
   ['web', 'tests-ui'],
   ['api', 'tests-api'],
   ['protocols', 'tests-protocols'],
+  ['db', 'tests-db'],
   ['e2e', 'tests-e2e'],
 ];
 /**
@@ -164,7 +171,12 @@ function modulesOf(resolved: ResolvedProject): PyModule[] {
 export function pyLayoutOf(resolved: ResolvedProject): PyLayout {
   const pkg = pythonPackageOf(resolved.project.artifactId, pythonDistributionsOf(resolved));
   if (resolved.selection.structure !== 'multi') {
-    return { multi: false, modules: [], place: (path) => path, packages: { core: pkg, ui: pkg, api: pkg, protocols: pkg } };
+    return {
+      multi: false,
+      modules: [],
+      place: (path) => path,
+      packages: { core: pkg, ui: pkg, api: pkg, protocols: pkg, db: pkg },
+    };
   }
   const modules = modulesOf(resolved);
   const ofKind = (kind: string): PyModule | undefined => modules.find((m) => m.kind === kind);
@@ -198,6 +210,7 @@ export function pyLayoutOf(resolved: ResolvedProject): PyLayout {
       ui: framework('ui').package,
       api: framework('api').package,
       protocols: framework('protocols').package,
+      db: framework('db').package,
     },
   };
 }

@@ -426,6 +426,23 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
     }
   }
 
+  // 3b4. Extras (plan 9d) are a PyPI notion (`name[extra]==version`); npm and Maven have none, and their generators
+  // would drop them silently.
+  if (catalog.language !== 'python') {
+    for (const option of catalog.options) {
+      (option.versions ?? []).forEach((variant, vi) => {
+        (variant.packages ?? []).forEach((p, pi) => {
+          if (p.extras === undefined) return;
+          issues.push({
+            optionId: option.id,
+            message: `${packageKind} ${p.name} has extras; only a PyPI package (a Python catalog) has extras`,
+            ...at('option', option.id, jsonPointer('versions', vi, 'packages', pi, 'extras')),
+          });
+        });
+      });
+    }
+  }
+
   // 3c. An accepted peer (plan 7c) names a package of the catalog: the generator overrides it with the project's version.
   const packageNames = new Set(catalog.options.flatMap((o) => (o.versions ?? []).flatMap((v) => (v.packages ?? []).map((p) => p.name))));
   for (const option of catalog.options) {

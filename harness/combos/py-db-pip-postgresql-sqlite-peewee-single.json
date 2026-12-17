@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Pip Postgresql Sqlite Peewee Single",
+    "artifactId": "py-db-pip-postgresql-sqlite-peewee-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbpippostgresqlsqlitepeeweesingle",
+    "version": "0.1.0",
+    "description": "pip: PostgreSQL and SQLite with peewee and no Testcontainers (the users tests run on SQLite), with ruff and mypy, on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "buildtool": [
+      "pip"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "postgresql",
+      "sqlite",
+      "peewee"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "jenkins"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 6,
+    "smokeTestsMax": 6,
+    "fullTestsMin": 52,
+    "fullTestsMax": 52,
+    "fullRunExceedsSmoke": true
+  }
+}

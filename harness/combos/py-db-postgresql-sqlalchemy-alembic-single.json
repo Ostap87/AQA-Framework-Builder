@@ -1,0 +1,62 @@
+{
+  "language": "python",
+  "project": {
+    "name": "Py Db Postgresql Sqlalchemy Alembic Single",
+    "artifactId": "py-db-postgresql-sqlalchemy-alembic-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.pydbpostgresqlsqlalchemyalembicsingle",
+    "version": "0.1.0",
+    "description": "PostgreSQL and SQLite with SQLAlchemy and Alembic migrations, PostgreSQL in Testcontainers, with ruff and mypy, on Python 3.14 in a single project",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "python-314"
+    ],
+    "runner": [
+      "pytest"
+    ],
+    "web": [],
+    "api": [
+      "playwright-request"
+    ],
+    "db": [
+      "postgresql",
+      "sqlite",
+      "sqlalchemy",
+      "alembic",
+      "testcontainers"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "python-dotenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "quality": [
+      "ruff",
+      "mypy"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 13,
+    "smokeTestsMax": 13,
+    "fullTestsMin": 56,
+    "fullTestsMax": 56,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

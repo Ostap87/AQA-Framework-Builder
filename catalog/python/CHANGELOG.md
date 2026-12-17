@@ -12,6 +12,36 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.5 - 2026-12-17
+
+Python gains the Database step: SQL drivers, SQLAlchemy, SQLModel, peewee, Alembic, MongoDB, Redis and Testcontainers (plan 9d). _(plan 9d)_
+
+- New Python step `db` (order 8) with 13 options and 7 hidden `testcontainers-<db>` companions; Testcontainers tests carry the `docker` tag and run only with `pytest -m docker`.
+
+### Added
+
+- Wizard step `db`.
+- **Alembic** (`alembic`), step `db`: 1.20.1.
+- **MariaDB (PyMySQL)** (`mariadb`), step `db`: 1.2.4.
+- **MongoDB (PyMongo)** (`mongodb`), step `db`: 4.20.3.
+- **SQL Server (pymssql)** (`mssql`), step `db`: 2.4.7.
+- **MySQL (PyMySQL)** (`mysql`), step `db`: 1.2.4.
+- **Oracle Database (python-oracledb)** (`oracle`), step `db`: 26.2.0.
+- **peewee** (`peewee`), step `db`: 4.5.3.
+- **PostgreSQL (psycopg 3)** (`postgresql`), step `db`: 3.3.10.
+- **Redis (redis-py)** (`redis`), step `db`: 8.2.0.
+- **SQLAlchemy** (`sqlalchemy`), step `db`: 2.1.10.
+- **SQLite (sqlite3)** (`sqlite`), step `db`: n/a.
+- **SQLModel** (`sqlmodel`), step `db`: 0.0.50.
+- **Testcontainers** (`testcontainers`), step `db`: 4.15.0.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers Oracle Database module** (`testcontainers-oracle`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 4.15.0 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 4.15.0 (hidden companion option).
+
 ## 2026.12.4 - 2026-12-17
 
 Python gains five API options (httpx, Pact, DeepDiff, Schemathesis, openapi) and the Other protocols step: GraphQL, gRPC, Protobuf, Avro, Kafka, RabbitMQ, WebSocket, SOAP, FHIR and streaming manifests (plan 9c). _(plan 9c)_

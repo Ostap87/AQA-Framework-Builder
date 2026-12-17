@@ -1,0 +1,36 @@
+{{#if project.includeExamples}}
+"""The migrations (db/migrate.py) on a SQLite file of the test, through SQLAlchemy: no server is needed."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from sqlalchemy import Engine, create_engine, inspect
+
+from {{py.packages.db}}.db.migrate import downgrade, upgrade
+
+
+@pytest.fixture
+def engine(tmp_path: Path) -> Iterator[Engine]:
+    engine = create_engine(f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}")
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.smoke
+def test_upgrading_twice_changes_nothing(engine: Engine) -> None:
+    upgrade(engine)
+    upgrade(engine)
+
+    assert "users" in inspect(engine).get_table_names()
+
+
+@pytest.mark.smoke
+def test_downgrading_removes_the_table(engine: Engine) -> None:
+    upgrade(engine)
+    downgrade(engine)
+
+    assert "users" not in inspect(engine).get_table_names()
+{{/if}}
